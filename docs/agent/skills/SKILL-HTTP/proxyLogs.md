@@ -1,4 +1,4 @@
-> _**HTTP skill · `proxyLogs` namespace** · ~6,524 tokens · hoody-sdk v1.0.8_
+> _**HTTP skill · `proxyLogs` namespace** · ~6,631 tokens · hoody-sdk v1.0.9_
 
 # `proxyLogs` — Per-computer request/response/event log query, stats, and SSE tail
 
@@ -31,12 +31,26 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 ### 1. List recent
 
-- `GET /_logs` with `last=N` or `limit`+`offset` (SNI-bound).
+```bash
+KIT="https://${P}-${C}-logs-1.${N}.computers.hoody.com"
+curl -sSf "$KIT/_logs?last=50" | jq -r '.entries[] | "\(.tsIso) \(.status // "-") \(.method) \(.url)"'
+```
 
-### 2. Drill into 5xx
+The newest 50 requests of this computer, the oldest of them first. Older ones: `limit` with `offset`. Who opened the person's own website on port 3000: add `&path=-http-3000.` and print `.clientIp` too. Visitors who came through an alias, a hoody.link name or an own domain are not in it: read once more for each, with `&path=<host name>`. A certain day: `sinceMs` and `untilMs`, in Unix milliseconds.
 
-- `GET /_logs` `level=error` (5xx entries auto-promote to `error`), `includeResponseBody=true`; add `serviceName` to keep one kit's entries (applied before paging).
-- Paginate from a cursor with `afterId`: it reads the full retained history, oldest first, and `total` counts every entry after the cursor.
+### 2. Failed requests, with what the server answered
+
+```bash
+KIT="https://${P}-${C}-logs-1.${N}.computers.hoody.com"
+curl -sSf "$KIT/_logs?minStatus=500&maxStatus=599&last=20&includeResponseBody=true" \
+  | jq '.entries[] | {time: .tsIso, method, url, status, answer: (.responseBody // .data)}'
+```
+
+Only the person's own website on port 3000: add `path=-http-3000.`. Only one kit: `serviceName=<name>`. What was sent: `includeRequestBody=true`.
+
+- An answer the proxy gave itself stands in `data`. The filters apply before paging. 5xx entries also carry the level `error`, 4xx entries `warn`.
+- Known secrets are blanked by field name and pattern; any other one, such as a password typed into a free text field, is stored as sent. So look before you pass a body on.
+- **How far back:** `retention` in the answer (normally 7 days, at most 50,000 entries or 100 MB; the oldest go first). For a time before `retained.oldestTsMs`, say that the log no longer has it, not that nobody came.
 
 ### 3. Live-tail with resume
 
@@ -47,10 +61,6 @@ A service you host on a computer port (from any namespace, on a port the compute
 ### 4. Stats snapshot
 
 - `GET /_logs/stats` — with no filter: `total` plus `byLevel`, `byProject`, `byComputer`, `byService` and `timeRange`. With a read filter (`serviceName`, `level`, `status`/`minStatus`/`maxStatus`, `path`, `sinceMs`/`untilMs`, …) it counts the matching rows (with `incomplete: true` the counts cover the newest entries only) and adds `byStatusClass` (`1xx` through `5xx`, `none`). To get a `buckets[]` time series of `byLevel` and `byStatusClass`, pass `sinceMs` and `bucketMs` (at least 60000); `untilMs` defaults to now, and the window may contain at most 240 buckets. It refuses `afterId`, `beforeId`, `last`, `offset` and `limit`.
-
-### 5. Bodies for a slice
-
-- `GET /_logs` + `includeRequestBody`/`includeResponseBody=true` (off by default).
 
 ## Quirks & gotchas
 
@@ -87,16 +97,11 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first.
 
-`proxyLogs` is read-only (no destructive writes — clear/reset/repair are not exposed via the kit URL), so the surface is small. The 7 recipes below cover both paging modes, the stats endpoint, and SSE resume. The list endpoint filters on the server by `serviceName`, `traceId`, `level` (comma list), `excludeService` (comma list, up to 8), `kind`, `method`, `source`, `status` or a `minStatus`/`maxStatus` range (100-599, not both), `path` (a substring of the entry's URL), `botUrl` (a Bot URL id, `bu_…`) and a `sinceMs`/`untilMs` window; all apply before `last`, `limit` and `offset`. It does not filter by program, source IP (`clientIp`) or alias hostname.
+`proxyLogs` is read-only (no destructive writes — clear/reset/repair are not exposed via the kit URL). The list endpoint filters on the server by `serviceName`, `traceId`, `level` (comma list), `excludeService` (comma list, up to 8), `kind`, `method`, `source`, `status` or a `minStatus`/`maxStatus` range (100-599, not both), `path` (a substring of the entry's URL), `botUrl` (a Bot URL id, `bu_…`) and a `sinceMs`/`untilMs` window; all apply before `last`, `limit` and `offset`. It does not filter by program or source IP (`clientIp`); a host name, an alias too, goes into `path`.
 
 ### 1. Tail the last N requests across every kit
 
-**Goal:** glance at the most recent ~50 requests handled by the computer's edge proxy. Uses `last=N`, which returns the newest N entries in the usual `{entries,total,…}` envelope, ordered **oldest-first within the returned slice**. Each entry carries its row `id`: pass the last one as `afterId` (§3) to read what came after. It is the cheapest call you can make.
-
-```bash
-KIT="https://${P}-${C}-logs-1.${N}.computers.hoody.com"
-curl -s "$KIT/_logs?last=50" | jq -r '.entries[] | "\(.tsIso)  \(.kind)/\(.level)  \(.serviceName)  \(.method) \(.url) \(.status // "—")"'
-```
+The command is in workflow 1; to read on from there: §3. `kind`, `level` and `serviceName` say what sort of entry it is and which kit it belongs to.
 
 ### 2. Triage 4xx/5xx with a server-side status range
 
@@ -109,7 +114,7 @@ curl -s "$KIT/_logs?minStatus=400&maxStatus=599&limit=200" | jq '.entries | sort
 
 ### 3. Walk the full window with an `afterId` cursor (oldest → newest)
 
-**Goal:** sweep every entry without skipping or double-reading rows. Page by row id: `afterId` always reads the full retained history, returns entries **oldest first**, and `total` counts every entry after the cursor. Start at `afterId=0`, then pass the last `id` of each page as the next `afterId`; new traffic lands after your cursor, so nothing shifts under you. Plain `limit`/`offset` without `afterId` counts from the **newest** entry, so arriving entries move every page during a walk. To start from the present instead of the oldest entry, take the cursor from the last entry of a `last=N` read. Walk until `entries` is empty.
+**Goal:** sweep every entry without skipping or double-reading rows. Page by row id: start at `afterId=0`, then pass the last `id` of each page as the next `afterId`; new traffic lands after your cursor, so nothing shifts under you. Plain `limit`/`offset` without `afterId` counts from the **newest** entry, so arriving entries move every page during a walk. To start from the present instead of the oldest entry, take the cursor from the last entry of a `last=N` read. Walk until `entries` is empty.
 
 **Rate limit:** kit-URL reads are limited per scope: by default a burst of 10, then 30 per minute (one every 2 s), and some deployments differ (see Common errors). A rapid walk longer than about 10 pages can therefore get `429 {"error":"rate_limited"}`. That reply has no `entries`, so a loop that reads it as an empty page stops early and looks finished. A read the kit could not complete answers `503` with `errorCode: "LOGS_SCOPE_UNAVAILABLE"` and has no `entries` either: it is not an empty log. The loops below treat any failed call, any reply without an `entries` array and any reply with `failed: true` as a failure. After each failure they wait (2 s, then 4, 8, 16 and 32 s) and retry. The walk stops with an error and exit status 1 on the 6th failed call in a row, after 5 retries and about 62 s of waiting, so an `audit_quota_exceeded` refusal (`Retry-After: 60`) can stop it early: wait, then resume from the `afterId` it reports.
 

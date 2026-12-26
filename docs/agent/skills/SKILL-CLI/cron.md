@@ -1,4 +1,4 @@
-> _**CLI skill · `cron` namespace** · ~4,113 tokens · hoody-sdk v1.0.8_
+> _**CLI skill · `cron` namespace** · ~4,464 tokens · hoody-sdk v1.0.9_
 
 # `cron` — managed crontab entries per system user
 
@@ -8,13 +8,14 @@ Edits the `crontab(1)` of a system user of the computer. Managed entries (id, na
 
 ## When to use
 
-- Recurring jobs via the cron daemon.
-- Jobs that must stop on a given date (they delete themselves).
+- Recurring jobs, and one-time ones such as a reminder in 20 minutes.
+- Jobs that must end for good on a given date (they delete themselves; to stop for a while, pause).
 - Changing a crontab without losing its hand-written lines.
 
 ## When NOT to use
 
-- One-off command → `terminal` or `exec`. Long-running program → `daemon`. Reacting to file changes → `watch`.
+- One command right now → `terminal` or `exec`. Long-running program → `daemon`. Reacting to file changes → `watch`.
+- A job of several steps that must tell somebody when it fails, or that uses a database or an AI → `exec`, workflow 2 (it keeps the error text of each run; its times are UTC). One web request on a schedule → `curl`, workflow 4.
 
 ## Prerequisites
 
@@ -40,17 +41,25 @@ hoody --computer "$C" cron entries create user --name nightly-job \
 
 The answer has the entry's `id` and `next_runs`, the next three run times with their UTC offset: compare them with what the person asked for.
 
-- **The schedule** is 5 fields or an `@` macro such as `@daily` or `@reboot` (no seconds field), in the computer's local time zone, which may not be the person's. A `CRON_TZ=` or `TZ=` line above the entry may change the zone (`tz_override: true`, and `next_runs` is null).
-- **The command** is one line. Put a whole program into a script file and let the command start that file. Write `%` as in a shell; it is escaped for cron for you.
-- **The job runs** under `/bin/sh` with `PATH=/usr/bin:/bin` and the `HOME` of its user (`user`: `/home/user`, `root`: `/root`), unless lines above it in the crontab set others. Write full paths. It has none of your shell's variables.
-- **Its output is not kept**: send it to a file, as above.
-- **It has no sign-in.** `hoody` works in it without one for the kits of the same computer, for jobs of `user` and `root`: `hoody notifications send --display-id 1 --summary "Backup done"`. Anything else needs `hoody login` (exit code mostly `77`), run once as the job's user. From then on every `hoody` command in that user's jobs needs `--computer <id>`.
+- **The schedule** is 5 fields or an `@` macro such as `@daily` or `@reboot` (no seconds field), in the computer's local time zone, which may not be the person's.
+- **07:30 in the person's zone**: on the computer, `date -d 'TZ="America/New_York" 2027-01-15 07:30' '+%H:%M %a'` prints it in the computer's zone (if the weekday differs, shift the schedule's weekdays too); ask for July too. When the hours differ, name both and let the command check, and it stays 07:30 all year. On a computer in UTC: schedule `30 11,12 * * 1-5`, command `[ "$(TZ=America/New_York date +%H)" != 07 ] || /bin/sh /home/user/job.sh`; `next_runs` shows both hours, only one does the work. Started at any other hour, this command does nothing and still ends with 0: for the test run (workflow 6) start only the part after `||`.
+- **Once, at a set time**: name the day and the month (`0 21 27 12 *`) and let the entry expire an hour later (in UTC); without an expiry it runs again every year. In 20 minutes: `date -d '+20 minutes' '+%-M %-H %-d %-m *'` on the computer prints the schedule.
+- **Never twice at once**: cron starts a run even while the last one is still going. Begin the command with `flock -n /home/user/job.lock /bin/sh /home/user/job.sh`: a run that finds the lock taken ends at once, with exit code 1.
+- **The command** is one line: put a whole program into a script file and start that. Write `%` as in a shell, not `\%` (the backslash would stay): it is escaped for cron for you.
+- **The job runs** under `/bin/sh` with `PATH=/usr/bin:/bin` and the `HOME` of its user (`user`: `/home/user`, `root`: `/root`), unless lines above it in the crontab set others. Write full paths. It has none of your shell's variables, and its output is not kept: send it to a file, as above.
+- **It has no sign-in.** `hoody` works in it without one for the kits of the same computer, for jobs of `user` and `root`. So a job can tell the person itself: `hoody notifications send --display-id 1 --summary "$(find /home/user/photos -type f | wc -l) files"` (on their phone too, once they switched alerts on: `notifications`). Anything else (exit code mostly `77`) needs `hoody login`, run once as the job's user; from then on every `hoody` command in that user's jobs needs `--computer <id>`.
 
 Then start it once and look at what it did (workflow 6).
 
-### 2. List
+### 2. List, find an id by name
 
-`hoody --computer "$C" cron entries list user -o json` fetches every page itself (`--limit N` caps the total; at most 10,000 items or 1,000 requests). Items have `type` `managed` or `raw` (a hand-written line); only `managed` items have an `id`.
+```bash
+hoody --computer "$C" cron entries list user -o json | jq -r '.entries[] | select(.name=="nightly-job") | .id'
+```
+
+The list fetches every page itself (`--limit N` caps the total; at most 10,000 items or 1,000 requests).
+
+Names are not unique: with more than one id, look at the entries and pick the one you mean. Items have `type` `managed` or `raw` (a hand-written line); only `managed` items have an `id`.
 
 ### 3. Change, pause, resume, delete
 
@@ -63,29 +72,26 @@ hoody --computer "$C" cron entries delete user <id> -y                         #
 
 Without `-y`, `delete` asks first. `-y` only skips that question: use it on an entry you made or the person named.
 
-A field you do not send keeps its value. Runs missed while an entry is paused are not made up. Delete only an entry you made or the person named; pause it when in doubt.
+A field you do not send keeps its value. A pause has no end date: the entry stays off until somebody resumes it. Runs missed while an entry is paused are not made up. Delete only an entry you made or the person named; pause it when in doubt.
 
 ### 4. Edit a whole crontab as text
 
-Needed only for hand-written lines; use workflow 3 for managed entries. **`hoody cron crontabs set` replaces the whole crontab: every line and every managed entry that is not in the new text is deleted.** So read it with `hoody --computer "$C" cron crontabs get user -o json`, keep a copy, change that text and write it back with the `etag` of the read (`--if-match`), so that a change made in between is refused (`412 PRECONDITION_FAILED`) instead of lost. Complete scripts: Examples 4 and 5.
+Needed only for hand-written lines; use workflow 3 for managed entries. **`hoody cron crontabs set` replaces the whole crontab: every line and every managed entry that is not in the new text is deleted.** So read it with `hoody --computer "$C" cron crontabs get user -o json`, keep a copy, change that text and write it back with the `etag` of the read (`--if-match`), so that a change made in between is refused (`412 PRECONDITION_FAILED`) instead of lost. Complete scripts, each a section of its own: `3. Replace the whole crontab from a file`, `4. Remove one hand-written line`.
 
-- A managed entry is two lines: `# hoody-cron:` and the rule below it (`# hoody-cron-disabled:` in front of the rule when paused); comments between the two are dropped. Leave both as they are and the entry stays, with its id; do not create it again afterwards. One whose `expires_at` has passed is dropped and counted in `removed_expired`.
-- Never put a `#` in front of a managed entry's rule: its `# hoody-cron:` line would then take the next job below as its rule. Pause the entry instead (workflow 3).
-- Never copy the two lines to make a second job (`400 INVALID_ID`): create one (workflow 1).
+- A managed entry is two lines: `# hoody-cron:` and the rule below it (`# hoody-cron-disabled:` in front of the rule when paused). Leave both as they are and the entry stays, with its id. Never put a `#` in front of its rule: the next job below would become its rule. Pause it instead (workflow 3). Never copy the two lines to make a second job (`400 INVALID_ID`): create one (workflow 1).
 - In a hand-written line cron's own rule applies: a bare `%` ends the command, `\%` is a percent sign.
-- A line that `crontab(1)` would refuse stops the whole write: `400 INVALID_CRONTAB` names the line and nothing is changed.
 
 ### 5. See who has jobs
 
-`hoody --computer "$C" cron crontabs list -o json` returns `{ items: [{ user, crontab, etag }], total, page, limit }`, one item per account of the computer: those with a non-empty `crontab` have jobs. It fetches every page itself. One unusable stored crontab fails the whole list with `409 STORED_CRONTAB_INVALID` naming the user: repair it (Common errors) and list again.
+`hoody --computer "$C" cron crontabs list -o json` returns every page as `{ items: [{ user, crontab, etag }], total, page, limit }`, one item per account of the computer: those with a non-empty `crontab` have jobs. One unusable stored crontab fails the whole list with `409 STORED_CRONTAB_INVALID` naming the user: repair it (Common errors) and list again.
 
 ### 6. Check that a job works
 
-Start it once, then look at the file it should have written, and at its time: `exit_code` 0 alone does not prove the job did anything (after a pipe it is the last command's).
+**This run does the real job:** if it sends, orders, pays or deletes and the person did not ask for a run, ask first. Start it once, then look at the file it should have written, and at its time: `exit_code` 0 alone does not prove the job did anything (after a pipe it is the last command's).
 
 ```bash
-# The command line has no "run now": give cron a second entry with the same command that runs once,
-# in two minutes, and deletes itself within the hour. Run this on the computer: `date` must give its local time.
+# There is no "run now" here: a second entry with the same command runs once, in two minutes, and deletes
+# itself after an hour. Run this on the computer: `date` must give its local time.
 ONCE=$(hoody --computer "$C" cron entries create user --name try-once \
   --schedule "$(date -d '+2 minutes' '+%-M %-H %-d %-m *')" \
   --expires-at "$(date -u -d '+1 hour' +%FT%TZ)" \
@@ -94,22 +100,23 @@ ONCE=$(hoody --computer "$C" cron entries create user --name try-once \
 hoody --computer "$C" cron runs list --user user --entry-id "$ONCE" -o json
 ```
 
-- Runs come newest first with `status`, `exit_code` and `trigger`: `timer` was started by cron, `manual` by Run now. Only a `timer` run proves that cron fires the job. Kept are 50 ended runs per entry, for 30 days; the entry's own `last_run` is the latest one.
-- No `timer` run although one was due? Scheduled runs are recorded only while the entry's `run_reports` is `true`: it is `false` for a paused entry and under a `SHELL=` that is not a POSIX shell. Hand-written lines have no runs.
+- The answer is `{ runs: [{ started_at, status, exit_code, trigger }] }` (also `finished_at`, `duration_ms`; never the output; `status` is `running`, `finished`, also when it failed, or `lost`), newest first; `started_at` is RFC 3339. `trigger` is `timer` when cron started the run, `manual` for Run now. Only a `timer` run proves that cron fires the job. Hand-written lines have no runs. Kept are each entry's last 50 ended runs of the last 30 days; the entry's `last_run` is the latest.
 
 ## Quirks & gotchas
 
-- Creating the same entry again returns the existing one and writes nothing. The same schedule and command with another name, comment, expiry or paused state is `409 ENTRY_EXISTS`, with the id in `details`: look at that entry, and update it if it is the one you mean.
+- No `timer` run in the list although one was due? Such runs are recorded only while the entry's `run_reports` is `true`: not when paused or under a `SHELL=` that is not a POSIX shell. An `@reboot` job can run without being recorded, because cron may start it before this service is up: let the job write to a file and look there.
+- Under a `CRON_TZ=` or `TZ=` line in the crontab another zone may apply: `tz_override` is `true`, `next_runs` null.
+- Creating the same entry again returns the existing one and writes nothing. The same schedule and command with another name, comment, expiry or paused state is `409 ENTRY_EXISTS`, with the id in `details`: look at it, and update it if it is the one you mean.
 - `command` is capped at 4096 bytes after trimming; `name` (120 bytes) and `comment` (500 bytes) are stored as sent. None may be empty or contain a line break.
-- A `\%` in a managed entry's command runs as `\%`, backslash included, because `%` is already escaped for you.
-- An expired entry never shows up in a list: reading removes it first. Its runs stay in the run history.
+- Reading a list removes expired entries first, and so does writing a whole crontab (counted in `removed_expired`). Their runs stay in the run history.
 
 ## Common errors
 
 Error bodies are `{ code, message, details }`; `details` says which field or line and why.
 
 - `409 STORED_CRONTAB_INVALID`: the crontab already stored for the user is unusable; your request is fine. `details` has the reason. Every read of this crontab fails the same way, so first save it on the computer (`crontab -l > "$HOME/crontab-before-repair-$(date +%s).txt"` as that user), repair that text, then write it back complete with `hoody cron crontabs set` without `--if-match`. Whatever you leave out is deleted.
-- `400 INVALID_SCHEDULE`: 5 fields or an `@` macro only; forms with a seconds field or `?`, `L`, `W`, `#` are refused.
+- `400 INVALID_CRONTAB`: `crontab(1)` would refuse a line of the text you wrote; the answer names the line, and nothing was changed.
+- `400 INVALID_SCHEDULE`: a seconds field, `?`, `L`, `W` and `#` are refused.
 - `400 EXPIRES_IN_PAST` / `INVALID_EXPIRES_AT`: the expiry must be RFC 3339 and in the future.
 - `400 INVALID_ID`: the entry id is not a UUID, or (message only `Invalid id`) a crontab text holds the same managed entry twice.
 - `400 INVALID_USER`: a user name has 1 to 32 letters, digits, `.`, `_` or `-` and does not start with `-`.
@@ -121,7 +128,7 @@ Error bodies are `{ code, message, details }`; `details` says which field or lin
 
 ## Related namespaces
 
-- `terminal`, `daemon`, `exec`, `watch`, `files`.
+- `terminal`, `daemon`, `exec`, `watch`, `files`, `notifications`.
 
 ## Examples
 
@@ -157,22 +164,9 @@ for id in $IDS; do
 done
 ```
 
-Resume with the same loop over the same ids and `--enabled`, also after a pause that failed halfway. Only these ids: the other entries were paused before. Jobs go on at their next regular time; missed runs are not made up.
+Resume with the same loop over the same ids and `--enabled`, also after a pause that failed halfway. Only these ids: the other entries were paused before. Jobs go on at their next regular time.
 
-### 3. Pause one job known only by its name
-
-Names are not unique, so the script stops unless exactly one entry matches; then pick the id yourself.
-
-```bash
-body=$(hoody --computer "$C" cron entries list user -o json) || exit 1
-[ "$(jq '.entries | length' <<<"$body")" -eq "$(jq .total <<<"$body")" ] || { echo "listing incomplete" >&2; exit 1; }
-IDS=$(jq -r '.entries[] | select(.type=="managed" and .name=="noisy-job") | .id' <<<"$body") || exit 1
-set -- $IDS
-[ $# -eq 1 ] || { echo "expected one entry named noisy-job, found $#: $IDS" >&2; exit 1; }
-hoody --computer "$C" cron entries update user "$1" --no-enabled
-```
-
-### 4. Replace the whole crontab from a file
+### 3. Replace the whole crontab from a file
 
 For a crontab that is kept in a file, for example in Git. Warning: the file becomes the whole crontab. Hand-written lines that are not in it are removed, and so is every managed entry whose two lines are not in it. The saved copy is the only way back: write its `crontab` text the same way.
 
@@ -187,7 +181,7 @@ jq -r .crontab "$SNAP" | diff - /home/user/crontab.txt    # what goes ("<") and 
 # hoody --computer "$C" cron crontabs set user --crontab "$NEW" --if-match "$ETAG"
 ```
 
-### 5. Remove one hand-written line
+### 4. Remove one hand-written line
 
 It has no id, so edit the text. The filter drops every line equal to the target (a line that is there twice loses both), but never the rule of a managed entry, which stands below its `# hoody-cron:` line. After `412 PRECONDITION_FAILED` run it again: the crontab changed since the read. Read back afterwards to confirm that the line is gone.
 

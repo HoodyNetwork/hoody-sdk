@@ -1,4 +1,4 @@
-> _**SDK skill · `browser` namespace** · ~37,956 tokens · hoody-sdk v1.0.8_
+> _**SDK skill · `browser` namespace** · ~42,612 tokens · hoody-sdk v1.0.9_
 
 # `browser` — Per-computer Chromium or Firefox instances, one per slot
 
@@ -23,7 +23,7 @@ Long-lived browsers on the computer, one per `browser-X` hostname slot (by defau
 ## Prerequisites
 
 - Headful is the default and needs an X display. Through a `browser-X` URL the proxy sets it; elsewhere pass `display` or set `DISPLAY`. Extensions need a headful instance.
-- `page.exportPdf` works only on a headless Chromium instance: start it with `showBrowser: false`. Firefox and headful instances return `501 NOT_SUPPORTED`.
+- `page.exportPdf` works on every Chromium instance, headless or with a window, so a page the person is signed in to is printed in the browser it is open in. Firefox answers `501 NOT_SUPPORTED`; `409 TAB_BUSY` can mean that the page's own print dialog is open.
 
 ## Capability URL
 
@@ -35,7 +35,7 @@ Long-lived browsers on the computer, one per `browser-X` hostname slot (by defau
 
 ### 1. Open a page: picture, text or PDF
 
-Takes an empty slot, opens the page, saves a picture and stops only the browser it started:
+Takes an empty slot, opens the page, saves a picture and the text, and stops only the browser it started. `httpStatus` in the `page.navigate` answer is the site's own status: check it, or you may save an error page.
 
 ```typescript
 import { writeFileSync } from 'node:fs';
@@ -48,95 +48,175 @@ try {
   await client.browser.page.navigate({ url: 'https://example.com', instanceGeneration: gen }, undefined, slot);
   const shot = await client.browser.page.captureScreenshot({ instanceGeneration: gen, fullPage: true, format: 'base64' }, slot);
   writeFileSync('page.png', Buffer.from((shot.data as any).data, 'base64'));
+  const text = await client.browser.page.getText({ instanceGeneration: gen }, slot);
+  writeFileSync('page.txt', String(text.data));
 } finally {
   await client.browser.instances.stop({ expectedGeneration: gen }, slot); // only what this code started
 }
 ```
 
-In place of the picture: `page.getText`, `page.getHtml`, `page.getMarkdown` or `page.exportPdf`, each with `({ instanceGeneration: gen }, slot)`. `page.saveScreenshot` writes the file on the computer instead (see Quirks).
+Keep only the reads you need, or use `page.getHtml`, `page.getMarkdown` or `page.exportPdf`, each with `({ instanceGeneration: gen }, slot)`. `page.saveScreenshot` writes the file on the computer instead (see Quirks).
 
-- Leave the stop out to keep working in the same browser. Stopping loses its tabs, cookies and logins, so stop only a browser you started.
-- On a slot that already runs one, `instances.start` hands that browser back and applies none of your new options. It answers 409 `INSTANCE_BACKEND_MISMATCH` when `stealth` differs, and an omitted one counts as on: on a browser started with `stealth: false` or `browser: 'firefox'`, repeat that option on every later start. For other options take another slot.
-- `page.navigate` without `tabId` opens a new tab each time; `onlyIfNotExists: true` reuses a tab already on that URL. A `url` on `page.captureScreenshot`, `page.exportPdf` or `page.getMarkdown` is different: it replaces the page in the active tab.
+- Leave the stop out to keep working in the same browser: it ends by itself after 1 h without use. Stopping loses its tabs, cookies and logins, so stop only a browser you started.
+- On a slot that already runs one, `instances.start` hands that browser back and applies none of your options. When `stealth` differs it answers 409 `INSTANCE_BACKEND_MISMATCH`, and an omitted one counts as on: on a browser started with `stealth: false` or `browser: 'firefox'`, repeat that option. For other options take another slot.
+- `page.navigate` opens a new tab each time, unless you name a `tabId` or add `onlyIfNotExists: true` (reuses a tab already on that URL). A `url` on `page.captureScreenshot`, `page.exportPdf` or `page.getMarkdown` replaces the page in the active tab.
 - No display (503 `DISPLAY_UNAVAILABLE`, or 400 `display is required`): start headless, as above.
+
+**The page that is open already as a PDF** (the person is signed in there): use that browser and send no address, because an address replaces the page. The slot is the number in the browser's link (`browser-<n>`). Not known? Read the tabs of 1, 2, 3 and so on, as in the first line below: 404 means that no browser runs there. Then take the `id` of the tab with the right `url`, and do not stop the browser afterwards.
+
+```typescript
+const open = { serviceIndex: 1 };
+const tabs = (await client.browser.tabs.list({ start: false }, open)).data;      // id, url, isActive of every tab
+const pdf = await client.browser.page.exportPdf({ start: false, tabId, printBackground: true }, open);      // tabId: the id you took from tabs
+writeFileSync('page.pdf', Buffer.from(pdf.data));      // data is an ArrayBuffer
+```
 
 ### 2. Authenticated scraping
 
-Example 6 is this workflow as one runnable script.
+Type name and password into the form (workflow 6), let the person sign in (workflow 4), or set a session cookie you were given (Example 1, one runnable script). For each of them:
 
-1. Whoever can open the slot's `browser-X` or `cdp-X` URL can use the login you are about to put in. If others can open this computer's URLs, set a password first, with the person's yes: `api` skill, workflow 2, step a, with the program `browser` and access `true` in place of `http` and its ports. It covers `browser-X` and `cdp-X` of every slot, no other program (whoever can open the terminal still gets at the browser), and your own calls then need it too: `hoody.withComputer(computerId, { kitAuth: { type: 'password', username, password } })`. Then start with `useRemoteDebuggingPort: false` to turn CDP off.
-2. `instances.start` with matching `userAgent`, `viewport` and `locale`, on a slot with no instance (`instances.get` with `start: false` answers 404). Keep its `instanceGeneration` and send it on every call below, so they act only on that instance.
-3. `cookies.setMany`: each cookie needs `name`, `value` and either an absolute http(s) `url` or both `domain` and `path` (never `url` together with `domain` or `path`). 
-4. `page.navigate` to the protected URL, then `page.getText` or `page.getHtml`.
-5. `cookies.clear` with that `instanceGeneration`, also when a step before it failed. It empties the whole cookie jar of that instance, but the page stays open: if you started the browser for this job only, end it with `instances.stop` too.
-
-An instance idle for 1 h is stopped, and the next call that starts one gets a fresh browser without the cookies. Any API request to it restarts the hour, except `GET /api/v1/browser/status` and the history, health, metrics, fingerprint, checkpoint-list and launch-preview calls.
+1. Whoever can open the slot's `browser-X` or `cdp-X` URL can use the login. If others can open this computer's URLs, set a password first, with the person's yes: `api` skill, workflow 2, step a, with the program `browser` and access `true` in place of `http` and its ports. It covers `browser-X` and `cdp-X` of every slot, no other program (whoever can open the terminal still gets at the browser), and your own calls then need it too: `hoody.withComputer(computerId, { kitAuth: { type: 'password', username, password } })`.
+2. Start on an empty slot (workflow 1) and add `useRemoteDebuggingPort: false`, which turns `cdp-X` off. For a cookie taken from another browser also use its `userAgent`, `viewport` and `locale`.
+3. Send the start's `instanceGeneration` on every call: after an idle stop (1 h) a call without it starts a fresh browser that is not signed in.
+4. When the job is done, also after a failed step, end the browser you started for it with `instances.stop`: the login goes with it. In a browser that stays, `cookies.clear` empties the whole cookie jar, other sites included, and the open page stays open.
 
 ### 3. JS eval + logs
 
-On the default stealth engine two things are missing without an error: a script does not see the page's own globals (`window.__NEXT_DATA__`, app stores read as `undefined`), and the console log leaves out what the page writes (`capture: "partial"`), so an empty list proves nothing.
+**Start with `stealth: false` for what the page itself logs or defines.** The default stealth engine leaves out both without an error: `console.log` and uncaught errors are missing (`capture: "partial"`, so an empty list proves nothing), and `window.__NEXT_DATA__` or an app store reads as `undefined`.
 
-1. When you need either, `instances.start` with `stealth: false` on an empty slot, then `page.navigate`.
-2. `page.evaluate` (`{ script: 'document.title' }`) returns `{ "result": … }`. `timeoutMs` (default and maximum 30000) bounds the script: a miss is 504 `TIMEOUT` with `details.phase` `evaluate`.
-3. `logs.listConsole` (`since`, `type`) and `logs.listNetwork` (`since`). Each buffer keeps the last 500 entries. Page with `limit` and `after: nextCursor`, which leaves the buffer as it is; `clear: true` empties it for every reader.
+In the block of workflow 1, add `stealth: false` to the start and put these in place of the screenshot lines:
+
+```typescript
+  const logs = await client.browser.logs.listConsole({ instanceGeneration: gen, type: 'error' }, slot); // without type: everything
+  const requests = await client.browser.logs.listNetwork({ instanceGeneration: gen }, slot);
+  const title = await client.browser.page.evaluate({ script: 'document.title' }, { instanceGeneration: gen }, slot); // { result: … }
+```
+
+- `page.evaluate`: a script may take 30 s at most (504 `TIMEOUT`, `details.phase` `evaluate`).
+- `logs.listConsole` and `logs.listNetwork` each keep the last 500 entries. `since` (ISO time) filters; page with `limit` and `after: nextCursor`. `clear: true` empties the log for every reader.
+- **Read the JSON a page got instead of reading it off the page.** Find the request with `logs.listNetwork` (`resourceType: 'xhr,fetch'`, `urlPrefix`), then read it by its `requestId` with `network.requests.get` and `body: 'response'`. Nothing is sent to the site. Do it at once: the browser drops bodies soon, and then the answer is 410 `BODY_UNAVAILABLE`. Bodies are not masked and can hold secrets: never print them whole for the person.
+- `network.rules.add` blocks requests, answers them itself or changes their headers; `network.conditions.set` takes the browser offline or slows it down. Both hold for every tab until they are removed (`network.rules.clear`, `reset: true`) or the browser stops: remove them after a test.
+- `performance.get` says how fast the page in a tab loaded and why it is slow. With `reload: true` it loads the page again: what was typed there and not saved is lost.
 
 ### 4. Hand a step to a person (login, CAPTCHA)
 
-1. On a running headful instance, start the handoff: `client.browser.handoff.start({ reason: 'verification' }, undefined, { serviceIndex: X })`. Add `private: true` when the person types a password: page reads pause too, and nothing of that time is logged.
-2. The returned `handoffUrl` is a path. Give the person `https://{P}-{C}-browser-X.{N}.computers.hoody.com` followed by it, and only that person: it opens the slot's dashboard, and whoever can open it controls the browser, the new login included.
-3. They press Done, or tell you they finished and you call `client.browser.handoff.complete({ handoffId }, undefined, { serviceIndex: X })`. It expires after 10 minutes unless you set `expiresInMs` (at most 1800000, 30 minutes).
-4. Meanwhile calls that change the browser, screenshots and page scripts answer 409 `HANDOFF_ACTIVE`. Look with `handoff.get`. When it has ended, take a new `page.getSnapshot` first: old refs are void and changes are refused until then. After a private handoff the page also refuses text, HTML, scripts and screenshots (409 `TAB_PROTECTED`): use snapshots there, or open an unrelated page.
+Opens the page in a browser with a window on an empty slot and prints the link for the person (the `handoffUrl` in the answer is only its path):
+
+```typescript
+const slot = { serviceIndex: 4 };
+const empty = await client.browser.instances.get({ start: false }, slot).then(() => false, (e: any) => e.status === 404);
+if (!empty) throw new Error('slot 4 is in use or did not answer 404: take another number');
+const gen = (await client.browser.instances.start({ useRemoteDebuggingPort: false }, slot)).data?.instanceGeneration;
+if (!gen) throw new Error('start returned no instanceGeneration: stop here');
+await client.browser.page.navigate({ url: 'https://example.com/login', instanceGeneration: gen }, undefined, slot);
+const h = (await client.browser.handoff.start({ instanceGeneration: gen, reason: 'verification', private: true, expiresInMs: 1800000 }, undefined, slot)).data!;
+console.log(`https://${P}-${C}-browser-4.${N}.computers.hoody.com${h.handoffUrl}`); // the link for the person
+```
+
+Then:
+
+```typescript
+const now = await client.browser.handoff.get(undefined, slot); // state 'ready': the person still has it; go on only at 'completed'
+await client.browser.page.getSnapshot({ instanceGeneration: gen, mode: 'interactive' }, slot); // the first call afterwards
+```
+
+- `expired` (time over), `closed` and `crashed` also end it, but nobody pressed Done: ask the person, take the snapshot and start a new handoff. `completed` only says that Done was pressed: see in the snapshot that the login is there.
+- Give the link only to that person: whoever can open it controls the browser, the new login included.
+- `private: true` is for a password: you cannot read the page meanwhile and nothing of that time is logged. Afterwards that page still refuses text, HTML, scripts and screenshots (409 `TAB_PROTECTED`): use snapshots there, or open an unrelated page. Leave it out for a CAPTCHA alone.
+- Without `expiresInMs` it ends after 10 minutes; 30 is the most. When the person says they are done but did not press Done: `client.browser.handoff.complete({ handoffId }, undefined, slot)`.
+- Until `handoff.get` says that it has ended, calls that change the browser, screenshots and page scripts answer 409 `HANDOFF_ACTIVE`; after it they are refused until you have taken the snapshot, and older refs are void.
 
 ### 5. Dedicated project browser — suggest it to the user
 
-When the work is a website project or business research, **offer** the user a dedicated recorded browser. Set it up when they ask, don't spin it up unprompted.
+For a website project or business research, **offer** the user a recorded browser of its own that they can watch. Start it when they agree, not unprompted.
 
-1. Pick a slot number X (e.g. 2) and start it headful: `client.browser.instances.start({}, { serviceIndex: 2 })`. Add any identity the project needs: its own egress proxy (`proxyServer`, `proxyUsername`, `proxyPassword`, `proxyBypass`), `userAgent`, `viewport`, `locale`, `geolocation`, extensions.
-2. The live view is `https://{P}-{C}-browser-X.{N}.computers.hoody.com/?view=display&start=false`. Whoever can open that host watches and controls the browser, its logins included: if that is too open, restrict it first (see workflow 2, step 1), then give the user the link. Keep its last parameter: without it, opening the link on an empty slot starts a browser with default options, and your later `instances.start` does not change it. If that has happened, only `instances.stop` and a new start bring the project options, and that loses what the person opened there: ask first. The bare root URL is a dashboard with the same view plus tabs, captures, history and logs.
-3. `instances.getDevtoolsUrls` adds a live DevTools inspector as a second link. That link gives full control of the browser, so hand it only to someone you would give the browser to.
-4. What is browsed there, by the user or by you, goes into the slot's history (top-level navigations, best effort, kept 30 days by default) and survives the browser. Read it with `history.list` (`since`, `domain`, `limit`). `history.clear` cannot be undone and has no domain filter, so one site's history cannot be cleared: with `before` it deletes every older entry of the slot, without it ALL of the slot's history. Use it only when the user asked for it.
-5. After an idle stop (1 h without use) run `instances.start` again with the same options before the user reopens the link.
-6. Console and network buffers die with the instance. To keep them, offer a scheduled Hoody Exec script (as in workflow 8) that reads on with `after: nextCursor` and stores the entries in `sqlite` or `files`. For what the page itself logs, start the slot with `stealth: false`.
+1. Start it with a window on an empty slot, e.g. 2: `client.browser.instances.start({}, { serviceIndex: 2 })`. Add the identity the project needs: an egress proxy (`proxyServer`, `proxyUsername`, `proxyPassword`, `proxyBypass`), `userAgent`, `viewport`, `locale`, `geolocation`, extensions.
+2. Give the user `https://{P}-{C}-browser-2.{N}.computers.hoody.com/?view=display&start=false`, the live view. Whoever can open that host watches and controls the browser, its logins included: if that is too open, restrict it first (workflow 2, step 1). Keep `start=false`: without it the link starts a browser with default options on an empty slot, and only `instances.stop` and a new start bring yours. That loses what the person opened there: ask first. Without the whole query the link is a dashboard: the same view plus tabs, captures, history and logs.
+3. `instances.getDevtoolsUrls` gives a second link, a live DevTools inspector. It is full control of the browser: only for someone you would give the browser to.
+4. What the user or you open there goes into the slot's history (top-level navigations, best effort, kept 30 days) and survives the browser. Read it with `history.list` (`since`, `domain`, `limit`; Example 3). `history.clear` cannot be undone and has no domain filter: with `before` it deletes every older entry of the slot, without it ALL of the slot's history. Use it only when the user asked for it.
+5. After an idle stop (1 h without use) start it again with the same options before the user opens the link.
+6. The console and network logs end with the browser. To keep them, offer a scheduled script (workflow 8) that reads on from the last `nextCursor` and stores the entries in `sqlite` or `files`. What the page itself logs is only there when step 1 started it with `stealth: false` (workflow 3): decide it then, because a change later loses the logins.
 
-### 6. Drive a page: snapshot, act, wait
+### 6. Fill in a form, sign in, click
+
+In a browser you started and navigated (workflow 1 without its picture and stop; for a login see workflow 2 first). Look at the fields, then send the whole form as one call:
 
 ```typescript
-// slot and gen: a browser you started and navigated (workflow 1, without its stop)
-const snap = await client.browser.page.getSnapshot({ instanceGeneration: gen, mode: 'interactive' }, slot);
-console.log(snap.data!.snapshot); // refs look like [ref=e12]: take yours from here
-await client.browser.page.act({ instanceGeneration: gen, action: 'fill', target: { label: 'Email' }, value: 'a@example.com' }, undefined, slot);
-await client.browser.page.act({ instanceGeneration: gen, action: 'click', target: { ref: 'e12', snapshotId: snap.data!.snapshotId } }, undefined, slot);
+const snap = (await client.browser.page.getSnapshot({ instanceGeneration: gen, mode: 'interactive' }, slot)).data!;
+console.log(snap.snapshot);
+await client.browser.page.actMany({ instanceGeneration: gen, timeoutMs: 25000, steps: [
+  { action: 'fill', target: { label: 'Email' }, value: 'a@example.com' },
+  { action: 'fill', target: { label: 'Password' }, value: process.env.SITE_PASSWORD! },
+  { action: 'click', target: { role: 'button', name: 'Sign in' } },
+  { wait: { kind: 'target', target: { label: 'Password' }, state: 'hidden' } },
+] }, undefined, slot);
+```
+
+One action alone, here on a ref out of the snapshot (`[ref=e12]`), and one wait alone:
+
+```typescript
+await client.browser.page.act({ instanceGeneration: gen, action: 'click', target: { ref: 'e12', snapshotId: snap.snapshotId } }, undefined, slot);
 await client.browser.page.wait({ instanceGeneration: gen, condition: { kind: 'text', target: { selector: 'body' }, text: 'Saved' } }, undefined, slot);
 ```
 
-1. These calls never start an instance. With the generation, a stopped or replaced browser answers 409 `INSTANCE_CHANGED` instead of acting on a fresh one; without it, an empty slot answers 404 `NOT_FOUND`.
-2. `page.getSnapshot` returns the accessibility tree with `[ref=eN]` markers and a `snapshotId`. Entered form values read as `<value hidden>` unless you pass `includeValues: true`.
-3. `page.act` takes one of `click | fill | type | press | select | check | hover | scroll | drag | upload`, and one target: a ref with its `snapshotId`, or exactly one of `selector`, `role` (+ `name`), `label`, `text`, `placeholder`, `testId`. A 200 means the browser did it, not that the site accepted it.
-4. `page.wait` observes the result. Its condition is `target`, `text`, `url`, `loadState`, `count`, `attribute`, `checked`, `response` or `networkQuiet`, or `all`/`any` over several. A miss is 504 `TIMEOUT`, never `matched: false`.
-5. Take a new snapshot before you use refs again: a newer snapshot or a main-frame navigation makes the old ones 409 `STALE_SNAPSHOT`. So does a new document in the ref's iframe.
-6. When an error carries `details.outcome` `unknown`, the action may have run: look at the page before you repeat a click or a submit. `not-started` is safe to send again.
+- **A 200 from `page.act` or `page.actMany` means that the browser did it, not that the site accepted it:** end with a wait, as here for the password field to be gone (`hidden` also holds when the page no longer has it), or for a text only the next page shows. A `page.wait` that is not met is 504 `TIMEOUT`.
+- Actions: `click | fill | type | press | select | check | hover | scroll | drag | upload | drop` (`drop`: workflow 7). The target is a ref with its `snapshotId`, or exactly one of `selector`, `role` (+ `name`), `label`, `text`, `placeholder`, `testId`.
+- Wait conditions (`kind`): `target` (with `state` `visible`, `hidden`, `enabled`, ...), `text`, `url` (`url` or `urlPrefix`), `loadState`, `count`, `attribute`, `checked`, `response`, `networkQuiet`, or `all`/`any` over several. For search results wait for the first row (`target`, `visible`), not for a word that may already be on the page.
+- A batch (`page.actMany`) has 1 to 20 steps under one time budget (default 10 s, at most 30 s; stay below that, because the client itself gives up after 30 s and then you do not see what ran), stops at the first failing step (`details.failedStep`) and rolls nothing back. Send it again only when the error's `details.outcome` is `not-started` and `details.completedSteps` is 0.
+- `details.outcome` `unknown` means that it may have run: look at the page before you repeat a click or a submit.
+- **A page that asks "Really delete?" in a dialog of the browser:** without a rule for it the dialog is dismissed and the click answers 409 `UNEXPECTED_DIALOG`. When the person wants the thing done, click again with `dialog: { type: 'confirm', response: 'accept' }`; `message` with the exact text accepts only that question. Other types: `alert`, `prompt`, `beforeunload`. Read `details.outcome` first: the click may already have done something.
+- A newer snapshot or a page change makes old refs 409 `STALE_SNAPSHOT`: take a new snapshot. The other targets are not affected.
+- Typed values read as `<value hidden>` in a snapshot unless you pass `includeValues: true`.
+- None of these calls starts a browser: a stopped or replaced one answers 409 `INSTANCE_CHANGED`; without the generation an empty slot answers 404 `NOT_FOUND`.
 
-`viewport.get` and `viewport.set` read and change the viewport of a running instance without a restart.
+### 7. Download or upload a file; popups
 
-### 7. Agent loop: batch steps, frames, events, files
+A download is cancelled unless the action that starts it asks for it:
 
-1. Events: `events.list({ limit: 0 })` before you act returns no events and the current `nextCursor`. Pass each answer's `nextCursor` as `after` to read only newer events (tabs, dialogs, network, actions); `type` and `tabId` filter, and each filter needs its own cursor. `waitMs` waits for a match.
-2. Frames: `frames.list()` returns up to 200 live frames, each with a `frameId` that survives that frame's navigations. Put it in a target that is not a ref to act inside that frame; a ref already belongs to its frame. `within` is a second target, matching one element, that scopes the search to a container.
-3. Batch: `page.actMany({ steps })` runs 1 to 20 steps in order under one time budget. A step is one action as in workflow 6 (`{"action":"click","target":{"selector":"#save"}}`) or `{"wait": <condition>}`. It stops at the first failing step and rolls nothing back; the error carries `details.failedStep`, `details.completedSteps` and `details.outcome`.
-4. Send a failed batch again only when `details.outcome` is `not-started` and `details.completedSteps` is 0. Otherwise check the page, or read what ran by the `operationId` you sent: `operations.get(operationId)`. For 15 minutes after it ends, a repeat with the same `operationId` and request answers the stored result instead of running again.
-5. Popups: add `expect: [{ kind: 'popup' }]` to an action; the tab it opened is in `expected[].openedTabs`. An unmet expectation reads `met: false` there; the action itself still answers 200.
-6. Files: a download is cancelled unless you ask for it with `expect: [{ kind: 'download' }]` on the action that starts it; the answer's `expected[].artifact` holds the `artifactId`. When the URL itself is the file, `page.navigate` answers 422 `NAVIGATION_IS_DOWNLOAD` unless you send `download: 'collect'`, and then returns the stored file in `download`. Either way, save the bytes with `artifacts.download(artifactId)` before the browser stops, because artifacts last at most 1 hour and end with it. To upload, store the file first with `artifacts.create({ name: 'form.pdf', contentBase64 })`, then use the `upload` action on the page's file input with `files: [{ artifactId }]`.
+```typescript
+const done = (await client.browser.page.act({ instanceGeneration: gen, action: 'click', target: { text: 'Export CSV' }, expect: [{ kind: 'download' }] }, undefined, slot)).data as any;
+const file = await client.browser.artifacts.download(done.expected[0].artifact.artifactId, undefined, slot);
+```
+
+Upload: store the file, then put it into the page's file input.
+
+```typescript
+import { readFileSync } from 'node:fs';
+const up = (await client.browser.artifacts.create({ name: 'form.pdf', contentBase64: readFileSync('form.pdf').toString('base64') }, undefined, slot)).data!;
+await client.browser.page.act({ instanceGeneration: gen, action: 'upload', target: { label: 'CV' }, files: [{ artifactId: up.artifactId }] }, undefined, slot);
+```
+
+- Save the file with `artifacts.download` before the browser stops: artifacts last at most 1 hour and end with it. For a big file give both calls more time: `timeoutMs: 25000` in the action, `operationTimeoutMs: 25000` in the options of the download (without it 10 s).
+- When the URL itself is the file, `page.navigate` answers 422 `NAVIGATION_IS_DOWNLOAD` unless you send `download: 'collect'`; then the stored file is in `download`.
+- A drop area without a file input: the action `drop` in place of `upload`, with the area as target and the same `files` (1 to 10, together at most 16 MiB). For text or a link give `data: { text }` or `data: { url }` in place of the files. 422 `INVALID_ACTION_TARGET`: the page did not take it there.
+- Popups: add `expect: [{ kind: 'popup' }]` to the action; the new tab is in `expected[].openedTabs`. An unmet expectation reads `met: false`, still with a 200.
+- An element inside a frame, a stream of events, an action that must not run twice: `frames.list`, `events.list` and `operationId` (Quirks).
 
 ### 8. Do it on a schedule
 
-For a page checked every hour or photographed every morning, write one Hoody Exec script: the SDK client `hoody` is already there, so no key and no chain of shell calls. Example 11 is complete. Give the script a slot of its own, use full paths (`/home/user/...`: scheduled scripts run as root), and run it once through its schedule and look at the file before you say it works.
+For a page checked every hour or photographed every morning, write one Hoody Exec script: the SDK client `hoody` is already there, so no key and no chain of shell calls. Example 4 is complete. Give the script a slot of its own, use full paths (`/home/user/...`: scheduled scripts run as root), and run it once through its schedule and look at the file before you say it works.
+
+### An app that runs on the person's machine
+
+The person runs `hoody browser look 3000` on their machine, where the app listens on port 3000, and leaves it running. It starts a browser of its own on the first free slot from 20 to 29 and prints the number. From then on that browser, and no other, opens the app at its usual address, `http://localhost:3000/`: use it like every other slot (workflow 6) with the number the person gives you.
+
+- A page that asks a second program on that machine, such as its API on port 8000, needs that port too: `hoody browser look 3000 8000`. Requests to a port that was not named fail in the browser.
+- `localhost` with any other port is the computer itself, as in every browser there.
+- When the browser stops, the redirect is gone, and a new start on the slot does not bring it back. Do not start, restart or stop the slot yourself; ask the person to run the command again.
+- The command has to run where the app runs, so not in the computer and not over `ssh hoody.com`. It was tried on Linux, not yet on macOS and Windows.
+
+### A browser window the person shares
+
+For a site that needs the person's own sign-in, ask them to run `hoody browser share` on their machine. A window opens there. They sign in, keep the sites open in that one window, press Enter and leave it running. The window is then a slot like every other one, on the first free number from 20 to 29: the names of the files in `~/.hoody/browser-share/` on the computer are the numbers in use. They see everything you do in it. Read Example 5 before your first call to it, and never stop the slot unless the person asks: that ends their share.
 
 ## Quirks & gotchas
 
 - The `browser-X` hostname selects the instance: the proxy derives `browser_port` and `display` from it and overrides caller-supplied values. A `browser_id` (or another instance selector in the query or JSON body) that names a different instance is refused with 400 `INSTANCE_SELECTOR_CONFLICT`, `details.field` naming it, and nothing runs: leave it out or call that instance's own host. Choose the slot by passing `{ serviceIndex: X }` as the template-vars argument, e.g. `page.navigate({ url }, {}, { serviceIndex: 2 })` (default 1). A `browser_id` option on methods that have one picks the `browser-X` host too; `viewport.get`, `viewport.set` and `kit.*` have none. If you pass both, they must name the same slot; otherwise the SDK throws a `ValidationError` before sending a request.
-- **Many calls start a browser with default options when none runs on the slot**, unless you pass `start: false` or an `instanceGeneration`. `page.getSnapshot`, `page.act`, `page.wait`, `instances.stop`, `instances.shutdown`, `instances.getDevtoolsUrls` and `viewport.get`/`viewport.set` never start one, nor do the history, health and metrics calls.
+- **Many calls start a browser with default options when none runs on the slot**, unless you pass `start: false` or an `instanceGeneration`. So `instances.get({ start: false })` and `tabs.list({ start: false })` only look at what runs there (404: nothing). `page.getSnapshot`, `page.act`, `page.wait`, `instances.stop`, `instances.shutdown`, `instances.getDevtoolsUrls` and `viewport.get`/`viewport.set` never start one, nor do the history, health and metrics calls.
 - A later start with a different `allowedOrigins`, `checkpointId` or `defaultMotion` is refused with 409 `REQUIRES_RESTART`; every other difference except `stealth` is ignored without a word.
 - `instances.restart` keeps the options the browser was started with unless you send new ones, but it is a new browser: tabs, cookies and logins are lost.
+- **End a browser only with `instances.stop` and the generation its start gave you** (`expectedGeneration: gen`; check first that `gen` is not empty). A 409 means that yours is gone or was replaced: leave the slot alone. Stopping deletes the profile: tabs, cookies and logins are gone, history stays. A browser that was killed can leave its profile, cookies included, on the computer until a later start removes it.
+- `instances.stop` waits a bounded time for the end and answers 200 even when it did not see it: the slot then refuses a start with 502 `INSTANCE_QUARANTINED` for a while. `instances.shutdown` does not wait and has no guard: do not use it.
 - `stealth: true` is ignored on Firefox: the stealth engine is Chromium-only.
 - Extensions need a headful instance and run on a persistent profile.
 - `chromiumVersion`: full / major / channel (`stable|beta|dev|canary`); the first start with a new version blocks on the download.
@@ -145,14 +225,17 @@ For a page checked every hour or photographed every morning, write one Hoody Exe
 - Instances do NOT survive a restart of the browser service or of the computer.
 - **History is scoped by the host:** through a `browser-N` host you read and clear only instance N's history. To cover several instances, call each one's host. It is stored at `/hoody/storage/hoody-browser/history` and skips `about:blank`.
 - **On the stealth engine a script runs in an isolated JavaScript world.** It sees the DOM, but globals the page's own scripts define read as `undefined`, and the call still returns 200. To read page JS state, start the slot with `stealth: false`, or read what the page wrote into the DOM (for example the text of `<script id="__NEXT_DATA__">`).
+- Frames: `frames.list()` lists up to 200, each with a `frameId` that survives that frame's navigations. Put it into a target that is not a ref to act in that frame; a ref already belongs to its frame. `within` is a second target, matching one element, that the search stays inside.
+- Events (tabs, dialogs, network, actions): `events.list({ limit: 0 })` before you act gives the current `nextCursor`; pass it as `after` to read only newer ones. `type` and `tabId` filter, each filter with its own cursor; `waitMs` waits for a match.
+- For an action or a batch that must not run twice, send an `operationId` of your own: a repeat of the same request within 15 minutes after its end answers the stored result. `operations.get(operationId)` shows what ran.
 - A script that returns nothing gives `{}`.
-- **An action by ref that navigates the page itself (a link click, a submit, a `pushState`) answers 200; the NEXT use of that snapshot's refs is stale.** A ref that is already stale answers `409 STALE_SNAPSHOT` without `details.outcome`: nothing was sent, take a new snapshot. If the page navigates during the action, the 409 carries `details.outcome` (workflow 6, step 6). Targets by selector, role, label, text, placeholder and testId are not affected.
+- **An action by ref that navigates the page itself (a link click, a submit, a `pushState`) answers 200; the NEXT use of that snapshot's refs is stale.** A ref that is already stale answers `409 STALE_SNAPSHOT` without `details.outcome`: nothing was sent, take a new snapshot. If the page navigates during the action, the 409 carries `details.outcome` (workflow 6).
 - **Treat the `cdp-X` URL like a credential:** anyone who can reach it controls the browser (navigate, run script, read cookies and page content). CDP is on by default on Chromium, so start with `useRemoteDebuggingPort: false` when the computer is shared.
 - Use the URLs `instances.getDevtoolsUrls` returns rather than building one: by default `https://{P}-{C}-cdp-X.{N}.computers.hoody.com/`, paired with `browser-X`, which a CDP client takes as it is (`connectOverCDP("https://{P}-{C}-cdp-X.{N}.computers.hoody.com/")`). It answers 404 when no instance runs, and 200 with null URLs when CDP is off.
 - The `cdp-X` host relays only discovery (`/`, `/json`, `/json/list`, `/json/version`), `/json/protocol`, the `/devtools/` front end and DevTools WebSockets; `/json/new`, `/json/activate` and `/json/close` return 404. A discovery request starts Chromium instance X when it is not running, unless it comes from a web page (`403 CDP_CSRF_COLD_START`). A WebSocket attaches only to a running instance.
 - At launch, viewport and geolocation are **JSON strings**, not `"WxH"` / `"lat,lng"`: `viewport: '{"width":1280,"height":800}'`, `geolocation: '{"latitude":48.8,"longitude":2.3,"accuracy":50}'`. `viewport: 'null'` turns off fixed-viewport emulation.
 - `viewport.set` takes an object, never a string: `{ viewport: { width: 1280, height: 800 } }` (integers 1 to 8192) or `{ viewport: null }` for responsive. Responsive works only on Chromium (`501 NOT_SUPPORTED`) and only on an instance started responsive (`409 REQUIRES_RESTART`: stop it and start it again with `viewport: 'null'` (the string) or `noViewport: true`; tabs, cookies and logins are lost). `502 VIEWPORT_APPLY_INCOMPLETE` means the size was kept but some tabs did not apply it (`details.failedTabs`).
-- Screenshot format is `png | jpeg | base64` (NO `json`). Base64 mode returns `{ data: "<b64>" }` only (a request with `marks` adds the marks fields): there is NO `mimeType` or `dataUrl` in the response.
+- Screenshot format is `png | jpeg | webp | base64` (no `json`). `quality` (0-100) holds for `jpeg` (80 without it) and `webp` (100 without it: give a lower one for a small file). A WebP over 16383 pixels wide or high is `422 PAGE_TOO_LARGE`. `base64` returns `{ data: "<b64>" }` and nothing else (a request with `marks` adds the marks fields).
 - `page.saveScreenshot(path?, options?)` captures the page and writes the image on the computer's filesystem, not on the machine the SDK runs on. `path` is an absolute `.png`, `.jpg` or `.jpeg` file in a folder that exists; a bare file name, or no `path`, saves under `/hoody/storage/hoody-sdk/screenshots`. Options: `dir` (instead of `path`: a generated file name in that folder, which is created), `format` (`'png'`, the default, or `'jpeg'`; it must agree with the extension) and `browserOptions` (`{ browser_id, url, tabId, fullPage, quality }`). It resolves to `{ path, size, timestamp, source, format }` itself, with no `.data` envelope, throws `ScreenshotSaveError` (read its `code`) and needs a client scoped to one computer (`withComputer()`).
 
 ## Common errors
@@ -166,11 +249,13 @@ Branch on the code, not on the message.
 - `INSTANCE_SELECTOR_CONFLICT` 400 — an instance selector (`details.field`, such as `browser_id`) is malformed or names another instance than the `browser-X` host; nothing ran (see Quirks).
 - `TIMEOUT` 504 from `page.getSnapshot`, `page.act` or `page.wait` — the call spent its own budget (default 10000 ms, max 30000). `details.phase` says where; `details.outcome` `not-started` means nothing was sent. For `page.wait` this is how a condition that never held is reported, without `details.outcome`. `page.act` and `page.wait` take `timeoutMs` in the body object, but `page.getSnapshot` takes the budget as the option `operationTimeoutMs` (its `timeoutMs` option is the client's request timeout).
 - `TIMEOUT` 504 with `details.outcome` `unknown` — the request passed the service's own deadline (600 s by default) and the work was not cancelled: with `details.phase` `launch` the instance may still come up (check `instances.get` with `start: false`), with `proxy` or `server` the call may already have taken effect. Look before you repeat it. A 408 means the request's body never arrived in full.
+- `TIMEOUT` 504 with `details.phase` `navigation` from `page.navigate`, or from a screenshot, PDF or markdown call that carries a URL — the site did not answer or finish within 30 s, the most there is. A page that had not arrived does not arrive later, and the tab keeps the page it had: do not read it as the new one, call again. When only the page's files are slow, `page.navigate` with `waitUntil: 'domcontentloaded'` does not wait for them.
 - `STALE_SNAPSHOT` 409 — a newer snapshot or a navigation replaced the ref's snapshot, or its iframe loaded a new document or was removed (`details.reason` `frame-navigated` or `frame-gone`); take a new snapshot. When `details.outcome` is present, read it before repeating an action.
 - `TAB_BUSY` 409 — another operation holds that tab (`page.act`, `page.getSnapshot`, `page.navigate`, `tabs.close`, or a screenshot, PDF or markdown call that carries a URL); `details.op` names it; wait for it. `page.wait` never holds the tab.
 - `AMBIGUOUS_TARGET` 409 — the target matched more than one element; narrow it or use a ref.
 - `TAB_NOT_FOUND` 404 — no tab with that id; `details.openTabs` lists the open ones (ids start at 1).
 - `HANDOFF_ACTIVE` 409 — a person has the browser (workflow 4); look with `handoff.get` and retry when it has ended. `TAB_PROTECTED` 409 — the page was used in a private handoff: use snapshots.
+- `SHARE_KEY_REQUIRED` 401, `SHARE_ENDED` 410, `BROWSER_AWAY` 503, `NOT_ON_SHARED_BROWSER` 501, `SITE_NOT_SHARED` 403: the slot is a window that a person shares (Example 5). After `SHARE_ENDED` ask them for a new share, or start a browser of the computer on the slot.
 - `INSTALL_IN_PROGRESS` 503 — a browser or extension this instance needs is being installed; retry later.
 - `INSTANCE_QUARANTINED` 502 — the slot's previous browser process has not been confirmed exited, so no new instance can start there yet; retry later rather than restarting the computer.
 - `HISTORY_DISABLED` 404 — history is turned off on this deployment. `SHUTTING_DOWN` 503 — the service is stopping; retry shortly.
@@ -187,82 +272,13 @@ Branch on the code, not on the message.
 
 ## Examples
 
-Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first. Examples 1–5 and 8–9 use slot 1 (`browser-1`, the SDK default); Examples 6, 7 and 11 use slots 2, 3 and 5 so their launch options do not collide with slot 1's running instance.
+`P`, `C` and `N` are the project id, the computer id and the server name, from `computers.get` (`client.api.computers.get(computerId)`).
 
-### 1. Spin up a headless instance and navigate to a URL
+### 1. Authenticated scrape — set session cookie, browse, extract, clear
 
-**Step 1 — start.** Headless needs no X display. The answer holds `instanceGeneration`, `engine`, `headless`, `chromiumBuildId`, `browser_host` and `browser_port`. On a running slot it returns the existing instance and ignores new options (a different `stealth` is a `409`).
+**Goal:** read a page behind a login with a session cookie you were given, then clear the cookie jar and stop that browser. Use a slot nothing else uses: the check refuses a slot that already has an instance, but not one started there at the same moment. The cookie value is a login: read it without echo and keep it out of command lines and source (in a shell that exports every assignment, `set -a`, run `set +a` first).
 
-```typescript
-const meta = await client.browser.instances.start({
-  showBrowser: false,
-  stealth: false,
-});
-console.log(meta.data!.engine, meta.data!.headless, meta.data!.chromiumBuildId);
-```
-
-**Step 2 — navigate.** `page.navigate` opens a tab and waits for load.
-
-```typescript
-await client.browser.page.navigate({
-  url: 'https://httpbin.org/html',
-});
-```
-
-### 2. Full-page PNG screenshot
-
-**Goal:** capture the entire scrolled height of the page Example 1 opened (not just the viewport). The default format `png` returns raw `image/png` bytes; `base64` returns `{ data: "<b64>" }`.
-
-```typescript
-import { writeFileSync } from 'fs';
-const r = await client.browser.page.captureScreenshot({
-  fullPage: true,
-  format: 'base64',
-});
-const b64 = (r.data as any).data as string; // kit returns { data: "<b64>" }; the client wraps it
-writeFileSync('/tmp/page.png', Buffer.from(b64, 'base64'));
-```
-
-### 3. Get the page HTML and the rendered text
-
-**Goal:** read the post-JS DOM (HTML) and the page text (`body.innerText`; for an XML or SVG document the root element's text).
-
-```typescript
-const html = await client.browser.page.getHtml();
-const text = await client.browser.page.getText();
-console.log(String(html.data).slice(0, 200), '\n---\n', String(text.data).slice(0, 200));
-```
-
-### 4. Execute JavaScript in the page and capture the return value
-
-**Goal:** run a script in the page. It reads the DOM on every engine; the page's own JS globals only when the reported engine is `playwright` (see Quirks). The answer is `{ result }`, or `{}` when the script returns nothing.
-
-```typescript
-const t = await client.browser.page.evaluate({ script: 'document.title' });
-const r = await client.browser.page.evaluate(
-  { script: 'JSON.stringify({title: document.title, links: document.querySelectorAll("a").length})' },
-);
-console.log(t.data, r.data);
-```
-
-### 5. Set cookies and read them back
-
-**Goal:** prime the cookie jar, then verify. Each cookie needs `name`, `value`, and either an absolute http(s) `url` or both `domain` and `path`; do not combine them (400 `VALIDATION_ERROR` naming the field). Optional: `httpOnly`, `secure` (with `url` leave it out, or it must match the scheme), `sameSite` (`Strict|Lax|None`), `expires` (Unix seconds, -1 = session).
-
-```typescript
-await client.browser.cookies.setMany({
-  cookies: [
-    { name: 'session', value: 'abc123', url: 'https://httpbin.org' },
-    { name: 'theme',   value: 'dark',   url: 'https://httpbin.org' },
-  ],
-});
-const jar = await client.browser.cookies.list({ url: 'https://httpbin.org' });
-console.log(jar.data!.cookies);
-```
-
-### 6. Authenticated scrape — set session cookie, browse, extract, clear
-
-**Goal:** scrape a logged-in page without re-doing OAuth. Pre-load the session cookie a real login would have set, hit the protected URL, read text, then clear the jar and stop that browser. Use a slot nothing else uses: the check below refuses a slot that already has an instance, but not one started there at the same moment. Pass the `instanceGeneration` your start returned on every call, so the cookie, the page and the clear touch only that instance. The cookie value is a login: read it without echo and keep it out of command lines and source (in a shell that exports every assignment, `set -a`, run `set +a` first).
+Each cookie needs `name`, `value`, and either an absolute http(s) `url` or both `domain` and `path`, never `url` together with one of them (400 `VALIDATION_ERROR` names the field). Optional: `httpOnly`, `secure` (with `url` leave it out, or it must match the scheme), `sameSite` (`Strict|Lax|None`), `expires` (Unix seconds, -1 = session). `client.browser.cookies.list(g, slot)` reads them back with their values: do not print a login.
 
 ```typescript
 const slot = { serviceIndex: 2 }; // _templateVars: routes every call to browser-2
@@ -286,9 +302,9 @@ try {
 }
 ```
 
-### 7. `page.navigate` with explicit viewport, locale, and User-Agent
+### 2. `page.navigate` with explicit viewport, locale, and User-Agent
 
-**Goal:** mimic a French mobile Safari to test geo/UA-gated content. These settings apply only when `instances.start` creates the instance, so use a slot with none: a running one keeps its own (or answers 409 `INSTANCE_BACKEND_MISMATCH`), and stopping it to relaunch loses its tabs, cookies and logins.
+**Goal:** look like a phone in France to a site that answers by place or device. These settings apply only when `instances.start` creates the instance, so use an empty slot.
 
 ```typescript
 const slot = { serviceIndex: 3 }; // _templateVars: routes every call to browser-3
@@ -305,7 +321,7 @@ await client.browser.page.navigate(
 const t = await client.browser.page.getText(undefined, slot);
 ```
 
-### 8. Inspect browsing history (filter by domain; delete older entries only on request)
+### 3. Inspect browsing history (filter by domain; delete older entries only on request)
 
 **Goal:** read slot N's history through its `browser-N` host, at most 500 entries per page. The delete at the end cannot be undone and has no domain filter: it removes every entry older than the cutoff on that slot, for all domains.
 
@@ -319,36 +335,7 @@ const one = await client.browser.history.list({ domain: 'httpbin.org', limit: 20
 // await client.browser.history.clear(undefined, { before, browser_id: '1' }); // in the options, not the body: that picks the slot
 ```
 
-### 9. Capture instance metadata (engine, viewport, debug URL)
-
-**Goal:** see what was actually launched: engine (`playwright`/`patchright`), Chromium build, executable path, current display, debug socket. `start: false` asks *without* starting one (404 if no instance exists).
-
-```typescript
-const meta = await client.browser.instances.get({ start: false });
-const tabs = await client.browser.tabs.list({ start: false });
-console.log(meta.data!.engine, meta.data!.chromiumBuildId, tabs.data);
-```
-
-For an external CDP client, `instances.getDevtoolsUrls` returns the live `webSocketDebuggerUrl` (null when CDP is off).
-
-### 10. Stop — the ONLY safe ending
-
-**Goal:** end exactly the browser you started. Stopping deletes its profile, so tabs, cookies and logins are gone and never carry over to the next instance; history stays. One `instances.stop` is a complete teardown. A forgotten instance ends by itself after 1 h without use. A browser that was killed can leave its profile, cookies included, on the computer until a later start removes it.
-
-```typescript
-// n and gen: the slot number you started and the instanceGeneration its start returned. Only
-// that instance stops; a 409 means it is gone or was replaced: leave the slot alone.
-if (!gen) throw new Error('no instanceGeneration: an unguarded stop could end another instance');
-await client.browser.instances.stop({ expectedGeneration: gen }, { serviceIndex: n });
-const m = await client.browser.kit.getStats();
-console.log(m.data!.instances?.total);
-```
-
-- `instances.stop` waits a bounded time for the process to exit and answers 200 even when that is not confirmed. The slot then answers `502 INSTANCE_QUARANTINED` to a start until the process has exited: retry later.
-- `404 Instance not found` means nothing runs on the slot (a stop guarded by a generation answers 409 instead).
-- `instances.shutdown` does the same teardown without a generation guard and answers before it has finished; `instances.get` answering 404 right after it does not show that the process exited. Prefer `instances.stop`.
-
-### 11. A picture of a page every morning (Hoody Exec script)
+### 4. A picture of a page every morning (Hoody Exec script)
 
 **Goal:** one script with the SDK that is already there. Save it as `page-shot.js`:
 
@@ -392,6 +379,16 @@ The client waits 30 s, the script may take 120 s. After a timeout do not run it 
 
 The script's URL can be opened like every other URL of the computer, and each call takes a picture. Deleting the script ends the schedule (see the `exec` skill).
 
+### 5. Work in a window the person shares
+
+- **Every call to the slot needs its key.** hoody-browser writes it to `~/.hoody/browser-share/<number>.json` on the computer and deletes the file when the share ends. Pass it as the option `shareKey`, with `key` read from that file: `client.browser.page.act(data, { browser_id: '20', shareKey: key })`. Do not print the key or put it in a file of yours.
+- **Only the shared sites open.** Any other one answers `403 SITE_NOT_SHARED`, and the person is asked in their terminal. Tell them which site you need and why, and try again after their yes. After a no, do not ask again. A frame with such a site stays empty, or shows in a picture and is missing among the frames.
+- Open your own tabs and close them when you are done. A tab the person opened cannot be closed (`403 NOT_YOUR_TAB`).
+- Cookies, downloads that shall be kept, recordings, handoff, a new viewport, a restart and `cdp-X` do not exist there (`501 NOT_ON_SHARED_BROWSER`, the message says why). An upload sends the content of a file of the computer.
+- The clipboard is theirs: keys that copy, cut or paste, and a middle click if their machine runs Linux, answer `403 COMMAND_NOT_SHARED`. Read text from the page and type it.
+- When the person's machine sleeps, calls wait, then answer `503 BROWSER_AWAY`: nothing was done, send the call again later. A click that was running answers `details.outcome` `unknown`: look at the page before you repeat it.
+- The share was tried on Linux and Windows, not yet on macOS.
+
 ## Reference
 
 **Accessor:** `client.browser`  |  **Import:** `import * as browser from 'hoody-sdk/browser'`
@@ -405,18 +402,23 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.browser.page`: act, actMany, captureScreenshot, evaluate, exportPdf, extract, getHtml, getMarkdown, getScopedSnapshot, getSnapshot, getText, navigate, traverse, wait, saveScreenshot
 - `client.browser.instances`: get, getDevtoolsUrls, launch, relaunch, restart, shutdown, start, stop
 - `client.browser.cookies`: clear, list, setMany
-- `client.browser.history`: clear, list, listAll, listIterator
 - `client.browser.handoff`: complete, get, start
-- `client.browser.kit`: getHealth, getStats
-- `client.browser.tabs`: activate, close, list, open
+- `client.browser.history`: clear, list, listAll, listIterator
 - `client.browser.artifacts`: create, delete, download, get, list, readPdfText
+- `client.browser.logs`: listConsole, listNetwork
+- `client.browser.tabs`: activate, close, list, open
 - `client.browser.challenges`: list, setPolicy
 - `client.browser.checkpoints`: delete, list
 - `client.browser.contexts`: create, delete, list
 - `client.browser.events`: list
 - `client.browser.frames`: list
-- `client.browser.logs`: listConsole, listNetwork
+- `client.browser.kit`: getHealth, getStats
+- `client.browser.network`: exportHar
+- `client.browser.network.conditions`: get, set
+- `client.browser.network.requests`: get, saveBody
+- `client.browser.network.rules`: add, clear, delete, list
 - `client.browser.operations`: get
+- `client.browser.performance`: get
 - `client.browser.recordings`: delete, get, start, stop
 - `client.browser.viewport`: get, set
 
@@ -425,22 +427,24 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 | Parameter | In | Description |
 |---|---|---|
 | `browser_id` | query | Selects the instance: SDK and CLI clients send the request to the `browser-<N>` service host. A value that conflicts with the host's instance is refused with 400 INSTANCE_SELECTOR_CONFLICT. On `/history` it also filters. Called without a `browser-<N>` hostname it selects nothing; there `browser_host` + `browser_port` name the instance. |
+| `shareKey` | header `X-Hoody-Share-Key` | Only for an attached browser (one shared from a person's computer, see "Attached browsers"): the key of the share. Every request to its number needs it. Other browsers ignore it. |
 | `start` | query | Controls instance creation behavior. Default mode: instances are created automatically. Set to `false` to prevent creation. When auto-start is disabled globally: set to `true` to create an instance. Three states, all distinct: omitted means "create one if this deployment creates instances automatically", `false` means "never create one", and `true` means "create one even where automatic creation is turned off". Because omitting it is NOT equivalent to sending `true`, this parameter deliberately declares no schema default: do not add one, and do not let a client materialise schema defaults into the request, or every call silently becomes an explicit `true`. `GET /api/v1/browser/devtools-url` is the exception: it answers 404 when no instance is running and never consults this value. |
 | `tabId` | query | The ID of an open tab, from `/tabs`; tab ids start at 1. Omitted: all tabs for `/console` and `/network`; a new tab for `/browse`, unless `onlyIfNotExists=true` finds a tab of the default context (`ctx_default`) already showing the URL; the active tab for other tab operations. Supplied: exactly that tab. An unknown id returns `404 TAB_NOT_FOUND` (with `details.openTabs`) and a malformed id `400 VALIDATION_ERROR` (in a JSON body `null`, `""` and an array are malformed too; an empty query value counts as omitted); the request never falls back to another tab. Repeating this key in the query string is a `400 VALIDATION_ERROR` (`tabId must not be repeated`); a body property of the same name is governed by the body schema. |
 | `instanceGeneration` | query | Optional generation from /metadata or /start. An empty effective value or repeated query key is 400 VALIDATION_ERROR. A different generation or no running instance is 409 INSTANCE_CHANGED. A guarded request never starts an instance. |
 | `allowedOrigins` | query | Navigation scope for the browser this call starts: the only origins its documents may come from. Chromium only: a Firefox launch with `allowedOrigins` answers `501 NOT_SUPPORTED`. Give 1 to 64 entries of at most 512 UTF-8 bytes each (a JSON array, or the query key once per entry), with at least one exact HTTP or HTTPS origin such as `https://example.com`. `data:` and `chrome:` are optional extra grants. If the server enforces its own origin list, every entry must be in it (`400 VALIDATION_ERROR` otherwise), and a launch without `allowedOrigins` gets that list's HTTP and HTTPS origins. On a running browser, omit it to keep the current scope; a different list is `409 REQUIRES_RESTART`. Chromium checks API destinations and the documents it loads, including redirects, frames and popups. Subresources, and documents the browser creates itself (such as a `data:` frame), can still load from elsewhere. |
+| `contextId` | query | The browser context to use: `ctx_default` (the same as omitting it) or an id from `POST /api/v1/browser/contexts`. An empty value, a repeated query key or a malformed id is `400 VALIDATION_ERROR`. An id of an earlier instance is `409 INSTANCE_CHANGED` (`details.expected`: the current generation, or `null` when no instance runs, answered before any start). An id of this instance whose context is gone or being deleted is `404 CONTEXT_NOT_FOUND` (`details.openContexts`). |
 
 ### `client.browser.page` (15) — Operations for interacting with browser tabs and content
 
 #### `act` — Perform a native element action
 
 ```typescript
-client.browser.page.act(data: BrowserPageActRequest, options?: { browser_id?: string })
+client.browser.page.act(data: BrowserPageActRequest, options?: { browser_id?: string; shareKey?: string })
 ```
 
-**Body:** `{ instanceGeneration: string, tabId: int, timeoutMs: int=10000, operationId: string, action*: "click" | "fill" | "type" | "press" | "select" | "check" | "hover" | "scroll" | "drag" | "upload", target: Target, motion: "instant" | "smooth", to: Target, before: WaitCondition[], expect: { kind*: "popup" | "download" }[], dialog: DialogPolicy, value: string, delayMs: int, key: string, files: { artifactId*: string }[], values: string[], checked: bool, button: "left" | "middle" | "right"="left", clickCount: int=1, modifiers: ("Alt" | "Control" | "Meta" | "Shift")[], deltaX: number, deltaY: number, after: { condition: WaitCondition, observation*: "none" | "interactive" | "diff" }|null, point: { captureId*: string, x*: number, y*: number }, toPoint: { captureId*: string, x*: number, y*: number } }`
+**Body:** `{ instanceGeneration: string, tabId: int, timeoutMs: int=10000, operationId: string, action*: "click" | "fill" | "type" | "press" | "select" | "check" | "hover" | "scroll" | "drag" | "upload" | "drop", target: Target, motion: "instant" | "smooth", to: Target, before: WaitCondition[], expect: { kind*: "popup" | "download" | "response", url: string, urlPrefix: string, method: string, status: int }[], dialog: DialogPolicy, value: string, delayMs: int, key: string, files: { artifactId*: string }[], data: { text: string, html: string, url: string }, values: string[], checked: bool, button: "left" | "middle" | "right"="left", clickCount: int=1, modifiers: ("Alt" | "Control" | "Meta" | "Shift")[], deltaX: number, deltaY: number, after: { condition: WaitCondition, observation*: "none" | "interactive" | "diff" }|null, point: { captureId*: string, x*: number, y*: number }, toPoint: { captureId*: string, x*: number, y*: number } }`
 
-- Which endpoints each action takes (checked before anything runs, 400 otherwise): click, hover, fill, type, select and check need `target`; press takes an optional `target` (without one the key goes to the focused element); scroll takes an optional `target` and, without one, needs a non-zero `deltaX` or `deltaY`; drag needs `target` and `to`; upload needs `target` and `files`. …
+- Which endpoints each action takes (checked before anything runs, 400 otherwise): click, hover, fill, type, select and check need `target`; press takes an optional `target` (without one the key goes to the focused element); scroll takes an optional `target` and, without one, needs a non-zero `deltaX` or `deltaY`; drag needs `target` and `to`; upload needs `target` and `files`; drop needs `target` and either `files` or `data`. …
 
 **HTTP:** `POST /api/v1/browser/action`
 **CLI:** `hoody browser act --action <action> --target-selector <target-selector>` (`--target-selector` is needed for every action except press and scroll, unless another target names the element: `--target-ref` with `--target-snapshot-id`, `--target-role`, `--target-label`, `--target-text`, `--target-placeholder` or `--target-test-id`)
@@ -450,7 +454,7 @@ client.browser.page.act(data: BrowserPageActRequest, options?: { browser_id?: st
 #### `actMany` — Run a batch of action and wait steps on one tab
 
 ```typescript
-client.browser.page.actMany(data: BrowserPageActManyRequest, options?: { browser_id?: string })
+client.browser.page.actMany(data: BrowserPageActManyRequest, options?: { browser_id?: string; shareKey?: string })
 ```
 
 **Body:** `{ instanceGeneration: string, tabId: int, timeoutMs: int=10000, operationId: string, motion: "instant" | "smooth", steps*: ActionStep[] }`
@@ -468,14 +472,14 @@ client.browser.page.actMany(data: BrowserPageActManyRequest, options?: { browser
 #### `captureScreenshot` — Capture browser screenshot
 
 ```typescript
-client.browser.page.captureScreenshot(options?: { browser_id?: string; start?: boolean; url?: string; tabId?: number; instanceGeneration?: string; format?: "png" | "jpeg" | "base64"; quality?: number; fullPage?: boolean; selector?: string; clip?: string; mask?: string; maskColor?: string; hide?: string; scale?: "device" | "css"; marks?: "interactive"; annotate?: boolean; operationTimeoutMs?: number; allowedOrigins?: string[] })
+client.browser.page.captureScreenshot(options?: { browser_id?: string; start?: boolean; url?: string; tabId?: number; instanceGeneration?: string; format?: "png" | "jpeg" | "webp" | "base64"; quality?: number; fullPage?: boolean; selector?: string; clip?: string; mask?: string; maskColor?: string; hide?: string; scale?: "device" | "css"; marks?: "interactive"; annotate?: boolean; operationTimeoutMs?: number; allowedOrigins?: string[]; shareKey?: string })
 ```
 
 | Parameter | In | Description |
 |---|---|---|
 | `url` | query | The URL to navigate to. Repeating this key IN THE QUERY STRING is a `400 VALIDATION_ERROR` (`url must not be repeated`), on GET and on POST alike: a request naming two destinations is answered rather than silently resolved to one of them. The rule is about the query string only: a JSON body property named `url` is governed by the body schema. Only an absolute `http`, `https` or `data` URL, `about:blank`, or (on Chromium engines only) a `chrome:` URL is accepted. Any other scheme (`file:` in any spelling unless the kit was started with local-file access enabled, `view-source:`, `javascript:`, `blob:` and the rest) is a `400 VALIDATION_ERROR` (`url must be an http, https or data URL, about:blank, or a chrome URL on Chromium; file and other local schemes are refused`), and a value that is not an absolute URL (such as `/etc/hostname`) is a `400 VALIDATION_ERROR` (`url must be an absolute URL, like https://example.com/`). Every other `about:` page is refused (Firefox's `about:reader?url=file:…` loads a local file), and `chrome:` is refused on Firefox, where it is the browser's own privileged UI. A value that is not a string is `url must be a string`. The `url` is checked before an instance is started, a tab is looked up, created or reused, or anything is navigated, and before `/pdf`'s `501 NOT_SUPPORTED`. On `/screenshot` and `/pdf` a supplied but empty `url=` is a `400 VALIDATION_ERROR` too (omit `url` to capture the current tab). The browser itself blocks local files as well (see "Local files" in the API overview). |
-| `format` | query | Output format: `png` (default) and `jpeg` answer the image bytes; `base64` answers JSON with the PNG bytes base64-encoded. Any other value is a `400 VALIDATION_ERROR` naming `format`. Repeating this key in the query string is a `400 VALIDATION_ERROR` (`format must not be repeated`). |
-| `quality` | query | Image quality for JPEG format (0-100); not used for `png` or `base64`. A value that is not an integer from 0 to 100 is a `400 VALIDATION_ERROR` naming `quality`. Repeating this key in the query string is a `400 VALIDATION_ERROR` (`quality must not be repeated`). |
+| `format` | query | Output format: `png` (default), `jpeg` and `webp` answer the image bytes; a WebP image can be at most 16383 pixels wide and high (`422 PAGE_TOO_LARGE`). `base64` answers JSON with the PNG bytes base64-encoded. Any other value is a `400 VALIDATION_ERROR` naming `format`. Repeating this key in the query string is a `400 VALIDATION_ERROR` (`format must not be repeated`). |
+| `quality` | query | Image quality for `jpeg` and `webp` (0-100); not used for `png` or `base64`. Without it a JPEG has quality 80 and a WebP quality 100, which on Chromium loses nothing; a lower value makes a smaller file. A value that is not an integer from 0 to 100 is a `400 VALIDATION_ERROR` naming `quality`. Repeating this key in the query string is a `400 VALIDATION_ERROR` (`quality must not be repeated`). |
 | `fullPage` | query | Capture the entire scrollable page. `true` or `false`; any other value is a `400 VALIDATION_ERROR` naming `fullPage`. Repeating this key in the query string is a `400 VALIDATION_ERROR` (`fullPage must not be repeated`). |
 | `selector` | query | Capture only the first element matching this CSS selector, at its own size; the page is scrolled to bring it into view. One CSS selector, at most 4096 characters (a selector list such as `.a, .b` is one). `>>` chaining, braces, comments, Playwright's own pseudo-classes (`:visible`, `:has-text()`, `:text()` and the like, also escaped; the same text inside a quoted value or an escaped name is fine), an empty value (`selector=`; omit the key instead), and a selector that the page's CSS parser or the engine's selector parser does not accept are each a `400 VALIDATION_ERROR` naming `selector`. No match is `404 ELEMENT_NOT_FOUND`, and a match that is not visible (hidden, or with no size) or that `hide` covers (itself or anything it is rendered inside: an ancestor, a slot, a shadow host) is `422 ELEMENT_NOT_VISIBLE`, both at once rather than after the capture timeout. Cannot be combined with `clip` or `fullPage=true` (`400 VALIDATION_ERROR`). Repeating this key in the query string is a `400 VALIDATION_ERROR` (`selector must not be repeated`). |
 | `clip` | query | Capture one area: `x,y,width,height` in CSS pixels from the page's top-left corner, for example `0,0,800,600`. `x` and `y` from 0 to 1000000, `width` and `height` above 0 and at most 16384; an empty `clip=` is refused too. With `fullPage=true` the area is measured on the whole page, otherwise on the viewport, and it is cut to what is there; an area entirely outside is a `400 VALIDATION_ERROR` naming `clip`, and so is a malformed value. Repeating this key in the query string is a `400 VALIDATION_ERROR` (`clip must not be repeated`). |
@@ -495,7 +499,7 @@ client.browser.page.captureScreenshot(options?: { browser_id?: string; start?: b
 #### `evaluate` — Execute JavaScript (POST)
 
 ```typescript
-client.browser.page.evaluate(data: BrowserPageEvaluateRequest, options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[] })
+client.browser.page.evaluate(data: BrowserPageEvaluateRequest, options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[]; shareKey?: string })
 ```
 
 | Parameter | In | Description |
@@ -517,7 +521,7 @@ client.browser.page.evaluate(data: BrowserPageEvaluateRequest, options?: { brows
 #### `exportPdf` — Export page as PDF
 
 ```typescript
-client.browser.page.exportPdf(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; url?: string; format?: string; landscape?: boolean; printBackground?: boolean; margin?: string; allowedOrigins?: string[] })
+client.browser.page.exportPdf(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; url?: string; format?: string; landscape?: boolean; printBackground?: boolean; margin?: string; allowedOrigins?: string[]; shareKey?: string })
 ```
 
 | Parameter | In | Description |
@@ -536,7 +540,7 @@ client.browser.page.exportPdf(options?: { browser_id?: string; tabId?: number; s
 #### `extract` — Extract structured rows from a tab
 
 ```typescript
-client.browser.page.extract(data: BrowserPageExtractRequest, options?: { browser_id?: string })
+client.browser.page.extract(data: BrowserPageExtractRequest, options?: { browser_id?: string; shareKey?: string })
 ```
 
 **Body:** `{ instanceGeneration: string|null, tabId: int, timeoutMs: int=10000, root: Target, rows*: Target, fields*: { [key: string]: ExtractField }, limit: int=100 }`
@@ -555,7 +559,7 @@ client.browser.page.extract(data: BrowserPageExtractRequest, options?: { browser
 #### `getHtml` — Get page HTML
 
 ```typescript
-client.browser.page.getHtml(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[] })
+client.browser.page.getHtml(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[]; shareKey?: string })
 ```
 
 **Returns:** `Promise<ApiResponse<string>>`  |  **HTTP:** `GET /api/v1/browser/html`
@@ -566,7 +570,7 @@ client.browser.page.getHtml(options?: { browser_id?: string; tabId?: number; sta
 #### `getMarkdown` — Get page as Markdown
 
 ```typescript
-client.browser.page.getMarkdown(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; url?: string; onlyMainContent?: boolean; includeImages?: boolean; includeLinks?: boolean; frontmatter?: boolean; maxChars?: number; allowedOrigins?: string[] })
+client.browser.page.getMarkdown(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; url?: string; onlyMainContent?: boolean; includeImages?: boolean; includeLinks?: boolean; frontmatter?: boolean; maxChars?: number; allowedOrigins?: string[]; shareKey?: string })
 ```
 
 | Parameter | In | Description |
@@ -586,7 +590,7 @@ client.browser.page.getMarkdown(options?: { browser_id?: string; tabId?: number;
 #### `getScopedSnapshot` — Capture or page a scoped accessibility snapshot
 
 ```typescript
-client.browser.page.getScopedSnapshot(data?: BrowserPageGetScopedSnapshotRequest, options?: { browser_id?: string; instanceGeneration?: string; tabId?: number; operationTimeoutMs?: number; maxChars?: number; includeValues?: boolean; mode?: "full" | "interactive"; maxDepth?: number; cursor?: string; sinceSnapshotId?: string })
+client.browser.page.getScopedSnapshot(data?: BrowserPageGetScopedSnapshotRequest, options?: { browser_id?: string; instanceGeneration?: string; tabId?: number; operationTimeoutMs?: number; maxChars?: number; includeValues?: boolean; mode?: "full" | "interactive"; maxDepth?: number; cursor?: string; sinceSnapshotId?: string; shareKey?: string })
 ```
 
 | Parameter | In | Description |
@@ -613,7 +617,7 @@ client.browser.page.getScopedSnapshot(data?: BrowserPageGetScopedSnapshotRequest
 #### `getSnapshot` — Accessibility snapshot of a tab with element refs
 
 ```typescript
-client.browser.page.getSnapshot(options?: { browser_id?: string; instanceGeneration?: string; tabId?: number; operationTimeoutMs?: number; maxChars?: number; includeValues?: boolean; mode?: "full" | "interactive"; maxDepth?: number; cursor?: string; sinceSnapshotId?: string })
+client.browser.page.getSnapshot(options?: { browser_id?: string; instanceGeneration?: string; tabId?: number; operationTimeoutMs?: number; maxChars?: number; includeValues?: boolean; mode?: "full" | "interactive"; maxDepth?: number; cursor?: string; sinceSnapshotId?: string; shareKey?: string })
 ```
 
 **Parameters described under `getScopedSnapshot`:** `instanceGeneration`, `operationTimeoutMs`, `maxChars`, `includeValues`, `mode`, `maxDepth`, `cursor`, `sinceSnapshotId`.
@@ -626,7 +630,7 @@ client.browser.page.getSnapshot(options?: { browser_id?: string; instanceGenerat
 #### `getText` — Get page text
 
 ```typescript
-client.browser.page.getText(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[] })
+client.browser.page.getText(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[]; shareKey?: string })
 ```
 
 **Returns:** `Promise<ApiResponse<string>>`  |  **HTTP:** `GET /api/v1/browser/text`
@@ -637,7 +641,7 @@ client.browser.page.getText(options?: { browser_id?: string; tabId?: number; sta
 #### `navigate` — Navigate to URL (POST)
 
 ```typescript
-client.browser.page.navigate(data: BrowserPageNavigateRequest, options?: { browser_id?: string; start?: boolean; allowedOrigins?: string[] })
+client.browser.page.navigate(data: BrowserPageNavigateRequest, options?: { browser_id?: string; start?: boolean; allowedOrigins?: string[]; shareKey?: string })
 ```
 
 **Body:** `{ url*: string, tabId: int, waitUntil: "commit" | "domcontentloaded" | "load"="load", timeoutMs: int, download: "cancel" | "collect"="cancel", instanceGeneration: string, active: bool=true, onlyIfNotExists: bool=false, ignoreGetParameters: bool=false, allowedOrigins: string[] }`
@@ -650,7 +654,7 @@ client.browser.page.navigate(data: BrowserPageNavigateRequest, options?: { brows
 #### `traverse` — Navigate tab history (back, forward, reload)
 
 ```typescript
-client.browser.page.traverse(data: BrowserPageTraverseRequest, options?: { browser_id?: string })
+client.browser.page.traverse(data: BrowserPageTraverseRequest, options?: { browser_id?: string; shareKey?: string })
 ```
 
 **Body:** `{ instanceGeneration: string, tabId: int, direction*: "back" | "forward" | "reload", waitUntil: "commit" | "domcontentloaded" | "load"="load", timeoutMs: int=10000, dialog: DialogPolicy }`
@@ -666,7 +670,7 @@ client.browser.page.traverse(data: BrowserPageTraverseRequest, options?: { brows
 #### `wait` — Wait for a condition in a tab
 
 ```typescript
-client.browser.page.wait(data: BrowserPageWaitRequest, options?: { browser_id?: string })
+client.browser.page.wait(data: BrowserPageWaitRequest, options?: { browser_id?: string; shareKey?: string })
 ```
 
 **Body:** `{ instanceGeneration: string, tabId: int, timeoutMs: int=10000, condition*: WaitCondition }`
@@ -699,7 +703,7 @@ client.browser.page.saveScreenshot(path?: string, options?: Omit<SaveScreenshotO
 #### `get` — Get instance metadata
 
 ```typescript
-client.browser.instances.get(options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[] })
+client.browser.instances.get(options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[]; shareKey?: string })
 ```
 
 **HTTP:** `GET /api/v1/browser/metadata`
@@ -710,7 +714,7 @@ client.browser.instances.get(options?: { browser_id?: string; start?: boolean; i
 #### `getDevtoolsUrls` — Get DevTools URLs
 
 ```typescript
-client.browser.instances.getDevtoolsUrls(options?: { browser_id?: string; start?: boolean })
+client.browser.instances.getDevtoolsUrls(options?: { browser_id?: string; start?: boolean; shareKey?: string })
 ```
 
 **HTTP:** `GET /api/v1/browser/devtools-url`
@@ -721,10 +725,10 @@ client.browser.instances.getDevtoolsUrls(options?: { browser_id?: string; start?
 #### `launch` — Create or retrieve browser instance (options in a JSON body)
 
 ```typescript
-client.browser.instances.launch(data?: BrowserInstancesLaunchRequest, options?: { browser_id?: string })
+client.browser.instances.launch(data?: BrowserInstancesLaunchRequest, options?: { browser_id?: string; shareKey?: string })
 ```
 
-**Body:** `{ chromiumVersion: string, fingerprintId: string, useRemoteDebuggingPort: bool, remoteDebuggingPort: int, remoteDebuggingAddress: string, extensions: string[], extensionsDir: string, extensionsStoreIds: string[], proxyServer: string, proxyUsername: string, proxyPassword: string, proxyBypass: string, enableQuic: bool, enableDnsOverHttps: bool, dnsOverHttpsUrl: string, display: int | string, showBrowser: bool, sessionName: string, timezoneId: string, locale: string, userAgent: string, viewport: { width: int, height: int, deviceScaleFactor: number, screenWidth: int, screenHeight: int }|null, noViewport: bool, geolocation: { latitude: number, longitude: number, accuracy: number }, launchArguments: string[], browser: "chromium" | "firefox", firefoxVersion: string, firefoxExecutablePath: string, showDevtools: bool, userProfile: object, isMobile: bool, hasTouch: bool, colorScheme: "light" | "dark" | "no-preference", reducedMotion: "reduce" | "no-preference", forcedColors: "active" | "none", permissions: string[], webrtcPolicy: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp", expectedGeneration: string, stealth: bool, iframe: bool, iframe_url: string, maximize_new_windows: bool, extraHTTPHeaders: { [key: string]: string }, allowedOrigins: string[], checkpointId: string, defaultMotion: "instant" | "smooth" }`
+**Body:** `{ chromiumVersion: string, fingerprintId: string, useRemoteDebuggingPort: bool, remoteDebuggingPort: int, remoteDebuggingAddress: string, extensions: string[], extensionsDir: string, extensionsStoreIds: string[], proxyServer: string, proxyUsername: string, proxyPassword: string, proxyBypass: string, enableQuic: bool, enableDnsOverHttps: bool, dnsOverHttpsUrl: string, display: int | string, showBrowser: bool, sessionName: string, timezoneId: string, locale: string, userAgent: string, viewport: { width: int, height: int, deviceScaleFactor: number, screenWidth: int, screenHeight: int }|null, noViewport: bool, geolocation: { latitude: number, longitude: number, accuracy: number }, launchArguments: string[], browser: "chromium" | "firefox", firefoxVersion: string, firefoxExecutablePath: string, showDevtools: bool, userProfile: object, isMobile: bool, hasTouch: bool, colorScheme: "light" | "dark" | "no-preference", reducedMotion: "reduce" | "no-preference", forcedColors: "active" | "none", permissions: string[], webrtcPolicy: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp", expectedGeneration: string, stealth: bool, iframe: bool, iframe_url: string, maximize_new_windows: bool, extraHTTPHeaders: { [key: string]: string }, allowedOrigins: string[], checkpointId: string, defaultMotion: "instant" | "smooth", attach: { port*: int, key*: string } }`
 
 **HTTP:** `POST /api/v1/browser/start`
 **CLI:** `hoody browser launch`
@@ -734,7 +738,7 @@ client.browser.instances.launch(data?: BrowserInstancesLaunchRequest, options?: 
 #### `relaunch` — Restart browser instance (options in a JSON body)
 
 ```typescript
-client.browser.instances.relaunch(data?: BrowserInstancesRelaunchRequest, options?: { browser_id?: string; start?: boolean })
+client.browser.instances.relaunch(data?: BrowserInstancesRelaunchRequest, options?: { browser_id?: string; start?: boolean; shareKey?: string })
 ```
 
 **Body:** `{ start: bool, chromiumVersion: string, fingerprintId: string, useRemoteDebuggingPort: bool, remoteDebuggingPort: int, remoteDebuggingAddress: string, extensions: string[], extensionsDir: string, extensionsStoreIds: string[], proxyServer: string, proxyUsername: string, proxyPassword: string, proxyBypass: string, enableQuic: bool, enableDnsOverHttps: bool, dnsOverHttpsUrl: string, display: int | string, showBrowser: bool, sessionName: string, timezoneId: string, locale: string, userAgent: string, viewport: { width: int, height: int, deviceScaleFactor: number, screenWidth: int, screenHeight: int }|null, noViewport: bool, geolocation: { latitude: number, longitude: number, accuracy: number }, launchArguments: string[], browser: "chromium" | "firefox", firefoxVersion: string, firefoxExecutablePath: string, showDevtools: bool, userProfile: object, isMobile: bool, hasTouch: bool, colorScheme: "light" | "dark" | "no-preference", reducedMotion: "reduce" | "no-preference", forcedColors: "active" | "none", permissions: string[], webrtcPolicy: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp", expectedGeneration: string, unset: string[], stealth: bool, iframe: bool, iframe_url: string, maximize_new_windows: bool, extraHTTPHeaders: { [key: string]: string }, allowedOrigins: string[], checkpointId: string, defaultMotion: "instant" | "smooth" }`
@@ -747,7 +751,7 @@ client.browser.instances.relaunch(data?: BrowserInstancesRelaunchRequest, option
 #### `restart` — Restart browser instance
 
 ```typescript
-client.browser.instances.restart(options?: { browser_id?: string; start?: boolean; chromiumVersion?: string; fingerprintId?: string; useRemoteDebuggingPort?: boolean; remoteDebuggingPort?: number; remoteDebuggingAddress?: string; extensions?: string; extensionsDir?: string; extensionsStoreIds?: string; proxyServer?: string; proxyUsername?: string; proxyPassword?: string; proxyBypass?: string; enableQuic?: boolean; enableDnsOverHttps?: boolean; dnsOverHttpsUrl?: string; display?: number | string; showBrowser?: boolean; sessionName?: string; timezoneId?: string; locale?: string; userAgent?: string; viewport?: string; noViewport?: boolean; geolocation?: string; launchArguments?: string[]; browser?: "chromium" | "firefox"; firefoxVersion?: string; firefoxExecutablePath?: string; showDevtools?: boolean; userProfile?: Record<string, unknown>; isMobile?: boolean; hasTouch?: boolean; colorScheme?: "light" | "dark" | "no-preference"; reducedMotion?: "reduce" | "no-preference"; forcedColors?: "active" | "none"; permissions?: string[]; webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp"; expectedGeneration?: string; unset?: string; stealth?: boolean; iframe?: boolean; iframe_url?: string; maximize_new_windows?: boolean; allowedOrigins?: string[]; checkpointId?: string; defaultMotion?: "instant" | "smooth" })
+client.browser.instances.restart(options?: { browser_id?: string; start?: boolean; chromiumVersion?: string; fingerprintId?: string; useRemoteDebuggingPort?: boolean; remoteDebuggingPort?: number; remoteDebuggingAddress?: string; extensions?: string; extensionsDir?: string; extensionsStoreIds?: string; proxyServer?: string; proxyUsername?: string; proxyPassword?: string; proxyBypass?: string; enableQuic?: boolean; enableDnsOverHttps?: boolean; dnsOverHttpsUrl?: string; display?: number | string; showBrowser?: boolean; sessionName?: string; timezoneId?: string; locale?: string; userAgent?: string; viewport?: string; noViewport?: boolean; geolocation?: string; launchArguments?: string[]; browser?: "chromium" | "firefox"; firefoxVersion?: string; firefoxExecutablePath?: string; showDevtools?: boolean; userProfile?: Record<string, unknown>; isMobile?: boolean; hasTouch?: boolean; colorScheme?: "light" | "dark" | "no-preference"; reducedMotion?: "reduce" | "no-preference"; forcedColors?: "active" | "none"; permissions?: string[]; webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp"; expectedGeneration?: string; unset?: string; stealth?: boolean; iframe?: boolean; iframe_url?: string; maximize_new_windows?: boolean; allowedOrigins?: string[]; checkpointId?: string; defaultMotion?: "instant" | "smooth"; shareKey?: string })
 ```
 
 | Parameter | In | Description |
@@ -805,7 +809,7 @@ client.browser.instances.restart(options?: { browser_id?: string; start?: boolea
 #### `shutdown` — Shutdown browser instance
 
 ```typescript
-client.browser.instances.shutdown(options?: { browser_id?: string })
+client.browser.instances.shutdown(options?: { browser_id?: string; shareKey?: string })
 ```
 
 **HTTP:** `GET /api/v1/browser/shutdown`
@@ -816,7 +820,7 @@ client.browser.instances.shutdown(options?: { browser_id?: string })
 #### `start` — Create or retrieve browser instance
 
 ```typescript
-client.browser.instances.start(options?: { browser_id?: string; chromiumVersion?: string; fingerprintId?: string; useRemoteDebuggingPort?: boolean; remoteDebuggingPort?: number; remoteDebuggingAddress?: string; extensions?: string; extensionsDir?: string; extensionsStoreIds?: string; proxyServer?: string; proxyUsername?: string; proxyPassword?: string; proxyBypass?: string; enableQuic?: boolean; enableDnsOverHttps?: boolean; dnsOverHttpsUrl?: string; display?: number | string; showBrowser?: boolean; sessionName?: string; timezoneId?: string; locale?: string; userAgent?: string; viewport?: string; noViewport?: boolean; geolocation?: string; launchArguments?: string[]; browser?: "chromium" | "firefox"; firefoxVersion?: string; firefoxExecutablePath?: string; showDevtools?: boolean; userProfile?: Record<string, unknown>; isMobile?: boolean; hasTouch?: boolean; colorScheme?: "light" | "dark" | "no-preference"; reducedMotion?: "reduce" | "no-preference"; forcedColors?: "active" | "none"; permissions?: string[]; webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp"; expectedGeneration?: string; stealth?: boolean; iframe?: boolean; iframe_url?: string; maximize_new_windows?: boolean; allowedOrigins?: string[]; checkpointId?: string; defaultMotion?: "instant" | "smooth" })
+client.browser.instances.start(options?: { browser_id?: string; chromiumVersion?: string; fingerprintId?: string; useRemoteDebuggingPort?: boolean; remoteDebuggingPort?: number; remoteDebuggingAddress?: string; extensions?: string; extensionsDir?: string; extensionsStoreIds?: string; proxyServer?: string; proxyUsername?: string; proxyPassword?: string; proxyBypass?: string; enableQuic?: boolean; enableDnsOverHttps?: boolean; dnsOverHttpsUrl?: string; display?: number | string; showBrowser?: boolean; sessionName?: string; timezoneId?: string; locale?: string; userAgent?: string; viewport?: string; noViewport?: boolean; geolocation?: string; launchArguments?: string[]; browser?: "chromium" | "firefox"; firefoxVersion?: string; firefoxExecutablePath?: string; showDevtools?: boolean; userProfile?: Record<string, unknown>; isMobile?: boolean; hasTouch?: boolean; colorScheme?: "light" | "dark" | "no-preference"; reducedMotion?: "reduce" | "no-preference"; forcedColors?: "active" | "none"; permissions?: string[]; webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp"; expectedGeneration?: string; stealth?: boolean; iframe?: boolean; iframe_url?: string; maximize_new_windows?: boolean; allowedOrigins?: string[]; checkpointId?: string; defaultMotion?: "instant" | "smooth"; shareKey?: string })
 ```
 
 | Parameter | In | Description |
@@ -846,7 +850,7 @@ client.browser.instances.start(options?: { browser_id?: string; chromiumVersion?
 #### `stop` — Stop browser instance
 
 ```typescript
-client.browser.instances.stop(options?: { browser_id?: string; expectedGeneration?: string })
+client.browser.instances.stop(options?: { browser_id?: string; expectedGeneration?: string; shareKey?: string })
 ```
 
 **HTTP:** `GET /api/v1/browser/stop`
@@ -859,7 +863,7 @@ client.browser.instances.stop(options?: { browser_id?: string; expectedGeneratio
 #### `clear` — Clear all cookies
 
 ```typescript
-client.browser.cookies.clear(options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[]; contextId?: string })
+client.browser.cookies.clear(options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[]; contextId?: string; shareKey?: string })
 ```
 
 | Parameter | In | Description |
@@ -875,13 +879,12 @@ client.browser.cookies.clear(options?: { browser_id?: string; start?: boolean; i
 #### `list` — Get cookies
 
 ```typescript
-client.browser.cookies.list(options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; url?: string; allowedOrigins?: string[]; contextId?: string })
+client.browser.cookies.list(options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; url?: string; allowedOrigins?: string[]; contextId?: string; shareKey?: string })
 ```
 
 | Parameter | In | Description |
 |---|---|---|
 | `url` | query | Filter cookies by URL: only the cookies a browser would send to it (host-only cookies match their exact host, a path matches at a `/` boundary; a `wss` URL gets what the `https` URL gets, Secure cookies included, and `ws` what `http` gets). An empty or relative value, or a scheme other than `http`, `https`, `ws` and `wss`, is a `400 VALIDATION_ERROR`. Repeating this key in the query string is a `400 VALIDATION_ERROR` (`url must not be repeated`): the server's rule is on the key, not on the operation, so it applies here too even though this parameter is declared inline rather than shared. |
-| `contextId` | query | The browser context to use: `ctx_default` (the same as omitting it) or an id from `POST /api/v1/browser/contexts`. An empty value, a repeated query key or a malformed id is `400 VALIDATION_ERROR`. An id of an earlier instance is `409 INSTANCE_CHANGED` (`details.expected`: the current generation, or `null` when no instance runs, answered before any start). An id of this instance whose context is gone or being deleted is `404 CONTEXT_NOT_FOUND` (`details.openContexts`). |
 
 **HTTP:** `GET /api/v1/browser/cookies`
 **CLI:** `hoody browser cookies list`
@@ -891,7 +894,7 @@ client.browser.cookies.list(options?: { browser_id?: string; start?: boolean; in
 #### `setMany` — Set cookies
 
 ```typescript
-client.browser.cookies.setMany(data: BrowserCookiesSetManyRequest, options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[] })
+client.browser.cookies.setMany(data: BrowserCookiesSetManyRequest, options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[]; shareKey?: string })
 ```
 
 **Body:** `{ cookies*: { name*: string, value*: string, url: string, domain: string, path: string, expires: number, httpOnly: bool, secure: bool, sameSite: "Strict" | "Lax" | "None", partitionKey: string, _crHasCrossSiteAncestor: bool }[], instanceGeneration: string|null, allowedOrigins: string[], contextId: string|null }`
@@ -902,6 +905,54 @@ client.browser.cookies.setMany(data: BrowserCookiesSetManyRequest, options?: { b
 
 **HTTP:** `POST /api/v1/browser/cookies`
 **CLI:** `hoody browser cookies batch set --cookies <cookies>`
+
+---
+
+### `client.browser.handoff` (3) — Hand a visible browser to a person and take it back
+
+#### `complete` — Return control to the agent
+
+```typescript
+client.browser.handoff.complete(data: BrowserHandoffCompleteRequest, options?: { browser_id?: string; shareKey?: string })
+```
+
+**Body:** `{ instanceGeneration: string|null, timeoutMs: int=10000, handoffId*: string }`
+
+- `instanceGeneration` — Optional generation guard: a value that is not the running instance's generation is 409 INSTANCE_CHANGED. Empty is invalid. JSON null omits the guard.
+
+**HTTP:** `POST /api/v1/browser/handoff/complete`
+**CLI:** `hoody browser handoff complete <handoffId>`
+
+---
+
+#### `get` — Read the active or latest handoff
+
+```typescript
+client.browser.handoff.get(options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `instanceGeneration` | query | Optional generation guard: a value that is not the running instance's generation is 409 INSTANCE_CHANGED. Empty is invalid. JSON null omits the guard. |
+| `operationTimeoutMs` | query `timeoutMs` | Milliseconds this call may take (1 to 30000, default 10000). |
+
+**HTTP:** `GET /api/v1/browser/handoff`
+**CLI:** `hoody browser handoff get`
+
+---
+
+#### `start` — Hand a visible browser to a person
+
+```typescript
+client.browser.handoff.start(data?: BrowserHandoffStartRequest, options?: { browser_id?: string; shareKey?: string })
+```
+
+**Body:** `{ instanceGeneration: string|null, timeoutMs: int=10000, tabId: int, reason: "verification" | "approval" | "other"="other", private: bool=false, expiresInMs: int=600000 }`
+
+- `instanceGeneration` — Optional generation guard: a value that is not the running instance's generation is 409 INSTANCE_CHANGED. Empty is invalid. JSON null omits the guard.
+
+**HTTP:** `POST /api/v1/browser/handoff`
+**CLI:** `hoody browser handoff start`
 
 ---
 
@@ -966,140 +1017,6 @@ client.browser.history.listIterator(/* the arguments of list */)
 
 ---
 
-### `client.browser.handoff` (3) — Hand a visible browser to a person and take it back
-
-#### `complete` — Return control to the agent
-
-```typescript
-client.browser.handoff.complete(data: BrowserHandoffCompleteRequest, options?: { browser_id?: string })
-```
-
-**Body:** `{ instanceGeneration: string|null, timeoutMs: int=10000, handoffId*: string }`
-
-- `instanceGeneration` — Optional generation guard: a value that is not the running instance's generation is 409 INSTANCE_CHANGED. Empty is invalid. JSON null omits the guard.
-
-**HTTP:** `POST /api/v1/browser/handoff/complete`
-**CLI:** `hoody browser handoff complete <handoffId>`
-
----
-
-#### `get` — Read the active or latest handoff
-
-```typescript
-client.browser.handoff.get(options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `instanceGeneration` | query | Optional generation guard: a value that is not the running instance's generation is 409 INSTANCE_CHANGED. Empty is invalid. JSON null omits the guard. |
-| `operationTimeoutMs` | query `timeoutMs` | Milliseconds this call may take (1 to 30000, default 10000). |
-
-**HTTP:** `GET /api/v1/browser/handoff`
-**CLI:** `hoody browser handoff get`
-
----
-
-#### `start` — Hand a visible browser to a person
-
-```typescript
-client.browser.handoff.start(data?: BrowserHandoffStartRequest, options?: { browser_id?: string })
-```
-
-**Body:** `{ instanceGeneration: string|null, timeoutMs: int=10000, tabId: int, reason: "verification" | "approval" | "other"="other", private: bool=false, expiresInMs: int=600000 }`
-
-- `instanceGeneration` — Optional generation guard: a value that is not the running instance's generation is 409 INSTANCE_CHANGED. Empty is invalid. JSON null omits the guard.
-
-**HTTP:** `POST /api/v1/browser/handoff`
-**CLI:** `hoody browser handoff start`
-
----
-
-### `client.browser.kit` (2) — Server monitoring and health check operations
-
-#### `getHealth` — Health check
-
-```typescript
-client.browser.kit.getHealth()
-```
-
-**HTTP:** `GET /api/v1/browser/health`
-**CLI:** `hoody browser health`
-
----
-
-#### `getStats` — Server metrics
-
-```typescript
-client.browser.kit.getStats()
-```
-
-**HTTP:** `GET /api/v1/browser/metrics`
-**CLI:** `hoody browser stats`
-
----
-
-### `client.browser.tabs` (4) — Browser tab lifecycle
-
-#### `activate` — Make a tab the active one
-
-```typescript
-client.browser.tabs.activate(data: BrowserTabsActivateRequest, options?: { browser_id?: string; start?: boolean; allowedOrigins?: string[] })
-```
-
-**Body:** `{ tabId*: int, instanceGeneration: string }`
-
-- Other keys are refused (`400 VALIDATION_ERROR`, `Unsupported body keys: …`).
-- `instanceGeneration` — A mismatch is `409 INSTANCE_CHANGED`.
-
-**HTTP:** `POST /api/v1/browser/tab/activate`
-**CLI:** `hoody browser tabs activate --tab-id <tab-id>`
-
----
-
-#### `close` — Close a browser tab
-
-```typescript
-client.browser.tabs.close(data?: BrowserTabsCloseRequest, options?: { browser_id?: string; start?: boolean; allowedOrigins?: string[] })
-```
-
-**Body:** `{ tabId: int, instanceGeneration: string, allowedOrigins: string[] }`
-
-- `instanceGeneration` — … Tab ids start again at 1 in every new instance, so a close meant for an instance that was since replaced would close a tab of its replacement: a mismatch is `409 INSTANCE_CHANGED` and nothing is closed (also when no instance exists: `details.expected` is null). An empty value is a `400 VALIDATION_ERROR` (`details.field`: `instanceGeneration`). …
-- `allowedOrigins` — … Give 1 to 64 entries of at most 512 UTF-8 bytes each (a JSON array, or the query key once per entry), with at least one exact HTTP or HTTPS origin such as `https://example.com`. … If the server enforces its own origin list, every entry must be in it (`400 VALIDATION_ERROR` otherwise), and a launch without `allowedOrigins` gets that list's HTTP and HTTPS origins. On a running browser, omit it to keep the current scope; a different list is `409 REQUIRES_RESTART`. …
-
-**HTTP:** `POST /api/v1/browser/tab/close`
-**CLI:** `hoody browser tabs close`
-
----
-
-#### `list` — List browser tabs
-
-```typescript
-client.browser.tabs.list(options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[] })
-```
-
-**HTTP:** `GET /api/v1/browser/tabs`
-**CLI:** `hoody browser tabs list`
-
----
-
-#### `open` — Open a new tab
-
-```typescript
-client.browser.tabs.open(data?: BrowserTabsOpenRequest, options?: { browser_id?: string; start?: boolean; allowedOrigins?: string[] })
-```
-
-**Body:** `{ url: string, active: bool=true, waitUntil: "commit" | "domcontentloaded" | "load", timeoutMs: int, instanceGeneration: string, contextId: string|null }`
-
-- Other keys are refused (`400 VALIDATION_ERROR`, `Unsupported body keys: …`).
-- `instanceGeneration` — As on `/browse`: a mismatch is `409 INSTANCE_CHANGED`.
-- `contextId` — The browser context to use: `ctx_default` (as omitted or JSON `null`), or an id from `POST /api/v1/browser/contexts`. Empty or malformed is `400 VALIDATION_ERROR`; an id of an earlier instance `409 INSTANCE_CHANGED`; a context that is gone `404 CONTEXT_NOT_FOUND`.
-
-**HTTP:** `POST /api/v1/browser/tab/new`
-**CLI:** `hoody browser tabs open`
-
----
-
 ### `client.browser.artifacts` (6) — Files the instance holds (create, list, get, download, delete, the text of a PDF)
 
 **Shared parameters of `client.browser.artifacts`:**
@@ -1112,7 +1029,7 @@ client.browser.tabs.open(data?: BrowserTabsOpenRequest, options?: { browser_id?:
 #### `create` — Store a file as an artifact
 
 ```typescript
-client.browser.artifacts.create(data: BrowserArtifactsCreateRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number })
+client.browser.artifacts.create(data: BrowserArtifactsCreateRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string })
 ```
 
 **Body:** `{ instanceGeneration: string|null, timeoutMs: int=10000, name*: string, mimeType: string="application/octet-stream", contentBase64*: string }`
@@ -1131,7 +1048,7 @@ client.browser.artifacts.create(data: BrowserArtifactsCreateRequest, options?: {
 #### `delete` — Delete an artifact
 
 ```typescript
-client.browser.artifacts.delete(artifactId: string, data?: BrowserArtifactsDeleteRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number })
+client.browser.artifacts.delete(artifactId: string, data?: BrowserArtifactsDeleteRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string })
 ```
 
 **Body:** `{ instanceGeneration: string|null, timeoutMs: int=10000 }`
@@ -1148,7 +1065,7 @@ client.browser.artifacts.delete(artifactId: string, data?: BrowserArtifactsDelet
 #### `download` — Download an artifact's bytes
 
 ```typescript
-client.browser.artifacts.download(artifactId: string, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number })
+client.browser.artifacts.download(artifactId: string, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string })
 ```
 
 **Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `GET /api/v1/browser/artifacts/{artifactId}/content`
@@ -1159,7 +1076,7 @@ client.browser.artifacts.download(artifactId: string, options?: { browser_id?: s
 #### `get` — Read an artifact's record
 
 ```typescript
-client.browser.artifacts.get(artifactId: string, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number })
+client.browser.artifacts.get(artifactId: string, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string })
 ```
 
 **HTTP:** `GET /api/v1/browser/artifacts/{artifactId}`
@@ -1170,7 +1087,7 @@ client.browser.artifacts.get(artifactId: string, options?: { browser_id?: string
 #### `list` — List the stored artifacts
 
 ```typescript
-client.browser.artifacts.list(options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; kind?: "upload" | "download" | "recording" })
+client.browser.artifacts.list(options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; kind?: "upload" | "download" | "recording" | "network"; shareKey?: string })
 ```
 
 | Parameter | In | Description |
@@ -1185,7 +1102,7 @@ client.browser.artifacts.list(options?: { browser_id?: string; instanceGeneratio
 #### `readPdfText` — Read the text of a PDF artifact
 
 ```typescript
-client.browser.artifacts.readPdfText(data: BrowserArtifactsReadPdfTextRequest, options?: { browser_id?: string })
+client.browser.artifacts.readPdfText(data: BrowserArtifactsReadPdfTextRequest, options?: { browser_id?: string; shareKey?: string })
 ```
 
 **Body:** `{ artifactId*: string, pages: int[]|null, maxChars: int=100000, timeoutMs: int=10000, instanceGeneration: string|null }`
@@ -1198,12 +1115,118 @@ client.browser.artifacts.readPdfText(data: BrowserArtifactsReadPdfTextRequest, o
 
 ---
 
+### `client.browser.logs` (2) — Console and network logs
+
+#### `listConsole` — Get console logs
+
+```typescript
+client.browser.logs.listConsole(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; type?: string; since?: string; clear?: boolean; allowedOrigins?: string[]; after?: string; limit?: number; shareKey?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `instanceGeneration` | query | Optional guard: the instance generation from /metadata. A mismatch is `409 INSTANCE_CHANGED` and nothing is read or cleared (also when no instance exists: `details.expected` is null), so a `clear=true` meant for an instance that was since replaced does not empty its replacement's buffer. An empty value is a `400 VALIDATION_ERROR` (`details.field`: `instanceGeneration`). A JSON `null` is no guard, as if omitted (SDKs send unset fields as null). Repeating this key in the query string is a `400 VALIDATION_ERROR` (`instanceGeneration must not be repeated`). |
+| `type` | query | Filter by message type (log, error, warning, info, etc.). Repeating this key in the query string is a `400 VALIDATION_ERROR` (`type must not be repeated`). |
+| `since` | query | Only return entries at or after this time: an ISO 8601 date or date-time, like `2026-10-05T12:00:00Z`. Omitted or empty means no time filter. Any other value (an epoch number, a word like `yesterday`) is a `400 VALIDATION_ERROR` naming `since`, never an unfiltered list. Repeating this key in the query string is a `400 VALIDATION_ERROR` (`since must not be repeated`). |
+| `clear` | query | Clear the buffer after reading. `true` clears it; `false`, an empty value or omitting it leaves it. Any other value is a `400 VALIDATION_ERROR` naming `clear`. Repeating this key in the query string is a `400 VALIDATION_ERROR` (`clear must not be repeated`). With a limit, clear only through nextCursor. Without a limit, clear all rows including staged observations. The returned page precedes clearing. |
+| `after` | query | Return only entries after this cursor: a `nextCursor` (or an entry's `cursor`) from an earlier read of this same route. An empty or malformed cursor, one from another route, or one ahead of the newest position is `400 VALIDATION_ERROR`. A cursor of an instance that was replaced or no longer runs is `409 INSTANCE_CHANGED`. A request with a cursor never starts an instance and inherits the running instance's navigation scope: `allowedOrigins` with a cursor is a `400 VALIDATION_ERROR` naming `allowedOrigins`. |
+| `limit` | query | Limit matching rows. Empty means the default. |
+
+**HTTP:** `GET /api/v1/browser/console`
+**CLI:** `hoody browser logs console list`
+
+---
+
+#### `listNetwork` — Get network logs
+
+```typescript
+client.browser.logs.listNetwork(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; since?: string; clear?: boolean; allowedOrigins?: string[]; after?: string; limit?: number; urlPrefix?: string; method?: string; resourceType?: string; status?: string; state?: "request" | "response" | "finished" | "failed"; shareKey?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `clear` | query | Clear the buffer after reading. `true` clears it; `false`, an empty value or omitting it leaves it. Any other value is a `400 VALIDATION_ERROR` naming `clear`. Repeating this key in the query string is a `400 VALIDATION_ERROR` (`clear must not be repeated`). With a limit, clear only through nextCursor. Without a limit, clear all rows including staged observations. The returned page precedes clearing. A full clear advances past its own staged losses. A limited clear can report these losses on the next read. |
+| `urlPrefix` | query | Only requests whose address starts with this text. Capitals count; `#` is `400 VALIDATION_ERROR`, because a request address has no fragment. Not together with `clear=true` (`400 VALIDATION_ERROR`). |
+| `method` | query | Only requests with this HTTP method, in capital letters. Not together with `clear=true` (`400 VALIDATION_ERROR`). |
+| `resourceType` | query | Only requests of these types, separated by commas: `document`, `stylesheet`, `image`, `media`, `font`, `script`, `texttrack`, `xhr`, `fetch`, `eventsource`, `websocket`, `manifest`, `other`, `ping`, `beacon`, `cspreport`. `xhr,fetch` are the calls a page makes for data. Not together with `clear=true` (`400 VALIDATION_ERROR`). |
+| `status` | query | Only requests answered with this HTTP status (`404`) or class (`4xx`). A request without an answer never matches. Not together with `clear=true` (`400 VALIDATION_ERROR`). |
+| `state` | query | Only requests in this state. Not together with `clear=true` (`400 VALIDATION_ERROR`). |
+
+**Parameters described under `listConsole`:** `instanceGeneration`, `since`, `after`, `limit`.
+
+**HTTP:** `GET /api/v1/browser/network`
+**CLI:** `hoody browser logs network list`
+
+---
+
+### `client.browser.tabs` (4) — Browser tab lifecycle
+
+#### `activate` — Make a tab the active one
+
+```typescript
+client.browser.tabs.activate(data: BrowserTabsActivateRequest, options?: { browser_id?: string; start?: boolean; allowedOrigins?: string[]; shareKey?: string })
+```
+
+**Body:** `{ tabId*: int, instanceGeneration: string }`
+
+- Other keys are refused (`400 VALIDATION_ERROR`, `Unsupported body keys: …`).
+- `instanceGeneration` — A mismatch is `409 INSTANCE_CHANGED`.
+
+**HTTP:** `POST /api/v1/browser/tab/activate`
+**CLI:** `hoody browser tabs activate --tab-id <tab-id>`
+
+---
+
+#### `close` — Close a browser tab
+
+```typescript
+client.browser.tabs.close(data?: BrowserTabsCloseRequest, options?: { browser_id?: string; start?: boolean; allowedOrigins?: string[]; shareKey?: string })
+```
+
+**Body:** `{ tabId: int, instanceGeneration: string, allowedOrigins: string[] }`
+
+- `instanceGeneration` — … Tab ids start again at 1 in every new instance, so a close meant for an instance that was since replaced would close a tab of its replacement: a mismatch is `409 INSTANCE_CHANGED` and nothing is closed (also when no instance exists: `details.expected` is null). An empty value is a `400 VALIDATION_ERROR` (`details.field`: `instanceGeneration`). …
+- `allowedOrigins` — … Give 1 to 64 entries of at most 512 UTF-8 bytes each (a JSON array, or the query key once per entry), with at least one exact HTTP or HTTPS origin such as `https://example.com`. … If the server enforces its own origin list, every entry must be in it (`400 VALIDATION_ERROR` otherwise), and a launch without `allowedOrigins` gets that list's HTTP and HTTPS origins. On a running browser, omit it to keep the current scope; a different list is `409 REQUIRES_RESTART`. …
+
+**HTTP:** `POST /api/v1/browser/tab/close`
+**CLI:** `hoody browser tabs close`
+
+---
+
+#### `list` — List browser tabs
+
+```typescript
+client.browser.tabs.list(options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[]; shareKey?: string })
+```
+
+**HTTP:** `GET /api/v1/browser/tabs`
+**CLI:** `hoody browser tabs list`
+
+---
+
+#### `open` — Open a new tab
+
+```typescript
+client.browser.tabs.open(data?: BrowserTabsOpenRequest, options?: { browser_id?: string; start?: boolean; allowedOrigins?: string[]; shareKey?: string })
+```
+
+**Body:** `{ url: string, active: bool=true, waitUntil: "commit" | "domcontentloaded" | "load", timeoutMs: int, instanceGeneration: string, contextId: string|null }`
+
+- Other keys are refused (`400 VALIDATION_ERROR`, `Unsupported body keys: …`).
+- `instanceGeneration` — As on `/browse`: a mismatch is `409 INSTANCE_CHANGED`.
+- `contextId` — The browser context to use: `ctx_default` (as omitted or JSON `null`), or an id from `POST /api/v1/browser/contexts`. Empty or malformed is `400 VALIDATION_ERROR`; an id of an earlier instance `409 INSTANCE_CHANGED`; a context that is gone `404 CONTEXT_NOT_FOUND`.
+
+**HTTP:** `POST /api/v1/browser/tab/new`
+**CLI:** `hoody browser tabs open`
+
+---
+
 ### `client.browser.challenges` (2) — CAPTCHAs and bot challenges on a tab (list, set the policy)
 
 #### `list` — List the CAPTCHAs and bot challenges on a tab
 
 ```typescript
-client.browser.challenges.list(options?: { browser_id?: string; instanceGeneration?: string; tabId?: number; operationTimeoutMs?: number })
+client.browser.challenges.list(options?: { browser_id?: string; instanceGeneration?: string; tabId?: number; operationTimeoutMs?: number; shareKey?: string })
 ```
 
 | Parameter | In | Description |
@@ -1219,7 +1242,7 @@ client.browser.challenges.list(options?: { browser_id?: string; instanceGenerati
 #### `setPolicy` — Watch a tab for CAPTCHAs, or hand them to a person
 
 ```typescript
-client.browser.challenges.setPolicy(data: BrowserChallengesSetPolicyRequest, options?: { browser_id?: string })
+client.browser.challenges.setPolicy(data: BrowserChallengesSetPolicyRequest, options?: { browser_id?: string; shareKey?: string })
 ```
 
 **Body:** `{ onChallenge*: "off" | "report" | "handoff", tabId: int, instanceGeneration: string|null, timeoutMs: int=10000 }`
@@ -1274,10 +1297,10 @@ client.browser.checkpoints.list(options?: { browser_id?: string; afterCheckpoint
 #### `create` — Create a browser context
 
 ```typescript
-client.browser.contexts.create(data?: BrowserContextsCreateRequest, options?: { browser_id?: string })
+client.browser.contexts.create(data?: BrowserContextsCreateRequest, options?: { browser_id?: string; shareKey?: string })
 ```
 
-**Body:** `{ instanceGeneration: string|null, timeoutMs: int=10000 }`
+**Body:** `{ instanceGeneration: string|null, timeoutMs: int=10000, proxy: { server*: string, username: string|null, password: string|null, bypass: string|null }|null }`
 
 - `instanceGeneration` — Optional guard: the generation from /metadata. A JSON `null` is no guard. An empty value is `400 VALIDATION_ERROR`; a mismatch is `409 INSTANCE_CHANGED`.
 
@@ -1289,7 +1312,7 @@ client.browser.contexts.create(data?: BrowserContextsCreateRequest, options?: { 
 #### `delete` — Delete a browser context
 
 ```typescript
-client.browser.contexts.delete(contextId: string, data?: BrowserContextsDeleteRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number })
+client.browser.contexts.delete(contextId: string, data?: BrowserContextsDeleteRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string })
 ```
 
 | Parameter | In | Description |
@@ -1309,7 +1332,7 @@ client.browser.contexts.delete(contextId: string, data?: BrowserContextsDeleteRe
 #### `list` — List browser contexts
 
 ```typescript
-client.browser.contexts.list(options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number })
+client.browser.contexts.list(options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string })
 ```
 
 **Parameters described under `delete`:** `operationTimeoutMs`.
@@ -1324,7 +1347,7 @@ client.browser.contexts.list(options?: { browser_id?: string; instanceGeneration
 #### `list` — Read or wait for browser events
 
 ```typescript
-client.browser.events.list(options?: { browser_id?: string; instanceGeneration?: string; after?: string; tabId?: number; type?: "tab.opened" | "tab.closed" | "tab.crashed" | "tab.navigated" | "dialog.dismissed" | "network.request" | "network.response" | "network.finished" | "network.failed" | "action.settled" | "upload.chooser_cancelled" | "challenge.detected" | "challenge.cleared" | "context.created" | "context.closed" | "recording.started" | "recording.paused" | "recording.resumed" | "recording.stopped"; limit?: number; operationTimeoutMs?: number; waitMs?: number })
+client.browser.events.list(options?: { browser_id?: string; instanceGeneration?: string; after?: string; tabId?: number; type?: "tab.opened" | "tab.closed" | "tab.crashed" | "tab.navigated" | "dialog.dismissed" | "network.request" | "network.response" | "network.finished" | "network.failed" | "action.settled" | "upload.chooser_cancelled" | "challenge.detected" | "challenge.cleared" | "context.created" | "context.closed" | "recording.started" | "recording.paused" | "recording.resumed" | "recording.stopped"; limit?: number; operationTimeoutMs?: number; waitMs?: number; shareKey?: string })
 ```
 
 | Parameter | In | Description |
@@ -1347,7 +1370,7 @@ client.browser.events.list(options?: { browser_id?: string; instanceGeneration?:
 #### `list` — List live frames of a tab with stable frame IDs
 
 ```typescript
-client.browser.frames.list(options?: { browser_id?: string; instanceGeneration?: string; tabId?: number; operationTimeoutMs?: number })
+client.browser.frames.list(options?: { browser_id?: string; instanceGeneration?: string; tabId?: number; operationTimeoutMs?: number; shareKey?: string })
 ```
 
 | Parameter | In | Description |
@@ -1360,42 +1383,205 @@ client.browser.frames.list(options?: { browser_id?: string; instanceGeneration?:
 
 ---
 
-### `client.browser.logs` (2) — Console and network logs
+### `client.browser.kit` (2) — Server monitoring and health check operations
 
-#### `listConsole` — Get console logs
+#### `getHealth` — Health check
 
 ```typescript
-client.browser.logs.listConsole(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; type?: string; since?: string; clear?: boolean; allowedOrigins?: string[]; after?: string; limit?: number })
+client.browser.kit.getHealth()
 ```
 
-| Parameter | In | Description |
-|---|---|---|
-| `instanceGeneration` | query | Optional guard: the instance generation from /metadata. A mismatch is `409 INSTANCE_CHANGED` and nothing is read or cleared (also when no instance exists: `details.expected` is null), so a `clear=true` meant for an instance that was since replaced does not empty its replacement's buffer. An empty value is a `400 VALIDATION_ERROR` (`details.field`: `instanceGeneration`). A JSON `null` is no guard, as if omitted (SDKs send unset fields as null). Repeating this key in the query string is a `400 VALIDATION_ERROR` (`instanceGeneration must not be repeated`). |
-| `type` | query | Filter by message type (log, error, warning, info, etc.). Repeating this key in the query string is a `400 VALIDATION_ERROR` (`type must not be repeated`). |
-| `since` | query | Only return entries at or after this time: an ISO 8601 date or date-time, like `2026-10-05T12:00:00Z`. Omitted or empty means no time filter. Any other value (an epoch number, a word like `yesterday`) is a `400 VALIDATION_ERROR` naming `since`, never an unfiltered list. Repeating this key in the query string is a `400 VALIDATION_ERROR` (`since must not be repeated`). |
-| `clear` | query | Clear the buffer after reading. `true` clears it; `false`, an empty value or omitting it leaves it. Any other value is a `400 VALIDATION_ERROR` naming `clear`. Repeating this key in the query string is a `400 VALIDATION_ERROR` (`clear must not be repeated`). With a limit, clear only through nextCursor. Without a limit, clear all rows including staged observations. The returned page precedes clearing. |
-| `after` | query | Return only entries after this cursor: a `nextCursor` (or an entry's `cursor`) from an earlier read of this same route. An empty or malformed cursor, one from another route, or one ahead of the newest position is `400 VALIDATION_ERROR`. A cursor of an instance that was replaced or no longer runs is `409 INSTANCE_CHANGED`. A request with a cursor never starts an instance and inherits the running instance's navigation scope: `allowedOrigins` with a cursor is a `400 VALIDATION_ERROR` naming `allowedOrigins`. |
-| `limit` | query | Limit matching rows. Empty means the default. |
-
-**HTTP:** `GET /api/v1/browser/console`
-**CLI:** `hoody browser logs console list`
+**HTTP:** `GET /api/v1/browser/health`
+**CLI:** `hoody browser health`
 
 ---
 
-#### `listNetwork` — Get network logs
+#### `getStats` — Server metrics
 
 ```typescript
-client.browser.logs.listNetwork(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; since?: string; clear?: boolean; allowedOrigins?: string[]; after?: string; limit?: number })
+client.browser.kit.getStats()
+```
+
+**HTTP:** `GET /api/v1/browser/metrics`
+**CLI:** `hoody browser stats`
+
+---
+
+### `client.browser.network` (1) — What a page requested, and what it gets (requests, HAR export, rules, conditions)
+
+#### `exportHar` — Export the requests on record as a HAR file
+
+```typescript
+client.browser.network.exportHar(options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; tabId?: number; urlPrefix?: string; method?: string; resourceType?: string; status?: string; state?: "request" | "response" | "finished" | "failed"; body?: "none" | "response" | "request" | "both"; includeSecrets?: boolean; shareKey?: string })
 ```
 
 | Parameter | In | Description |
 |---|---|---|
-| `clear` | query | Clear the buffer after reading. `true` clears it; `false`, an empty value or omitting it leaves it. Any other value is a `400 VALIDATION_ERROR` naming `clear`. Repeating this key in the query string is a `400 VALIDATION_ERROR` (`clear must not be repeated`). With a limit, clear only through nextCursor. Without a limit, clear all rows including staged observations. The returned page precedes clearing. A full clear advances past its own staged losses. A limited clear can report these losses on the next read. |
+| `operationTimeoutMs` | query `timeoutMs` | Budget for the whole operation in milliseconds (1 to 30000, default 10000). |
+| `tabId` | query | Only requests of this open tab (tab ids start at 1). Omitted: every tab, closed ones too. |
+| `urlPrefix` | query | Only requests whose address starts with this text. Capitals count; `#` is `400 VALIDATION_ERROR`, because a request address has no fragment. |
+| `method` | query | Only requests with this HTTP method, in capital letters. |
+| `resourceType` | query | Only requests of these types, separated by commas: `document`, `stylesheet`, `image`, `media`, `font`, `script`, `texttrack`, `xhr`, `fetch`, `eventsource`, `websocket`, `manifest`, `other`, `ping`, `beacon`, `cspreport`. `xhr,fetch` are the calls a page makes for data. |
+| `status` | query | Only requests answered with this HTTP status (`404`) or class (`4xx`). A request without an answer never matches. |
+| `state` | query | Only requests in this state. |
+| `body` | query | Which bodies to include. |
+| `includeSecrets` | query | Show addresses, headers, cookies and sent bodies as they are. |
 
-**Parameters described under `listConsole`:** `instanceGeneration`, `since`, `after`, `limit`.
+**HTTP:** `GET /api/v1/browser/network/har`
+**CLI:** `hoody browser network har export`
 
-**HTTP:** `GET /api/v1/browser/network`
-**CLI:** `hoody browser logs network list`
+---
+
+### `client.browser.network.conditions` (2) — Offline and slow network
+
+#### `get` — Read network conditions
+
+```typescript
+client.browser.network.conditions.get(options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `operationTimeoutMs` | query `timeoutMs` | The operation's budget in milliseconds (1 to 30000, default 10000). |
+
+**HTTP:** `GET /api/v1/browser/network/conditions`
+**CLI:** `hoody browser network conditions get`
+
+---
+
+#### `set` — Go offline or slow the network down
+
+```typescript
+client.browser.network.conditions.set(data: BrowserNetworkConditionsSetRequest, options?: { browser_id?: string; contextId?: string; operationTimeoutMs?: number; shareKey?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `operationTimeoutMs` | query `timeoutMs` | The operation's budget in milliseconds (1 to 30000, default 10000). |
+
+**Body:** `{ contextId: string|null, offline: bool|null, latencyMs: int|null, downloadKbps: int|null, uploadKbps: int|null, reset: bool|null, instanceGeneration: string|null, timeoutMs: int=10000 }`
+
+- `instanceGeneration` — Optional guard: the generation from /metadata. A mismatch is `409 INSTANCE_CHANGED`.
+
+**HTTP:** `POST /api/v1/browser/network/conditions`
+**CLI:** `hoody browser network conditions set --latency-ms <latency-ms>` (or `--download-kbps <download-kbps>` or `--upload-kbps <upload-kbps>` or `--offline <offline>` or `--reset <reset>` instead of `--latency-ms`: one of them is required)
+
+---
+
+### `client.browser.network.requests` (2) — One request of a page (read it, keep its body as a file)
+
+#### `get` — Read one request: headers, timing and bodies
+
+```typescript
+client.browser.network.requests.get(requestId: string, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; body?: "none" | "response" | "request" | "both"; maxChars?: number; includeSecrets?: boolean; waitMs?: number; shareKey?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `requestId` | path | The `requestId` of a row of GET /network, of a network event in GET /events, or of a `response` condition or expectation that matched. |
+| `operationTimeoutMs` | query `timeoutMs` | Budget for the whole operation in milliseconds (1 to 30000, default 10000). |
+| `body` | query | Which bodies to read. |
+| `maxChars` | query | The most characters of each body: of its text, or of its base64. |
+| `includeSecrets` | query | Show the address and all headers as they are. |
+| `waitMs` | query | How long to wait for the response to be complete when it is not yet, in milliseconds. `0` answers at once. At most `timeoutMs`. Used with `body=response` or `both`. |
+
+**HTTP:** `GET /api/v1/browser/network/{requestId}`
+**CLI:** `hoody browser network requests get <requestId>`
+
+---
+
+#### `saveBody` — Keep the body of a request as an artifact
+
+```typescript
+client.browser.network.requests.saveBody(requestId: string, data?: BrowserNetworkRequestsSaveBodyRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string })
+```
+
+**Parameters described under `get`:** `requestId`, `operationTimeoutMs`.
+
+**Body:** `{ body: "response" | "request"="response", name: string|null, waitMs: int=0, timeoutMs: int=10000, instanceGeneration: string|null }`
+
+- All fields are optional; other keys are refused.
+- `name` — The file name, at most 1024 characters. Without it, a name is made from the address and the type. JSON body only.
+
+**HTTP:** `POST /api/v1/browser/network/{requestId}/artifact`
+**CLI:** `hoody browser network requests save <requestId>`
+
+---
+
+### `client.browser.network.rules` (4) — Rules that block, mock or change requests
+
+**Shared parameters of `client.browser.network.rules`:**
+
+| Parameter | In | Description |
+|---|---|---|
+| `operationTimeoutMs` | query `timeoutMs` | The operation's budget in milliseconds (1 to 30000, default 10000). |
+
+#### `add` — Block, mock or change requests
+
+```typescript
+client.browser.network.rules.add(data?: BrowserNetworkRulesAddRequest, options?: { browser_id?: string; block?: string; position?: "first" | "last"; operationTimeoutMs?: number; shareKey?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `block` | query | Short form: resource types to block for the whole instance, separated by commas. A `block` in the body wins. |
+| `position` | query | Where the new rules go in the list. A `position` in the body wins. |
+
+**Body:** `{ rules: NetworkRuleInput[]|null, block: ("document" | "stylesheet" | "image" | "media" | "font" | "script" | "texttrack" | "xhr" | "fetch" | "eventsource" | "manifest" | "other")[] | string | null, position: "first" | "last"|null="last", instanceGeneration: string|null, timeoutMs: int=10000 }`
+
+- `instanceGeneration` — Optional guard: the generation from /metadata. A mismatch is `409 INSTANCE_CHANGED`.
+
+**HTTP:** `POST /api/v1/browser/network/rules`
+**CLI:** `hoody browser network rules add`
+
+---
+
+#### `clear` — Delete all network rules
+
+```typescript
+client.browser.network.rules.clear(data?: BrowserNetworkRulesClearRequest, options?: { browser_id?: string; tabId?: number; contextId?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `tabId` | query | Only the rules scoped to this tab. Not together with `contextId`. |
+
+**Body:** `{ tabId: int|null, contextId: string|null, instanceGeneration: string|null, timeoutMs: int=10000 }`
+
+- `instanceGeneration` — Optional guard: the generation from /metadata. A mismatch is `409 INSTANCE_CHANGED`.
+
+**HTTP:** `DELETE /api/v1/browser/network/rules`
+**CLI:** `hoody browser network rules clear`
+
+---
+
+#### `delete` — Delete a network rule
+
+```typescript
+client.browser.network.rules.delete(ruleId: string, data?: BrowserNetworkRulesDeleteRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `ruleId` | path | The id `POST /network/rules` returned. |
+
+**Body:** `{ instanceGeneration: string|null, timeoutMs: int=10000 }`
+
+- `instanceGeneration` — Optional guard: the generation from /metadata. A mismatch is `409 INSTANCE_CHANGED`.
+
+**HTTP:** `DELETE /api/v1/browser/network/rules/{ruleId}`
+**CLI:** `hoody browser network rules delete <ruleId>`
+
+---
+
+#### `list` — List network rules
+
+```typescript
+client.browser.network.rules.list(options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string })
+```
+
+**HTTP:** `GET /api/v1/browser/network/rules`
+**CLI:** `hoody browser network rules list`
 
 ---
 
@@ -1404,7 +1590,7 @@ client.browser.logs.listNetwork(options?: { browser_id?: string; tabId?: number;
 #### `get` — Read the result of an operation sent with an operationId
 
 ```typescript
-client.browser.operations.get(operationId: string, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number })
+client.browser.operations.get(operationId: string, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string })
 ```
 
 | Parameter | In | Description |
@@ -1415,6 +1601,26 @@ client.browser.operations.get(operationId: string, options?: { browser_id?: stri
 
 **HTTP:** `GET /api/v1/browser/operations/{operationId}`
 **CLI:** `hoody browser operations get <operationId>`
+
+---
+
+### `client.browser.performance` (1) — Page speed: load times, Core Web Vitals and the costliest requests
+
+#### `get` — Measure how fast the page in a tab loads and reacts
+
+```typescript
+client.browser.performance.get(options?: { browser_id?: string; instanceGeneration?: string; tabId?: number; reload?: boolean; cpuSlowdown?: number; operationTimeoutMs?: number; shareKey?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `instanceGeneration` | query | The instance generation from /metadata. If it no longer matches the running instance, the answer is `409 INSTANCE_CHANGED`. An empty value is `400 VALIDATION_ERROR`. |
+| `reload` | query | Load the page again and measure that load from its start. A page that is the result of a form is refused with `409 RELOAD_SENDS_FORM`. |
+| `cpuSlowdown` | query | How many times slower the device is, from 1 to 20. 4 is a common choice for a phone. Only with `reload=true`, for that one load. Chromium only. |
+| `operationTimeoutMs` | query `timeoutMs` | Budget in milliseconds (1 to 30000). Omitted: 10000, or 30000 with `reload=true`. |
+
+**HTTP:** `GET /api/v1/browser/performance`
+**CLI:** `hoody browser performance get`
 
 ---
 
@@ -1431,7 +1637,7 @@ client.browser.operations.get(operationId: string, options?: { browser_id?: stri
 #### `delete` — Delete a recording
 
 ```typescript
-client.browser.recordings.delete(recordingId: string, data?: BrowserRecordingsDeleteRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number })
+client.browser.recordings.delete(recordingId: string, data?: BrowserRecordingsDeleteRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string })
 ```
 
 **Body:** `{ instanceGeneration: string|null, timeoutMs: int=10000 }`
@@ -1446,7 +1652,7 @@ client.browser.recordings.delete(recordingId: string, data?: BrowserRecordingsDe
 #### `get` — Read a recording
 
 ```typescript
-client.browser.recordings.get(recordingId: string, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number })
+client.browser.recordings.get(recordingId: string, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string })
 ```
 
 | Parameter | In | Description |
@@ -1462,7 +1668,7 @@ client.browser.recordings.get(recordingId: string, options?: { browser_id?: stri
 #### `start` — Start a recording (events-only timeline)
 
 ```typescript
-client.browser.recordings.start(data: BrowserRecordingsStartRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number })
+client.browser.recordings.start(data: BrowserRecordingsStartRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string })
 ```
 
 **Body:** `{ instanceGeneration: string|null, timeoutMs: int=10000, mode*: "events" | "trace" | "video", includeScreenshots: bool=false, maxDurationMs: int=600000, maxBytes: int=52428800, name: string|null }`
@@ -1477,7 +1683,7 @@ client.browser.recordings.start(data: BrowserRecordingsStartRequest, options?: {
 #### `stop` — Stop a recording and store its timeline
 
 ```typescript
-client.browser.recordings.stop(recordingId: string, data?: BrowserRecordingsStopRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number })
+client.browser.recordings.stop(recordingId: string, data?: BrowserRecordingsStopRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string })
 ```
 
 **Body:** `{ instanceGeneration: string|null, timeoutMs: int=10000 }`
@@ -1494,7 +1700,7 @@ client.browser.recordings.stop(recordingId: string, data?: BrowserRecordingsStop
 #### `get` — Get the current viewport policy
 
 ```typescript
-client.browser.viewport.get(options?: { browser_host?: string; browser_port?: number })
+client.browser.viewport.get(options?: { browser_host?: string; browser_port?: number; shareKey?: string })
 ```
 
 | Parameter | In | Description |
@@ -1510,7 +1716,7 @@ client.browser.viewport.get(options?: { browser_host?: string; browser_port?: nu
 #### `set` — Change the viewport at runtime
 
 ```typescript
-client.browser.viewport.set(data: BrowserViewportSetRequest, options?: { browser_host?: string; browser_port?: number })
+client.browser.viewport.set(data: BrowserViewportSetRequest, options?: { browser_host?: string; browser_port?: number; shareKey?: string })
 ```
 
 **Parameters described under `get`:** `browser_host`, `browser_port`.
@@ -1549,6 +1755,10 @@ client.browser.viewport.set(data: BrowserViewportSetRequest, options?: { browser
   - `selector` — Native light-DOM CSS relative to the row. Use :scope for direct children. Engine-only pseudo-classes and value attribute selectors are refused.
   - `attribute` — Required only for attribute. … Secret and value names are refused. href, src and poster resolve against the frame base URI.
   - `type` — Defaults to string, except exists (boolean only) and href (url, also accepts string). … A URL in text or a plain attribute must be absolute or start with /, ./, ../, ? or #.
-- `ActionStep` — `{ action: "click" | "fill" | "type" | "press" | "select" | "check" | "hover" | "scroll" | "drag" | "upload", target: Target, motion: "instant" | "smooth", to: Target, before: WaitCondition[], expect: { kind*: "popup" | "download" }[], dialog: DialogPolicy, value: string, delayMs: int, key: string, files: { artifactId*: string }[], values: string[], checked: bool, button: "left" | "middle" | "right"="left", clickCount: int=1, modifiers: ("Alt" | "Control" | "Meta" | "Shift")[], deltaX: number, deltaY: number, after: { condition: WaitCondition, observation*: "none" | "interactive" | "diff" }|null, point: { captureId*: string, x*: number, y*: number }, toPoint: { captureId*: string, x*: number, y*: number }, wait: WaitCondition }`
-  - One step of POST /actions: either `{"wait": WaitCondition}` alone (it waits as POST /wait does, inside the batch's budget), or an action object with `action` and the fields of a POST /action body: every action kind (`upload` with `files` included), `before`, `expect`, `point` and `toPoint` work on a step as on POST /action, and `after` is allowed on the last step only (400 with `details.step` on an earlier one). `instanceGeneration`, `tabId`, `timeoutMs` and `operationId` belong to the batch and are refused on a step (400). …
+- `ActionStep` — `{ action: "click" | "fill" | "type" | "press" | "select" | "check" | "hover" | "scroll" | "drag" | "upload" | "drop", target: Target, motion: "instant" | "smooth", to: Target, before: WaitCondition[], expect: { kind*: "popup" | "download" | "response", url: string, urlPrefix: string, method: string, status: int }[], dialog: DialogPolicy, value: string, delayMs: int, key: string, files: { artifactId*: string }[], data: { text: string, html: string, url: string }, values: string[], checked: bool, button: "left" | "middle" | "right"="left", clickCount: int=1, modifiers: ("Alt" | "Control" | "Meta" | "Shift")[], deltaX: number, deltaY: number, after: { condition: WaitCondition, observation*: "none" | "interactive" | "diff" }|null, point: { captureId*: string, x*: number, y*: number }, toPoint: { captureId*: string, x*: number, y*: number }, wait: WaitCondition }`
+  - One step of POST /actions: either `{"wait": WaitCondition}` alone (it waits as POST /wait does, inside the batch's budget), or an action object with `action` and the fields of a POST /action body: every action kind (`upload` and `drop` with `files` included), `before`, `expect`, `point` and `toPoint` work on a step as on POST /action, and `after` is allowed on the last step only (400 with `details.step` on an earlier one). `instanceGeneration`, `tabId`, `timeoutMs` and `operationId` belong to the batch and are refused on a step (400). …
+- `NetworkRuleInput` — `{ match*: { url: string|null, urlPrefix: string|null, urlPattern: string|null, method: string|null, resourceTypes: ("document" | "stylesheet" | "image" | "media" | "font" | "script" | "texttrack" | "xhr" | "fetch" | "eventsource" | "manifest" | "other")[]|null }, scope: { tabId: int|null, contextId: string|null }|null, times: int|null, action*: "block" | "mock" | "modify", mock: { status: int|null=200, headers: object|null, body: string|null, bodyBase64: string|null, artifactId: string|null }|null, modify: { setRequestHeaders: object|null, removeRequestHeaders: string[]|null }|null }`
+  - `match` — Which requests are meant. Everything named must fit; at least one field is needed. One of `url`, `urlPrefix` and `urlPattern` at most.
+  - `scope` — Exactly one of `tabId` and `contextId`. Omitted: the whole instance, with every tab and popup opened later. The rule goes when its tab or context closes.
+  - `modify` — With `action: modify`: at least one change to the headers the browser sends. An answer cannot be changed on the way back; use a mock. On Firefox only without an address in `match` (`urlPattern: "*"` is fine).
 

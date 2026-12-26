@@ -1,4 +1,4 @@
-> _**SDK skill · `agent` namespace** · ~94,619 tokens · hoody-sdk v1.0.8_
+> _**SDK skill · `agent` namespace** · ~104,638 tokens · hoody-sdk v1.0.9_
 
 # `agent` — In-computer AI coding agent over HTTP
 
@@ -8,11 +8,11 @@ The `agent` kit is the computer's AI coding agent as a typed namespace. You crea
 
 ## When to use
 
-- **Make a Bot and give it work** — workflow 1; end to end in Example 1; from a webhook, a schedule or another program in Example 5.
-- **Drive the agent from code or a shell** — sessions, turns and gates (workflows 2 to 4).
+- **Make a Bot and give it work** — workflow 1; from a webhook, a schedule or another program in Example 5. **A Bot you have** (stop it, its files, Telegram, Discord or Slack, a public address, forget, delete) — workflow 2.
+- **Drive the agent from code or a shell, read an old conversation** — sessions, turns and gates (workflows 3 and 4).
 - **Choose or add a model** — `models`, `providers`, `sessions.setModel` (workflow 5). Jev's decision models are a separate list (`agent.jev.listModels`).
 - **Manage what the agent has** — `skills`, `memory`, `todos`, `workflows`, `definitions` (named agent profiles), `loops` (workflow 6), `mcp` (workflow 7), `hooks` and `settings` (Quirks). Also `logs` (with `logs.export`), `jobs`, `changes`, `usage` and `whoami`.
-- **Speak and listen** — text to speech, transcription, spoken messages, live voice (workflow 8, Example 3). **Give a Bot a public URL** — Example 4.
+- **Speak and listen** — text to speech, transcription, spoken messages, live voice (workflow 8, Example 3).
 - **Run one tool without a session** — `agent.tools.list`, `agent.tools.listReadOnly` and `agent.tools.get` describe the tools; `agent.tools.run` returns the result (`stream: true` delivers that one result over SSE frames, not token by token), `agent.tools.start` returns `{ job_id }`. It is read-only unless you send `allow_mutations: true`; a tool that needs a confirmation answers `409 tool_needs_confirmation` with a `confirm_token`: send the same call again with `{ confirm: true, confirm_token }` in the options.
 - **Run a tool inside a session** — `sessions.tools.list` is the set that session really has, `sessions.tools.listMcp` its MCP tools, `sessions.tools.run` runs one in the session's own realm, computer, directory and tool mode. It takes the session's one turn slot: `409 turn_in_flight` while a turn runs, `409 gate_parked` while a gate is open, `404 tool_not_found` for a tool the session does not have. The switch that allows mutations does not exist there: the session's tool mode and confirmation settings decide.
 - **GitHub from inside the agent** — sign in with `github.auth.start` (a device flow, then `github.auth.poll`) or `github.auth.login` (a personal access token, stored on the computer), confirm with `github.auth.getStatus`, then `github.getStatus`, `github.repos.list`, `github.repos.clone`, `github.branches.list`, `github.commits.create` (stages ALL changes of the checkout), `github.prs.create`, `github.sync`. These write to the checkout and to GitHub: push, open a pull request, merge or delete only when the person asked for it. `force: true` on a sync overwrites the remote branch's history, with no confirmation.
@@ -27,7 +27,7 @@ The `agent` kit is the computer's AI coding agent as a typed namespace. You crea
 
 - A computer with the `agent` kit running.
 - The agent signed in to Hoody. On a new computer it is not, and until it is, the shell and file tools of its sessions answer "not logged in". Check with `agent.whoami` (`connected`); sign in with `client.agent.login({ token })` (which tokens it takes: Quirks).
-- A usable model provider. `client.agent.providers.list` and `client.agent.models.list` show the whole CATALOGUE, set up or not; `client.agent.providers.auth.getStatus` says whether one is `ready` (a stored API key, a stored OAuth login or passwordless access). The shipped default agent is pinned to a passwordless model.
+- A usable model provider. `client.agent.providers.list` and `client.agent.models.list` show the whole CATALOGUE, set up or not; `client.agent.providers.auth.getStatus(provider)` says whether one is `ready` (a stored API key, a stored OAuth login or passwordless access). The shipped default agent is pinned to a passwordless model.
 - For every prompt, gate and cancel call, a session id from `sessions.create`. There is no default session. A session nobody has prompted yet is a draft: with no client attached it is discarded after 5 minutes and then answers 404.
 
 ## Capability URL
@@ -40,7 +40,7 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 ### 1. Make a Bot and give it a task
 
-Create the Bot, post the task to it, wait until its work is done, read its log. Post to the Bot; do not prompt its session yourself (a busy Bot queues the message). On a new computer sign the agent in first (Prerequisites): until then its delegates' shell and file tools answer "not logged in".
+Create the Bot, post the task to it, wait until its work is done, read its log. Post to the Bot; do not prompt its session yourself (a busy Bot queues the message). On a new computer sign the agent in first (Prerequisites).
 
 **The first reply is not the result**, except to a plain question. The Bot does no work itself: it opens a delegate, says what it started and ends its turn. What came out is a later log row, role `bot` with `trigger: "wake"`, written when the delegate reports.
 
@@ -61,17 +61,78 @@ for (const row of log.items) if (row.role === 'bot' || row.role === 'system') co
 
 - **`409 bot_exists`: the Bot is already there.** Unless you made it, it is the person's: take another id and do not post to it. `chief` exists on every agent. Without an id one is generated; it is in the answer.
 - **No result yet:** wait again, never send the task a second time. A delegate that waits for an approval counts as working, and the Bot's last row says so: decide it in workflow 4. A `system` row says why a turn failed (`[error]`, `[provider]`, `[limit]`). To follow live instead: `bots.streamLogs`.
-- **Settings on create**, also on `bots.update`: `instructions` (tone and format), `model` (`provider/model`), `allowed_computers` and `allowed_agents` (empty means any; they apply to delegates opened next), `worker_backend: 'acp'` with `worker_delegated_agent: 'claude'` (delegates run on Claude Code), `yolo`. A changed model applies after a reset.
+- **Settings on create**, also on `bots.update`: `instructions` (tone and format), `model` (`provider/model`), `allowed_computers` and `allowed_agents` (empty means any; they apply to delegates opened next), `worker_backend: 'acp'` with `worker_delegated_agent: 'claude'` (delegates run on Claude Code), `yolo`. A changed model applies after a reset. **Think harder:** its delegates do the work, so set theirs: `worker_model` with `worker_thinking: 'high'` (thinking needs the model beside it; left out, it is the cheapest); on Claude Code `worker_delegated_effort: 'high'`. It costs more.
 - **`yolo: true` makes the delegates approve their own tool calls** (default false). It reaches open delegates too: `yolo_unapplied` in `bots.get` lists those that do not match yet as `{ session_id, state }`: `pending` is sent again; `refused` means the delegate's approval policy does not allow it, so it keeps asking.
-- **Limits: `guardrails`** (such as "Never push to main.") bind the Bot and every delegate it opens. They need the guardrail checker (Jev): with the default strict check and no usable checker model, the Bot refuses EVERY dispatch and says which key is missing. `agent.jev.getSettings` shows `effective.usable`. If it is false, store the key of that provider, or choose the model that needs no key with `client.agent.jev.updateSettings({ model: 'hoody-ai/hoody-decide' })` (it applies to every Bot of the realm). `client.agent.bots.setGuardrails(id, { guardrails })` replaces the limits later (an empty text clears them); open delegates keep the ones they got. The other check modes are in Example 1.
+- **Limits: `guardrails`** (such as "Never push to main.") bind the Bot and every delegate it opens. They need the guardrail checker (Jev): with the default strict check and no usable checker model, the Bot refuses EVERY dispatch and says which key is missing. `agent.jev.getSettings` shows `effective.usable`. If it is false, store the key of that provider, or choose the model that needs no key with `client.agent.jev.updateSettings({ model: 'hoody-ai/hoody-decide' })` (it applies to every Bot of the realm). `client.agent.bots.setGuardrails(id, { guardrails })` replaces ALL limits later, so send the present ones (`guardrails` in `agent.bots.get`) along with a new one; an empty text clears them. Open delegates keep the ones they got. The other check modes are in Example 1.
 - **Watch it work:** the log carries finished rows only. For live text, thinking and tool calls follow the Bot's `session_id` (from `bots.get`; it changes after a reset) with `sessions.stream`, and do not answer questions there whose `frame_request.kind` starts with `bot.`: the Bot's runtime answers them.
-- **A gate on the Bot's own session** is `pending_gate` in `bots.get`. Decide it with `client.agent.bots.answerGate(id, { gate_id, generation, confirm: { approved: true } })`, or `answer: { answer: '…' }` for a question. A message sent while it waits DECLINES it. The gates of its delegates are decided on the delegates' own sessions (workflow 4).
-- **Stop only its running turn:** `client.agent.bots.cancelTurn(id, { turn_id })`, naming the `turn_id` that `bots.get` shows while `turn_running` is true. A late stop never stops a newer turn, and its delegates keep running: `client.agent.bots.stopDelegate(id, sid)` stops one.
-- Lost the answer to a message: workflow 2, "Lost answer". Forget, reset, delete: Example 1.
+- **A gate on the Bot's own session** is `pending_gate` in `bots.get`. Decide it with `client.agent.bots.answerGate(id, { gate_id, generation, confirm: { approved: true } })`, or `answer: { answer: '…' }` for a question. A message sent while it waits DECLINES it. The gates of its delegates (`open_gates` in `client.agent.bots.listDelegates`) are decided on the delegates' own sessions (workflow 4).
+- Lost the answer to a message: "Lost answer" in Quirks.
+- **A ready-made Bot fits?** Then propose it instead of building one by hand: it brings its own programs, was tested, and asks for at most two things. Say what it does and add it on the person's yes: it uses their AI credit for its messages.
 
-### 2. Prompt a session and stream the turn
+  | Name | For a wish like | Answers it needs |
+  |---|---|---|
+  | `page-watch` | "tell me when this page changes", "price alert", "back in stock" | `address`, `value` (what matters, as it stands there now) |
+  | `site-guard` | "is my website up?" | `address` |
+  | `morning-brief` | "my day, the weather and the news every morning" | `sources`, `time` |
+  | `daily-desk` | "one message a day about all my Bots" (the ready-made ones on that computer) | `time` |
+  | `second-brain` | "save this for me", "where did I put that?" | none |
+  | `meeting-notes` | "write the minutes", "who does what by when?" | `meeting` |
+  | `school-digest` | "what do we have to do for school this week?" | `who` |
+  | `invoice-desk` | "write an invoice", "who has not paid yet?" | none |
+  | `website-builder` | "make me a website" | `about` |
+  | `backup-keeper` | "back up this folder every night" (onto a second computer) | `source` |
+  | `server-caretaker` | "warn me before the disk is full" | none |
 
-Create a session → send the text with a streamed call → resolve each gate as it arrives (workflow 4) → the turn ends at its `agent_done`.
+- **How to add one:** `import { botTemplate, listBotTemplates } from 'hoody-sdk/bot-templates'`, then `client.agent.bots.createFromTemplate(botTemplate('hoody/site-guard'), { id: 'my-site', answers: { address: 'https://example.com' } })` puts its programs into `~/bots/my-site`, creates the Bot and reads both back. `listBotTemplates()` shows each with its questions (`ask`). Look at `ready`, `missing` and `reason`; the same call with the same `id` finishes what is missing and never makes a second Bot. A `BotTemplateError` with the code `BOT_RESTING` means that the agent is signed out and hides the Bot: sign it in, then repeat. Then send `firstMessage` (or pass `start: true`): the Bot sets up its timer; only with a template whose `auto_approve` is `false` does the person approve it. `templateStatus(id).watch` says `none`, `waits_for_approval`, `running` or `ended`. `removeFromTemplate(id)` takes back what was made; `{ files: true }` also removes the person's data in that folder, so ask them first; `{ gone: true }` when the Bot itself was deleted already.
+- **A ready-made Bot that was added is not yet at work.** It answers the first message in its log and may ask something first, such as the time zone: read that answer, pass it to the person, and send theirs as a message. A Bot with a timer watches only when its `templateStatus(id).watch` is `running`. News comes only into the Bot's chat unless the person names another place, such as an alert on their phone: send that wish to the Bot too.
+- **Later, or again and again** (a reminder, a report every Monday): write the wish to the Bot as a message, with the day, the hour and the person's time zone. Its delegate sets a timer, and the person approves that timer's schedule entry (workflow 4); before that nothing runs. With `yolo` on, the delegate approves it itself: get the person's yes before you send the wish. Do not build it yourself: a `cron` job that sends the reminder itself hardly ever arrives, and a loop is gone when the agent restarts.
+- **Have it look at things by itself:** `client.agent.bots.watch.set(id, { enabled: true, sites: ['https://example.com'], disk_percent: 90 })` has the agent look every few minutes, without a model and at no cost. The call replaces ALL settings of the watch: read them first (`client.agent.bots.watch.get(id)`) and send everything that should stay. On with nothing to look at is refused 400. What broke stands in `bots.noticed.list`; the answer `repair` sends the Bot a message, so it starts to work, which can cost. Leave the answer to the person.
+
+### 2. A Bot you have: stop it, files, chat apps, public address, delete
+
+`bots.list` shows each Bot's id; the id can differ from its name.
+
+**Stop its work, keep the Bot and its memory:** first its own turn, then each delegate:
+
+```typescript
+const { data: bot } = await client.agent.bots.get(id);
+if (bot.turn_running) await client.agent.bots.cancelTurn(id, { turn_id: bot.turn_id! });
+const { data: open } = await client.agent.bots.listDelegates(id, { state: 'open' });
+for (const d of open.items) await client.agent.bots.stopDelegate(id, d.session_id!);
+```
+
+A late stop never stops a newer turn. A stopped delegate loses its running work and unread messages; its conversation stays. The Bot learns of it from the delegate's report: tell it what to do instead. **Work can start again** from messages that still wait (`queued`), its timers (entries in the computer's schedule: pause them, page `cron`), chat apps (`client.agent.bots.channels.updateSettings(id, { channels_paused: true })`) and its Bot URL (`client.api.botUrls.update(botUrlId, { enabled: false })`; `botUrlId` is the `bu_…` from `client.api.botUrls.listAll`, not the Bot's id). "Stop everything" means those too: ask which.
+
+**What it did, its files.** `bots.getLogs` rows have `at` (time), `role`, `text`, `files`. `bots.files.list` shows your files (`source: "owner"`), its delegates' (`"delegate"`) and those a key holder of its Bot URL sent (`"key"`: somebody else's file, not the person's), newest first, gone after `expires_at` (7 days by default).
+
+**What it cost** (partly estimated): `totals.cost_usd` plus `totals.by_kind.speech.cost_usd` and `totals.by_kind.review.cost_usd` of `client.agent.sessions.getUsage(sessionId)`, added up over the Bot's own `session_id` (`bots.get`) and that of each delegate, closed ones too (`bots.listDelegates` without `state`). It counts since each session began; before a reset the Bot had another session. `usage.getStats` is the whole agent, not this Bot.
+
+- Save one: `client.agent.bots.files.download(id, fileId)`.
+- **Files the Bot should answer from for good** do not go with a message, because those are deleted after some days: put them into a folder on the computer (page `files`) and name its full path in the Bot's `instructions`, so that it has its delegates look there.
+- Send some with a message, up to four: `client.agent.bots.ask(id, text, { files: [{ name: 'plan.csv', data }] })`. Images, text, Markdown, CSV and JSON are accepted; for another type, such as a PDF, first `client.agent.bots.update(id, { files: { any_type_owner: true } })`.
+
+**Telegram, Discord or Slack.** `client.agent.bots.channels.getSetup(id, { kind: 'telegram' })` says how the person gets the bot token. Then:
+
+```typescript
+const { data: channel } = await client.agent.bots.channels.create(id, { kind: 'telegram', token });   // Slack also needs app_token
+console.log(channel.enrolment?.instructions);
+```
+
+- **The answer shows `enrolment.code` once: the person sends it to the app's bot in a direct message, before `expires_at`.** Until then the `state` is `awaiting_owner` and nobody can talk to the Bot. Lost or expired: `client.agent.bots.channels.createPairing(id, channelId, { owner: true })` makes a new one.
+- Disconnect for good, with token, people and chats, only when the person asks for it: `client.agent.bots.channels.delete(id, channelId)`.
+- Only the owner can write to it by default. For one more person set the direct-message policy to `pairing` (`settings: { dm_policy: 'pairing' }` in `client.agent.bots.channels.update`), then make a code with the right `chat` (`{ rights: ['chat'] }`). The policy `open` lets anyone in the app use the Bot, at the person's cost.
+
+**A web address for somebody without a Hoody account (Bot URL).** Never give out the agent's own URL. **Whoever holds a key can make this Bot work on the person's computers, at the person's cost:** only when the person asked for it.
+
+`client.agent.bots.get(id)` gives `realm`, `id` and `uid`; then `client.api.botUrls.create` and `client.api.botUrls.keys.create`. `connect.chat_page` of the Bot URL is the page for a browser. The arguments, and how to take a key back: Example 4.
+
+**Forget, reset, delete** (Example 1, steps 4 and 5): `bots.clearConversation` moves the log to the archive, `bots.reset` also starts a new session. `client.agent.bots.delete(id)` removes the Bot with its log and archive for good, stops its working delegates, and its public address stops answering. Only on a Bot you made, or when the person asked for it. **Its timers stay in the computer's schedule:** delete its entries there first (page `cron`); a ready-made Bot goes with `client.agent.bots.removeFromTemplate(id)` instead, which takes its timer along.
+
+### 3. Prompt a session, read a conversation, wait, run unattended
+
+**Read an old conversation:** `client.agent.sessions.list({ order: 'last_active' })` shows id, `name` (its title), `first_message` and times, last used first; `client.agent.sessions.getTranscript(id)` returns all of it, also of a closed one, and changes nothing. To go on, prompt its id; on `404 not_found` (not live) attach it first with `client.agent.sessions.create({ attach: id })`.
+
+**Prompt and stream:** create a session → send the text with a streamed call → resolve each gate as it arrives (workflow 4) → the turn ends at its `agent_done`.
 
 ```typescript
 const { data: session } = await client.agent.sessions.create({});
@@ -81,25 +142,16 @@ for await (const ev of stream) console.log(ev.event, ev.data);   // ends by itse
 
 - `turns.start` with `{ stream: true }` returns a Promise of an async iterable; nothing is sent until you iterate or read `stream.response`. The loop ends after this turn's `agent_done` or `turn_discarded`, or when the session ends; another client's `agent_done` does not end it. `followSession: true` in the options keeps it reading later events.
 - The turn id: `const { documented } = await stream.response;` gives `documented.XHoodyTurnId` (the `X-Hoody-Turn-Id` header; a browser sees it only if the kit exposes it over CORS), else the `turn_id` of the `replay_boundary` frame. Frames buffered BEFORE that frame may already hold your turn's `agent_done` or `turn_discarded`: keep them and compare when it arrives (a frame names its turn in `event.data.turn_id` or in the envelope's `turn_id`, `JSON.parse(ev.raw)`). If neither names a turn, the SDK stops at the first `agent_done` after the replay.
-- The exported helper `streamAgentPrompt(client, { computer, sessionId, text, gatePolicy?, signal? })` wraps the same route with `events`, `text`, `done` and `cancel()`, which stops only this turn.
+- The exported helper `streamAgentPrompt(client, { computer, sessionId, text, gatePolicy?, signal?, idleTimeoutMs? })` wraps the same route with `events`, `text`, `done` and `cancel()`, which stops only this turn. `done` rejects with code `ETIMEDOUT` after 90 s without a byte: the turn may still be running, so read it with `turns.get` before you send it again.
 
 **Fire and observe.** `client.agent.sessions.turns.start(id, { text })` dispatches the turn and answers 202 `{ job_id, session_id, turn_id }` at once (`409 turn_in_flight` while a turn runs, `409 gate_parked` while a gate is open). Wait for the `agent_done` with that `turn_id` on the session's stream; another client's turn ends with its own.
 
-**Observe or re-attach.** `client.agent.sessions.stream(id)` is the live session's full `event.*` stream over SSE: `for await (const ev of await client.agent.sessions.stream(id))`. `const socket = await client.agent.sessions.connect(id)` is the WebSocket form; it is NOT connected yet: register `onEnvelope`, `onEnd` and `onError`, then `await socket.connect()`. Neither falls back to the other. A session that is stored but not live answers `404 not_found`: attach it first with `client.agent.sessions.create({ attach: id })`.
+**Observe or re-attach.** `client.agent.sessions.stream(id)` is the live session's full `event.*` stream over SSE: `for await (const ev of await client.agent.sessions.stream(id))`. `const socket = await client.agent.sessions.connect(id)` is the WebSocket form; it is NOT connected yet: register `onEnvelope`, `onEnd` and `onError`, then `await socket.connect()`. Neither falls back to the other. On `404 not_found` attach it first (above).
+ Frames, and a broken stream: "Frames of a session stream" in Quirks.
 
-- Resume with `since` and `incarnation`, both from the last frame seen: a session attached again restarts `seq` at 1 under a new incarnation. The ring holds 1024 events; `lagged {code:replay_gap}` means events were lost or the incarnation changed, and the whole ring follows.
-- A frame is `{seq, incarnation, event}`; its turn is `event.data.turn_id` or the envelope's `turn_id`. Over SSE the `event:` line drops the `event.` prefix (`agent_done`) while the JSON keeps it in `event.type` (`event.agent_done`). The control frames `lagged`, `end` and `replay_boundary` have no `event` key. WebSocket frames are delivered unchanged.
-- `client.agent.sessions.replay` returns the buffered tail of a live session once, with `min_seq` and `max_seq`.
+Lost the answer to a prompt or a create: never just send it again; see "Lost answer" in Quirks.
 
-**Lost answer to a request sent with an `Idempotency-Key`: read the key, never send again under a new one.** Read it with `sessions.getCreateKey(key)`, `sessions.turns.getByKey(id, key)`, `sessions.commands.getByKey(id, key)`, `bots.messages.getByKey(id, key)`. A hit is what the key admitted. A miss proves nothing: the request may still be on its way. For a create, a turn or a command, retire the key then: `sessions.retireCreateKey(key)`, `sessions.turns.retireKey(id, key)`, `sessions.commands.retireKey(id, key)`.
-
-- `admitted: "false"`: nothing ran and nothing ever will, so a new key is safe (the late request is refused `409 create_key_retired`, `turn_key_retired` or `command_key_retired`).
-- `"true"` returns what the key admitted. `"unknown"`, or a `503`, means it may have run: check before sending again.
-- A create sent with a config dir keeps its key in that install: read and retire it with the same `X-Hoody-Config-Dir`. A Bot message has no retire: read the Bot's log.
-
-### 3. Blocking, unattended and headless runs
-
-**One blocking turn.** `const r = await client.agent.sessions.turns.run(id, { text }, { timeoutMs: 300000 })`, then read the reply with `client.agent.sessions.getTranscript(id)`. The fields are under `r.data`. Keep the `timeoutMs`: the SDK's default is 30 s, and at 30 s the call throws while the turn keeps running (find it with `turns.list`, follow it with `turns.get`; do not prompt again). The answer carries no reply text:
+**Wait for the reply (also in a script or a CI job).** `const r = await client.agent.sessions.turns.run(id, { text }, { timeoutMs: 300000 })`, then read the reply with `client.agent.sessions.getTranscript(id)`. The fields are under `r.data`. Keep the `timeoutMs`: the SDK's default is 30 s, and at 30 s the call throws while the turn keeps running (find it with `turns.list`, follow it with `turns.get`; do not prompt again). The answer carries no reply text:
 
 - `status: "done"`: the turn finished. `"error"` (with the error `event`), `"canceled"` and `"quit"`: it did not.
 - `pending_gate`: the turn waits for a decision (workflow 4).
@@ -112,18 +164,15 @@ for await (const ev of stream) console.log(ev.event, ev.data);   // ends by itse
 - Blocking form: it lasts until that turn ends, even after the request is gone (at most 24 hours).
 - **Streamed form: it lasts as long as the stream is open and also answers gates of LATER turns**, so close the stream at your turn's `agent_done`; closing it earlier ends the policy.
 
-**Questions while nobody is there:** `client.agent.sessions.autoReply.update(id, { armed: true, rounds: 3 })` arms a loop that drives the session and answers the questions of its own rounds. It does not answer a question that is already open, and it holds back actions that write unless you add `allow_writes: true` (or call `sessions.autoReply.enableWrites` later).
-
-**A headless run is arbitrary code execution.** It runs the full agent loop once over a throwaway session, approves every plan and every ordinary confirm, and answers every question itself (the first option, else an empty answer). It denies only a `human_only` confirm, a helper's confirm and one raised by a tool-call rule. It spends model budget: only for a task the person asked for.
-
-- `client.agent.headless.start({ prompt })` resolves to the 202 `{ job_id }`; then `client.agent.jobs.get(jobId)` and `client.agent.jobs.getResult(jobId)`. Streamed: `for await (const ev of await client.agent.headless.start({ prompt }, { stream: true }))` (both `await`s are needed; nothing is sent until you iterate). `format` is `text` or `json`; `stream-json` is refused, use `stream: true`. If the kit answers the job acknowledgement instead of a stream, the first iteration throws an `ApiError` with code `NOT_AN_EVENT_STREAM` and status 202; the `{ job_id }` is then only on the `response` of the error that the client option `onStreamDiagnostic` receives.
-- A failure after the acknowledgement (a timeout, `admin_unauthorized`) shows only in the job's result or the `error` frame, never as the HTTP status.
+A loop that answers its own questions ("Auto-reply") and a run that approves everything by itself ("Headless run") are in Quirks, with their warnings.
 
 ### 4. Answer gates, stop, close
 
 A turn that needs a decision parks a gate and waits. Open gates are in `client.agent.gates.list` and in `pending_gate` of `sessions.get`; on the stream a confirm is `event.confirm_request` and a question `event.user_question`.
 
-- **Name the gate by the ENVELOPE's `gate {id, generation, type}`** (beside `seq` and `event` of the frame that parked it). The number `gate_id` inside the `event.confirm_request` payload and the `question_id` of a question are other numbers and are never the value to send.
+**What asks first by default:** among others the agent's own tools that write or change a file, and changes to its own workflows, hooks, agents and skills. **Most shell commands do not ask, also when they write or delete files** (`rm notes.txt`, `> file`). Some do: `rm -rf`, `sudo`, `curl … | sh`, `git push --force`, reading a `.env` file, `--yes`, and `hoody` commands or uploads that change or publish something; where nobody can answer, most of these are refused. Whoever wants to be asked before every call that changes something creates the session with `approval: { mode: 'always' }` (its approver lease: Quirks).
+
+- **Name the gate by the ENVELOPE's `gate {id, generation, type}`** (beside `seq` and `event` of the frame that parked it), or a list row's `gate_id`. The `gate_id` inside the `event.confirm_request` payload and a question's `question_id` are other numbers: never send those.
 - **Confirm:** `client.agent.gates.approve(id, { gate_id, generation })` or `client.agent.gates.deny(id, { gate_id, generation, reason })`. Approving a file change is REMEMBERED for the rest of the session; send `remember: false` to approve this one only.
 - **Question:** `client.agent.gates.answer(id, { gate_id, answer })`; several questions in one gate (`questions[]`): `{ gate_id, answers: { '<questions[].id>': 'yes' } }`. An answer with no text at all is `400 bad_request` and the question stays open. Sending the same answer again after a lost 200 is safe (`replayed: true`).
 - **A gate with `human_only: true` is the person's decision:** show it to them and send what they say, never your own choice.
@@ -136,8 +185,6 @@ What a refused decision means:
 - `gate_decision_pending`: send the same decision again, naming the gate, to learn the outcome.
 - `decision_incomplete`: several confirm gates are open, name one. `gate_cancelled`: its turn was cancelled, nothing was applied.
 
-**A session with the approval policy `always`** whose approver lease was ever minted (`client.agent.sessions.approverLease.claim`, or the lease handed back by the create or attach that asked for `always`): every approve, deny and confirmed `sessions.tools.run` must carry the lease in the `X-Hoody-Approver-Lease` header (the `approverLease` option), and a confirm decision needs both the gate id and its generation (else `400 bad_request`). Refusals: `409 approver_lease_required`, `409 approver_lease_invalid`, `410 approver_lease_expired` (claim again).
-
 **Stop and tear down.** Close, delete and trim only sessions you created.
 
 - Stop a turn: `client.agent.sessions.turns.cancel(id, { turn_id })`. Without the turn id it stops whatever runs, another client's turn included. Background tasks go on (Common errors).
@@ -149,17 +196,18 @@ What a refused decision means:
 
 ### 5. Pick a model or add a provider
 
-`client.agent.models.list` (`client.agent.models.get` for one) → `client.agent.providers.auth.getStatus` (is its provider `ready`? `api_key_stored`, `oauth_stored` and `no_auth_ready` say why) → name the model when you create the session, or switch a session:
+`client.agent.models.list` (the `provider/model` names; `client.agent.models.get` for one) → `client.agent.providers.auth.getStatus(provider)` (is its provider `ready`? `api_key_stored`, `oauth_stored` and `no_auth_ready` say why) → name the model when you create the session, or switch a session:
 
 - **At create** (`client.agent.sessions.create({ model: 'provider/model' })`): for that session only, over the agent profile's own `model` line, which is the default. Together with an attach it is `400`: an attached session keeps its model.
 - **Switch a session**: `client.agent.sessions.setModel(id, { model: 'provider/model', scope: 'session' })`. **Without the scope the default is `agent`: it also rewrites the `model:` line of the chat agent's file** (project before home), so later sessions that use that file get the new model. `persisted: true` confirms that save; `false` means only this session switched. A busy session or a model that cannot start is refused `409` / `422`.
-- **Claude Code or Antigravity** (create with `backend: 'acp', delegated_agent: 'claude'`, or `antigravity`): the model is that program's own (Claude Code: `opus`, `sonnet`, `haiku` or a Claude model id), always for that session only, from its next turn. Another one is `422 model_unavailable` with `details.reason` `not_claude` or `not_antigravity`.
+- **The helper `general` keeps its own model.** Its profile names `hoody-ai/hoody-free`, so a session on another model still starts this helper on Hoody Free. Pin another one with `definitions.setModel` on the profile `general`; an empty model there makes the helper use its session's model. Helpers whose profile names no model use the session's model anyway.
+- **Claude Code or Antigravity** (create with `backend: 'acp', delegated_agent: 'claude'`, or `antigravity`): the model is that program's own (Claude Code: `opus`, `sonnet`, `haiku` or a Claude model id), always for that session only, from its next turn. Another one is `422 model_unavailable` with `details.reason` `not_claude` or `not_antigravity`. It uses that program's own sign-in on the computer it runs on, not a provider's key or sign-in here: for a Claude plan the person runs `claude auth login` in that computer's terminal. `client.agent.acp.getStatus` says whether the program is installed and, as far as it can tell, signed in.
 
-**A provider's key:** `client.agent.providers.setApiKey(id, { api_key: apiKey, check: true })` tries the key first (`422 api_key_refused`) and stores it. An OAuth sign-in is `providers.oauth.start`; `providers.auth.setDefault` chooses between the two. Each replaces what EVERY session uses for that provider, and the old key cannot be read back: look at the status first, and replace a key only when the person asked.
+**A provider's key:** `client.agent.providers.setApiKey(id, { api_key: apiKey, check: true })` tries the key first (`422 api_key_refused`) and stores it. A sign-in with a plan, such as ChatGPT's (provider `openai`): `client.agent.providers.oauth.start('openai', { method: 'device_code' })`, give the person the `verification_uri` and the `user_code` (in this answer, else in the first poll's), then ask `client.agent.providers.oauth.poll('openai', job_id)` every few seconds until `state` is no longer `pending`. Only `complete` is signed in; a failure is a 200 too, with `state` `error`. At `needs_code: true` send the code the person got with `client.agent.providers.oauth.submitCode('openai', job_id, { code })`. `providers.auth.setDefault` chooses between key and sign-in. Each replaces what EVERY session uses for that provider, and the old key cannot be read back: look at the status first, and replace a key only when the person asked.
 
 **Other settings of one session:** `sessions.setEffort(id, { effort })` (`low|medium|high|xhigh|max`, `""` for the model's default), `sessions.setVerbosity(id, { level })` (`normal|concise|terse|minimal`), `sessions.setAgent(id, { agent })`, `sessions.enableHoodyEnv(id)` / `sessions.disableHoodyEnv(id)`.
 
-- The Hoody environment puts `HOODY_*` variables into the session's bash, among them `HOODY_TOKEN`, the person's platform token: every command of that session can read it, so switch it on only when the task needs the platform.
+- The Hoody environment is on in every new session. It puts `HOODY_*` variables into the session's bash, among them `HOODY_TOKEN`, the person's platform token, and every command of that session can read it: when the task does not need the platform, switch it off before the first prompt.
 - An agent profile is a name from `client.agent.definitions.list`; one that pins a model moves the session to it. `bot`, `orchestrator`, `freehand`, `script-writer` and `github-installer` are `400 bad_request`.
 - **While a gate is open, an effort or agent change answers 200 with `deferred: true` and is LOST**, not queued: send it again after the turn.
 
@@ -171,22 +219,28 @@ What a refused decision means:
 
 ### 6. Skills, memory, to-dos, workflows, profiles, loops
 
-**Skills.** `client.agent.skills.list` shows each skill's enabled and trust state. From the hub: `skills.hub.search` → `skills.hub.preview` (read what it contains) → `skills.hub.install` with the preview's `package_digest`.
+**Skills.** `client.agent.skills.list()` shows each skill's `name`, `root_dir`, `rel_dir`, `disabled` and `trust`. From the hub, search, look inside, then install; the first two change nothing, and the values for the preview stand in the hit's `ref`:
 
+- `client.agent.skills.hub.search({ query: 'pdf forms' })`
+- `client.agent.skills.hub.preview({ provider, source, skill_id })`: `body` is its text, `files` lists what comes with it.
+- `client.agent.skills.hub.install({ package_digest })` with the preview's `package_digest`, only after the person said yes. The calls below take the skill's `name`, or its `root_dir` and `rel_dir`, from the list above.
 - **An install writes third-party code to disk and trusting it lets that code run; both take effect at once, with no confirmation:** ask the person first.
 - The code of a skill that was installed, written by the agent or comes with a project runs only after `client.agent.skills.trust({ root_dir, rel_dir })`; `client.agent.skills.untrust({ root_dir, rel_dir })` takes it back. One you put into the agent's own skills folder by hand counts as trusted: both calls answer 404 `skill not found` for it.
+- Remove one for good, only one the person names: `client.agent.skills.delete({ root_dir, rel_dir })`. It deletes the skill's folder and cannot be undone. To keep the skill, only switch it off.
 - Switch one on or off by name: `client.agent.skills.enable({ name })`, `client.agent.skills.disable({ name })` (do not pass `disabled`: each method sets it itself and refuses yours).
 
-**Memory** belongs to a project; name it in every call. `client.agent.memory.search({ project, query })` (hybrid recall), `memory.items.list({ project })`, `memory.items.get(id)`, `memory.items.create({ project, content })`, `memory.items.update(id, { content })`.
+**Memory** belongs to a project: name it in every call, or an id answers `404`. The project is the full path of the folder the agent works in, or a key from `client.agent.memory.listProjects`. Never make up a word for it: such a note is stored, but no agent reads it. To correct something, find the record, read it whole, and update it with its whole corrected text; do not add a second record. A changed text gives the record a new `id`: it is in the answer.
 
-- **A delete (`client.agent.memory.items.delete({ ids })`) is for good and is NOT limited to the project:** it removes every id you give, in any project. Delete only records you listed and the person wants gone.
-- `503` (`store_unavailable` while the store warms up, `service_unavailable` when the realm's memory is not connected) means not ready: retry, do not read it as "nothing found". It stays so on an agent that is not signed in to Hoody (Prerequisites). More in Quirks.
+`client.agent.memory.search({ project, query })` (by meaning and words), `memory.items.list({ project })`, `memory.items.get(id, { project })`, `memory.items.update(id, { project, content })` with the whole corrected text, and for something new `memory.items.create({ project, content })`.
+
+- **A delete (`client.agent.memory.items.delete({ project, ids })`) is for good.** Name the project here too: without it no record is found and the answer is a success with `deleted` 0, so read `deleted`. A slot is the exception: without a project the global slot of that name is deleted. Delete only records you listed and the person wants gone.
+- `503` (`store_unavailable` while the store warms up or when the computer that keeps the memory does not answer, `service_unavailable` when the realm's memory is not connected) means not ready: retry, do not read it as "nothing found". It stays so on an agent that is not signed in to Hoody (Prerequisites). More in Quirks.
 
 **To-dos.** File one with `client.agent.todos.create({ title, cwd })` (the directory is required), then `todos.list`, `todos.get`, `todos.archive` (it needs the to-do's revision). Filing one also starts a short model pass over the inbox: some seconds later priority and labels are set and the revision is higher, so read it just before you change the to-do.
 
 - **These start an autonomous run that spends model budget, with no confirmation:** `client.agent.todos.start` (one worker), `client.agent.todos.triage` (an LLM pass over up to 10 inbox to-dos), `client.agent.todos.approveProposal` (starts the proposed worker) and `client.agent.todos.sendMessage` (a message that wakes the worker). Only for work the person asked for. For a plain note use `client.agent.todos.createComment`; `client.agent.todos.denyProposal` starts nothing.
-- Their job says `succeeded` as soon as the work is dispatched. The outcome is on the to-do itself (`todos.get`: state and timeline). `todos.cancel` aborts a run.
-- Change fields or the state with `client.agent.todos.update(id, { revision, state: 'ready' })`: the states are `inbox`, `ready`, `blocked`, `review`, `done`, `dropped` (`in_progress` only through a claim or a start). `done` is reached only from `review`; put away one that nobody will work on with `dropped`. A move that is not allowed is 400 `invalid transition`. The revision is the to-do's own, from `todos.get`; a stale one is `409 todo_conflict`.
+- Their job says `succeeded` as soon as the work is dispatched. The outcome is on the to-do itself (`todos.get`): wait until `state` is no longer `in_progress`. `review`: the work is there, its summary is the last `run_end` entry of `timeline`; look at it, then set `done`. `blocked` with a `question_for_human`: ask the person, and go on with their answer: `client.agent.todos.start(id, { answer })`. `todos.cancel` aborts a run.
+- Change fields or the state with `client.agent.todos.update(id, { revision, state: 'ready' })`: the states are `inbox`, `ready`, `blocked`, `review`, `done`, `dropped` (`in_progress` only through a claim or a start). `done` is allowed from every open state except `in_progress` (cancel that run, or let it end); put away one that nobody will work on with `dropped`. A move that is not allowed is 400 `invalid transition`. The revision is the to-do's own, from `todos.get`; a stale one is `409 todo_conflict`.
 - **`client.agent.todos.purgeArchived` deletes for good**, with no confirmation, every to-do of the realm archived more than 90 days ago (or with no readable archive time); `read_only: true` ones stay. Only when the person asked for it.
 
 **Workflows** (saved step graphs). Save one, then run it:
@@ -200,14 +254,14 @@ if (saved.is_error) throw new Error(saved.output);   // a refused save (the name
 const { data: started } = await client.agent.workflows.start('check-host', {});   // opens a session and runs it
 ```
 
-- **Without `expected_absent` a save REPLACES a workflow of the same name.** To change one, read it with `workflows.get(name, { include_revision: true })` and send `expected_revision`. `workflows.delete` removes your workflow for good: only one you made or were asked to remove.
-- Steps are an object keyed by step id; a step names what follows in `next_steps`, and one without it ends the run.
+- **Without `expected_absent` a save REPLACES a workflow of the same name.** To change one, read it with `workflows.get(name, { include_revision: true })` and send `expected_revision`. The first line of the read's `output` is `revision: <value>`, for a workflow of the project a line `project: true …` follows, and the JSON below is the definition: change that JSON and send ALL of it, because a step you leave out is gone. `workflows.delete` removes your workflow for good: only one you made or were asked to remove.
+- Steps are an object keyed by step id. A step names what follows as `"next_steps":[{"id":"sum"}]`; one without it ends the run. An AI step is `"sum":{"type":"agent","agent":"general","prompt":"…"}` and knows only its prompt: hand it an earlier step's output with `$(step.<id>)`. A bash step that fails ends the run, and the steps after it never run, unless it has `"capture_exit_code":true`: give that to tests. The run works in one folder: name it at the start with `cwd`.
 - A run started this way that parks a gate while nobody is attached is cancelled after 5 minutes: attach to its session, or start it with `headless: true` (gates are then decided without a person). A start is never deduplicated: after a lost answer look in `workflows.runs.list` before you start it again.
-- On a live session: `client.agent.sessions.startWorkflow(id, name, { prompt })` returns a JOB. Poll `client.agent.jobs.get` for `status` and `run_id`, then follow the run with `workflows.runs.get`; `workflows.runs.cancel` stops it and `workflows.sendMessage` (it takes the SESSION id) feeds it text. A job that fails with `run_id` null never started a run (a missing input, a blocking hook, no model): read its result. The session's stream also shows the run's events.
+- On a live session: `client.agent.sessions.startWorkflow(id, name, { prompt })` returns a JOB too. **The result, for both ways to start:** poll `client.agent.jobs.get` with the `job_id` until `status` is no longer `pending` or `running`. `result.output` is then the run's output, `result.steps` has an excerpt of each step's output, `error` says what failed. With its `run_id`, `workflows.runs.get` shows the run while it goes on, `workflows.runs.cancel` stops it and `workflows.sendMessage` (it takes the SESSION id) feeds it text. A job that fails with `run_id` null never started a run (a missing input, a blocking hook, no model): read its result. The session's stream also shows the run's events.
 
 **Profiles** (named agents). `client.agent.definitions.list`; read the source with `definitions.getSource`, edit it, write it back with `client.agent.definitions.setSource(name, { content, expected_revision })`. The revision is the read's: a stale one is `409 revision_conflict` and nothing is written; without it the save overwrites whatever is there. To make a session USE a profile see workflow 5.
 
-- **Empty means "everything", not "nothing":** `client.agent.definitions.setTools(name, { tools: [] })` allows ALL tools. For no tools at all add `none: true`. An empty model in `definitions.setModel` returns to the default model.
+- **Empty means "everything", not "nothing":** `client.agent.definitions.setTools(name, { tools: [] })` allows ALL tools. For no tools at all add `none: true`. An empty model in `definitions.setModel` removes the profile's own model: a helper then uses its session's model.
 - A tools list is only the base list; to allow exactly the listed tools, set `strict_tools: true` in the profile's frontmatter through its source (there an empty list grants only the harmless special tools).
 - `definitions.delete` removes your profile and `definitions.reset` discards every local change of a shipped one, both for good: read the source first and keep it. More in Quirks.
 
@@ -217,6 +271,8 @@ const { data: started } = await client.agent.workflows.start('check-host', {}); 
 - A loop is gone when its session closes or the agent restarts.
 - **A later change of the budget replaces BOTH limits** (cost and time): send both, an omitted one becomes unlimited. One `client.agent.loops.update` carries one thing only: paused, the expiry, or the budget (else 400). `client.agent.sessions.listLoops` lists them, `client.agent.loops.startRun` fires one now.
 
+**Feeds** (one goal; the Feed asks the person small questions and writes drafts from the answers). It needs a name, a goal and its models: take them from `client.agent.feeds.models.list`, one whole entry of `setups` (`auto`, `thrifty` or `best`) of a choice with `ready: true`, whose `pays` says who pays, and pass it unchanged as `models` to `client.agent.feeds.create({ name, goal, models })`. Creating one costs nothing, but **from the first Feed on, no Bot of this computer starts or instructs a helper for anyone but the person** (and whoever they let decide approvals in a chat app): colleagues and customers get answers only from what the Bot knows, until the last Feed is deleted or Feeds are off. Say so first if others use a Bot here. `client.agent.feeds.start` begins the cost, and it goes on by itself until `client.agent.feeds.pause` or the daily limit. Started again on a day when the limit stopped it, it may spend the same amount once more: ask first. Offer the person a limit of their own, in US dollars a day, with the create: `limit: 'amount', limit_usd: 2`; left out, the agent sets one only where they pay with a key. `feeds_off` means that somebody switched Feeds off on this computer: ask before you switch them on (`client.agent.feeds.settings.set`). Start a Feed only when the person asked for it, and leave its cards to the person: an answer is their decision, and in a running Feed an answer, its undo, a change of the map or a new wish can cost.
+
 ### 7. MCP servers
 
 `client.agent.mcp.list({ session_id })` shows the merged config, the settings files behind it and each server's live state (connected, tool count, recent stderr). Add only servers the person asked for: a `stdio` server is a program the agent starts. Every write takes two steps:
@@ -224,9 +280,11 @@ const { data: started } = await client.agent.workflows.start('check-host', {}); 
 1. **Mint an intent:** `client.agent.mcp.createWriteIntent({ session_id, op: 'upsert', scope: 'project' })`. The op is `upsert`, `delete`, `set_enabled` or `import`; the scope `user`, `project` or `local` (omitted: `user`, or `project` when the session has no user layer, which is usual on a computer: read the target path in the answer). It returns a single-use `nonce` and the hash of the current `mcp_servers`.
 2. **Write with both:** `client.agent.mcp.upsert({ session_id, nonce, expect_hash, scope: 'project', server: { name: 'docs', type: 'http', url: 'https://mcp.example.com/mcp' } })`; for a program `server: { name, type: 'stdio', command, args }`. The same two values go with `mcp.delete`, `mcp.enable`, `mcp.disable` and `mcp.import`. A settings file that does not exist yet takes the hash of the empty list, which step 1 returns.
 
-- Then read `servers[].connected` in the answer: a server that failed to connect still answers 200.
+- **A server that wants a key** gets it in `headers`, never in the URL, which listings show: `headers: { Authorization: 'Bearer ' + key }` in `server`.
+- Then read `servers[].connected` in the answer: a server that failed to connect still answers 200. Its tools by name: `client.agent.sessions.tools.listMcp(id)`.
+- **`held: "pending_trust"`** on a server means that it was not started: servers written to the folder's own settings (scope `project` or `local`) wait for a person's yes, after every change again. Read `client.agent.hooks.list({ session_id })`, show the person what is there, and with their yes send its `trust.hash` back: `client.agent.hooks.trust({ session_id, hash })`. That starts the folder's servers and turns on its hooks.
 - A hash that no longer matches means someone else changed the file: read, mint a new intent and try again. A nonce is good for one write, of that op and scope only.
-- Delete and disable cut the server off in EVERY live session at once, in the middle of a turn too; disabling keeps its credentials.
+- **Take a server out**, only one the person names or you added: mint for `delete` with the scope it was written to, in any live session of the same folder, then `client.agent.mcp.delete({ session_id, nonce, expect_hash, scope: 'project', name: 'docs' })`. Delete and disable cut the server off in EVERY live session at once, in the middle of a turn too; disabling keeps its credentials.
 - **Someone else's config:** `client.agent.mcp.previewImport` (with `session_id` and `document`) writes nothing and needs no nonce; then `mcp.import` with a nonce for `import`. Imported servers arrive DISABLED: enable each one.
 - After editing a settings file by hand, or to revive a dead server: `client.agent.mcp.reconnect`. Healthy unchanged servers are not restarted.
 
@@ -236,12 +294,17 @@ const { data: started } = await client.agent.workflows.start('check-host', {}); 
 
 - **Models:** `client.agent.audio.listModels` (`{ capability: 'tts' | 'stt' }`) with formats, rates, languages and `available`; `client.agent.audio.listVoices` for one model's voices. Without a model a call uses the agent's audio setting, else the Hoody AI voice model (on by default).
 - **Text to speech:** `client.agent.audio.createSpeech({ input, response_format: 'mp3' })` (the audio is an `ArrayBuffer` in `data`): at most 4096 characters.
-- **Transcribe** a wav or mp3 (at most 16 MiB and 600 seconds): `client.agent.audio.createTranscription(form)`, a `FormData` with the recording under `file` answers `{ text }`.
+- **Transcribe** a wav or mp3 (at most 16 MiB and 600 seconds): `client.agent.audio.createTranscription(form, { timeoutMs: 300000 })`, a `FormData` with the recording under `file` (without `timeoutMs` the SDK gives up after 30 s, and a second call is billed again), answers `{ text }`.
 - **Spoken message to a Bot:** `client.agent.bots.messages.sendAudio(id, form, { idempotencyKey })` transcribes it and queues the text like a typed message.
-- **Talk to a Bot live:** `client.agent.bots.connectVoice(id, { mode: 'vad' })` returns a socket that is NOT connected yet: register its handlers, then `await socket.connect()`; check first with `client.agent.bots.getVoiceCheck(id)`. One connection controls a Bot's voice at a time: `409 voice_busy` unless you ask to take over, which cuts the other one off. An OpenAI Realtime client or a Twilio phone call can be that connection too. The frames and close codes of all three are under Quirks.
+- **Talk to a Bot live:** `client.agent.bots.connectVoice(id, { mode: 'vad' })` returns a socket that is NOT connected yet: register its handlers, then `await socket.connect()`; check first with `client.agent.bots.getVoiceCheck(id)`. One connection at a time: `409 voice_busy` unless you ask to take over, which cuts the other one off. It can also be an OpenAI Realtime client or a Twilio phone call (Quirks).
 
 ## Quirks & gotchas
 
+- **Lost answer to a request sent with an `Idempotency-Key`: read the key, never send again under a new one.** Read it with `sessions.getCreateKey(key)`, `sessions.turns.getByKey(id, key)`, `sessions.commands.getByKey(id, key)`, `bots.messages.getByKey(id, key)`. A hit is what the key admitted. A miss proves nothing: the request may still be on its way. For a create, a turn or a command, retire the key then: `sessions.retireCreateKey(key)`, `sessions.turns.retireKey(id, key)`, `sessions.commands.retireKey(id, key)`. `admitted: "false"`: nothing ran and nothing ever will, so a new key is safe (the late request is refused `409 create_key_retired`, `turn_key_retired` or `command_key_retired`). `"true"` returns what the key admitted. `"unknown"`, or a `503`, means it may have run: check before sending again. `409 turn_fences_exhausted` or `command_fences_exhausted`: the key was NOT retired and the late request can still run, so never send a replacement. A create sent with a config dir keeps its key in that install: read and retire it with the same `configDir`. A Bot message has no retire: read the Bot's log.
+- **A session with the approval policy `always`** whose approver lease was ever minted (`client.agent.sessions.approverLease.claim`, or the lease handed back by the create or attach that asked for `always`): every approve, deny and confirmed `sessions.tools.run` must carry the lease in the `X-Hoody-Approver-Lease` header (the `approverLease` option), and a confirm decision needs both the gate id and its generation (else `400 bad_request`). Refusals: `409 approver_lease_required`, `409 approver_lease_invalid`, `410 approver_lease_expired` (claim again).
+- **Frames of a session stream.** Resume with `client.agent.sessions.stream(id, { since, incarnation })`, both from the last frame seen: a session attached again restarts `seq` at 1 under a new incarnation. The ring holds 1024 events; `lagged {code:replay_gap}` means events were lost or the incarnation changed, and the whole ring follows. A frame is `{seq, incarnation, event}`; its turn is `event.data.turn_id` or the envelope's `turn_id`. Over SSE the `event:` line drops the `event.` prefix (`agent_done`) while the JSON keeps it in `event.type` (`event.agent_done`). The control frames `lagged`, `end` and `replay_boundary` have no `event` key. WebSocket frames are delivered unchanged. `client.agent.sessions.replay` returns the buffered tail of a live session once, with `min_seq` and `max_seq`.
+- **Auto-reply, for questions while nobody is there.** `client.agent.sessions.autoReply.update(id, { armed: true, rounds: 3 })` arms a loop that drives the session and answers the questions of its own rounds. Send the task first, then arm: on a session with no user message the first round fails and disarms it. A session started headless refuses it (`400`). It does not answer a question that is already open, and it holds back actions that write unless you add `allow_writes: true` (or call `sessions.autoReply.enableWrites` later).
+- **Headless run: it is arbitrary code execution.** It runs the full agent loop once over a throwaway session, approves every plan and every ordinary confirm, and answers every question itself (the first option, else an empty answer). It denies only a `human_only` confirm, a helper's confirm and one raised by a tool-call rule. It spends model budget: only for a task the person asked for. `client.agent.headless.start({ prompt })` resolves to the 202 `{ job_id }`; then `client.agent.jobs.get(jobId)` and `client.agent.jobs.getResult(jobId)`. Streamed: `for await (const ev of await client.agent.headless.start({ prompt }, { stream: true }))` (both `await`s are needed; nothing is sent until you iterate). `format` is `text` or `json`; `stream-json` is refused, use `stream: true`. If the kit answers the job acknowledgement instead of a stream, the first iteration throws an `ApiError` with code `NOT_AN_EVENT_STREAM` and status 202; the `{ job_id }` is then only on the `response` of the error that the client option `onStreamDiagnostic` receives. A failure after the acknowledgement (a timeout, `admin_unauthorized`) shows only in the job's result or the `error` frame, never as the HTTP status.
 - **Access is decided by the computer's proxy permissions, not by the kit.** It asks for no bearer header. 403 `forbidden` — Refused by the Source IP Guard: Hoody Kit programs are reached through their URLs only.
 - **The agent's shell has the computer user's own sudo.** Its bash tool can use sudo exactly as `user` can without a password: with the default passwordless sudo it can `sudo apt-get install`, `sudo systemctl enable --now` a unit and so on; where a password is required it has none. While it can sudo, a session's directory scope `dir_scope: 'home'` limits the file tools but NOT bash. To take sudo away from the agent, take passwordless sudo away from `user` (`SKILL-SDK.md` § Default user); it keeps everything else `user` has, such as Docker through the `docker` group.
 - **Signing the agent in** (`client.agent.login`): the token must be an API token of this computer's owner, created from a signed-in session (not a session login, not a token made by another token), with the full login grant and valid for more than 15 minutes; otherwise 403 (`login_not_for_this_box`, `login_grant_insufficient`, `login_expiring`). 201 `installed` on an agent with no login (it adopts local sessions and to-dos without an owner); 200 `renewed` replaces the stored token of the SAME account. Another account is `409 agent_login_conflict`; `replace_dead_login: true` replaces it only when the platform no longer accepts it. A login from the environment is never replaced (`409 credential_present`). Over HTTP the body must be `application/json`; a deployment may require a `capability` or turn the route off (both 404).
@@ -256,12 +319,15 @@ const { data: started } = await client.agent.workflows.start('check-host', {}); 
 - **An MCP upsert merges field by field** over the entry of the same name: an omitted field, a secret included, keeps its value; a key of `env` / `headers` set to `null` is deleted and `{}` clears the map. Changing `type`, `command`, `args` or `url` clears `env` and `headers` unless the same request sends them again. Other live sessions reconnect in the background, and one in the middle of a turn gets new tools at its next turn.
 - **An MCP import is all or nothing:** one bad entry aborts it, and so does a document that mixes the formats it knows (hoody `mcp_servers`, Claude/Cursor `mcpServers`, VS Code `servers`). The preview shows each entry as it would be stored: a missing `type` becomes `http` when there is a `url`, `${env:VAR}` is translated in `env` and `headers` only, an env-file setting is dropped with a warning.
 - **A Bot URL follows the Bot's `uid`, not its id:** after a delete and a new create under the same id, callers get 403 `bot_disabled` until the owner points the URL at the new Bot with `repoint`. Bot URLs belong to `api`, and only the project owner can manage them.
+
+### Speech and voice
+
 - **Audio formats.** `response_format` of speech is `mp3`, `wav` or `pcm` (16-bit little-endian mono, no header); omitted: `wav`, or `mp3` when the model gives neither wav nor pcm. A format, a voice instruction or a speed the model lacks is refused `400` before any paid call. Some models also transcribe webm, ogg, m4a or flac on the plain call (`opaque_formats`): their length is not checked, and without a reported duration the model's MAXIMUM is billed. Omit `model` in `audio.listVoices` for the voices of every available model except the Hoody AI ones, which are listed only when named. The realm header names the realm that is billed; the cwd, config-dir and computer headers are `400 realm_scope_unsupported`.
 - **Transcription options.** Form fields: `file`, `model`, `language`, `prompt`, `response_format` (`json` by default; `text` is the plain transcript; `verbose_json` adds `language`, `duration` and `segments` when the model gives them).
 - **Streamed speech and transcription (SSE).** `audio.createSpeech(body, { stream: true })` and `audio.createTranscription(form, { stream: true })`, for models that stream. Speech: `speech.audio.delta` frames with base64 audio, then `speech.audio.done` with `usage`; `pcm` or `mp3` only (`wav` is `400`; default `pcm` where the model gives it). Transcription: `transcript.text.delta`, then `transcript.text.done` with the whole text; wav and mp3 only. A failure before the first frame is an ordinary JSON error, after it an `error` frame; a `: ping` comment comes every 25 s.
 - **Spoken Bot messages.** 202 `{ message_id, state, turn_id?, transcript }`, with `state` `posted`, `queued` or `dropped`. `dropped` (`reason` says why) will never be posted and that key keeps answering so: send the recording again under a NEW key. No speech in it: 200 `{ no_speech: true }`, nothing queued or billed. The same key with the same audio, language and speech-to-text settings of the Bot (model and prompt) returns the same message without a second transcription; with any of them changed it is `422`. A failed transcription stores nothing, so a retry transcribes (and bills) again. At most 4 recordings per Bot are transcribed at once (`503 speech_busy`; `429 speech_busy` when too many wait on one key); `409 bot_deleted` or `bot_reset`: the Bot went away first. The Bot's speech settings (`tts_model`, `stt_model`, `voice`, `language`, `speed`, `speak_wakes`, `speak_gates`) choose the models and the voice.
 - **Voice readiness check** (`client.agent.bots.getVoiceCheck(id, { speak? })`) answers 200 either way with `{ ready, speak, stt, tts, max_utterance_secs, diag_id? }`; a part that is not `ok` carries `code`, `reason`, `message`, `retryable` and, when known, `retry_after_secs`. It looks at the Bot's own model, else the agent's audio settings, else the Hoody AI voice model; it runs no inference, bills nothing, takes at most 6 s, and is no promise that the provider will answer. The agent has it when `GET /api/v1/agent/version` lists `bot_voice_check` as `supported` and `available`. `require=stt`, `require=tts` or `require=stt,tts` on the voice URL runs the same check before the upgrade: `400 bad_request` for a voice or language the model does not offer, else `503 speech_unavailable`, the result in `details`; a refused check takes nothing over.
-- **`bots.connectVoice(id, options, undefined, wsOptions)`.** Options: `in_rate`, `out_rate`, `in_format`, `mode`, `voice`, `language`, `speak`, `require`, `speak_wakes`, `takeover`; it offers the subprotocol itself. The last argument sets `reconnect` (default on), `connectTimeoutMs` (default 30000) and `transport: 'ws'`, which can read the status and body of a refused upgrade (the built-in WebSocket of Node and Bun cannot): `connect()` then rejects with a `WebSocketUpgradeRefusedError` (4xx except 408/425/429: permanent) or a `WebSocketUpgradeFailedError`, both with `status`, `code`, `serverMessage`, `details` and `retryAfterSecs` when sent, and importable with their `is…` guards from `hoody-sdk`. On the socket, `sendInputAudio(seq, audio)` sends PCM bytes or a typed array, `onOutputAudio(({ out, offset, pcm }) => …)` receives decoded audio, and each JSON frame has its own method, such as `pttDown()` and `onReplyFinal(…)`.
+- **`bots.connectVoice(id, options, undefined, wsOptions)`.** Options: `in_rate`, `out_rate`, `in_format`, `mode`, `voice`, `language`, `speak`, `require`, `speak_wakes`, `takeover`, `play_lead`, `refuse: 'frame'`; it offers the subprotocol itself. `wsOptions`: `reconnect` (default on), `connectTimeoutMs` (default 30000) and `transport: 'ws'`, which can read the status and body of a refused upgrade (the built-in WebSocket of Node and Bun cannot): `connect()` then rejects with a `WebSocketUpgradeRefusedError` (4xx except 408/425/429: permanent) or a `WebSocketUpgradeFailedError`, both with `status`, `code`, `serverMessage`, `details` and `retryAfterSecs` when sent, and importable with their `is…` guards from `hoody-sdk`. `sendInputAudio(seq, audio)` sends PCM bytes or a typed array, `onOutputAudio(({ out, offset, pcm }) => …)` receives decoded audio, and each JSON frame has a method, as in `pttDown()` and `onReplyFinal(…)`.
 - **Voice socket, audio frames** (`GET /api/v1/agent/bots/{id}/voice`, subprotocol `hoody.voice.v1`). From the client: one byte `0x00`, a big-endian unsigned 32-bit sequence number, then 20 to 200 ms of audio in `in_format` (`pcm16` default, `pcmu`, `pcma`) at `in_rate` (8000, 16000 default, 24000 or 48000). From the agent: one byte `0x01`, a big-endian unsigned 32-bit output number, a big-endian unsigned 32-bit sample offset, then 16-bit little-endian PCM at `out_rate` (default 24000). An utterance is at most 60 seconds, or the model's limit when lower. A `pcm16` frame of an odd byte length, a gap in the sequence, or audio faster than 1.5 times real time over 2 s counts as lost: the utterance ends `rejected: frame_loss` and the connection stays open.
 - **Voice socket, JSON frames** (a `type` each). On your own socket `mode` is `vad` by default (the agent hears when the user starts and stops); in `ptt` only audio between `ptt.down` and `ptt.up` counts. The client sends `input.commit`, `ptt.down` / `ptt.up`, `output.cancel`, `playback.mark` (with `play_lead=true`, at least every 500 ms while playing), `own_gate.decide` / `own_gate.answer`, `text`, `ping`. The agent sends `session` first, then `vad.start` / `vad.end`, `transcript.partial` / `transcript.final`, `reply.provisional` / `reply.invalidate` / `reply.final` / `reply.diverged`, `output.start` / `output.end` / `output.stop`, `cancel.result`, `gate.announced`, `own_gate.pending` / `own_gate.resolved`, `busy`, `error`, `takeover`, `pong`.
 - **Voice socket, replies.** A spoken message counts once the Bot's log shows it. Only replies to this connection's own messages are spoken (with `speak_wakes` also the Bot's own ones); every reply's text arrives in `reply.final` (cut at 64 KiB with `truncated: true`; the log has it whole). `own` there is `true` or `false` for "answers a message of this connection" (so `false` for one sent before a reconnect) and absent when the connection cannot tell: match `turn_id` and your `message_id` in the log in both cases. `speak=false` gives text-only replies (`spoken: false`): no synthesis is billed, speech-to-text still is; with `require=tts` it is `400`. Voice never answers a delegate's approval or question: decide it on screen or by typing. The Bot's OWN gates report in `own_gate.resolved`: `applied`, `resolved`, `stale`, `unavailable`, `not_offered`, `no_pending_gate`, `stale_gate`, `gate_cancelled` or `decision_unconfirmed`.
@@ -273,8 +339,8 @@ const { data: started } = await client.agent.workflows.start('check-host', {}); 
 
 - **A turn that never ends** usually waits at an open gate or question (workflow 4). `auto_approve` answers only confirm gates, and auto-reply only the questions of its own rounds; a `human_only` gate waits for a person.
 - **`quota_wait_too_long` or `rate_limit`** ends a turn (`event.error.code`, and `agent_done.error_code`). For the first, wait `retry_after_secs`, then send the message again. That field may come with other failed model requests too: honor it when it is there, do not count on it for `rate_limit`.
-- **The turn fails at once without a usable model.** `client.agent.providers.list` lists every provider, set up or not; ask `client.agent.providers.auth.getStatus` for `ready` before you prompt (`no_auth_ready` is a passwordless one).
-- **Not found after a close:** the session is no longer live; attach it again (workflow 2). After its saved conversation was erased only a new session works.
+- **The turn fails at once without a usable model.** `client.agent.providers.list` lists every provider, set up or not; ask `client.agent.providers.auth.getStatus(provider)` for `ready` before you prompt (`no_auth_ready` is a passwordless one).
+- **Not found after a close:** the session is no longer live; attach it again (workflow 3). After its saved conversation was erased only a new session works.
 - **Custom provider refused:** a base URL that is not a public `https` address, or carries a user name, password, query or fragment, is `422 provider_invalid` (`details.field` `base_url`). It is checked again at every connection: a name that later resolves to an internal address fails the model request (`502 upstream_error`). Repeating a create without an `Idempotency-Key` is `409 provider_exists`; the same key with another body is `422 idempotency_key_reused`. After a delete, open sessions on its models fail with `session_unconfigured` until you switch them, and profiles and Jev settings that name one fail too.
 - **`mcp.test` (`POST /api/v1/agent/mcp/probe`) is always refused here** (`403 human_only`), because it would start a program or call a URL. Save the server with `mcp.upsert` and read `servers[].connected` instead.
 - **An MCP write without a nonce or hash, or with one for another op or scope, is refused**; a stale hash is a conflict, never a silent overwrite. Every retry needs a new nonce.
@@ -310,7 +376,7 @@ await client.agent.bots.create({
 });
 ```
 
-**Step 2 — message it.** The answer is 202 `{ message_id, state }`: `posted` (with `turn_id`) once the Bot took it, or `queued`: it goes out when the Bot is free. The key makes a retry safe: the same key and text never queue it twice.
+**Step 2 — message it.** The answer is 202 `{ message_id, state }`: `posted` (with `turn_id`) once the Bot took it, or `queued`: it goes out when the Bot is free. `dropped` means the Bot gave up on it, and `reason` says why: send it again under a new key, except on `outcome_unknown`, where the message may be there already, so read the log first. The key makes a retry safe: the same key and text do not queue it twice within 24 hours.
 
 ```typescript
 const { data: sent } = await client.agent.bots.messages.send(
@@ -320,7 +386,9 @@ const { data: sent } = await client.agent.bots.messages.send(
 );   // to send and wait for the reply in one call, use bots.ask (workflow 1)
 ```
 
-**Step 3 — follow the replies.** The stream carries finished log rows only: first a `state` frame (the Bot), then `row` frames, also `lagged`, `archived` and `end`; it stays open, so stop it yourself. A reply is one row with role `bot`, written when the turn ends; a turn without reply text writes none. The reply to your message has `trigger: "human"` and mostly says what was started; the result follows in a `bot` row with `trigger: "wake"`. Resume with `since`. To read without streaming, page the log: pass `next_since` back as `since` while `has_more` is true. The Bot's `session_id` is empty until its first message and changes on a reset.
+`bots.ask` also sends local files, up to four: `{ files: [{ name: 'report.csv', data: bytes }] }`, where `data` is a `Uint8Array` or a `Blob`. It rejects with `code: 'BOT_MESSAGE_DROPPED'` and the `reason` when the Bot dropped the message.
+
+**Step 3 — follow the replies.** The stream carries finished log rows only: first a `state` frame (the Bot), then `row` frames, also `lagged`, `archived` and `end`; it stays open, so stop it yourself. A reply is one row with role `bot`, written when the turn ends; a turn without reply text writes none. The reply to your message has `trigger: "human"` and mostly says what was started; the result follows in a `bot` row with `trigger: "wake"`. Resume with `since`. To read without streaming: `client.agent.bots.getLogsAll(id)` fetches all pages; one page is `bots.getLogs`: pass `next_since` back as `since` while `has_more` is true, or start at the newest rows with `tail: true` and pass the answer's `before` back (without `tail`) for older ones. The Bot's `session_id` is empty until its first message and changes on a reset.
 
 ```typescript
 // reconnects by itself; the signal ends the wait with a TimeoutError after 10 minutes
@@ -330,17 +398,17 @@ for await (const row of client.agent.bots.followLogs('release-bot', { signal: Ab
 }
 ```
 
-**Step 4 — forget or reset, when you need it.** Clearing the conversation moves the log to the archive; the Bot keeps its settings and delegates. A reset does that and starts a new session, which is how a changed model takes effect; the old session is not closed. Neither deletes the archive; `bots.clearArchive` does, for good. The lines are commented out: run one only on a Bot you made, or when the person asked for it.
+**Step 4 — forget or reset, when you need it.** Clearing the conversation moves the log to the archive (read it with `bots.getArchive`); the Bot keeps its settings and delegates. A reset does that and starts a new session, which is how a changed model takes effect; the old session is not closed. Neither deletes the archive; `bots.clearArchive` does, for good. The lines are commented out: run one only on a Bot you made, or when the person asked for it.
 
 ```typescript
 // await client.agent.bots.clearConversation('release-bot');
 // await client.agent.bots.reset('release-bot');
 ```
 
-**Step 5 — delete.** This cannot be undone: the Bot goes with its log and archive, its working delegates are stopped (best effort), and a public URL on it stops answering. Its session and its delegates stay listed under the sessions: a delegate can be continued directly, the Bot's own session only as a fork. Skip this step if you go on with Example 3, 4 or 5.
+**Step 5 — delete.** This cannot be undone: the Bot goes with its log and archive, its working delegates are stopped (best effort), and a public URL on it stops answering. Its session and its delegates stay listed under the sessions: a delegate can be continued directly, the Bot's own session only as a fork. Commented out like step 4: only for a Bot you made as a trial, or when the person asked for it.
 
 ```typescript
-await client.agent.bots.delete('release-bot');
+// await client.agent.bots.delete('release-bot');
 ```
 
 ### 2. Add a custom provider, store its key, use its model
@@ -373,7 +441,7 @@ await client.agent.providers.setApiKey('acme', { api_key: apiKey });
 
 ```typescript
 await client.agent.providers.update('acme', { base_url: 'https://eu.api.acme.example/v1' });
-await client.agent.providers.delete('acme');
+// await client.agent.providers.delete('acme');   // remove it, with its stored key
 ```
 
 ### 3. Speak a sentence, transcribe a recording, post a spoken message to a Bot
@@ -407,7 +475,7 @@ const request = new FormData();
 request.append('file', recording, 'question.wav');
 request.append('language', 'en');
 request.append('model', '<an id from audio.listModels({ capability: "stt" })>');
-const { data: heard } = await client.agent.audio.createTranscription(request);
+const { data: heard } = await client.agent.audio.createTranscription(request, { timeoutMs: 300000 });
 console.log(heard.text);
 ```
 
@@ -432,7 +500,7 @@ const { data: spoken } = await client.agent.bots.messages.sendAudio('release-bot
 
 **Goal:** let someone without a Hoody account talk to the Bot of Example 1 (run its step 1 first; use a Bot you made for this, not another one of the person). A **Bot URL** is a public address, `https://<label>.hoody.bot`, plus named keys (`hbk_…`) you hand out. **Whoever holds a key can make this Bot work on the person's computers, at the person's cost:** the person must have asked for the URL and for each key (one yes can cover the keys they named). Everyone holding a key shares ONE conversation with the Bot, which sees each caller under the key's name.
 
-The URL belongs to the account: you manage it through `api` with a Hoody login, as the project owner (a member gets `403 BOT_URL_OWNER_ONLY`). A Bot has one Bot URL at most. `computerId` is the computer whose agent runs the Bot. All doors a caller can use, the SDK caller client and the error codes are in the `## Bot URLs` section of the appendix.
+The URL belongs to the account: you manage it through `api` with a Hoody login, as the project owner (a member gets `403 BOT_URL_OWNER_ONLY`). A Bot has one Bot URL at most. `409 BOT_URL_EXISTS`: it has one already; find it by its `bot` in `client.api.botUrls.list()` and only add a key (step 4). `computerId` is the computer whose agent runs the Bot. All doors a caller can use, the SDK caller client and the error codes are in the `## Bot URLs` section of the appendix.
 
 **Step 1 — read the Bot's reference.** The URL is bound to the `realm`, `id` and `uid` the agent reports.
 
@@ -484,7 +552,7 @@ console.log(reply.status, reply.text);
 **Step 6 — rotate, revoke, panic, delete.** Four separate tools, not a sequence; run the one you need.
 
 - Rotate: a new secret for the same key; the old one stops working about 11 seconds after the change is applied.
-- Revoke: ends ONE key for good, only the one the person names. To pause a key, disable it: `client.api.botUrls.keys.update(id, keyId, { enabled: false })`.
+- Revoke: ends ONE key for good, only the one the person names; the other keys keep working. Its id (`bk_…`) stands beside its name in `data.keys` of the Bot URL (the read of step 3). To pause a key, disable it: `client.api.botUrls.keys.update(id, keyId, { enabled: false })`.
 - Panic: turns the URL off and revokes EVERY key of every person, when they ask for it or a key has leaked. Work the Bot already started goes on (stop it in the agent). To open the URL again, enable it with an update and mint new keys.
 - Delete: removes the URL; its label stays taken for ever. A later read is 404 `BOT_URL_NOT_FOUND` at once, which does not yet mean the removal is applied. Deleting the computer only detaches the URL (callers are refused) until you `repoint` it.
 
@@ -497,7 +565,7 @@ const rotated = await client.api.botUrls.keys.rotate(id, keyId, {});   // rotate
 
 ### 5. Let another program give the Bot work (a Hoody Exec script)
 
-**Goal:** a webhook, a `cron` entry or an app sends one line of text and gets the Bot's reply and its result, without ever seeing the agent's URL. The script runs on the same computer, where the SDK is ready as the global `hoody`: no install, no login, no key in the code. `bots.ask` sends the message under the caller's key and waits for the first reply, which only says what the Bot started; the loop then waits for the report. The same key and text sent again never start the work twice. Needs the Bot of Example 1 (step 1).
+**Goal:** a webhook, a `cron` entry or an app sends one line of text and gets the Bot's reply and its result, without ever seeing the agent's URL. The script runs on the same computer, where the SDK is ready as the global `hoody`: no install, no login, no key in the code. `bots.ask` sends the message under the caller's key and waits for the first reply, which only says what the Bot started; the loop then waits for the report. The same key and text sent again within 24 hours do not start the work twice; later they can. Needs the Bot of Example 1 (step 1).
 
 **Step 1 — write the script.** The `// @token` line is its password: without it everyone who can reach the script's URL can make the Bot work. A name that is already taken is refused, not overwritten.
 
@@ -552,39 +620,53 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 
 **Services** (the ones the notes and examples above call most come first):
 
-- `client.agent.bots`: answerGate, cancelTurn, clearArchive, clearConversation, connectRealtime, connectTwilio, connectVoice, create, delete, get, getArchive, getArchiveAll, getArchiveIterator, getLogs, getLogsAll, getLogsIterator, getMessaging, getVoiceCheck, list, listAll, listDelegates, listDelegatesAll, listDelegatesIterator, listIterator, reset, resumeAll, setGuardrails, setMessaging, stopDelegate, streamLogs, update, ask, followLogs
+- `client.agent.bots`: answerGate, cancelTurn, clearArchive, clearConversation, connectRealtime, connectTwilio, connectVoice, create, delete, get, getArchive, getArchiveAll, getArchiveIterator, getLogs, getLogsAll, getLogsIterator, getMessaging, getVoiceCheck, list, listAll, listDelegates, listDelegatesAll, listDelegatesIterator, listIterator, reset, resumeAll, setGuardrails, setMessaging, stopDelegate, streamLogs, update, ask, followLogs, createFromTemplate, templateStatus, removeFromTemplate
 - `client.agent.sessions`: close, connect, create, createScriptInstance, delete, disableHoodyEnv, disableYolo, enableHoodyEnv, enableYolo, get, getCreateKey, getImage, getShellOutput, getSnapshot, getTranscript, getUsage, getUsageAll, getUsageIterator, list, listAll, listApplicableRules, listDirectories, listIterator, listLoops, listLoopsAll, listLoopsIterator, listShells, listSlashCommands, listSlashCommandsAll, listSlashCommandsIterator, rename, replay, retireCreateKey, review, setAfterCompaction, setAgent, setEffort, setModel, setVerbosity, startWorkflow, stopShell, stream, streamMany, trim
 - `client.agent.todos`: approveProposal, archive, cancel, claim, create, createComment, denyProposal, get, getRevision, list, listAll, listIterator, purgeArchived, release, sendMessage, snooze, start, triage, update
 - `client.agent.audio`: createSpeech, createTranscription, listModels, listVoices
 - `client.agent.providers`: create, delete, deleteApiKey, get, list, listAll, listIterator, setApiKey, update
 - `client.agent`: getPauseState, login, pause, resume, stopAllWork, whoami, importLocalConfig, importLocalConfigs, listLocalConfigTools
-- `client.agent.gates`: answer, approve, deny, list, listAll, listIterator, suggest
+- `client.agent.bots.channels`: addPrincipal, cancelPairing, create, createPairing, delete, deleteChat, get, getSettings, getSetup, list, listAll, listIterator, removePrincipal, setCredentials, update, updateChat, updatePrincipal, updateSettings
 - `client.agent.mcp`: createWriteIntent, delete, disable, enable, import, list, previewImport, reconnect, test, upsert
-- `client.agent.sessions.turns`: cancel, create, get, getByKey, list, retireKey, run, start
 - `client.agent.skills`: create, delete, disable, enable, getSource, import, list, listAll, listIterator, rename, scan, setSource, trust, untrust
+- `client.agent.gates`: answer, approve, deny, list, listAll, listIterator, suggest
+- `client.agent.sessions.turns`: cancel, create, get, getByKey, list, retireKey, run, start
 - `client.agent.tools`: get, list, listAll, listIterator, listReadOnly, listReadOnlyAll, listReadOnlyIterator, run, start
 - `client.agent.definitions`: copy, create, delete, getSource, list, listAll, listIterator, rename, reset, setEffort, setModel, setSource, setTools, setTurnLimit, toggleTool
 - `client.agent.jev`: decide, decideForSession, getSettings, listModels, test, updateSettings
 - `client.agent.jobs`: delete, get, getResult
 - `client.agent.loops`: create, delete, list, listAll, listIterator, startRun, suggestSchedule, update
-- `client.agent.bots.messages`: getByKey, send, sendAudio
 - `client.agent.memory`: claimDataHost, consolidate, createWriteIntent, deleteProject, deleteStore, disable, enable, flush, getDataHost, getGraph, getStatus, listProjects, listProjectsAll, listProjectsIterator, search
+- `client.agent.bots.messages`: getByKey, send, sendAudio
+- `client.agent.feeds`: create, delete, get, list, pause, start, update
+- `client.agent.hooks`: createWriteIntent, delete, disable, disableAll, enable, enableAll, getRules, list, reload, run, setRules, test, trust, upsert
 - `client.agent.models`: get, list, listAll, listIterator
 - `client.agent.providers.auth`: getStatus, setDefault, test
+- `client.agent.providers.oauth`: cancel, logout, poll, start, submitCode
+- `client.agent.skills.hub`: clearCache, getCacheStats, install, preview, search
+- `client.agent.bots.watch`: get, set
 - `client.agent.headless`: start
 - `client.agent.settings`: disableHooksAgentSelfTrust, get, getDefaultAgent, getInstructions, getMemory, getSpeech, getSpendCaps, getToolAliases, getTools, getWhereAgentsWork, listFeatures, setDefaultAgent, setInstructions, setSpendCaps, setToolAliases, update, updateFeatures, updateMemory, updateSpeech, updateTools
 - `client.agent.workflows`: delete, get, hide, list, listAll, listIterator, sendMessage, set, setSummary, start, unhide
-- `client.agent.hooks`: createWriteIntent, delete, disable, disableAll, enable, enableAll, getRules, list, reload, run, setRules, test, trust, upsert
+- `client.agent.acp`: applyCredentialImport, applyFileSync, disable, enable, getDefault, getStatus, previewCredentialImport, previewFileSync, setDefault, setModel, setSecret
+- `client.agent.bots.files`: delete, download, get, list, listAll, listIterator, upload
+- `client.agent.feeds.models`: list
+- `client.agent.feeds.settings`: get, set
 - `client.agent.memory.items`: create, delete, get, list, listAll, listIterator, update
 - `client.agent.sessions.approverLease`: claim, release, renew
 - `client.agent.sessions.autoReply`: disableWrites, enableWrites, update
-- `client.agent.acp`: applyCredentialImport, applyFileSync, disable, enable, getDefault, getStatus, previewCredentialImport, previewFileSync, setDefault, setModel, setSecret
-- `client.agent.bots.channels`: addPrincipal, cancelPairing, create, createPairing, delete, deleteChat, get, getSettings, getSetup, list, listAll, listIterator, removePrincipal, setCredentials, update, updateChat, updatePrincipal, updateSettings
-- `client.agent.bots.files`: delete, download, get, list, listAll, listIterator, upload
+- `client.agent.sessions.tools`: list, listAll, listIterator, listMcp, listMcpAll, listMcpIterator, run
+- `client.agent.bots.noticed`: answer, list, report, unsilence
 - `client.agent.bots.peers`: activate, delete, get, list, set
 - `client.agent.changes`: get, stream
 - `client.agent.completions`: create
 - `client.agent.computers`: list, listAll, listIterator
+- `client.agent.feeds.bots`: update
+- `client.agent.feeds.cards`: answer, get, list, undo
+- `client.agent.feeds.costs`: list
+- `client.agent.feeds.made`: export, get, list, remake, withdraw
+- `client.agent.feeds.map`: decide, get, reopen
+- `client.agent.feeds.wishes`: add, remove
 - `client.agent.files`: list, listAll, listIterator
 - `client.agent.fusions`: delete, deleteInvalid, list, listAll, listIterator, repairInvalid, set
 - `client.agent.github`: createIssue, getDiff, getStatus, listIssues, popStash, pushStash, sync, useAccount
@@ -597,7 +679,6 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.agent.kit`: checkPortLink, getHealth, getMetrics, getVersion, restart
 - `client.agent.logs`: export, get, getStats, list, listSources, stream
 - `client.agent.providers.accounts`: add, list, listAll, listIterator, remove, setOrder, use
-- `client.agent.providers.oauth`: cancel, logout, poll, start, submitCode
 - `client.agent.realms`: list, listAll, listIterator, use
 - `client.agent.realms.secrets`: copy, getCopyPlan
 - `client.agent.realms.tokens`: list, revoke
@@ -609,9 +690,8 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.agent.sessions.commands`: get, getByKey, retireKey, send, withdraw
 - `client.agent.sessions.parallelHelpers`: update
 - `client.agent.sessions.tasks`: cancel, cancelAll, getTranscript, list
-- `client.agent.sessions.tools`: list, listAll, listIterator, listMcp, listMcpAll, listMcpIterator, run
 - `client.agent.sessions.waiters`: cancel, create, get, list
-- `client.agent.skills.hub`: clearCache, getCacheStats, install, preview, search
+- `client.agent.todos.proposals`: askAgain
 - `client.agent.usage`: getStats, listByAccount, listByModel
 - `client.agent.workflows.runs`: cancel, get, list, listAll, listIterator, resume
 
@@ -631,8 +711,9 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 | `key` | path | The key. |
 | `name` | path | The name. |
 | `approverLease` | header `X-Hoody-Approver-Lease` | The approver-lease capability returned by POST /api/v1/agent/sessions/{id}/approver-lease. Required on every decision (/api/v1/agent/sessions/{id}/confirm, or the confirmed re-issue of a gated tool run) on an "always" session whose lease was minted; the daemon verifies it at decision consumption. On renew/release it names the lease to act on. |
+| `feed` | path | The feed. |
 
-### `client.agent.bots` (33) — Bots operations
+### `client.agent.bots` (36) — Bots operations
 
 **Shared parameters of `client.agent.bots`:**
 
@@ -1038,7 +1119,7 @@ client.agent.bots.stopDelegate(id: string, sid: string, data?: AgentBotsStopDele
 #### `streamLogs` — Follow a Bot's log (SSE).
 
 ```typescript
-client.agent.bots.streamLogs(id: string, options?: { since?: number; agentRealm?: "global" | (string & {}) })
+client.agent.bots.streamLogs(id: string, options?: { since?: number; agentRealm?: "global" | (string & {}); idleTimeoutMs?: number })
 ```
 
 | Parameter | In | Description |
@@ -1065,7 +1146,7 @@ client.agent.bots.update(id: string, data?: AgentBotsUpdateRequest, options?: { 
 
 ---
 
-#### `ask` — Send `text` to the Bot under an Idempotency-Key and wait for its reply.
+#### `ask` — Send `text`, and `files` when given, to the Bot under an Idempotency-Key and wait for its reply.
 
 ```typescript
 client.agent.bots.ask(id: string, text: string, options?: BotAskOptions, templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string })
@@ -1082,6 +1163,36 @@ client.agent.bots.followLogs(id: string, options?: BotFollowLogsOptions, templat
 ```
 
 **Returns:** `AsyncIterableIterator<BotLogRow>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
+
+---
+
+#### `createFromTemplate` — Make a ready-made Bot: put the template's programs into the Bot's folder, create the Bot and read both back.
+
+```typescript
+client.agent.bots.createFromTemplate(template: BotTemplate, options: BotFromTemplateOptions)
+```
+
+**Returns:** `Promise<BotFromTemplateResult>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
+
+---
+
+#### `templateStatus` — Whether a Bot made with createFromTemplate(), its files and its watch are there.
+
+```typescript
+client.agent.bots.templateStatus(id: string, options?: BotTemplateCallOptions)
+```
+
+**Returns:** `Promise<BotTemplateStatus>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
+
+---
+
+#### `removeFromTemplate` — Take back what createFromTemplate() made: the Bot, its watch with the schedule entries, and the files it put into the folder that nobody changed since.
+
+```typescript
+client.agent.bots.removeFromTemplate(id: string, options?: BotTemplateRemovalOptions)
+```
+
+**Returns:** `Promise<BotTemplateRemoval>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
 
 ---
 
@@ -1545,7 +1656,7 @@ client.agent.sessions.setAgent(id: string, data?: AgentSessionsSetAgentRequest, 
 
 **Body:** `{ agent: string }`
 
-- `agent` — … The bot agent is refused 400 bad_request (details.field agent) on every session: it runs only inside a Bot (POST /api/v1/agent/bots). A Bot's own session keeps the bot agent: any switch of it is refused 400 bad_request. A switch to a tool-ceiling agent (script-writer, github-installer), or away from a session running one, is refused 400 bad_request (details.field agent): its tools are fixed at start.
+- `agent` — … The bot agent is refused 400 bad_request (details.field agent) on every session: it runs only inside a Bot (POST /api/v1/agent/bots). A Bot's own session keeps the bot agent: any switch of it is refused 400 bad_request. A switch to a tool-ceiling agent (script-writer, github-installer, hub-designer), or away from a session running one, is refused 400 bad_request (details.field agent): its tools are fixed at start.
 
 **HTTP:** `PATCH /api/v1/agent/sessions/{id}/agent`
 **CLI:** `hoody agent sessions agent set --id <id>`
@@ -1631,7 +1742,7 @@ client.agent.sessions.stopShell(id: string, job_id: string, options?: { idempote
 #### `stream` — Attach to a session's event stream (WebSocket / SSE). (Server-Sent Events)
 
 ```typescript
-client.agent.sessions.stream(id: string, options?: { since?: number; incarnation?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+client.agent.sessions.stream(id: string, options?: { since?: number; incarnation?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); idleTimeoutMs?: number })
 ```
 
 **Parameters described under `connect`:** `since`, `incarnation`.
@@ -1644,7 +1755,7 @@ client.agent.sessions.stream(id: string, options?: { since?: number; incarnation
 #### `streamMany` — Watch up to 32 live sessions' events on one stream (SSE).
 
 ```typescript
-client.agent.sessions.streamMany(options: { ids: string; since?: string; incarnation?: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
+client.agent.sessions.streamMany(options: { ids: string; since?: string; incarnation?: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); idleTimeoutMs?: number })
 ```
 
 | Parameter | In | Description |
@@ -1661,13 +1772,15 @@ client.agent.sessions.streamMany(options: { ids: string; since?: string; incarna
 #### `trim` — Trim session history to a turn index.
 
 ```typescript
-client.agent.sessions.trim(id: string, data?: AgentSessionsTrimRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+client.agent.sessions.trim(id: string, data: AgentSessionsTrimRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-**Body:** `{ turn_idx: int }`
+**Body:** `{ turn_idx*: int }`
+
+- `turn_idx` — Required: the last turn to keep, counted from 0; every turn after it is removed, so 0 keeps only the first. There is no default: a missing, null or non-integer value is rejected 400 and nothing is trimmed. An index past the last turn changes nothing.
 
 **HTTP:** `POST /api/v1/agent/sessions/{id}/trim`
-**CLI:** `hoody agent sessions trim --id <id>`
+**CLI:** `hoody agent sessions trim --id <id> --turn-idx <turn-idx>`
 
 ---
 
@@ -1746,7 +1859,7 @@ client.agent.todos.claim(id: string, data: AgentTodosClaimRequest, options?: { c
 client.agent.todos.create(data?: AgentTodosCreateRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
-**Body:** `{ title: string, title_auto: bool, body: string, priority: int, tags: string[], tags_auto: bool, cwd: string }`
+**Body:** `{ title: string, title_auto: bool, body: string, priority: int, tags: string[], tags_auto: bool, cwd: string, automation: "" | "inherit" | "manual" | "triage" | "full" }`
 
 - `title` — Todo title. Required unless title_auto is true. Longer input is not rejected: the title is cut to its first 200 Unicode code points before it is stored.
 - `body` — Todo body / description. Longer input is not rejected: the body is cut to its first 1,024 Unicode code points before it is stored.
@@ -1915,6 +2028,10 @@ client.agent.todos.snooze(id: string, data: AgentTodosSnoozeRequest, options?: {
 client.agent.todos.start(id: string, data?: AgentTodosStartRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
+**Body:** `{ agent: string, answer: string }`
+
+- `answer` — … Only when the last run left the question that stands now and a person started or approved that run; otherwise, when nothing is asked, and when the run cannot start, the request is refused with 409 run_refused, whose message says why and whose `details.answer_saved` says whether the answer was stored. Longer input is cut to its first 1,024 Unicode code points; an empty text is 400 bad_request.
+
 **HTTP:** `POST /api/v1/agent/todos/{id}/run`
 **CLI:** `hoody agent todos start --id <id>`
 
@@ -1944,7 +2061,7 @@ client.agent.todos.update(id: string, data: AgentTodosUpdateRequest, options?: {
 - `body` — New body. Longer input is not rejected: the body is cut to its first 1,024 Unicode code points before it is stored.
 - `state` — … Any other move is 400 bad_request ("invalid transition <from> → <to>"), and so is any update to an archived todo, whatever its revision. Otherwise the revision is checked first: a stale one is 409 todo_conflict whatever the state. …
 - `tags` — New tag set. Each is trimmed of whitespace and a leading #, cut to 40 code points; empty and duplicate tags are dropped, and at most 12 are kept.
-- `automation` — New automation level: inherit (follow the project or global setting), manual (never act on its own), triage (triage only, never run) or full (triage and run). An empty string leaves the level unchanged; any other string is 400 bad_request.
+- `automation` — … An empty string leaves the level unchanged; any other string is 400 bad_request.
 - `wake_at` — Snooze the todo until this RFC 3339 time, or send an empty string to clear the snooze. Any other text, or a value that is not a string (null included), is 400 bad_request. …
 
 **HTTP:** `PATCH /api/v1/agent/todos/{id}`
@@ -1957,7 +2074,7 @@ client.agent.todos.update(id: string, data: AgentTodosUpdateRequest, options?: {
 #### `createSpeech` — Turn text into speech.
 
 ```typescript
-client.agent.audio.createSpeech(data: AgentAudioCreateSpeechRequest, options: { agentRealm?: "global" | (string & {}); stream: true })  // → Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentAudioCreateSpeechFrames>>>
+client.agent.audio.createSpeech(data: AgentAudioCreateSpeechRequest, options: { agentRealm?: "global" | (string & {}); idleTimeoutMs?: number; stream: true })  // → Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentAudioCreateSpeechFrames>>>
 client.agent.audio.createSpeech(data: { model?: string; input: string; voice?: string; instructions?: string; response_format?: "mp3" | "wav" | "pcm"; speed?: number; stream_format?: "" }, options?: { agentRealm?: "global" | (string & {}); stream?: false })  // → Promise<ApiResponse<ArrayBuffer>>
 client.agent.audio.createSpeech(data: { model?: string; input: string; voice?: string; instructions?: string; response_format?: "mp3" | "wav" | "pcm"; speed?: number; stream_format?: "" }, options?: { agentRealm?: "global" | (string & {}); stream?: boolean })  // → Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentAudioCreateSpeechFrames>>> | Promise<ApiResponse<ArrayBuffer>>
 ```
@@ -1981,7 +2098,7 @@ client.agent.audio.createSpeech(data: { model?: string; input: string; voice?: s
 #### `createTranscription` — Turn speech into text.
 
 ```typescript
-client.agent.audio.createTranscription(data: NonNullable<FormData>, options: { agentRealm?: "global" | (string & {}); stream: true })  // → Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentAudioCreateTranscriptionFrames>>>
+client.agent.audio.createTranscription(data: NonNullable<FormData>, options: { agentRealm?: "global" | (string & {}); idleTimeoutMs?: number; stream: true })  // → Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentAudioCreateTranscriptionFrames>>>
 client.agent.audio.createTranscription(data: NonNullable<FormData>, options?: { agentRealm?: "global" | (string & {}); stream?: false })  // → Promise<AgentAudioCreateTranscriptionResponse>
 client.agent.audio.createTranscription(data: NonNullable<FormData>, options?: { agentRealm?: "global" | (string & {}); stream?: boolean })  // → Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentAudioCreateTranscriptionFrames>>> | Promise<AgentAudioCreateTranscriptionResponse>
 ```
@@ -2265,113 +2382,276 @@ client.agent.listLocalConfigTools()
 
 ---
 
-### `client.agent.gates` (7) — Question gates waiting for a human
+### `client.agent.bots.channels` (18) — A Bot's chat channels (Discord, Slack, Telegram)
 
-#### `answer` — Answer a parked question gate.
+**Shared parameters of `client.agent.bots.channels`:**
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The bot id. |
+| `cid` | path | The channel id. |
+
+#### `addPrincipal` — Pair a person with a channel by their user id in the chat app.
 
 ```typescript
-client.agent.gates.answer(id: string, data?: AgentGatesAnswerRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+client.agent.bots.channels.addPrincipal(id: string, cid: string, data: AgentBotsChannelsAddPrincipalRequest, options?: { agentRealm?: "global" | (string & {}) })
 ```
 
-**Body:** `{ gate_id: string, generation: int, answer: string, text: string, answers: { [key: string]: string } }`
+**Body:** `{ platform_user*: string, name: string, rights: ("chat" | "control" | "gates")[], owner: bool }`
 
-- `gate_id` — Echo of the parked gate id, as published on the frame that parked it (gate.id), by GET /api/v1/agent/sessions/{id} (pending_gate.id) and in 409 details. Valid only for the session in the path. Optional for compatibility, but an answer without it applies to whatever gate is parked when it arrives: a client binding an answer to a gate the user saw must send it. Ids are unique per session incarnation, so an id from before a re-attach never matches (stale/mismatch → 409).
-- `answer` — Free-form answer text. … The tool keeps at most five entries per array and truncates each string to 400 Unicode code points. …
+- `owner` — Make them the owner, with every right; the previous owner stops being one. Omit rights with owner true: a rights list, even an empty one, is 400 bad_request. Only once the channel has an owner: the first owner pairs with an owner code (409 owner_needs_pairing).
 
-**HTTP:** `POST /api/v1/agent/sessions/{id}/answer`
-**CLI:** `hoody agent gates answer --session-id <session-id>`
+**HTTP:** `POST /api/v1/agent/bots/{id}/channels/{cid}/principals`
+**CLI:** `hoody agent bots channels principals add --id <id> --channel-id <channel-id> --platform-user <platform-user>`
 
 ---
 
-#### `approve` — Answer a parked confirm gate (on an always-approval session also --gate-id, --generation and the approver lease).
+#### `cancelPairing` — Cancel a channel's pairing code.
 
 ```typescript
-client.agent.gates.approve(id: string, data?: Omit<AgentGatesApproveRequest, "approved">, options?: { approverLease?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+client.agent.bots.channels.cancelPairing(id: string, cid: string, options?: { agentRealm?: "global" | (string & {}) })
 ```
 
-**Body:** `{ gate_id: string, generation: int, reason: string, persist_dirs: bool, remember: bool, superseded: bool, session_scope: bool, trust_computer: bool, request_id: string, lease_generation: int }`
-
-- `gate_id` — Echo of the parked gate id, as published on the frame that parked it (gate.id), by GET /api/v1/agent/sessions/{id} (pending_gate.id) and in 409 details. Valid only for the session in the path. Optional for compatibility, but an answer without it applies to whatever gate is parked when it arrives: a client binding an answer to a gate the user saw must send it. Ids are unique per session incarnation, so an id from before a re-attach never matches (stale/mismatch → 409). Required on a session that requires approval on every action: a confirm without it is rejected 400.
-- `generation` — Echo of the parked gate generation. It restarts when the session is re-attached, so it is not an identity on its own: send gate_id. Optional on a default-policy session; required, and non-zero, on a session that requires approval on every action.
-- `reason` — Optional, with approved false only: why the action is refused. The agent reads it in the refused call's result, flattened to one line, together with the instruction not to reach the same effect another way. At most 500 characters; sent with approved true, or longer, it is rejected 400 bad_request.
-- `superseded` — With approved false only, and no reason or session_scope: the call is declined because the user sent a new message instead of answering. … Sent with approved true, a reason or session_scope, it is rejected 400 bad_request.
-- `session_scope` — Remember this decision for the rest of the session (the Allow/Deny for session answer): with approved true the tool stops asking, with approved false it is refused without asking. Offer allow-for-session only when the gate's event.confirm_request carried offer_session_allow. Under a locked approval policy the wider grant is refused, but the one-shot decision still applies and the reply says so (session_scope_applied false, note).
-- `request_id` — Optional: the caller's own id for this decision, at most 64 characters from A-Z, a-z, 0-9, '.', '_' and '-' (anything else is 400 bad_request). When this decision is the one the gate consumed, a later 409 gate_already_resolved for the gate echoes it as details.request_id, so a caller that lost the 200 knows the recorded decision is its own.
-- `lease_generation` — … A decision carrying the lease capability (X-Hoody-Approver-Lease) is checked against the current lease whatever it sends; without one, a stale generation is refused. …
-
-**Fixed by the method:** the method sets `approved: true`; do not pass `approved`.
-
-**HTTP:** `POST /api/v1/agent/sessions/{id}/confirm`
-**CLI:** `hoody agent gates approve --session-id <session-id>`
+**HTTP:** `DELETE /api/v1/agent/bots/{id}/channels/{cid}/pairing`
+**CLI:** `hoody agent bots channels pairing cancel --id <id> --channel-id <channel-id>`
 
 ---
 
-#### `deny` — Answer a parked confirm gate (on an always-approval session also --gate-id, --generation and the approver lease).
+#### `create` — Connect a Bot to a chat app.
 
 ```typescript
-client.agent.gates.deny(id: string, data?: Omit<AgentGatesDenyRequest, "approved">, options?: { approverLease?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ gate_id: string, generation: int, reason: string, persist_dirs: bool, remember: bool, superseded: bool, session_scope: bool, trust_computer: bool, request_id: string, lease_generation: int }`
-
-**Body fields described under `approve`:** `gate_id`, `generation`, `reason`, `superseded`, `session_scope`, `request_id`, `lease_generation`.
-
-**Fixed by the method:** the method sets `approved: false`; do not pass `approved`.
-
-**HTTP:** `POST /api/v1/agent/sessions/{id}/confirm`
-**CLI:** `hoody agent gates deny --session-id <session-id>`
-
----
-
-#### `list` — List the gates waiting for a human.
-
-```typescript
-client.agent.gates.list(options?: { include_system?: boolean; agentRealm?: "global" | "all" | (string & {}); page?: number; limit?: number; cwd?: string; configDir?: string })
+client.agent.bots.channels.create(id: string, data: AgentBotsChannelsCreateRequest, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) })
 ```
 
 | Parameter | In | Description |
 |---|---|---|
-| `include_system` | query | When true, also list the gates of daemon-owned system/resident sessions (as GET /api/v1/agent/sessions does). |
-| `agentRealm` | query `realm` | The realm to list: "global" (gates not tied to a realm), a 24-hex realm id, or "all" for every realm this login serves. Also accepted as the X-Hoody-Realm header, except "all". Omitted, the agent's current realm. |
-| `limit` | query | Maximum items per page, at most 100: 0 or omitted means 100, and a larger value is served as 100 (meta.limit echoes the value used). |
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). The same create sent again with the same key returns its channel; the same key with a different body is 422. Omitted: a fresh key is sent, the same on every retry. |
 
-**HTTP:** `GET /api/v1/agent/gates`
-**CLI:** `hoody agent gates list`
+**Body:** `{ kind*: "discord" | "slack" | "telegram", label: string, token*: string, app_token: string, settings: { allowed_chats: string[]|null, blocked_chats: string[]|null, blocked_users: string[]|null, channel_lease: bool|null, chat_commands: ("status" | "stop" | "bind" | "unbind" | "help")[]|null, command_denied_reply: "hint" | "silent"|null, command_prefix: "!" | "." | ";" | "~" | "/"|null, connection_opens_per_hour: int|null, decide_in_groups: bool|null, default_rights: ("chat" | "control" | "gates")[]|null, delivery_expiry_hours: int|null, dm_policy: "owner" | "allowlist" | "pairing" | "open"|null, enabled: bool|null, format: "rich" | "plain"|null, gate_cards: "on" | "links" | "off"|null, gate_deciders: "none" | "owner" | "named" | "principals"|null, gate_detail: "summary" | "minimal"|null, gate_ttl_minutes: int|null, group_mode: "off" | "owner_approves" | "allowlist" | "open"|null, hide_secrets: bool|null, identify_per_day: int|null, identify_per_hour: int|null, lang: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"|null, max_parts: int|null, max_principals: int|null, max_text_bytes: int|null, mention_only: bool|null, mirror_other_doors: bool|null, no_reply_notice: bool|null, outbound_rate: number|null, overflow_note: bool|null, pairing_code_burn_tries: int|null, pairing_rights: ("chat" | "control" | "gates")[]|null, pairing_ttl_minutes: int|null, pairing_user_burn_minutes: int|null, pairing_user_burn_tries: int|null, parse_mode: "html" | "plain"|null, part_chars: int|null, push_detail: "brief" | "full"|null, push_events: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset" | "fault")[]|null, rate_chat_per_min: int|null, rate_user_per_day: int|null, rate_user_per_hour: int|null, rate_user_per_min: int|null, reconnect_backoff_max_seconds: int|null, reply_style: "thread" | "reply" | "plain"|null, show_sender_name: bool|null, split_at: "paragraph" | "line" | "word"|null, typing: bool|null, unpaired_reply: "hint" | "silent"|null, wake_replies: bool|null }, delete_webhook: bool, enrolment: { make_home: bool } }`
 
----
+- `app_token` — Slack only, required there: the app-level token (xapp-).
+- `settings` — Settings for the new channel; the rest inherit. Unknown names are refused. home_chat is set later by an update, once the chat exists.
+- `delete_webhook` — Telegram only: remove the bot's webhook if one is set, also for a channel created off. Refused 409 channel_conflict (reason bot_paused) while the Bot's channels are paused. Default false.
 
-#### `listAll` — List the gates waiting for a human. (collect all pages)
-
-```typescript
-client.agent.gates.listAll(/* the arguments of list */)
-```
-
-**Returns:** `Promise<Item<AgentGatesListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/gates`
-**CLI:** `hoody agent gates list`
+**HTTP:** `POST /api/v1/agent/bots/{id}/channels`
+**CLI:** `hoody agent bots channels create --id <id> --kind <kind> --bot-token <bot-token>`
 
 ---
 
-#### `listIterator` — List the gates waiting for a human. (async iterator)
+#### `createPairing` — Make a pairing code for a channel.
 
 ```typescript
-client.agent.gates.listIterator(/* the arguments of list */)
+client.agent.bots.channels.createPairing(id: string, cid: string, data?: AgentBotsChannelsCreatePairingRequest, options?: { agentRealm?: "global" | (string & {}) })
 ```
 
-**Returns:** `AsyncGenerator<Item<AgentGatesListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/gates`
-**CLI:** `hoody agent gates list`
+**Body:** `{ rights: ("chat" | "control" | "gates")[], make_home: bool, owner: bool }`
+
+- `rights` — What the person may do: chat, control, gates. Omitted or empty: the channel's pairing_rights; when those are empty too, the code is refused 400 bad_request. With owner true, omit rights or send an empty list.
+
+**HTTP:** `POST /api/v1/agent/bots/{id}/channels/{cid}/pairing`
+**CLI:** `hoody agent bots channels pairing create --id <id> --channel-id <channel-id> --owner`
 
 ---
 
-#### `suggest` — Propose answers for a parked question (helper model).
+#### `delete` — Delete one of a Bot's chat channels.
 
 ```typescript
-client.agent.gates.suggest(id: string, data?: AgentGatesSuggestRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+client.agent.bots.channels.delete(id: string, cid: string, options?: { agentRealm?: "global" | (string & {}) })
 ```
 
-**Body:** `{ mode: string, model: string, gen: int }`
+**HTTP:** `DELETE /api/v1/agent/bots/{id}/channels/{cid}`
+**CLI:** `hoody agent bots channels delete --id <id> --channel-id <channel-id>`
 
-**HTTP:** `POST /api/v1/agent/sessions/{id}/answer:assist`
-**CLI:** `hoody agent gates suggest --session-id <session-id>`
+---
+
+#### `deleteChat` — Forget a chat.
+
+```typescript
+client.agent.bots.channels.deleteChat(id: string, cid: string, chat: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `chat` | path | The chat. |
+
+**HTTP:** `DELETE /api/v1/agent/bots/{id}/channels/{cid}/chats/{chat}`
+**CLI:** `hoody agent bots channels chats delete --id <id> --channel-id <channel-id> --chat-id <chat-id>`
+
+---
+
+#### `get` — Get one of a Bot's chat channels.
+
+```typescript
+client.agent.bots.channels.get(id: string, cid: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `GET /api/v1/agent/bots/{id}/channels/{cid}`
+**CLI:** `hoody agent bots channels get --id <id> --channel-id <channel-id>`
+
+---
+
+#### `getSettings` — Get a Bot's channel-wide settings.
+
+```typescript
+client.agent.bots.channels.getSettings(id: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `GET /api/v1/agent/bots/{id}/channel-settings`
+**CLI:** `hoody agent bots channels settings get --id <id>`
+
+---
+
+#### `getSetup` — How to get the credentials of a chat app.
+
+```typescript
+client.agent.bots.channels.getSetup(id: string, options: { kind: "discord" | "slack" | "telegram"; name?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `kind` | query | The chat app. |
+| `name` | query | Optional name of the bot account to be created, echoed back. |
+
+**HTTP:** `GET /api/v1/agent/bots/{id}/channels/setup`
+**CLI:** `hoody agent bots channels setup get --id <id> --kind <kind>`
+
+---
+
+#### `list` — List a Bot's chat channels.
+
+```typescript
+client.agent.bots.channels.list(id: string, options?: { page?: number; limit?: number; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `limit` | query | Maximum items per page, at most 8: 0 or omitted means 8, and a larger value is served as 8 (meta.limit echoes the value used). |
+
+**HTTP:** `GET /api/v1/agent/bots/{id}/channels`
+**CLI:** `hoody agent bots channels list --id <id>`
+
+---
+
+#### `listAll` — List a Bot's chat channels. (collect all pages)
+
+```typescript
+client.agent.bots.channels.listAll(/* the arguments of list */)
+```
+
+**Returns:** `Promise<Item<AgentBotsChannelsListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/bots/{id}/channels`
+**CLI:** `hoody agent bots channels list --id <id>`
+
+---
+
+#### `listIterator` — List a Bot's chat channels. (async iterator)
+
+```typescript
+client.agent.bots.channels.listIterator(/* the arguments of list */)
+```
+
+**Returns:** `AsyncGenerator<Item<AgentBotsChannelsListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/bots/{id}/channels`
+**CLI:** `hoody agent bots channels list --id <id>`
+
+---
+
+#### `removePrincipal` — Unpair a person.
+
+```typescript
+client.agent.bots.channels.removePrincipal(id: string, cid: string, pid: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `pid` | path | The principal id. |
+
+**HTTP:** `DELETE /api/v1/agent/bots/{id}/channels/{cid}/principals/{pid}`
+**CLI:** `hoody agent bots channels principals remove --id <id> --channel-id <channel-id> --principal-id <principal-id>`
+
+---
+
+#### `setCredentials` — Replace a channel's credentials.
+
+```typescript
+client.agent.bots.channels.setCredentials(id: string, cid: string, data: AgentBotsChannelsSetCredentialsRequest, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ token*: string, app_token: string }`
+
+**HTTP:** `PUT /api/v1/agent/bots/{id}/channels/{cid}/credentials`
+**CLI:** `hoody agent bots channels credentials set --id <id> --channel-id <channel-id> --bot-token <bot-token>`
+
+---
+
+#### `update` — Change one of a Bot's chat channels.
+
+```typescript
+client.agent.bots.channels.update(id: string, cid: string, data?: AgentBotsChannelsUpdateRequest, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ label: string, enabled: bool, home_chat: string|null, delete_webhook: bool, settings: { allowed_chats: string[]|null, blocked_chats: string[]|null, blocked_users: string[]|null, channel_lease: bool|null, chat_commands: ("status" | "stop" | "bind" | "unbind" | "help")[]|null, command_denied_reply: "hint" | "silent"|null, command_prefix: "!" | "." | ";" | "~" | "/"|null, connection_opens_per_hour: int|null, decide_in_groups: bool|null, default_rights: ("chat" | "control" | "gates")[]|null, delivery_expiry_hours: int|null, dm_policy: "owner" | "allowlist" | "pairing" | "open"|null, format: "rich" | "plain"|null, gate_cards: "on" | "links" | "off"|null, gate_deciders: "none" | "owner" | "named" | "principals"|null, gate_detail: "summary" | "minimal"|null, gate_ttl_minutes: int|null, group_mode: "off" | "owner_approves" | "allowlist" | "open"|null, hide_secrets: bool|null, identify_per_day: int|null, identify_per_hour: int|null, lang: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"|null, max_parts: int|null, max_principals: int|null, max_text_bytes: int|null, mention_only: bool|null, mirror_other_doors: bool|null, no_reply_notice: bool|null, outbound_rate: number|null, overflow_note: bool|null, pairing_code_burn_tries: int|null, pairing_rights: ("chat" | "control" | "gates")[]|null, pairing_ttl_minutes: int|null, pairing_user_burn_minutes: int|null, pairing_user_burn_tries: int|null, parse_mode: "html" | "plain"|null, part_chars: int|null, push_detail: "brief" | "full"|null, push_events: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset" | "fault")[]|null, rate_chat_per_min: int|null, rate_user_per_day: int|null, rate_user_per_hour: int|null, rate_user_per_min: int|null, reconnect_backoff_max_seconds: int|null, reply_style: "thread" | "reply" | "plain"|null, show_sender_name: bool|null, split_at: "paragraph" | "line" | "word"|null, typing: bool|null, unpaired_reply: "hint" | "silent"|null, wake_replies: bool|null }, unset: ("dm_policy" | "group_mode" | "mention_only" | "default_rights" | "blocked_users" | "blocked_chats" | "allowed_chats" | "unpaired_reply" | "command_denied_reply" | "pairing_ttl_minutes" | "pairing_rights" | "max_principals" | "pairing_user_burn_tries" | "pairing_user_burn_minutes" | "pairing_code_burn_tries" | "gate_cards" | "gate_deciders" | "decide_in_groups" | "gate_detail" | "gate_ttl_minutes" | "push_events" | "push_detail" | "wake_replies" | "mirror_other_doors" | "typing" | "reply_style" | "format" | "parse_mode" | "part_chars" | "split_at" | "max_parts" | "overflow_note" | "lang" | "show_sender_name" | "no_reply_notice" | "delivery_expiry_hours" | "max_text_bytes" | "rate_user_per_min" | "rate_user_per_hour" | "rate_user_per_day" | "rate_chat_per_min" | "outbound_rate" | "reconnect_backoff_max_seconds" | "identify_per_hour" | "identify_per_day" | "connection_opens_per_hour" | "command_prefix" | "chat_commands" | "hide_secrets" | "channel_lease")[] }`
+
+- `enabled` — Turn the channel on or off. Only here: settings.enabled and unset enabled are refused 400.
+- `home_chat` — The chat id updates go to; null removes it. Only here: settings.home_chat and unset home_chat are refused 400.
+- `delete_webhook` — Telegram only, with enabled true: remove the bot's webhook. Refused 409 channel_conflict (reason bot_paused) while the Bot's channels are paused and the channel is not running.
+- `settings` — Settings to set; null removes one so it inherits. enabled and home_chat are not settable here (400, details.field names the key and details.top_level the member to use).
+- `unset` — Settings to remove so they inherit, like null in settings. enabled and home_chat are refused 400 (use the top-level members). A name both set and unset is 400.
+
+**HTTP:** `PATCH /api/v1/agent/bots/{id}/channels/{cid}`
+**CLI:** `hoody agent bots channels update --id <id> --channel-id <channel-id>`
+
+---
+
+#### `updateChat` — Approve, mute or configure a chat.
+
+```typescript
+client.agent.bots.channels.updateChat(id: string, cid: string, chat: string, data?: AgentBotsChannelsUpdateChatRequest, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `chat` | path | The chat. |
+
+**Body:** `{ state: "approved" | "muted", acknowledge_group_readers: bool, settings: { format: "rich" | "plain"|null, mention_only: bool|null, rate_chat_per_min: int|null, rate_user_per_day: int|null, rate_user_per_hour: int|null, rate_user_per_min: int|null, reply_style: "thread" | "reply" | "plain"|null }, unset: ("mention_only" | "reply_style" | "format" | "rate_user_per_min" | "rate_user_per_hour" | "rate_user_per_day" | "rate_chat_per_min")[] }`
+
+- `acknowledge_group_readers` — Required to approve a group.
+- `unset` — Chat settings to remove so they inherit, like null in settings. A name both set and unset is 400.
+
+**HTTP:** `PATCH /api/v1/agent/bots/{id}/channels/{cid}/chats/{chat}`
+**CLI:** `hoody agent bots channels chats update --id <id> --channel-id <channel-id> --chat-id <chat-id>`
+
+---
+
+#### `updatePrincipal` — Change a paired person.
+
+```typescript
+client.agent.bots.channels.updatePrincipal(id: string, cid: string, pid: string, data?: AgentBotsChannelsUpdatePrincipalRequest, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `pid` | path | The principal id. |
+
+**Body:** `{ rights: ("chat" | "control" | "gates")[], lang: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"|null, name: string, owner: bool }`
+
+- `owner` — Make them the owner (the previous owner stops being one). Only once the channel has an owner: the first owner comes from pairing (409 owner_needs_pairing).
+
+**HTTP:** `PATCH /api/v1/agent/bots/{id}/channels/{cid}/principals/{pid}`
+**CLI:** `hoody agent bots channels principals update --id <id> --channel-id <channel-id> --principal-id <principal-id>`
+
+---
+
+#### `updateSettings` — Change a Bot's channel-wide settings.
+
+```typescript
+client.agent.bots.channels.updateSettings(id: string, data?: AgentBotsChannelsUpdateSettingsRequest, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ channels_paused: bool|null, hide_secrets: bool|null, lang: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"|null, max_channels: int|null, rate_bot_per_day: int|null, shared_identity: "off"|null, unset: ("lang" | "rate_bot_per_day" | "hide_secrets" | "channels_paused" | "shared_identity" | "max_channels")[] }`
+
+- `rate_bot_per_day` — Messages all chat apps of the Bot together may deliver per day (0 = no limit, up to 3000).
+
+**HTTP:** `PATCH /api/v1/agent/bots/{id}/channel-settings`
+**CLI:** `hoody agent bots channels settings update --id <id>`
 
 ---
 
@@ -2539,147 +2819,6 @@ client.agent.mcp.upsert(data: AgentMcpUpsertRequest, options?: { cwd?: string; c
 
 ---
 
-### `client.agent.sessions.turns` (8) — Durable turn receipts
-
-**Shared parameters of `client.agent.sessions.turns`:**
-
-| Parameter | In | Description |
-|---|---|---|
-| `gatePolicy` | header `X-Hoody-Gate-Policy` | Confirm-gate posture: "auto_approve" adopts the headless auto-answer posture: it approves approval cards for their one call, and denies a card a tool-call rule raised and a destructive-shape card (static_stakes: a recursive force delete, curl piped to a shell, sudo, a force push...), as a headless run refuses those (off by default; the in:query alias is ?policy=). Any other value is rejected 400. The auto_approve posture answers only the gates of the turn the request dispatched (on prompt:stream it also answers turns that start on the session after that turn started, while the stream is open); any other gate waits for a person. Each operation's description says what it returns. |
-
-#### `cancel` — Cancel the active turn, or one named turn.
-
-```typescript
-client.agent.sessions.turns.cancel(id: string, data?: AgentSessionsTurnsCancelRequest, options?: { turn_id?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `turn_id` | query | Cancel only this turn (alternative to the body field). |
-
-**Body:** `{ turn_id: string }`
-
-**HTTP:** `POST /api/v1/agent/sessions/{id}/cancel`
-**CLI:** `hoody agent sessions turns cancel --id <id>`
-
----
-
-#### `create` — Dispatch a turn (retry-safe).
-
-```typescript
-client.agent.sessions.turns.create(id: string, data: AgentSessionsTurnsCreateRequest, options?: { gatePolicy?: string; idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key returns the same receipt and never re-runs the turn; the same key with a different request body is 422. Omitted: a fresh key is sent, the same on every retry. |
-
-**Body:** `{ text*: string, tool_mode: "standard" | "orchestrator", dir_scope: "home" | "full", attachments: { type*: "image", media_type*: string, data*: string, name: string }[] }`
-
-- `text` — Required (may be empty only with attachments). The user message text for this turn: empty or whitespace-only text with no attachments is refused (400 empty_prompt) and no turn runs.
-- `tool_mode` — Optional tool mode: standard or orchestrator. … On a later turn, one queued before the first turn ran included, the same value is accepted and a different one is refused 400 invalid_tool_mode; any other value is refused 400 invalid_tool_mode too.
-- `dir_scope` — Optional directory-access scope: home or full. … On a later turn, one queued before the first turn ran included, the same value is accepted and a different one is refused 400 invalid_dir_scope; any other value is refused 400 invalid_dir_scope too.
-- `attachments` — … At most 4 per turn, each at most 4 MiB DECODED (~5.33 MiB of base64); the request body limit applies on top and is authoritative, so several individually-legal images can still exceed it. A violation is refused with 400 BEFORE the turn is accepted: nothing is silently dropped. `path` is not supported here: it would name a file on the CALLER's machine, so an attachment with a non-empty path refuses the whole request with 400 bad_request before a turn is accepted. If the active model cannot accept images the daemon reports that on the session stream.
-
-**HTTP:** `POST /api/v1/agent/sessions/{id}/turns`
-**CLI:** `hoody agent sessions turns create --id <id> --text <text>`
-
----
-
-#### `get` — Get a turn's durable receipt.
-
-```typescript
-client.agent.sessions.turns.get(id: string, turn_id: string, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `turn_id` | path | The turn id. |
-
-**HTTP:** `GET /api/v1/agent/sessions/{id}/turns/{turn_id}`
-**CLI:** `hoody agent sessions turns get --id <id> --turn-id <turn-id>`
-
----
-
-#### `getByKey` — Read a turn by its idempotency key.
-
-```typescript
-client.agent.sessions.turns.getByKey(id: string, key: string, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**HTTP:** `GET /api/v1/agent/sessions/{id}/turns/by-key/{key}`
-**CLI:** `hoody agent sessions turns keys get --id <id> --idempotency-key <idempotency-key>`
-
----
-
-#### `list` — List a session's durable turn receipts.
-
-```typescript
-client.agent.sessions.turns.list(id: string, options?: { limit?: number; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `limit` | query | Return at most this many receipts, newest first (1–1000). A cap, not a page size: there is no next page. |
-
-**HTTP:** `GET /api/v1/agent/sessions/{id}/turns`
-**CLI:** `hoody agent sessions turns list --id <id>`
-
----
-
-#### `retireKey` — Retire a turn key no read found.
-
-```typescript
-client.agent.sessions.turns.retireKey(id: string, key: string, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**HTTP:** `POST /api/v1/agent/sessions/{id}/turns/by-key/{key}/retire`
-**CLI:** `hoody agent sessions turns keys retire --id <id> --idempotency-key <idempotency-key>`
-
----
-
-#### `run` — Dispatch a turn and block until it ends (no reply text: read it from the transcript)
-
-```typescript
-client.agent.sessions.turns.run(id: string, data: AgentSessionsTurnsRunRequest, options?: { gatePolicy?: string; idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). The turn runs at most once per key: a retry answers 200 duplicate:true with the turn's outcome (or pending_turn while it still runs) and never re-runs it; the same key with a different request body is 422. |
-
-**Body:** `{ text*: string, tool_mode: "standard" | "orchestrator", dir_scope: "home" | "full", attachments: { type*: "image", media_type*: string, data*: string, name: string }[] }`
-
-**Body fields described under `create`:** `text`, `tool_mode`, `dir_scope`, `attachments`.
-
-**HTTP:** `POST /api/v1/agent/sessions/{id}/prompt:sync`
-**CLI:** `hoody agent sessions turns run --id <id> --text <text>`
-
----
-
-#### `start` — Dispatch a turn (fire-and-observe).
-
-```typescript
-client.agent.sessions.turns.start(id: string, data: AgentSessionsTurnsStartRequest, options: { gatePolicy?: string; idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); followSession?: boolean; stream: true })  // → Promise<IEventStream<{ XHoodyTurnId?: string; }, ITypedStreamEvent<AgentSessionsTurnsStartFrames>>>
-client.agent.sessions.turns.start(id: string, data: AgentSessionsTurnsStartRequest, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); stream?: false })  // → Promise<AgentSessionsTurnsStartResponse>
-client.agent.sessions.turns.start(id: string, data: AgentSessionsTurnsStartRequest, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); stream?: boolean })  // → Promise<IEventStream<{ XHoodyTurnId?: string; }, ITypedStreamEvent<AgentSessionsTurnsStartFrames>>> | Promise<AgentSessionsTurnsStartResponse>
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `stream` | option | Stream the turn as server-sent events instead of answering its handle. |
-
-**Parameters described under `create`:** `idempotencyKey`.
-
-**Body:** `{ text*: string, tool_mode: "standard" | "orchestrator", dir_scope: "home" | "full", attachments: { type*: "image", media_type*: string, data*: string, name: string }[] }`
-
-**Body fields described under `create`:** `text`, `tool_mode`, `dir_scope`, `attachments`.
-
-**Returns:** see each form above  |  **HTTP:** `POST /api/v1/agent/sessions/{id}/messages` (with `stream: true`: `POST /api/v1/agent/sessions/{id}/prompt:stream`)
-**CLI:** `hoody agent sessions turns start --id <id> --text <text>`
-
----
-
 ### `client.agent.skills` (14) — Reusable agent skill definitions
 
 #### `create` — Create a skill.
@@ -2842,7 +2981,7 @@ client.agent.skills.setSource(data: AgentSkillsSetSourceRequest, options?: { cwd
 
 **Body:** `{ root_dir*: string, rel_dir*: string, content*: string, base_gen: int }`
 
-- `base_gen` — Optional: the `gen` returned by GET /api/v1/agent/skills/source (or a previous PUT /api/v1/agent/skills/source). A save whose SKILL.md changed since is refused 409 revision_conflict (details.current_gen) and writes nothing. Omit or pass 0 to save unconditionally.
+- `base_gen` — … A save whose SKILL.md changed since is refused 409 revision_conflict (details.current_gen) and writes nothing. Omit or pass 0 to save unconditionally; a value that is not a whole number from 0 on is refused 400 and writes nothing.
 
 **HTTP:** `PUT /api/v1/agent/skills/source`
 **CLI:** `hoody agent skills source set --root-dir <root-dir> --rel-dir <rel-dir> --content <content>`
@@ -2880,6 +3019,257 @@ client.agent.skills.untrust(data: Omit<AgentSkillsUntrustRequest, "trusted">, op
 
 **HTTP:** `POST /api/v1/agent/skills/trust`
 **CLI:** `hoody agent skills untrust --root-dir <root-dir> --rel-dir <rel-dir>`
+
+---
+
+### `client.agent.gates` (7) — Question gates waiting for a human
+
+#### `answer` — Answer a parked question gate.
+
+```typescript
+client.agent.gates.answer(id: string, data?: AgentGatesAnswerRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ gate_id: string, generation: int, answer: string, text: string, answers: { [key: string]: string } }`
+
+- `gate_id` — Echo of the parked gate id, as published on the frame that parked it (gate.id), by GET /api/v1/agent/sessions/{id} (pending_gate.id) and in 409 details. Valid only for the session in the path. Optional for compatibility, but an answer without it applies to whatever gate is parked when it arrives: a client binding an answer to a gate the user saw must send it. Ids are unique per session incarnation, so an id from before a re-attach never matches (stale/mismatch → 409).
+- `answer` — Free-form answer text. … The tool keeps at most five entries per array and truncates each string to 400 Unicode code points. …
+
+**HTTP:** `POST /api/v1/agent/sessions/{id}/answer`
+**CLI:** `hoody agent gates answer --session-id <session-id>`
+
+---
+
+#### `approve` — Answer a parked confirm gate (on an always-approval session also --gate-id, --generation and the approver lease).
+
+```typescript
+client.agent.gates.approve(id: string, data?: Omit<AgentGatesApproveRequest, "approved">, options?: { approverLease?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ gate_id: string, generation: int, reason: string, persist_dirs: bool, remember: bool, superseded: bool, session_scope: bool, trust_computer: bool, request_id: string, lease_generation: int }`
+
+- `gate_id` — Echo of the parked gate id, as published on the frame that parked it (gate.id), by GET /api/v1/agent/sessions/{id} (pending_gate.id) and in 409 details. Valid only for the session in the path. Optional for compatibility, but an answer without it applies to whatever gate is parked when it arrives: a client binding an answer to a gate the user saw must send it. Ids are unique per session incarnation, so an id from before a re-attach never matches (stale/mismatch → 409). Required on a session that requires approval on every action: a confirm without it is rejected 400.
+- `generation` — Echo of the parked gate generation. It restarts when the session is re-attached, so it is not an identity on its own: send gate_id. Optional on a default-policy session; required, and non-zero, on a session that requires approval on every action.
+- `reason` — Optional, with approved false only: why the action is refused. The agent reads it in the refused call's result, flattened to one line, together with the instruction not to reach the same effect another way. At most 500 characters; sent with approved true, or longer, it is rejected 400 bad_request.
+- `superseded` — With approved false only, and no reason or session_scope: the call is declined because the user sent a new message instead of answering. … Sent with approved true, a reason or session_scope, it is rejected 400 bad_request.
+- `session_scope` — Remember this decision for the rest of the session (the Allow/Deny for session answer): with approved true the tool stops asking, with approved false it is refused without asking. Offer allow-for-session only when the gate's event.confirm_request carried offer_session_allow. Under a locked approval policy the wider grant is refused, but the one-shot decision still applies and the reply says so (session_scope_applied false, note).
+- `request_id` — Optional: the caller's own id for this decision, at most 64 characters from A-Z, a-z, 0-9, '.', '_' and '-' (anything else is 400 bad_request). When this decision is the one the gate consumed, a later 409 gate_already_resolved for the gate echoes it as details.request_id, so a caller that lost the 200 knows the recorded decision is its own.
+- `lease_generation` — … A decision carrying the lease capability (X-Hoody-Approver-Lease) is checked against the current lease whatever it sends; without one, a stale generation is refused. …
+
+**Fixed by the method:** the method sets `approved: true`; do not pass `approved`.
+
+**HTTP:** `POST /api/v1/agent/sessions/{id}/confirm`
+**CLI:** `hoody agent gates approve --session-id <session-id>`
+
+---
+
+#### `deny` — Answer a parked confirm gate (on an always-approval session also --gate-id, --generation and the approver lease).
+
+```typescript
+client.agent.gates.deny(id: string, data?: Omit<AgentGatesDenyRequest, "approved">, options?: { approverLease?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ gate_id: string, generation: int, reason: string, persist_dirs: bool, remember: bool, superseded: bool, session_scope: bool, trust_computer: bool, request_id: string, lease_generation: int }`
+
+**Body fields described under `approve`:** `gate_id`, `generation`, `reason`, `superseded`, `session_scope`, `request_id`, `lease_generation`.
+
+**Fixed by the method:** the method sets `approved: false`; do not pass `approved`.
+
+**HTTP:** `POST /api/v1/agent/sessions/{id}/confirm`
+**CLI:** `hoody agent gates deny --session-id <session-id>`
+
+---
+
+#### `list` — List the gates waiting for a human.
+
+```typescript
+client.agent.gates.list(options?: { include_system?: boolean; agentRealm?: "global" | "all" | (string & {}); page?: number; limit?: number; cwd?: string; configDir?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `include_system` | query | When true, also list the gates of daemon-owned system/resident sessions (as GET /api/v1/agent/sessions does). |
+| `agentRealm` | query `realm` | The realm to list: "global" (gates not tied to a realm), a 24-hex realm id, or "all" for every realm this login serves. Also accepted as the X-Hoody-Realm header, except "all". Omitted, the agent's current realm. |
+| `limit` | query | Maximum items per page, at most 100: 0 or omitted means 100, and a larger value is served as 100 (meta.limit echoes the value used). |
+
+**HTTP:** `GET /api/v1/agent/gates`
+**CLI:** `hoody agent gates list`
+
+---
+
+#### `listAll` — List the gates waiting for a human. (collect all pages)
+
+```typescript
+client.agent.gates.listAll(/* the arguments of list */)
+```
+
+**Returns:** `Promise<Item<AgentGatesListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/gates`
+**CLI:** `hoody agent gates list`
+
+---
+
+#### `listIterator` — List the gates waiting for a human. (async iterator)
+
+```typescript
+client.agent.gates.listIterator(/* the arguments of list */)
+```
+
+**Returns:** `AsyncGenerator<Item<AgentGatesListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/gates`
+**CLI:** `hoody agent gates list`
+
+---
+
+#### `suggest` — Propose answers for a parked question (helper model).
+
+```typescript
+client.agent.gates.suggest(id: string, data?: AgentGatesSuggestRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ mode: string, model: string, gen: int }`
+
+**HTTP:** `POST /api/v1/agent/sessions/{id}/answer:assist`
+**CLI:** `hoody agent gates suggest --session-id <session-id>`
+
+---
+
+### `client.agent.sessions.turns` (8) — Durable turn receipts
+
+**Shared parameters of `client.agent.sessions.turns`:**
+
+| Parameter | In | Description |
+|---|---|---|
+| `gatePolicy` | header `X-Hoody-Gate-Policy` | Confirm-gate posture: "auto_approve" adopts the headless auto-answer posture: it approves approval cards for their one call, and denies a card a tool-call rule raised and a destructive-shape card (static_stakes: a recursive force delete, curl piped to a shell, sudo, a force push...), as a headless run refuses those (off by default; the in:query alias is ?policy=). Any other value is rejected 400. The auto_approve posture answers only the gates of the turn the request dispatched (on prompt:stream it also answers turns that start on the session after that turn started, while the stream is open); any other gate waits for a person. Each operation's description says what it returns. |
+
+#### `cancel` — Cancel the active turn, or one named turn.
+
+```typescript
+client.agent.sessions.turns.cancel(id: string, data?: AgentSessionsTurnsCancelRequest, options?: { turn_id?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `turn_id` | query | Cancel only this turn (alternative to the body field). |
+
+**Body:** `{ turn_id: string }`
+
+**HTTP:** `POST /api/v1/agent/sessions/{id}/cancel`
+**CLI:** `hoody agent sessions turns cancel --id <id>`
+
+---
+
+#### `create` — Dispatch a turn (retry-safe).
+
+```typescript
+client.agent.sessions.turns.create(id: string, data: AgentSessionsTurnsCreateRequest, options?: { gatePolicy?: string; idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key returns the same receipt and never re-runs the turn; the same key with a different request body is 422. Omitted: a fresh key is sent, the same on every retry. |
+
+**Body:** `{ text*: string, tool_mode: "standard" | "orchestrator", dir_scope: "home" | "full", attachments: { type*: "image", media_type*: string, data*: string, name: string }[] }`
+
+- `text` — Required (may be empty only with attachments). The user message text for this turn: empty or whitespace-only text with no attachments is refused (400 empty_prompt) and no turn runs.
+- `tool_mode` — Optional tool mode: standard or orchestrator. … On a later turn, one queued before the first turn ran included, the same value is accepted and a different one is refused 400 invalid_tool_mode; any other value is refused 400 invalid_tool_mode too.
+- `dir_scope` — Optional directory-access scope: home or full. … On a later turn, one queued before the first turn ran included, the same value is accepted and a different one is refused 400 invalid_dir_scope; any other value is refused 400 invalid_dir_scope too.
+- `attachments` — … At most 4 per turn, each at most 4 MiB DECODED (~5.33 MiB of base64); the request body limit applies on top and is authoritative, so several individually-legal images can still exceed it. A violation is refused with 400 BEFORE the turn is accepted: nothing is silently dropped. `path` is not supported here: it would name a file on the CALLER's machine, so an attachment with a non-empty path refuses the whole request with 400 bad_request before a turn is accepted. If the active model cannot accept images the daemon reports that on the session stream.
+
+**HTTP:** `POST /api/v1/agent/sessions/{id}/turns`
+**CLI:** `hoody agent sessions turns create --id <id> --text <text>`
+
+---
+
+#### `get` — Get a turn's durable receipt.
+
+```typescript
+client.agent.sessions.turns.get(id: string, turn_id: string, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `turn_id` | path | The turn id. |
+
+**HTTP:** `GET /api/v1/agent/sessions/{id}/turns/{turn_id}`
+**CLI:** `hoody agent sessions turns get --id <id> --turn-id <turn-id>`
+
+---
+
+#### `getByKey` — Read a turn by its idempotency key.
+
+```typescript
+client.agent.sessions.turns.getByKey(id: string, key: string, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `GET /api/v1/agent/sessions/{id}/turns/by-key/{key}`
+**CLI:** `hoody agent sessions turns keys get --id <id> --idempotency-key <idempotency-key>`
+
+---
+
+#### `list` — List a session's durable turn receipts.
+
+```typescript
+client.agent.sessions.turns.list(id: string, options?: { limit?: number; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `limit` | query | Return at most this many receipts, newest first (1–1000). A cap, not a page size: there is no next page. |
+
+**HTTP:** `GET /api/v1/agent/sessions/{id}/turns`
+**CLI:** `hoody agent sessions turns list --id <id>`
+
+---
+
+#### `retireKey` — Retire a turn key no read found.
+
+```typescript
+client.agent.sessions.turns.retireKey(id: string, key: string, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `POST /api/v1/agent/sessions/{id}/turns/by-key/{key}/retire`
+**CLI:** `hoody agent sessions turns keys retire --id <id> --idempotency-key <idempotency-key>`
+
+---
+
+#### `run` — Dispatch a turn and block until it ends (no reply text: read it from the transcript)
+
+```typescript
+client.agent.sessions.turns.run(id: string, data: AgentSessionsTurnsRunRequest, options?: { gatePolicy?: string; idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). The turn runs at most once per key: a retry answers 200 duplicate:true with the turn's outcome (or pending_turn while it still runs) and never re-runs it; the same key with a different request body is 422. |
+
+**Body:** `{ text*: string, tool_mode: "standard" | "orchestrator", dir_scope: "home" | "full", attachments: { type*: "image", media_type*: string, data*: string, name: string }[] }`
+
+**Body fields described under `create`:** `text`, `tool_mode`, `dir_scope`, `attachments`.
+
+**HTTP:** `POST /api/v1/agent/sessions/{id}/prompt:sync`
+**CLI:** `hoody agent sessions turns run --id <id> --text <text>`
+
+---
+
+#### `start` — Dispatch a turn (fire-and-observe).
+
+```typescript
+client.agent.sessions.turns.start(id: string, data: AgentSessionsTurnsStartRequest, options: { gatePolicy?: string; idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); followSession?: boolean; idleTimeoutMs?: number; stream: true })  // → Promise<IEventStream<{ XHoodyTurnId?: string; }, ITypedStreamEvent<AgentSessionsTurnsStartFrames>>>
+client.agent.sessions.turns.start(id: string, data: AgentSessionsTurnsStartRequest, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); stream?: false })  // → Promise<AgentSessionsTurnsStartResponse>
+client.agent.sessions.turns.start(id: string, data: AgentSessionsTurnsStartRequest, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); stream?: boolean })  // → Promise<IEventStream<{ XHoodyTurnId?: string; }, ITypedStreamEvent<AgentSessionsTurnsStartFrames>>> | Promise<AgentSessionsTurnsStartResponse>
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `stream` | option | Stream the turn as server-sent events instead of answering its handle. |
+
+**Parameters described under `create`:** `idempotencyKey`.
+
+**Body:** `{ text*: string, tool_mode: "standard" | "orchestrator", dir_scope: "home" | "full", attachments: { type*: "image", media_type*: string, data*: string, name: string }[] }`
+
+**Body fields described under `create`:** `text`, `tool_mode`, `dir_scope`, `attachments`.
+
+**Returns:** see each form above  |  **HTTP:** `POST /api/v1/agent/sessions/{id}/messages` (with `stream: true`: `POST /api/v1/agent/sessions/{id}/prompt:stream`)
+**CLI:** `hoody agent sessions turns start --id <id> --text <text>`
 
 ---
 
@@ -3341,6 +3731,7 @@ client.agent.loops.create(id: string, data: AgentLoopsCreateRequest, options?: {
 **Body:** `{ prompt*: string, interval*: string, max_runs: int, stop_when: { kind: "expression" | "toolCall" | "judgeRef" | "convergence", expr: string, tool: string, check: string, judge: string, args: object, threshold: number, min_iters: int, allow_network: bool }, max_cost_usd: number, max_wall_ms: int, expires_in: string, fire_now: bool }`
 
 - `interval` — Run interval as a duration token, for example "30m". Required, with no default: a create without it is rejected. The minimum accepted interval is 60 seconds: a shorter one is refused rather than rounded up.
+- `max_runs` — Stop after this many runs. Omitted, 0 or negative applies the default ceiling of 50 runs; there are no unbounded loops. A value that is not a whole number is refused.
 - `stop_when` — Optional stop predicate, evaluated after each run. Omit the field entirely when there is no predicate: a string value is rejected, and that includes the empty string.
 - `max_cost_usd` — Cost ceiling in USD, a number >= 0. 0 or absent means unlimited. … A value that is not a JSON number (a string such as "5", true or null) or is negative is refused with 400 bad_request.
 - `max_wall_ms` — Wall-clock ceiling, as a whole number of milliseconds from 0 up to (not including) 2^63. 0 or absent means unlimited. Any other value (a string such as "2h", a fraction, a negative number, true or null) is refused with 400 bad_request.
@@ -3444,58 +3835,6 @@ client.agent.loops.update(id: string, loopId: string, data?: AgentLoopsUpdateReq
 
 ---
 
-### `client.agent.bots.messages` (3) — Messages posted to a Bot
-
-**Shared parameters of `client.agent.bots.messages`:**
-
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | The bot id. |
-
-#### `getByKey` — Read a Bot message by its idempotency key.
-
-```typescript
-client.agent.bots.messages.getByKey(id: string, key: string, options?: { agentRealm?: "global" | (string & {}) })
-```
-
-**HTTP:** `GET /api/v1/agent/bots/{id}/messages/by-key/{key}`
-**CLI:** `hoody agent bots messages keys get --id <id> --idempotency-key <idempotency-key>`
-
----
-
-#### `send` — Post a message to a Bot.
-
-```typescript
-client.agent.bots.messages.send(id: string, data?: AgentBotsMessagesSendRequest, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key and text returns the same message_id and the message's current state, and queues nothing again; the same key with a different text, or one used through another door of the Bot, is 422; a key starting with "compat:" or "chan:" is 400. A key is remembered while its message is queued and for at least 24 hours after it was accepted. Omitted: a fresh key is sent, the same on every retry. |
-
-**Body:** `{ text: string, files: { id*: string }[], attachments: { type*: "image" | "file", media_type*: string, name*: string, data*: string }[] }`
-
-- `text` — The message caption, at most 64 KiB. Required when there are no files.
-
-**HTTP:** `POST /api/v1/agent/bots/{id}/messages`
-**CLI:** `hoody agent bots messages send --id <id> --text <text>` (or `--files <files>` or `--attachments <attachments>` instead of `--text`: one of them is required)
-
----
-
-#### `sendAudio` — Post a spoken message to a Bot.
-
-```typescript
-client.agent.bots.messages.sendAudio(id: string, data: FormData, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key and audio returns the same message_id and queues nothing again; the same key with other audio, or one used through another door of the Bot, is 422; a key starting with "compat:" or "chan:" is 400. Omitted: a fresh key is sent, the same on every retry. |
-
-**HTTP:** `POST /api/v1/agent/bots/{id}/messages/audio`
-
----
-
 ### `client.agent.memory` (15) — Long-term memory records (admin browse / CRUD)
 
 #### `claimDataHost` — Assign this computer as the memory data host.
@@ -3538,7 +3877,7 @@ client.agent.memory.createWriteIntent(data: AgentMemoryCreateWriteIntentRequest,
 
 **Body:** `{ op*: "wipe_project" | "consolidate" | "wipe_store", project: string, expect_realm: string }`
 
-- `project` — Project key the write will target. The intent is valid for this project alone. Required for "wipe_project" and "consolidate"; refused with "wipe_store", which erases every project.
+- `project` — Project key the write will target, as GET /api/v1/agent/memory/projects gives it; a folder's path does not stand for its agent's project here. The intent is valid for this project alone. Required for "wipe_project" and "consolidate"; refused with "wipe_store", which erases every project.
 
 **Body fields described under `consolidate`:** `expect_realm`.
 
@@ -3555,7 +3894,7 @@ client.agent.memory.deleteProject(project: string, data: AgentMemoryDeleteProjec
 
 | Parameter | In | Description |
 |---|---|---|
-| `project` | path | The project. |
+| `project` | path | The project's key, as GET /api/v1/agent/memory/projects gives it. A folder's path does not stand for its agent's project here, as it does on the memory items. |
 
 **Body:** `{ nonce*: string, reason: string, expect_realm: string }`
 
@@ -3703,10 +4042,408 @@ client.agent.memory.search(data?: AgentMemorySearchRequest, options?: { cwd?: st
 
 **Body:** `{ project: string, query: string, limit: int, kinds: string[], skip_graph: bool }`
 
+- `project` — Project key to search within. Or the absolute path of the folder its agent works in: a folder of this computer, else one in which agents of exactly one other computer have worked. …
 - `kinds` — Optional document kinds to restrict the search to: obs (observations), memory (saved memories), summary (session summaries). Any other value is refused with 400.
 
 **HTTP:** `POST /api/v1/agent/memory/search`
 **CLI:** `hoody agent memory search`
+
+---
+
+### `client.agent.bots.messages` (3) — Messages posted to a Bot
+
+**Shared parameters of `client.agent.bots.messages`:**
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The bot id. |
+
+#### `getByKey` — Read a Bot message by its idempotency key.
+
+```typescript
+client.agent.bots.messages.getByKey(id: string, key: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `GET /api/v1/agent/bots/{id}/messages/by-key/{key}`
+**CLI:** `hoody agent bots messages keys get --id <id> --idempotency-key <idempotency-key>`
+
+---
+
+#### `send` — Post a message to a Bot.
+
+```typescript
+client.agent.bots.messages.send(id: string, data?: AgentBotsMessagesSendRequest, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key and text returns the same message_id and the message's current state, and queues nothing again; the same key with a different text, or one used through another door of the Bot, is 422; a key starting with "compat:" or "chan:" is 400. A key is remembered while its message is queued and for at least 24 hours after it was accepted. Omitted: a fresh key is sent, the same on every retry. |
+
+**Body:** `{ text: string, files: { id*: string }[], attachments: { type*: "image" | "file", media_type*: string, name*: string, data*: string }[] }`
+
+- `text` — The message caption, at most 64 KiB. Required when there are no files.
+
+**HTTP:** `POST /api/v1/agent/bots/{id}/messages`
+**CLI:** `hoody agent bots messages send --id <id> --text <text>` (or `--files <files>` or `--attachments <attachments>` instead of `--text`: one of them is required)
+
+---
+
+#### `sendAudio` — Post a spoken message to a Bot.
+
+```typescript
+client.agent.bots.messages.sendAudio(id: string, data: FormData, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key and audio returns the same message_id and queues nothing again; the same key with other audio, or one used through another door of the Bot, is 422; a key starting with "compat:" or "chan:" is 400. Omitted: a fresh key is sent, the same on every retry. |
+
+**HTTP:** `POST /api/v1/agent/bots/{id}/messages/audio`
+
+---
+
+### `client.agent.feeds` (7) — Feeds operations
+
+#### `create` — Create a Feed.
+
+```typescript
+client.agent.feeds.create(data: AgentFeedsCreateRequest, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ name*: string, goal*: string, folder: string, bots: string[], tone: "lively" | "plain" | "warm" | "expert", suggestions: "when_asked" | "every_card" | "by_itself", models*: { setup*: "auto" | "thrifty" | "best" | "own", questions*: object, work*: object, repair: object|null, checks: bool }, limit: "auto" | "off" | "amount", limit_usd: number }`
+
+- `bots` — The ids of the Bots in this Feed. The first one asks the Feed's own questions. The Feed reads each Bot's name and job, and what you and that Bot wrote to each other in its own conversation; never what came from chat apps, visitors or other Bots. At most 8, and each must exist in the realm.
+- `suggestions` — When a suggested answer is shown. when_asked: only after "Not sure" was pressed on the card. every_card: on the card from the start, but on every fourth question only after "Not sure". by_itself: small questions are answered for you with it, and each such answer can be taken back; refused with 409 too_early until match_small.enough of the Feed is true. when_asked when omitted.
+- `limit_usd` — The amount for one day in US dollars, more than 0. Counts only with limit amount. Needed with limit amount, refused with another limit.
+
+**HTTP:** `POST /api/v1/agent/feeds`
+**CLI:** `hoody agent feeds create --name <name> --goal <goal> --models-setup <models-setup> --models-questions-model <models-questions-model> --models-questions-via <models-questions-via> --models-work-model <models-work-model> --models-work-via <models-work-via>`
+
+---
+
+#### `delete` — Delete a Feed.
+
+```typescript
+client.agent.feeds.delete(feed: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/agent/feeds/{feed}`
+**CLI:** `hoody agent feeds delete --id <id>`
+
+---
+
+#### `get` — Read a Feed.
+
+```typescript
+client.agent.feeds.get(feed: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `GET /api/v1/agent/feeds/{feed}`
+**CLI:** `hoody agent feeds get --id <id>`
+
+---
+
+#### `list` — List the Feeds.
+
+```typescript
+client.agent.feeds.list(options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `GET /api/v1/agent/feeds`
+**CLI:** `hoody agent feeds list`
+
+---
+
+#### `pause` — Pause a Feed.
+
+```typescript
+client.agent.feeds.pause(feed: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `POST /api/v1/agent/feeds/{feed}/pause`
+**CLI:** `hoody agent feeds pause --id <id>`
+
+---
+
+#### `start` — Start a Feed.
+
+```typescript
+client.agent.feeds.start(feed: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `POST /api/v1/agent/feeds/{feed}/start`
+**CLI:** `hoody agent feeds start --id <id>`
+
+---
+
+#### `update` — Change a Feed.
+
+```typescript
+client.agent.feeds.update(feed: string, data?: AgentFeedsUpdateRequest, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ name: string, goal: string, folder: string, bots: string[], tone: "lively" | "plain" | "warm" | "expert", suggestions: "when_asked" | "every_card" | "by_itself", models: { setup*: "auto" | "thrifty" | "best" | "own", questions*: object, work*: object, repair: object|null, checks: bool }, limit: "auto" | "off" | "amount", limit_usd: number }`
+
+- `bots` — The ids of the Bots in this Feed. … The list replaces the one there is: at most 8, and a new one must exist in the realm.
+- `suggestions` — When a suggested answer is shown. when_asked: only after "Not sure" was pressed on the card. every_card: on the card from the start, but on every fourth question only after "Not sure". by_itself: small questions are answered for you with it, and each such answer can be taken back; refused with 409 too_early until match_small.enough of the Feed is true.
+- `limit_usd` — The amount for one day in US dollars, more than 0. Counts only with limit amount. Needed with limit amount, refused with another limit.
+
+**HTTP:** `PATCH /api/v1/agent/feeds/{feed}`
+**CLI:** `hoody agent feeds update --id <id>`
+
+---
+
+### `client.agent.hooks` (14) — Lifecycle hook configuration
+
+#### `createWriteIntent` — Begin a hook write (nonce).
+
+```typescript
+client.agent.hooks.createWriteIntent(data: AgentHooksCreateWriteIntentRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ session_id*: string, op*: "upsert" | "delete" | "toggle" | "set_disabled" | "rules_set", scope*: string }`
+
+- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
+- `op` — The write the nonce authorizes: upsert (PUT /api/v1/agent/hooks), delete (DELETE /api/v1/agent/hooks), toggle (POST /api/v1/agent/hooks/toggle), set_disabled (POST /api/v1/agent/hooks/disable-all) or rules_set (POST /api/v1/agent/hooks/rules). The nonce is rejected by any other op.
+
+**HTTP:** `POST /api/v1/agent/hooks/begin-write`
+**CLI:** `hoody agent hooks writeintents create --op <op> --scope <scope> --session-id <session-id>`
+
+---
+
+#### `delete` — Delete a hook.
+
+```typescript
+client.agent.hooks.delete(data: AgentHooksDeleteRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ session_id*: string, nonce*: string, scope*: "user" | "project" | "local", event*: "Notification" | "PostToolUse" | "PreCompact" | "PreToolUse" | "SessionEnd" | "SessionStart" | "Stop" | "SubagentStart" | "SubagentStop" | "UserPromptSubmit", matcher: string, command: string, matcher_index: int, index: int }`
+
+- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
+- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope.
+- `event` — Lifecycle event of the hook to remove; required: the daemon rejects any value outside the enum.
+- `command` — Command text of the entry to remove (exact match). Omitting it removes EVERY command in the matched event+matcher group. With `index`, required: the command exactly as GET /api/v1/agent/hooks lists it, marks included.
+
+**HTTP:** `DELETE /api/v1/agent/hooks`
+**CLI:** `hoody agent hooks delete --nonce <nonce> --scope <scope> --event <event> --session-id <session-id>`
+
+---
+
+#### `disable` — Toggle a hook.
+
+```typescript
+client.agent.hooks.disable(data: Omit<AgentHooksDisableRequest, "enabled" | "event" | "matcher" | "command" | "disabled"> & Required<Pick<AgentHooksDisableRequest, "shipped_id">>, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+client.agent.hooks.disable(data: Omit<AgentHooksDisableRequest, "disabled" | "shipped_id" | "enabled"> & Required<Pick<AgentHooksDisableRequest, "event" | "command">>, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ session_id*: string, nonce*: string, scope: "user" | "project" | "local", shipped_id: string, event: "Notification" | "PostToolUse" | "PreCompact" | "PreToolUse" | "SessionEnd" | "SessionStart" | "Stop" | "SubagentStart" | "SubagentStop" | "UserPromptSubmit", matcher: string, command: string }`
+
+- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
+- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope. A shipped-hook toggle (shipped_id) does not need it: it always writes the first settings layer.
+- `event` — Lifecycle event of the ordinary hook to toggle; required on that branch (with matcher + command).
+- `command` — Command text of the ordinary hook to toggle (exact match); required on that branch: a toggle must resolve to an existing entry.
+
+**Fixed by the method**, by the form of the call:
+
+- With `shipped_id` in the body: the method sets `enabled: false`; do not pass `enabled`, `event`, `matcher`, `command`, `disabled`.
+- Otherwise: the method sets `disabled: true`; `event`, `command` are required; do not pass `disabled`, `shipped_id`, `enabled`.
+
+**HTTP:** `POST /api/v1/agent/hooks/toggle`
+**CLI:** `hoody agent hooks disable --nonce <nonce> --session-id <session-id> --shipped-id <shipped-id>`
+
+---
+
+#### `disableAll` — Disable all hooks.
+
+```typescript
+client.agent.hooks.disableAll(data: Omit<AgentHooksDisableAllRequest, "value">, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ session_id*: string, nonce*: string, scope*: "user" | "project" | "local" }`
+
+- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
+- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope.
+
+**Fixed by the method:** the method sets `value: true`; do not pass `value`.
+
+**HTTP:** `POST /api/v1/agent/hooks/disable-all`
+**CLI:** `hoody agent hooks disable --all --nonce <nonce> --scope <scope> --session-id <session-id>`
+
+---
+
+#### `enable` — Toggle a hook.
+
+```typescript
+client.agent.hooks.enable(data: Omit<AgentHooksEnableRequest, "enabled" | "event" | "matcher" | "command" | "disabled"> & Required<Pick<AgentHooksEnableRequest, "shipped_id">>, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+client.agent.hooks.enable(data: Omit<AgentHooksEnableRequest, "disabled" | "shipped_id" | "enabled"> & Required<Pick<AgentHooksEnableRequest, "event" | "command">>, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ session_id*: string, nonce*: string, scope: "user" | "project" | "local", shipped_id: string, event: "Notification" | "PostToolUse" | "PreCompact" | "PreToolUse" | "SessionEnd" | "SessionStart" | "Stop" | "SubagentStart" | "SubagentStop" | "UserPromptSubmit", matcher: string, command: string }`
+
+- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
+
+**Body fields described under `disable`:** `scope`, `event`, `command`.
+
+**Fixed by the method**, by the form of the call:
+
+- With `shipped_id` in the body: the method sets `enabled: true`; do not pass `enabled`, `event`, `matcher`, `command`, `disabled`.
+- Otherwise: the method sets `disabled: false`; `event`, `command` are required; do not pass `disabled`, `shipped_id`, `enabled`.
+
+**HTTP:** `POST /api/v1/agent/hooks/toggle`
+**CLI:** `hoody agent hooks enable --nonce <nonce> --session-id <session-id> --shipped-id <shipped-id>`
+
+---
+
+#### `enableAll` — Resume hooks: clear the hook suspension in the selected scope. Hooks stay suspended when another settings layer still sets it.
+
+```typescript
+client.agent.hooks.enableAll(data: Omit<AgentHooksEnableAllRequest, "value">, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ session_id*: string, nonce*: string, scope*: "user" | "project" | "local" }`
+
+- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
+- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope.
+
+**Fixed by the method:** the method sets `value: false`; do not pass `value`.
+
+**HTTP:** `POST /api/v1/agent/hooks/disable-all`
+**CLI:** `hoody agent hooks enable --all --nonce <nonce> --scope <scope> --session-id <session-id>`
+
+---
+
+#### `getRules` — Get the tool-call rules.
+
+```typescript
+client.agent.hooks.getRules(options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `GET /api/v1/agent/hooks/rules`
+**CLI:** `hoody agent hooks rules get`
+
+---
+
+#### `list` — List hooks.
+
+```typescript
+client.agent.hooks.list(options: { session_id: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `session_id` | query | Live session id (hooks are session-scoped). Without one the call is refused. |
+
+**HTTP:** `GET /api/v1/agent/hooks`
+**CLI:** `hoody agent hooks list --session-id <session-id>`
+
+---
+
+#### `reload` — Reload hooks from disk.
+
+```typescript
+client.agent.hooks.reload(data?: AgentHooksReloadRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ session_id: string }`
+
+- `session_id` — Optional: without it every live session in a realm the login serves reloads its own hooks, sessions counts those, and the reply has no summary; with it only that session reloads (it must be visible to the caller), sessions is 1, and the reply adds its summary. Sent only here: the method has no `session_id` query option.
+
+**HTTP:** `POST /api/v1/agent/hooks/reload`
+**CLI:** `hoody agent hooks reload`
+
+---
+
+#### `run` — Run hooks now. With `command` it executes that unsaved command inline; without it, it executes the saved hooks matching `event` and `match_value`. This executes commands; use `hooks.test` to dry-run a shipped hook.
+
+```typescript
+client.agent.hooks.run(data: Omit<AgentHooksRunRequest, "shipped_id"> & Required<Pick<AgentHooksRunRequest, "event">>, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ session_id*: string, event*: "Notification" | "PostToolUse" | "PreCompact" | "PreToolUse" | "SessionEnd" | "SessionStart" | "Stop" | "SubagentStart" | "SubagentStop" | "UserPromptSubmit", match_value: string, command: string, timeout: int, exit_code: int, payload: object }`
+
+- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
+- `event` — Lifecycle event to fire. Required on every branch except the shipped dry-run; the daemon rejects any value outside the enum.
+- `timeout` — Timeout in whole seconds for an inline `command` (positive integers only; a fractional or non-positive value is ignored rather than truncated). Hard-capped at 60s per command: a larger value, an ignored one, and a saved hook's own longer timeout are all clamped to the 60s test ceiling. A call that fires several saved hooks runs them one after another and ends after at most 120 seconds.
+
+**Fixed by the method:** do not pass `shipped_id`.
+
+**HTTP:** `POST /api/v1/agent/hooks/test`
+**CLI:** `hoody agent hooks run --session-id <session-id>`
+
+---
+
+#### `setRules` — Set the tool-call rules.
+
+```typescript
+client.agent.hooks.setRules(data: AgentHooksSetRulesRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ session_id*: string, nonce*: string, scope*: "user" | "project" | "local", rules: { id*: string, text*: string, kind*: "limit" | "check_in" | "guidance" | "playbook", tools: string[], agents: string[], when: string[] }[], timeout_ms: int, exec_trust: { computer_id*: string, realm*: string, name: string, granted_at: string, source: "card" | "rules_panel" }[], expected_revision: string }`
+
+- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
+- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope.
+- `rules` — The complete rule list for the scope (at most 32 checked and 32 guidance/playbook rules; ids unique). An empty array removes the scope's rules.
+- `exec_trust` — Optional: the COMPLETE list of per-computer exec trust grants, replacing the scope's (at most 64 rows, each (computer_id, realm) once, validated all-or-nothing); [] revokes every grant. Accepted only for the user scope (the realm's profile, or the X-Hoody-Config-Dir override); any other scope is 400. …
+- `expected_revision` — … When it no longer matches the scope file (another tab, a hand edit, a timeout change), the write is refused with 409 revision_conflict, nothing is written, and details.current_revision carries the current value: re-read, re-apply the change, begin a new write (the refused call used up its nonce) and retry. … The revision is bound to the realm of the session it is read and written through, so a revision read through another realm's session is refused 409 revision_conflict, on a gateway with or without a realm pin.
+
+**HTTP:** `POST /api/v1/agent/hooks/rules`
+**CLI:** `hoody agent hooks rules set --nonce <nonce> --scope <scope> --session-id <session-id>`
+
+---
+
+#### `test` — Dry-run a shipped hook, chosen by `shipped_id`. Nothing is executed.
+
+```typescript
+client.agent.hooks.test(data: AgentHooksTestRequest & Required<Pick<AgentHooksTestRequest, "shipped_id">>, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ session_id*: string, shipped_id*: string, event: "Notification" | "PostToolUse" | "PreCompact" | "PreToolUse" | "SessionEnd" | "SessionStart" | "Stop" | "SubagentStart" | "SubagentStop" | "UserPromptSubmit", match_value: string, command: string, timeout: int, exit_code: int, payload: object }`
+
+- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
+
+**Body fields described under `run`:** `event`, `timeout`.
+
+**HTTP:** `POST /api/v1/agent/hooks/test`
+**CLI:** `hoody agent hooks test --session-id <session-id> --shipped-id <shipped-id>`
+
+---
+
+#### `trust` — Acknowledge hook trust.
+
+```typescript
+client.agent.hooks.trust(data: AgentHooksTrustRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ session_id*: string, hash*: string, high_risk: bool }`
+
+- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
+- `hash` — The trust hash being acknowledged, from the GET /api/v1/agent/hooks `trust.hash`. Required and non-empty; a hash that no longer matches the live hook config is rejected (anti-TOCTOU).
+- `high_risk` — Acknowledge the elevated-risk grant rather than the ordinary one. The grant KIND is still derived server-side from the reviewed snapshot: this flag cannot widen it.
+
+**HTTP:** `POST /api/v1/agent/hooks/trust/ack`
+**CLI:** `hoody agent hooks trust --hash <hash> --session-id <session-id>`
+
+---
+
+#### `upsert` — Upsert a hook.
+
+```typescript
+client.agent.hooks.upsert(data: AgentHooksUpsertRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ session_id*: string, nonce*: string, scope*: "user" | "project" | "local", event*: "Notification" | "PostToolUse" | "PreCompact" | "PreToolUse" | "SessionEnd" | "SessionStart" | "Stop" | "SubagentStart" | "SubagentStop" | "UserPromptSubmit", matcher: string, command*: string, timeout: int, name: string, description: string, when: string[] }`
+
+- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
+- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope.
+- `event` — Lifecycle event the hook fires on; part of the hook's identity triple. Required: the daemon rejects any value outside the enum.
+- `command` — Command to run when the hook fires; part of the identity triple. Required and non-empty: a different command text addresses a DIFFERENT hook.
+- `timeout` — Per-fire timeout in whole seconds (optional; non-negative whole numbers only: a fractional or negative value is refused, and anything above 86400 (24h) is clamped to it). … Two ceilings override this value at fire time: SessionEnd is always capped at 60s so a hook cannot wedge daemon shutdown, and every fire through POST /api/v1/agent/hooks/test is capped at 60s.
+- `name` — … CONDITIONALLY required: a NEW hook (an identity triple event+matcher+command not yet in the settings) is refused 400 without it; on an UPDATE of an existing hook omit it to preserve the stored value. Not in the schema's required list only because of the update case. A character displays hide (a control, bidi or zero-width character, or a soft hyphen) is refused 400, as in command.
+- `description` — Short description of what the hook does. CONDITIONALLY required exactly like name: a NEW hook is refused 400 without it; omit on update to preserve. It may hold tabs and newlines; any other character displays hide is refused 400, as in command.
+- `when` — Optional condition; Stop and SubagentStop hooks only (a condition on any other event is refused 400 bad_request and nothing is written). Up to 8 atoms, checked left to right over the calls the acting agent made in its current turn: `+names` means such a call happened (after the previous `+` atom's match), `-names` means none happened since. names is a tool name, `a|b` (at most 8), or `*`; Claude Code aliases such as Bash are accepted and cover their whole set of tools. … An invalid condition is refused 400 bad_request and nothing is written. …
+
+**HTTP:** `PUT /api/v1/agent/hooks`
+**CLI:** `hoody agent hooks upsert --nonce <nonce> --scope <scope> --event <event> --command <command> --session-id <session-id> --name <name> --description <description>`
 
 ---
 
@@ -3806,6 +4543,188 @@ client.agent.providers.auth.test(id: string)
 ```
 
 **HTTP:** `POST /api/v1/agent/providers/{id}/auth/test`
+
+---
+
+### `client.agent.providers.oauth` (5) — Provider OAuth login
+
+**Shared parameters of `client.agent.providers.oauth`:**
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The provider id. |
+| `job` | path | The job. |
+
+#### `cancel` — Cancel a provider OAuth login.
+
+```typescript
+client.agent.providers.oauth.cancel(id: string, job: string)
+```
+
+**HTTP:** `DELETE /api/v1/agent/providers/{id}/auth/oauth/{job}`
+
+---
+
+#### `logout` — Remove a provider's OAuth login.
+
+```typescript
+client.agent.providers.oauth.logout(id: string)
+```
+
+**HTTP:** `DELETE /api/v1/agent/providers/{id}/auth/oauth`
+**CLI:** `hoody agent providers oauth logout --id <id>`
+
+---
+
+#### `poll` — Poll a provider OAuth login.
+
+```typescript
+client.agent.providers.oauth.poll(id: string, job: string)
+```
+
+**HTTP:** `GET /api/v1/agent/providers/{id}/auth/oauth/{job}`
+**CLI:** `hoody agent providers oauth poll --id <id> --job-id <job-id>`
+
+---
+
+#### `start` — Start a provider OAuth login.
+
+```typescript
+client.agent.providers.oauth.start(id: string, data?: AgentProvidersOauthStartRequest, options?: { idempotencyKey?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1-255 printable ASCII, no whitespace), minted once per click. A retry with the same key answers the job the first try started, whatever its state, for as long as the agent keeps that job (15 minutes after its last activity, until the agent restarts). |
+
+**Body:** `{ add_account: bool, method: string }`
+
+- `method` — The sign-in method: "browser" (the default) or "device_code" (a code entered on the provider's page, for a computer with no browser). Only the methods the provider offers are accepted (400 bad_request with details.field method otherwise).
+
+**HTTP:** `POST /api/v1/agent/providers/{id}/auth/oauth`
+**CLI:** `hoody agent providers oauth start --id <id>`
+
+---
+
+#### `submitCode` — Submit a provider OAuth authorization code.
+
+```typescript
+client.agent.providers.oauth.submitCode(id: string, job: string, data: AgentProvidersOauthSubmitCodeRequest)
+```
+
+**Body:** `{ code*: string }`
+
+**HTTP:** `POST /api/v1/agent/providers/{id}/auth/oauth/{job}/code`
+**CLI:** `hoody agent providers oauth code submit --id <id> --job-id <job-id> --code <code>`
+
+---
+
+### `client.agent.skills.hub` (5) — Skill hub
+
+#### `clearCache` — Clear the skill hub cache.
+
+```typescript
+client.agent.skills.hub.clearCache(options?: { cwd?: string; configDir?: string })
+```
+
+**HTTP:** `DELETE /api/v1/agent/skills/hub/cache`
+**CLI:** `hoody agent skills hub cache clear`
+
+---
+
+#### `getCacheStats` — Skill hub cache stats.
+
+```typescript
+client.agent.skills.hub.getCacheStats(options?: { cwd?: string; configDir?: string })
+```
+
+**HTTP:** `GET /api/v1/agent/skills/hub/cache`
+**CLI:** `hoody agent skills hub cache stats`
+
+---
+
+#### `install` — Install a hub skill.
+
+```typescript
+client.agent.skills.hub.install(data: AgentSkillsHubInstallRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ package_digest*: string, overwrite: bool }`
+
+- `package_digest` — The `package_digest` GET /api/v1/agent/skills/hub/preview returned. The install takes exactly that cached package, so preview first; a digest no longer in the cache is refused (preview again).
+- `overwrite` — Replace a skill already installed under the same name. Without it (default false) such an install is refused.
+
+**HTTP:** `POST /api/v1/agent/skills/hub/install`
+**CLI:** `hoody agent skills hub install --package-digest <package-digest>`
+
+---
+
+#### `preview` — Preview a hub skill.
+
+```typescript
+client.agent.skills.hub.preview(options: { provider: string; source: string; skill_id: string; cwd?: string; configDir?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `provider` | query | Hub provider of the skill (a search result's ref.provider). |
+| `source` | query | Source of the skill on the hub, such as owner/repo (a search result's ref.source). |
+| `skill_id` | query | Hub skill id (a search result's ref.skill_id). |
+
+**HTTP:** `GET /api/v1/agent/skills/hub/preview`
+**CLI:** `hoody agent skills hub preview --provider <provider> --source <source> --skill-id <skill-id>`
+
+---
+
+#### `search` — Search the skill hub.
+
+```typescript
+client.agent.skills.hub.search(options: { query: string; cwd?: string; configDir?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `query` | query | Search text. Required and non-empty. |
+
+**HTTP:** `GET /api/v1/agent/skills/hub/search`
+**CLI:** `hoody agent skills hub search --query <query>`
+
+---
+
+### `client.agent.bots.watch` (2) — What a Bot looks at by itself
+
+#### `get` — Read what a Bot looks at by itself.
+
+```typescript
+client.agent.bots.watch.get(id: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The bot id. |
+
+**HTTP:** `GET /api/v1/agent/bots/{id}/watch`
+**CLI:** `hoody agent bots watch get --id <id>`
+
+---
+
+#### `set` — Set what a Bot looks at by itself.
+
+```typescript
+client.agent.bots.watch.set(id: string, data: AgentBotsWatchSetRequest, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The bot id. |
+
+**Body:** `{ enabled*: bool, every_minutes: int, sites: string[], backup_folders: string[], backup_hours: int, schedules: bool, disk_percent: int, time_zone: string, quiet_from: string, quiet_to: string, wake: bool }`
+
+- `sites` — Public websites that must answer: at most 5 http or https addresses. A website is down when two looks in a row get no page, or an error. A page that asks for a sign-in counts as up, whatever runs behind it.
+- `backup_folders` — Folders on this computer that get new backups: at most 5 full paths. Every file or folder directly in one is a copy. A backup is not good when the folder is gone or empty, when the newest copy is older than backup_hours, or when it has less than half the size of the last good one. No file is opened.
+
+**HTTP:** `PUT /api/v1/agent/bots/{id}/watch`
+**CLI:** `hoody agent bots watch set --id <id> --enabled`
 
 ---
 
@@ -4239,463 +5158,6 @@ client.agent.workflows.unhide(name: string, data?: Omit<AgentWorkflowsUnhideRequ
 
 ---
 
-### `client.agent.hooks` (14) — Lifecycle hook configuration
-
-#### `createWriteIntent` — Begin a hook write (nonce).
-
-```typescript
-client.agent.hooks.createWriteIntent(data: AgentHooksCreateWriteIntentRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ session_id*: string, op*: "upsert" | "delete" | "toggle" | "set_disabled" | "rules_set", scope*: string }`
-
-- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
-- `op` — The write the nonce authorizes: upsert (PUT /api/v1/agent/hooks), delete (DELETE /api/v1/agent/hooks), toggle (POST /api/v1/agent/hooks/toggle), set_disabled (POST /api/v1/agent/hooks/disable-all) or rules_set (POST /api/v1/agent/hooks/rules). The nonce is rejected by any other op.
-
-**HTTP:** `POST /api/v1/agent/hooks/begin-write`
-**CLI:** `hoody agent hooks writeintents create --op <op> --scope <scope> --session-id <session-id>`
-
----
-
-#### `delete` — Delete a hook.
-
-```typescript
-client.agent.hooks.delete(data: AgentHooksDeleteRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ session_id*: string, nonce*: string, scope*: "user" | "project" | "local", event*: "Notification" | "PostToolUse" | "PreCompact" | "PreToolUse" | "SessionEnd" | "SessionStart" | "Stop" | "SubagentStart" | "SubagentStop" | "UserPromptSubmit", matcher: string, command: string, matcher_index: int, index: int }`
-
-- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
-- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope.
-- `event` — Lifecycle event of the hook to remove; required: the daemon rejects any value outside the enum.
-- `command` — Command text of the entry to remove (exact match). Omitting it removes EVERY command in the matched event+matcher group. With `index`, required: the command exactly as GET /api/v1/agent/hooks lists it, marks included.
-
-**HTTP:** `DELETE /api/v1/agent/hooks`
-**CLI:** `hoody agent hooks delete --nonce <nonce> --scope <scope> --event <event> --session-id <session-id>`
-
----
-
-#### `disable` — Toggle a hook.
-
-```typescript
-client.agent.hooks.disable(data: Omit<AgentHooksDisableRequest, "enabled" | "event" | "matcher" | "command" | "disabled"> & Required<Pick<AgentHooksDisableRequest, "shipped_id">>, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-client.agent.hooks.disable(data: Omit<AgentHooksDisableRequest, "disabled" | "shipped_id" | "enabled"> & Required<Pick<AgentHooksDisableRequest, "event" | "command">>, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ session_id*: string, nonce*: string, scope: "user" | "project" | "local", shipped_id: string, event: "Notification" | "PostToolUse" | "PreCompact" | "PreToolUse" | "SessionEnd" | "SessionStart" | "Stop" | "SubagentStart" | "SubagentStop" | "UserPromptSubmit", matcher: string, command: string }`
-
-- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
-- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope. A shipped-hook toggle (shipped_id) does not need it: it always writes the first settings layer.
-- `event` — Lifecycle event of the ordinary hook to toggle; required on that branch (with matcher + command).
-- `command` — Command text of the ordinary hook to toggle (exact match); required on that branch: a toggle must resolve to an existing entry.
-
-**Fixed by the method**, by the form of the call:
-
-- With `shipped_id` in the body: the method sets `enabled: false`; do not pass `enabled`, `event`, `matcher`, `command`, `disabled`.
-- Otherwise: the method sets `disabled: true`; `event`, `command` are required; do not pass `disabled`, `shipped_id`, `enabled`.
-
-**HTTP:** `POST /api/v1/agent/hooks/toggle`
-**CLI:** `hoody agent hooks disable --nonce <nonce> --session-id <session-id> --shipped-id <shipped-id>`
-
----
-
-#### `disableAll` — Disable all hooks.
-
-```typescript
-client.agent.hooks.disableAll(data: Omit<AgentHooksDisableAllRequest, "value">, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ session_id*: string, nonce*: string, scope*: "user" | "project" | "local" }`
-
-- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
-- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope.
-
-**Fixed by the method:** the method sets `value: true`; do not pass `value`.
-
-**HTTP:** `POST /api/v1/agent/hooks/disable-all`
-**CLI:** `hoody agent hooks disable --all --nonce <nonce> --scope <scope> --session-id <session-id>`
-
----
-
-#### `enable` — Toggle a hook.
-
-```typescript
-client.agent.hooks.enable(data: Omit<AgentHooksEnableRequest, "enabled" | "event" | "matcher" | "command" | "disabled"> & Required<Pick<AgentHooksEnableRequest, "shipped_id">>, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-client.agent.hooks.enable(data: Omit<AgentHooksEnableRequest, "disabled" | "shipped_id" | "enabled"> & Required<Pick<AgentHooksEnableRequest, "event" | "command">>, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ session_id*: string, nonce*: string, scope: "user" | "project" | "local", shipped_id: string, event: "Notification" | "PostToolUse" | "PreCompact" | "PreToolUse" | "SessionEnd" | "SessionStart" | "Stop" | "SubagentStart" | "SubagentStop" | "UserPromptSubmit", matcher: string, command: string }`
-
-- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
-
-**Body fields described under `disable`:** `scope`, `event`, `command`.
-
-**Fixed by the method**, by the form of the call:
-
-- With `shipped_id` in the body: the method sets `enabled: true`; do not pass `enabled`, `event`, `matcher`, `command`, `disabled`.
-- Otherwise: the method sets `disabled: false`; `event`, `command` are required; do not pass `disabled`, `shipped_id`, `enabled`.
-
-**HTTP:** `POST /api/v1/agent/hooks/toggle`
-**CLI:** `hoody agent hooks enable --nonce <nonce> --session-id <session-id> --shipped-id <shipped-id>`
-
----
-
-#### `enableAll` — Resume hooks: clear the hook suspension in the selected scope. Hooks stay suspended when another settings layer still sets it.
-
-```typescript
-client.agent.hooks.enableAll(data: Omit<AgentHooksEnableAllRequest, "value">, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ session_id*: string, nonce*: string, scope*: "user" | "project" | "local" }`
-
-- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
-- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope.
-
-**Fixed by the method:** the method sets `value: false`; do not pass `value`.
-
-**HTTP:** `POST /api/v1/agent/hooks/disable-all`
-**CLI:** `hoody agent hooks enable --all --nonce <nonce> --scope <scope> --session-id <session-id>`
-
----
-
-#### `getRules` — Get the tool-call rules.
-
-```typescript
-client.agent.hooks.getRules(options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**HTTP:** `GET /api/v1/agent/hooks/rules`
-**CLI:** `hoody agent hooks rules get`
-
----
-
-#### `list` — List hooks.
-
-```typescript
-client.agent.hooks.list(options: { session_id: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `session_id` | query | Live session id (hooks are session-scoped). Without one the call is refused. |
-
-**HTTP:** `GET /api/v1/agent/hooks`
-**CLI:** `hoody agent hooks list --session-id <session-id>`
-
----
-
-#### `reload` — Reload hooks from disk.
-
-```typescript
-client.agent.hooks.reload(data?: AgentHooksReloadRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ session_id: string }`
-
-- `session_id` — Optional: without it every live session in a realm the login serves reloads its own hooks, sessions counts those, and the reply has no summary; with it only that session reloads (it must be visible to the caller), sessions is 1, and the reply adds its summary. Sent only here: the method has no `session_id` query option.
-
-**HTTP:** `POST /api/v1/agent/hooks/reload`
-**CLI:** `hoody agent hooks reload`
-
----
-
-#### `run` — Run hooks now. With `command` it executes that unsaved command inline; without it, it executes the saved hooks matching `event` and `match_value`. This executes commands; use `hooks.test` to dry-run a shipped hook.
-
-```typescript
-client.agent.hooks.run(data: Omit<AgentHooksRunRequest, "shipped_id"> & Required<Pick<AgentHooksRunRequest, "event">>, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ session_id*: string, event*: "Notification" | "PostToolUse" | "PreCompact" | "PreToolUse" | "SessionEnd" | "SessionStart" | "Stop" | "SubagentStart" | "SubagentStop" | "UserPromptSubmit", match_value: string, command: string, timeout: int, exit_code: int, payload: object }`
-
-- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
-- `event` — Lifecycle event to fire. Required on every branch except the shipped dry-run; the daemon rejects any value outside the enum.
-- `timeout` — Timeout in whole seconds for an inline `command` (positive integers only; a fractional or non-positive value is ignored rather than truncated). Hard-capped at 60s per command: a larger value, an ignored one, and a saved hook's own longer timeout are all clamped to the 60s test ceiling. A call that fires several saved hooks runs them one after another and ends after at most 120 seconds.
-
-**Fixed by the method:** do not pass `shipped_id`.
-
-**HTTP:** `POST /api/v1/agent/hooks/test`
-**CLI:** `hoody agent hooks run --session-id <session-id>`
-
----
-
-#### `setRules` — Set the tool-call rules.
-
-```typescript
-client.agent.hooks.setRules(data: AgentHooksSetRulesRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ session_id*: string, nonce*: string, scope*: "user" | "project" | "local", rules: { id*: string, text*: string, kind*: "limit" | "check_in" | "guidance" | "playbook", tools: string[], agents: string[], when: string[] }[], timeout_ms: int, exec_trust: { computer_id*: string, realm*: string, name: string, granted_at: string, source: "card" | "rules_panel" }[], expected_revision: string }`
-
-- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
-- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope.
-- `rules` — The complete rule list for the scope (at most 32 checked and 32 guidance/playbook rules; ids unique). An empty array removes the scope's rules.
-- `exec_trust` — Optional: the COMPLETE list of per-computer exec trust grants, replacing the scope's (at most 64 rows, each (computer_id, realm) once, validated all-or-nothing); [] revokes every grant. Accepted only for the user scope (the realm's profile, or the X-Hoody-Config-Dir override); any other scope is 400. …
-- `expected_revision` — … When it no longer matches the scope file (another tab, a hand edit, a timeout change), the write is refused with 409 revision_conflict, nothing is written, and details.current_revision carries the current value: re-read, re-apply the change, begin a new write (the refused call used up its nonce) and retry. … The revision is bound to the realm of the session it is read and written through, so a revision read through another realm's session is refused 409 revision_conflict, on a gateway with or without a realm pin.
-
-**HTTP:** `POST /api/v1/agent/hooks/rules`
-**CLI:** `hoody agent hooks rules set --nonce <nonce> --scope <scope> --session-id <session-id>`
-
----
-
-#### `test` — Dry-run a shipped hook, chosen by `shipped_id`. Nothing is executed.
-
-```typescript
-client.agent.hooks.test(data: AgentHooksTestRequest & Required<Pick<AgentHooksTestRequest, "shipped_id">>, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ session_id*: string, shipped_id*: string, event: "Notification" | "PostToolUse" | "PreCompact" | "PreToolUse" | "SessionEnd" | "SessionStart" | "Stop" | "SubagentStart" | "SubagentStop" | "UserPromptSubmit", match_value: string, command: string, timeout: int, exit_code: int, payload: object }`
-
-- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
-
-**Body fields described under `run`:** `event`, `timeout`.
-
-**HTTP:** `POST /api/v1/agent/hooks/test`
-**CLI:** `hoody agent hooks test --session-id <session-id> --shipped-id <shipped-id>`
-
----
-
-#### `trust` — Acknowledge hook trust.
-
-```typescript
-client.agent.hooks.trust(data: AgentHooksTrustRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ session_id*: string, hash*: string, high_risk: bool }`
-
-- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
-- `hash` — The trust hash being acknowledged, from the GET /api/v1/agent/hooks `trust.hash`. Required and non-empty; a hash that no longer matches the live hook config is rejected (anti-TOCTOU).
-- `high_risk` — Acknowledge the elevated-risk grant rather than the ordinary one. The grant KIND is still derived server-side from the reviewed snapshot: this flag cannot widen it.
-
-**HTTP:** `POST /api/v1/agent/hooks/trust/ack`
-**CLI:** `hoody agent hooks trust --hash <hash> --session-id <session-id>`
-
----
-
-#### `upsert` — Upsert a hook.
-
-```typescript
-client.agent.hooks.upsert(data: AgentHooksUpsertRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ session_id*: string, nonce*: string, scope*: "user" | "project" | "local", event*: "Notification" | "PostToolUse" | "PreCompact" | "PreToolUse" | "SessionEnd" | "SessionStart" | "Stop" | "SubagentStart" | "SubagentStop" | "UserPromptSubmit", matcher: string, command*: string, timeout: int, name: string, description: string, when: string[] }`
-
-- `session_id` — Live session id (hooks are session-scoped). Required here: the method has no `session_id` query option.
-- `scope` — Scope of the settings file to write: user, project or local. It must match the nonce's scope.
-- `event` — Lifecycle event the hook fires on; part of the hook's identity triple. Required: the daemon rejects any value outside the enum.
-- `command` — Command to run when the hook fires; part of the identity triple. Required and non-empty: a different command text addresses a DIFFERENT hook.
-- `timeout` — Per-fire timeout in whole seconds (optional; non-negative whole numbers only: a fractional or negative value is refused, and anything above 86400 (24h) is clamped to it). … Two ceilings override this value at fire time: SessionEnd is always capped at 60s so a hook cannot wedge daemon shutdown, and every fire through POST /api/v1/agent/hooks/test is capped at 60s.
-- `name` — … CONDITIONALLY required: a NEW hook (an identity triple event+matcher+command not yet in the settings) is refused 400 without it; on an UPDATE of an existing hook omit it to preserve the stored value. Not in the schema's required list only because of the update case. A character displays hide (a control, bidi or zero-width character, or a soft hyphen) is refused 400, as in command.
-- `description` — Short description of what the hook does. CONDITIONALLY required exactly like name: a NEW hook is refused 400 without it; omit on update to preserve. It may hold tabs and newlines; any other character displays hide is refused 400, as in command.
-- `when` — Optional condition; Stop and SubagentStop hooks only (a condition on any other event is refused 400 bad_request and nothing is written). Up to 8 atoms, checked left to right over the calls the acting agent made in its current turn: `+names` means such a call happened (after the previous `+` atom's match), `-names` means none happened since. names is a tool name, `a|b` (at most 8), or `*`; Claude Code aliases such as Bash are accepted and cover their whole set of tools. … An invalid condition is refused 400 bad_request and nothing is written. …
-
-**HTTP:** `PUT /api/v1/agent/hooks`
-**CLI:** `hoody agent hooks upsert --nonce <nonce> --scope <scope> --event <event> --command <command> --session-id <session-id> --name <name> --description <description>`
-
----
-
-### `client.agent.memory.items` (7) — Memory items
-
-#### `create` — Save a memory item.
-
-```typescript
-client.agent.memory.items.create(data: AgentMemoryItemsCreateRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ project*: string, content*: string, type: string, concepts: string[], files: string[], ttl_days: int, strength: int, expect_realm: string }`
-
-- `type` — Memory type: pattern, preference, architecture, bug, workflow or fact. Omitted or empty saves a fact; any other value is REFUSED, as on edit.
-- `ttl_days` — … Must be a whole number between -2147483648 and 106751 (about 292 years: the longest expiry the store can represent); a value outside that range is REFUSED, never clamped and never treated as no expiry. A fractional value like 30.5 and a numeric string like "30" are both REFUSED too, never truncated or coerced: a silent coercion to 0 would store the memory with no expiry at all while reporting success.
-- `strength` — Initial ranking strength, a whole number from 1 (weakest) to 10 (strongest). Omitted or 0 takes the store's default of 7. Any other value (a negative number, anything above 10, a fractional value or a numeric string) is REFUSED, never coerced and never silently replaced with the default.
-- `expect_realm` — Optional realm assertion: "global" or a 24-hex realm id. The write is refused when it does not name the realm the request acts in (the named realm, else the agent's active realm), so it cannot land in a realm the caller switched away from.
-
-**HTTP:** `POST /api/v1/agent/memory/items`
-**CLI:** `hoody agent memory items create --project <project> --content <content>`
-
----
-
-#### `delete` — Delete a memory item.
-
-```typescript
-client.agent.memory.items.delete(data?: AgentMemoryItemsDeleteRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ ids: string[], id: string, name: string, project: string, kind: "memory" | "observation" | "lesson" | "slot", reason: string, expect_realm: string }`
-
-- `expect_realm` — Optional realm assertion: "global" or a 24-hex realm id. The delete is refused when it does not name the realm the request acts in (the named realm, else the agent's active realm).
-
-**HTTP:** `DELETE /api/v1/agent/memory/items`
-**CLI:** `hoody agent memory items delete --id <id>` (or `--ids <ids>` instead of `--id`: one of them is required)
-
----
-
-#### `get` — Read a memory item.
-
-```typescript
-client.agent.memory.items.get(id: string, options?: { project?: string; kind?: "memory" | "lesson" | "slot" | "observation"; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | The item id. |
-| `project` | query | Project key the memory belongs to. |
-| `kind` | query | The store the record lives in: memory (the default), lesson, slot or observation. |
-
-**HTTP:** `GET /api/v1/agent/memory/items/{id}`
-**CLI:** `hoody agent memory items get --id <id>`
-
----
-
-#### `list` — List memory items.
-
-```typescript
-client.agent.memory.items.list(options?: { project?: string; kind?: "memory" | "lesson" | "slot" | "observation"; type?: string; query?: string; page?: number; limit?: number; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `project` | query | Project key to scope the listing to. |
-| `kind` | query | The store to list: memory (the default), lesson, slot or observation. Each answers its own row shape (see items). |
-| `type` | query | Memory type to filter by (e.g. workflow, fact). kind=memory ONLY: rejected 400 with a lesson/slot/observation kind. |
-| `query` | query | Free-text filter over the records. kind=memory ONLY: rejected 400 with a lesson/slot/observation kind. |
-| `page` | query | 1-based page number. |
-| `limit` | query | Items per page (1..200). 0 or omitted pages at the 200 ceiling; a value over 200 is clamped to 200. The effective page size is echoed in meta.limit. NOT "no pagination": the daemon never returns an unbounded set. |
-
-**HTTP:** `GET /api/v1/agent/memory/items`
-**CLI:** `hoody agent memory items list`
-
----
-
-#### `listAll` — List memory items. (collect all pages)
-
-```typescript
-client.agent.memory.items.listAll(/* the arguments of list */)
-```
-
-**Returns:** `Promise<Item<AgentMemoryItemsListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/memory/items`
-**CLI:** `hoody agent memory items list`
-
----
-
-#### `listIterator` — List memory items. (async iterator)
-
-```typescript
-client.agent.memory.items.listIterator(/* the arguments of list */)
-```
-
-**Returns:** `AsyncGenerator<Item<AgentMemoryItemsListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/memory/items`
-**CLI:** `hoody agent memory items list`
-
----
-
-#### `update` — Edit a memory item.
-
-```typescript
-client.agent.memory.items.update(id: string, data?: AgentMemoryItemsUpdateRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | The item id. |
-
-**Body:** `{ project: string, kind: "memory" | "lesson" | "slot", content: string, type: string, concepts: string[], files: string[], strength: int, ttl_days: int, tier: string, context: string, confidence: number, expect_realm: string }`
-
-- `content` — Replacement content. Applies to every kind, and is REQUIRED for kind=slot (a slot edit with no content is refused; an empty or whitespace-only content deletes the slot, as the delete route does).
-- `concepts` — kind=memory: replacement concept tags. The whole list is replaced, and a malformed array is rejected rather than silently truncated.
-- `files` — kind=memory: replacement file paths. The whole list is replaced, and a malformed array is rejected rather than silently truncated.
-- `strength` — kind=memory: replacement ranking strength, a whole number from 1 (weakest) to 10 (strongest). Any other value (0, a negative number, anything above 10, a fractional value or a numeric string) is REFUSED, never coerced, and the stored strength is left unchanged.
-- `ttl_days` — … Must be a whole number between -2147483648 and 106751 (about 292 years: the longest expiry the store can represent); a value outside that range is REFUSED, never clamped, and the stored expiry is left unchanged. A fractional value like 30.5 and a numeric string like "30" are both REFUSED too, never truncated or coerced.
-- `expect_realm` — Optional realm assertion: "global" or a 24-hex realm id. The edit is refused when it does not name the realm the request acts in (the named realm, else the agent's active realm).
-
-**HTTP:** `PATCH /api/v1/agent/memory/items/{id}`
-**CLI:** `hoody agent memory items update --id <id> --project <project>`
-
----
-
-### `client.agent.sessions.approverLease` (3) — Approver Lease operations
-
-#### `claim` — Acquire the right to answer this session's gates.
-
-```typescript
-client.agent.sessions.approverLease.claim(id: string, data: AgentSessionsApproverLeaseClaimRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ holder*: string, ttl_ms: int, replace: bool, lease: string }`
-
-- `holder` — REQUIRED on acquire: an opaque per-caller id (1–64 printable ASCII, no spaces) that identifies THIS client as the holder (reported as `holder` on the event.gate_resolved stream event). Never a credential; an empty holder is 400.
-- `replace` — Documentation only: a live lease is taken over ONLY by presenting its current capability as proof (X-Hoody-Approver-Lease or body.lease); replace:true without the proof is still 409 approver_lease_held. After expiry or release an acquire needs no proof.
-
-**HTTP:** `POST /api/v1/agent/sessions/{id}/approver-lease`
-**CLI:** `hoody agent sessions approverlease claim --id <id> --holder <holder>`
-
----
-
-#### `release` — Release the approver lease.
-
-```typescript
-client.agent.sessions.approverLease.release(id: string, options?: { approverLease?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**HTTP:** `DELETE /api/v1/agent/sessions/{id}/approver-lease`
-**CLI:** `hoody agent sessions approverlease release --id <id> --approver-lease <approver-lease>`
-
----
-
-#### `renew` — Renew the approver lease.
-
-```typescript
-client.agent.sessions.approverLease.renew(id: string, data?: AgentSessionsApproverLeaseRenewRequest, options?: { approverLease?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ ttl_ms: int, lease: string }`
-
-**HTTP:** `PATCH /api/v1/agent/sessions/{id}/approver-lease`
-**CLI:** `hoody agent sessions approverlease renew --id <id> --approver-lease <approver-lease>`
-
----
-
-### `client.agent.sessions.autoReply` (3) — Auto Reply operations
-
-#### `disableWrites` — Flip the auto-reply write opt-in.
-
-```typescript
-client.agent.sessions.autoReply.disableWrites(id: string, data?: Omit<AgentSessionsAutoReplyDisableWritesRequest, "allow_writes">, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Fixed by the method:** the method sets `allow_writes: false`; do not pass `allow_writes`.
-
-**HTTP:** `PATCH /api/v1/agent/sessions/{id}/auto-reply/writes`
-**CLI:** `hoody agent sessions autoreply writes disable --id <id>`
-
----
-
-#### `enableWrites` — Flip the auto-reply write opt-in.
-
-```typescript
-client.agent.sessions.autoReply.enableWrites(id: string, data?: Omit<AgentSessionsAutoReplyEnableWritesRequest, "allow_writes">, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Fixed by the method:** the method sets `allow_writes: true`; do not pass `allow_writes`.
-
-**HTTP:** `PATCH /api/v1/agent/sessions/{id}/auto-reply/writes`
-**CLI:** `hoody agent sessions autoreply writes enable --id <id>`
-
----
-
-#### `update` — Arm/disarm the auto-reply loop.
-
-```typescript
-client.agent.sessions.autoReply.update(id: string, data?: AgentSessionsAutoReplyUpdateRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ armed: bool, rounds: int, model: string, allow_writes: bool }`
-
-- `model` — Replier model override; a speech model is refused 422 model_unavailable (details.reason speech_model).
-
-**HTTP:** `PATCH /api/v1/agent/sessions/{id}/auto-reply`
-**CLI:** `hoody agent sessions autoreply update --id <id>`
-
----
-
 ### `client.agent.acp` (11) — Delegated ACP agent backend
 
 **Shared parameters of `client.agent.acp`:**
@@ -4845,279 +5307,6 @@ client.agent.acp.setSecret(agent: string, key: string, data?: AgentAcpSetSecretR
 
 ---
 
-### `client.agent.bots.channels` (18) — A Bot's chat channels (Discord, Slack, Telegram)
-
-**Shared parameters of `client.agent.bots.channels`:**
-
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | The bot id. |
-| `cid` | path | The channel id. |
-
-#### `addPrincipal` — Pair a person with a channel by their user id in the chat app.
-
-```typescript
-client.agent.bots.channels.addPrincipal(id: string, cid: string, data: AgentBotsChannelsAddPrincipalRequest, options?: { agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ platform_user*: string, name: string, rights: ("chat" | "control" | "gates")[], owner: bool }`
-
-- `owner` — Make them the owner, with every right; the previous owner stops being one. Omit rights with owner true: a rights list, even an empty one, is 400 bad_request. Only once the channel has an owner: the first owner pairs with an owner code (409 owner_needs_pairing).
-
-**HTTP:** `POST /api/v1/agent/bots/{id}/channels/{cid}/principals`
-**CLI:** `hoody agent bots channels principals add --id <id> --channel-id <channel-id> --platform-user <platform-user>`
-
----
-
-#### `cancelPairing` — Cancel a channel's pairing code.
-
-```typescript
-client.agent.bots.channels.cancelPairing(id: string, cid: string, options?: { agentRealm?: "global" | (string & {}) })
-```
-
-**HTTP:** `DELETE /api/v1/agent/bots/{id}/channels/{cid}/pairing`
-**CLI:** `hoody agent bots channels pairing cancel --id <id> --channel-id <channel-id>`
-
----
-
-#### `create` — Connect a Bot to a chat app.
-
-```typescript
-client.agent.bots.channels.create(id: string, data: AgentBotsChannelsCreateRequest, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). The same create sent again with the same key returns its channel; the same key with a different body is 422. Omitted: a fresh key is sent, the same on every retry. |
-
-**Body:** `{ kind*: "discord" | "slack" | "telegram", label: string, token*: string, app_token: string, settings: { allowed_chats: string[]|null, blocked_chats: string[]|null, blocked_users: string[]|null, channel_lease: bool|null, chat_commands: ("status" | "stop" | "bind" | "unbind" | "help")[]|null, command_denied_reply: "hint" | "silent"|null, command_prefix: "!" | "." | ";" | "~" | "/"|null, connection_opens_per_hour: int|null, decide_in_groups: bool|null, default_rights: ("chat" | "control" | "gates")[]|null, delivery_expiry_hours: int|null, dm_policy: "owner" | "allowlist" | "pairing" | "open"|null, enabled: bool|null, format: "rich" | "plain"|null, gate_cards: "on" | "links" | "off"|null, gate_deciders: "none" | "owner" | "named" | "principals"|null, gate_detail: "summary" | "minimal"|null, gate_ttl_minutes: int|null, group_mode: "off" | "owner_approves" | "allowlist" | "open"|null, hide_secrets: bool|null, identify_per_day: int|null, identify_per_hour: int|null, lang: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"|null, max_parts: int|null, max_principals: int|null, max_text_bytes: int|null, mention_only: bool|null, mirror_other_doors: bool|null, no_reply_notice: bool|null, outbound_rate: number|null, overflow_note: bool|null, pairing_code_burn_tries: int|null, pairing_rights: ("chat" | "control" | "gates")[]|null, pairing_ttl_minutes: int|null, pairing_user_burn_minutes: int|null, pairing_user_burn_tries: int|null, parse_mode: "html" | "plain"|null, part_chars: int|null, push_detail: "brief" | "full"|null, push_events: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset")[]|null, rate_chat_per_min: int|null, rate_user_per_day: int|null, rate_user_per_hour: int|null, rate_user_per_min: int|null, reconnect_backoff_max_seconds: int|null, reply_style: "thread" | "reply" | "plain"|null, show_sender_name: bool|null, split_at: "paragraph" | "line" | "word"|null, typing: bool|null, unpaired_reply: "hint" | "silent"|null, wake_replies: bool|null }, delete_webhook: bool, enrolment: { make_home: bool } }`
-
-- `app_token` — Slack only, required there: the app-level token (xapp-).
-- `settings` — Settings for the new channel; the rest inherit. Unknown names are refused. home_chat is set later by an update, once the chat exists.
-- `delete_webhook` — Telegram only: remove the bot's webhook if one is set, also for a channel created off. Refused 409 channel_conflict (reason bot_paused) while the Bot's channels are paused. Default false.
-
-**HTTP:** `POST /api/v1/agent/bots/{id}/channels`
-**CLI:** `hoody agent bots channels create --id <id> --kind <kind> --bot-token <bot-token>`
-
----
-
-#### `createPairing` — Make a pairing code for a channel.
-
-```typescript
-client.agent.bots.channels.createPairing(id: string, cid: string, data?: AgentBotsChannelsCreatePairingRequest, options?: { agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ rights: ("chat" | "control" | "gates")[], make_home: bool, owner: bool }`
-
-- `rights` — What the person may do: chat, control, gates. Omitted or empty: the channel's pairing_rights; when those are empty too, the code is refused 400 bad_request. With owner true, omit rights or send an empty list.
-
-**HTTP:** `POST /api/v1/agent/bots/{id}/channels/{cid}/pairing`
-**CLI:** `hoody agent bots channels pairing create --id <id> --channel-id <channel-id> --owner`
-
----
-
-#### `delete` — Delete one of a Bot's chat channels.
-
-```typescript
-client.agent.bots.channels.delete(id: string, cid: string, options?: { agentRealm?: "global" | (string & {}) })
-```
-
-**HTTP:** `DELETE /api/v1/agent/bots/{id}/channels/{cid}`
-**CLI:** `hoody agent bots channels delete --id <id> --channel-id <channel-id>`
-
----
-
-#### `deleteChat` — Forget a chat.
-
-```typescript
-client.agent.bots.channels.deleteChat(id: string, cid: string, chat: string, options?: { agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `chat` | path | The chat. |
-
-**HTTP:** `DELETE /api/v1/agent/bots/{id}/channels/{cid}/chats/{chat}`
-**CLI:** `hoody agent bots channels chats delete --id <id> --channel-id <channel-id> --chat-id <chat-id>`
-
----
-
-#### `get` — Get one of a Bot's chat channels.
-
-```typescript
-client.agent.bots.channels.get(id: string, cid: string, options?: { agentRealm?: "global" | (string & {}) })
-```
-
-**HTTP:** `GET /api/v1/agent/bots/{id}/channels/{cid}`
-**CLI:** `hoody agent bots channels get --id <id> --channel-id <channel-id>`
-
----
-
-#### `getSettings` — Get a Bot's channel-wide settings.
-
-```typescript
-client.agent.bots.channels.getSettings(id: string, options?: { agentRealm?: "global" | (string & {}) })
-```
-
-**HTTP:** `GET /api/v1/agent/bots/{id}/channel-settings`
-**CLI:** `hoody agent bots channels settings get --id <id>`
-
----
-
-#### `getSetup` — How to get the credentials of a chat app.
-
-```typescript
-client.agent.bots.channels.getSetup(id: string, options: { kind: "discord" | "slack" | "telegram"; name?: string; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `kind` | query | The chat app. |
-| `name` | query | Optional name of the bot account to be created, echoed back. |
-
-**HTTP:** `GET /api/v1/agent/bots/{id}/channels/setup`
-**CLI:** `hoody agent bots channels setup get --id <id> --kind <kind>`
-
----
-
-#### `list` — List a Bot's chat channels.
-
-```typescript
-client.agent.bots.channels.list(id: string, options?: { page?: number; limit?: number; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `limit` | query | Maximum items per page, at most 8: 0 or omitted means 8, and a larger value is served as 8 (meta.limit echoes the value used). |
-
-**HTTP:** `GET /api/v1/agent/bots/{id}/channels`
-**CLI:** `hoody agent bots channels list --id <id>`
-
----
-
-#### `listAll` — List a Bot's chat channels. (collect all pages)
-
-```typescript
-client.agent.bots.channels.listAll(/* the arguments of list */)
-```
-
-**Returns:** `Promise<Item<AgentBotsChannelsListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/bots/{id}/channels`
-**CLI:** `hoody agent bots channels list --id <id>`
-
----
-
-#### `listIterator` — List a Bot's chat channels. (async iterator)
-
-```typescript
-client.agent.bots.channels.listIterator(/* the arguments of list */)
-```
-
-**Returns:** `AsyncGenerator<Item<AgentBotsChannelsListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/bots/{id}/channels`
-**CLI:** `hoody agent bots channels list --id <id>`
-
----
-
-#### `removePrincipal` — Unpair a person.
-
-```typescript
-client.agent.bots.channels.removePrincipal(id: string, cid: string, pid: string, options?: { agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `pid` | path | The principal id. |
-
-**HTTP:** `DELETE /api/v1/agent/bots/{id}/channels/{cid}/principals/{pid}`
-**CLI:** `hoody agent bots channels principals remove --id <id> --channel-id <channel-id> --principal-id <principal-id>`
-
----
-
-#### `setCredentials` — Replace a channel's credentials.
-
-```typescript
-client.agent.bots.channels.setCredentials(id: string, cid: string, data: AgentBotsChannelsSetCredentialsRequest, options?: { agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ token*: string, app_token: string }`
-
-**HTTP:** `PUT /api/v1/agent/bots/{id}/channels/{cid}/credentials`
-**CLI:** `hoody agent bots channels credentials set --id <id> --channel-id <channel-id> --bot-token <bot-token>`
-
----
-
-#### `update` — Change one of a Bot's chat channels.
-
-```typescript
-client.agent.bots.channels.update(id: string, cid: string, data?: AgentBotsChannelsUpdateRequest, options?: { agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ label: string, enabled: bool, home_chat: string|null, delete_webhook: bool, settings: { allowed_chats: string[]|null, blocked_chats: string[]|null, blocked_users: string[]|null, channel_lease: bool|null, chat_commands: ("status" | "stop" | "bind" | "unbind" | "help")[]|null, command_denied_reply: "hint" | "silent"|null, command_prefix: "!" | "." | ";" | "~" | "/"|null, connection_opens_per_hour: int|null, decide_in_groups: bool|null, default_rights: ("chat" | "control" | "gates")[]|null, delivery_expiry_hours: int|null, dm_policy: "owner" | "allowlist" | "pairing" | "open"|null, format: "rich" | "plain"|null, gate_cards: "on" | "links" | "off"|null, gate_deciders: "none" | "owner" | "named" | "principals"|null, gate_detail: "summary" | "minimal"|null, gate_ttl_minutes: int|null, group_mode: "off" | "owner_approves" | "allowlist" | "open"|null, hide_secrets: bool|null, identify_per_day: int|null, identify_per_hour: int|null, lang: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"|null, max_parts: int|null, max_principals: int|null, max_text_bytes: int|null, mention_only: bool|null, mirror_other_doors: bool|null, no_reply_notice: bool|null, outbound_rate: number|null, overflow_note: bool|null, pairing_code_burn_tries: int|null, pairing_rights: ("chat" | "control" | "gates")[]|null, pairing_ttl_minutes: int|null, pairing_user_burn_minutes: int|null, pairing_user_burn_tries: int|null, parse_mode: "html" | "plain"|null, part_chars: int|null, push_detail: "brief" | "full"|null, push_events: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset")[]|null, rate_chat_per_min: int|null, rate_user_per_day: int|null, rate_user_per_hour: int|null, rate_user_per_min: int|null, reconnect_backoff_max_seconds: int|null, reply_style: "thread" | "reply" | "plain"|null, show_sender_name: bool|null, split_at: "paragraph" | "line" | "word"|null, typing: bool|null, unpaired_reply: "hint" | "silent"|null, wake_replies: bool|null }, unset: ("dm_policy" | "group_mode" | "mention_only" | "default_rights" | "blocked_users" | "blocked_chats" | "allowed_chats" | "unpaired_reply" | "command_denied_reply" | "pairing_ttl_minutes" | "pairing_rights" | "max_principals" | "pairing_user_burn_tries" | "pairing_user_burn_minutes" | "pairing_code_burn_tries" | "gate_cards" | "gate_deciders" | "decide_in_groups" | "gate_detail" | "gate_ttl_minutes" | "push_events" | "push_detail" | "wake_replies" | "mirror_other_doors" | "typing" | "reply_style" | "format" | "parse_mode" | "part_chars" | "split_at" | "max_parts" | "overflow_note" | "lang" | "show_sender_name" | "no_reply_notice" | "delivery_expiry_hours" | "max_text_bytes" | "rate_user_per_min" | "rate_user_per_hour" | "rate_user_per_day" | "rate_chat_per_min" | "outbound_rate" | "reconnect_backoff_max_seconds" | "identify_per_hour" | "identify_per_day" | "connection_opens_per_hour" | "command_prefix" | "chat_commands" | "hide_secrets" | "channel_lease")[] }`
-
-- `enabled` — Turn the channel on or off. Only here: settings.enabled and unset enabled are refused 400.
-- `home_chat` — The chat id updates go to; null removes it. Only here: settings.home_chat and unset home_chat are refused 400.
-- `delete_webhook` — Telegram only, with enabled true: remove the bot's webhook. Refused 409 channel_conflict (reason bot_paused) while the Bot's channels are paused and the channel is not running.
-- `settings` — Settings to set; null removes one so it inherits. enabled and home_chat are not settable here (400, details.field names the key and details.top_level the member to use).
-- `unset` — Settings to remove so they inherit, like null in settings. enabled and home_chat are refused 400 (use the top-level members). A name both set and unset is 400.
-
-**HTTP:** `PATCH /api/v1/agent/bots/{id}/channels/{cid}`
-**CLI:** `hoody agent bots channels update --id <id> --channel-id <channel-id>`
-
----
-
-#### `updateChat` — Approve, mute or configure a chat.
-
-```typescript
-client.agent.bots.channels.updateChat(id: string, cid: string, chat: string, data?: AgentBotsChannelsUpdateChatRequest, options?: { agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `chat` | path | The chat. |
-
-**Body:** `{ state: "approved" | "muted", acknowledge_group_readers: bool, settings: { format: "rich" | "plain"|null, mention_only: bool|null, rate_chat_per_min: int|null, rate_user_per_day: int|null, rate_user_per_hour: int|null, rate_user_per_min: int|null, reply_style: "thread" | "reply" | "plain"|null }, unset: ("mention_only" | "reply_style" | "format" | "rate_user_per_min" | "rate_user_per_hour" | "rate_user_per_day" | "rate_chat_per_min")[] }`
-
-- `acknowledge_group_readers` — Required to approve a group.
-- `unset` — Chat settings to remove so they inherit, like null in settings. A name both set and unset is 400.
-
-**HTTP:** `PATCH /api/v1/agent/bots/{id}/channels/{cid}/chats/{chat}`
-**CLI:** `hoody agent bots channels chats update --id <id> --channel-id <channel-id> --chat-id <chat-id>`
-
----
-
-#### `updatePrincipal` — Change a paired person.
-
-```typescript
-client.agent.bots.channels.updatePrincipal(id: string, cid: string, pid: string, data?: AgentBotsChannelsUpdatePrincipalRequest, options?: { agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `pid` | path | The principal id. |
-
-**Body:** `{ rights: ("chat" | "control" | "gates")[], lang: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"|null, name: string, owner: bool }`
-
-- `owner` — Make them the owner (the previous owner stops being one). Only once the channel has an owner: the first owner comes from pairing (409 owner_needs_pairing).
-
-**HTTP:** `PATCH /api/v1/agent/bots/{id}/channels/{cid}/principals/{pid}`
-**CLI:** `hoody agent bots channels principals update --id <id> --channel-id <channel-id> --principal-id <principal-id>`
-
----
-
-#### `updateSettings` — Change a Bot's channel-wide settings.
-
-```typescript
-client.agent.bots.channels.updateSettings(id: string, data?: AgentBotsChannelsUpdateSettingsRequest, options?: { agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ channels_paused: bool|null, hide_secrets: bool|null, lang: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"|null, max_channels: int|null, rate_bot_per_day: int|null, shared_identity: "off"|null, unset: ("lang" | "rate_bot_per_day" | "hide_secrets" | "channels_paused" | "shared_identity" | "max_channels")[] }`
-
-- `rate_bot_per_day` — Messages all chat apps of the Bot together may deliver per day (0 = no limit, up to 3000).
-
-**HTTP:** `PATCH /api/v1/agent/bots/{id}/channel-settings`
-**CLI:** `hoody agent bots channels settings update --id <id>`
-
----
-
 ### `client.agent.bots.files` (7) — Files a Bot works with
 
 **Shared parameters of `client.agent.bots.files`:**
@@ -5219,6 +5408,415 @@ client.agent.bots.files.upload(id: string, data: Blob | ArrayBuffer | Uint8Array
 
 ---
 
+### `client.agent.feeds.models` (1) — Models a Feed can use
+
+#### `list` — List the models a Feed can use here.
+
+```typescript
+client.agent.feeds.models.list(options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `GET /api/v1/agent/feeds/model-choices`
+**CLI:** `hoody agent feeds models list`
+
+---
+
+### `client.agent.feeds.settings` (2) — Whether Feeds are on for this computer
+
+#### `get` — Read whether Feeds are on.
+
+```typescript
+client.agent.feeds.settings.get()
+```
+
+**HTTP:** `GET /api/v1/agent/feeds/settings`
+**CLI:** `hoody agent feeds settings get`
+
+---
+
+#### `set` — Turn Feeds on or off.
+
+```typescript
+client.agent.feeds.settings.set(data: AgentFeedsSettingsSetRequest)
+```
+
+**Body:** `{ enabled*: bool }`
+
+**HTTP:** `PUT /api/v1/agent/feeds/settings`
+**CLI:** `hoody agent feeds settings set --enabled`
+
+---
+
+### `client.agent.memory.items` (7) — Memory items
+
+#### `create` — Save a memory item.
+
+```typescript
+client.agent.memory.items.create(data: AgentMemoryItemsCreateRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ project*: string, content*: string, type: string, concepts: string[], files: string[], ttl_days: int, strength: int, expect_realm: string }`
+
+- `project` — Project key the memory belongs to. Or the absolute path of the folder its agent works in: a folder of this computer, else one in which agents of exactly one other computer have worked. …
+- `type` — Memory type: pattern, preference, architecture, bug, workflow or fact. Omitted or empty saves a fact; any other value is REFUSED, as on edit.
+- `ttl_days` — … Must be a whole number between -2147483648 and 106751 (about 292 years: the longest expiry the store can represent); a value outside that range is REFUSED, never clamped and never treated as no expiry. A fractional value like 30.5 and a numeric string like "30" are both REFUSED too, never truncated or coerced: a silent coercion to 0 would store the memory with no expiry at all while reporting success.
+- `strength` — Initial ranking strength, a whole number from 1 (weakest) to 10 (strongest). Omitted or 0 takes the store's default of 7. Any other value (a negative number, anything above 10, a fractional value or a numeric string) is REFUSED, never coerced and never silently replaced with the default.
+- `expect_realm` — Optional realm assertion: "global" or a 24-hex realm id. The write is refused when it does not name the realm the request acts in (the named realm, else the agent's active realm), so it cannot land in a realm the caller switched away from.
+
+**HTTP:** `POST /api/v1/agent/memory/items`
+**CLI:** `hoody agent memory items create --project <project> --content <content>`
+
+---
+
+#### `delete` — Delete a memory item.
+
+```typescript
+client.agent.memory.items.delete(data?: AgentMemoryItemsDeleteRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ ids: string[], id: string, name: string, project: string, kind: "memory" | "observation" | "lesson" | "slot", reason: string, expect_realm: string }`
+
+- `project` — Project key the records belong to. Or the absolute path of the folder its agent works in: a folder of this computer, else one in which agents of exactly one other computer have worked. …
+- `expect_realm` — Optional realm assertion: "global" or a 24-hex realm id. The delete is refused when it does not name the realm the request acts in (the named realm, else the agent's active realm).
+
+**HTTP:** `DELETE /api/v1/agent/memory/items`
+**CLI:** `hoody agent memory items delete --id <id>` (or `--ids <ids>` instead of `--id`: one of them is required)
+
+---
+
+#### `get` — Read a memory item.
+
+```typescript
+client.agent.memory.items.get(id: string, options?: { project?: string; kind?: "memory" | "lesson" | "slot" | "observation"; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The item id. |
+| `project` | query | Project key the memory belongs to. Or the absolute path of the folder its agent works in: a folder of this computer, else one in which agents of exactly one other computer have worked. A path that is a project of its own already is taken as the key. Otherwise a folder that exists on this computer stands for its agent's key, also when no agent has worked in it yet. Any other path that no agent has worked in, or that agents of several other computers have worked in, is taken as the key; send the key of GET /api/v1/agent/memory/projects then. |
+| `kind` | query | The store the record lives in: memory (the default), lesson, slot or observation. |
+
+**HTTP:** `GET /api/v1/agent/memory/items/{id}`
+**CLI:** `hoody agent memory items get --id <id>`
+
+---
+
+#### `list` — List memory items.
+
+```typescript
+client.agent.memory.items.list(options?: { project?: string; kind?: "memory" | "lesson" | "slot" | "observation" | "forgotten"; type?: string; query?: string; page?: number; limit?: number; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `project` | query | Project key to scope the listing to. Or the absolute path of the folder its agent works in: a folder of this computer, else one in which agents of exactly one other computer have worked. A path that is a project of its own already is taken as the key. Otherwise a folder that exists on this computer stands for its agent's key, also when no agent has worked in it yet. Any other path that no agent has worked in, or that agents of several other computers have worked in, is taken as the key; send the key of GET /api/v1/agent/memory/projects then. |
+| `kind` | query | The store to list: memory (the default), lesson, slot, observation, or forgotten: the captured messages left out of the memory because a memory that said the same was deleted. Each answers its own row shape (see items). |
+| `type` | query | Memory type to filter by (e.g. workflow, fact). kind=memory ONLY: rejected 400 with a lesson/slot/observation kind. |
+| `query` | query | Free-text filter over the records. kind=memory ONLY: rejected 400 with a lesson/slot/observation kind. |
+| `page` | query | 1-based page number. |
+| `limit` | query | Items per page (1..200). 0 or omitted pages at the 200 ceiling; a value over 200 is clamped to 200. The effective page size is echoed in meta.limit. NOT "no pagination": the daemon never returns an unbounded set. |
+
+**HTTP:** `GET /api/v1/agent/memory/items`
+**CLI:** `hoody agent memory items list`
+
+---
+
+#### `listAll` — List memory items. (collect all pages)
+
+```typescript
+client.agent.memory.items.listAll(/* the arguments of list */)
+```
+
+**Returns:** `Promise<Item<AgentMemoryItemsListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/memory/items`
+**CLI:** `hoody agent memory items list`
+
+---
+
+#### `listIterator` — List memory items. (async iterator)
+
+```typescript
+client.agent.memory.items.listIterator(/* the arguments of list */)
+```
+
+**Returns:** `AsyncGenerator<Item<AgentMemoryItemsListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/memory/items`
+**CLI:** `hoody agent memory items list`
+
+---
+
+#### `update` — Edit a memory item.
+
+```typescript
+client.agent.memory.items.update(id: string, data?: AgentMemoryItemsUpdateRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The item id. |
+
+**Body:** `{ project: string, remembered: bool, kind: "memory" | "lesson" | "slot" | "forgotten", content: string, type: string, concepts: string[], files: string[], strength: int, ttl_days: int, tier: string, context: string, confidence: number, expect_realm: string }`
+
+- `project` — Project key the record belongs to. Or the absolute path of the folder its agent works in: a folder of this computer, else one in which agents of exactly one other computer have worked. …
+- `remembered` — kind=forgotten, where it is REQUIRED and must be true: the message left out of the memory is put back as it was, under the new id the reply carries.
+- `content` — Replacement content. Applies to every kind, and is REQUIRED for kind=slot (a slot edit with no content is refused; an empty or whitespace-only content deletes the slot, as the delete route does).
+- `concepts` — kind=memory: replacement concept tags. The whole list is replaced, and a malformed array is rejected rather than silently truncated.
+- `files` — kind=memory: replacement file paths. The whole list is replaced, and a malformed array is rejected rather than silently truncated.
+- `strength` — kind=memory: replacement ranking strength, a whole number from 1 (weakest) to 10 (strongest). Any other value (0, a negative number, anything above 10, a fractional value or a numeric string) is REFUSED, never coerced, and the stored strength is left unchanged.
+- `ttl_days` — … Must be a whole number between -2147483648 and 106751 (about 292 years: the longest expiry the store can represent); a value outside that range is REFUSED, never clamped, and the stored expiry is left unchanged. A fractional value like 30.5 and a numeric string like "30" are both REFUSED too, never truncated or coerced.
+- `expect_realm` — Optional realm assertion: "global" or a 24-hex realm id. The edit is refused when it does not name the realm the request acts in (the named realm, else the agent's active realm).
+
+**HTTP:** `PATCH /api/v1/agent/memory/items/{id}`
+**CLI:** `hoody agent memory items update --id <id> --project <project>`
+
+---
+
+### `client.agent.sessions.approverLease` (3) — Approver Lease operations
+
+#### `claim` — Acquire the right to answer this session's gates.
+
+```typescript
+client.agent.sessions.approverLease.claim(id: string, data: AgentSessionsApproverLeaseClaimRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ holder*: string, ttl_ms: int, replace: bool, lease: string }`
+
+- `holder` — REQUIRED on acquire: an opaque per-caller id (1–64 printable ASCII, no spaces) that identifies THIS client as the holder (reported as `holder` on the event.gate_resolved stream event). Never a credential; an empty holder is 400.
+- `replace` — Documentation only: a live lease is taken over ONLY by presenting its current capability as proof (X-Hoody-Approver-Lease or body.lease); replace:true without the proof is still 409 approver_lease_held. After expiry or release an acquire needs no proof.
+
+**HTTP:** `POST /api/v1/agent/sessions/{id}/approver-lease`
+**CLI:** `hoody agent sessions approverlease claim --id <id> --holder <holder>`
+
+---
+
+#### `release` — Release the approver lease.
+
+```typescript
+client.agent.sessions.approverLease.release(id: string, options?: { approverLease?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `DELETE /api/v1/agent/sessions/{id}/approver-lease`
+**CLI:** `hoody agent sessions approverlease release --id <id> --approver-lease <approver-lease>`
+
+---
+
+#### `renew` — Renew the approver lease.
+
+```typescript
+client.agent.sessions.approverLease.renew(id: string, data?: AgentSessionsApproverLeaseRenewRequest, options?: { approverLease?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ ttl_ms: int, lease: string }`
+
+**HTTP:** `PATCH /api/v1/agent/sessions/{id}/approver-lease`
+**CLI:** `hoody agent sessions approverlease renew --id <id> --approver-lease <approver-lease>`
+
+---
+
+### `client.agent.sessions.autoReply` (3) — Auto Reply operations
+
+#### `disableWrites` — Flip the auto-reply write opt-in.
+
+```typescript
+client.agent.sessions.autoReply.disableWrites(id: string, data?: Omit<AgentSessionsAutoReplyDisableWritesRequest, "allow_writes">, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Fixed by the method:** the method sets `allow_writes: false`; do not pass `allow_writes`.
+
+**HTTP:** `PATCH /api/v1/agent/sessions/{id}/auto-reply/writes`
+**CLI:** `hoody agent sessions autoreply writes disable --id <id>`
+
+---
+
+#### `enableWrites` — Flip the auto-reply write opt-in.
+
+```typescript
+client.agent.sessions.autoReply.enableWrites(id: string, data?: Omit<AgentSessionsAutoReplyEnableWritesRequest, "allow_writes">, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Fixed by the method:** the method sets `allow_writes: true`; do not pass `allow_writes`.
+
+**HTTP:** `PATCH /api/v1/agent/sessions/{id}/auto-reply/writes`
+**CLI:** `hoody agent sessions autoreply writes enable --id <id>`
+
+---
+
+#### `update` — Arm/disarm the auto-reply loop.
+
+```typescript
+client.agent.sessions.autoReply.update(id: string, data?: AgentSessionsAutoReplyUpdateRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ armed: bool, rounds: int, model: string, allow_writes: bool }`
+
+- `model` — Replier model override; a speech model is refused 422 model_unavailable (details.reason speech_model).
+
+**HTTP:** `PATCH /api/v1/agent/sessions/{id}/auto-reply`
+**CLI:** `hoody agent sessions autoreply update --id <id>`
+
+---
+
+### `client.agent.sessions.tools` (7) — Tool catalogue and gated tool execution
+
+#### `list` — List a session's effective tool set.
+
+```typescript
+client.agent.sessions.tools.list(id: string, options?: { page?: number; limit?: number; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `GET /api/v1/agent/sessions/{id}/tools`
+**CLI:** `hoody agent sessions tools list --id <id>`
+
+---
+
+#### `listAll` — List a session's effective tool set. (collect all pages)
+
+```typescript
+client.agent.sessions.tools.listAll(/* the arguments of list */)
+```
+
+**Returns:** `Promise<Item<AgentSessionsToolsListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/tools`
+**CLI:** `hoody agent sessions tools list --id <id>`
+
+---
+
+#### `listIterator` — List a session's effective tool set. (async iterator)
+
+```typescript
+client.agent.sessions.tools.listIterator(/* the arguments of list */)
+```
+
+**Returns:** `AsyncGenerator<Item<AgentSessionsToolsListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/tools`
+**CLI:** `hoody agent sessions tools list --id <id>`
+
+---
+
+#### `listMcp` — List a session's MCP tools.
+
+```typescript
+client.agent.sessions.tools.listMcp(id: string, options?: { page?: number; limit?: number; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `GET /api/v1/agent/sessions/{id}/tools/mcp`
+**CLI:** `hoody agent sessions tools mcp list --id <id>`
+
+---
+
+#### `listMcpAll` — List a session's MCP tools. (collect all pages)
+
+```typescript
+client.agent.sessions.tools.listMcpAll(/* the arguments of listMcp */)
+```
+
+**Returns:** `Promise<Item<AgentSessionsToolsListMcpResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/tools/mcp`
+**CLI:** `hoody agent sessions tools mcp list --id <id>`
+
+---
+
+#### `listMcpIterator` — List a session's MCP tools. (async iterator)
+
+```typescript
+client.agent.sessions.tools.listMcpIterator(/* the arguments of listMcp */)
+```
+
+**Returns:** `AsyncGenerator<Item<AgentSessionsToolsListMcpResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/tools/mcp`
+**CLI:** `hoody agent sessions tools mcp list --id <id>`
+
+---
+
+#### `run` — Run a tool inside a live session (gated).
+
+```typescript
+client.agent.sessions.tools.run(id: string, name: string, data?: AgentSessionsToolsRunRequest, options?: { confirm?: boolean; confirm_token?: string; approverLease?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `confirm` | query | Query alias of the body `confirm` field: re-issue a previously-parked confirmation (pair with confirm_token). |
+| `confirm_token` | query | Query alias of the body `confirm_token` field: the single-use token of the parked run (see the body field). |
+
+**Body:** `{ params: object, confirm: bool, confirm_token: string, allow_mutations: bool }`
+
+- `confirm` — … MUST be paired with the confirm_token of the parked run; a confirm:true with no valid token does NOT bypass the gate: the run is sent unconfirmed, so it parks again, except that a sessionless run of a non-read-only tool without allow_mutations is refused 400 tool_mutation_refused. …
+- `confirm_token` — The single-use token of the parked run: in the 409 tool_needs_confirmation details of POST /api/v1/agent/tools/{name}/run and POST /api/v1/agent/sessions/{id}/tools/{name}/run, in the polled job result of POST /api/v1/agent/tools/{name}/runAsync (whose own answer is a 202), and in the needs_confirmation frame of POST /api/v1/agent/tools/{name}/stream (whose own answer is a 200 stream). …
+- `allow_mutations` — Sessionless only: opt a non-read-only tool into running with every permission check applied (else a sessionless mutating run is refused 400 tool_mutation_refused). Set it on the first call; a confirm:true without a valid confirm_token does not stand in for it.
+
+**HTTP:** `POST /api/v1/agent/sessions/{id}/tools/{name}/run`
+**CLI:** `hoody agent sessions tools run --id <id> --tool <tool>`
+
+---
+
+### `client.agent.bots.noticed` (4) — Faults a Bot noticed by itself or a script handed in
+
+**Shared parameters of `client.agent.bots.noticed`:**
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The bot id. |
+
+#### `answer` — Answer a fault a Bot noticed.
+
+```typescript
+client.agent.bots.noticed.answer(id: string, fault: string, data: AgentBotsNoticedAnswerRequest, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `fault` | path | The fault. |
+| `idempotencyKey` | header `Idempotency-Key` | The press (1–255 printable ASCII, no whitespace), a new one for each press. Omitted: a fresh key is sent, the same on every retry. |
+
+**Body:** `{ kind*: "repair" | "quiet" | "already" | "never" | "on_purpose" | "stop_watching" }`
+
+**HTTP:** `POST /api/v1/agent/bots/{id}/noticed/{fault}/answer`
+**CLI:** `hoody agent bots noticed answer --id <id> --fault-id <fault-id> --kind <kind>`
+
+---
+
+#### `list` — List the faults a Bot noticed by itself.
+
+```typescript
+client.agent.bots.noticed.list(id: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `GET /api/v1/agent/bots/{id}/noticed`
+**CLI:** `hoody agent bots noticed list --id <id>`
+
+---
+
+#### `report` — Hand in a fault a script noticed.
+
+```typescript
+client.agent.bots.noticed.report(id: string, data: AgentBotsNoticedReportRequest, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ type*: string, key*: string, title: string, body: string, proof: string, say: string, plan: string, notify: bool, since: string, over: bool }`
+
+- `type` — A word of your own for this kind of fault: a small letter, then small letters, digits or _, at most 40.
+- `key` — What it is about, at most 120 characters. With type it names the matter.
+- `title` — The fault in one sentence, one line, at most 60 characters. Required unless over is true.
+- `body` — What was seen, at most 240 characters.
+- `proof` — Where and when it was seen, one line, at most 200 characters.
+- `say` — The words on the repair button, at most 24 characters. Needs plan.
+- `plan` — The message the Bot gets when the owner presses repair, at most 400 characters. Without it the fault offers no repair.
+
+**HTTP:** `POST /api/v1/agent/bots/{id}/noticed`
+**CLI:** `hoody agent bots noticed report --id <id> --type <type> --key <key>`
+
+---
+
+#### `unsilence` — Hear of a silenced matter again.
+
+```typescript
+client.agent.bots.noticed.unsilence(id: string, fault: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `fault` | path | The fault. |
+
+**Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/agent/bots/{id}/noticed/silenced/{fault}`
+**CLI:** `hoody agent bots noticed unsilence --id <id> --fault-id <fault-id>`
+
+---
+
 ### `client.agent.bots.peers` (5) — Peers operations
 
 **Shared parameters of `client.agent.bots.peers`:**
@@ -5307,7 +5905,7 @@ client.agent.changes.get(options?: { cwd?: string; configDir?: string; agentReal
 #### `stream` — Stream the change tokens (SSE).
 
 ```typescript
-client.agent.changes.stream(options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
+client.agent.changes.stream(options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); idleTimeoutMs?: number })
 ```
 
 **Returns:** `Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentChangesStreamFrames>>>`  |  **HTTP:** `GET /api/v1/agent/changes/stream`
@@ -5320,7 +5918,7 @@ client.agent.changes.stream(options?: { cwd?: string; configDir?: string; agentR
 #### `create` — Run one tool-free model completion.
 
 ```typescript
-client.agent.completions.create(data: AgentCompletionsCreateRequest, options: { stream: true })  // → Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentCompletionsCreateFrames>>>
+client.agent.completions.create(data: AgentCompletionsCreateRequest, options: { idleTimeoutMs?: number; stream: true })  // → Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentCompletionsCreateFrames>>>
 client.agent.completions.create(data: AgentCompletionsCreateRequest, options?: { stream?: false })  // → Promise<AgentCompletionsCreateResponse>
 client.agent.completions.create(data: AgentCompletionsCreateRequest, options?: { stream?: boolean })  // → Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentCompletionsCreateFrames>>> | Promise<AgentCompletionsCreateResponse>
 ```
@@ -5373,6 +5971,245 @@ client.agent.computers.listIterator(/* the arguments of list */)
 
 **Returns:** `AsyncGenerator<Item<AgentComputersListResponse>, void, unknown>` — one item of `data.items` per step, by page. Each item is `{ id: string, name: string, status: string }`.  |  **HTTP:** `GET /api/v1/agent/computers`
 **CLI:** `hoody agent computers list`
+
+---
+
+### `client.agent.feeds.bots` (1) — Bots that take part in a Feed
+
+#### `update` — Set how many questions a Bot may put in.
+
+```typescript
+client.agent.feeds.bots.update(feed: string, bot: string, data: AgentFeedsBotsUpdateRequest, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `bot` | path | The bot. |
+
+**Body:** `{ cards_day*: int|null }`
+
+- `cards_day` — How many questions a day, a whole number up to 1000. 0: it reads but asks nothing. null: no limit.
+
+**HTTP:** `PATCH /api/v1/agent/feeds/{feed}/bots/{bot}`
+**CLI:** `hoody agent feeds bots update --id <id> --bot-id <bot-id> --cards-day <cards-day>`
+
+---
+
+### `client.agent.feeds.cards` (4) — Questions and results that wait for you in a Feed
+
+#### `answer` — Answer a card.
+
+```typescript
+client.agent.feeds.cards.answer(feed: string, card: string, data: AgentFeedsCardsAnswerRequest, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `card` | path | The card. |
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). The same key sent again gives the first result and books nothing twice. |
+
+**Body:** `{ kind*: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine", choice: string, text: string, reason: string, revision: int }`
+
+**HTTP:** `POST /api/v1/agent/feeds/{feed}/cards/{card}/answer`
+**CLI:** `hoody agent feeds cards answer --id <id> --card-id <card-id> --kind <kind>`
+
+---
+
+#### `get` — Read a card.
+
+```typescript
+client.agent.feeds.cards.get(feed: string, card: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `card` | path | The card. |
+
+**HTTP:** `GET /api/v1/agent/feeds/{feed}/cards/{card}`
+**CLI:** `hoody agent feeds cards get --id <id> --card-id <card-id>`
+
+---
+
+#### `list` — Read the cards that wait.
+
+```typescript
+client.agent.feeds.cards.list(feed: string, options?: { ahead?: number; since?: number; wait_seconds?: number; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `ahead` | query | How many cards, from 1 to 20; 5 when omitted. |
+| `since` | query | The revision you have, from an earlier answer. 0 or omitted: none. |
+| `wait_seconds` | query | How long to wait for a change after since, from 0 to 25 seconds. 0, omitted or without since: answer at once. |
+
+**HTTP:** `GET /api/v1/agent/feeds/{feed}/cards`
+**CLI:** `hoody agent feeds cards list --id <id>`
+
+---
+
+#### `undo` — Undo the last answer.
+
+```typescript
+client.agent.feeds.cards.undo(feed: string, data?: AgentFeedsCardsUndoRequest, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ key: string }`
+
+**HTTP:** `POST /api/v1/agent/feeds/{feed}/undo`
+**CLI:** `hoody agent feeds cards undo --id <id>`
+
+---
+
+### `client.agent.feeds.costs` (1) — What a Feed asked models and what it used
+
+#### `list` — List the costs.
+
+```typescript
+client.agent.feeds.costs.list(feed: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `GET /api/v1/agent/feeds/{feed}/costs`
+**CLI:** `hoody agent feeds costs list --id <id>`
+
+---
+
+### `client.agent.feeds.made` (5) — Drafts and other things the Feed has made
+
+**Shared parameters of `client.agent.feeds.made`:**
+
+| Parameter | In | Description |
+|---|---|---|
+| `made` | path | The made. |
+
+#### `export` — Put a made thing into the folder.
+
+```typescript
+client.agent.feeds.made.export(feed: string, made: string, data?: AgentFeedsMadeExportRequest, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ seen: string[] }`
+
+**HTTP:** `POST /api/v1/agent/feeds/{feed}/made/{made}/put-in`
+**CLI:** `hoody agent feeds made export --id <id> --made-id <made-id>`
+
+---
+
+#### `get` — Read a made thing.
+
+```typescript
+client.agent.feeds.made.get(feed: string, made: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `GET /api/v1/agent/feeds/{feed}/made/{made}`
+**CLI:** `hoody agent feeds made get --id <id> --made-id <made-id>`
+
+---
+
+#### `list` — List the made things.
+
+```typescript
+client.agent.feeds.made.list(feed: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `GET /api/v1/agent/feeds/{feed}/made`
+**CLI:** `hoody agent feeds made list --id <id>`
+
+---
+
+#### `remake` — Make it again.
+
+```typescript
+client.agent.feeds.made.remake(feed: string, made: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `POST /api/v1/agent/feeds/{feed}/made/{made}/again`
+**CLI:** `hoody agent feeds made remake --id <id> --made-id <made-id>`
+
+---
+
+#### `withdraw` — Take a made thing out of the folder.
+
+```typescript
+client.agent.feeds.made.withdraw(feed: string, made: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `POST /api/v1/agent/feeds/{feed}/made/{made}/take-out`
+**CLI:** `hoody agent feeds made withdraw --id <id> --made-id <made-id>`
+
+---
+
+### `client.agent.feeds.map` (3) — What is decided in a Feed, and what is open
+
+#### `decide` — Decide a place on the map.
+
+```typescript
+client.agent.feeds.map.decide(feed: string, place: string, data: AgentFeedsMapDecideRequest, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `place` | path | The place. |
+
+**Body:** `{ value*: string }`
+
+**HTTP:** `PUT /api/v1/agent/feeds/{feed}/map/{place}`
+**CLI:** `hoody agent feeds map decide --id <id> --place-id <place-id> --value <value>`
+
+---
+
+#### `get` — Read the map.
+
+```typescript
+client.agent.feeds.map.get(feed: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**HTTP:** `GET /api/v1/agent/feeds/{feed}/map`
+**CLI:** `hoody agent feeds map get --id <id>`
+
+---
+
+#### `reopen` — Take back an answer given for you.
+
+```typescript
+client.agent.feeds.map.reopen(feed: string, place: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `place` | path | The place. |
+
+**HTTP:** `POST /api/v1/agent/feeds/{feed}/map/{place}/take-back`
+**CLI:** `hoody agent feeds map reopen --id <id> --place-id <place-id>`
+
+---
+
+### `client.agent.feeds.wishes` (2) — What you want different in a Feed
+
+#### `add` — Add a wish.
+
+```typescript
+client.agent.feeds.wishes.add(feed: string, data: AgentFeedsWishesAddRequest, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ text*: string }`
+
+**HTTP:** `POST /api/v1/agent/feeds/{feed}/wishes`
+**CLI:** `hoody agent feeds wishes add --id <id> --text <text>`
+
+---
+
+#### `remove` — Remove a wish.
+
+```typescript
+client.agent.feeds.wishes.remove(feed: string, wish: string, options?: { agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `wish` | path | The wish. |
+
+**HTTP:** `DELETE /api/v1/agent/feeds/{feed}/wishes/{wish}`
+**CLI:** `hoody agent feeds wishes remove --id <id> --wish-id <wish-id>`
 
 ---
 
@@ -6167,7 +7004,7 @@ client.agent.logs.listSources(options?: { cwd?: string; configDir?: string })
 #### `stream` — Stream the log tail (SSE).
 
 ```typescript
-client.agent.logs.stream(options?: { source?: string; level?: string; session_id?: string; run_id?: string; since_seq?: number; limit?: number; min_level?: string; comp?: string; text?: string; event?: string; tool?: string; model?: string; status?: string; cwd?: string; configDir?: string })
+client.agent.logs.stream(options?: { source?: string; level?: string; session_id?: string; run_id?: string; since_seq?: number; limit?: number; min_level?: string; comp?: string; text?: string; event?: string; tool?: string; model?: string; status?: string; cwd?: string; configDir?: string; idleTimeoutMs?: number })
 ```
 
 | Parameter | In | Description |
@@ -6275,79 +7112,6 @@ client.agent.providers.accounts.use(id: string, key: string, data?: AgentProvide
 
 **HTTP:** `PUT /api/v1/agent/providers/{id}/auth/accounts/{key}/active`
 **CLI:** `hoody agent providers accounts use --id <id> --account <account>`
-
----
-
-### `client.agent.providers.oauth` (5) — Provider OAuth login
-
-**Shared parameters of `client.agent.providers.oauth`:**
-
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | The provider id. |
-| `job` | path | The job. |
-
-#### `cancel` — Cancel a provider OAuth login.
-
-```typescript
-client.agent.providers.oauth.cancel(id: string, job: string)
-```
-
-**HTTP:** `DELETE /api/v1/agent/providers/{id}/auth/oauth/{job}`
-
----
-
-#### `logout` — Remove a provider's OAuth login.
-
-```typescript
-client.agent.providers.oauth.logout(id: string)
-```
-
-**HTTP:** `DELETE /api/v1/agent/providers/{id}/auth/oauth`
-**CLI:** `hoody agent providers oauth logout --id <id>`
-
----
-
-#### `poll` — Poll a provider OAuth login.
-
-```typescript
-client.agent.providers.oauth.poll(id: string, job: string)
-```
-
-**HTTP:** `GET /api/v1/agent/providers/{id}/auth/oauth/{job}`
-**CLI:** `hoody agent providers oauth poll --id <id> --job-id <job-id>`
-
----
-
-#### `start` — Start a provider OAuth login.
-
-```typescript
-client.agent.providers.oauth.start(id: string, data?: AgentProvidersOauthStartRequest, options?: { idempotencyKey?: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1-255 printable ASCII, no whitespace), minted once per click. A retry with the same key answers the job the first try started, whatever its state, for as long as the agent keeps that job (15 minutes after its last activity, until the agent restarts). |
-
-**Body:** `{ add_account: bool, method: string }`
-
-- `method` — The sign-in method: "browser" (the default) or "device_code" (a code entered on the provider's page, for a computer with no browser). Only the methods the provider offers are accepted (400 bad_request with details.field method otherwise).
-
-**HTTP:** `POST /api/v1/agent/providers/{id}/auth/oauth`
-**CLI:** `hoody agent providers oauth start --id <id>`
-
----
-
-#### `submitCode` — Submit a provider OAuth authorization code.
-
-```typescript
-client.agent.providers.oauth.submitCode(id: string, job: string, data: AgentProvidersOauthSubmitCodeRequest)
-```
-
-**Body:** `{ code*: string }`
-
-**HTTP:** `POST /api/v1/agent/providers/{id}/auth/oauth/{job}/code`
-**CLI:** `hoody agent providers oauth code submit --id <id> --job-id <job-id> --code <code>`
 
 ---
 
@@ -6841,96 +7605,6 @@ client.agent.sessions.tasks.list(id: string, options?: { cwd?: string; configDir
 
 ---
 
-### `client.agent.sessions.tools` (7) — Tool catalogue and gated tool execution
-
-#### `list` — List a session's effective tool set.
-
-```typescript
-client.agent.sessions.tools.list(id: string, options?: { page?: number; limit?: number; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**HTTP:** `GET /api/v1/agent/sessions/{id}/tools`
-**CLI:** `hoody agent sessions tools list --id <id>`
-
----
-
-#### `listAll` — List a session's effective tool set. (collect all pages)
-
-```typescript
-client.agent.sessions.tools.listAll(/* the arguments of list */)
-```
-
-**Returns:** `Promise<Item<AgentSessionsToolsListResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/tools`
-**CLI:** `hoody agent sessions tools list --id <id>`
-
----
-
-#### `listIterator` — List a session's effective tool set. (async iterator)
-
-```typescript
-client.agent.sessions.tools.listIterator(/* the arguments of list */)
-```
-
-**Returns:** `AsyncGenerator<Item<AgentSessionsToolsListResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/tools`
-**CLI:** `hoody agent sessions tools list --id <id>`
-
----
-
-#### `listMcp` — List a session's MCP tools.
-
-```typescript
-client.agent.sessions.tools.listMcp(id: string, options?: { page?: number; limit?: number; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**HTTP:** `GET /api/v1/agent/sessions/{id}/tools/mcp`
-**CLI:** `hoody agent sessions tools mcp list --id <id>`
-
----
-
-#### `listMcpAll` — List a session's MCP tools. (collect all pages)
-
-```typescript
-client.agent.sessions.tools.listMcpAll(/* the arguments of listMcp */)
-```
-
-**Returns:** `Promise<Item<AgentSessionsToolsListMcpResponse>[]>` — every item of `data.items`, by page.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/tools/mcp`
-**CLI:** `hoody agent sessions tools mcp list --id <id>`
-
----
-
-#### `listMcpIterator` — List a session's MCP tools. (async iterator)
-
-```typescript
-client.agent.sessions.tools.listMcpIterator(/* the arguments of listMcp */)
-```
-
-**Returns:** `AsyncGenerator<Item<AgentSessionsToolsListMcpResponse>, void, unknown>` — one item of `data.items` per step, by page.  |  **HTTP:** `GET /api/v1/agent/sessions/{id}/tools/mcp`
-**CLI:** `hoody agent sessions tools mcp list --id <id>`
-
----
-
-#### `run` — Run a tool inside a live session (gated).
-
-```typescript
-client.agent.sessions.tools.run(id: string, name: string, data?: AgentSessionsToolsRunRequest, options?: { confirm?: boolean; confirm_token?: string; approverLease?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `confirm` | query | Query alias of the body `confirm` field: re-issue a previously-parked confirmation (pair with confirm_token). |
-| `confirm_token` | query | Query alias of the body `confirm_token` field: the single-use token of the parked run (see the body field). |
-
-**Body:** `{ params: object, confirm: bool, confirm_token: string, allow_mutations: bool }`
-
-- `confirm` — … MUST be paired with the confirm_token of the parked run; a confirm:true with no valid token does NOT bypass the gate: the run is sent unconfirmed, so it parks again, except that a sessionless run of a non-read-only tool without allow_mutations is refused 400 tool_mutation_refused. …
-- `confirm_token` — The single-use token of the parked run: in the 409 tool_needs_confirmation details of POST /api/v1/agent/tools/{name}/run and POST /api/v1/agent/sessions/{id}/tools/{name}/run, in the polled job result of POST /api/v1/agent/tools/{name}/runAsync (whose own answer is a 202), and in the needs_confirmation frame of POST /api/v1/agent/tools/{name}/stream (whose own answer is a 200 stream). …
-- `allow_mutations` — Sessionless only: opt a non-read-only tool into running with every permission check applied (else a sessionless mutating run is refused 400 tool_mutation_refused). Set it on the first call; a confirm:true without a valid confirm_token does not stand in for it.
-
-**HTTP:** `POST /api/v1/agent/sessions/{id}/tools/{name}/run`
-**CLI:** `hoody agent sessions tools run --id <id> --tool <tool>`
-
----
-
 ### `client.agent.sessions.waiters` (4) — Waiters of a session: wait for an outcome in another session's work
 
 #### `cancel` — Cancel a waiter.
@@ -6997,75 +7671,21 @@ client.agent.sessions.waiters.list(id: string, options?: { state?: "waiting" | "
 
 ---
 
-### `client.agent.skills.hub` (5) — Skill hub
+### `client.agent.todos.proposals` (1) — Todo proposals
 
-#### `clearCache` — Clear the skill hub cache.
-
-```typescript
-client.agent.skills.hub.clearCache(options?: { cwd?: string; configDir?: string })
-```
-
-**HTTP:** `DELETE /api/v1/agent/skills/hub/cache`
-**CLI:** `hoody agent skills hub cache clear`
-
----
-
-#### `getCacheStats` — Skill hub cache stats.
+#### `askAgain` — Ask again for a step nobody decided.
 
 ```typescript
-client.agent.skills.hub.getCacheStats(options?: { cwd?: string; configDir?: string })
-```
-
-**HTTP:** `GET /api/v1/agent/skills/hub/cache`
-**CLI:** `hoody agent skills hub cache stats`
-
----
-
-#### `install` — Install a hub skill.
-
-```typescript
-client.agent.skills.hub.install(data: AgentSkillsHubInstallRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) })
-```
-
-**Body:** `{ package_digest*: string, overwrite: bool }`
-
-- `package_digest` — The `package_digest` GET /api/v1/agent/skills/hub/preview returned. The install takes exactly that cached package, so preview first; a digest no longer in the cache is refused (preview again).
-- `overwrite` — Replace a skill already installed under the same name. Without it (default false) such an install is refused.
-
-**HTTP:** `POST /api/v1/agent/skills/hub/install`
-**CLI:** `hoody agent skills hub install --package-digest <package-digest>`
-
----
-
-#### `preview` — Preview a hub skill.
-
-```typescript
-client.agent.skills.hub.preview(options: { provider: string; source: string; skill_id: string; cwd?: string; configDir?: string })
+client.agent.todos.proposals.askAgain(id: string, pid: string, data?: AgentTodosProposalsAskAgainRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
 
 | Parameter | In | Description |
 |---|---|---|
-| `provider` | query | Hub provider of the skill (a search result's ref.provider). |
-| `source` | query | Source of the skill on the hub, such as owner/repo (a search result's ref.source). |
-| `skill_id` | query | Hub skill id (a search result's ref.skill_id). |
+| `id` | path | The todo id. |
+| `pid` | path | The proposal id. |
 
-**HTTP:** `GET /api/v1/agent/skills/hub/preview`
-**CLI:** `hoody agent skills hub preview --provider <provider> --source <source> --skill-id <skill-id>`
-
----
-
-#### `search` — Search the skill hub.
-
-```typescript
-client.agent.skills.hub.search(options: { query: string; cwd?: string; configDir?: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `query` | query | Search text. Required and non-empty. |
-
-**HTTP:** `GET /api/v1/agent/skills/hub/search`
-**CLI:** `hoody agent skills hub search --query <query>`
+**HTTP:** `POST /api/v1/agent/todos/{id}/proposals/{pid}/ask-again`
+**CLI:** `hoody agent todos proposals askagain --id <id> --proposal-id <proposal-id>`
 
 ---
 

@@ -1,4 +1,4 @@
-> _**SDK skill · `daemon` namespace** · ~11,705 tokens · hoody-sdk v1.0.8_
+> _**SDK skill · `daemon` namespace** · ~12,635 tokens · hoody-sdk v1.0.9_
 
 # `daemon` — supervised programs: start, restart, logs
 
@@ -12,14 +12,14 @@ The default way to start a process that needs no interactive screen. It is super
 ## When to use
 
 - Keep a web server, worker, bot or script running → workflow 1.
-- Run a command once and read its output → workflow 4.
-- One server per port, each started on its first request → workflow 5.
+- Run a command once, with a time limit if wanted, and read its output → workflow 4.
+- One server per port, each started on its first request → example 3.
 
 ## When NOT to use
 
 - A packaged service with its own systemd unit (nginx, apache2, postgresql, mysql, redis, sshd, …) → `sudo apt install nginx && sudo systemctl enable --now nginx`. The computer runs systemd with root, and both can be used side by side.
-- A screen you drive by hand (an AI CLI, vim, htop) → see `terminal`. If it must also be supervised, see workflow 7: without a `terminal_id` a daemon program has no TTY.
-- One request, one response → see `exec`. A schedule → see `cron`. File changes → see `watch`.
+- A screen you drive by hand (an AI CLI, vim, htop) → see `terminal`. If it must also be supervised, see workflow 6: without a `terminal_id` a daemon program has no TTY.
+- A webhook, a small JSON API or a script at fixed times → see `exec`. A plain command in the crontab → see `cron`. File changes → see `watch`.
 
 ## Prerequisites
 
@@ -33,11 +33,17 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 ## Common workflows
 
+These workflows are complete. "Quirks & gotchas" is only for sandbox rules, webhooks, own log files, and `%`, `;`, `#` or `$NAME` in a command.
+
+**A webhook, a small JSON API or a script on a schedule needs no server of yours**: a script file in `exec` has an address at once, with the Hoody SDK, an AI and a database already there. Read "Common workflows" of `exec`.
+
 ### 1. Keep a program or web server running
 
-**Before you start it: who can open it.** Unless access rules say otherwise, anyone who has the port's URL can open what the program serves, with no password. If it is not meant for everyone with the link, do workflow 2 first.
+**Who can open it:** anyone who has the port's URL, with no password, unless an access rule says otherwise. If it is not meant for everyone with the link, do workflow 2 first.
 
-Serve a folder made for this. To share files, copy them into a dedicated folder and serve only that folder, never `~`, `/home/user`, `/` or a folder holding keys or `.env` files. Make it with plain `mkdir`, which refuses a folder that exists: on the computer, `mkdir /home/user/site`. If it says the folder exists, do not serve it: pick a new name and use it in every line below. One page that lies among other files goes into a folder of its own; copy it again after each change.
+Serve only a folder that holds nothing but what visitors may see, never `~`, `/home/user`, `/` or a folder with keys or `.env` files. Otherwise make one with plain `mkdir /home/user/site`, copy the files in, and copy them again after each change. If `mkdir` says that the folder exists, take a new name in every line below.
+
+**A repository, or an app with a server of its own:** get it with `git clone` into a new folder, install its dependencies and build it there, all as `user` in a terminal (`terminal`, workflow 1). Then put its own start command, with full paths, and its port in place of the ones below, and its folder as the working directory. Never serve the checkout itself with `http.server`: visitors could then read `.git` and `.env`.
 
 ```typescript
 // client = await hoody.withComputer(computerId), as in the basic skill
@@ -47,45 +53,49 @@ const made = await client.daemon.programs.create({
 });
 const id = made.data!.program.id;
 await client.daemon.programs.start(id, { if_not_running: true, wait: true, timeout: 20 });
+// check the address before you give it: look for a text that only this page has
+const computer = (await client.api.computers.get(computerId)).data!;
+const url = client.embeds.http.content(computer, { port: 3000 });
+const page = await fetch(url);
+if (!page.ok || !(await page.text()).includes('<title of the page>')) throw new Error(`not this page: ${url}`);
+// if it does not start or answer:
 const st = await client.daemon.programs.getStatus(id, { include_stats: true });
 const lg = await client.daemon.programs.getLogs(id, { type: 'stderr', lines: 200 });
 ```
 
-- **Leave `port_range` and `port_param` out** for an ordinary server: the port stands in the command. They are for workflow 5 only.
-- The URL: `client.embeds.http.content(computer, { port: 3000 })`, with `computer` from `(await client.api.computers.get(computerId)).data!`.
+- **Leave `port_range` and `port_param` out** for an ordinary server: the port stands in the command. They are for example 3 only.
 
-- `boot` starts the program at once and at every start of the computer. `ready_port` makes the waiting start succeed only when that port accepts connections; leave it out for a program without a port.
+- `boot` starts the program at once and at every start of the computer. `ready_port` lets the waiting start succeed only when that port accepts connections: leave it out for a program without a port.
 - **Which exit restarts it:** `autorestart` `unexpected` (default) restarts after a failed exit, not after exit code 0; `true` always; `false` never. After several failures right at the start it stays `fatal`.
-- **Write full paths.** The program gets no `HOME` or `USER`, so `~` and `$HOME` are not the user's home; set `HOME` in the environment if it needs it. The working directory is the user's home unless you set one.
+- **Write full paths.** The program gets no `HOME` or `USER`: `~` and `$HOME` are not the user's home. Set `HOME` in the environment if the program needs it. Without a working directory it starts in the user's home.
 - **No shell reads the command.** Pipes, `&&` and redirects need `sh -c '...'`.
-- `is already in use by ID 7`: the name is taken. If program 7 is yours, change it (workflow 3); else pick another name.
-- Not `running`, or the start fails: read the stderr log. `Address already in use` there means another program has the port: choose another one.
-- A port gets a URL without an alias or a firewall change, but the URL works only when the listener is up, speaks the protocol of the slug, uses a port none of the computer's own Hoody programs uses, and the access rules let the request through. Bind `0.0.0.0`; a loopback-only listener is also reached on default computers.
-- `running` means the process is up, not that it answers: check that exact URL before you give it to anyone (§ Proxy URLs, "Give a checked link").
+- `is already in use by ID 7`: the name is taken. If program 7 is yours, change it (workflow 3), else take another name. `Address already in use` in the stderr log: another program has the port, take another port.
+- The URL needs no alias and no firewall change. Bind `0.0.0.0` (on default computers a loopback-only listener is reached too) and take a port that none of the computer's own Hoody programs uses. `running` means that the process is up, not that it answers.
 
 ### 2. Put a password on the port first
 
-Access rules belong to the computer, not to the program: change them only on the person's explicit yes to this exposure and its scope. **From then on every `http` port of the computer asks for a password, and this one opens only the ports you list**: list all that these visitors need, e.g. `[3000,3001]`. Terminal, files and the agent stay open to whoever has their address. Take a group name that is not in use: the same name replaces that group. More kinds of rules: see `api`.
+Access rules belong to the computer, not to the program: change them only on the person's explicit yes to this exposure and its scope. **From then on every `http` port of the computer asks for a password, and this one opens only the ports you list**: list all that these visitors need, e.g. `[3000,3001]`. Look first what else runs (`client.terminal.system.listPorts`): a site that must stay open to everybody needs a group of its own, `api` skill, workflow 2, step a. Terminal, files and the agent stay open to whoever has their address. The same group name would replace a group that is there: the block stops then, so take another name in every line. Rules by address or token: `api`.
 
 ```typescript
 import { randomBytes } from 'node:crypto';
 const password = randomBytes(16).toString('hex');
 const proxy = client.api.computers.proxy;
-const v = (await proxy.getPermissions(computerId)).data!.file_version;
+const rules = (await proxy.getPermissions(computerId)).data!;
+if (rules.groups?.['web-guests']) throw new Error('web-guests is in use');
 const g = await proxy.setPasswordGroup(computerId, 'web-guests',
-  { username: 'guest', password, salt: randomBytes(8).toString('hex') }, { ifMatch: `file:v${v}` });
+  { username: 'guest', password, salt: randomBytes(8).toString('hex') }, { ifMatch: `file:v${rules.file_version}` });
 await proxy.setGroupPermission(computerId, 'web-guests',
   { program: 'http', access: [3000] }, { ifMatch: `file:v${g.data!.file_version}` });
 // the old rules still count for about 10 to 20 seconds; then a request to the port's URL without the password answers 401
 ```
 
-- **Start the program only after you saw the 401**: until then the port is open.
+- **Start the program only after you saw the 401** (workflow 1; its address check then needs the login). Until then the port is open.
 - A program that serves TLS itself (`https-8443`) needs the same rule for `https`.
-- `412`: someone changed the rules in between. Read the version again and repeat.
+- `412`: someone changed the rules in between. Read the version again and repeat the call that failed.
 
 ### 3. Restart, change, stop, remove
 
-`ID` is the program's number (workflow 6 finds it).
+`id` is the program's number (workflow 5 finds it).
 
 ```typescript
 // restart: waits until the process runs again; done is state 'completed' with outcome 'restarted'
@@ -99,11 +109,13 @@ await client.daemon.programs.update(id, { environment: { ...program.environment,
 await client.daemon.programs.update(id, { command: 'python3 -m http.server 3000 --bind 0.0.0.0 --directory /home/user/site' });
 ```
 
-- **Does a change reach the running program?** One that starts at boot, has a port range or a sandbox, or starts on first request: yes, the change itself stops it and starts it again (the last kind at its next request). A plain program keeps the old settings until you restart it. When in doubt, restart it.
-- `saved but NOT applied`, `configuration was NOT applied` or `it did not start again`: the change is stored, the program may be down. Read the status, fix the cause, send the change again.
+- **A change restarts the program by itself** when it starts at boot, has a port range or a sandbox, or starts on first request (this kind at its next request). Any other program keeps the old settings until you restart it. When in doubt, restart it.
+- **Another port:** change the command and the ready port in one change (`command` and `ready_port: 4000`), else a waiting start still asks the old port and times out. Then do the start and the address check of workflow 1 with the new port.
+- `saved but NOT applied`, `configuration was NOT applied` or `it did not start again`: the change is stored, the program may be down. Read the status, fix the cause (port taken: a free one, or the old one), send the change again, then start it: a program that was down can stay down.
 - Stop until the next start: `client.daemon.programs.stop(id, {})`. A program that starts at boot comes back with the computer.
 - Switch off and keep the definition: `client.daemon.programs.disable(id)`; back on: `client.daemon.programs.enable(id)`, then `client.daemon.programs.start(id, { if_not_running: true })`. A disabled program refuses to start.
 - Start at boot, on or off: `client.daemon.programs.update(id, { boot: true })` or `false`.
+- Limit its memory: `client.daemon.programs.update(id, { sandbox: { process: { max_memory: '512M' } } })`. It replaces the whole stored sandbox: read `client.daemon.programs.getSandbox(id)` first and send every restriction in `configured` again. Not for a program that runs as root or has a screen (workflow 6). More limits: "Sandbox" in Quirks.
 - **Remove for good**, only a program you made or the person named: `client.daemon.programs.delete(id)`. It stops the program and deletes its definition with environment, sandbox and webhooks; the log files stay.
 - **Never stop, change or delete a program with `hoody_kit` true**: these are the computer's own Hoody programs, terminal, files and this daemon's tools depend on them, and a Bot's daemon tool refuses it (`kit_protected`).
 
@@ -111,11 +123,12 @@ await client.daemon.programs.update(id, { command: 'python3 -m http.server 3000 
 
 ```typescript
 const q = await client.daemon.ephemeralPrograms.start({
-  name: 'job', user: 'user', ttl: 600, command: 'sh -c "echo start; sleep 5; echo done"',
+  name: 'job', user: 'user', command: 'sh -c "echo start; sleep 5; echo done"',
 });
 const qid = q.data!.temporary_id;
 if (!qid) throw new Error(q.data!.error ?? 'no temporary_id');
 let run = (await client.daemon.ephemeralPrograms.getStatus(qid)).data!;
+// two minutes at most; for a longer job note the id and ask again later
 for (let i = 0; i < 60 && !['exited', 'stopped', 'fatal', 'failed'].includes(run.status ?? ''); i++) {
   await new Promise((r) => setTimeout(r, 2000));
   run = (await client.daemon.ephemeralPrograms.getStatus(qid)).data!;
@@ -125,33 +138,27 @@ console.log(run.status, run.last_run?.exit_code, out);
 ```
 Stop it early: `client.daemon.ephemeralPrograms.stop(qid)`. All that are listed: `client.daemon.ephemeralPrograms.list()`, in `data.ephemeral_programs`.
 
-- `ttl` ends the command after that many seconds, or up to 10 s later. Without it the command runs until it ends or you stop it.
-- It runs once, even when it fails, unless you set `autorestart`.
-- **Read the result within 10 minutes of its end**: after that the id answers 404. The log files stay on the computer under `/hoody/storage/hoody-daemon/logs/<temporary_id>/`.
-- `wait` answers when the command has ended or, after about a second, as soon as it is running: for a longer command you still poll.
-
-### 5. One program on several ports, started on first request
-
-Only when one definition must serve several ports. The daemon runs one instance per port and appends `--port=18800` to the command. `http.server` wants a bare number, so `sh -c` takes it out of the switch. Make the folder first, as in workflow 1; everything in it is open to whoever has the URL, unless you did workflow 2 for these ports.
+**A job of minutes or hours** (build, training, backup): the same start, with `directory: '/home/user/app'` for its folder. It needs no open connection, so ask once a minute and let a lost answer pass:
 
 ```typescript
-const range = await client.daemon.programs.create({
-  name: 'web-range', user: 'user',
-  command: 'sh -c "exec python3 -m http.server --directory /home/user/site ${1##*=}" sh',
-  port_range: { start: 18800, end: 18802 }, port_param: '--port', lazy_load: true,
-});
-const rid = range.data!.program.id;
-await client.daemon.programs.start(rid, { port: 18800 });   // or let the first request start it
-const listed = await client.daemon.programs.list({ port: 18800, include_status: true });
-const log = await client.daemon.programs.getLogs(rid, { port: 18800, type: 'stderr', lines: 200 });
+for (;;) {
+  try {
+    run = (await client.daemon.ephemeralPrograms.getStatus(qid)).data!;
+    if (['exited', 'stopped', 'fatal', 'failed'].includes(run.status ?? '')) break;
+  } catch (err) {      // isApiError comes from 'hoody-sdk'
+    // 404: more than 10 minutes ago it ended or a restart cut it off: read its log file
+    if (!isApiError(err) || [401, 403, 404].includes(err.status)) throw err;
+  }
+  await new Promise((r) => setTimeout(r, 60_000));
+}      // then exit code and logs as above
 ```
-Stop one port: `client.daemon.programs.stop(rid, { port: 18800 })`. Stop every port: `client.daemon.programs.stop(rid, { all: true })`. `programs.restart` takes the same two; `all` takes every running instance down together.
+Was the answer to the start itself lost? Look for its `name` in the list before you start it again, or it runs twice.
 
-- There is no "start all": start each port, or let the first request to its URL do it.
-- Start on first request and start at boot cannot both be on.
-- `Invalid port_param format`: it must be a switch name such as `--port` or `-p`, never empty.
+- It runs once, even when it fails (unless you set `autorestart`), until it ends or you stop it, also after your session ends; a restart of the computer or of the daemon ends it. To cap its time: `ttl: 600` (seconds, up to 10 s late).
+- **Read the exit code within 10 minutes of its end**: after that the id answers 404. The output stays on the computer: `/hoody/storage/hoody-daemon/logs/<temporary_id>/stdout.log` and `stderr.log`. For a long job let the command `echo` its result as well. **"Tell me when it is finished":** let the command send it, with single quotes inside the double ones: `sh -c "if python3 /home/user/job.py; then hoody notifications send --display-id 1 --summary 'job ok'; else hoody notifications send --display-id 1 --summary 'job failed'; exit 1; fi"` (without the `exit 1` a failed job would end with exit code 0); page `notifications` says how it reaches a phone.
+- `wait` answers as soon as the command runs or has ended: for a longer command you still poll.
 
-### 6. Find a program, its state and its logs
+### 5. Find a program, its state and its logs
 
 ```typescript
 const own = (await client.daemon.programs.list({ hoody_kit: false, include_status: true })).data!.programs;   // the person's programs
@@ -160,14 +167,15 @@ if (!found) throw new Error('no program named web');
 const def = (await client.daemon.programs.get(found.id)).data!.program;   // the whole definition, environment values included
 const state = await client.daemon.programs.getStatus(found.id, { include_stats: true });
 const err = (await client.daemon.programs.getLogs(found.id, { type: 'stderr', lines: 200 })).data!.logs;
+for await (const e of await client.daemon.programs.streamLogs(found.id, { type: 'stderr', lines: 50 })) console.log(e);   // follows that log live
 ```
 
 - One program answers with `status.status` (`running`, `starting`, `backoff`, `fatal`, `exited`, `stopped`, …), `pid` and `uptime` only while it runs, and the figures in `stats`. A port-range program answers with `instances`, `running_count` and `total_count`, or with one `instance` when you name the port.
-- `backoff` or `fatal`: it ends right after its start. `exited`: it ended and is not restarted. The reason is in the stderr log.
+- `backoff` or `fatal`: it ends right after its start. `exited`: it ended and is not restarted. The reason is in the stderr log. `status.last_run` (`exit_code`, `signal`, `ended_at`) tells how the last run ended, also when the program runs again after a crash.
 
-### 7. A supervised program with a screen
+### 6. A supervised program with a screen
 
-Give the program an unused `terminal_id` from 1 to 1600 (e.g. `terminal_id: 200` in `programs.create`): it then runs on that terminal, and no sandbox is possible. **Attach once after each start**: until something attaches, only about 19 KB of output is kept, and a program that writes more stops there.
+Give it an unused `terminal_id` from 1 to 1600 (`terminal_id: 200` in `programs.create`): it then runs on that terminal, and no sandbox is possible. **Attach once after each start**: until something attaches, only about 19 KB of output is kept, and a program that writes more stops there.
 
 - Attach: `const { terminalId, ws } = await client.daemon.programs.connectTerminal(id)`; `ws.sendInput('ls\n')` types, `ws.disconnect()` leaves the program running.
 - Without a WebSocket: the snapshot, press, paste, write and wait calls of `terminal` on that id. Execute and session create answer `409 DAEMON_TERMINAL`.
@@ -179,7 +187,7 @@ Give the program an unused `terminal_id` from 1 to 1600 (e.g. `terminal_id: 200`
 - A `$NAME` in the command that the daemon itself has a value for is replaced by that value, also inside `sh -c '...'`, unless the program's own environment gives another one. To be sure, set the variable in the environment or write the value.
 - A space followed by `;` or `#` is refused in the command, also inside quotes, and in environment values: write `a; b`. Only a note at the very end (` # note`) is allowed, and it is dropped. No line breaks in the command.
 - `%` is passed as written (`date +%s` works); `%%` becomes one `%`; `%(name)s` is filled in: `%(ENV_X)s`, `%(program_name)s`, `%(group_name)s`, `%(host_node_name)s`, `%(process_num)s`, `%(numprocs)s`, `%(here)s`. Any other name is refused (`is expansion syntax`). For the literal text write `%%(name)s`.
-- The computer's own environment variables are not passed on, unless you create the program or quick-start with `inject_computer_env: true`.
+- **The computer's own environment variables are not passed on: put a value the program needs into its own environment** (workflow 3 changes one variable). Only a program created, updated or quick-started with `inject_computer_env: true` gets them all, with the values from the computer's last start: one set later arrives after the computer restarts, not after the program does.
 - **Environment values are readable in clear** by everyone who can open this computer's daemon URL (`programs.get`, `programs.list`). Treat that URL as a secret.
 
 ### Ids and ports
@@ -203,13 +211,13 @@ Give the program an unused `terminal_id` from 1 to 1600 (e.g. `terminal_id: 200`
 
 ### Sandbox (registered programs only)
 
-- Limit a program, e.g. its memory and processes: `client.daemon.programs.update(id, { sandbox: { process: { max_memory: '512M', max_pids: 100 } } })`. Not for a program that runs as root, has a `terminal_id`, or is a quick-start.
+- Limits (memory alone: workflow 3): `client.daemon.programs.update(id, { sandbox: { process: { max_memory: '512M', max_pids: 100 } } })`. Not for a program that runs as root, has a `terminal_id`, or is a quick-start. With a sandbox, an environment value that holds `%`, a quote or a backslash is a 400.
 - **A change replaces the whole sandbox**: what you do not send again is lifted. Read `programs.getSandbox` first (`configured` is the stored block) and send every restriction to keep. `sandbox: null` removes it. The program is stopped by the change and started again if it ran; for a moment traffic can still meet the old rules (`firewall` is `draining`).
 - **A saved sandbox is not proof that it is in force.** After a failed change the old process may still run unconfined. Firewall rules that someone else removed are not put back until the next start, enable or change. Read `programs.getSandbox`: `problems` must be empty and `firewall` `ok`, or `none` when you set no incoming rules; `live` shows the rules in the kernel, `effective` is only computed.
 - If the computer cannot enforce the policy, the program does not start at all. The reason is in its stderr log as `sandbox: <reason>`, or in the answer to the request.
 - Files: it is confinement, not a private computer. The program still reads what its account may read. `filesystem.read_only_root` stops writes, not reads; `/tmp` and `/var/tmp` are shared unless `process.private_tmp` is on; `/run/user` is always empty; `filesystem.hidden` is no secrecy against someone who can rename the folder or its parents.
 - The program loses the group `docker` and the other groups that control containers, so it cannot use Docker.
-- `network.mode` `restricted` limits TCP **ports**, not destinations, and loopback counts too: it cannot allow one host and refuse another. It needs `network.bind_ports` (default: the program's port range and ready port); without `network.connect_ports` no outgoing TCP is possible. `none` takes away all IP networking and accepts no ports. Unix sockets follow file permissions in every mode. A socket that listens without an explicit bind escapes the port limit and the incoming rules.
+- `network.mode` `restricted` limits TCP **ports**, not destinations, and loopback counts too: it cannot allow one host and refuse another. It needs at least one port in `network.bind_ports` (default: the program's port range and ready port): for a program that listens on none, such as a bot, name any free port; without `network.connect_ports` no outgoing TCP is possible. `none` takes away all IP networking and accepts no ports. Unix sockets follow file permissions in every mode. A socket that listens without an explicit bind escapes the port limit and the incoming rules.
 - `restricted` leaves UDP and ICMP open. `network.udp` `deny` closes them in every mode (`EACCES`), and also SCTP and io_uring (`ENOSYS`); a 32-bit program may then get no sockets at all. Names are then looked up over TCP: with `restricted`, add port 53 to `network.connect_ports`. musl programs need a TCP resolver setup of their own.
 - Incoming rules (`network.ingress_allow_from`, `network.ingress_rate_limit`) need `network.bind_ports`, a port range or a ready port (`requires a listening set`). They filter new IPv4 TCP connections from outside to those ports, whichever program listens there. An empty list restricts nothing. Connections from the computer itself and its gateway pass unless `network.ingress_allow_platform` is off; visitors through the public URL keep their own address and are filtered. Test from outside, through the public URL: a direct connection on the computer proves nothing.
 - Limits under `process`: `max_memory` `16M` to `64G`; `max_pids` 4 to 65536, threads and 2 helpers included; `max_open_files` 8 to 1048576; `max_cpu` `1%` to `102400%` (`100%` is one CPU); `max_file_size` `1K` to `1024G` per file; `tmp_size` `1M` to `64G`, only with `private_tmp`. Units are capital `K`, `M`, `G`. There is no limit for the disk space in total.
@@ -221,14 +229,14 @@ Give the program an unused `terminal_id` from 1 to 1600 (e.g. `terminal_id: 200`
 | `is already in use by ID` | The name is taken | Change that program if it is yours, else another name |
 | `Program with ID 7 is disabled` | It is switched off | `programs.enable` first |
 | `Port parameter required for port-range programs` | Start needs one port | Give a port of its range |
-| `required to stop port-range program instances` | Stop needs one port or all | Workflow 5 |
+| `required to stop port-range program instances` | Stop needs one port or all | Example 3 |
 | `port_param requires port_range` | A port switch without a range | Leave both out for an ordinary server |
 | `Timeout waiting for program to start` | Not running, or its ready port does not accept yet | Read the status and the stderr log; a slow program may still come up |
 | `program exited before accepting connections` | It ended before its ready port opened | Read the stderr log |
 | `saved but NOT applied`, `configuration was NOT applied` | Stored, but the program may be down or on the old settings | Read the status, fix the cause, send the change again |
 | `502` on start, stop or restart | The result is unknown | Read the status before you try again |
 | `the log directory … could not be created` | A folder above it is not root's, or others can write to it | Use the default log files |
-| `409 DAEMON_TERMINAL` | Execute or session create on a daemon program's terminal | Attach, or use snapshot and write (workflow 7) |
+| `409 DAEMON_TERMINAL` | Execute or session create on a daemon program's terminal | Attach, or use snapshot and write (workflow 6) |
 | `409 DAEMON_PROGRAM_NOT_RUNNING`, WebSocket close `4404` | The terminal's program is not running | Start it, then attach again |
 | `403 forbidden` | Source IP Guard | Hoody Kit programs are reached through their URLs only |
 
@@ -271,6 +279,27 @@ await writeFile(`programs-backup-${Date.now()}.json`, JSON.stringify(backup), { 
 // The reset: only when the person asked for it and the copy above was written.
 // await client.daemon.programs.reset();
 ```
+
+### 3. One program on several ports, started on first request
+
+Only when one definition must serve several ports. The daemon runs one instance per port and appends `--port=18800` to the command. `http.server` wants a bare number, so `sh -c` takes it out of the switch. Make the folder first, as in workflow 1; everything in it is open to whoever has the URL, unless you did workflow 2 for these ports.
+
+```typescript
+const range = await client.daemon.programs.create({
+  name: 'web-range', user: 'user',
+  command: 'sh -c "exec python3 -m http.server --directory /home/user/site ${1##*=}" sh',
+  port_range: { start: 18800, end: 18802 }, port_param: '--port', lazy_load: true,
+});
+const rid = range.data!.program.id;
+await client.daemon.programs.start(rid, { port: 18800 });   // or let the first request start it
+const listed = await client.daemon.programs.list({ port: 18800, include_status: true });
+const log = await client.daemon.programs.getLogs(rid, { port: 18800, type: 'stderr', lines: 200 });
+```
+Stop one port: `client.daemon.programs.stop(rid, { port: 18800 })`. Stop every port: `client.daemon.programs.stop(rid, { all: true })`. `programs.restart` takes the same two; `all` takes every running instance down together.
+
+- There is no "start all": start each port, or let the first request to its URL do it.
+- Start on first request and start at boot cannot both be on.
+- `Invalid port_param format`: it must be a switch name such as `--port` or `-p`, never empty.
 
 ## Reference
 
@@ -546,7 +575,7 @@ client.daemon.programs.stop(id: number, data: DaemonProgramsStopRequest)
 #### `streamLogs` — Follow program logs (SSE)
 
 ```typescript
-client.daemon.programs.streamLogs(id: number, options?: { type?: "stdout" | "stderr"; lines?: number; port?: number; offset?: number })
+client.daemon.programs.streamLogs(id: number, options?: { type?: "stdout" | "stderr"; lines?: number; port?: number; offset?: number; idleTimeoutMs?: number })
 ```
 
 | Parameter | In | Description |

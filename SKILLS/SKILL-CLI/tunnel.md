@@ -1,38 +1,24 @@
-> _**CLI skill · `tunnel` namespace** · ~6,409 tokens · hoody-sdk v1.0.8_
+> _**CLI skill · `tunnel` namespace** · ~2,693 tokens · hoody-sdk v1.0.9_
 
 # `tunnel` — reverse tunnels for HTTP/WS/TCP via computer relay
 
 ## Purpose
 
-**Mental model: ngrok, but built into every computer, with the rest of the platform glued in for free.** Same job — reverse tunnel laptop ↔ computer — but the public URL lives on the computer's own `*.computers.hoody.com` host, so it inherits everything the proxy already does:
-
-- **Capability gates** (`hoody computers proxy permissions *` and `hoody computers proxy groups *`) — Password / Token / JWT / IP groups can gate the tunnel URLs like any other computer URL: a password group as soon as it is granted access, a Token / JWT / IP group only once the computer's default policy denies everyone else, too (see Workflow 3).
-- **Request hooks (MITM)** — hook rules (`hoody computers proxy hooks create`, `hoody computers proxy hooks list`, …) apply to the kit's own admin URL (service key `tunnel`); a hook whose match covers `/api/v1/tunnel/connect` makes the proxy refuse the tunnel's WebSocket upgrade with a 403 (WebSocket upgrades are not supported on a hooked path), so exclude that path. An exposed application is reached on its own port, which has no service name, so hooks do not run on that visitor traffic.
-- **Proxy logs** — requests through the proxy, including tunnel traffic, can appear in `hoody proxy logs *` (status, latency, source IP), subject to the computer's logging configuration and exclusions.
-- **Friendly aliases** — for an exposed application, create an alias with `program: 'http'` and `port` set to the computer port the EXPOSE bind was given, so the public URL hides `computerId`. Do not make an alias with `program: 'tunnel'` for others: that address controls all tunnels of the computer.
-
-Two surfaces:
-- **EXPOSE**: publish laptop HTTP/1.1 (+WS) on computer's public domain. (ngrok `http`) The URL is open to anyone who has it unless a rule says otherwise: expose a service only on the person's explicit yes to this exposure and its scope.
-- **PULL**: project laptop TCP onto computer loopback. (ngrok `tcp` reverse) Every program in the computer can then use it, and a pulled HTTP service also answers at the computer's public `-http-<port>` URL unless a rule stands against it.
-
-Each surface has:
-- **Data plane** (open the tunnel) — long-running WebSocket process. Lives in a separate driver (see Quirks).
-- **Control plane** (inspect / kill) — short request/response: `hoody tunnel list`, `hoody tunnel sessions list`, `hoody tunnel bindings list`, `hoody tunnel metrics`, `hoody tunnel health`, `hoody tunnel sessions close`.
+Connects a service on the person's own machine with a Hoody computer. **EXPOSE** gives a local website a public URL on the computer's address (like ngrok). **PULL** makes a local TCP service, such as a database, answer on `127.0.0.1:<port>` inside the computer. Both work only while the process that opened them runs.
 
 ## When to use
 
-- Publish laptop HTTP/WS on `*.computers.hoody.com`.
-- Project laptop TCP onto computer `127.0.0.1:<port>`.
-- Inspect, scrape metrics, kill sessions.
+- Show a website that runs on a laptop to somebody (HTTP/1.1 and WebSocket).
+- Let programs in the computer reach a database or another TCP service on a laptop.
+- See which tunnels a computer has, and close one.
 
 ## When NOT to use
 
-Computer-hosted HTTP → `exec`, browser → `browser`, one-shot HTTP → `curl`, edge logs → `proxyLogs`.
+Computer-hosted HTTP → `exec`, browser → `browser`, one-shot HTTP → `curl`, edge logs → `proxyLogs`, a whole laptop folder in the computer → `files` (`hoody share`), the laptop's internet address for the computer → `egress`.
 
 ## Prerequisites
 
-- `hoody-tunnel` kit running; base port reserved.
-- The kit returns a `BIND_OK.publicUrl` only when the deployment sets a public URL pattern. When it is absent and the tunnel URL has the expected `<project>-<computer>-tunnel-<n>.<server>.<domain>` host shape, the SDK and CLI derive the exposed port URL as `https://<project>-<computer>-http-<port>.<server>.<domain>`.
+- `hoody` installed and logged in on the machine that has the service.
 
 ## Capability URL
 
@@ -40,149 +26,77 @@ Computer-hosted HTTP → `exec`, browser → `browser`, one-shot HTTP → `curl`
 
 ## Common workflows
 
-### 1. Inspect
+### 1. Show a local website to somebody (EXPOSE)
 
-`hoody tunnel list` → sessions, bindings, streams, orphans, FD budget. Drill via `hoody tunnel sessions list` / `hoody tunnel bindings list`. `hoody tunnel health`; `hoody tunnel metrics` → Prometheus.
+**Anyone who has the link can open the site: only on the person's explicit yes to this service.** It ends when the command ends.
 
-### 2. Kill stuck session
+```bash
+# On the machine where the site runs (here on port 3000). --port is the computer port; without it a free one is taken and printed.
+hoody -c <computerId> tunnel expose 3000 --port 3000      # prints the public URL; runs until Ctrl+C (on Linux `timeout 1h` in front ends it after an hour)
+```
+The printed URL holds the computer's id, and whoever knows that address can open the computer's terminal and files unless access rules forbid it. For anyone but the owner make a short address, in a second shell while the tunnel runs, and give only that:
 
-1. Live session: `hoody tunnel sessions list` → `sessionId`. A parked orphan (counted in `hoody tunnel list` `orphanedSessions`) is never in `hoody tunnel sessions list`: take its `sessionId` from the `hoody tunnel bindings list` rows you mean to drop. An id absent from `hoody tunnel sessions list` is a candidate, but both lists can change between requests.
-2. `hoody tunnel sessions close` with `grace_ms` 0–5000 (default 50). Returns `202`. Live → GOAWAY then close; orphans drop now (parking skipped).
-3. Re-list before re-binding: `hoody tunnel sessions list` for a live session, `hoody tunnel bindings list` for an orphan (teardown is asynchronous, so its rows can linger briefly).
+```bash
+hoody proxy aliases create --computer-id <computerId> --program http --port 3000 --expires-at "<end, in UTC, like 2026-12-25T18:00:00Z>" -o json | jq -r .url
+```
+The short address outlives the tunnel: until its end time it opens whatever listens on that computer port. Off before that: `hoody proxy aliases disable <aliasId>`, normally within seconds; check from outside that it no longer opens.
 
-### 3. MITM / log / gate the tunnel
+Open the link once yourself before you hand it over; a dev server may refuse unknown host names (Vite: `server.allowedHosts`). Never make an alias with program `tunnel` for others: it controls all tunnels of the computer. **With a password:** set it before you start, see `SKILL-CLI.md § Proxy URLs` ("How to gate"); it closes the computer's other `http` ports too.
 
-Tunnel traffic flows through the same proxy as every other kit URL, so:
+### 2. Use a local service inside the computer (PULL)
 
-- **Logs** (subject to the computer's logging configuration and exclusions; entries for the kit's admin/connect URL carry `serviceName` `tunnel`, while visitor traffic on an exposed port is reached through that port and does not carry the `tunnel` service name): `hoody proxy logs list` returns the logged requests that hit the computer (status, latency, source IP) and `hoody proxy logs stream` gives a live tail. Both `list` and `stream` honour `--service-name` server-side, before paging: use `--service-name tunnel` to select the kit's admin/connect traffic. (proxyLogs `list` filters include `serviceName`, `excludeService`, `path`, `status` / `minStatus` / `maxStatus`, `method`, `kind`, `source`, `traceId`, `sinceMs` / `untilMs`, with `limit` / `offset` / `afterId` / `beforeId` paging; there is no `program` filter.) No agent on the laptop needed.
-- **Hooks (MITM)**: proxy hook rules registered under the `tunnel` service key (hooks are keyed by service name, per computer) inspect / rewrite / inject / block ordinary HTTP requests to the kit's admin endpoints. A rule matching `/api/v1/tunnel/connect` does not hook the tunnel: the proxy refuses a WebSocket upgrade on a hooked path with a 403 whose body says `WebSocket upgrades are not supported on a path covered by a proxy hook`, so exclude that path from hook matches or no tunnel can connect. A rule without a path matches every path, the connect path included, so always give it one, such as `/api/v1/tunnel/sessions*`. They do **not** run on visitor traffic to an exposed application: that traffic arrives on the exposed port, which carries no service name, and the proxy only hook-routes requests that have one. To create a rule, read the current ETag with `hoody -c "$C" computers proxy hooks list tunnel -o json`, then run `hoody -c "$C" computers proxy hooks create tunnel --match-path '/api/v1/tunnel/sessions*' --if-match file:v<N> --script-path <path>` with any of `--match-method`, `--match-headers`, `--timeout`, `--applies-to-groups` (runs the rule only for requests from those permission groups) and `--position` (where it is inserted). For a script saved with `hoody exec scripts write` under a plain name also give `--script-exec-id 1`: without it every matched request answers 404 `hook target not found`. `match` can test only `method`, `path` and `headers`: there is no `program` field and no alias-hostname match.
-- **Gates**: defining an authentication group (`hoody computers proxy groups …`) does not gate anything by itself: the group starts with no access grants. A password group that is granted access is enough: everybody without the password then gets 401. A token, JWT or IP group with access still lets every other caller through while the computer's default policy is `allow`: that needs the default set to `deny`, which closes every other link without a grant of its own, the owner's included, so only when the person asked for it. An exposed port has no service name, so its route checks the matching protocol cell (`http`/`https`) first, where a grant or an explicit `false` decides, and only falls back to the `*` cell when there is no protocol cell; the laptop never has to handle the credential.
+```bash
+# On the machine where Postgres runs; it answers in the computer on 127.0.0.1:5432 while this runs
+hoody -c <computerId> tunnel pull 5432 --port 5432
+```
+Without `--port` a free computer port is taken and printed.
+
+Every program in the computer can use it. From outside it does not answer, also not at the computer's `-http-<port>` URL (use EXPOSE for that), but whoever can open the computer's terminal reaches it from there. `PORT_IN_USE`: something in the computer already listens there, so take another port and set the program to it.
+
+### 3. See the tunnels of a computer, close one
+
+**Closing cuts off whoever uses it: only a session you opened or one the person named.**
+
+```bash
+hoody -c <computerId> tunnel bindings list -o json | jq -c '.bindings[] | {sessionId, mode, bindAddr, port}'      # which ports, whose session
+hoody -c <computerId> tunnel sessions list -o json | jq -c '.sessions[] | {sessionId, peerAddr, activeStreams, maxStreams, bindings}'
+# SID: the one you chose from these lists
+# hoody -c <computerId> tunnel sessions close "$SID" -y
+```
+
+The answer to a close is `202`: it has begun. List again before you use the port. A session whose machine dropped off stands only in the bindings list, for up to 60 seconds, and can be closed the same way. `peerAddr` is the machine's public address, which several sessions can share: choose by session id and port.
+
+### 4. Health and numbers
+
+`hoody tunnel health` (is the kit there), `hoody tunnel list` (sessions, bindings, `orphanedSessions`, `totalStreams`, `fdPermitsAvailable`), `hoody tunnel metrics` (Prometheus text: `hoody_tunnel_sessions_active`, `hoody_tunnel_bindings_active` per kind and mode, `hoody_tunnel_fd_permits_available`). No tunnel is an empty list; an HTML page or a `502` means the kit itself does not answer. For a scraper make an alias pinned to the metrics path, because an open one hands out control of all tunnels: `hoody proxy aliases create --computer-id "$C" --program tunnel --target-path /api/v1/tunnel/metrics --no-allow-path-override`.
 
 ## Quirks & gotchas
 
-- The data plane (expose / pull) is a long-running driver process, not a request/response call. Runtime: Bun 1.3+ or Node 22.19+ (the listening-server form is Bun-only). Where the runtime has no global `WebSocket`, the driver uses the bundled `ws` client. On Node releases whose built-in WebSocket is affected by CVE-2026-12151 (before 22.23.0, all of 23 and 25, 24 before 24.17.0, 26 before 26.3.1) the tunnel socket is opened with the `ws` package instead. The generated `tunnel` namespace covers only the read/observability + admin surface (`hoody tunnel health`, `hoody tunnel list`, `hoody tunnel sessions list`, `hoody tunnel bindings list`, `hoody tunnel metrics`, `hoody tunnel sessions close`) — the driver itself ships alongside it. Use `hoody --computer "$C" tunnel expose 3000` or `hoody --computer "$C" tunnel pull 5432 --port 5432`, registered on the same `tunnel` command group as the admin subcommands. The target is the service on your machine (`3000`, `localhost:3000`, `http://localhost:3000`); `--port` picks the computer port, else a free one is taken and printed.
-- `BIND_OK.publicUrl` is `null` when the deployment sets no public URL pattern; the bind still works. The SDK and CLI derive `handle.publicUrl` from the tunnel URL when its host has the expected `<project>-<computer>-tunnel-<n>.<server>.<domain>` shape; otherwise the derived URL is undefined. An alias with `program: 'http'` and `port` set to the exposed computer port can hide the computer ID.
-- `grace_ms` capped at 5000ms; over → `400`.
-- `computerPort: 0` requests an automatically allocated port; ports 1–79 are rejected; `80..=1023` work on Hoody computers, which allow privileged ports for expose and for pull.
-- PULL loopback-only. EXPOSE has atomic takeover (`--takeover`); the displaced owner gets a `RESET` frame on each stream of the old binding carrying the **numeric** code `13`, then a takeover notice: frame type `0x40`, whose JSON body is `{bindId, reason}` — `reason` is free text, so branch on the frame type, never on its wording. The takeover notice is best effort and can be dropped when the displaced owner's control queue is full. A `RESET` first tries the stream's own lane; if it must use the control queue and that queue is full, the `RESET` is not queued and the kit ends the displaced owner's whole session, attempting a GOAWAY with code `14` (`RESOURCE_EXHAUSTED`) and message `control lane saturated on stream RESET`. Do not rely on receiving either frame or the GOAWAY. When the notice arrives, `hoody tunnel expose` stops: it prints that another tunnel session took the computer port over and exits with code 1. PULL takeover → `BIND_ERR` with `code:"INVALID_KIND"`.
-- Idle reaping needs zero streams AND zero bindings. Orphans with parked bindings wait out the configured takeover grace (default 60 s; zero disables parking).
-- v1 vs v2 subprotocols share `/connect` (`hoody-tunnel.v1` for single-WS sessions, `hoody-tunnel.v2` for multi-WS shard pools); `isV2` on `hoody tunnel sessions list` reports the shape. Both subprotocols support graceful resume via `resume.sessionId` in HELLO; `isV2:false` does NOT mean "no resume".
-- Multi-WS (v2) drop semantics: dropping the **primary** socket closes the whole session; dropping a **secondary** shard makes the driver close streams pinned to that shard while the kit detaches the shard and the session continues.
-- Pre-auth connection cap defaults to 32; exceeding it closes the socket before HELLO (no explicit close code). HELLO timeout defaults to 5 s.
-- **No UDP support.** EXPOSE is HTTP/1.1+WS only; PULL is TCP only.
-- `GET /api/v1/tunnel/connect` is the WS-upgrade endpoint of the data plane. Use `hoody tunnel expose <target>` or `hoody tunnel pull <target>`, which handle the WS subprotocol and HELLO frame. Each run opens a fresh session. While it runs, the CLI resumes a dropped connection automatically while the kit still holds its bindings, for up to 60 seconds; if recovery fails, it exits with code 1.
+- **A dropped connection is picked up again by itself** for up to 60 seconds; after that the command exits with code 1: start it again. Meanwhile visitors get `503` with `Retry-After: 5`; new connections to a PULL port are refused. A clean end frees the port at once.
+- **Ports.** `0` or none takes a free one; 1–79 are refused; 80–1023 work on Hoody computers.
+- **Taking over a port** (`hoody tunnel expose` with `--takeover`) cuts off the visitors of the tunnel that has it, and exists for EXPOSE only. The other side's `hoody tunnel expose` then exits with code 1 and says so.
+- **HTTP/1.1, WebSocket and TCP only, no UDP.**
+- **At the stream limit** (`activeStreams` = `maxStreams`) a visitor gets `503`, `Retry-After: 1` and `max streams exceeded`; a PULL connection is just dropped.
+- **Rules of the computer's proxy count for an exposed port too.** It has no service name, so its access is decided by the `http`/`https` cell, then `*`. A password group with access is enough to close it to others; a token, JWT or IP group closes nothing while the default policy is `allow`, and `deny` closes every other link, the owner's too: only when the person asked for it.
+- **Proxy hooks run on the kit's own address (service `tunnel`), never on visitors of an exposed port.** A hook that matches `/api/v1/tunnel/connect`, or has no path at all, stops every tunnel with a 403 (`WebSocket upgrades are not supported on a path covered by a proxy hook`): give it a path such as `/api/v1/tunnel/sessions*`. To create a rule, read the current ETag with `hoody -c "$C" computers proxy hooks list tunnel -o json`, then run `hoody -c "$C" computers proxy hooks create tunnel --match-path '/api/v1/tunnel/sessions*' --if-match file:v<N> --script-path <path>` with any of `--match-method`, `--match-headers`, `--timeout`, `--applies-to-groups` (runs the rule only for requests from those permission groups) and `--position` (where it is inserted). For a script saved with `hoody exec scripts write` under a plain name also give `--script-exec-id 1`: without it every matched request answers 404 `hook target not found`.
+- **Logs:** `proxyLogs` with service name `tunnel` shows the kit's own traffic; visitors of an exposed port are logged without that name.
+- **No public URL in the answer?** It is built from the tunnel address `<project>-<computer>-tunnel-<n>.<server>.<domain>`: the exposed port is `https://<project>-<computer>-http-<port>.<server>.<domain>`. On another kind of address it is missing, and the tunnel works all the same.
+- **For somebody who writes their own client:** `/connect` speaks `hoody-tunnel.v1` (one socket) and `hoody-tunnel.v2` (1–16 sockets; losing the first ends the session, losing another ends only its streams); `isV2` tells which. Both resume with `resume.sessionId` in HELLO. HELLO must come within 5 s, and at most 32 connections may wait for it. A session with no streams and no bindings is closed when idle. A lost port is told by frame `0x40` and by `RESET` with the number `13`, both best effort; when the control queue is full the session ends with GOAWAY `14` (`control lane saturated on stream RESET`).
 
 ## Common errors
 
-- `404` on kill — session gone; no retry.
-- `403` — Refused by the Source IP Guard: Hoody Kit programs are reached through their URLs only. The response is a bare 403.
-- Upgrade `400` — missing/unsupported subprotocol; WS `1002` — HELLO rejected after upgrade; plain socket close — HELLO timeout or pre-auth cap reached.
-- `BIND_ERR` codes: `ALREADY_BOUND` (EXPOSE: retry with `--takeover`) — only against a tunnel of your own or one the person named, since it cuts that tunnel's visitors off; else take another port, or wait 60 s for a dropped session to let go; `PORT_IN_USE` (pick another port), `RESERVED_PORT`, `INVALID_HOST`, `PRIVILEGED_PORT`, `BIND_CAP_EXCEEDED`, `INVALID_KIND` (unsupported `(kind, mode)` combo, or a takeover asked for on PULL), `INTERNAL` (server-side, e.g. random-port exhaustion), `INVALID_PORT` (`computerPort` not an integer 0–65535), `UPGRADE_REQUIRED` (the BIND used the retired `containerPort` key: update the driver), `INVALID_BIND_REF`, `RESOURCE_EXHAUSTED` (bind ids spent: open a new session).
-- `GOAWAY` on an idle or unanswered-PING session: the body is a JSON object whose `code` is a **number**, `10`, and whose `message` reads `session idle timeout` or `pong timeout`; its two other fields are always `0`. The takeover RESET below carries `13` (`0x000d`). Treat `message` as human-readable only. After an idle timeout open a fresh session (an idle-reaped session had no bindings, so nothing is parked for resume). After a pong timeout, resume via `resume.sessionId` only while the kit still holds the session's bindings in takeover grace; otherwise open a fresh session.
-- `503`+`Retry-After:5` at visitor URL — orphan takeover-grace window. A session that ends without a deliberate client close parks its bindings (a killed driver, a lost network, a close code other than 1000, or the kit ending it after missed PONGs), provided it holds bindings, takeover grace is above zero and the parked-session cap has room; a client `GOAWAY`, a close frame with no code or code 1000 (what a clean driver close sends), or admin `hoody tunnel sessions close` ends the session without parking.
+- `ALREADY_BOUND`: another tunnel has the port. Take another port, or wait 60 s if it is your own dropped one. Take it over only when it is yours or the person named it.
+- `PORT_IN_USE`: a program in the computer listens there, or another tunnel, also your own broken one (60 s, longer when the kit notices the break late); take another port. `RESERVED_PORT`, `PRIVILEGED_PORT`, `INVALID_PORT` (not 0–65535): the same.
+- `INVALID_KIND`: a takeover asked for on PULL, or a kind and mode that do not go together. `INVALID_HOST`: PULL binds to loopback only. `BIND_CAP_EXCEEDED`: too many ports. `RESOURCE_EXHAUSTED`: open a new session. `UPGRADE_REQUIRED`: the driver is too old. `INVALID_BIND_REF`, `INTERNAL`: a fault in the driver or the kit.
+- `404 SESSION_NOT_FOUND` on a close: it is gone already, do not repeat. `400 INVALID_GRACE_MS`: `--grace-ms` is a whole number from 0 to 5000 (default 50), the time to say goodbye, not a drain.
+- A bare `403`: the kit is reached only through its URL, not from inside by address.
+- On connect: `400` = missing or unknown subprotocol; close `1002` = HELLO refused; closed without a word = HELLO too late, or too many waiting. `GOAWAY` with `code` `10`: `session idle timeout` (open a new one) or `pong timeout` (resume while the port is still held).
 
 ## Related namespaces
 
-- `proxyLogs` — tunnel traffic through the proxy can appear here, subject to the logging configuration; list and stream both honour `serviceName` (there is no `program` filter), and only the kit's admin/connect traffic carries `serviceName` `tunnel`.
-- `api` — the `hoody computers proxy hooks` commands (`create`, `list`, …: MITM rules for the kit's admin/connect URL), its permission methods (capability gates), `hoody proxy aliases create|list|get|update|delete|enable|disable *` (friendly hostnames hiding `computerId`: `hoody proxy aliases create` with `--program http` plus `--port` for an exposed application).
-- `exec` — for one-off HTTP handlers hosted directly inside the computer (no laptop). `curl` — outbound HTTP from the computer. `browser` — full headless Chromium. `daemon` — supervise long-running processes.
-
-## Examples
-
-The `tunnel` namespace's REST operations cover the **observability + admin** surface — `hoody tunnel health`, `hoody tunnel list`, `hoody tunnel sessions list`, `hoody tunnel bindings list`, `hoody tunnel metrics`, `hoody tunnel sessions close`. The data plane (expose / pull) is a long-running WebSocket driver: it ships with this package (`hoody tunnel expose` / `hoody tunnel pull`) but is out of scope for these 7 examples, which assume *somebody else* (a teammate's tunnel session, your CI machine's session, a test rig) is currently holding the tunnel. You're the operator: inspecting it, scraping metrics, killing it. Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first.
-
-The admin endpoints serve independently of any session.
-
-### 1. Health probe — kit alive
-
-**Goal:** before any other call, confirm the tunnel kit is reachable and read its process statistics. It always reports `status: "ok"` when it answers and does not check tunnel capacity: for that, read `fdPermitsAvailable` from `hoody tunnel list` (example #2) or the FD-permits metric (example #5). Response includes `pid`, `started`, `userAgent`, `fds` (Unix-only file-descriptor count when available), and `memory.rss`.
-
-```bash
-hoody --computer "$C" tunnel health -o json \
-  | jq '{status, service, started, pid, fds, rss: .memory.rss}'
-```
-
-If the response is HTML / `Error 502` instead of JSON, the kit base listener isn't reachable through the proxy (kit crashed / not installed / proxy mis-route) — the admin endpoints are designed to stay live independent of any active session. Lack of an active session shows up as `sessions: []`, not 502.
-
-### 2. List every active tunnel — combined sessions + bindings + FD budget
-
-**Goal:** "what's currently tunneling on this computer?" One call returns `sessions[]` (each with `peerAddr`, `protocol`, `connectionsGranted`, `activeStreams`, `exposeBindings[]`, `pullBindings[]`), `orphanedSessions` count, `totalStreams`, `totalBindings`, and `fdPermitsAvailable`.
-
-```bash
-hoody --computer "$C" tunnel list -o json | jq '{
-  active:(.sessions|length), orphans:.orphanedSessions,
-  streams:.totalStreams, binds:.totalBindings, fdBudget:.fdPermitsAvailable
-}'
-```
-
-`hoody tunnel list` is the one-shot overview. For per-session detail (peer addr, max-stream cap, v2 flag) drill in via `hoody tunnel sessions list` (example #3). Note: `protocol` is per-session and reflects the negotiated control-plane protocol, NOT the upstream — for the "is this an EXPOSE or PULL" answer, look at which of `exposeBindings` / `pullBindings` is non-empty.
-
-### 3. Drill into one session — peer addr, stream load, capacity
-
-**Goal:** you got a `sessionId` from #2; now you want the session detail (who's connected, how loaded). Returns `peerAddr` (`<ip>:<port>` of the WebSocket peer as the kit sees it: the computers proxy forwards the client IP transparently, so the IP is the connecting machine's public address; several sessions can share that IP, so identify a session by its `sessionId` and bindings), `connectionsGranted` (the negotiated WebSocket pool size: 1 for v1, 1–16 for v2), `activeStreams` (right now), `maxStreams` (the kit's per-session stream cap), `isV2` (control-plane protocol), and `bindings[]`.
-
-```bash
-: "${SID:?Set SID to a sessionId returned by example 2}"
-hoody --computer "$C" tunnel sessions list -o json \
-  | jq --arg s "$SID" '.sessions[] | select(.sessionId==$s) | {peer:.peerAddr, load:"\(.activeStreams)/\(.maxStreams)", binds:.bindings}'
-```
-
-`activeStreams / maxStreams` is the headroom number — a session sitting at `48/50` has two stream slots left. At the cap there is no error code to match on: an EXPOSE visitor request is answered `503` with `Retry-After: 1` and the plain-text body `max streams exceeded`, while a PULL connection is dropped with nothing sent at all. `isV2:false` means the session negotiated the single-WebSocket v1 control plane; resume is still supported via `resume.sessionId` while the orphan is in takeover grace.
-
-### 4. List bindings — which ports are exposed across every session
-
-**Goal:** answer "what computer ports are tunnels eating right now?". `hoody tunnel bindings list` flattens across one row per active binding — `port`, `kind` (`http` / `tcp`), `mode` (`expose` / `pull`), plus the owning `sessionId`/`bindId` on every row. PULL rows also carry `bindAddr`: the same port can be bound on two loopback addresses at once, so a PULL listener is identified by `bindAddr` + `port`, not by the port alone. EXPOSE rows omit `bindAddr`.
-
-```bash
-hoody --computer "$C" tunnel bindings list -o json \
-  | jq '.bindings | group_by(.mode)
-        | map({mode:.[0].mode, count:length,
-               listeners: map(if .bindAddr then "\(.bindAddr):\(.port)" else "\(.port)" end)})'
-```
-
-Useful pre-flight check before someone tries to bind another port — `BIND_ERR(PORT_IN_USE)` is one of the most common BIND failures. Also: the wire field is `port` here but `computerPort` inside the per-session `bindings[]` array of #3: same value, different name.
-
-### 5. Scrape Prometheus metrics — sessions, bindings, FD permits
-
-**Goal:** wire the tunnel kit into your scrape job. Endpoint emits Prometheus text (one of the few endpoints that's not JSON). Three gauges: `hoody_tunnel_sessions_active`, `hoody_tunnel_bindings_active` (two labelled series, `{kind="http",mode="expose"}` and `{kind="tcp",mode="pull"}`; sum them for the total) and `hoody_tunnel_fd_permits_available`.
-
-```bash
-hoody --computer "$C" tunnel metrics -o raw \
-  | grep -E '^hoody_tunnel_(sessions_active|bindings_active|fd_permits_available)'
-# -o raw is optional here: a piped text answer prints as text either way; -o json would quote it.
-```
-
-For a dashboard, register the kit URL as a Prometheus scrape target through an alias so the scrape config doesn't carry `computerId`, pinned to the metrics path, because an open alias would hand out the control of all tunnels: `hoody proxy aliases create --computer-id "$C" --program tunnel --target-path /api/v1/tunnel/metrics --no-allow-path-override`. To restrict it to your monitoring network, define an IP group, grant it the `tunnel` service, and set the computer's default policy to `deny` — an IP group alone restricts nothing, and `deny` closes every other link without a grant of its own (see Workflow 3).
-
-### 6. Kill a stuck session (recipe — needs a real session)
-
-**Goal:** a teammate's tunnel expose session is wedged; you want it gone without restarting the kit. `hoody tunnel sessions close` returns `202` with `{sessionId, status}`. `grace_ms` is a whole number from 0 to 5000 (default 50; any other number, a fraction included, → `400 INVALID_GRACE_MS`); it bounds how long the kit spends sending a best-effort GOAWAY before teardown. It is not a drain period: in-flight streams can be cut off. Orphan sessions skip the parking grace window and drop immediately. An orphan is not in `hoody tunnel sessions list`: find its id in `hoody tunnel bindings list`, so each variant below accepts a `SID` found in either list, and confirms an orphan's teardown by re-reading `hoody tunnel bindings list`.
-
-Warning: Closing a session cuts off whoever is connected to it, including its in-flight streams. Close only a session you opened or one the person named. Pick the intended session by its `sessionId` and bindings (recipe #2 / #3) before running this recipe: `peerAddr` holds the connecting machine's public IP, which several sessions can share, so it cannot select a session.
-
-```bash
-: "${SID:?Set SID to the intended sessionId after inspecting its bindings}"
-hoody --computer "$C" tunnel sessions list -o json | jq -e --arg s "$SID" '.sessions[] | select(.sessionId==$s) | {sessionId, bindings}' \
-  || hoody --computer "$C" tunnel bindings list -o json | jq -e --arg s "$SID" '.bindings[] | select(.sessionId==$s)' \
-  || { echo "no matching session"; exit 1; }   # an orphan appears only in bindings
-hoody --computer "$C" tunnel sessions close "$SID" --grace-ms 1000 -y
-hoody --computer "$C" tunnel sessions list -o json | jq --arg s "$SID" '.sessions[] | select(.sessionId==$s)'
-hoody --computer "$C" tunnel bindings list -o json | jq --arg s "$SID" '.bindings[] | select(.sessionId==$s)'   # may linger briefly
-```
-
-After an unclean end of the session (the socket drops without a close frame, closes with a code other than 1000, or the kit ends it after missed PONGs), visitors of an orphaned `expose` URL see `503 Retry-After:5` during takeover grace (default 60 s); a clean close (`GOAWAY`, or close code 1000) releases the bindings at once. PULL listeners also stay bound during that grace, but drop each new connection while no live session holds them. `hoody tunnel sessions close` (admin) skips orphan parking and starts teardown, so do **not** expect that 503 window from an admin kill; its `202` means teardown was initiated, not that it has finished, so re-list to confirm.
-
-### 7. Auto-discover orphans + low-FD alert (monitoring recipe)
-
-**Goal:** one cron-able script that watches both the orphan count (parked bindings whose laptop dropped) and the FD permits remaining; pages on either. `hoody tunnel list` carries both numbers.
-
-```bash
-J=$(hoody --computer "$C" tunnel list -o json)
-ORPH=$(echo "$J" | jq '.orphanedSessions'); FDS=$(echo "$J" | jq '.fdPermitsAvailable')
-[ "$FDS" -lt 64 ] || [ "$ORPH" -gt 0 ] && echo "ALERT orphans=$ORPH fds=$FDS"
-```
-
-Only the process that owns a tunnel sees its `GOAWAY` and `RESET` frames: opening another connection to `/api/v1/tunnel/connect` starts a new session (or resumes an orphaned one) and does not observe a live session held by someone else.  As an operator, poll the admin endpoints as above.
+- `proxyLogs` — who called.
+- `api` — access rules, hooks and `hoody proxy aliases create|list|get|update|delete|enable|disable *`.
+- `exec` — HTTP handlers inside the computer. `curl` — outbound HTTP. `browser` — Chromium. `daemon` — keep a process running.
 
 ## Reference
 

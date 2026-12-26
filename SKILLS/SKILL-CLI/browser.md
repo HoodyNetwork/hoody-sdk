@@ -1,4 +1,4 @@
-> _**CLI skill · `browser` namespace** · ~12,319 tokens · hoody-sdk v1.0.8_
+> _**CLI skill · `browser` namespace** · ~14,201 tokens · hoody-sdk v1.0.9_
 
 # `browser` — Per-computer Chromium or Firefox instances, one per slot
 
@@ -23,7 +23,7 @@ Long-lived browsers on the computer, one per `browser-X` hostname slot (by defau
 ## Prerequisites
 
 - Headful is the default and needs an X display. Through a `browser-X` URL the proxy sets it; elsewhere pass `--display-id` on `start` and `restart` (`--display` on `launch` and `relaunch`) or set `DISPLAY`. Extensions need a headful instance.
-- `hoody browser pdf export` works only on a headless Chromium instance: start it with `--no-show-browser`. Firefox and headful instances return `501 NOT_SUPPORTED`.
+- `hoody browser pdf export` works on every Chromium instance, headless or with a window, so a page the person is signed in to is printed in the browser it is open in. Firefox answers `501 NOT_SUPPORTED`; `409 TAB_BUSY` can mean that the page's own print dialog is open.
 - Flags: most fields are kebab-case flags (`instanceGeneration` → `--instance-generation`), an object field takes one flag per key (`target.ref` → `--target-ref`) or JSON (`--target-within <json>`, `--user-profile <json>`), and booleans are switches (`--no-stealth`, `--no-show-browser`, `--no-start`, `--clear`, `--include-values`).
 - `-y` only skips the CLI's question: use it on what you made here or what the person asked for.
 
@@ -33,107 +33,192 @@ Long-lived browsers on the computer, one per `browser-X` hostname slot (by defau
 
 ## Common workflows
 
-`C` is the computer id. `--browser-id X` picks the slot (default 1).
+`C` is the computer id; the links need `P` and `N` too, its `project_id` and `server_name` from `hoody computers get "$C" -o json`. `--browser-id X` picks the slot (default 1). The commands below are complete: look into the Reference only for a job that is not here.
 
 ### 1. Open a page: picture, text or PDF
 
-Takes an empty slot, opens the page, saves a picture and stops only the browser it started:
+Takes an empty slot, opens the page, saves a picture and the text, and stops only the browser it started. `httpStatus` in the `hoody browser navigate` answer is the site's own status: check it, or you may save an error page.
 
 ```bash
 case "$(hoody --computer "$C" browser get --browser-id 4 --no-start 2>&1 >/dev/null)" in
 *'Error [404'*)   # nothing runs on slot 4
   GEN=$(hoody --computer "$C" browser start --browser-id 4 --no-show-browser -o json | jq -er .instanceGeneration) &&
   hoody --computer "$C" browser navigate --browser-id 4 --instance-generation "$GEN" --url https://example.com &&
-  hoody --computer "$C" browser screenshots capture --browser-id 4 --instance-generation "$GEN" --full-page --out-file page.png
-  [ -n "$GEN" ] && hoody --computer "$C" browser stop --browser-id 4 --expected-generation "$GEN" ;;
+  hoody --computer "$C" browser screenshots capture --browser-id 4 --instance-generation "$GEN" --full-page --out-file page.png &&
+  hoody --computer "$C" browser text get --browser-id 4 --instance-generation "$GEN" > page.txt; RC=$?
+  [ -n "$GEN" ] && hoody --computer "$C" browser stop --browser-id 4 --expected-generation "$GEN"
+  [ "$RC" = 0 ] || { echo 'a step failed: do not use the files' >&2; false; } ;;
 *) echo 'slot 4 is in use or did not answer 404: take another number' ;;
 esac
 ```
 
-In place of the picture: `browser text get`, `browser html get`, `browser markdown get`, or `browser pdf export --out-file page.pdf`, each with the same `--browser-id 4 --instance-generation "$GEN"`. `screenshots capture --out-file` writes on the machine you run it on; `hoody --computer "$C" browser screenshots save --browser-id 4 --out-file /home/user/page.png` writes on the computer.
+Other results, in place of the `screenshots capture` and `text get` lines (the last one keeps `; RC=$?`, which reports a failed step):
 
-- Leave the stop out to keep working in the same browser. Stopping loses its tabs, cookies and logins, so stop only a browser you started.
-- On a slot that already runs one, `hoody browser start` hands that browser back and applies none of your new options. It answers 409 `INSTANCE_BACKEND_MISMATCH` when `stealth` differs, and an omitted one counts as on: on a browser started with `--no-stealth` or `--browser firefox --no-use-remote-debugging-port`, repeat that option on every later start. For other options take another slot.
-- `hoody browser navigate` without `--tab-id` opens a new tab each time; `--only-if-not-exists` reuses a tab already on that URL. A `--url` on `hoody browser screenshots capture`, `hoody browser pdf export` or `hoody browser markdown get` is different: it replaces the page in the active tab.
+```bash
+  hoody --computer "$C" browser html get --browser-id 4 --instance-generation "$GEN" > page.html &&   # or: markdown get
+  hoody --computer "$C" browser pdf export --browser-id 4 --instance-generation "$GEN" --out-file page.pdf &&
+  hoody --computer "$C" browser screenshots save --browser-id 4 --full-page --out-file /home/user/page.png; RC=$?   # has no --instance-generation
+```
+
+`screenshots save` writes the file on the computer, every other `--out-file` on the machine you run it on.
+
+- Leave the stop out to keep working in the same browser: it ends by itself after 1 h without use. Stopping loses its tabs, cookies and logins, so stop only a browser you started.
+- On a slot that already runs one, `hoody browser start` hands that browser back and applies none of your options. When `stealth` differs it answers 409 `INSTANCE_BACKEND_MISMATCH`, and an omitted one counts as on: on a browser started with `--no-stealth` or `--browser firefox --no-use-remote-debugging-port`, repeat that option. For other options take another slot.
+- `hoody browser navigate` opens a new tab each time, unless you name a `--tab-id` or add `--only-if-not-exists` (reuses a tab already on that URL). A `--url` on `hoody browser screenshots capture`, `hoody browser pdf export` or `hoody browser markdown get` replaces the page in the active tab.
 - No display (503 `DISPLAY_UNAVAILABLE`, or 400 `display is required`): start headless, as above.
+
+**The page that is open already as a PDF** (the person is signed in there): use that browser and send no address, because an address replaces the page. The slot is the number in the browser's link (`browser-<n>`). Not known? Read the tabs of 1, 2, 3 and so on, as in the first line below: 404 means that no browser runs there. Then take the `id` of the tab with the right `url`, and do not stop the browser afterwards.
+
+```bash
+hoody --computer "$C" browser tabs list --browser-id 1 --no-start -o json      # id, url, isActive of every tab
+hoody --computer "$C" browser pdf export --browser-id 1 --no-start --tab-id <id> --print-background --out-file page.pdf
+```
 
 ### 2. Authenticated scraping
 
-Example 6 is this workflow as one runnable script.
+Type name and password into the form (workflow 6), let the person sign in (workflow 4), or set a session cookie you were given (Example 1, one runnable script). For each of them:
 
-1. Whoever can open the slot's `browser-X` or `cdp-X` URL can use the login you are about to put in. If others can open this computer's URLs, set a password first, with the person's yes: `api` skill, workflow 2, step a, with the program `browser` and access `true` in place of `http` and its ports. It covers `browser-X` and `cdp-X` of every slot, no other program (whoever can open the terminal still gets at the browser), and your own calls then need it too: `--kit-auth password --kit-user <user>`, with the password in `HOODY_KIT_PASSWORD`. Then start with `--no-use-remote-debugging-port` to turn CDP off.
-2. `hoody browser start` with matching `--user-agent`, `--viewport` and `--locale`, on a slot with no instance (`hoody browser get` with `--no-start` answers 404). Keep its `instanceGeneration` and send it on every call below (`--instance-generation`), so they act only on that instance.
-3. `hoody browser cookies batch set`: each cookie needs `name`, `value` and either an absolute http(s) `url` or both `domain` and `path` (never `url` together with `domain` or `path`). Pass one `--cookies name=…,value=…,url=…` flag per cookie, or for a secret value the whole list as JSON on stdin (`--cookies @-`) so it stays out of the command line.
-4. `hoody browser navigate` to the protected URL, then `hoody browser text get` or `hoody browser html get`.
-5. `hoody browser cookies clear` with that `instanceGeneration`, also when a step before it failed. It empties the whole cookie jar of that instance, but the page stays open: if you started the browser for this job only, end it with `hoody browser stop` too.
-
-An instance idle for 1 h is stopped, and the next call that starts one gets a fresh browser without the cookies. Any API request to it restarts the hour, except `GET /api/v1/browser/status` and the history, health, metrics, fingerprint, checkpoint-list and launch-preview calls.
+1. Whoever can open the slot's `browser-X` or `cdp-X` URL can use the login. If others can open this computer's URLs, set a password first, with the person's yes: `api` skill, workflow 2, step a, with the program `browser` and access `true` in place of `http` and its ports. It covers `browser-X` and `cdp-X` of every slot, no other program (whoever can open the terminal still gets at the browser), and your own calls then need it too: `--kit-auth password --kit-user <user>`, with the password in `HOODY_KIT_PASSWORD`.
+2. Start on an empty slot (workflow 1) and add `--no-use-remote-debugging-port`, which turns `cdp-X` off. For a cookie taken from another browser also use its `--user-agent`, `--viewport` and `--locale`.
+3. Send the start's `instanceGeneration` on every call: after an idle stop (1 h) a call without it starts a fresh browser that is not signed in.
+4. When the job is done, also after a failed step, end the browser you started for it with `hoody browser stop`: the login goes with it. In a browser that stays, `hoody browser cookies clear` empties the whole cookie jar, other sites included, and the open page stays open.
 
 ### 3. JS eval + logs
 
-On the default stealth engine two things are missing without an error: a script does not see the page's own globals (`window.__NEXT_DATA__`, app stores read as `undefined`), and the console log leaves out what the page writes (`capture: "partial"`), so an empty list proves nothing.
+**Start with `--no-stealth` for what the page itself logs or defines.** The default stealth engine leaves out both without an error: `console.log` and uncaught errors are missing (`capture: "partial"`, so an empty list proves nothing), and `window.__NEXT_DATA__` or an app store reads as `undefined`.
 
-1. When you need either, `hoody browser start` with `--no-stealth` on an empty slot, then `hoody browser navigate`.
-2. `hoody browser evaluate` (`--script 'document.title'`) returns `{ "result": … }`. `--timeout-ms` (default and maximum 30000) bounds the script: a miss is 504 `TIMEOUT` with `details.phase` `evaluate`.
-3. `hoody browser logs console list` (`--since`, `--type`) and `hoody browser logs network list` (`--since`). Each buffer keeps the last 500 entries. Page with `--limit` and `--after <nextCursor>`, which leaves the buffer as it is; `--clear` empties it for every reader.
+In the block of workflow 1, add `--no-stealth` to the start and put these in place of the `screenshots capture` and `text get` lines:
+
+```bash
+  hoody --computer "$C" browser logs console list --browser-id 4 --instance-generation "$GEN" --type error -o json &&   # without --type: everything
+  hoody --computer "$C" browser logs network list --browser-id 4 --instance-generation "$GEN" -o json &&
+  hoody --computer "$C" browser evaluate --browser-id 4 --instance-generation "$GEN" --script 'document.title'; RC=$?   # { "result": … }
+```
+
+- `hoody browser evaluate`: a script may take 30 s at most (504 `TIMEOUT`, `details.phase` `evaluate`).
+- `hoody browser logs console list` and `hoody browser logs network list` each keep the last 500 entries. `--since <ISO time>` filters; page with `--limit` and `--after <nextCursor>`. `--clear` empties the log for every reader.
+- **Read the JSON a page got instead of reading it off the page.** Find the request with `hoody browser logs network list` (`--resource-type xhr,fetch`, `--url-prefix <address>`), then read it by its `requestId` with `hoody browser network requests get` and `--body response`. Nothing is sent to the site. Do it at once: the browser drops bodies soon, and then the answer is 410 `BODY_UNAVAILABLE`. Bodies are not masked and can hold secrets: never print them whole for the person.
+- `hoody browser network rules add` blocks requests, answers them itself or changes their headers; `hoody browser network conditions set` takes the browser offline or slows it down. Both hold for every tab until they are removed (`hoody browser network rules clear`, `--reset`) or the browser stops: remove them after a test.
+- `hoody browser performance get` says how fast the page in a tab loaded and why it is slow. With `--reload` it loads the page again: what was typed there and not saved is lost.
 
 ### 4. Hand a step to a person (login, CAPTCHA)
 
-1. On a running headful instance, start the handoff: `hoody --computer "$C" browser handoff start --browser-id X --reason verification`. Add `--private` when the person types a password: page reads pause too, and nothing of that time is logged.
-2. The returned `handoffUrl` is a path. Give the person `https://{P}-{C}-browser-X.{N}.computers.hoody.com` followed by it, and only that person: it opens the slot's dashboard, and whoever can open it controls the browser, the new login included.
-3. They press Done, or tell you they finished and you call `hoody --computer "$C" browser handoff complete <handoffId> --browser-id X`. It expires after 10 minutes unless you set `--expires-in-ms` (at most 1800000, 30 minutes).
-4. Meanwhile calls that change the browser, screenshots and page scripts answer 409 `HANDOFF_ACTIVE`. Look with `hoody browser handoff get`. When it has ended, take a new `hoody browser snapshot get` first: old refs are void and changes are refused until then. After a private handoff the page also refuses text, HTML, scripts and screenshots (409 `TAB_PROTECTED`): use snapshots there, or open an unrelated page.
+Opens the page in a browser with a window on an empty slot and prints the link for the person (the `handoffUrl` in the answer is only its path):
+
+```bash
+case "$(hoody --computer "$C" browser get --browser-id 4 --no-start 2>&1 >/dev/null)" in
+*'Error [404'*)   # nothing runs on slot 4
+  GEN=$(hoody --computer "$C" browser start --browser-id 4 --no-use-remote-debugging-port -o json | jq -er .instanceGeneration) &&
+  hoody --computer "$C" browser navigate --browser-id 4 --instance-generation "$GEN" --url https://example.com/login &&
+  hoody --computer "$C" browser handoff start --browser-id 4 --instance-generation "$GEN" --reason verification --private --expires-in-ms 1800000 -o json \
+    | jq -r --arg host "https://${P}-${C}-browser-4.${N}.computers.hoody.com" '$host + .handoffUrl' ;;
+*) echo 'slot 4 is in use or did not answer 404: take another number' ;;
+esac
+```
+
+Then:
+
+```bash
+hoody --computer "$C" browser handoff get --browser-id 4 -o json   # state "ready": the person still has it; go on only at "completed"
+hoody --computer "$C" browser snapshot get --browser-id 4 --instance-generation "$GEN" --mode interactive -o json   # the first call afterwards
+```
+
+- `expired` (time over), `closed` and `crashed` also end it, but nobody pressed Done: ask the person, take the snapshot and start a new handoff. `completed` only says that Done was pressed: see in the snapshot that the login is there.
+- Give the link only to that person: whoever can open it controls the browser, the new login included.
+- `--private` is for a password: you cannot read the page meanwhile and nothing of that time is logged. Afterwards that page still refuses text, HTML, scripts and screenshots (409 `TAB_PROTECTED`): use snapshots there, or open an unrelated page. Leave it out for a CAPTCHA alone.
+- Without `--expires-in-ms` it ends after 10 minutes; 30 is the most. When the person says they are done but did not press Done: `hoody --computer "$C" browser handoff complete <handoffId> --browser-id 4`.
+- Until `hoody browser handoff get` says that it has ended, calls that change the browser, screenshots and page scripts answer 409 `HANDOFF_ACTIVE`; after it they are refused until you have taken the snapshot, and older refs are void.
 
 ### 5. Dedicated project browser — suggest it to the user
 
-When the work is a website project or business research, **offer** the user a dedicated recorded browser. Set it up when they ask, don't spin it up unprompted.
+For a website project or business research, **offer** the user a recorded browser of its own that they can watch. Start it when they agree, not unprompted.
 
-1. Pick a slot number X (e.g. 2) and start it headful: `hoody --computer "$C" browser start --browser-id 2`. Add any identity the project needs: its own egress proxy (`--proxy-server`, `--proxy-username`, `--proxy-password`, `--proxy-bypass`), `--user-agent`, `--viewport`, `--locale`, `--geolocation`, extensions.
-2. The live view is `https://{P}-{C}-browser-X.{N}.computers.hoody.com/?view=display&start=false`. Whoever can open that host watches and controls the browser, its logins included: if that is too open, restrict it first (see workflow 2, step 1), then give the user the link. Keep its last parameter: without it, opening the link on an empty slot starts a browser with default options, and your later `hoody browser start` does not change it. If that has happened, only `hoody browser stop` and a new start bring the project options, and that loses what the person opened there: ask first. The bare root URL is a dashboard with the same view plus tabs, captures, history and logs.
-3. `hoody browser devtoolsurls get` adds a live DevTools inspector as a second link. That link gives full control of the browser, so hand it only to someone you would give the browser to.
-4. What is browsed there, by the user or by you, goes into the slot's history (top-level navigations, best effort, kept 30 days by default) and survives the browser. Read it with `hoody browser history list` (`--since`, `--domain`, `--limit`). `hoody browser history clear` cannot be undone and has no domain filter, so one site's history cannot be cleared: with `--before` it deletes every older entry of the slot, without it ALL of the slot's history. Use it only when the user asked for it.
-5. After an idle stop (1 h without use) run `hoody browser start` again with the same options before the user reopens the link.
-6. Console and network buffers die with the instance. To keep them, offer a scheduled Hoody Exec script (as in workflow 8) that reads on with `--after <nextCursor>` and stores the entries in `sqlite` or `files`. For what the page itself logs, start the slot with `--no-stealth`.
+1. Start it with a window on an empty slot, e.g. 2: `hoody --computer "$C" browser start --browser-id 2`. Add the identity the project needs: an egress proxy (`--proxy-server`, `--proxy-username`, `--proxy-password`, `--proxy-bypass`), `--user-agent`, `--viewport`, `--locale`, `--geolocation`, extensions.
+2. Give the user `https://{P}-{C}-browser-2.{N}.computers.hoody.com/?view=display&start=false`, the live view. Whoever can open that host watches and controls the browser, its logins included: if that is too open, restrict it first (workflow 2, step 1). Keep `start=false`: without it the link starts a browser with default options on an empty slot, and only `hoody browser stop` and a new start bring yours. That loses what the person opened there: ask first. Without the whole query the link is a dashboard: the same view plus tabs, captures, history and logs.
+3. `hoody browser devtoolsurls get` gives a second link, a live DevTools inspector. It is full control of the browser: only for someone you would give the browser to.
+4. What the user or you open there goes into the slot's history (top-level navigations, best effort, kept 30 days) and survives the browser. Read it with `hoody browser history list` (`--since`, `--domain`, `--limit`; Example 3). `hoody browser history clear` cannot be undone and has no domain filter: with `--before` it deletes every older entry of the slot, without it ALL of the slot's history. Use it only when the user asked for it.
+5. After an idle stop (1 h without use) start it again with the same options before the user opens the link.
+6. The console and network logs end with the browser. To keep them, offer a scheduled script (workflow 8) that reads on from the last `nextCursor` and stores the entries in `sqlite` or `files`. What the page itself logs is only there when step 1 started it with `--no-stealth` (workflow 3): decide it then, because a change later loses the logins.
 
-### 6. Drive a page: snapshot, act, wait
+### 6. Fill in a form, sign in, click
+
+In a browser you started and navigated (workflow 1 without its picture and stop; for a login see workflow 2 first). Look at the fields, then send the whole form as one call:
 
 ```bash
-# slot 4 and GEN: a browser you started and navigated (workflow 1, without its stop)
-S=$(hoody --computer "$C" browser snapshot get --browser-id 4 --instance-generation "$GEN" --mode interactive -o json)
-SNAP=$(jq -r .snapshotId <<<"$S"); jq -r .snapshot <<<"$S"   # refs look like [ref=e12]: take yours from here
-hoody --computer "$C" browser act --browser-id 4 --instance-generation "$GEN" --action fill --target-label 'Email' --value 'a@example.com'
+VIEW=$(hoody --computer "$C" browser snapshot get --browser-id 4 --instance-generation "$GEN" --mode interactive -o json)
+SNAP=$(jq -r .snapshotId <<<"$VIEW"); jq -r .snapshot <<<"$VIEW"
+# SITE_PASSWORD is an exported variable: the password itself never stands in a command
+jq -n '[{action:"fill",target:{label:"Email"},value:"a@example.com"},
+        {action:"fill",target:{label:"Password"},value:env.SITE_PASSWORD},
+        {action:"click",target:{role:"button",name:"Sign in"}},
+        {wait:{kind:"target",target:{label:"Password"},state:"hidden"}}]' |
+  hoody --computer "$C" browser actions run --browser-id 4 --instance-generation "$GEN" --timeout-ms 25000 --steps @-
+```
+
+One action alone, here on a ref out of the snapshot (`[ref=e12]`, with that answer's `snapshotId`), and one wait alone:
+
+```bash
 hoody --computer "$C" browser act --browser-id 4 --instance-generation "$GEN" --action click --target-ref e12 --target-snapshot-id "$SNAP"
 hoody --computer "$C" browser wait --browser-id 4 --instance-generation "$GEN" --condition-kind text --condition-target-selector body --condition-text 'Saved'
 ```
 
-1. These calls never start an instance. With the generation, a stopped or replaced browser answers 409 `INSTANCE_CHANGED` instead of acting on a fresh one; without it, an empty slot answers 404 `NOT_FOUND`.
-2. `hoody browser snapshot get` returns the accessibility tree with `[ref=eN]` markers and a `snapshotId`. Entered form values read as `<value hidden>` unless you pass `--include-values`.
-3. `hoody browser act` takes one of `click | fill | type | press | select | check | hover | scroll | drag | upload`, and one target: a ref with its `snapshotId`, or exactly one of `selector`, `role` (+ `name`), `label`, `text`, `placeholder`, `testId`. There is no `--target`: use `--target-selector`, `--target-role` (+ `--target-name`), `--target-label`, `--target-text`, `--target-placeholder`, `--target-test-id`. A drag's end takes the `to` flags (`--to-ref` with `--to-snapshot-id`, `--to-selector`, ...). A 200 means the browser did it, not that the site accepted it.
-4. `hoody browser wait` observes the result. Its condition is `target`, `text`, `url`, `loadState`, `count`, `attribute`, `checked`, `response` or `networkQuiet`, or `all`/`any` over several. `text` and `target` need a target (`--condition-target-selector`, ..., or `--condition-target-ref` with `--condition-target-snapshot-id`); `target` also needs `--condition-state` (`visible`, ...); `all`/`any` take `--condition-conditions <json>`. A miss is 504 `TIMEOUT`, never `matched: false`.
-5. Take a new snapshot before you use refs again: a newer snapshot or a main-frame navigation makes the old ones 409 `STALE_SNAPSHOT`. So does a new document in the ref's iframe.
-6. When an error carries `details.outcome` `unknown`, the action may have run: look at the page before you repeat a click or a submit. `not-started` is safe to send again.
+- **A 200 from `hoody browser act` or `hoody browser actions run` means that the browser did it, not that the site accepted it:** end with a wait, as here for the password field to be gone (`hidden` also holds when the page no longer has it), or for a text only the next page shows. A `hoody browser wait` that is not met is 504 `TIMEOUT`.
+- Actions: `click | fill | type | press | select | check | hover | scroll | drag | upload | drop` (`drop`: workflow 7). The target is a ref with its `snapshotId`, or exactly one of `selector`, `role` (+ `name`), `label`, `text`, `placeholder`, `testId`. As flags: `--target-selector`, `--target-role` with `--target-name`, and so on (there is no `--target`); a drag's end takes `--to-ref` with `--to-snapshot-id`, `--to-selector`, ...
+- Wait conditions (`kind`): `target` (with `state` `visible`, `hidden`, `enabled`, ...), `text`, `url` (`url` or `urlPrefix`), `loadState`, `count`, `attribute`, `checked`, `response`, `networkQuiet`, or `all`/`any` over several. As flags: `text` and `target` need a target (`--condition-target-selector`, `--condition-target-label`, ..., or `--condition-target-ref` with `--condition-target-snapshot-id`), `target` also `--condition-state`; `all`/`any` take `--condition-conditions <json>`. For search results wait for the first row (`target`, `visible`), not for a word that may already be on the page.
+- A batch (`hoody browser actions run`) has 1 to 20 steps under one time budget (default 10 s, at most 30 s; stay below that, because the CLI itself gives up after 30 s and then you do not see what ran), stops at the first failing step (`details.failedStep`) and rolls nothing back. Send it again only when the error's `details.outcome` is `not-started` and `details.completedSteps` is 0.
+- `details.outcome` `unknown` means that it may have run: look at the page before you repeat a click or a submit.
+- **A page that asks "Really delete?" in a dialog of the browser:** without a rule for it the dialog is dismissed and the click answers 409 `UNEXPECTED_DIALOG`. When the person wants the thing done, click again with `--dialog-type confirm --dialog-response accept`; `--dialog-message` with the exact text accepts only that question. Other types: `alert`, `prompt`, `beforeunload`. Read `details.outcome` first: the click may already have done something.
+- A newer snapshot or a page change makes old refs 409 `STALE_SNAPSHOT`: take a new snapshot. The other targets are not affected.
+- Typed values read as `<value hidden>` in a snapshot unless you pass `--include-values`.
+- None of these calls starts a browser: a stopped or replaced one answers 409 `INSTANCE_CHANGED`; without the generation an empty slot answers 404 `NOT_FOUND`.
 
-`hoody browser viewport get` and `hoody browser viewport set` read and change the viewport of a running instance without a restart.
+### 7. Download or upload a file; popups
 
-### 7. Agent loop: batch steps, frames, events, files
+A download is cancelled unless the action that starts it asks for it:
 
-1. Events: `hoody browser events list --browser-id X --limit 0` before you act returns no events and the current `nextCursor`. Pass each answer's `nextCursor` as `--after` to read only newer events (tabs, dialogs, network, actions); `--type` and `--tab-id` filter, and each filter needs its own cursor. `--wait-ms` waits for a match.
-2. Frames: `hoody browser frames list --browser-id X` returns up to 200 live frames, each with a `frameId` that survives that frame's navigations. Put it in a target that is not a ref (`--target-frame-id`) to act inside that frame; a ref already belongs to its frame. `within` (`--target-within <json>`) is a second target, matching one element, that scopes the search to a container.
-3. Batch: `hoody browser actions run --browser-id X --steps @steps.json` runs 1 to 20 steps in order under one time budget. A step is one action as in workflow 6 (`{"action":"click","target":{"selector":"#save"}}`) or `{"wait": <condition>}`. It stops at the first failing step and rolls nothing back; the error carries `details.failedStep`, `details.completedSteps` and `details.outcome`.
-4. Send a failed batch again only when `details.outcome` is `not-started` and `details.completedSteps` is 0. Otherwise check the page, or read what ran by the `operationId` you sent (`--operation-id`): `hoody browser operations get <operationId> --browser-id X`. For 15 minutes after it ends, a repeat with the same `operationId` and request answers the stored result instead of running again.
-5. Popups: add `--expect kind=popup` to an action; the tab it opened is in `expected[].openedTabs`. An unmet expectation reads `met: false` there; the action itself still answers 200.
-6. Files: a download is cancelled unless you ask for it with `--expect kind=download` on the action that starts it; the answer's `expected[].artifact` holds the `artifactId`. When the URL itself is the file, `hoody browser navigate` answers 422 `NAVIGATION_IS_DOWNLOAD` unless you send `--download collect`, and then returns the stored file in `download`. Either way, save the bytes with `hoody browser artifacts download <artifactId> --browser-id X --out-file report.csv` before the browser stops, because artifacts last at most 1 hour and end with it. To upload, store the file first with `hoody browser artifacts create --browser-id X --name form.pdf --content-base64 "$(base64 -w0 form.pdf)"` (files up to about 90 KB fit a command line; send a larger one through the HTTP API), then use the `upload` action on the page's file input with `--files artifactId=<artifactId>`.
+```bash
+ART=$(hoody --computer "$C" browser act --browser-id 4 --instance-generation "$GEN" --action click --target-text 'Export CSV' --expect kind=download -o json | jq -er '.expected[0].artifact.artifactId') &&
+hoody --computer "$C" browser artifacts download "$ART" --browser-id 4 --out-file report.csv
+```
+
+Upload: store the file, then put it into the page's file input. A file up to about 90 KB fits a command line; send a larger one through the HTTP API.
+
+```bash
+ART=$(hoody --computer "$C" browser artifacts create --browser-id 4 --name form.pdf --content-base64 "$(base64 -w0 form.pdf)" -o json | jq -er .artifactId) &&
+hoody --computer "$C" browser act --browser-id 4 --instance-generation "$GEN" --action upload --target-label 'CV' --files "artifactId=$ART"
+```
+
+- Save the file with `hoody browser artifacts download` before the browser stops: artifacts last at most 1 hour and end with it. For a big file give both calls more time: `--timeout-ms 25000` (without it 10 s).
+- When the URL itself is the file, `hoody browser navigate` answers 422 `NAVIGATION_IS_DOWNLOAD` unless you send `--download collect`; then the stored file is in `download`.
+- A drop area without a file input: the action `drop` in place of `upload`, with the area as target and the same `files` (1 to 10, together at most 16 MiB). For text or a link give `--data-text` or `--data-url` in place of the files. 422 `INVALID_ACTION_TARGET`: the page did not take it there.
+- Popups: add `--expect kind=popup` to the action; the new tab is in `expected[].openedTabs`. An unmet expectation reads `met: false`, still with a 200.
+- An element inside a frame, a stream of events, an action that must not run twice: `hoody browser frames list`, `hoody browser events list` and `operationId` (Quirks).
 
 ### 8. Do it on a schedule
 
-For a page checked every hour or photographed every morning, write one Hoody Exec script: the SDK client `hoody` is already there, so no key and no chain of shell calls. Example 11 is complete. Give the script a slot of its own, use full paths (`/home/user/...`: scheduled scripts run as root), and run it once through its schedule and look at the file before you say it works.
+For a page checked every hour or photographed every morning, write one Hoody Exec script: the SDK client `hoody` is already there, so no key and no chain of shell calls. Example 4 is complete. Give the script a slot of its own, use full paths (`/home/user/...`: scheduled scripts run as root), and run it once through its schedule and look at the file before you say it works.
+
+### An app that runs on the person's machine
+
+The person runs `hoody browser look 3000` on their machine, where the app listens on port 3000, and leaves it running. It starts a browser of its own on the first free slot from 20 to 29 and prints the number. From then on that browser, and no other, opens the app at its usual address, `http://localhost:3000/`: use it like every other slot (workflow 6) with the number the person gives you.
+
+- A page that asks a second program on that machine, such as its API on port 8000, needs that port too: `hoody browser look 3000 8000`. Requests to a port that was not named fail in the browser.
+- `localhost` with any other port is the computer itself, as in every browser there.
+- When the browser stops, the redirect is gone, and a new start on the slot does not bring it back. Do not start, restart or stop the slot yourself; ask the person to run the command again.
+- The command has to run where the app runs, so not in the computer and not over `ssh hoody.com`. It was tried on Linux, not yet on macOS and Windows.
+
+### A browser window the person shares
+
+For a site that needs the person's own sign-in, ask them to run `hoody browser share` on their machine. A window opens there. They sign in, keep the sites open in that one window, press Enter and leave it running. The window is then a slot like every other one, on the first free number from 20 to 29: the names of the files in `~/.hoody/browser-share/` on the computer are the numbers in use. They see everything you do in it. Read Example 5 before your first call to it, and never stop the slot unless the person asks: that ends their share.
 
 ## Quirks & gotchas
 
 - The `browser-X` hostname selects the instance: the proxy derives `browser_port` and `display` from it and overrides caller-supplied values. A `browser_id` (or another instance selector in the query or JSON body) that names a different instance is refused with 400 `INSTANCE_SELECTOR_CONFLICT`, `details.field` naming it, and nothing runs: leave it out or call that instance's own host. Choose the slot with `--browser-id X`, a whole number (0, 1, 2, ...). The CLI puts it in the hostname, and any other value is refused with an error before any request is sent.
-- **Many calls start a browser with default options when none runs on the slot**, unless you pass `--no-start` or an `instanceGeneration`. `hoody browser snapshot get`, `hoody browser act`, `hoody browser wait`, `hoody browser stop`, `hoody browser shutdown`, `hoody browser devtoolsurls get` and `hoody browser viewport get`/`hoody browser viewport set` never start one, nor do the history, health and metrics calls.
+- **Many calls start a browser with default options when none runs on the slot**, unless you pass `--no-start` or an `instanceGeneration`. So `hoody --computer "$C" browser get --browser-id X --no-start` and `hoody --computer "$C" browser tabs list --browser-id X --no-start` only look at what runs there (404: nothing). `hoody browser snapshot get`, `hoody browser act`, `hoody browser wait`, `hoody browser stop`, `hoody browser shutdown`, `hoody browser devtoolsurls get` and `hoody browser viewport get`/`hoody browser viewport set` never start one, nor do the history, health and metrics calls.
 - A later start with a different `--allowed-origins`, `--checkpoint-id` or `--default-motion` is refused with 409 `REQUIRES_RESTART`; every other difference except `stealth` is ignored without a word.
 - `hoody browser restart` keeps the options the browser was started with unless you send new ones, but it is a new browser: tabs, cookies and logins are lost.
+- **End a browser only with `hoody browser stop` and the generation its start gave you** (`--expected-generation "$GEN"`; check first that `GEN` is not empty). A 409 means that yours is gone or was replaced: leave the slot alone. Stopping deletes the profile: tabs, cookies and logins are gone, history stays. A browser that was killed can leave its profile, cookies included, on the computer until a later start removes it.
+- `hoody browser stop` waits a bounded time for the end and answers 200 even when it did not see it: the slot then refuses a start with 502 `INSTANCE_QUARANTINED` for a while. `hoody browser shutdown` does not wait and has no guard: do not use it.
 - `--stealth` is ignored on Firefox: the stealth engine is Chromium-only.
 - Extensions need a headful instance and run on a persistent profile.
 - `--chromium-version`: full / major / channel (`stable|beta|dev|canary`); the first start with a new version blocks on the download.
@@ -142,14 +227,17 @@ For a page checked every hour or photographed every morning, write one Hoody Exe
 - Instances do NOT survive a restart of the browser service or of the computer.
 - **History is scoped by the host:** through a `browser-N` host you read and clear only instance N's history. To cover several instances, call each one's host. It is stored at `/hoody/storage/hoody-browser/history` and skips `about:blank`.
 - **On the stealth engine a script runs in an isolated JavaScript world.** It sees the DOM, but globals the page's own scripts define read as `undefined`, and the call still returns 200. To read page JS state, start the slot with `--no-stealth`, or read what the page wrote into the DOM (for example the text of `<script id="__NEXT_DATA__">`).
+- Frames: `hoody --computer "$C" browser frames list --browser-id 4` lists up to 200, each with a `frameId` that survives that frame's navigations. Put it into a target that is not a ref (`--target-frame-id`) to act in that frame; a ref already belongs to its frame. `within` (`--target-within <json>`) is a second target, matching one element, that the search stays inside.
+- Events (tabs, dialogs, network, actions): `hoody --computer "$C" browser events list --browser-id 4 --limit 0` before you act gives the current `nextCursor`; pass it as `--after` to read only newer ones. `--type` and `--tab-id` filter, each filter with its own cursor; `--wait-ms` waits for a match.
+- For an action or a batch that must not run twice, send an `operationId` of your own (`--operation-id`): a repeat of the same request within 15 minutes after its end answers the stored result. `hoody --computer "$C" browser operations get <operationId> --browser-id 4` shows what ran.
 - A script that returns nothing gives `{}`.
-- **An action by ref that navigates the page itself (a link click, a submit, a `pushState`) answers 200; the NEXT use of that snapshot's refs is stale.** A ref that is already stale answers `409 STALE_SNAPSHOT` without `details.outcome`: nothing was sent, take a new snapshot. If the page navigates during the action, the 409 carries `details.outcome` (workflow 6, step 6). Targets by selector, role, label, text, placeholder and testId are not affected.
+- **An action by ref that navigates the page itself (a link click, a submit, a `pushState`) answers 200; the NEXT use of that snapshot's refs is stale.** A ref that is already stale answers `409 STALE_SNAPSHOT` without `details.outcome`: nothing was sent, take a new snapshot. If the page navigates during the action, the 409 carries `details.outcome` (workflow 6).
 - **Treat the `cdp-X` URL like a credential:** anyone who can reach it controls the browser (navigate, run script, read cookies and page content). CDP is on by default on Chromium, so start with `--no-use-remote-debugging-port` when the computer is shared. `hoody browser restart` keeps the setting the instance was started with unless you pass `--use-remote-debugging-port true|false`. Firefox refuses it (`400 VALIDATION_ERROR`), so start Firefox with `--browser firefox --no-use-remote-debugging-port`.
 - Use the URLs `hoody browser devtoolsurls get` returns rather than building one: by default `https://{P}-{C}-cdp-X.{N}.computers.hoody.com/`, paired with `browser-X`, which a CDP client takes as it is (`connectOverCDP("https://{P}-{C}-cdp-X.{N}.computers.hoody.com/")`). It answers 404 when no instance runs, and 200 with null URLs when CDP is off.
 - The `cdp-X` host relays only discovery (`/`, `/json`, `/json/list`, `/json/version`), `/json/protocol`, the `/devtools/` front end and DevTools WebSockets; `/json/new`, `/json/activate` and `/json/close` return 404. A discovery request starts Chromium instance X when it is not running, unless it comes from a web page (`403 CDP_CSRF_COLD_START`). A WebSocket attaches only to a running instance.
 - At launch, viewport and geolocation are **JSON strings**, not `"WxH"` / `"lat,lng"`: `--viewport '{"width":1280,"height":800}'`, `--geolocation '{"latitude":48.8,"longitude":2.3,"accuracy":50}'`. `--viewport null` turns off fixed-viewport emulation.
 - `hoody browser viewport set` takes a fixed size with `--viewport-width` and `--viewport-height` (1 to 8192), or `--viewport null` for responsive. Responsive works only on Chromium (`501 NOT_SUPPORTED`) and only on an instance started responsive (`409 REQUIRES_RESTART`: `hoody browser restart --browser-id X --viewport null`; tabs, cookies and logins are lost). `502 VIEWPORT_APPLY_INCOMPLETE` means the size was kept but some tabs did not apply it (`details.failedTabs`).
-- Screenshot format is `png | jpeg | base64` (NO `json`). Base64 mode returns `{ data: "<b64>" }` only (a request with `marks` adds the marks fields): there is NO `mimeType` or `dataUrl` in the response.
+- Screenshot format is `png | jpeg | webp | base64` (no `json`). `--jpeg-quality` (0-100) holds for `jpeg` (80 without it) and `webp` (100 without it: give a lower one for a small file). A WebP over 16383 pixels wide or high is `422 PAGE_TOO_LARGE`. `base64` returns `{ data: "<b64>" }` and nothing else (a request with `marks` adds the marks fields); through a pipe: `--format base64 -o raw | base64 -d > page.png`.
 - `hoody browser screenshots save` without a path, or with a bare file name, saves under `/hoody/storage/hoody-sdk/screenshots` on the computer.
 
 ## Common errors
@@ -163,11 +251,13 @@ Branch on the code, not on the message.
 - `INSTANCE_SELECTOR_CONFLICT` 400 — an instance selector (`details.field`, such as `browser_id`) is malformed or names another instance than the `browser-X` host; nothing ran (see Quirks).
 - `TIMEOUT` 504 from `hoody browser snapshot get`, `hoody browser act` or `hoody browser wait` — the call spent its own budget (default 10000 ms, max 30000). `details.phase` says where; `details.outcome` `not-started` means nothing was sent. For `hoody browser wait` this is how a condition that never held is reported, without `details.outcome`.
 - `TIMEOUT` 504 with `details.outcome` `unknown` — the request passed the service's own deadline (600 s by default) and the work was not cancelled: with `details.phase` `launch` the instance may still come up (check `hoody browser get` with `--no-start`), with `proxy` or `server` the call may already have taken effect. Look before you repeat it. A 408 means the request's body never arrived in full.
+- `TIMEOUT` 504 with `details.phase` `navigation` from `hoody browser navigate`, or from a screenshot, PDF or markdown call that carries a URL — the site did not answer or finish within 30 s, the most there is. A page that had not arrived does not arrive later, and the tab keeps the page it had: do not read it as the new one, call again. When only the page's files are slow, `hoody browser navigate` with `--wait-until domcontentloaded` does not wait for them.
 - `STALE_SNAPSHOT` 409 — a newer snapshot or a navigation replaced the ref's snapshot, or its iframe loaded a new document or was removed (`details.reason` `frame-navigated` or `frame-gone`); take a new snapshot. When `details.outcome` is present, read it before repeating an action.
 - `TAB_BUSY` 409 — another operation holds that tab (`hoody browser act`, `hoody browser snapshot get`, `hoody browser navigate`, `hoody browser tabs close`, or a screenshot, PDF or markdown call that carries a URL); `details.op` names it; wait for it. `hoody browser wait` never holds the tab.
 - `AMBIGUOUS_TARGET` 409 — the target matched more than one element; narrow it or use a ref.
 - `TAB_NOT_FOUND` 404 — no tab with that id; `details.openTabs` lists the open ones (ids start at 1).
 - `HANDOFF_ACTIVE` 409 — a person has the browser (workflow 4); look with `hoody browser handoff get` and retry when it has ended. `TAB_PROTECTED` 409 — the page was used in a private handoff: use snapshots.
+- `SHARE_KEY_REQUIRED` 401, `SHARE_ENDED` 410, `BROWSER_AWAY` 503, `NOT_ON_SHARED_BROWSER` 501, `SITE_NOT_SHARED` 403: the slot is a window that a person shares (Example 5). After `SHARE_ENDED` ask them for a new share, or start a browser of the computer on the slot.
 - `INSTALL_IN_PROGRESS` 503 — a browser or extension this instance needs is being installed; retry later.
 - `INSTANCE_QUARANTINED` 502 — the slot's previous browser process has not been confirmed exited, so no new instance can start there yet; retry later rather than restarting the computer.
 - `HISTORY_DISABLED` 404 — history is turned off on this deployment. `SHUTTING_DOWN` 503 — the service is stopping; retry shortly.
@@ -184,73 +274,13 @@ Branch on the code, not on the message.
 
 ## Examples
 
-Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first. Examples 1–5 and 8–9 use slot 1 (`browser-1`, `--browser-id 1`); Examples 6, 7 and 11 use slots 2, 3 and 5 so their launch options do not collide with slot 1's running instance.
+`P`, `C` and `N` are the project id, the computer id and the server name, from `hoody computers get`.
 
-### 1. Spin up a headless instance and navigate to a URL
+### 1. Authenticated scrape — set session cookie, browse, extract, clear
 
-**Step 1 — start.** Headless needs no X display. The answer holds `instanceGeneration`, `engine`, `headless`, `chromiumBuildId`, `browser_host` and `browser_port`. On a running slot it returns the existing instance and ignores new options (a different `stealth` is a `409`).
+**Goal:** read a page behind a login with a session cookie you were given, then clear the cookie jar and stop that browser. Use a slot nothing else uses: the check refuses a slot that already has an instance, but not one started there at the same moment. The cookie value is a login: read it without echo and keep it out of command lines and source (in a shell that exports every assignment, `set -a`, run `set +a` first).
 
-```bash
-hoody --computer "$C" browser start --browser-id 1 \
-  --no-show-browser --no-stealth -o json \
-  | jq '{engine,headless,chromiumBuildId,browser_port}'
-```
-
-**Step 2 — navigate.** `hoody browser navigate` opens a tab and waits for load.
-
-```bash
-hoody --computer "$C" browser navigate --browser-id 1 \
-  --url https://httpbin.org/html
-```
-
-### 2. Full-page PNG screenshot
-
-**Goal:** capture the entire scrolled height of the page Example 1 opened (not just the viewport). The default format `png` returns raw `image/png` bytes; `base64` returns `{ data: "<b64>" }`.
-
-```bash
-hoody --computer "$C" browser screenshots capture --browser-id 1 \
-  --full-page --out-file /tmp/page.png
-# Or through a pipe; -o raw prints the base64 string itself:
-hoody --computer "$C" browser screenshots capture --browser-id 1 \
-  --full-page --format base64 -o raw | base64 -d > /tmp/page.png
-```
-
-### 3. Get the page HTML and the rendered text
-
-**Goal:** read the post-JS DOM (HTML) and the page text (`body.innerText`; for an XML or SVG document the root element's text).
-
-```bash
-hoody --computer "$C" browser html get --browser-id 1 | head -c 200
-hoody --computer "$C" browser text get --browser-id 1 | head -c 200
-```
-
-### 4. Execute JavaScript in the page and capture the return value
-
-**Goal:** run a script in the page. It reads the DOM on every engine; the page's own JS globals only when the reported engine is `playwright` (see Quirks). The answer is `{ result }`, or `{}` when the script returns nothing.
-
-```bash
-hoody --computer "$C" browser evaluate --browser-id 1 \
-  --script 'document.title'
-hoody --computer "$C" browser evaluate --browser-id 1 \
-  --script 'JSON.stringify({title: document.title, links: document.querySelectorAll("a").length})'
-```
-
-### 5. Set cookies and read them back
-
-**Goal:** prime the cookie jar, then verify. Each cookie needs `name`, `value`, and either an absolute http(s) `url` or both `domain` and `path`; do not combine them (400 `VALIDATION_ERROR` naming the field). Optional: `httpOnly`, `secure` (with `url` leave it out, or it must match the scheme), `sameSite` (`Strict|Lax|None`), `expires` (Unix seconds, -1 = session).
-
-```bash
-# One --cookies per cookie: comma-separated key=value pairs; url, or domain + path.
-hoody --computer "$C" browser cookies batch set --browser-id 1 \
-  --cookies name=session,value=abc123,url=https://httpbin.org \
-  --cookies name=theme,value=dark,url=https://httpbin.org
-hoody --computer "$C" browser cookies list --browser-id 1 \
-  --url https://httpbin.org
-```
-
-### 6. Authenticated scrape — set session cookie, browse, extract, clear
-
-**Goal:** scrape a logged-in page without re-doing OAuth. Pre-load the session cookie a real login would have set, hit the protected URL, read text, then clear the jar and stop that browser. Use a slot nothing else uses: the check below refuses a slot that already has an instance, but not one started there at the same moment. Pass the `instanceGeneration` your start returned on every call, so the cookie, the page and the clear touch only that instance. The cookie value is a login: read it without echo and keep it out of command lines and source (in a shell that exports every assignment, `set -a`, run `set +a` first).
+Each cookie needs `name`, `value`, and either an absolute http(s) `url` or both `domain` and `path`, never `url` together with one of them (400 `VALIDATION_ERROR` names the field). Optional: `httpOnly`, `secure` (with `url` leave it out, or it must match the scheme), `sameSite` (`Strict|Lax|None`), `expires` (Unix seconds, -1 = session). `hoody --computer "$C" browser cookies list --browser-id 2 --instance-generation "$GEN"` reads them back with their values: do not print a login. A cookie that is no secret can stand in the command, one flag for each: `--cookies name=theme,value=dark,url=https://example.com`.
 
 ```bash
 # Only on an empty slot (404): start on a running slot makes no new instance (it hands that one back, or refuses).
@@ -274,9 +304,9 @@ case "$(hoody --computer "$C" browser get --browser-id 2 --no-start 2>&1 >/dev/n
 esac
 ```
 
-### 7. `hoody browser navigate` with explicit viewport, locale, and User-Agent
+### 2. `hoody browser navigate` with explicit viewport, locale, and User-Agent
 
-**Goal:** mimic a French mobile Safari to test geo/UA-gated content. These settings apply only when `hoody browser start` creates the instance, so use a slot with none: a running one keeps its own (or answers 409 `INSTANCE_BACKEND_MISMATCH`), and stopping it to relaunch loses its tabs, cookies and logins. `hoody browser start` takes `--viewport` and `--geolocation` as JSON strings; `hoody browser launch` takes typed flags instead (`--viewport-width`, `--viewport-height`, `--no-viewport`, `--geolocation-latitude`, `--geolocation-longitude`, `--geolocation-accuracy`); `hoody browser viewport set` resizes a running instance.
+**Goal:** look like a phone in France to a site that answers by place or device. These settings apply only when `hoody browser start` creates the instance, so use an empty slot. `hoody browser start` takes `--viewport` and `--geolocation` as JSON strings; `hoody browser launch` takes typed flags instead (`--viewport-width`, `--viewport-height`, `--no-viewport`, `--geolocation-latitude`, `--geolocation-longitude`, `--geolocation-accuracy`); `hoody browser viewport set` resizes a running instance.
 
 ```bash
 hoody --computer "$C" browser start --browser-id 3 \
@@ -284,16 +314,16 @@ hoody --computer "$C" browser start --browser-id 3 \
   --viewport '{"width":390,"height":844}' \
   --locale fr-FR --timezone-id Europe/Paris \
   --user-agent 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1' \
-  --geolocation '{"latitude":48.8566,"longitude":2.3522,"accuracy":20}'
+  --geolocation '{"latitude":48.8566,"longitude":2.3522,"accuracy":20}' &&
 hoody --computer "$C" browser navigate --browser-id 3 \
-  --url https://httpbin.org/headers
-hoody --computer "$C" browser text get --browser-id 3 | head -c 500
-# Resize it later without a restart:
+  --url https://httpbin.org/headers &&
+hoody --computer "$C" browser text get --browser-id 3 | head -c 500 &&
+# Resize it without a restart:
 hoody --computer "$C" browser viewport set --browser-id 3 \
   --viewport-width 844 --viewport-height 390
 ```
 
-### 8. Inspect browsing history (filter by domain; delete older entries only on request)
+### 3. Inspect browsing history (filter by domain; delete older entries only on request)
 
 **Goal:** read slot N's history through its `browser-N` host, at most 500 entries per page. The delete at the end cannot be undone and has no domain filter: it removes every entry older than the cutoff on that slot, for all domains.
 
@@ -307,35 +337,7 @@ hoody --computer "$C" browser history list --browser-id 1 --domain httpbin.org -
 # hoody --computer "$C" browser history clear --yes --browser-id 1 --before "$(date -u -d '7 days ago' +%FT%TZ)"
 ```
 
-### 9. Capture instance metadata (engine, viewport, debug URL)
-
-**Goal:** see what was actually launched: engine (`playwright`/`patchright`), Chromium build, executable path, current display, debug socket. `--no-start` asks *without* starting one (404 if no instance exists).
-
-```bash
-hoody --computer "$C" browser get --browser-id 1 --no-start -o json \
-  | jq '{engine, headless, chromiumBuildId, browser_port}'
-hoody --computer "$C" browser tabs list --browser-id 1 --no-start
-```
-
-For an external CDP client, `hoody browser devtoolsurls get` returns the live `webSocketDebuggerUrl` (null when CDP is off).
-
-### 10. Stop — the ONLY safe ending
-
-**Goal:** end exactly the browser you started. Stopping deletes its profile, so tabs, cookies and logins are gone and never carry over to the next instance; history stays. One `hoody browser stop` is a complete teardown. A forgotten instance ends by itself after 1 h without use. A browser that was killed can leave its profile, cookies included, on the computer until a later start removes it.
-
-```bash
-# X and GEN: the slot you started and the instanceGeneration its start returned. Only that
-# instance stops; a 409 means it is gone or was replaced: leave the slot alone.
-: "${X:?no slot}" "${GEN:?no generation}" &&
-hoody --computer "$C" browser stop --browser-id "$X" --expected-generation "$GEN"
-hoody --computer "$C" browser stats -o json | jq '.instances.total'
-```
-
-- `hoody browser stop` waits a bounded time for the process to exit and answers 200 even when that is not confirmed. The slot then answers `502 INSTANCE_QUARANTINED` to a start until the process has exited: retry later.
-- `404 Instance not found` means nothing runs on the slot (a stop guarded by a generation answers 409 instead).
-- `hoody browser shutdown` does the same teardown without a generation guard and answers before it has finished; `hoody browser get` answering 404 right after it does not show that the process exited. Prefer `hoody browser stop`.
-
-### 11. A picture of a page every morning (Hoody Exec script)
+### 4. A picture of a page every morning (Hoody Exec script)
 
 **Goal:** one script with the SDK that is already there. Save it as `page-shot.js`:
 
@@ -378,9 +380,19 @@ The CLI waits 30 s, the script may take 120 s. After a timeout do not run it aga
 
 The script's URL can be opened like every other URL of the computer, and each call takes a picture. Deleting the script ends the schedule (see the `exec` skill).
 
+### 5. Work in a window the person shares
+
+- **Every call to the slot needs its key.** hoody-browser writes it to `~/.hoody/browser-share/<number>.json` on the computer and deletes the file when the share ends. `hoody browser ...` commands that run on the computer as the same user read it and send it by themselves. Do not print the key or put it in a file of yours.
+- **Only the shared sites open.** Any other one answers `403 SITE_NOT_SHARED`, and the person is asked in their terminal. Tell them which site you need and why, and try again after their yes. After a no, do not ask again. A frame with such a site stays empty, or shows in a picture and is missing among the frames.
+- Open your own tabs and close them when you are done. A tab the person opened cannot be closed (`403 NOT_YOUR_TAB`).
+- Cookies, downloads that shall be kept, recordings, handoff, a new viewport, a restart and `cdp-X` do not exist there (`501 NOT_ON_SHARED_BROWSER`, the message says why). An upload sends the content of a file of the computer.
+- The clipboard is theirs: keys that copy, cut or paste, and a middle click if their machine runs Linux, answer `403 COMMAND_NOT_SHARED`. Read text from the page and type it.
+- When the person's machine sleeps, calls wait, then answer `503 BROWSER_AWAY`: nothing was done, send the call again later. A click that was running answers `details.outcome` `unknown`: look at the page before you repeat it.
+- The share was tried on Linux and Windows, not yet on macOS.
+
 ## Reference
 
-### `hoody browser` (62) — Browser automation and control
+### `hoody browser` (75) — Browser automation and control
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
@@ -418,11 +430,22 @@ The script's URL can be opened like every other URL of the computer, and each ca
 | `hoody browser launch` | action | Create or retrieve a browser instance, with the launch options in the request body | `browser.instances.launch` | `hoody browser launch --browser-id 1 --use-remote-debugging-port` |
 | `hoody browser logs console list` | read | Get console logs (use `--clear` to also clear) | `browser.logs.listConsole` | `hoody browser logs console list --browser-id 1 --tab-id 1 --no-start` |
 | `hoody browser logs network list` | read | Get network logs (use `--clear` to also clear) | `browser.logs.listNetwork` | `hoody browser logs network list --browser-id 1 --tab-id 1 --no-start` |
+| `hoody browser look` | action | Open the app running on this machine in a cloud browser, so that a Bot can see and use it (long-running, Ctrl+C to stop) |  | `hoody browser look 3000` |
 | `hoody browser markdown get` | read | Get page as Markdown | `browser.page.getMarkdown` | `hoody browser markdown get --browser-id 1 --tab-id 1 --no-start` |
 | `hoody browser navigate` | action | Navigate to URL (POST) | `browser.page.navigate` | `hoody browser navigate --browser-id 1 --url https://example.com` |
+| `hoody browser network conditions get` | read | Read the network conditions | `browser.network.conditions.get` | `hoody browser network conditions get --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081` |
+| `hoody browser network conditions set` | write | Go offline or slow the network down | `browser.network.conditions.set` | `hoody browser network conditions set --browser-id 1 --timeout-ms 10000 --latency-ms 400` |
+| `hoody browser network har export` | read | Export the requests on record as a HAR document | `browser.network.exportHar` | `hoody browser network har export --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081` |
+| `hoody browser network requests get` | read | Read one request: headers, timing and bodies | `browser.network.requests.get` | `hoody browser network requests get gen_4a1c9f2b7d3e5081:42 --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081 --body response` |
+| `hoody browser network requests save` | action | Keep the body of a request as an artifact | `browser.network.requests.saveBody` | `hoody browser network requests save gen_4a1c9f2b7d3e5081:42 --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081` |
+| `hoody browser network rules add` | write | Block, mock or change requests | `browser.network.rules.add` | `hoody browser network rules add --browser-id 1 --block image,font,media` |
+| `hoody browser network rules clear` | destructive | Delete all network rules, or those of one tab or context | `browser.network.rules.clear` | `hoody browser network rules clear --browser-id 1 --tab-id 1 -y` |
+| `hoody browser network rules delete` | destructive | Delete a network rule | `browser.network.rules.delete` | `hoody browser network rules delete rule_4a1c9f2b7d3e5081_1 --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081 -y` |
+| `hoody browser network rules list` | read | List the network rules in the order they are tried | `browser.network.rules.list` | `hoody browser network rules list --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081` |
 | `hoody browser open` | action | Open the Browser kit service (browser automation UI) in your browser |  | `hoody browser open` |
 | `hoody browser operations get` | read | Read the result of an operation sent with an operation ID | `browser.operations.get` | `hoody browser operations get abc-123 --browser-id 1 --timeout-ms 10000` |
 | `hoody browser pdf export` | read | Export page as PDF | `browser.page.exportPdf` | `hoody browser pdf export --browser-id 1 --tab-id 1 --no-start --out-file <out-file>` |
+| `hoody browser performance get` | read | Measure how fast the page in a tab loads and reacts | `browser.performance.get` | `hoody browser performance get --browser-id 1 --tab-id 1` |
 | `hoody browser recordings delete` | destructive | Delete a recording | `browser.recordings.delete` | `hoody browser recordings delete rec_4a1c9f2b7d3e50810123456789abcdef0123456789abcdef --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081 -y` |
 | `hoody browser recordings get` | read | Read a recording | `browser.recordings.get` | `hoody browser recordings get rec_4a1c9f2b7d3e50810123456789abcdef0123456789abcdef --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081` |
 | `hoody browser recordings start` | action | Start a recording (events-only timeline) | `browser.recordings.start` | `hoody browser recordings start --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081 --mode events` |
@@ -431,6 +454,8 @@ The script's URL can be opened like every other URL of the computer, and each ca
 | `hoody browser restart` | action | Restart browser instance | `browser.instances.restart` | `hoody browser restart --browser-id 1` |
 | `hoody browser screenshots capture` | read | Capture browser screenshot | `browser.page.captureScreenshot` | `hoody browser screenshots capture --browser-id 1 --no-start --out-file <out-file>` |
 | `hoody browser screenshots save` | action | Capture a browser screenshot and save it to a file in the computer | `browser.page.saveScreenshot` | `hoody browser screenshots save --browser-id 1 -o json` |
+| `hoody browser share` | action | Let programs and Bots on a computer use a browser window on this machine, with your sign-ins (long-running, Ctrl+C to stop) |  | `hoody browser share` |
+| `hoody browser share stop` | action | End the browser share of this machine, from another terminal |  | `hoody browser share stop` |
 | `hoody browser shutdown` | destructive | Shutdown browser instance | `browser.instances.shutdown` | `hoody browser shutdown --browser-id 1` |
 | `hoody browser snapshot get` | read | Accessibility snapshot of a tab with element refs | `browser.page.getSnapshot` | `hoody browser snapshot get --browser-id 1 --tab-id 1` |
 | `hoody browser snapshot scoped` | read | Accessibility snapshot of the subtree under one root element | `browser.page.getScopedSnapshot` | `hoody browser snapshot scoped --browser-id 1 --tab-id 1` |

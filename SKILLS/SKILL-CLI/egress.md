@@ -1,156 +1,100 @@
-> _**CLI skill · `egress` namespace** · ~8,014 tokens · hoody-sdk v1.0.8_
+> _**CLI skill · `egress` namespace** · ~2,635 tokens · hoody-sdk v1.0.9_
 
 # `egress` — the computer's outbound HTTP proxy
 
 ## Purpose
 
-**Mental model: a proxy the standard computer provision already runs, whose exit IP you choose at runtime.** Point any HTTP client at the computer's egress URL and the request leaves through the computer. Configure an *upstream* and the same URL routes through that instead, so the exit IP changes without touching the client.
-
-It answers on the computer's own host at the `egress` service slug, so on a normally-provisioned computer there is nothing to install, start, or configure first — registration happens at provision time, not on demand, and Prerequisites has the one precondition and a one-call check. Indexed forms reach the same single process and share one upstream setting — the index is not a second proxy. What the index does change is proxy permissions, which are evaluated per service index, so `egress-1` and `egress-2` can carry different credentials while exiting through the same address. The canonical URL carries no index; an explicit `egress-<n>` up to 9999 is accepted and selects the permission scope described above (a higher index is refused).
-
-It handles `CONNECT` tunnelling for HTTPS (never seeing inside the TLS session) and absolute-URI forwarding for plain HTTP.
+An HTTP proxy that every standard computer already runs. A program that uses the computer's egress address as its proxy goes out to the internet from the computer. Set an *upstream* (a rented proxy, or the person's own machine) and the same address goes out from there. **Only programs that use the egress address are affected; everything else on the computer still goes out directly.**
 
 ## When to use
 
-Use it when something inside a computer needs to make outbound HTTP requests through a controllable exit: giving a scraper a specific egress IP, routing computer traffic through a third-party SOCKS5 or HTTP proxy, or exposing a proxy endpoint to any client that can use an `https://` proxy address (curl, pip, npm and most command-line tools; browsers need a PAC file, see Quirks). Use `hoody egress upstream set` to chain, `hoody egress upstream get` to inspect, and `hoody egress upstream disable` to go back to the computer's own IP.
-
-Use `hoody egress local start` when the exit should be your own machine rather than a rented proxy; see Quirks.
+- Give a scraper or another program a certain public address, through a rented SOCKS5 or HTTP proxy.
+- Go online with the address of the person's own machine (a local exit).
 
 ## When NOT to use
 
-Do not use it as a general ingress path: any request whose target begins with `/` and is not one of the management routes returns 404 and is never forwarded, so it cannot be repurposed as a reverse proxy. (`OPTIONS` is the one exception, answered 204 before routing.) Do not reach for it to expose a local service to the internet — that is the `tunnel` namespace. Do not expect request hooks to apply; egress is on the hook-rejected list.
+Showing a local service to the internet → `tunnel`. Blocking traffic → firewall rules (`api`). It is no way in: a request for a path of its own answers 404 and is never passed on.
 
 ## Prerequisites
 
-A running computer with egress registered — the usual case, not something to arrange, though a computer can lack it. No kit program needs enabling first — where registered, hoody-egress is eager (`boot: true`, `lazy_load: false`, unlike lazily-loaded siblings such as `pipe` or `run`), so the endpoint answers as soon as the computer is up. To confirm before relying on it, probe the unauthenticated health route: `hoody --computer "$C" egress health` printing the standard health blob confirms egress is live; an error does not establish that it is absent. A failed probe cannot separate an unregistered kit from an overloaded or unreachable one: the server checks its connection cap before reading the request, so it can answer 503 while alive, and an edge or transport failure looks the same from outside. Registration can also be read from the always-present daemon kit: look for a `hoody-egress` entry in `hoody daemon programs list`. Setting an upstream needs nothing beyond the computer URL and whatever proxy permissions guard it.
-
-A local exit (`hoody egress local start`) needs more: the computer's hoody-tunnel kit must be running, because the exit is wired as a tunnel PULL bind onto the computer's loopback, and the CLI must be logged in (`hoody login`), because it looks the computer up through the account API (and creates the proxy alias with `--alias`). Your account token is not sent on the tunnel connection; where a permission rule on the `tunnel` or `egress` service requires a credential, pass it with `--kit-auth` (and `--kit-user` or `--kit-token`); the startup exit-IP check sends it too, in a header, so an egress rule that reads a query parameter refuses that check: add `--no-verify` there. Every `hoody --computer` command, the plain upstream commands included, also needs that login the first time it meets a computer: the CLI looks up the computer's routing with your account token and then caches it. If the tunnel kit is down, startup fails before the computer is touched.
+- A running computer; nothing to install or start. `hoody egress health` answers when it is there; a failure can also mean that it is overloaded.
+- **A local exit** also needs the computer's `tunnel` kit and an account login on the person's machine. Where access rules guard `tunnel` or `egress`, pass the credential with `--kit-auth` (and `--kit-user` or `--kit-token`); it is sent as a header, so with a rule that reads a query parameter turn the exit check off (`--no-verify`).
 
 ## Capability URL
 
-The endpoint is `https://{projectId}-{computerId}-egress-{serviceIndex}.{server}.computers.hoody.com` — see `SKILL-CLI.md § Proxy URLs` for the routing rules — and it is a capability URL: the project and computer identifiers in the hostname *are* the credential, and the egress endpoint performs no authentication of its own. An open egress endpoint is therefore an open proxy — anyone holding the URL can send traffic through it, consuming the server's bandwidth and attributed to its exit IP. Set proxy permissions on the `egress` service before sharing it or configuring an upstream: a password group with access to `egress` is enough and leaves the computer's other addresses as they are, while a default of `deny` closes all of them. Clients then send the password as the header `Authorization: Basic …` to the proxy (`curl --proxy-header`); `--proxy-user` does not work.
+`https://{projectId}-{computerId}-egress-1.{server}.computers.hoody.com`, used as proxy address with `:443` at the end. **Whoever has it can go online through the computer, or through your upstream.** Before you share it or set an upstream while others can reach the computer, put a password group on `egress` (`SKILL-CLI.md § Proxy URLs`, "How to gate"); that leaves the computer's other addresses as they are. Clients then send it as a header to the proxy: `curl --proxy-header 'Authorization: Basic …'`; `--proxy-user` does not work. A program that only reads `https_proxy` (workflow 1) cannot send that header and is refused with `401`: do not take the password away for it, ask the person. An IP group for its machine's public address, with access to `egress`, lets it in beside the password.
 
 ## Common workflows
 
-**Inspect the current setting.** `hoody egress upstream get` reports `enabled`, `state`, the scheme, host and port, the config path, and an `auth` boolean. The two flags answer different questions. `enabled` says the kit is set to route through an upstream: it is `true` when one is configured, and also when the setting could not be read at startup (the kit then refuses proxied traffic rather than send it direct). `state` says which configuration is in force: `active` (an address has been checked and approved and requests are sent through it), `unavailable` (configured but no approved address, or the setting could not be read at startup, so proxied requests get 502 and are never sent directly instead) or `direct` (nothing configured). Neither flag reports reachability. `active` means approved pins exist, not that anything answers on them, so a permitted address with nothing listening stays `active` while every request fails. `unavailable` is the one that operators most often read backwards: it means proxied traffic is REFUSED with `502 configured upstream proxy is unavailable`, never quietly sent direct. `enabled` is therefore `true` in both `active` and `unavailable`; only `direct` reads `false`. Scheme, host, port and `auth` are present whenever the current state keeps a parsed upstream configuration, and absent when there is none: nothing is configured (`direct`), the configured text did not parse, or the setting could not be read at startup. A later failure to read the setting keeps the current upstream and its fields. Credentials are never returned, by design, so a read cannot be used to recover a secret someone else configured. One compatibility rule for anything that branches on `state`: it is newer than the other fields, so a computer running an older egress build answers without it. Treat its ABSENCE as "this kit predates the field" and fall back to `enabled`, rather than comparing a missing value against `'active'` and concluding the upstream is broken.
+### 1. Send a program's requests through a rented proxy
 
-**Point traffic somewhere else.** `hoody egress upstream set <url>` takes the proxy URL as its one required argument — e.g. `hoody egress upstream set socks5h://user:pass@host:1080` — and sends it as the request body; it does not read stdin. Four schemes are accepted: `socks5h` sends the destination hostname upstream for resolution there, `socks5` resolves locally and sends an address, and `http` / `https` chain through an HTTP proxy using `CONNECT`, the latter with TLS to the upstream. Prefer `socks5h` when the point of the exercise is to avoid leaking destination lookups. A set replaces the upstream that is there, and its password cannot be read back: read `hoody egress upstream get` first, and if one is configured that you did not set, ask the person.
+A new upstream replaces the one that is there, and its password cannot be read back: look first, and if one is set that is not yours, ask the person.
 
-**Go back to the computer's own IP.** `hoody egress upstream disable`. There is no empty-body form here: `set` requires its argument and refuses an empty value, so use `disable`. This deletes the upstream with its password: read `hoody egress upstream get` first, and if one is configured that you did not set, ask the person. Check afterwards with the same read.
+```bash
+# For another computer, or when it says that no computer is named: hoody -c <computerId> …
+hoody egress upstream get -o json | jq -e '.enabled == false' || exit 1      # not true: somebody's upstream is there, ask
+hoody egress upstream set 'socks5h://user:pass@proxy.example.com:1080' || exit 1
+hoody egress upstream get -o json | jq -e '.state == "active"' || exit 1      # not active: no request gets through, see Quirks
+EGRESS="$(hoody open egress --url)" || exit 1; EGRESS="${EGRESS%/}:443"      # needs a sign-in; the address is also in § Capability URL
+curl -s https://ip.hoody.com | jq -r .data.ip                # the computer's own address
+curl -s -x "$EGRESS" https://ip.hoody.com | jq -r .data.ip      # must now be the proxy's address
+https_proxy="$EGRESS" http_proxy="$EGRESS" ./scraper.sh      # curl, pip, npm, git and most tools read these
+# Undo (deletes the upstream): read `hoody egress upstream get` first, it must still be yours
+# hoody egress upstream disable
+```
+The proxy URL with its password lands in the shell history and in `ps`: on a shared machine set it over HTTP from a file with mode 0600 (`PUT /api/v1/egress/upstream`).
 
-**Lease an upstream that should end with its client.** `hoody --computer "$C" egress upstream set socks5h://user:pass@host:1080 --lease 60` installs the upstream for that many whole seconds, from 5 to 3600. A leased set also replaces a permanent upstream, which does not come back when the lease ends. The answer, and every later read while that upstream is configured, carries `lease: { id, ttl, expires_at, expires_in }` (`expires_at` in Unix seconds). Renew it before the deadline with `hoody --computer "$C" egress upstream lease renew "$LEASE_ID"`, with `$LEASE_ID` holding the returned `lease.id` (run the `set` with `-o json` and read it with `jq -r .lease.id`: the receipt a terminal shows does not print it): the deadline moves to `ttl` seconds from now, never earlier than it already was and never more than 3600 seconds ahead (a deadline hand-edited further out in the config file is cut back to that cap), and the answer is the same body a read returns. If no renewal arrives in time, the kit disables the upstream the way an explicit disable does and records the disable in its config file, so the computer goes back to its own IP and stays there across a restart. A lease that ran out while the kit was down is disabled at startup. A set without `lease` installs a permanent upstream and ends any earlier lease. A replacement or a disable also ends it, and renewing the old id then answers 409.
+- `socks5h` lets the proxy look up names; `socks5` looks them up on the computer; `http` and `https` are HTTP proxies.
+- Without an upstream the same address goes out with the computer's own IP.
+- **A browser's proxy fields do not work with it:** use a PAC file that returns `HTTPS <host>:443`.
 
-**Confirm where traffic exits.** Request `https://ip.hoody.com` through the proxy; it reports the address it saw, which is the computer's or the upstream's once one is set.
+### 2. Go online with the address of the person's own machine
+
+Run it on that machine (the laptop at home). **While it runs, anyone who has the computer's egress address uses that internet connection:** only when the person asked for it, and with a password group on `egress` if others can reach the computer.
+
+```bash
+hoody -c <computerId> egress local start      # prints the proxy URL and the exit address; runs until Ctrl+C, which clears it again
+```
+Then, in the computer, use the printed address with `:443` as proxy, as in workflow 1 (`curl -x`, `https_proxy`).
+
+- **Only the ports 80 and 443 and public addresses are reached.** More ports: `--allow-ports 80,443,22` (the list replaces the default). Never open private addresses or all ports (`--allow-private`, `--allow-ports "*"`) without access rules on `egress`: private addresses are the home network and the services on that machine, and others would get in.
+- **It refuses to start when an upstream is there** (`local exit: this computer already has an upstream`). Taking over (`--replace-upstream`) deletes that one with its password, and afterwards the computer goes back to its own address, not to the old proxy: only when the person says so.
+- **If it died without clearing up, every request through egress fails.** Read the upstream; only if it is `socks5h` on `127.0.0.1` and no other exit runs, disable it (workflow 1, Undo).
+
+### 3. An upstream that ends by itself
+
+```bash
+hoody egress upstream get -o json | jq -e '.enabled == false' || exit 1      # not true: somebody's upstream is there, ask
+LEASE_ID=$(hoody egress upstream set 'socks5h://user:pass@proxy.example.com:1080' --lease 60 -o json | jq -er .lease.id)
+hoody egress upstream lease renew "$LEASE_ID"      # another 60 seconds; repeat before the time is up
+```
+
+5 to 3600 whole seconds. Without a renewal in time the computer goes back to its own address, also after a restart. A leased upstream replaces a lasting one for good.
 
 ## Quirks & gotchas
 
-- **Teardown deletes, it does not restore.** Clearing removes the upstream, and the kit never returns credentials — a read reports scheme, host, port and an `auth` flag only — so an authenticated upstream that some other tool configured cannot be put back unless whoever configured it still holds the full URL. An unauthenticated one can be rebuilt from a read taken before the clear.
-- **The setting is applied without a restart.** It lands in the file reported as `config_path` in the response and is picked up within about a second. A clear does not remove that file — it records an explicit `disabled` state, which is what makes the disable survive a restart of a process that was started with an upstream. A URL line the destination guard refuses, or one that does not parse, is NOT a fall back to direct, and which of two things it does depends on whether an upstream is already working: with one in force that upstream keeps carrying traffic, and with none in force the kit reports `state: "unavailable"` and answers proxied requests with 502 until the line is fixed or removed.
-- **Direct destinations are filtered, unconditionally, and IPv4 only.** With no upstream in force, the kit resolves the destination, refuses every address that is not a public IPv4 address with `403 destination not permitted`, and dials the address it checked, so a short-TTL record cannot pass the check and then point elsewhere. An IPv6 literal destination is refused on every path, upstream or not, mapped (`::ffff:a.b.c.d`), compatible and NAT64 spellings included; a name the kit resolves itself that has no IPv4 address is refused too. There is no flag, environment variable, file or API field that admits one. The same address rule applies to the upstream itself, with one exception for chaining: a `socks5`/`socks5h` upstream on IPv4 loopback is accepted on any port, credentials optional, because that is the shape a local exit installs. Past an upstream, the destination is that exit's business for all four schemes: `socks5` resolves the name here and sends the first IPv4 address without the destination check, and `socks5h`, `http` and `https` hand the name to the exit, which also decides its address family.
-- **A configured upstream that cannot be used refuses traffic; it does not fall back to direct.** With no upstream in force, a configured one that is refused, unresolvable or unparsable reads as `enabled: true, state: "unavailable"`, and proxied requests get `502 configured upstream proxy is unavailable`. That is deliberate: a request must not leave from the computer's own address after someone asked for an exit. The kit keeps retrying, so a transient DNS failure recovers on its own. For an upstream set without a lease, direct egress returns only on an explicit disable (`DELETE`, an empty or `disabled` body, or emptying a config file that has governed); an upstream set with a `lease` (in seconds) is also disabled automatically when the lease runs out without a renewal. A replacement refused by the management API (the `400` answers below) changes nothing at all. A replacement written into the config file behaves differently: an unparsable line is ignored while an upstream is working, but a line that parses and is refused only for now becomes the pending setting. The working upstream keeps carrying traffic meanwhile, the kit keeps re-checking the new line, and it takes over as soon as a later check approves it.
-- **The body is small and strictly framed.** A missing `Content-Length` is 411, and a *declared* `Content-Length` over 4096 is 413 — the check is on the header, before the body is read. This is not a channel for anything but a URL.
-- **Health answers `GET` and `HEAD` only.** `GET /api/v1/egress/health` returns 200 with the JSON health body, and `HEAD` returns the same status and headers with no body. Any other method gets `405 Method Not Allowed` with `Allow: GET, HEAD`. `OPTIONS` never reaches that check: it is answered 204 with CORS headers before routing, on every path, which is what makes browser preflight work against the management API.
-- **A local exit makes your own machine the exit** (`hoody egress local start`). It binds a loopback port inside the computer over hoody-tunnel, points the upstream at it, and terminates SOCKS5 on your side, so requests leave from the machine the CLI is running on. Nothing listens on that machine; every socket it opens is outbound. Destinations are gated to public IPv4 by default, every resolved A record is authorised, and the pinned address is what gets dialled, so DNS rebinding cannot redirect a connection after approval. **Only destination ports 80 and 443 are allowed by default**, so SSH, database or `:8080` traffic through the exit is refused; widen it with `--allow-ports 22,443,5432` (or `"*"` for any). `--allow-private` admits destinations that are not public addresses (your home network, the services on your own machine, cloud metadata), and `--dns` picks the resolvers. Never add `--allow-private` or `--allow-ports "*"` without proxy permissions on `egress`.
-- **A local exit refuses to clobber an existing upstream.** If the computer already has one configured, which includes one currently reported as `state: "unavailable"`, `hoody egress local start` fails with `local exit: this computer already has an upstream (<scheme>://<host>:<port>)` instead of replacing it (when the kit reports no address for the upstream, the message says so in place of the address), because teardown clears the upstream and the kit never returns credentials, so an authenticated upstream it replaced could not be put back automatically. Only when the person says so, clear it first with `hoody egress upstream disable`, or pass `--replace-upstream` to take the computer over: both delete the upstream that is there with its password; when that exit stops, the computer goes back to its own IP, not to the proxy it displaced.
-- **A dead loopback port breaks every request.** If a local exit dies without clearing the upstream, the computer keeps pointing at a port that no longer answers and every request through its egress fails until the upstream is cleared. Read `hoody --computer "$C" egress upstream get` first; only if it shows `socks5h` on `127.0.0.1` and no other exit is running, recover with `hoody --computer "$C" egress upstream disable`.
-- **The URL — credentials included — is a command-line argument.** `hoody egress upstream set` has no stdin, file, or environment form; `--input` is rejected for this command. The full URL therefore lands in shell history and is visible in `ps` while the command runs. On a shared machine, set the upstream through the SDK (its upstream.set method) or with a raw HTTP `PUT /api/v1/egress/upstream` whose body is read from a mode-`0600` file instead.
-- **Browsers need a PAC file, not the manual proxy fields.** The connection to the proxy is itself TLS, so the manual host-and-port fields open a plaintext connection that the edge refuses with 400. A PAC file returning `HTTPS host:443` works in both Chrome and Firefox.
+- **When the upstream fails, requests fail; they never go out directly instead.** `state: "active"` only says that the address was accepted, not that the proxy answers. `unavailable` (with `enabled: true`): the address is refused, cannot be resolved or read, and every request gets a 502 until it is fixed or disabled; a DNS failure heals by itself. `direct` (with `enabled: false`): none set. An old kit answers without `state`: then go by `enabled`.
+- **A set that is refused with 400 changes nothing.** A set that is accepted works within about a second and stays after a restart.
+- **The password never comes back,** only `auth: true`. An upstream without a password can be set again from what you read before.
+- **Without an upstream only public IPv4 addresses are reached** (`403 destination not permitted`), and nothing turns that off. An IPv6 address as target is refused always. The upstream itself must be a public address too; only a SOCKS upstream on `127.0.0.1` is allowed, which is what a local exit sets up.
+- **`egress-1`, `egress-2`, … are the same proxy with the same upstream;** only the access rules are separate per number. No number means 1.
+- HTTPS goes through as a `CONNECT` tunnel: the kit does not see inside. Request hooks do not apply to egress.
+- **The setting is kept in the file named by `config_path`.** A line written there that cannot be read is ignored while an upstream works; one that is only refused for now takes over as soon as it is accepted.
+- `hoody egress upstream set` takes the URL only as an argument, no pipe and no file, and refuses an empty one.
+- When `hoody egress local start` ends and another exit has taken over meanwhile, it prints `Left the upstream alone: another exit has taken this computer over.` If it could not clear the upstream, it prints the command that does.
 
 ## Common errors
 
-Errors come from two surfaces that answer differently. A management handler (`/api/v1/egress/health`, `/api/v1/egress/upstream`, `/api/v1/egress/upstream/renew`, the route catch-all) always sends a body when it refuses a request: `text/plain` for every error except the 404, which is JSON, and every body ends with a trailing newline, so match on prefix or substring rather than equality. The answers produced before the request is routed (400 on an unreadable request, 408, and 503 at the connection cap) have no body, on a management path too. Most framing and forwarding errors send no response body and no `Content-Type`; the exceptions are a destination-policy refusal (403) and an unavailable configured upstream (502), which both carry a `text/plain` body. The status line still arrives with headers, always including `Vary: Origin` and `Connection: close`.
-
-**Management surface** (path-form requests: `/api/v1/egress/health`, `/api/v1/egress/upstream`, `/api/v1/egress/upstream/renew` and the route catch-all):
-
-- 400 — the following causes, each with its own `text/plain` body: `Invalid upstream URL` when the value does not parse or its scheme is not one of the four, `Upstream destination not permitted` when it parses but every address it resolves to is refused by the destination guard, `Upstream unresolvable` when the host did not resolve inside the connect timeout (transient, worth a retry, and distinct from the previous one), `Failed to read body` when the read fails or times out, and `Body must be UTF-8`. A set request can also return `Invalid lease: give whole seconds from 5 to 3600`, or `A lease needs an upstream URL` when a lease accompanies an empty or `disabled` body. The OpenAPI 400 description names the same bodies; it is documentation, not additional wire text. A refused or unresolvable replacement leaves a working upstream in force, so a 400 here does not mean the computer lost its exit.
-- 404 — a path-form target that is not a management route, and the one JSON error: `{"error":"not found"}` with `Content-Type: application/json`. It is never forwarded, so it means the request was addressed to the proxy rather than through it.
-- 400 — `Missing or invalid lease_id` on a renewal whose `lease_id` is absent or is not 1 to 64 ASCII letters and digits.
-- 405 — `Method Not Allowed` for any verb on the upstream route other than `GET`, `PUT`, `POST`, or `DELETE`, for any verb but `POST` on the renew route, and for any verb but `GET` or `HEAD` on the health route (that one also sends `Allow: GET, HEAD`). `OPTIONS` never reaches it; it is answered 204 before routing.
-- 411 — `Missing Content-Length` on a set request.
-- 413 — `Body too large` when the declared `Content-Length` exceeds 4096 bytes.
-- 409 — `No upstream lease with this id is in force` on a renewal: the lease already expired, the upstream was replaced or disabled, or the config file no longer holds that lease. Nothing is rewritten, so the old upstream is not revived. Set the upstream again, with a new lease, if it is still wanted.
-- 500 — `Failed to write config` when persisting the upstream file fails, on set, clear and renewal alike, and `Failed to read config` when a renewal cannot read it. The in-memory upstream is swapped only after a successful write, so after a 500 the previous setting still applies.
-
-**Proxy data path and request framing.** Most of these send no response body; the two policy answers below (403, and the 502 whose body names an unavailable upstream) are the exceptions, and both carry `Content-Type: text/plain` plus CORS headers.
-
-- 400 — an oversized or truncated header block, a bad request line, an invalid `CONNECT` authority, or a non-`CONNECT` target that is not absolute-form `http://`: an `https://` URL sent without `CONNECT` lands here, and so does `*`, with or without a `Host` header (`OPTIONS` excepted: a well-formed one is always answered 204). Header lines that trigger it: a bare carriage return or NUL, a malformed or conflicting `Content-Length`, `Transfer-Encoding` together with `Content-Length` or without a single final `chunked`, control characters in `Origin` or `Access-Control-Request-Headers`, and, on a WebSocket upgrade, any malformed header line or handshake field or a declared body. On other requests a line with no colon is silently skipped. IPv6 spellings split across 400 and 403: a bracketed authority must hold a plain IPv6 address, so `[fe80::1%eth0]`, `[example.com]` and `[]` are malformed authorities (400) rejected before any lookup, while a well-formed `[2606:4700::1111]` is a policy refusal (403). An unbracketed literal such as `CONNECT ::1:443` is also a 400.
-- 403 — `destination not permitted`, the destination guard's refusal, on `CONNECT` and absolute-URI forwarding alike. With no upstream in force it covers every IPv4 address that is not public. On every path it covers an IPv6 literal destination and a name this kit resolves that has no IPv4 address (the kit is IPv4-only); a name handed to a `socks5h`, `http` or `https` upstream is resolved by that exit instead. Nothing turns it off, so retrying or changing client is pointless: use a public IPv4 destination. The body is identical whether or not anything is listening there, so it is not a port scanner. One stated limitation: for a body-bearing forward the request body is written before the response is read, so an early refusal during a large upload can reach the client as a connection close rather than a 403.
-- 408 — request headers not completed within the read timeout.
-- 502 — `configured upstream proxy is unavailable` when an upstream is configured but has no approved address (refused, unresolvable, or unparsable text), or when the config file could not be read at startup (until it can be read or an upstream is set). The destination is not even resolved, and the request is never sent directly instead, so this status is the kit refusing to leak a request out of the computer's own IP after you asked for an exit. Read `state` on `GET /api/v1/egress/upstream` to confirm, and either fix the address or clear the upstream. Every other 502 the kit itself produces has no body: the outbound connection failed, the destination was unreachable, the chained upstream refused or timed out, or no valid response came back. A 502 that the destination (or a chained HTTP proxy) sends is passed through as it came, with whatever body it has. It is also the answer when the client's own request body breaks mid-forward: a malformed chunk size or chunk ending fails inside the forwarding path, and the outer handler reports every forwarding failure as 502, so a bad client body reads the same as a dead upstream. Once the `CONNECT` 200 has been sent, or a forwarded response has started, a relay failure sends no 502: the connection just closes, and the answer is cut short. With an upstream set and `state: "active"`, a bodyless 502 on every request usually means the upstream itself is dead; see the dead-loopback quirk.
-- 503 — the concurrent-connection cap is reached.
+- `400 Invalid upstream URL` (or another scheme), `Upstream destination not permitted` (not a public address), `Upstream unresolvable` (name not found in time, try again), `Invalid lease: give whole seconds from 5 to 3600`, `A lease needs an upstream URL`, `Missing or invalid lease_id`, `Failed to read body`, `Body must be UTF-8`.
+- `502 configured upstream proxy is unavailable`: see the first quirk. A 502 without a body while `state` is `active`: the upstream does not answer (wrong password, down, or a local exit that died), or the target cannot be reached.
+- `403 destination not permitted`: the target is not a public IPv4 address. Another client or a retry does not help.
+- `409 No upstream lease with this id is in force`: it ran out or was replaced; set the upstream again if it is still wanted.
+- `404 {"error":"not found"}`: the request went to the proxy as if it were a website; use the address as a proxy. A `400` without text: an `https://` URL sent without `CONNECT`, a plain-text connection to the TLS port, or a broken request.
+- `405` wrong method (the health route: `Allow: GET, HEAD`), `411 Missing Content-Length`, `413 Body too large`, `408` headers too slow, `503` too many connections, `500 Failed to write config` or `Failed to read config` (the old setting stays).
 
 ## Related namespaces
 
-`tunnel` for the opposite direction (exposing a local service through the computer). `computers.proxy` for gating the endpoint, which matters more here than almost anywhere else because the URL is the only credential. `proxy.aliases` to hand out a hostname that does not carry the computer id: one more public way in, so only with proxy permissions on `egress` already set. `api` for computer firewall rules, whose `firewall/egress` routes govern packet filtering and are unrelated to this service despite the shared word.
-
-## Examples
-
-Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first. The endpoint is `https://{P}-{C}-egress-1.{N}.computers.hoody.com`. Each accepted `egress-<n>` index, up to 9999, reaches the same single process and shares one upstream, but proxy permissions are evaluated per index, so use the index you granted access on (see § Purpose). The SDK's `getKitUrl` and the URL `startLocalExit` hands back omit the suffix; a host without an index is the same as index 1, so `…-egress.…` and `…-egress-1.…` are the same endpoint and the same permission scope.
-
-### 1. Send a request through the proxy — confirm the computer is the exit
-
-**Goal:** prove the endpoint routes traffic and see the IP the destination sees. The connection to the proxy is itself TLS, so the proxy address carries an `https://` scheme. `CONNECT` tunnels HTTPS; plain HTTP rides absolute-form forwarding.
-
-```bash
-hoody --computer "$C" egress health               # kit alive?
-# There is no CLI verb that proxies a request — none is needed. The endpoint
-# speaks the standard proxy protocol, so curl/git/pip/npm take the URL directly:
-EGRESS="https://${P}-${C}-egress-1.${N}.computers.hoody.com"
-curl -x "$EGRESS:443" https://ip.hoody.com | jq -r '.data.ip'
-```
-
-`ip.hoody.com` reports the address it saw the request come from, so it doubles as the before/after check for every recipe below. Browsers cannot use their manual proxy fields — plaintext to a TLS port is refused with 400; use a PAC file returning `HTTPS host:443` (see Quirks).
-
-### 2. Set an upstream, read it back, clear it
-
-**Goal:** change the exit IP without touching the client. Four schemes are accepted (`socks5h`, `socks5`, `http`, `https`); prefer `socks5h` when the upstream should also resolve DNS. Set and clear both answer `200` with the current status blob, so the response doubles as the read-back. A set replaces the upstream that is there, and its password cannot be read back, so the example stops when one is there (ask the person before you replace or disable one you did not set) and clears only its own.
-
-```bash
-hoody --computer "$C" egress upstream get -o json | jq -e '.enabled == false' || exit 1      # not "true": somebody's upstream is there
-hoody --computer "$C" egress upstream set 'socks5h://user:pass@proxy.example.com:1080'
-hoody --computer "$C" egress upstream get -o json
-# {"enabled":true,"state":"active","scheme":"socks5h","host":"proxy.example.com","port":1080,"auth":true,...}
-[ "$(hoody --computer "$C" egress upstream get -o json | jq -r .host)" = proxy.example.com ] \
-  && hoody --computer "$C" egress upstream disable       # `set` refuses an empty URL,
-                                                   # so disable is the way back
-```
-
-The setting lands in the config file atomically and is picked up within about a second (see Quirks). Re-run the exit check from #1: the reported address flips to the upstream's, and back after the clear. `auth: true` is the only trace of the credentials — they are never returned.
-
-### 3. Make your own machine the exit — a local exit
-
-**Goal:** turn the computer's egress URL into a proxy whose traffic leaves from the machine you are sitting at. Needs the computer's tunnel kit running; nothing listens on your machine (see Quirks). While it runs, anyone who has the computer's egress URL uses your internet connection: start it only when the person asked for it, and set proxy permissions on the `egress` service first.
-
-```bash
-hoody login --web --no-browser           # browser sign-in; the command looks the computer up with your account token
-hoody --computer "$C" egress local start
-#   Proxy URL:     https://{P}-{C}-egress.{N}.computers.hoody.com
-#   Exit IP:       203.0.113.42 (SG)  confirmed
-# Ctrl+C tears it down and then the CLI exits, which closes the tunnel. On a clean
-# teardown the upstream is cleared and the computer is back on its own IP. If the
-# clear failed, the computer is left pointing at a dead port and the CLI prints
-# the fix: hoody --computer "$C" egress upstream disable (it clears whatever upstream is set: read `egress upstream get` first)
-# If only the read-back could not confirm the clear, check with `egress upstream get`.
-```
-
-While the exit runs, treat the proxy URL like a password: anyone holding it relays through your connection.
-
-### 4. The takeover guard, and the deliberate override
-
-**Goal:** understand why a local exit refuses to start, and take a computer over knowingly. Teardown deletes the upstream and credentials can never be read back, so silently replacing a third-party proxy would destroy it (see Quirks).
-
-```bash
-hoody --computer "$C" egress local start
-# Failed to start local exit: local exit: this computer already has an upstream
-# (socks5h://proxy.example.com:1080). Stopping this exit would clear it, and its
-# credentials cannot be read back to restore it. Clear it first, or pass
-# replaceExistingUpstream/--replace-upstream to take it over.
-
-# Take it over knowingly, only when the person says so: the upstream that is there is deleted, and its password cannot be read back.
-# hoody --computer "$C" egress local start --replace-upstream
-```
-
-The check-then-set is not atomic — the guard protects against accidents, not races. The helpers' teardown has the same window: it reads the upstream, then clears it in a second call, so a takeover between the two is still cleared. The helper's teardown re-reads the upstream and compares scheme, host, port and `auth` before clearing, so it leaves an upstream that is visibly someone else's alone and prints `Left the upstream alone: another exit has taken this computer over.`; a replacement that matches on all four is indistinguishable from this exit's own, because the kit reports only `auth: true` and never credential identity. That needs a stale handle to reach: two live exits cannot share the computer's loopback port, so it takes an exit whose listener is already gone, its port reused by a newer exit, and a late teardown on the old handle. When an exit started with the override stops cleanly, the computer returns to its own IP, not to the proxy it displaced.
+`tunnel` for the other direction (a local service through the computer). `computers.proxy` for access rules on this address. `proxy.aliases` for an address without the computer id: one more public way in, so only with rules on `egress` already set. `api` for firewall rules; its `firewall/egress` routes filter packets and have nothing to do with this proxy.
 
 ## Reference
 

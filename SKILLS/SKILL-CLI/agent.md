@@ -1,4 +1,4 @@
-> _**CLI skill · `agent` namespace** · ~35,043 tokens · hoody-sdk v1.0.8_
+> _**CLI skill · `agent` namespace** · ~41,712 tokens · hoody-sdk v1.0.9_
 
 # `agent` — In-computer AI coding agent over HTTP
 
@@ -8,11 +8,11 @@ The `agent` kit is the computer's AI coding agent as a typed namespace. You crea
 
 ## When to use
 
-- **Make a Bot and give it work** — workflow 1; end to end in Example 1; from a webhook, a schedule or another program in Example 5.
-- **Drive the agent from code or a shell** — sessions, turns and gates (workflows 2 to 4).
+- **Make a Bot and give it work** — workflow 1; from a webhook, a schedule or another program in Example 5. **A Bot you have** (stop it, its files, Telegram, Discord or Slack, a public address, forget, delete) — workflow 2.
+- **Drive the agent from code or a shell, read an old conversation** — sessions, turns and gates (workflows 3 and 4).
 - **Choose or add a model** — `models`, `providers`, `hoody agent sessions model set` (workflow 5). Jev's decision models are a separate list (`hoody agent jev models list`).
 - **Manage what the agent has** — `skills`, `memory`, `todos`, `workflows`, `definitions` (named agent profiles), `loops` (workflow 6), `mcp` (workflow 7), `hooks` and `settings` (Quirks). Also `logs` (with `hoody agent logs export`), `jobs`, `changes`, `usage` and `whoami`.
-- **Speak and listen** — text to speech, transcription, spoken messages, live voice (workflow 8, Example 3). **Give a Bot a public URL** — Example 4.
+- **Speak and listen** — text to speech, transcription, spoken messages, live voice (workflow 8, Example 3).
 - **Run one tool without a session** — `hoody agent tools list`, `hoody agent tools readonly list` and `hoody agent tools get` describe the tools; `hoody agent tools run` returns the result (`hoody agent tools run --stream` delivers that one result over SSE frames, not token by token), `hoody agent tools start` returns `{ job_id }`. It is read-only unless you send `--allow-mutations`; a tool that needs a confirmation answers `409 tool_needs_confirmation` with a `confirm_token`: send the same call again with `--confirm --confirm-token <token>`.
 - **Run a tool inside a session** — `hoody agent sessions tools list` is the set that session really has, `hoody agent sessions tools mcp list` its MCP tools, `hoody agent sessions tools run` runs one in the session's own realm, computer, directory and tool mode. It takes the session's one turn slot: `409 turn_in_flight` while a turn runs, `409 gate_parked` while a gate is open, `404 tool_not_found` for a tool the session does not have. The switch that allows mutations does not exist there: the session's tool mode and confirmation settings decide.
 - **GitHub from inside the agent** — sign in with `hoody agent github auth start` (a device flow, then `hoody agent github auth poll`) or `hoody agent github auth login` (a personal access token, stored on the computer), confirm with `hoody agent github auth status`, then `hoody agent github status`, `hoody agent github repos list`, `hoody agent github repos clone`, `hoody agent github branches list`, `hoody agent github commits create` (stages ALL changes of the checkout), `hoody agent github prs create`, `hoody agent github sync`. These write to the checkout and to GitHub: push, open a pull request, merge or delete only when the person asked for it. `--force` on a sync overwrites the remote branch's history, with no confirmation.
@@ -27,7 +27,7 @@ The `agent` kit is the computer's AI coding agent as a typed namespace. You crea
 
 - A computer with the `agent` kit running. Every `hoody agent` command takes the computer from `-c <id-or-name>`, else `HOODY_COMPUTER` or the saved default.
 - The agent signed in to Hoody. On a new computer it is not, and until it is, the shell and file tools of its sessions answer "not logged in". Check with `hoody agent whoami` (`connected`); sign in with `hoody agent login -c <id> < token.txt` (which tokens it takes: Quirks).
-- A usable model provider. `hoody agent providers list` and `hoody agent models list` show the whole CATALOGUE, set up or not; `hoody agent providers auth status` says whether one is `ready` (a stored API key, a stored OAuth login or passwordless access). The shipped default agent is pinned to a passwordless model.
+- A usable model provider. `hoody agent providers list` and `hoody agent models list` show the whole CATALOGUE, set up or not; `hoody agent providers auth status --id <provider>` says whether one is `ready` (a stored API key, a stored OAuth login or passwordless access). The shipped default agent is pinned to a passwordless model.
 - For every prompt, gate and cancel call, a session id from `hoody agent sessions create`. There is no default session. A session nobody has prompted yet is a draft: with no client attached it is discarded after 5 minutes and then answers 404.
 
 ## Capability URL
@@ -40,7 +40,7 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 ### 1. Make a Bot and give it a task
 
-Create the Bot, post the task to it, wait until its work is done, read its log. Post to the Bot; do not prompt its session yourself (a busy Bot queues the message). On a new computer sign the agent in first (Prerequisites): until then its delegates' shell and file tools answer "not logged in".
+Create the Bot, post the task to it, wait until its work is done, read its log. Post to the Bot; do not prompt its session yourself (a busy Bot queues the message). On a new computer sign the agent in first (Prerequisites).
 
 **The first reply is not the result**, except to a plain question. The Bot does no work itself: it opens a delegate, says what it started and ends its turn. What came out is a later log row, role `bot` with `trigger: "wake"`, written when the delegate reports.
 
@@ -57,42 +57,116 @@ hoody agent bots logs get --id release-bot --tail -o json |
 
 - **`409 bot_exists`: the Bot is already there.** Unless you made it, it is the person's: take another id and do not post to it. `chief` exists on every agent. Without an id one is generated; it is in the answer.
 - **No result yet:** wait again, never send the task a second time. A delegate that waits for an approval counts as working, and the Bot's last row says so: decide it in workflow 4. A `system` row says why a turn failed (`[error]`, `[provider]`, `[limit]`). To follow live instead: `hoody agent bots logs stream`.
-- **Settings on create**, also on `hoody agent bots update`: `--instructions` (tone and format), `--model <provider/model>`, `--allowed-computers <id>` and `--allowed-agents <name>` (repeatable; empty means any; they apply to delegates opened next), `--worker-backend acp --worker-delegated-agent claude` (delegates run on Claude Code), `--yolo`. A changed model applies after a reset.
+- **Settings on create**, also on `hoody agent bots update`: `--instructions` (tone and format), `--model <provider/model>`, `--allowed-computers <id>` and `--allowed-agents <name>` (repeatable; empty means any; they apply to delegates opened next), `--worker-backend acp --worker-delegated-agent claude` (delegates run on Claude Code), `--yolo`. A changed model applies after a reset. **Think harder:** its delegates do the work, so set theirs: `--worker-model <provider/model> --worker-thinking high` (thinking needs the model beside it; left out, it is the cheapest); on Claude Code `--worker-delegated-effort high`. It costs more.
 - **`--yolo` makes the delegates approve their own tool calls** (default false). It reaches open delegates too: `yolo_unapplied` in `hoody agent bots get` lists those that do not match yet as `{ session_id, state }`: `pending` is sent again; `refused` means the delegate's approval policy does not allow it, so it keeps asking.
-- **Limits: `guardrails`** (such as "Never push to main.") bind the Bot and every delegate it opens. They need the guardrail checker (Jev): with the default strict check and no usable checker model, the Bot refuses EVERY dispatch and says which key is missing. `hoody agent jev settings get` shows `effective.usable`. If it is false, store the key of that provider, or choose the model that needs no key with `hoody agent jev settings update --model hoody-ai/hoody-decide` (it applies to every Bot of the realm). `hoody agent bots guardrails set --id <id> --guardrails "<text>"` replaces the limits later (an empty text clears them); open delegates keep the ones they got. The other check modes are in Example 1.
+- **Limits: `guardrails`** (such as "Never push to main.") bind the Bot and every delegate it opens. They need the guardrail checker (Jev): with the default strict check and no usable checker model, the Bot refuses EVERY dispatch and says which key is missing. `hoody agent jev settings get` shows `effective.usable`. If it is false, store the key of that provider, or choose the model that needs no key with `hoody agent jev settings update --model hoody-ai/hoody-decide` (it applies to every Bot of the realm). `hoody agent bots guardrails set --id <id> --guardrails "<text>"` replaces ALL limits later, so send the present ones (`guardrails` in `hoody agent bots get`) along with a new one; an empty text clears them. Open delegates keep the ones they got. The other check modes are in Example 1.
 - **Watch it work:** the log carries finished rows only. For live text, thinking and tool calls follow the Bot's `session_id` (from `hoody agent bots get`; it changes after a reset) with `hoody agent sessions stream`, and do not answer questions there whose `frame_request.kind` starts with `bot.`: the Bot's runtime answers them.
-- **A gate on the Bot's own session** is `pending_gate` in `hoody agent bots get`. Decide it with `POST /api/v1/agent/bots/{id}/gate` over HTTP (there is no CLI command for it; `hoody open agent --url` prints the host) with `{"gate_id":"…","generation":1,"confirm":{"approved":true}}`, or `"answer":{"answer":"…"}` for a question. A message sent while it waits DECLINES it. The gates of its delegates are decided on the delegates' own sessions (workflow 4).
-- **Stop only its running turn:** `hoody agent sessions turns cancel --id <session_id> --turn-id <turn_id>` with the Bot's `session_id` (there is no `bots` command for it), naming the `turn_id` that `hoody agent bots get` shows while `turn_running` is true. A late stop never stops a newer turn, and its delegates keep running: `hoody agent bots delegates stop --id <bot> --delegate-id <sid>` stops one.
-- Lost the answer to a message: workflow 2, "Lost answer". Forget, reset, delete: Example 1.
+- **A gate on the Bot's own session** is `pending_gate` in `hoody agent bots get`. Decide it with `POST /api/v1/agent/bots/{id}/gate` over HTTP (there is no CLI command for it; `hoody open agent --url` prints the host) with `{"gate_id":"…","generation":1,"confirm":{"approved":true}}`, or `"answer":{"answer":"…"}` for a question. A message sent while it waits DECLINES it. The gates of its delegates (`open_gates` in `hoody agent bots delegates list`) are decided on the delegates' own sessions (workflow 4).
+- Lost the answer to a message: "Lost answer" in Quirks.
+- **A ready-made Bot fits?** Then propose it instead of building one by hand: it brings its own programs, was tested, and asks for at most two things. Say what it does and add it on the person's yes: it uses their AI credit for its messages.
 
-### 2. Prompt a session and stream the turn
+  | Name | For a wish like | Answers it needs |
+  |---|---|---|
+  | `page-watch` | "tell me when this page changes", "price alert", "back in stock" | `address`, `value` (what matters, as it stands there now) |
+  | `site-guard` | "is my website up?" | `address` |
+  | `morning-brief` | "my day, the weather and the news every morning" | `sources`, `time` |
+  | `daily-desk` | "one message a day about all my Bots" (the ready-made ones on that computer) | `time` |
+  | `second-brain` | "save this for me", "where did I put that?" | none |
+  | `meeting-notes` | "write the minutes", "who does what by when?" | `meeting` |
+  | `school-digest` | "what do we have to do for school this week?" | `who` |
+  | `invoice-desk` | "write an invoice", "who has not paid yet?" | none |
+  | `website-builder` | "make me a website" | `about` |
+  | `backup-keeper` | "back up this folder every night" (onto a second computer) | `source` |
+  | `server-caretaker` | "warn me before the disk is full" | none |
 
-Create a session → send the text with a streamed call → resolve each gate as it arrives (workflow 4) → the turn ends at its `agent_done`.
+  `hoody agent bots templates show page-watch` prints its questions, what it may do and the command that adds it; `list` shows all. Neither needs a computer. Then:
+
+  ```bash
+  hoody agent bots templates add page-watch -c "$C" --address https://shop.example/kettle --value 'the price, 89 €' &&
+  hoody agent bots templates status page-watch -c "$C"   # timer: none, waits_for_approval, running or ended (with -o json)
+  ```
+
+  Every answer is a flag. `--id` names a second Bot of the same kind; the same command with the same id finishes what is missing and never makes a second Bot. `add` also sends the first message (`--no-start` leaves that out). `hoody agent bots templates remove <id>` takes back what `add` made and asks first; `--files` also removes the person's data in the Bot's folder, so ask them before you use it.
+- **A ready-made Bot that was added is not yet at work.** It answers the first message in its log and may ask something first, such as the time zone: read that answer, pass it to the person, and send theirs as a message. A Bot with a timer watches only when its `templates status` says `running`. News comes only into the Bot's chat unless the person names another place, such as an alert on their phone: send that wish to the Bot too.
+- **Later, or again and again** (a reminder, a report every Monday): write the wish to the Bot as a message, with the day, the hour and the person's time zone. Its delegate sets a timer, and the person approves that timer's schedule entry (workflow 4); before that nothing runs. With `yolo` on, the delegate approves it itself: get the person's yes before you send the wish. Do not build it yourself: a `cron` job that sends the reminder itself hardly ever arrives, and a loop is gone when the agent restarts.
+- **Have it look at things by itself:** `hoody agent bots watch set --id <id> --enabled --sites https://example.com --disk-percent 90` has the agent look every few minutes, without a model and at no cost. The call replaces ALL settings of the watch: read them first (`hoody agent bots watch get --id <id>`) and send everything that should stay. On with nothing to look at is refused 400. What broke stands in `hoody agent bots noticed list`; the answer `repair` sends the Bot a message, so it starts to work, which can cost. Leave the answer to the person.
+
+### 2. A Bot you have: stop it, files, chat apps, public address, delete
+
+`hoody agent bots list` shows each Bot's id; the id can differ from its name.
+
+**Stop its work, keep the Bot and its memory:** first its own turn, then each delegate:
+
+```bash
+hoody agent bots get --id <bot> -o json | jq '{session_id, turn_id, turn_running, queued}'
+hoody agent sessions turns cancel --id <session_id> --turn-id <turn_id>    # only while turn_running is true
+hoody agent bots delegates list --id <bot> --state open -o json            # each one's session_id
+hoody agent bots delegates stop --id <bot> --delegate-id <session_id>      # once per delegate
+```
+
+A late stop never stops a newer turn. A stopped delegate loses its running work and unread messages; its conversation stays. The Bot learns of it from the delegate's report: tell it what to do instead. **Work can start again** from messages that still wait (`queued`), its timers (entries in the computer's schedule: pause them, page `cron`), chat apps (`hoody agent bots channels settings update --id <bot> --channels-paused`) and its Bot URL (`hoody boturls update <bu_…> --no-enabled`). "Stop everything" means those too: ask which.
+
+**What it did, its files.** `hoody agent bots logs get` rows have `at` (time), `role`, `text`, `files`. `hoody agent bots files list` shows your files (`source: "owner"`), its delegates' (`"delegate"`) and those a key holder of its Bot URL sent (`"key"`: somebody else's file, not the person's), newest first, gone after `expires_at` (7 days by default).
+
+**What it cost** (partly estimated): `totals.cost_usd` plus `totals.by_kind.speech.cost_usd` and `totals.by_kind.review.cost_usd` of `hoody agent sessions usage get --id <session_id> -o json`, added up over the Bot's own `session_id` (`hoody agent bots get`) and that of each delegate, closed ones too (`hoody agent bots delegates list` without `state`). It counts since each session began; before a reset the Bot had another session. `hoody agent usage stats` is the whole agent, not this Bot.
+
+- Save one: `hoody agent bots files download --id <bot> --file-id <bf_…> --out-file report.pdf`.
+- **Files the Bot should answer from for good** do not go with a message, because those are deleted after some days: put them into a folder on the computer (page `files`) and name its full path in the Bot's `instructions`, so that it has its delegates look there.
+- Send some with a message, up to four: `hoody agent bots messages send --id <bot> --text "<text>" --file ./plan.csv` (`--file` once per file). Images, text, Markdown, CSV and JSON are accepted; for another type, such as a PDF, first `hoody agent bots update --id <bot> --files-any-type-owner`.
+
+**Telegram, Discord or Slack.** `hoody agent bots channels setup get --id <bot> --kind telegram` says how the person gets the bot token. Then:
+
+```bash
+hoody agent bots channels create --id <bot> --kind telegram --bot-token "$(cat tg-token.txt)"   # Slack also needs --app-token
+```
+
+- **The answer shows `enrolment.code` once: the person sends it to the app's bot in a direct message, before `expires_at`.** Until then the `state` is `awaiting_owner` and nobody can talk to the Bot. Lost or expired: `hoody agent bots channels pairing create --id <bot> --channel-id <ch_…> --owner` makes a new one.
+- Disconnect for good, with token, people and chats, only when the person asks for it: `hoody agent bots channels delete --id <bot> --channel-id <ch_…> -y`.
+- Only the owner can write to it by default. For one more person set the direct-message policy to `pairing` (`hoody agent bots channels update --id <bot> --channel-id <ch_…> --settings-dm-policy pairing`), then make a code with the right `chat` (`--rights chat` in place of `--owner`). The policy `open` lets anyone in the app use the Bot, at the person's cost.
+
+**A web address for somebody without a Hoody account (Bot URL).** Never give out the agent's own URL. **Whoever holds a key can make this Bot work on the person's computers, at the person's cost:** only when the person asked for it.
+
+```bash
+C=<id of the computer the Bot runs on>
+hoody -c "$C" agent bots get --id <bot> -o json | jq '{realm, id, uid}'
+hoody boturls create --computer-id "$C" --bot-realm <realm> --bot-id <bot> --bot-uid <uid>   # prints the id bu_… and the url
+hoody boturls keys create <bu_…> --name Kim                                                  # prints the secret once
+hoody boturls get <bu_…> -o json | jq '.propagation.state, .data.connect.chat_page'          # repeat until "applied"; then the page for a browser
+```
+
+Give the person the page and the secret; everybody with a key shares one conversation with the Bot. `409 BOT_URL_EXISTS`: the Bot has a URL already, take its id from `hoody boturls list -o json` and only add a key. `400 OTP_REQUIRED`: ask the person for a current 2FA code and add `--otp-code <code>`. A `--label` of your own stays taken for ever; without one it is generated. End one key for good, only the one the person names: `hoody boturls keys revoke <bu_…> <bk_…> -y` (id: `data.keys` of the `get`). More (limits, rotate, panic): "4. Give a Bot a public URL" in Examples.
+
+**Forget, reset, delete** (Example 1, steps 4 and 5): `hoody agent bots conversation clear` moves the log to the archive, `hoody agent bots reset` also starts a new session. `hoody agent bots delete --id <bot> --yes` removes the Bot with its log and archive for good, stops its working delegates, and its public address stops answering. Only on a Bot you made, or when the person asked for it. **Its timers stay in the computer's schedule:** delete its entries there first (page `cron`); a ready-made Bot goes with `hoody agent bots templates remove <id>` instead, which takes its timer along.
+
+### 3. Prompt a session, read a conversation, wait, run unattended
+
+**Read an old conversation:** `hoody agent sessions list --order last_active` shows id, `name` (its title), `first_message` and times, last used first; `hoody agent sessions transcript get --id <id>` returns all of it, also of a closed one, and changes nothing. To go on, prompt its id; on `404 not_found` (not live) attach it first with `hoody agent sessions create --attach-session-id <id>`.
+
+**Prompt and stream:** create a session → send the text with a streamed call → resolve each gate as it arrives (workflow 4) → the turn ends at its `agent_done`.
 
 ```bash
 hoody agent prompt 'fix the failing test' -c "$C"                         # creates a session and streams the turn
 hoody agent prompt 'now add a test for it' -c "$C" --session-id "$SID"   # the same conversation
 ```
 
-`--model`, `--agent` and `--cwd` apply to a session the command creates; `--gate-policy auto_approve` is workflow 3. Ctrl+C cancels the turn. Through a pipe it prints every frame as one JSON line. `--continue` takes the most recent session, which may be the person's own conversation: name the session instead.
+`--model`, `--agent` and `--cwd` apply to a session the command creates; `--gate-policy auto_approve` is explained below. Ctrl+C cancels the turn. Through a pipe it prints every frame as one JSON line. `--continue` takes the most recent session, which may be the person's own conversation: name the session instead.
 
 **Fire and observe.** `hoody agent sessions turns start --id <id> --text "<task>"` dispatches the turn and answers 202 `{ job_id, session_id, turn_id }` at once (`409 turn_in_flight` while a turn runs, `409 gate_parked` while a gate is open). Wait for the `agent_done` with that `turn_id` on the session's stream; another client's turn ends with its own. With `--stream` it then follows the session's stream until this turn ends.
 
-**Observe or re-attach.** `hoody agent sessions stream --id <sessionId>` follows the live session's full `event.*` stream over SSE (a WebSocket attach is SDK or HTTP only). A session that is stored but not live answers `404 not_found`: attach it first with `hoody agent sessions create --attach-session-id <id>`.
+**Observe or re-attach.** `hoody agent sessions stream --id <sessionId>` follows the live session's full `event.*` stream over SSE (a WebSocket attach is SDK or HTTP only). On `404 not_found` attach it first (above).
+ Frames, and a broken stream: "Frames of a session stream" in Quirks.
 
-- Resume with `--since <seq> --incarnation <incarnation>`, both from the last frame seen: a session attached again restarts `seq` at 1 under a new incarnation. The ring holds 1024 events; `lagged {code:replay_gap}` means events were lost or the incarnation changed, and the whole ring follows.
-- A frame is `{seq, incarnation, event}`; its turn is `event.data.turn_id` or the envelope's `turn_id`. Over SSE the `event:` line drops the `event.` prefix (`agent_done`) while the JSON keeps it in `event.type` (`event.agent_done`). The control frames `lagged`, `end` and `replay_boundary` have no `event` key.
-- `hoody agent sessions replay` returns the buffered tail of a live session once, with `min_seq` and `max_seq`.
+Lost the answer to a prompt or a create: never just send it again; see "Lost answer" in Quirks.
 
-**Lost answer to a request sent with an `Idempotency-Key`: read the key, never send again under a new one.** Read it with `hoody agent sessions createkeys get --idempotency-key <key>`, `hoody agent sessions turns keys get --id <id> --idempotency-key <key>`, `hoody agent sessions commands keys get --id <id> --idempotency-key <key>`, `hoody agent bots messages keys get --id <bot> --idempotency-key <key>`. A hit is what the key admitted. A miss proves nothing: the request may still be on its way. For a create, a turn or a command, retire the key then: `hoody agent sessions createkeys retire --idempotency-key <key>`, `hoody agent sessions turns keys retire --id <id> --idempotency-key <key>`, `hoody agent sessions commands keys retire --id <id> --idempotency-key <key>`.
+**Wait for the reply (also in a script or a CI job).** `hoody agent prompt "<task>" --wait` makes a new session (`--session-id <id>` uses one you have) and prints the reply; with `-o json` one object, the reply in `reply`:
 
-- `admitted: "false"`: nothing ran and nothing ever will, so a new key is safe (the late request is refused `409 create_key_retired`, `turn_key_retired` or `command_key_retired`).
-- `"true"` returns what the key admitted. `"unknown"`, or a `503`, means it may have run: check before sending again.
-- A create sent with a config dir keeps its key in that install: read and retire it with the same `X-Hoody-Config-Dir`. A Bot message has no retire: read the Bot's log.
+```bash
+set -o pipefail
+text=$(cat notes.txt) &&
+hoody agent prompt "Summarise this text: $text" --wait -o json | jq -e 'if .status == "done" then . else halt_error(1) end'
+```
 
-### 3. Blocking, unattended and headless runs
-
-**One blocking turn.** `hoody agent prompt "<task>" --wait` creates a session, waits and prints the reply; `--session-id <id>` uses a session you have, `-o json` prints the outcome below with a `reply` field. It exits 1 when the turn did not finish (a turn ended by `quit` exits 0). `hoody agent sessions turns run --id <id> --text "<task>"` is the bare call: it gives up after 30 s while the turn keeps running (find it with `hoody agent sessions turns list --id <id>`; do not prompt again), and the reply is in `hoody agent sessions transcript get --id <id>`. The answer carries no reply text:
+It fails when the turn did not finish; the `jq` test is there because after `quit` `hoody` itself exits 0. The agent sees the files of the Hoody computer, not those of a CI machine: put their text into the prompt. A CI job sets `HOODY_TOKEN` (a secret) and `HOODY_COMPUTER`. How a turn ends:
 
 - `status: "done"`: the turn finished. `"error"` (with the error `event`), `"canceled"` and `"quit"`: it did not.
 - `pending_gate`: the turn waits for a decision (workflow 4).
@@ -105,18 +179,15 @@ hoody agent prompt 'now add a test for it' -c "$C" --session-id "$SID"   # the s
 - Blocking form: it lasts until that turn ends, even after the request is gone (at most 24 hours).
 - **Streamed form: it lasts as long as the stream is open and also answers gates of LATER turns**, so close the stream at your turn's `agent_done`; closing it earlier ends the policy.
 
-**Questions while nobody is there:** `hoody agent sessions autoreply update --id <id> --armed --rounds <n>` arms a loop that drives the session and answers the questions of its own rounds. It does not answer a question that is already open, and it holds back actions that write unless you add `--allow-writes` (or call `hoody agent sessions autoreply writes enable` later).
-
-**A headless run is arbitrary code execution.** It runs the full agent loop once over a throwaway session, approves every plan and every ordinary confirm, and answers every question itself (the first option, else an empty answer). It denies only a `human_only` confirm, a helper's confirm and one raised by a tool-call rule. It spends model budget: only for a task the person asked for.
-
-- `hoody agent headless start --prompt "<task>"` prints `{ job_id }` (`--format` is `text` or `json`). Then `hoody agent jobs get --id <job_id>` and `hoody agent jobs result get --id <job_id>`. Add `--stream` to print the SSE frames as they arrive instead.
-- A failure after the acknowledgement (a timeout, `admin_unauthorized`) shows only in the job's result or the `error` frame, never as the HTTP status.
+A loop that answers its own questions ("Auto-reply") and a run that approves everything by itself ("Headless run") are in Quirks, with their warnings.
 
 ### 4. Answer gates, stop, close
 
 A turn that needs a decision parks a gate and waits. Open gates are in `hoody agent gates list` and in `pending_gate` of `hoody agent sessions get`; on the stream a confirm is `event.confirm_request` and a question `event.user_question`.
 
-- **Name the gate by the ENVELOPE's `gate {id, generation, type}`** (beside `seq` and `event` of the frame that parked it). The number `gate_id` inside the `event.confirm_request` payload and the `question_id` of a question are other numbers and are never the value to send.
+**What asks first by default:** among others the agent's own tools that write or change a file, and changes to its own workflows, hooks, agents and skills. **Most shell commands do not ask, also when they write or delete files** (`rm notes.txt`, `> file`). Some do: `rm -rf`, `sudo`, `curl … | sh`, `git push --force`, reading a `.env` file, `--yes`, and `hoody` commands or uploads that change or publish something; where nobody can answer, most of these are refused. Whoever wants to be asked before every call that changes something creates the session with `--approval-mode always` (its approver lease: Quirks).
+
+- **Name the gate by the ENVELOPE's `gate {id, generation, type}`** (beside `seq` and `event` of the frame that parked it), or a list row's `gate_id`. The `gate_id` inside the `event.confirm_request` payload and a question's `question_id` are other numbers: never send those.
 - **Confirm:** `hoody agent gates approve --session-id <id> --gate-id <gate.id> --generation <n>` or `hoody agent gates deny --session-id <id> --gate-id <gate.id> --generation <n> --reason "<why>"`. Approving a file change is REMEMBERED for the rest of the session; send `--no-remember` to approve this one only.
 - **Question:** `hoody agent gates answer --session-id <id> --gate-id <gate.id> --answer "<text>"`; several questions in one gate: `--answers <question id>=<answer>`, repeated. An answer with no text at all is `400 bad_request` and the question stays open. Sending the same answer again after a lost 200 is safe (`replayed: true`).
 - **A gate with `human_only: true` is the person's decision:** show it to them and send what they say, never your own choice.
@@ -129,8 +200,6 @@ What a refused decision means:
 - `gate_decision_pending`: send the same decision again, naming the gate, to learn the outcome.
 - `decision_incomplete`: several confirm gates are open, name one. `gate_cancelled`: its turn was cancelled, nothing was applied.
 
-**A session with the approval policy `always`** whose approver lease was ever minted (`hoody agent sessions approverlease claim`, or the lease handed back by the create or attach that asked for `always`): every approve, deny and confirmed `hoody agent sessions tools run` must carry the lease in the `X-Hoody-Approver-Lease` header (`--approver-lease`), and a confirm decision needs both the gate id and its generation (else `400 bad_request`). Refusals: `409 approver_lease_required`, `409 approver_lease_invalid`, `410 approver_lease_expired` (claim again).
-
 **Stop and tear down.** Close, delete and trim only sessions you created.
 
 - Stop a turn: `hoody agent sessions turns cancel --id <id> --turn-id <turn_id>`. Without the turn id it stops whatever runs, another client's turn included. Background tasks go on (Common errors).
@@ -142,17 +211,18 @@ What a refused decision means:
 
 ### 5. Pick a model or add a provider
 
-`hoody agent models list` (`hoody agent models get` for one) → `hoody agent providers auth status` (is its provider `ready`? `api_key_stored`, `oauth_stored` and `no_auth_ready` say why) → name the model when you create the session, or switch a session:
+`hoody agent models list` (the `provider/model` names; `hoody agent models get` for one) → `hoody agent providers auth status --id <provider>` (is its provider `ready`? `api_key_stored`, `oauth_stored` and `no_auth_ready` say why) → name the model when you create the session, or switch a session:
 
 - **At create** (`hoody agent sessions create --model <provider/model>`): for that session only, over the agent profile's own `model` line, which is the default. Together with an attach it is `400`: an attached session keeps its model.
 - **Switch a session**: `hoody agent sessions model set --id <id> --model <provider/model> --scope session`. **Without the scope the default is `agent`: it also rewrites the `model:` line of the chat agent's file** (project before home), so later sessions that use that file get the new model. `persisted: true` confirms that save; `false` means only this session switched. A busy session or a model that cannot start is refused `409` / `422`.
-- **Claude Code or Antigravity** (create with `--backend acp --delegated-agent claude`, or `antigravity`): the model is that program's own (Claude Code: `opus`, `sonnet`, `haiku` or a Claude model id), always for that session only, from its next turn. Another one is `422 model_unavailable` with `details.reason` `not_claude` or `not_antigravity`.
+- **The helper `general` keeps its own model.** Its profile names `hoody-ai/hoody-free`, so a session on another model still starts this helper on Hoody Free. Pin another one with `hoody agent definitions model set` on the profile `general`; an empty model there makes the helper use its session's model. Helpers whose profile names no model use the session's model anyway.
+- **Claude Code or Antigravity** (create with `--backend acp --delegated-agent claude`, or `antigravity`): the model is that program's own (Claude Code: `opus`, `sonnet`, `haiku` or a Claude model id), always for that session only, from its next turn. Another one is `422 model_unavailable` with `details.reason` `not_claude` or `not_antigravity`. It uses that program's own sign-in on the computer it runs on, not a provider's key or sign-in here: for a Claude plan the person runs `claude auth login` in that computer's terminal. `hoody agent acp status` says whether the program is installed and, as far as it can tell, signed in.
 
-**A provider's key:** `hoody agent providers apikey set --id <provider> --api-key "$KEY" --check` tries the key first (`422 api_key_refused`) and stores it. An OAuth sign-in is `hoody agent providers oauth start`; `hoody agent providers auth default set` chooses between the two. Each replaces what EVERY session uses for that provider, and the old key cannot be read back: look at the status first, and replace a key only when the person asked.
+**A provider's key:** `hoody agent providers apikey set --id <provider> --api-key "$KEY" --check` tries the key first (`422 api_key_refused`) and stores it. A sign-in with a plan, such as ChatGPT's (provider `openai`): `hoody agent providers oauth start --id openai --method device_code`, give the person the `verification_uri` and the `user_code` (in this answer, else in the first poll's), then ask `hoody agent providers oauth poll --id openai --job-id <job_id>` every few seconds until `state` is no longer `pending`. Only `complete` is signed in; a failure is a 200 too, with `state` `error`. At `needs_code: true` send the code the person got with `hoody agent providers oauth code submit --id openai --job-id <job_id> --code <code>`. `hoody agent providers auth default set` chooses between key and sign-in. Each replaces what EVERY session uses for that provider, and the old key cannot be read back: look at the status first, and replace a key only when the person asked.
 
 **Other settings of one session:** `hoody agent sessions effort set --id <id> --effort <level>` (`low|medium|high|xhigh|max`, `""` for the model's default), `hoody agent sessions verbosity set --id <id> --level <level>` (`normal|concise|terse|minimal`), `hoody agent sessions agent set --id <id> --agent <profile>`, `hoody agent sessions hoodyenv enable --id <id>` / `hoody agent sessions hoodyenv disable --id <id>`.
 
-- The Hoody environment puts `HOODY_*` variables into the session's bash, among them `HOODY_TOKEN`, the person's platform token: every command of that session can read it, so switch it on only when the task needs the platform.
+- The Hoody environment is on in every new session. It puts `HOODY_*` variables into the session's bash, among them `HOODY_TOKEN`, the person's platform token, and every command of that session can read it: when the task does not need the platform, switch it off before the first prompt.
 - An agent profile is a name from `hoody agent definitions list`; one that pins a model moves the session to it. `bot`, `orchestrator`, `freehand`, `script-writer` and `github-installer` are `400 bad_request`.
 - **While a gate is open, an effort or agent change answers 200 with `deferred: true` and is LOST**, not queued: send it again after the turn.
 
@@ -164,22 +234,33 @@ What a refused decision means:
 
 ### 6. Skills, memory, to-dos, workflows, profiles, loops
 
-**Skills.** `hoody agent skills list` shows each skill's enabled and trust state. From the hub: `hoody agent skills hub search` → `hoody agent skills hub preview` (read what it contains) → `hoody agent skills hub install` with the preview's `--package-digest`.
+**Skills.** `hoody agent skills list -o json` shows each skill's `name`, `root_dir`, `rel_dir`, `disabled` and `trust` (the table leaves out the two folders and `trust`). From the hub, search, look inside, then install; the first two change nothing, and the values for the preview stand in the hit's `ref`:
 
+- `hoody agent skills hub search --query "pdf forms" -o json`
+- `hoody agent skills hub preview --provider <provider> --source <source> --skill-id <skill_id> -o json`: `body` is its text, `files` lists what comes with it.
+- `hoody agent skills hub install --package-digest <package_digest>` with the preview's `package_digest`, only after the person said yes. The calls below take the skill's `name`, or its `root_dir` and `rel_dir`, from the list above.
 - **An install writes third-party code to disk and trusting it lets that code run; both take effect at once, with no confirmation:** ask the person first.
 - The code of a skill that was installed, written by the agent or comes with a project runs only after `hoody agent skills trust --root-dir <root_dir> --rel-dir <rel_dir>`; `hoody agent skills untrust --root-dir <root_dir> --rel-dir <rel_dir>` takes it back. One you put into the agent's own skills folder by hand counts as trusted: both calls answer 404 `skill not found` for it.
+- Remove one for good, only one the person names: `hoody agent skills delete --root-dir <root_dir> --rel-dir <rel_dir>`. It deletes the skill's folder and cannot be undone; without a terminal the CLI does not ask first. To keep the skill, only switch it off.
 - Switch one on or off by name: `hoody agent skills enable --name <name>`, `hoody agent skills disable --name <name>`.
 
-**Memory** belongs to a project; name it in every call. `hoody agent memory search --project <project> --query "<text>"` (hybrid recall), `hoody agent memory items list --project <project>`, `hoody agent memory items get --id <id>`, `hoody agent memory items create --project <project> --content "<text>"`, `hoody agent memory items update --id <id> --content "<text>"`.
+**Memory** belongs to a project: name it in every call, or an id answers `404`. The project is the full path of the folder the agent works in, or a key from `hoody agent memory projects list`. Never make up a word for it: such a note is stored, but no agent reads it. To correct something, find the record, read it whole, and update it with its whole corrected text; do not add a second record. A changed text gives the record a new `id`: it is in the answer.
 
-- **A delete (`hoody agent memory items delete --ids <id>`) is for good and is NOT limited to the project:** it removes every id you give, in any project. Delete only records you listed and the person wants gone.
-- `503` (`store_unavailable` while the store warms up, `service_unavailable` when the realm's memory is not connected) means not ready: retry, do not read it as "nothing found". It stays so on an agent that is not signed in to Hoody (Prerequisites). More in Quirks.
+```bash
+hoody agent memory search --project "<folder or key>" --query "opening hours" -o json     # by meaning and words; all records: hoody agent memory items list --project "<folder or key>"
+hoody agent memory items get --project "<folder or key>" --id <id> -o json
+hoody agent memory items update --project "<folder or key>" --id <id> --content "<the whole corrected text>"
+hoody agent memory items create --project "<folder or key>" --content "<a new fact>"      # only for something new
+```
+
+- **A delete (`hoody agent memory items delete --project "<folder or key>" --ids <id>`) is for good.** Name the project here too: without it no record is found and the answer is a success with `deleted` 0, so read `deleted`. A slot is the exception: without a project the global slot of that name is deleted. Delete only records you listed and the person wants gone.
+- `503` (`store_unavailable` while the store warms up or when the computer that keeps the memory does not answer, `service_unavailable` when the realm's memory is not connected) means not ready: retry, do not read it as "nothing found". It stays so on an agent that is not signed in to Hoody (Prerequisites). More in Quirks.
 
 **To-dos.** File one with `hoody agent todos create --title "<title>" --cwd <dir>` (the directory is required), then `hoody agent todos list`, `hoody agent todos get`, `hoody agent todos archive` (it needs the to-do's revision). Filing one also starts a short model pass over the inbox: some seconds later priority and labels are set and the revision is higher, so read it just before you change the to-do.
 
 - **These start an autonomous run that spends model budget, with no confirmation:** `hoody agent todos start` (one worker), `hoody agent todos triage` (an LLM pass over up to 10 inbox to-dos), `hoody agent todos proposals approve` (starts the proposed worker) and `hoody agent todos messages send` (a message that wakes the worker). Only for work the person asked for. For a plain note use `hoody agent todos comments create`; `hoody agent todos proposals deny` starts nothing.
-- Their job says `succeeded` as soon as the work is dispatched. The outcome is on the to-do itself (`hoody agent todos get`: state and timeline). `hoody agent todos cancel` aborts a run.
-- Change fields or the state with `hoody agent todos update --id <id> --revision <n> --state ready`: the states are `inbox`, `ready`, `blocked`, `review`, `done`, `dropped` (`in_progress` only through a claim or a start). `done` is reached only from `review`; put away one that nobody will work on with `dropped`. A move that is not allowed is 400 `invalid transition`. The revision is the to-do's own, from `hoody agent todos get`; a stale one is `409 todo_conflict`.
+- Their job says `succeeded` as soon as the work is dispatched. The outcome is on the to-do itself (`hoody agent todos get`): wait until `state` is no longer `in_progress`. `review`: the work is there, its summary is the last `run_end` entry of `timeline`; look at it, then set `done`. `blocked` with a `question_for_human`: ask the person, and go on with their answer: `hoody agent todos start --id <id> --answer "<text>"`. `hoody agent todos cancel` aborts a run.
+- Change fields or the state with `hoody agent todos update --id <id> --revision <n> --state ready`: the states are `inbox`, `ready`, `blocked`, `review`, `done`, `dropped` (`in_progress` only through a claim or a start). `done` is allowed from every open state except `in_progress` (cancel that run, or let it end); put away one that nobody will work on with `dropped`. A move that is not allowed is 400 `invalid transition`. The revision is the to-do's own, from `hoody agent todos get`; a stale one is `409 todo_conflict`.
 - **`hoody agent todos archived purge` deletes for good**, with no confirmation, every to-do of the realm archived more than 90 days ago (or with no readable archive time); `read_only: true` ones stay. Only when the person asked for it.
 
 **Workflows** (saved step graphs). Save one, then run it:
@@ -190,14 +271,14 @@ hoody agent workflows set --name check-host --expected-absent \
 hoody agent workflows start --name check-host     # opens a session and runs it; prints session_id and job_id
 ```
 
-- **Without `--expected-absent` a save REPLACES a workflow of the same name.** To change one, read it with `hoody agent workflows get --name <name> --include-revision` and send `--expected-revision`. `hoody agent workflows delete` removes your workflow for good: only one you made or were asked to remove.
-- Steps are an object keyed by step id; a step names what follows in `next_steps`, and one without it ends the run.
+- **Without `--expected-absent` a save REPLACES a workflow of the same name.** To change one, read it with `hoody agent workflows get --name <name> --include-revision` and send `--expected-revision`. The first line of the read's `output` is `revision: <value>`, for a workflow of the project a line `project: true …` follows, and the JSON below is the definition: change that JSON and send ALL of it, because a step you leave out is gone. `hoody agent workflows delete` removes your workflow for good: only one you made or were asked to remove.
+- Steps are an object keyed by step id. A step names what follows as `"next_steps":[{"id":"sum"}]`; one without it ends the run. An AI step is `"sum":{"type":"agent","agent":"general","prompt":"…"}` and knows only its prompt: hand it an earlier step's output with `$(step.<id>)`. A bash step that fails ends the run, and the steps after it never run, unless it has `"capture_exit_code":true`: give that to tests. The run works in one folder: name it at the start with `--cwd <folder>`.
 - A run started this way that parks a gate while nobody is attached is cancelled after 5 minutes: attach to its session, or start it with `--headless` (gates are then decided without a person). A start is never deduplicated: after a lost answer look in `hoody agent workflows runs list` before you start it again.
-- On a live session: `hoody agent sessions workflows start --id <id> --workflow <name> --prompt "<input>"` returns a JOB. Poll `hoody agent jobs get` for `status` and `run_id`, then follow the run with `hoody agent workflows runs get`; `hoody agent workflows runs cancel` stops it and `hoody agent workflows messages send` (it takes the SESSION id) feeds it text. A job that fails with `run_id` null never started a run (a missing input, a blocking hook, no model): read its result. The session's stream also shows the run's events.
+- On a live session: `hoody agent sessions workflows start --id <id> --workflow <name> --prompt "<input>"` returns a JOB too. **The result, for both ways to start:** poll `hoody agent jobs get` with the `job_id` until `status` is no longer `pending` or `running`. `result.output` is then the run's output, `result.steps` has an excerpt of each step's output, `error` says what failed. With its `run_id`, `hoody agent workflows runs get` shows the run while it goes on, `hoody agent workflows runs cancel` stops it and `hoody agent workflows messages send` (it takes the SESSION id) feeds it text. A job that fails with `run_id` null never started a run (a missing input, a blocking hook, no model): read its result. The session's stream also shows the run's events.
 
 **Profiles** (named agents). `hoody agent definitions list`; read the source with `hoody agent definitions source get`, edit it, write it back with `hoody agent definitions source set --name <name> --content "<text>" --expected-revision <rev>`. The revision is the read's: a stale one is `409 revision_conflict` and nothing is written; without it the save overwrites whatever is there. To make a session USE a profile see workflow 5.
 
-- **Empty means "everything", not "nothing":** `hoody agent definitions tools set --name <name> --tools ""` allows ALL tools. For no tools at all add `--none`. An empty model in `hoody agent definitions model set` returns to the default model.
+- **Empty means "everything", not "nothing":** `hoody agent definitions tools set --name <name> --tools ""` allows ALL tools. For no tools at all add `--none`. An empty model in `hoody agent definitions model set` removes the profile's own model: a helper then uses its session's model.
 - A tools list is only the base list; to allow exactly the listed tools, set `strict_tools: true` in the profile's frontmatter through its source (there an empty list grants only the harmless special tools).
 - `hoody agent definitions delete` removes your profile and `hoody agent definitions reset` discards every local change of a shipped one, both for good: read the source first and keep it. More in Quirks.
 
@@ -207,6 +288,8 @@ hoody agent workflows start --name check-host     # opens a session and runs it;
 - A loop is gone when its session closes or the agent restarts.
 - **A later change of the budget replaces BOTH limits** (cost and time): send both, an omitted one becomes unlimited. One `hoody agent loops update` carries one thing only: paused, the expiry, or the budget (else 400). `hoody agent sessions loops list` lists them, `hoody agent loops runs start` fires one now.
 
+**Feeds** (one goal; the Feed asks the person small questions and writes drafts from the answers). It needs a name, a goal and its models: take them from `hoody agent feeds models list`, one whole entry of `setups` (`auto`, `thrifty` or `best`) of a choice with `ready: true`, whose `pays` says who pays, and pass its values to `hoody agent feeds create`: `--models-setup`, `--models-questions-model`, `--models-questions-via`, `--models-work-model`, `--models-work-via`; if `repair` is set, also `--models-repair-model` and `--models-repair-via`; if `checks` is `false`, `--no-models-checks`. Creating one costs nothing, but **from the first Feed on, no Bot of this computer starts or instructs a helper for anyone but the person** (and whoever they let decide approvals in a chat app): colleagues and customers get answers only from what the Bot knows, until the last Feed is deleted or Feeds are off. Say so first if others use a Bot here. `hoody agent feeds start` begins the cost, and it goes on by itself until `hoody agent feeds pause` or the daily limit. Started again on a day when the limit stopped it, it may spend the same amount once more: ask first. Offer the person a limit of their own, in US dollars a day, with the create: `--limit amount --limit-usd 2`; left out, the agent sets one only where they pay with a key. `feeds_off` means that somebody switched Feeds off on this computer: ask before you switch them on (`hoody agent feeds settings set`). Start a Feed only when the person asked for it, and leave its cards to the person: an answer is their decision, and in a running Feed an answer, its undo, a change of the map or a new wish can cost.
+
 ### 7. MCP servers
 
 `hoody agent mcp list --session-id <id>` shows the merged config, the settings files behind it and each server's live state (connected, tool count, recent stderr). Add only servers the person asked for: a `stdio` server is a program the agent starts. Every write takes two steps:
@@ -214,9 +297,11 @@ hoody agent workflows start --name check-host     # opens a session and runs it;
 1. **Mint an intent:** `hoody agent mcp writeintents create --session-id <id> --op upsert --scope project`. The op is `upsert`, `delete`, `set_enabled` or `import`; the scope `user`, `project` or `local` (omitted: `user`, or `project` when the session has no user layer, which is usual on a computer: read the target path in the answer). It returns a single-use `nonce` and the hash of the current `mcp_servers`.
 2. **Write with both:** `hoody agent mcp upsert --session-id <id> --nonce <nonce> --expect-hash <hash> --scope project --name docs --server-type http --server-url https://mcp.example.com/mcp`; for a program `--server-type stdio --server-command <program> --server-args <arg>`. The same two values go with `hoody agent mcp delete`, `hoody agent mcp enable`, `hoody agent mcp disable` and `hoody agent mcp import`. A settings file that does not exist yet takes the hash of the empty list, which step 1 returns.
 
-- Then read `servers[].connected` in the answer: a server that failed to connect still answers 200.
+- **A server that wants a key** gets it in `headers`, never in the URL, which listings show: `jq -Rs '{Authorization: ("Bearer " + rtrimstr("\n"))}' key.txt | hoody agent mcp upsert … --server-headers @-`.
+- Then read `servers[].connected` in the answer: a server that failed to connect still answers 200. Its tools by name: `hoody agent sessions tools mcp list --id <id>`.
+- **`held: "pending_trust"`** on a server means that it was not started: servers written to the folder's own settings (scope `project` or `local`) wait for a person's yes, after every change again. Read `hoody agent hooks list --session-id <id>`, show the person what is there, and with their yes send its `trust.hash` back: `hoody agent hooks trust --session-id <id> --hash <hash>`. That starts the folder's servers and turns on its hooks.
 - A hash that no longer matches means someone else changed the file: read, mint a new intent and try again. A nonce is good for one write, of that op and scope only.
-- Delete and disable cut the server off in EVERY live session at once, in the middle of a turn too; disabling keeps its credentials.
+- **Take a server out**, only one the person names or you added: mint for `delete` with the scope it was written to, in any live session of the same folder, then `hoody agent mcp delete --session-id <id> --nonce <nonce> --expect-hash <hash> --scope project --name docs`. Delete and disable cut the server off in EVERY live session at once, in the middle of a turn too; disabling keeps its credentials.
 - **Someone else's config:** `hoody agent mcp import --preview` (with `session_id` and `document`) writes nothing and needs no nonce; then `hoody agent mcp import` with a nonce for `import`. Imported servers arrive DISABLED: enable each one.
 - After editing a settings file by hand, or to revive a dead server: `hoody agent mcp reconnect`. Healthy unchanged servers are not restarted.
 
@@ -225,13 +310,19 @@ hoody agent workflows start --name check-host     # opens a session and runs it;
 **Every speech call is billed**, a repeated or streamed one again, so do not replay one automatically. Example 3 runs the first three.
 
 - **Models:** `hoody agent audio models list` (`--capability tts` or `--capability stt`) with formats, rates, languages and `available`; `hoody agent audio voices list` for one model's voices. Without a model a call uses the agent's audio setting, else the Hoody AI voice model (on by default).
-- **Text to speech:** `hoody agent audio speech create --input "<text>" --response-format mp3 --out-file hello.mp3`: at most 4096 characters.
+- **Text to speech:** `hoody agent audio speech create --input "$(cat hello.txt)" --response-format mp3 --out-file hello.mp3` (`--input` is the text itself, not `@file`; an existing `hello.mp3` is replaced): at most 4096 characters.
 - **Transcribe** a wav or mp3 (at most 16 MiB and 600 seconds): `curl -sS -X POST "${K%/}/api/v1/agent/audio/transcriptions" -F file=@recording.wav` with `K=$(hoody open agent --url)` (an upload has no CLI command) answers `{ text }`.
 - **Spoken message to a Bot:** `curl -sS -X POST "${K%/}/api/v1/agent/bots/<bot>/messages/audio" -H 'Idempotency-Key: <key>' -F file=@recording.wav` transcribes it and queues the text like a typed message.
-- **Talk to a Bot live:** `hoody agent bots voice connect --id <bot>` records the microphone and plays the reply with the audio programs already installed (push-to-talk by default, `--mode vad` for hands-free, `--audio-output none` for text replies). `--in-file question.wav --once` sends one 16-bit PCM mono WAV (8000, 16000, 24000 or 48000 Hz) and exits 0 when the answer arrived and neither its turn nor its speech failed, else 1 with the reason (2 when flags conflict or no computer is selected). `--doctor` checks the Bot's speech settings and the local audio. One connection controls a Bot's voice at a time: `409 voice_busy` unless you ask to take over, which cuts the other one off. An OpenAI Realtime client or a Twilio phone call can be that connection too. The frames and close codes of all three are under Quirks.
+- **Talk to a Bot live:** `hoody agent bots voice connect --id <bot>` records the microphone and plays the reply (push-to-talk; its options are in Quirks). `--doctor` checks the Bot's speech settings and the local audio. One connection at a time: `409 voice_busy` unless you ask to take over, which cuts the other one off. It can also be an OpenAI Realtime client or a Twilio phone call (Quirks).
 
 ## Quirks & gotchas
 
+- **Lost answer to a request sent with an `Idempotency-Key`: read the key, never send again under a new one.** Read it with `hoody agent sessions createkeys get --idempotency-key <key>`, `hoody agent sessions turns keys get --id <id> --idempotency-key <key>`, `hoody agent sessions commands keys get --id <id> --idempotency-key <key>`, `hoody agent bots messages keys get --id <bot> --idempotency-key <key>`. A hit is what the key admitted. A miss proves nothing: the request may still be on its way. For a create, a turn or a command, retire the key then: `hoody agent sessions createkeys retire --idempotency-key <key>`, `hoody agent sessions turns keys retire --id <id> --idempotency-key <key>`, `hoody agent sessions commands keys retire --id <id> --idempotency-key <key>`. `admitted: "false"`: nothing ran and nothing ever will, so a new key is safe (the late request is refused `409 create_key_retired`, `turn_key_retired` or `command_key_retired`). `"true"` returns what the key admitted. `"unknown"`, or a `503`, means it may have run: check before sending again. `409 turn_fences_exhausted` or `command_fences_exhausted`: the key was NOT retired and the late request can still run, so never send a replacement. A create sent with a config dir keeps its key in that install: read and retire it with the same `--config-dir`. A Bot message has no retire: read the Bot's log.
+- **A session with the approval policy `always`** whose approver lease was ever minted (`hoody agent sessions approverlease claim`, or the lease handed back by the create or attach that asked for `always`): every approve, deny and confirmed `hoody agent sessions tools run` must carry the lease in the `X-Hoody-Approver-Lease` header (`--approver-lease`), and a confirm decision needs both the gate id and its generation (else `400 bad_request`). Refusals: `409 approver_lease_required`, `409 approver_lease_invalid`, `410 approver_lease_expired` (claim again).
+- **`hoody agent sessions turns run --id <id> --text "<task>"` is the bare blocking call.** It gives up after 30 s while the turn keeps running (find it with `hoody agent sessions turns list --id <id>`; do not prompt again), and the reply is in `hoody agent sessions transcript get --id <id>`. `hoody agent prompt … --wait` does both.
+- **Frames of a session stream.** Resume with `hoody agent sessions stream --id <id> --since <seq> --incarnation <incarnation>`, both from the last frame seen: a session attached again restarts `seq` at 1 under a new incarnation. The ring holds 1024 events; `lagged {code:replay_gap}` means events were lost or the incarnation changed, and the whole ring follows. A frame is `{seq, incarnation, event}`; its turn is `event.data.turn_id` or the envelope's `turn_id`. Over SSE the `event:` line drops the `event.` prefix (`agent_done`) while the JSON keeps it in `event.type` (`event.agent_done`). The control frames `lagged`, `end` and `replay_boundary` have no `event` key. `hoody agent sessions replay` returns the buffered tail of a live session once, with `min_seq` and `max_seq`.
+- **Auto-reply, for questions while nobody is there.** `hoody agent sessions autoreply update --id <id> --armed --rounds <n>` arms a loop that drives the session and answers the questions of its own rounds. Send the task first, then arm: on a session with no user message the first round fails and disarms it. A session started headless refuses it (`400`). It does not answer a question that is already open, and it holds back actions that write unless you add `--allow-writes` (or call `hoody agent sessions autoreply writes enable` later).
+- **Headless run: it is arbitrary code execution.** It runs the full agent loop once over a throwaway session, approves every plan and every ordinary confirm, and answers every question itself (the first option, else an empty answer). It denies only a `human_only` confirm, a helper's confirm and one raised by a tool-call rule. It spends model budget: only for a task the person asked for. `hoody agent headless start --prompt "<task>"` prints `{ job_id }` (`--format` is `text` or `json`). Then `hoody agent jobs get --id <job_id>` and `hoody agent jobs result get --id <job_id>`. Add `--stream` to print the SSE frames as they arrive instead. A failure after the acknowledgement (a timeout, `admin_unauthorized`) shows only in the job's result or the `error` frame, never as the HTTP status.
 - **Access is decided by the computer's proxy permissions, not by the kit.** It asks for no bearer header. 403 `forbidden` — Refused by the Source IP Guard: Hoody Kit programs are reached through their URLs only.
 - **The agent's shell has the computer user's own sudo.** Its bash tool can use sudo exactly as `user` can without a password: with the default passwordless sudo it can `sudo apt-get install`, `sudo systemctl enable --now` a unit and so on; where a password is required it has none. While it can sudo, a session's directory scope `--dir-scope home` limits the file tools but NOT bash. To take sudo away from the agent, take passwordless sudo away from `user` (`SKILL-CLI.md` § Default user); it keeps everything else `user` has, such as Docker through the `docker` group.
 - **Signing the agent in** (`hoody agent login`): the token must be an API token of this computer's owner, created from a signed-in session (not a session login, not a token made by another token), with the full login grant and valid for more than 15 minutes; otherwise 403 (`login_not_for_this_box`, `login_grant_insufficient`, `login_expiring`). 201 `installed` on an agent with no login (it adopts local sessions and to-dos without an owner); 200 `renewed` replaces the stored token of the SAME account. Another account is `409 agent_login_conflict`; `"replace_dead_login":true` in the body of `POST /api/v1/agent/hoody/auth/bootstrap` replaces it only when the platform no longer accepts it. A login from the environment is never replaced (`409 credential_present`). Over HTTP the body must be `application/json`; a deployment may require a `capability` or turn the route off (both 404).
@@ -249,6 +340,10 @@ hoody agent workflows start --name check-host     # opens a session and runs it;
 - **An MCP upsert merges field by field** over the entry of the same name: an omitted field, a secret included, keeps its value; a key of `env` / `headers` set to `null` is deleted and `{}` clears the map. Changing `type`, `command`, `args` or `url` clears `env` and `headers` unless the same request sends them again. Other live sessions reconnect in the background, and one in the middle of a turn gets new tools at its next turn.
 - **An MCP import is all or nothing:** one bad entry aborts it, and so does a document that mixes the formats it knows (hoody `mcp_servers`, Claude/Cursor `mcpServers`, VS Code `servers`). The preview shows each entry as it would be stored: a missing `type` becomes `http` when there is a `url`, `${env:VAR}` is translated in `env` and `headers` only, an env-file setting is dropped with a warning.
 - **A Bot URL follows the Bot's `uid`, not its id:** after a delete and a new create under the same id, callers get 403 `bot_disabled` until the owner points the URL at the new Bot with `repoint`. Bot URLs belong to `api`, and only the project owner can manage them.
+
+### Speech and voice
+
+- **Options of `hoody agent bots voice connect`.** It uses the audio programs already installed. Push-to-talk is the default, `--mode vad` is hands-free, `--audio-output none` gives text replies. `--in-file question.wav --once` sends one 16-bit PCM mono WAV (8000, 16000, 24000 or 48000 Hz) and exits 0 when the answer arrived and neither its turn nor its speech failed, else 1 with the reason (2 when flags conflict or no computer is selected).
 - **Audio formats.** `--response-format` of speech is `mp3`, `wav` or `pcm` (16-bit little-endian mono, no header); omitted: `wav`, or `mp3` when the model gives neither wav nor pcm. A format, a voice instruction or a speed the model lacks is refused `400` before any paid call. Some models also transcribe webm, ogg, m4a or flac on the plain call (`opaque_formats`): their length is not checked, and without a reported duration the model's MAXIMUM is billed. Omit `--model` in `hoody agent audio voices list` for the voices of every available model except the Hoody AI ones, which are listed only when named. The realm header names the realm that is billed; the cwd, config-dir and computer headers are `400 realm_scope_unsupported`.
 - **Transcription options.** Form fields: `file`, `model`, `language`, `prompt`, `response_format` (`json` by default; `text` is the plain transcript; `verbose_json` adds `language`, `duration` and `segments` when the model gives them).
 - **Streamed speech and transcription (SSE).** `POST /api/v1/agent/audio/speech/stream` and `POST /api/v1/agent/audio/transcriptions/stream` on the kit URL (no CLI command), for models that stream. Speech: `speech.audio.delta` frames with base64 audio, then `speech.audio.done` with `usage`; `pcm` or `mp3` only (`wav` is `400`; default `pcm` where the model gives it). Transcription: `transcript.text.delta`, then `transcript.text.done` with the whole text; wav and mp3 only. A failure before the first frame is an ordinary JSON error, after it an `error` frame; a `: ping` comment comes every 25 s.
@@ -265,8 +360,8 @@ hoody agent workflows start --name check-host     # opens a session and runs it;
 
 - **A turn that never ends** usually waits at an open gate or question (workflow 4). `auto_approve` answers only confirm gates, and auto-reply only the questions of its own rounds; a `human_only` gate waits for a person.
 - **`quota_wait_too_long` or `rate_limit`** ends a turn (`event.error.code`, and `agent_done.error_code`). For the first, wait `retry_after_secs`, then send the message again. That field may come with other failed model requests too: honor it when it is there, do not count on it for `rate_limit`.
-- **The turn fails at once without a usable model.** `hoody agent providers list` lists every provider, set up or not; ask `hoody agent providers auth status` for `ready` before you prompt (`no_auth_ready` is a passwordless one).
-- **Not found after a close:** the session is no longer live; attach it again (workflow 2). After its saved conversation was erased only a new session works.
+- **The turn fails at once without a usable model.** `hoody agent providers list` lists every provider, set up or not; ask `hoody agent providers auth status --id <provider>` for `ready` before you prompt (`no_auth_ready` is a passwordless one).
+- **Not found after a close:** the session is no longer live; attach it again (workflow 3). After its saved conversation was erased only a new session works.
 - **Custom provider refused:** a base URL that is not a public `https` address, or carries a user name, password, query or fragment, is `422 provider_invalid` (`details.field` `base_url`). It is checked again at every connection: a name that later resolves to an internal address fails the model request (`502 upstream_error`). Repeating a create without an `Idempotency-Key` is `409 provider_exists`; the same key with another body is `422 idempotency_key_reused`. After a delete, open sessions on its models fail with `session_unconfigured` until you switch them, and profiles and Jev settings that name one fail too.
 - **`hoody agent mcp test` (`POST /api/v1/agent/mcp/probe`) is always refused here** (`403 human_only`), because it would start a program or call a URL. Save the server with `hoody agent mcp upsert` and read `servers[].connected` instead.
 - **An MCP write without a nonce or hash, or with one for another op or scope, is refused**; a stale hash is a conflict, never a silent overwrite. Every retry needs a new nonce.
@@ -299,31 +394,33 @@ hoody agent bots create --id release-bot --name 'Release bot' \
   --role 'Ships the weekly release.' --guardrails 'Never push to main.' || exit 1
 ```
 
-**Step 2 — message it.** The answer is 202 `{ message_id, state }`: `posted` (with `turn_id`) once the Bot took it, or `queued`: it goes out when the Bot is free. The key makes a retry safe: the same key and text never queue it twice.
+**Step 2 — message it.** The answer is 202 `{ message_id, state }`: `posted` (with `turn_id`) once the Bot took it, or `queued`: it goes out when the Bot is free. `dropped` means the Bot gave up on it, and `reason` says why: send it again under a new key, except on `outcome_unknown`, where the message may be there already, so read the log first. The key makes a retry safe: the same key and text do not queue it twice within 24 hours.
 
 ```bash
 hoody agent bots messages send --id release-bot --idempotency-key staging-check-1 \
   --text 'Check the staging build and tell me if it is green.'
 ```
 
-**Step 3 — follow the replies.** The stream carries finished log rows only: first a `state` frame (the Bot), then `row` frames, also `lagged`, `archived` and `end`; it stays open, so stop it yourself. A reply is one row with role `bot`, written when the turn ends; a turn without reply text writes none. The reply to your message has `trigger: "human"` and mostly says what was started; the result follows in a `bot` row with `trigger: "wake"`. Resume with `since`. To read without streaming, page the log: pass `next_since` back as `since` while `has_more` is true. The Bot's `session_id` is empty until its first message and changes on a reset.
+To send local files with it, add `--file <path>` once per file, up to four. A dropped message exits 1.
+
+**Step 3 — follow the replies.** The stream carries finished log rows only: first a `state` frame (the Bot), then `row` frames, also `lagged`, `archived` and `end`; it stays open, so stop it yourself. A reply is one row with role `bot`, written when the turn ends; a turn without reply text writes none. The reply to your message has `trigger: "human"` and mostly says what was started; the result follows in a `bot` row with `trigger: "wake"`. Resume with `since`. To read without streaming: `hoody agent bots logs get` fetches all pages itself (up to 10000 rows; `--tail` starts at the newest). The Bot's `session_id` is empty until its first message and changes on a reset.
 
 ```bash
 hoody agent bots logs get --id release-bot --since 0
 hoody agent bots logs stream --id release-bot
 ```
 
-**Step 4 — forget or reset, when you need it.** Clearing the conversation moves the log to the archive; the Bot keeps its settings and delegates. A reset does that and starts a new session, which is how a changed model takes effect; the old session is not closed. Neither deletes the archive; `hoody agent bots archive clear` does, for good. The lines are commented out: run one only on a Bot you made, or when the person asked for it.
+**Step 4 — forget or reset, when you need it.** Clearing the conversation moves the log to the archive (read it with `hoody agent bots archive get`); the Bot keeps its settings and delegates. A reset does that and starts a new session, which is how a changed model takes effect; the old session is not closed. Neither deletes the archive; `hoody agent bots archive clear` does, for good. The lines are commented out: run one only on a Bot you made, or when the person asked for it.
 
 ```bash
 # hoody agent bots conversation clear --id release-bot --yes
 # hoody agent bots reset --id release-bot --yes
 ```
 
-**Step 5 — delete.** This cannot be undone: the Bot goes with its log and archive, its working delegates are stopped (best effort), and a public URL on it stops answering. Its session and its delegates stay listed under the sessions: a delegate can be continued directly, the Bot's own session only as a fork. Skip this step if you go on with Example 3, 4 or 5.
+**Step 5 — delete.** This cannot be undone: the Bot goes with its log and archive, its working delegates are stopped (best effort), and a public URL on it stops answering. Its session and its delegates stay listed under the sessions: a delegate can be continued directly, the Bot's own session only as a fork. Commented out like step 4: only for a Bot you made as a trial, or when the person asked for it.
 
 ```bash
-hoody agent bots delete --id release-bot --yes
+# hoody agent bots delete --id release-bot --yes
 ```
 
 ### 2. Add a custom provider, store its key, use its model
@@ -350,7 +447,7 @@ hoody agent providers apikey set --id acme --api-key "$(cat acme-key.txt)"
 
 ```bash
 hoody agent providers update --id acme --endpoint https://eu.api.acme.example/v1
-hoody agent providers delete --id acme --yes
+# hoody agent providers delete --id acme --yes   # remove it, with its stored key
 ```
 
 ### 3. Speak a sentence, transcribe a recording, post a spoken message to a Bot
@@ -401,7 +498,7 @@ curl -sS -X POST "$K/api/v1/agent/bots/release-bot/messages/audio" -H 'Idempoten
 
 **Goal:** let someone without a Hoody account talk to the Bot of Example 1 (run its step 1 first; use a Bot you made for this, not another one of the person). A **Bot URL** is a public address, `https://<label>.hoody.bot`, plus named keys (`hbk_…`) you hand out. **Whoever holds a key can make this Bot work on the person's computers, at the person's cost:** the person must have asked for the URL and for each key (one yes can cover the keys they named). Everyone holding a key shares ONE conversation with the Bot, which sees each caller under the key's name.
 
-The URL belongs to the account: you manage it through `api` with a Hoody login, as the project owner (a member gets `403 BOT_URL_OWNER_ONLY`). A Bot has one Bot URL at most. `C` is the id of the computer whose agent runs the Bot. All doors a caller can use, the SDK caller client and the error codes are in the `## Bot URLs` section of the appendix.
+The URL belongs to the account: you manage it through `api` with a Hoody login, as the project owner (a member gets `403 BOT_URL_OWNER_ONLY`). A Bot has one Bot URL at most. `409 BOT_URL_EXISTS`: it has one already; find it by its `bot` in `hoody boturls list -o json` and only add a key (step 4). `C` is the id of the computer whose agent runs the Bot. All doors a caller can use, the SDK caller client and the error codes are in the `## Bot URLs` section of the appendix.
 
 **Step 1 — read the Bot's reference.** The URL is bound to the `realm`, `id` and `uid` the agent reports.
 
@@ -440,7 +537,7 @@ hoody boturls ask "$URL" "Is the staging build green?" --key-file bot-key.txt
 **Step 6 — rotate, revoke, panic, delete.** Four separate tools, not a sequence; run the one you need.
 
 - Rotate: a new secret for the same key; the old one stops working about 11 seconds after the change is applied.
-- Revoke: ends ONE key for good, only the one the person names. To pause a key, disable it: `hoody boturls keys update "$BU" "$KID" --no-enabled`.
+- Revoke: ends ONE key for good, only the one the person names; the other keys keep working. Its id (`bk_…`) stands beside its name in `data.keys` of the Bot URL (the read of step 3). To pause a key, disable it: `hoody boturls keys update "$BU" "$KID" --no-enabled`.
 - Panic: turns the URL off and revokes EVERY key of every person, when they ask for it or a key has leaked. Work the Bot already started goes on (stop it in the agent). To open the URL again, enable it with an update and mint new keys.
 - Delete: removes the URL; its label stays taken for ever. A later read is 404 `BOT_URL_NOT_FOUND` at once, which does not yet mean the removal is applied. Deleting the computer only detaches the URL (callers are refused) until you `repoint` it.
 
@@ -453,7 +550,7 @@ hoody boturls keys rotate "$BU" "$KID" -y    # prints the new secret once
 
 ### 5. Let another program give the Bot work (a Hoody Exec script)
 
-**Goal:** a webhook, a `cron` entry or an app sends one line of text and gets the Bot's reply and its result, without ever seeing the agent's URL. The script runs on the same computer, where the SDK is ready as the global `hoody`: no install, no login, no key in the code. `bots.ask` sends the message under the caller's key and waits for the first reply, which only says what the Bot started; the loop then waits for the report. The same key and text sent again never start the work twice. Needs the Bot of Example 1 (step 1).
+**Goal:** a webhook, a `cron` entry or an app sends one line of text and gets the Bot's reply and its result, without ever seeing the agent's URL. The script runs on the same computer, where the SDK is ready as the global `hoody`: no install, no login, no key in the code. `bots.ask` sends the message under the caller's key and waits for the first reply, which only says what the Bot started; the loop then waits for the report. The same key and text sent again within 24 hours do not start the work twice; later they can. Needs the Bot of Example 1 (step 1).
 
 **Step 1 — write the script.** The `// @token` line is its password: without it everyone who can reach the script's URL can make the Bot work. A name that is already taken is refused, not overwritten.
 
@@ -492,7 +589,7 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$URL" \
 
 ## Reference
 
-### `hoody agent` (357) — AI agent — sessions, prompting, models, skills, memory, todos, workflows
+### `hoody agent` (395) — AI agent — sessions, prompting, models, skills, memory, todos, workflows
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
@@ -543,10 +640,21 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$URL" \
 | `hoody agent bots logs stream` | read | Follow a Bot's log (SSE) | `agent.bots.streamLogs` | `hoody agent bots logs stream --id abc-123 --since 0 --agent-realm global` |
 | `hoody agent bots messages keys get` | read | Read a Bot message by the idempotency key it was sent with | `agent.bots.messages.getByKey` | `hoody agent bots messages keys get --id abc-123 --idempotency-key <key>` |
 | `hoody agent bots messages send` | write | Post a message to a Bot | `agent.bots.messages.send` | `hoody agent bots messages send --id abc-123 --text Hello --files id=bf_7KQ2M9T4XW1HB3ZD --attachments 'type=image,media_type=<media_type>,name=my-resource,data=<data>'` |
+| `hoody agent bots noticed answer` | write | Answer a fault a Bot noticed (with --kind repair the Bot starts to work on it, which may cost) | `agent.bots.noticed.answer` | `hoody agent bots noticed answer --id abc-123 --fault-id <fault> --idempotency-key <idempotency_key> --kind repair` |
+| `hoody agent bots noticed list` | read | List the faults a Bot noticed by itself | `agent.bots.noticed.list` | `hoody agent bots noticed list --id abc-123` |
+| `hoody agent bots noticed report` | write | Hand in a fault a script noticed (the Bot is sent nothing; you are told only with --notify) | `agent.bots.noticed.report` | `hoody agent bots noticed report --id abc-123 --type <type> --key <key> --body 'Details go here' --notify` |
+| `hoody agent bots noticed unsilence` | write | Hear of a silenced matter again | `agent.bots.noticed.unsilence` | `hoody agent bots noticed unsilence --id abc-123 --fault-id <fault>` |
 | `hoody agent bots reset` | destructive | Give a Bot a new session | `agent.bots.reset` | `hoody agent bots reset --id abc-123 -y` |
 | `hoody agent bots resume` | write | Resume the suspended Bots of a realm | `agent.bots.resumeAll` | `hoody agent bots resume` |
+| `hoody agent bots templates add` | write | Add a ready-made Bot to the computer: puts its programs there, creates the Bot and sends the first message | `agent.bots.createFromTemplate` | `hoody agent bots templates add site-guard --address https://example.com` |
+| `hoody agent bots templates list` | read | List the ready-made Bots: what each one does and asks (needs no computer) |  | `hoody agent bots templates list` |
+| `hoody agent bots templates remove` | destructive | Remove a Bot made with `templates add`: the Bot with its conversation, its timer and its programs | `agent.bots.removeFromTemplate` | `hoody agent bots templates remove site-guard -y` |
+| `hoody agent bots templates show` | read | Show a ready-made Bot: its questions, what it may do, and the command that adds it (needs no computer) |  | `hoody agent bots templates show page-watch` |
+| `hoody agent bots templates status` | read | Whether a Bot made with `templates add`, its files and its timer are there | `agent.bots.templateStatus` | `hoody agent bots templates status site-guard` |
 | `hoody agent bots update` | write | Change a Bot's settings (routing is SDK-only) | `agent.bots.update` | `hoody agent bots update --id abc-123 --expected-revision 10 --name my-resource` |
 | `hoody agent bots voice connect` | action | Talk to a Bot by voice from this terminal: microphone in, spoken reply out, live transcript (long-running, Ctrl+C to stop) | `agent.bots.connectVoice` | `hoody agent bots voice connect --id chief` |
+| `hoody agent bots watch get` | read | Read what a Bot looks at by itself | `agent.bots.watch.get` | `hoody agent bots watch get --id abc-123` |
+| `hoody agent bots watch set` | write | Set what a Bot looks at by itself (replaces all settings of the watch; switching it on with nothing to look at is refused) | `agent.bots.watch.set` | `hoody agent bots watch set --id abc-123 --enabled --every-minutes 10 --backup-hours 10` |
 | `hoody agent changes get` | read | Change tokens for the Work lists | `agent.changes.get` | `hoody agent changes get` |
 | `hoody agent changes stream` | read | Stream the change tokens (SSE) _(not listed in `--help`)_ | `agent.changes.stream` |  |
 | `hoody agent completions create` | write | Run one tool-free model completion | `agent.completions.create` | `hoody agent completions create --model hoody-ai/hoody-free --system linux --messages role=user,content=Hello --settings-max-tokens 10` |
@@ -565,6 +673,32 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$URL" \
 | `hoody agent definitions tools set` | write | Set an agent's tool allow-list | `agent.definitions.setTools` | `hoody agent definitions tools set --name my-resource --tools <tools>` |
 | `hoody agent definitions tools toggle` | write | Toggle a single tool for an agent | `agent.definitions.toggleTool` | `hoody agent definitions tools toggle --name my-resource --tool <tool>` |
 | `hoody agent definitions turnlimit set` | write | Set an agent's max-turns | `agent.definitions.setTurnLimit` | `hoody agent definitions turnlimit set --name my-resource --turns 10` |
+| `hoody agent feeds bots update` | write | Set how many questions a day a Bot may put into a Feed | `agent.feeds.bots.update` | `hoody agent feeds bots update --id <feed> --bot-id <bot> --cards-day 10` |
+| `hoody agent feeds cards answer` | write | Answer a card of a Feed (in a running Feed this may start new work, which may cost) | `agent.feeds.cards.answer` | `hoody agent feeds cards answer --id <feed> --card-id <card> --kind choice --text Hello --revision 10` |
+| `hoody agent feeds cards get` | read | Read a card of a Feed | `agent.feeds.cards.get` | `hoody agent feeds cards get --id <feed> --card-id <card>` |
+| `hoody agent feeds cards list` | read | List the cards that wait in a Feed | `agent.feeds.cards.list` | `hoody agent feeds cards list --id <feed> --ahead 10 --since 1750000000000` |
+| `hoody agent feeds cards undo` | write | Undo the last answer of a Feed; the drafts it started are gone too (in a running Feed this may cost) | `agent.feeds.cards.undo` | `hoody agent feeds cards undo --id <feed>` |
+| `hoody agent feeds costs list` | read | List every question a Feed put to a model and what it used | `agent.feeds.costs.list` | `hoody agent feeds costs list --id <feed>` |
+| `hoody agent feeds create` | write | Create a Feed (it costs nothing until it is started) | `agent.feeds.create` | `hoody agent feeds create --name my-resource --goal <goal> --tone lively --suggestions when_asked --models-setup auto --models-questions-model openai/gpt-5.4-nano --models-questions-via claude-code --models-work-model openai/gpt-5.4-nano --models-work-via claude-code` |
+| `hoody agent feeds delete` | destructive | Delete a Feed with its cards, map and drafts (exported files stay) | `agent.feeds.delete` | `hoody agent feeds delete --id <feed> -y` |
+| `hoody agent feeds get` | read | Read a Feed | `agent.feeds.get` | `hoody agent feeds get --id <feed>` |
+| `hoody agent feeds list` | read | List the Feeds | `agent.feeds.list` | `hoody agent feeds list` |
+| `hoody agent feeds made export` | write | Copy a finished draft into the Feed's folder on the computer (never over a file that is there) | `agent.feeds.made.export` | `hoody agent feeds made export --id <feed> --made-id <made>` |
+| `hoody agent feeds made get` | read | Read a draft of a Feed and mark it as seen | `agent.feeds.made.get` | `hoody agent feeds made get --id <feed> --made-id <made>` |
+| `hoody agent feeds made list` | read | List the drafts a Feed made | `agent.feeds.made.list` | `hoody agent feeds made list --id <feed>` |
+| `hoody agent feeds made remake` | write | Make a draft again with what is decided now (asks a model, which may cost) | `agent.feeds.made.remake` | `hoody agent feeds made remake --id <feed> --made-id <made>` |
+| `hoody agent feeds made withdraw` | write | Remove an exported draft from the Feed's folder, while its file is unchanged (the draft stays in the Feed) | `agent.feeds.made.withdraw` | `hoody agent feeds made withdraw --id <feed> --made-id <made>` |
+| `hoody agent feeds map decide` | write | Decide a question on the map of a Feed, or decide it anew (in a running Feed this may cost) | `agent.feeds.map.decide` | `hoody agent feeds map decide --id <feed> --place-id <place> --value hello` |
+| `hoody agent feeds map get` | read | Read what is decided in a Feed and what is open | `agent.feeds.map.get` | `hoody agent feeds map get --id <feed>` |
+| `hoody agent feeds map reopen` | write | Take back an answer that was given for you: its question comes again as a card (in a running Feed this may cost) | `agent.feeds.map.reopen` | `hoody agent feeds map reopen --id <feed> --place-id <place>` |
+| `hoody agent feeds models list` | read | List the models a Feed can use here, and who pays | `agent.feeds.models.list` | `hoody agent feeds models list` |
+| `hoody agent feeds pause` | write | Pause a Feed: it asks no model any more (a call under way is still finished and counted) | `agent.feeds.pause` | `hoody agent feeds pause --id <feed>` |
+| `hoody agent feeds settings get` | read | Read whether Feeds are on for this computer | `agent.feeds.settings.get` | `hoody agent feeds settings get` |
+| `hoody agent feeds settings set` | write | Turn Feeds on or off for this computer | `agent.feeds.settings.set` | `hoody agent feeds settings set --enabled` |
+| `hoody agent feeds start` | write | Start a Feed, or go on: from now on it asks models, which may cost | `agent.feeds.start` | `hoody agent feeds start --id <feed>` |
+| `hoody agent feeds update` | write | Change a Feed (this may cost when it had stopped because of its model or daily limit) | `agent.feeds.update` | `hoody agent feeds update --id <feed> --name my-resource --tone lively` |
+| `hoody agent feeds wishes add` | write | Say what you want different in a Feed (in a running Feed this may cost) | `agent.feeds.wishes.add` | `hoody agent feeds wishes add --id <feed> --text Hello` |
+| `hoody agent feeds wishes remove` | destructive | Remove a wish from a Feed | `agent.feeds.wishes.remove` | `hoody agent feeds wishes remove --id <feed> --wish-id <wish> -y` |
 | `hoody agent files list` | read | List the files that shape the agents (paths to open in an editor) | `agent.files.list` | `hoody agent files list --page 1 --limit 10` |
 | `hoody agent fusions delete` | destructive | Delete a fusion composite | `agent.fusions.delete` | `hoody agent fusions delete --slug <slug>` |
 | `hoody agent fusions list` | read | List fusion composites | `agent.fusions.list` | `hoody agent fusions list --include-invalid --page 1` |
@@ -662,7 +796,7 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$URL" \
 | `hoody agent memory flush` | write | Flush the memory store | `agent.memory.flush` | `hoody agent memory flush` |
 | `hoody agent memory graph get` | read | Read a project's memory relation graph | `agent.memory.getGraph` | `hoody agent memory graph get --limit 10 --offset 10` |
 | `hoody agent memory items create` | write | Save a memory item | `agent.memory.items.create` | `hoody agent memory items create --project proj-abc --content Hello --ttl-days 10 --strength 10` |
-| `hoody agent memory items delete` | destructive | Delete a memory item | `agent.memory.items.delete` | `hoody agent memory items delete --ids abc-123 --kind memory` |
+| `hoody agent memory items delete` | destructive | Delete a memory item for good (there is no undo) | `agent.memory.items.delete` | `hoody agent memory items delete --ids abc-123 --kind memory` |
 | `hoody agent memory items get` | read | Read a memory item | `agent.memory.items.get` | `hoody agent memory items get --id abc-123 --kind memory` |
 | `hoody agent memory items list` | read | List memory items | `agent.memory.items.list` | `hoody agent memory items list --kind memory --page 1` |
 | `hoody agent memory items update` | write | Edit a memory item | `agent.memory.items.update` | `hoody agent memory items update --id abc-123 --project proj-abc --kind memory --content Hello` |
@@ -821,11 +955,12 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$URL" \
 | `hoody agent todos list` | read | List todos | `agent.todos.list` | `hoody agent todos list --states inbox --tags tag1,tag2` |
 | `hoody agent todos messages send` | write | Comment + run an orchestrator turn | `agent.todos.sendMessage` | `hoody agent todos messages send --id abc-123 --text Hello` |
 | `hoody agent todos proposals approve` | write | Approve a todo proposal | `agent.todos.approveProposal` | `hoody agent todos proposals approve --id abc-123 --proposal-id <proposal-id>` |
+| `hoody agent todos proposals askagain` | write | Ask again for a step of a todo nobody decided in time | `agent.todos.proposals.askAgain` | `hoody agent todos proposals askagain --id abc-123 --proposal-id <proposal-id>` |
 | `hoody agent todos proposals deny` | write | Deny a todo proposal | `agent.todos.denyProposal` | `hoody agent todos proposals deny --id abc-123 --proposal-id <proposal-id>` |
 | `hoody agent todos release` | write | Release a todo | `agent.todos.release` | `hoody agent todos release --id abc-123 --session-id abc-123 --outcome done` |
 | `hoody agent todos revision get` | read | Get the todos store revision | `agent.todos.getRevision` | `hoody agent todos revision get` |
 | `hoody agent todos snooze` | write | Snooze a todo | `agent.todos.snooze` | `hoody agent todos snooze --id abc-123 --wake-at 2099-01-01T00:00:00Z --revision 10` |
-| `hoody agent todos start` | write | Run a todo's orchestrator | `agent.todos.start` | `hoody agent todos start --id abc-123` |
+| `hoody agent todos start` | write | Run a todo's orchestrator | `agent.todos.start` | `hoody agent todos start --id abc-123 --agent my-agent` |
 | `hoody agent todos triage` | write | Run an LLM triage pass | `agent.todos.triage` | `hoody agent todos triage` |
 | `hoody agent todos update` | write | Update a todo (CAS) | `agent.todos.update` | `hoody agent todos update --id abc-123 --revision 10 --title 'My Title' --body 'Details go here'` |
 | `hoody agent tools get` | read | Get one tool schema | `agent.tools.get` | `hoody agent tools get --name my-resource` |

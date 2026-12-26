@@ -1,21 +1,19 @@
-> _**CLI skill · `run` namespace** · ~8,298 tokens · hoody-sdk v1.0.8_
+> _**CLI skill · `run` namespace** · ~7,715 tokens · hoody-sdk v1.0.9_
 
-# `run` — resolve apps to shell commands
+# `run` — open an app by its name, or get the command that starts it
 
 ## Purpose
 
-Hoody Run — HTTP resolver across package sources (the built-in starter catalogue, trusted-list, system-path, nixpkgs, pkgx, AppImage, OCI, manifests, npm, PyPI). Returns ranked candidates (each carrying a `kind`) or a resolved `shell_command`. Resolve produces a command plus a preview; it never launches the app itself.
+Give Hoody Run the name of an app (`gimp`, `firefox`, `jupyterlab`, `ripgrep`): it finds the app in the package sources (a built-in catalogue, the computer's own programs, nixpkgs, pkgx, AppImage, Docker images, npm, PyPI) and names the command that starts it. The service itself starts nothing; `hoody run <app> --open` also starts the app on the computer and prints the address where the person sees it in the browser.
 
 ## When to use
 
-- Resolve `firefox`/`react`/`owner/repo` to a command.
-- Cross-provider candidates with stable `set_id`.
-- Preview the resolved command via `print_curl` / `preflight`.
-- Batch via `POST /api/v1/run/batch` (HTTP only; no CLI command); persist profiles/recipes.
+- The person wants to use an app of the computer in the browser: workflow 1.
+- You need the command that starts an app or tool, from whatever source has it: workflow 2.
 
 ## When NOT to use
 
-Not for: command known → `terminal`, long-lived process → `daemon`, one-shot remote exec → `exec`, arbitrary HTTP → `curl`.
+You know the command already → `terminal`. A program that must run all the time or come back after a restart → `daemon`. A script or a webhook with an address → `exec`.
 
 ## Prerequisites
 
@@ -29,29 +27,43 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 ## Common workflows
 
-### 1. Search then pick
+Workflow 1 and 2 are complete; you need the rest of this page only for profiles, recipes, odd candidates and errors.
 
-1. `hoody run search --app <app> --page-size 25 -o json` (`page_size`, default 25, max 100, sets the page; `--cursor` for the next page) → `set_id`, `total_count`, `items`, `next_cursor`.
-2. `hoody run resolve --app <app> --set-id <set_id> --pick id --candidate-id <id> -o json` → `shell_command`. Copy `candidate_id` from the chosen item: `--pick-index` indexes the whole cached set, not the current page, so a position from a later page can select a different candidate or fail; if the policy changed since the search, later pages may also skip candidates that are now denied.
+### 1. Open an app in the browser
 
-### 2. Preflight
+**Anyone who has one of the addresses below can use the app and its terminal** under the default allow policy: give them only to the person.
 
-1. `hoody run test --app <app> --pick first` → `recommended_mode`, `missing_requirements`, `effective_policy`.
-2. `hoody run resolve --app <app> --pick first` → `shell_command` and `handoff` (the preview).
+```bash
+hoody run gimp -c "$C" --open     # C: the computer's id
+#   handle: 8001:<incarnation>:<command_id>      (stderr, with the terminal's address)
+# → https://<P>-<C>-display-8001.<N>.computers.hoody.com/      the address for the person (stdout)
 
-Without `--pick` (and no profile default), or with `--pick ask`, preflight answers `search-only` with no command, and resolve lists the candidates and selects none.
+hoody run status '8001:<incarnation>:<command_id>' -c "$C"     # later, with the handle printed above: starting, running or gone
+# Only when the person is done (unsaved work is lost): stops the app and deletes its terminal
+# hoody run close '8001:<incarnation>:<command_id>' -c "$C"
+```
 
-### 3. Cursor-paged search
+- It takes the best match, starts it on a fresh terminal and screen (the first free number from 8001) and watches it for up to 30 seconds (`--wait`). An app without a window prints its web or terminal address instead. A first download can take longer; this handle's `run status` says `running` even then.
+- Another match than the first: `hoody run search --app gimp -c "$C"`, then add `--pick id --candidate-id <id>` to the first command. Words for the app itself: `--arg <word>`, repeated.
 
-`hoody run search --app <app>` → `{ set_id, total_count, items, next_cursor }` (note `items`, not `candidates`). The cursor-paged endpoint returns one page per call; carry `next_cursor` forward until it's null/absent.
+### 2. Find the command that starts an app, and start nothing
 
-### 4. Batch
+**The command of an AI-related app contains a key** (`export OPENAI_API_KEY=...`): keep it out of pages, messages and logs.
 
-`POST /api/v1/run/batch` (HTTP only; no CLI command). `mode:"run"` resolves each item like `resolve`: a successful `first`, `index` or `id` pick returns a selected candidate and its command; if the effective pick is absent or `ask` (an omitted pick can inherit a profile default), the item returns the candidate set with `status: "resolved"`. Each result item is `result: "search"`, `"run"` or `"error"` (the item's own `{ error, code, status }`), so one bad item does not fail the batch; a batch of more than 100 items is refused whole (`400 BATCH_TOO_LARGE`). The CLI has no batch command; POST the route with curl against the kit URL, or resolve the apps one by one with `hoody run resolve`.
+```bash
+hoody run ripgrep -c "$C"                          # prints the command of the best match on stdout, starts nothing
+hoody --computer "$C" run search --app ripgrep -o json \
+  | jq '.items[]|{candidate_id, title, version, provider, kind}'       # all matches, best first
+hoody --computer "$C" run resolve --app ripgrep --pick id --candidate-id '<candidate_id>' -o json | jq -r .shell_command   # one of them
+```
 
-### 5. Recipes
+Without a pick (and no profile default), or with the pick `ask`, `run resolve` and `run test` answer without a command (`search-only`). To see first what is missing or forbidden for an app: `hoody run test --app <app> --pick first -c "$C"` → `recommended_mode`, `missing_requirements`, `effective_policy`.
 
-`hoody run recipes create` takes the recipe as flags: `--name`, one flag per field of the recipe's selector template (`--app`, `--os`, `--kind`, `--pick`, `--limit` and so on; a recipe cannot set `enrich`, `args`, `pass_env`, `launch_tag` or `launch_env`), and `--allowed-overrides` naming the fields a caller may change. Invoke it with `hoody run recipes resolve <name>`, passing only allow-listed fields, each as its own flag (`--app bun`); there is no JSON object to build.
+### 3. Long lists, several apps at once, saved searches
+
+- **A long list comes in pages** of 25 (`--page-size`, at most 100; next page: `--cursor`) until `next_cursor` is null or absent: example 6. Take a match by its `candidate_id`: an index counts in the whole list, not on the page.
+- **Several apps in one call**, at most 100 (`400 BATCH_TOO_LARGE`): example 8, only with `curl`, the CLI has no command for it. One bad app does not fail the others.
+- **A recipe** is a saved search with the fields a caller may change: examples 9 and 10.
 
 ## Quirks & gotchas
 
@@ -64,15 +76,15 @@ Without `--pick` (and no profile default), or with `--pick ask`, preflight answe
 - `set_id` expires 300s.
 - Selector requires `app`. Aliases `q`/`name` are accepted ONLY by the urlencoded query-string parser (GET / form-style); the JSON `Selector` model has only `app`, so JSON POST / SDK calls must use `app:`.
 - Resolve is command-only; the kit never launches the app or executes anything. The response `status` is `"dry-run"` (one picked candidate), `"printed-curl"` (one picked candidate, plus a `curl` line because `print_curl` was set) or `"resolved"` (pick mode `ask`: the candidate set, nothing selected). Only a picked response carries `handoff` (`{ state: "preview", terminal_id, display, preview_display_url?, preview_terminal_url?, suggested: { band: [8001, 9999], opens_in } }`, where `suggested` is where a client that opens the app itself should put it: a starter entry's own surface, a terminal for an OCI image, a window for a `gui` candidate, else a terminal); a `resolved` response has none. The two preview URLs are predicted for the target, not from the candidate: an operator URL template takes `terminal_id`; without one, `preview_terminal_url` is the computer's own kit host for `terminal_id` and `preview_display_url` the one for `display` (default `terminal_id`). Either is absent when it cannot be built (no template or routing, or a `display` that is not a display number), and neither proves anything is running.
-- `POST /api/v1/run/batch` (HTTP only; no CLI command) only knows `mode: "search" | "run"` (no `"preflight"`); `"run"` resolves to a command.
+- `POST /api/v1/run/batch` (HTTP only; no CLI command) only knows `mode: "search" | "run"`, no `"preflight"`. With `"run"` and no pick (or `ask`) an item returns the list of matches with `status: "resolved"` instead of a command.
 - `hoody run recipes resolve` / `hoody run recipes search` reject a recipe template field set (non-null) under `overrides` outside `allowed_overrides` with `400 OVERRIDE_NOT_ALLOWED` (`recipe override not allowed: <field>`); it is not silently dropped. Keys that are not recipe template fields are ignored, including `enrich`, `args`, `pass_env`, `launch_tag` and `launch_env`: a recipe cannot set them. Spell field names exactly.
 - **Outbound requests the kit makes itself (webhook delivery, remote manifest index fetches, source fetches) go only to public internet destinations.** A URL that points at the computer itself or at another computer is refused, so a remote index or webhook URL of that kind cannot work. Webhooks are configured in the kit's config file only (`GET /api/v1/run/config` is read-only), so this matters mainly when diagnosing a source sync or a webhook someone set up. A refusal carries the marker `refusing to connect to` and is not retried; `the name <host> resolved to no address` carries no marker and is a transient failure. Proxy environment variables are ignored; webhook and remote-index fetches follow no redirects, and source fetches follow at most ten. Helper binaries a provider shells out to (`nix search`) are outside this guarantee.
 - `selected.run_plan` carries `command`/`env`/`cwd` and is always present. `selected.execution_plan` (`argv`/`env`/`cwd`) is optional: trusted-list and manifest candidates omit it. Read it as optional and use `shell_command` for the command to run.
 - `/go/...` are alias routes for bookmarkable resolve URLs — `GET /api/v1/run/go/{rest}` (selector parsed from path segments) and `GET /api/v1/run/t/{terminal_id}/go/{rest}` (terminal id baked into the path prefix, where it wins over any other `terminal_id`). Both are public HTTP routes, but neither has an SDK method: programmatic callers use the resolve endpoint from the first bullet. The CLI reaches only the first, as `hoody run resolve <path>`; `--terminal-id N` sends `terminal_id=N` as a query parameter on that same route.
-- CLI: `hoody run <app>` resolves an app to a command (e.g. `hoody run firefox`). Bare `run` PRINTS the command on stdout (context — `title · provider · kind · score`, viewer URLs, warnings — on stderr) and launches nothing; the run kit stays a pure resolver.
-- CLI `--open`: after resolving, the CLI opens the app in a fresh terminal N (and display N) of the computer via the terminal kit — N is the first free id from 8001 up to 9999 — runs it there as a tracked detached `POST /api/v1/terminal/execute` (`wait:false`), watches it start for `--wait` seconds (default 30) and prints a state line and a handle `N:<incarnation>:<command_id>`; the run kit still never executes. Stop it with `hoody run close <handle|N>`, check it with `hoody run status <handle|N>`. `--open` needs a single pick: use `--pick first` (the default) or `--pick id --candidate-id <id>`; `--pick ask` and `--pick index` are refused with `--open` (exit 2). In non-JSON `--open` output, a primary viewer URL goes to stdout when the state is `started`, `running` or `ready` and a URL is available: the display URL for an app that opens in a window, the web URL for a ready web app (such as the `jupyterlab` starter; also printed as a `web:` line), or the terminal URL otherwise; the terminal URL is also the fallback when the preferred URL cannot be built. An OCI image opens in a terminal.
-- CLI viewer URLs: without `--open`, a `kind:'gui'` result surfaces BOTH a display URL (where it renders) and a terminal URL, and any other kind the terminal URL only; the resolver's `handoff.preview_*_url` is used when set and the URL built from the computer's kit routing (`display-{n}` / `terminal-{n}`) is the fallback. With `--open` the URLs follow the launch's `opens_in` surface, not the candidate's `kind`: they are built for the launch's own terminal N, plus display N for an app that opens in a window and the app's web address for one that opens on the web, not taken from the resolver's handoff. Without `--open`, a non-`gui` result never gets a display URL, even when the resolver set `preview_display_url`.
-- CLI `--browser`: with `--open`, also opens the primary viewer URL in the local browser (implies `--open`; the URL is printed in any case).
+- `hoody run <app>` without `--open` prints the command on stdout and the rest (title, source, addresses, warnings) on stderr.
+- `hoody run <app> --open`: `run close` and `run status` also take the terminal's number instead of the handle: that is whatever app runs there now, perhaps not yours. `--open` needs one match: `--pick first` (the default) or `--pick id --candidate-id <id>`; `--pick ask` and `--pick index` are refused (exit 2). The address stands on stdout when the state is `started`, `running` or `ready`: the display for an app with a window, the web address for a ready web app (such as `jupyterlab`; also printed as a `web:` line), the terminal otherwise, also for a Docker image.
+- **The addresses printed without `--open` are only a preview**: nothing runs there yet. A `gui` result gets a display and a terminal address, any other kind the terminal address only.
+- `--browser` does what `--open` does and also opens the address in the browser of the machine the CLI runs on.
 
 ## Common errors
 
@@ -89,7 +101,7 @@ Every error body is `{ "error": "<text>", "code": "<code>", "status": <HTTP stat
 
 ## Related namespaces
 
-- `terminal` — run a known command / interactive shell. `exec` — one-shot remote exec. `daemon` — supervised process. `display` — GUI X11.
+- `terminal` — run a known command / interactive shell. `exec` — a script with an address or a schedule. `daemon` — a program that keeps running. `display` — look at an app's screen, click and type in it yourself.
 
 ## Examples
 
@@ -107,30 +119,7 @@ Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers g
 # Print the command (resolver only — nothing runs):
 hoody run firefox -c "$C"
 # → 'nix' '--extra-experimental-features' 'nix-command' '--extra-experimental-features' 'flakes' 'run' 'nixpkgs#firefox' '--'
-#   (illustrative, the starter catalogue's entry; stdout; title/provider/kind/score + viewer URLs on stderr)
-
-# Launch it in the computer (detached) and print the viewer URLs.
-# firefox is a GUI app, so you get BOTH a display URL and a terminal URL.
-# Under the default allow policy anyone who has one of these URLs can use the app and its terminal: give them to nobody else.
-hoody run firefox -c "$C" --open
-# It opens in a fresh terminal and display numbered from 8001 (the first free id);
-# the state line varies (starting, running, ready, ...):
-#   Firefox · registry · gui
-#   command: 'nix' '--extra-experimental-features' 'nix-command' '--extra-experimental-features' 'flakes' 'run' 'nixpkgs#firefox' '--'
-#   Firefox is starting…
-#   display:  https://<P>-<C>-display-8001.<N>.computers.hoody.com/     (stderr)
-#   terminal: https://<P>-<C>-terminal-8001.<N>.computers.hoody.com/    (stderr)
-#   handle:   8001:<incarnation>:<command_id>   stop it with: hoody run close 8001:<incarnation>:<command_id>
-# → https://<P>-<C>-display-8001.<N>.computers.hoody.com/               (stdout: primary viewer)
-
-# Check it later, with the handle printed above (8001 can be another app when that number was taken):
-HANDLE="<paste the handle>"
-hoody run status "$HANDLE" -c "$C"
-# Only when the person is done with it (unsaved work is lost): stops the app AND deletes its terminal
-# hoody run close "$HANDLE" -c "$C"
-
-# Launch AND open the display in your local browser:
-hoody run firefox -c "$C" --browser
+#   (illustrative, the starter catalogue's entry). To start it: workflow 1.
 ```
 
 ### 2. Resolve to a command and read the execution plan
@@ -207,7 +196,7 @@ echo "$RESP" | jq '{total_count, count: (.items|length), next_cursor}'
 CURSOR=$(echo "$RESP" | jq -r .next_cursor)
 ```
 
-**Step 2 — fetch all pages.** The `search/paged` endpoint returns one page per call; carry `next_cursor` between calls until it's null/absent.
+**Step 2 — fetch all pages.**
 
 ```bash
 while [ -n "$CURSOR" ] && [ "$CURSOR" != "null" ]; do
@@ -250,7 +239,7 @@ The CLI has no batch command. POST `{ items: [...] }` to `/api/v1/run/batch` wit
 
 **Goal:** the team often resolves "give me a JS runtime" with a fixed set of filters. Save it once as a recipe; teammates run it by name and only override approved fields.
 
-**Step 1 — create.** `allowed_overrides` is a whitelist; a recipe template field set under `overrides` that is outside it is rejected with `400 "recipe override not allowed: <field>"` on `hoody run recipes resolve` — update the recipe to widen the allow-list. A key that is not a recipe template field (an unknown key, or `enrich`, `args`, `pass_env`, `launch_tag`, `launch_env`) is ignored, not rejected.
+**Step 1 — create.** `allowed_overrides` is a whitelist; a recipe template field set under `overrides` that is outside it is rejected with `400 "recipe override not allowed: <field>"` on `hoody run recipes resolve` — update the recipe to widen the allow-list.
 
 ```bash
 hoody --computer "$C" run recipes create --name team-js-runtime \

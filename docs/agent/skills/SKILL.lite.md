@@ -1,4 +1,4 @@
-> _**compact tier-0 skill (always-loaded by agents)** · ~5,791 tokens · hoody-sdk v1.0.8_
+> _**compact tier-0 skill (always-loaded by agents)** · ~5,937 tokens · hoody-sdk v1.0.9_
 
 # Hoody — lightweight agent skill
 
@@ -16,7 +16,7 @@ Use Hoody when the task involves: running code/processes/UI in the cloud, file s
 
 Every kit is reachable over plain HTTPS — no local install, no local FS, no agent-machine permissions. When the task involves *creating* something durable (file, script, record, notebook), the destination is a computer kit (see "The 21 namespaces" table), not the agent's working directory.
 
-## Three surfaces, one token
+## CLI, SDK and HTTP: one token
 
 **SDK** (`hoody-sdk` for TS/JS) · **HTTP** (`https://api.hoody.com` for any language) · **CLI** (`hoody`, preinstalled in every Hoody computer). One token works in all three.
 
@@ -114,14 +114,12 @@ if (!ok) throw new Error('not working: read the program status and log');
 | Production site or app with a friendly host | **`daemon`** + **`api.proxy.aliases`** | A codebase run under `daemon`; an alias (rules below) with `program: 'http'` + `port` serves it at `my-app.{N}.computers.hoody.com` |
 | Expose something on **your laptop** to the world via the computer | **`tunnel`** | Reverse tunnel; its URL is on the computer's own host |
 
-To gate a URL → `computers.proxy` in `api`: a password group with access to it is enough (for `http` it also closes every port you do not list); token, IP and JWT groups also need `default: 'deny'`, which closes every other link without a grant of its own, the owner's included. A friendly address → `proxy.aliases` in `api`: it hides the ids, but is no gate. A finished page meant for the public may get one unasked: say so. Change access or make any other alias only on the person's explicit yes to this exposure and its scope; YOLO mode, trust grants and a yes to building the site are not that yes.
+To gate a URL → `computers.proxy` in `api`: a password group with access to it is enough (for `http` it also closes every port you do not list); token, IP and JWT groups also need `default: 'deny'`, which closes every other link without a grant of its own, the owner's included. A friendly address → `proxy.aliases` or `addresses` (`<name>.hoody.link`) in `api`: it hides the ids, but is no gate. A finished page meant for the public may get one unasked: say so. Change access or make any other alias only on the person's explicit yes to this exposure and its scope; YOLO mode, trust grants and a yes to building the site are not that yes.
 
 ## The 21 namespaces (one-liners)
 
-`api` is the control plane; the other 20 are kits, present on a computer created with `hoody_kit: true` (check `hoody_kit` on the computer before calling a kit). For the full per-namespace API + snippet +
-gotcha, fetch the routing index at
-**`https://hoody.com/SKILLS/INDEX.md`** (~10k tokens; read it once to pick
-the namespace for a task) or fetch the namespace's page at `https://hoody.com/SKILLS/SKILL-{SDK|HTTP|CLI}/<ns>.md`
+`api` is the control plane; the other 20 are kits, present on a computer created with `hoody_kit: true` (check `hoody_kit` on the computer before calling a kit). Unsure which one? The routing index
+**`https://hoody.com/SKILLS/INDEX.md`** (~5k tokens) has one gotcha per namespace and the close cases. Sure? Fetch the namespace's page at `https://hoody.com/SKILLS/SKILL-{SDK|HTTP|CLI}/<ns>.md`
 (pick the variant matching your runtime).
 
 | ns | one-liner |
@@ -134,29 +132,34 @@ the namespace for a task) or fetch the namespace's page at `https://hoody.com/SK
 | `display` | Programmatic X11 desktops — screenshots, input, windows |
 | `vm` | Virtual machines |
 | `browser` | Headless/headful Chromium & Firefox automation, with a stealth (anti-fingerprint) mode |
-| `code` | VS Code in a browser tab (and iframable single-extension surface, e.g. Cline). Its API only manages the editor (extensions, health); it has no notebook or kernel API. Opening `.ipynb` files in the editor needs a Jupyter extension (`extensions.install`) and a kernel in the computer; to run a notebook programmatically use `terminal` or `daemon` |
+| `code` | VS Code in a browser tab (or one extension alone in an iframe, e.g. Cline). Its API only manages the editor (extensions, health); it has no notebook or kernel API. Opening `.ipynb` files in the editor needs a Jupyter extension (`extensions.install`) and a kernel in the computer; to run a notebook programmatically use `terminal` or `daemon` |
 | `sqlite` | SQL transactions + JSON KV with time-travel history. SQL: `sql.query({ db, sql, params })` → `{ rows }` (a write with `RETURNING` too); other writes: `sql.run({ db, sql, params })` → `{ rowsUpdated }`. KV: `kv.set(key, value, { db, create_db_if_missing: true })`; `(await kv.get(key, { db })).data` is the value (`kv.read` returns the value itself); a missing key rejects with `ApiError` 404; `kv.delete(key, { db })`. `create_db_if_missing: true` on any SQL or KV write creates the database; reading a database that does not exist is `400 DATABASE_NOT_FOUND`. KV calls take the key first (`get`/`set`/`delete(key, …, { db })`), except `kv.list({ db, prefix })` → `.data.items[].key` (keys and metadata, no values: `get` each) |
 | `curl` | Full HTTP client gateway (TLS options, redirects, retries, cookie sessions, async jobs, schedules; client certificates and outbound proxies are refused) + **REST-as-GET-URL bridge** (turn any HTTP call into a GET URL) — also where transport-level errors (timeouts, TLS, connection failures) belong |
 | `pipe` | Zero-storage streaming HTTP rendezvous (fan-out, live video, no disk) |
-| `proxyLogs` | **"Who hit my service?"** — reverse-proxy HTTP log: list/stats filter kind/method/level/source/service/traceId/path/status/time window server-side, IP/alias client-side; SSE tail takes fewer filters. *Access logs* for `-http-N` ports (`daemon`/`exec` stdout lives elsewhere). |
+| `proxyLogs` | **"Who hit my service?"** — reverse-proxy HTTP log: list/stats filter kind/method/level/source/service/traceId/path/status/time window server-side (a host name: `path`), IP client-side; SSE tail takes fewer filters. *Access logs* for `-http-N` ports (`daemon`/`exec` stdout lives elsewhere). |
 | `tunnel` | Hoody-native tunnels: EXPOSE a laptop HTTP service publicly, PULL a laptop TCP port onto computer loopback |
 | `watch` | **"Notify me when files change"** — Linux inotify file-change streams (`created`/`modified`/`removed`/`renamed` events) with replay. Use for *reactive* workflows on `/home/user` paths. |
 | `notifications` | **Reach the human operator remotely** — the agent sends a notification and it reaches the devices where the user enabled alerts, best effort (the user opens `{P}-{C}-n-1.{N}.computers.hoody.com/?displays=all` once per device and taps Enable); also drives computer X11 desktop toasts |
 | `notes` | **Knowledge notebooks** — Notion-style collaborative pages (sections, pages, structured databases, attachments). NOT for executing code; to run code or notebooks use `terminal` / `daemon`. |
-| `run` | **"Which command runs app X?"** — resolves an app or package name (e.g. `ffmpeg`, `firefox`, `owner/repo`) across nixpkgs/pkgx/AppImage/OCI and returns the shell invocation. It matches names, not task descriptions: pick the tool yourself ("compress this" → `zstd`), then ask `run` for it. Result feeds into `terminal` (run now) or `daemon` (run supervised). |
+| `run` | **"Open GIMP so that I can use it in my browser"**: `hoody run gimp --open`, `box.run.open({ app })`. Or only the command that starts an app, by its name (`ffmpeg`, `firefox`, `owner/repo`), not by a task ("compress this" → `zstd`): for `terminal` (run now) or `daemon` (supervised). |
 | `egress` | **Outbound HTTP proxy with a switchable exit IP** — point a client at the computer's `egress` URL and requests leave through the computer; set an *upstream* (`socks5h`/`socks5`/`http`/`https`) and they leave through that instead. `hoody egress local start` makes YOUR machine the exit: until a rule is set on `egress`, anyone with its URL then browses through your connection. |
 | `cron` | Managed `crontab(1)` per user — **shell** commands only: `entries.list('user')` → `.data.entries`. For recurring HTTP calls use `curl.schedules` instead (no shell needed). |
-| `agent` | **Drive the in-computer AI agent over HTTP** — sessions/prompt (`sessions.create` → `sessions.turns.run` blocking or the `streamAgentPrompt` helper for streamed → `gates.approve`/`gates.deny`/`gates.answer` → `sessions.turns.cancel`), models (+ providers/auth), skills, memory, todos, workflows, hooks, github, tools, logs. CLI: `hoody agent prompt "<task>"`. |
+| `agent` | **Drive the in-computer AI agent over HTTP** — sessions/prompt (`sessions.create` → `sessions.turns.run` blocking or the `streamAgentPrompt` helper for streamed → `gates.approve`/`gates.deny`/`gates.answer` → `sessions.turns.cancel`), models (+ providers/auth), skills, memory, todos, workflows, Feeds, hooks, github, tools, logs. CLI: `hoody agent prompt "<task>"`. |
 
 ## Discovery routes
 
-When no name in the table obviously fits:
-
-1. **Which namespace?** `INDEX.md` has routing hints for the close cases (`tunnel` or `api`,
-   `daemon`, `terminal` or `exec`, `watch` or `proxyLogs`); then fetch that namespace's page.
-2. **How is it done?** `https://hoody.com/SKILLS/SKILL.md` shows every common operation in all three surfaces. Your
-   surface in depth: `SKILL-{SDK|HTTP|CLI}.md`. Machine-readable: `hoody-sdk/openapi.json` in the package.
-3. **Docs assistant** (public, no login) — one JSON-RPC tool
+1. **Which page and section?** The first screens of `https://hoody.com/SKILLS/SKILL-HTTP.md` (or `SKILL-SDK.md`,
+   `SKILL-CLI.md`) hold finished calls for common jobs and a table "the person wants → page → section".
+   Can your tool open one section? Take that; a whole page is long.
+2. **No page of their own:** SSH, computers, projects and who may enter them, servers and subservers, access rules,
+   domains, mail, billing: all on `api`. SSH is `ssh root@{P}-{C}-ssh.{N}.computers.hoody.com`, key only
+   (`ssh_public_key` on the computer). `hoody db` and `hoody kv` are on `sqlite`.
+3. **Their own laptop** (a folder, port, browser or screen of theirs, big files): one `hoody` line they type there.
+   Section "The person's own laptop" of `SKILL-CLI.md` has every line and what is not possible.
+4. **Two names fit?** `INDEX.md` has routing hints for the close cases (`tunnel` or `api`,
+   `daemon`, `terminal` or `exec`, `watch` or `proxyLogs`). CLI, SDK and HTTP side by
+   side: `https://hoody.com/SKILLS/SKILL.md` (long). Machine-readable: `hoody-sdk/openapi.json` in the package.
+5. **Docs assistant** (public, no login) — one JSON-RPC tool
    `search_hoody_docs` answers any "how do I…" with cited URLs:
    ```bash
    curl -s https://chatbot.hoody.com/mcp -H 'Content-Type: application/json' \
@@ -209,5 +212,5 @@ If your environment can **only fetch a URL** — the claude.ai web-fetch UI, a w
 https://{P}-{C}-curl-1.{N}.computers.hoody.com/api/v1/curl/request?url=<urlencoded-target>&bearer_token=<TOKEN>&response=transparent
 ```
 
-**A URL with `bearer_token` in it is the account key:** never give it to anyone or put it on a page, and use a short-lived or narrowly scoped token. `response=transparent` returns the raw upstream body (omit → JSON envelope `{status_code, headers, body}` for a buffered response; a 2xx upstream `text/event-stream` answer streams as SSE either way). **The whole request fits in the URL** — add `&data=<raw>` or `&json=<json>` (or `&data_base64=<urlsafe-b64>` for binary/awkward payloads) plus repeatable `&header=Name:%20Value`; **with no `method` param, a body upgrades the method to POST** (an explicit `method` wins), so *any* REST call (POST/PUT/PATCH with body + headers) becomes one GET URL. (Multipart `form` + binary file uploads stay POST-only.) Full surface → the `curl` skill.
+**A URL with `bearer_token` in it is the account key:** never give it to anyone or put it on a page, and use a short-lived or narrowly scoped token. `response=transparent` returns the raw upstream body (omit → JSON envelope `{status_code, headers, body}` for a buffered response; a 2xx upstream `text/event-stream` answer streams as SSE either way). **The whole request fits in the URL** — add `&data=<raw>` or `&json=<json>` (or `&data_base64=<urlsafe-b64>` for binary/awkward payloads) plus repeatable `&header=Name:%20Value`; **with no `method` param, a body upgrades the method to POST** (an explicit `method` wins), so *any* REST call (POST/PUT/PATCH with body + headers) becomes one GET URL. (Multipart `form` + binary file uploads stay POST-only.) All parameters: the `curl` page.
 

@@ -1,4 +1,4 @@
-> _**HTTP skill · `agent` namespace** · ~77,513 tokens · hoody-sdk v1.0.8_
+> _**HTTP skill · `agent` namespace** · ~86,096 tokens · hoody-sdk v1.0.9_
 
 # `agent` — In-computer AI coding agent over HTTP
 
@@ -8,14 +8,14 @@ The `agent` kit is the computer's AI coding agent as a typed namespace. You crea
 
 ## When to use
 
-- **Make a Bot and give it work** — workflow 1; end to end in Example 1; from a webhook, a schedule or another program in Example 5.
-- **Drive the agent from code or a shell** — sessions, turns and gates (workflows 2 to 4).
+- **Make a Bot and give it work** — workflow 1; from a webhook, a schedule or another program in Example 5. **A Bot you have** (stop it, its files, Telegram, Discord or Slack, a public address, forget, delete) — workflow 2.
+- **Drive the agent from code or a shell, read an old conversation** — sessions, turns and gates (workflows 3 and 4).
 - **Choose or add a model** — `models`, `providers`, `PATCH /api/v1/agent/sessions/{id}/model` (workflow 5). Jev's decision models are a separate list (`GET /api/v1/agent/jev/models`).
 - **Manage what the agent has** — `skills`, `memory`, `todos`, `workflows`, `definitions` (named agent profiles), `loops` (workflow 6), `mcp` (workflow 7), `hooks` and `settings` (Quirks). Also `logs` (with `GET /api/v1/agent/logs/export`), `jobs`, `changes`, `usage` and `whoami`.
-- **Speak and listen** — text to speech, transcription, spoken messages, live voice (workflow 8, Example 3). **Give a Bot a public URL** — Example 4.
+- **Speak and listen** — text to speech, transcription, spoken messages, live voice (workflow 8, Example 3).
 - **Run one tool without a session** — `GET /api/v1/agent/tools`, `GET /api/v1/agent/tools/read-only` and `GET /api/v1/agent/tools/{name}` describe the tools; `POST /api/v1/agent/tools/{name}/run` returns the result (`POST /api/v1/agent/tools/{name}/stream` delivers that one result over SSE frames, not token by token), `POST /api/v1/agent/tools/{name}/runAsync` returns `{ job_id }`. It is read-only unless you send `allow_mutations: true`; a tool that needs a confirmation answers `409 tool_needs_confirmation` with a `confirm_token`: send the same call again with `?confirm=true&confirm_token=<token>`.
 - **Run a tool inside a session** — `GET /api/v1/agent/sessions/{id}/tools` is the set that session really has, `GET /api/v1/agent/sessions/{id}/tools/mcp` its MCP tools, `POST /api/v1/agent/sessions/{id}/tools/{name}/run` runs one in the session's own realm, computer, directory and tool mode. It takes the session's one turn slot: `409 turn_in_flight` while a turn runs, `409 gate_parked` while a gate is open, `404 tool_not_found` for a tool the session does not have. The switch that allows mutations does not exist there: the session's tool mode and confirmation settings decide.
-- **GitHub from inside the agent** — sign in with `POST /api/v1/agent/github/auth/login` (a device flow, then `POST /api/v1/agent/github/auth/login/poll`) or `POST /api/v1/agent/github/auth/login` (a personal access token, stored on the computer), confirm with `GET /api/v1/agent/github/auth/status`, then `GET /api/v1/agent/github/status`, `GET /api/v1/agent/github/repos`, `POST /api/v1/agent/github/clone`, `GET /api/v1/agent/github/branches`, `POST /api/v1/agent/github/commit` (stages ALL changes of the checkout), `POST /api/v1/agent/github/pr`, `POST /api/v1/agent/github/sync`. These write to the checkout and to GitHub: push, open a pull request, merge or delete only when the person asked for it. `force: true` on a sync overwrites the remote branch's history, with no confirmation.
+- **GitHub from inside the agent** — sign in with `POST /api/v1/agent/github/auth/login` (a device flow, then `POST /api/v1/agent/github/auth/login/poll`) or `POST /api/v1/agent/github/auth/login` (a personal access token, stored on the computer); it is one route: `{}` starts the device flow, `{"token":"<token>"}` stores the token, confirm with `GET /api/v1/agent/github/auth/status`, then `GET /api/v1/agent/github/status`, `GET /api/v1/agent/github/repos`, `POST /api/v1/agent/github/clone`, `GET /api/v1/agent/github/branches`, `POST /api/v1/agent/github/commit` (stages ALL changes of the checkout), `POST /api/v1/agent/github/pr`, `POST /api/v1/agent/github/sync`. These write to the checkout and to GitHub: push, open a pull request, merge or delete only when the person asked for it. `force: true` on a sync overwrites the remote branch's history, with no confirmation.
 
 ## When NOT to use
 
@@ -40,7 +40,7 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 ### 1. Make a Bot and give it a task
 
-Create the Bot, post the task to it, wait until its work is done, read its log. Post to the Bot; do not prompt its session yourself (a busy Bot queues the message). On a new computer sign the agent in first (Prerequisites): until then its delegates' shell and file tools answer "not logged in".
+Create the Bot, post the task to it, wait until its work is done, read its log. Post to the Bot; do not prompt its session yourself (a busy Bot queues the message). On a new computer sign the agent in first (Prerequisites).
 
 **The first reply is not the result**, except to a plain question. The Bot does no work itself: it opens a delegate, says what it started and ends its turn. What came out is a later log row, role `bot` with `trigger: "wake"`, written when the delegate reports.
 
@@ -60,17 +60,78 @@ curl -sS "$K/api/v1/agent/bots/release-bot/log?tail=true" |
 
 - **`409 bot_exists`: the Bot is already there.** Unless you made it, it is the person's: take another id and do not post to it. `chief` exists on every agent. Without an id one is generated; it is in the answer.
 - **No result yet:** wait again, never send the task a second time. A delegate that waits for an approval counts as working, and the Bot's last row says so: decide it in workflow 4. A `system` row says why a turn failed (`[error]`, `[provider]`, `[limit]`). To follow live instead: `GET /api/v1/agent/bots/{id}/stream`.
-- **Settings on create**, also on `PATCH /api/v1/agent/bots/{id}`: `instructions` (tone and format), `model` (`provider/model`), `allowed_computers` and `allowed_agents` (empty means any; they apply to delegates opened next), `"worker_backend":"acp"` with `"worker_delegated_agent":"claude"` (delegates run on Claude Code), `yolo`. A changed model applies after a reset.
+- **Settings on create**, also on `PATCH /api/v1/agent/bots/{id}`: `instructions` (tone and format), `model` (`provider/model`), `allowed_computers` and `allowed_agents` (empty means any; they apply to delegates opened next), `"worker_backend":"acp"` with `"worker_delegated_agent":"claude"` (delegates run on Claude Code), `yolo`. A changed model applies after a reset. **Think harder:** its delegates do the work, so set theirs: `"worker_model":"<provider/model>","worker_thinking":"high"` (thinking needs the model beside it; left out, it is the cheapest); on Claude Code `"worker_delegated_effort":"high"`. It costs more.
 - **`yolo: true` makes the delegates approve their own tool calls** (default false). It reaches open delegates too: `yolo_unapplied` in `GET /api/v1/agent/bots/{id}` lists those that do not match yet as `{ session_id, state }`: `pending` is sent again; `refused` means the delegate's approval policy does not allow it, so it keeps asking.
-- **Limits: `guardrails`** (such as "Never push to main.") bind the Bot and every delegate it opens. They need the guardrail checker (Jev): with the default strict check and no usable checker model, the Bot refuses EVERY dispatch and says which key is missing. `GET /api/v1/agent/jev/settings` shows `effective.usable`. If it is false, store the key of that provider, or choose the model that needs no key with `PUT /api/v1/agent/jev/settings` with `{"model":"hoody-ai/hoody-decide"}` (it applies to every Bot of the realm). `PUT /api/v1/agent/bots/{id}/guardrails` with `{"guardrails":"…"}` replaces the limits later (an empty text clears them); open delegates keep the ones they got. The other check modes are in Example 1.
+- **Limits: `guardrails`** (such as "Never push to main.") bind the Bot and every delegate it opens. They need the guardrail checker (Jev): with the default strict check and no usable checker model, the Bot refuses EVERY dispatch and says which key is missing. `GET /api/v1/agent/jev/settings` shows `effective.usable`. If it is false, store the key of that provider, or choose the model that needs no key with `PUT /api/v1/agent/jev/settings` with `{"model":"hoody-ai/hoody-decide"}` (it applies to every Bot of the realm). `PUT /api/v1/agent/bots/{id}/guardrails` with `{"guardrails":"…"}` replaces ALL limits later, so send the present ones (`guardrails` in `GET /api/v1/agent/bots/{id}`) along with a new one; an empty text clears them. Open delegates keep the ones they got. The other check modes are in Example 1.
 - **Watch it work:** the log carries finished rows only. For live text, thinking and tool calls follow the Bot's `session_id` (from `GET /api/v1/agent/bots/{id}`; it changes after a reset) with `GET /api/v1/agent/sessions/{id}/stream`, and do not answer questions there whose `frame_request.kind` starts with `bot.`: the Bot's runtime answers them.
-- **A gate on the Bot's own session** is `pending_gate` in `GET /api/v1/agent/bots/{id}`. Decide it with `POST /api/v1/agent/bots/{id}/gate` with `{"gate_id":"…","generation":1,"confirm":{"approved":true}}`, or `"answer":{"answer":"…"}` for a question. A message sent while it waits DECLINES it. The gates of its delegates are decided on the delegates' own sessions (workflow 4).
-- **Stop only its running turn:** `POST /api/v1/agent/bots/{id}/cancel` with `{"turn_id":"…"}`, naming the `turn_id` that `GET /api/v1/agent/bots/{id}` shows while `turn_running` is true. A late stop never stops a newer turn, and its delegates keep running: `POST /api/v1/agent/bots/{id}/delegates/{sid}/stop` stops one.
-- Lost the answer to a message: workflow 2, "Lost answer". Forget, reset, delete: Example 1.
+- **A gate on the Bot's own session** is `pending_gate` in `GET /api/v1/agent/bots/{id}`. Decide it with `POST /api/v1/agent/bots/{id}/gate` with `{"gate_id":"…","generation":1,"confirm":{"approved":true}}`, or `"answer":{"answer":"…"}` for a question. A message sent while it waits DECLINES it. The gates of its delegates (`open_gates` in `GET /api/v1/agent/bots/{id}/delegates`) are decided on the delegates' own sessions (workflow 4).
+- Lost the answer to a message: "Lost answer" in Quirks.
+- **A ready-made Bot fits?** Then propose it instead of building one by hand: it brings its own programs, was tested, and asks for at most two things. Say what it does and add it on the person's yes: it uses their AI credit for its messages.
 
-### 2. Prompt a session and stream the turn
+  | Name | For a wish like | Answers it needs |
+  |---|---|---|
+  | `page-watch` | "tell me when this page changes", "price alert", "back in stock" | `address`, `value` (what matters, as it stands there now) |
+  | `site-guard` | "is my website up?" | `address` |
+  | `morning-brief` | "my day, the weather and the news every morning" | `sources`, `time` |
+  | `daily-desk` | "one message a day about all my Bots" (the ready-made ones on that computer) | `time` |
+  | `second-brain` | "save this for me", "where did I put that?" | none |
+  | `meeting-notes` | "write the minutes", "who does what by when?" | `meeting` |
+  | `school-digest` | "what do we have to do for school this week?" | `who` |
+  | `invoice-desk` | "write an invoice", "who has not paid yet?" | none |
+  | `website-builder` | "make me a website" | `about` |
+  | `backup-keeper` | "back up this folder every night" (onto a second computer) | `source` |
+  | `server-caretaker` | "warn me before the disk is full" | none |
 
-Create a session → send the text with a streamed call → resolve each gate as it arrives (workflow 4) → the turn ends at its `agent_done`.
+  There is no route for it: a ready-made Bot is several files and a Bot, put together by a program. With the CLI, also from a machine that only has Node: `npx hoody-sdk agent bots templates add page-watch -c <computerId> --address https://shop.example/kettle --value 'the price, 89 €'`.
+- **A ready-made Bot that was added is not yet at work.** It answers the first message in its log and may ask something first, such as the time zone: read that answer, pass it to the person, and send theirs as a message. A Bot with a timer watches only when its schedule entry is approved and stands in the computer's schedule (page `cron`, `6. Check that`). News comes only into the Bot's chat unless the person names another place, such as an alert on their phone: send that wish to the Bot too.
+- **Later, or again and again** (a reminder, a report every Monday): write the wish to the Bot as a message, with the day, the hour and the person's time zone. Its delegate sets a timer, and the person approves that timer's schedule entry (workflow 4); before that nothing runs. With `yolo` on, the delegate approves it itself: get the person's yes before you send the wish. Do not build it yourself: a `cron` job that sends the reminder itself hardly ever arrives, and a loop is gone when the agent restarts.
+- **Have it look at things by itself:** `PUT /api/v1/agent/bots/{id}/watch` with `{"enabled":true,"sites":["https://example.com"],"disk_percent":90}` has the agent look every few minutes, without a model and at no cost. The call replaces ALL settings of the watch: read them first (`GET` on the same path) and send everything that should stay. On with nothing to look at is refused 400. What broke stands in `GET /api/v1/agent/bots/{id}/noticed`; the answer `repair` sends the Bot a message, so it starts to work, which can cost. Leave the answer to the person.
+
+### 2. A Bot you have: stop it, files, chat apps, public address, delete
+
+`GET /api/v1/agent/bots` shows each Bot's id; the id can differ from its name.
+
+**Stop its work, keep the Bot and its memory:** first its own turn, then each delegate:
+
+```bash
+curl -sS "$K/api/v1/agent/bots/<bot>" | jq '{turn_id, turn_running, queued}'
+curl -sS -X POST "$K/api/v1/agent/bots/<bot>/cancel" -H 'Content-Type: application/json' -d '{"turn_id":"<turn_id>"}'   # only while turn_running is true
+curl -sS "$K/api/v1/agent/bots/<bot>/delegates?state=open" | jq '.items[] | {session_id, title}'
+curl -sS -X POST "$K/api/v1/agent/bots/<bot>/delegates/<session_id>/stop"                                              # once per delegate
+```
+
+A late stop never stops a newer turn. A stopped delegate loses its running work and unread messages; its conversation stays. The Bot learns of it from the delegate's report: tell it what to do instead. **Work can start again** from messages that still wait (`queued`), its timers (entries in the computer's schedule: pause them, page `cron`), chat apps (`PATCH /api/v1/agent/bots/{id}/channel-settings` with `{"channels_paused":true}`) and its Bot URL (`PATCH /api/v1/bot-urls/{id}` with `{"enabled":false}`; this `id` is the `bu_…` from `GET /api/v1/bot-urls`, not the Bot's id). "Stop everything" means those too: ask which.
+
+**What it did, its files.** `GET /api/v1/agent/bots/{id}/log` rows have `at` (time), `role`, `text`, `files`. `GET /api/v1/agent/bots/{id}/files` shows your files (`source: "owner"`), its delegates' (`"delegate"`) and those a key holder of its Bot URL sent (`"key"`: somebody else's file, not the person's), newest first, gone after `expires_at` (7 days by default).
+
+**What it cost** (partly estimated): `totals.cost_usd` plus `totals.by_kind.speech.cost_usd` and `totals.by_kind.review.cost_usd` of `GET /api/v1/agent/sessions/{id}/usage`, added up over the Bot's own `session_id` (`GET /api/v1/agent/bots/{id}`) and that of each delegate, closed ones too (`GET /api/v1/agent/bots/{id}/delegates` without `state`). It counts since each session began; before a reset the Bot had another session. `GET /api/v1/agent/statistics` is the whole agent, not this Bot.
+
+- Save one: `curl -sS -o report.pdf "$K/api/v1/agent/bots/<bot>/files/<bf_…>/content"`.
+- **Files the Bot should answer from for good** do not go with a message, because those are deleted after some days: put them into a folder on the computer (page `files`) and name its full path in the Bot's `instructions`, so that it has its delegates look there.
+- Send some with a message, up to four: `POST /api/v1/agent/bots/{id}/files?name=plan.csv` with the raw bytes, then `{"text":"…","files":[{"id":"bf_…"}]}` to `POST /api/v1/agent/bots/{id}/messages`. Images, text, Markdown, CSV and JSON are accepted; for another type, such as a PDF, first `PATCH /api/v1/agent/bots/{id}` with `{"files":{"any_type_owner":true}}`.
+
+**Telegram, Discord or Slack.** `GET /api/v1/agent/bots/{id}/channels/setup?kind=telegram` says how the person gets the bot token. Then:
+
+```bash
+jq -n --rawfile t tg-token.txt '{kind: "telegram", token: ($t | rtrimstr("\n"))}' |
+  curl -sS -X POST "$K/api/v1/agent/bots/<bot>/channels" -H 'Content-Type: application/json' -d @-   # Slack also needs app_token
+```
+
+- **The answer shows `enrolment.code` once: the person sends it to the app's bot in a direct message, before `expires_at`.** Until then the `state` is `awaiting_owner` and nobody can talk to the Bot. Lost or expired: `POST /api/v1/agent/bots/{id}/channels/{cid}/pairing` with `{"owner":true}` makes a new one.
+- Disconnect for good, with token, people and chats, only when the person asks for it: `DELETE /api/v1/agent/bots/{id}/channels/{cid}`.
+- Only the owner can write to it by default. For one more person set the direct-message policy to `pairing` (`PATCH /api/v1/agent/bots/{id}/channels/{cid}` with `{"settings":{"dm_policy":"pairing"}}`), then make a code with the right `chat` (`{"rights":["chat"]}`). The policy `open` lets anyone in the app use the Bot, at the person's cost.
+
+**A web address for somebody without a Hoody account (Bot URL).** Never give out the agent's own URL. **Whoever holds a key can make this Bot work on the person's computers, at the person's cost:** only when the person asked for it.
+
+`GET /api/v1/agent/bots/{id}` gives `realm`, `id` and `uid`; then on the platform API `POST /api/v1/bot-urls` and `POST /api/v1/bot-urls/{id}/keys`. `connect.chat_page` of the Bot URL is the page for a browser. The bodies, and how to take a key back: Example 4.
+
+**Forget, reset, delete** (Example 1, steps 4 and 5): `POST /api/v1/agent/bots/{id}/forget` moves the log to the archive, `POST /api/v1/agent/bots/{id}/reset` also starts a new session. `DELETE /api/v1/agent/bots/{id}` removes the Bot with its log and archive for good, stops its working delegates, and its public address stops answering. Only on a Bot you made, or when the person asked for it. **Its timers stay in the computer's schedule:** delete its entries there first (page `cron`).
+
+### 3. Prompt a session, read a conversation, wait, run unattended
+
+**Read an old conversation:** `GET /api/v1/agent/sessions?order=last_active` shows id, `name` (its title), `first_message` and times, last used first; `GET /api/v1/agent/sessions/{id}/transcript` returns all of it, also of a closed one, and changes nothing. To go on, prompt its id; on `404 not_found` (not live) attach it first with `POST /api/v1/agent/sessions` with `{"attach":"<id>"}`.
+
+**Prompt and stream:** create a session → send the text with a streamed call → resolve each gate as it arrives (workflow 4) → the turn ends at its `agent_done`.
 
 ```bash
 SID=$(curl -sS --fail-with-body -X POST "$K/api/v1/agent/sessions" -H 'Content-Type: application/json' -d '{}' | jq -r .session_id)
@@ -82,21 +143,12 @@ The answer is SSE (`Content-Type: text/event-stream`). It does NOT close when th
 
 **Fire and observe.** `POST /api/v1/agent/sessions/{id}/messages` with `{"text":"…"}` dispatches the turn and answers 202 `{ job_id, session_id, turn_id }` at once (`409 turn_in_flight` while a turn runs, `409 gate_parked` while a gate is open). Wait for the `agent_done` with that `turn_id` on the session's stream; another client's turn ends with its own.
 
-**Observe or re-attach.** `GET /api/v1/agent/sessions/{id}/stream` is the live session's full `event.*` stream: a plain GET with `Accept: text/event-stream` for SSE, or a WebSocket upgrade. Neither falls back to the other. A session that is stored but not live answers `404 not_found`: attach it first with `POST /api/v1/agent/sessions` with `{"attach":"<id>"}`.
+**Observe or re-attach.** `GET /api/v1/agent/sessions/{id}/stream` is the live session's full `event.*` stream: a plain GET with `Accept: text/event-stream` for SSE, or a WebSocket upgrade. Neither falls back to the other. On `404 not_found` attach it first (above).
+ Frames, and a broken stream: "Frames of a session stream" in Quirks.
 
-- Resume with `?since=<seq>&incarnation=<incarnation>` (or the `Last-Event-ID` header for `since`), both from the last frame seen: a session attached again restarts `seq` at 1 under a new incarnation. The ring holds 1024 events; `lagged {code:replay_gap}` means events were lost or the incarnation changed, and the whole ring follows.
-- A frame is `{seq, incarnation, event}`; its turn is `event.data.turn_id` or the envelope's `turn_id`. Over SSE the `event:` line drops the `event.` prefix (`agent_done`) while the JSON keeps it in `event.type` (`event.agent_done`). The control frames `lagged`, `end` and `replay_boundary` have no `event` key. WebSocket frames are delivered unchanged.
-- `GET /api/v1/agent/sessions/{id}/replay` returns the buffered tail of a live session once, with `min_seq` and `max_seq`.
+Lost the answer to a prompt or a create: never just send it again; see "Lost answer" in Quirks.
 
-**Lost answer to a request sent with an `Idempotency-Key`: read the key, never send again under a new one.** Read it with `GET /api/v1/agent/session-create-keys/{key}`, `GET /api/v1/agent/sessions/{id}/turns/by-key/{key}`, `GET /api/v1/agent/sessions/{id}/commands/by-key/{key}`, `GET /api/v1/agent/bots/{id}/messages/by-key/{key}`. A hit is what the key admitted. A miss proves nothing: the request may still be on its way. For a create, a turn or a command, retire the key then: `POST /api/v1/agent/session-create-keys/{key}/retire`, `POST /api/v1/agent/sessions/{id}/turns/by-key/{key}/retire`, `POST /api/v1/agent/sessions/{id}/commands/by-key/{key}/retire`.
-
-- `admitted: "false"`: nothing ran and nothing ever will, so a new key is safe (the late request is refused `409 create_key_retired`, `turn_key_retired` or `command_key_retired`).
-- `"true"` returns what the key admitted. `"unknown"`, or a `503`, means it may have run: check before sending again.
-- A create sent with a config dir keeps its key in that install: read and retire it with the same `X-Hoody-Config-Dir`. A Bot message has no retire: read the Bot's log.
-
-### 3. Blocking, unattended and headless runs
-
-**One blocking turn.** `POST /api/v1/agent/sessions/{id}/prompt:sync` with `{"text":"…"}`, then read the reply with `GET /api/v1/agent/sessions/{id}/transcript`. The answer carries no reply text:
+**Wait for the reply (also in a script or a CI job).** `POST /api/v1/agent/sessions/{id}/prompt:sync` with `{"text":"…"}`, then read the reply with `GET /api/v1/agent/sessions/{id}/transcript`. The answer carries no reply text:
 
 - `status: "done"`: the turn finished. `"error"` (with the error `event`), `"canceled"` and `"quit"`: it did not.
 - `pending_gate`: the turn waits for a decision (workflow 4).
@@ -109,18 +161,15 @@ The answer is SSE (`Content-Type: text/event-stream`). It does NOT close when th
 - Blocking form: it lasts until that turn ends, even after the request is gone (at most 24 hours).
 - **Streamed form: it lasts as long as the stream is open and also answers gates of LATER turns**, so close the stream at your turn's `agent_done`; closing it earlier ends the policy.
 
-**Questions while nobody is there:** `PATCH /api/v1/agent/sessions/{id}/auto-reply` with `{"armed":true,"rounds":3}` arms a loop that drives the session and answers the questions of its own rounds. It does not answer a question that is already open, and it holds back actions that write unless you add `"allow_writes":true` (or call `PATCH /api/v1/agent/sessions/{id}/auto-reply/writes` with `{"allow_writes":true}` later).
-
-**A headless run is arbitrary code execution.** It runs the full agent loop once over a throwaway session, approves every plan and every ordinary confirm, and answers every question itself (the first option, else an empty answer). It denies only a `human_only` confirm, a helper's confirm and one raised by a tool-call rule. It spends model budget: only for a task the person asked for.
-
-- `POST /api/v1/agent/headless/runs` with `{"prompt":"…"}` answers 202 `{ "job_id": "…" }`. Then `GET /api/v1/agent/jobs/{id}` and `GET /api/v1/agent/jobs/{id}/result`. Add `"format":"stream-json"` (or `"stream":true`) to read SSE instead (`start`, then `result` or `error`, then `end`).
-- A failure after the acknowledgement (a timeout, `admin_unauthorized`) shows only in the job's result or the `error` frame, never as the HTTP status.
+A loop that answers its own questions ("Auto-reply") and a run that approves everything by itself ("Headless run") are in Quirks, with their warnings.
 
 ### 4. Answer gates, stop, close
 
 A turn that needs a decision parks a gate and waits. Open gates are in `GET /api/v1/agent/gates` and in `pending_gate` of `GET /api/v1/agent/sessions/{id}`; on the stream a confirm is `event.confirm_request` and a question `event.user_question`.
 
-- **Name the gate by the ENVELOPE's `gate {id, generation, type}`** (beside `seq` and `event` of the frame that parked it). The number `gate_id` inside the `event.confirm_request` payload and the `question_id` of a question are other numbers and are never the value to send.
+**What asks first by default:** among others the agent's own tools that write or change a file, and changes to its own workflows, hooks, agents and skills. **Most shell commands do not ask, also when they write or delete files** (`rm notes.txt`, `> file`). Some do: `rm -rf`, `sudo`, `curl … | sh`, `git push --force`, reading a `.env` file, `--yes`, and `hoody` commands or uploads that change or publish something; where nobody can answer, most of these are refused. Whoever wants to be asked before every call that changes something creates the session with `"approval":{"mode":"always"}` (its approver lease: Quirks).
+
+- **Name the gate by the ENVELOPE's `gate {id, generation, type}`** (beside `seq` and `event` of the frame that parked it), or a list row's `gate_id`. The `gate_id` inside the `event.confirm_request` payload and a question's `question_id` are other numbers: never send those.
 - **Confirm:** `POST /api/v1/agent/sessions/{id}/confirm` with `{"approved":true,"gate_id":"…","generation":1}`, or `{"approved":false,"gate_id":"…","generation":1,"reason":"…"}`. Approving a file change is REMEMBERED for the rest of the session; send `"remember":false` to approve this one only.
 - **Question:** `POST /api/v1/agent/sessions/{id}/answer` with `{"gate_id":"…","answer":"…"}`; several questions in one gate (`questions[]`): `{"gate_id":"<gate.id>","answers":{"<questions[].id>":"yes"}}`. An answer with no text at all is `400 bad_request` and the question stays open. Sending the same answer again after a lost 200 is safe (`replayed: true`).
 - **A gate with `human_only: true` is the person's decision:** show it to them and send what they say, never your own choice.
@@ -133,8 +182,6 @@ What a refused decision means:
 - `gate_decision_pending`: send the same decision again, naming the gate, to learn the outcome.
 - `decision_incomplete`: several confirm gates are open, name one. `gate_cancelled`: its turn was cancelled, nothing was applied.
 
-**A session with the approval policy `always`** whose approver lease was ever minted (`POST /api/v1/agent/sessions/{id}/approver-lease`, or the lease handed back by the create or attach that asked for `always`): every approve, deny and confirmed `POST /api/v1/agent/sessions/{id}/tools/{name}/run` must carry the lease in the `X-Hoody-Approver-Lease` header, and a confirm decision needs both the gate id and its generation (else `400 bad_request`). Refusals: `409 approver_lease_required`, `409 approver_lease_invalid`, `410 approver_lease_expired` (claim again).
-
 **Stop and tear down.** Close, delete and trim only sessions you created.
 
 - Stop a turn: `POST /api/v1/agent/sessions/{id}/cancel` with `{"turn_id":"…"}`. Without the turn id it stops whatever runs, another client's turn included. Background tasks go on (Common errors).
@@ -146,17 +193,18 @@ What a refused decision means:
 
 ### 5. Pick a model or add a provider
 
-`GET /api/v1/agent/models` (`GET /api/v1/agent/models/{spec}` for one) → `GET /api/v1/agent/providers/{id}/auth` (is its provider `ready`? `api_key_stored`, `oauth_stored` and `no_auth_ready` say why) → name the model when you create the session, or switch a session:
+`GET /api/v1/agent/models` (the `provider/model` names; `GET /api/v1/agent/models/{spec}` for one) → `GET /api/v1/agent/providers/{id}/auth` (is its provider `ready`? `api_key_stored`, `oauth_stored` and `no_auth_ready` say why) → name the model when you create the session, or switch a session:
 
 - **At create** (`POST /api/v1/agent/sessions` with `{"model":"provider/model"}`): for that session only, over the agent profile's own `model` line, which is the default. Together with an attach it is `400`: an attached session keeps its model.
 - **Switch a session**: `PATCH /api/v1/agent/sessions/{id}/model` with `{"model":"provider/model","scope":"session"}`. **Without the scope the default is `agent`: it also rewrites the `model:` line of the chat agent's file** (project before home), so later sessions that use that file get the new model. `persisted: true` confirms that save; `false` means only this session switched. A busy session or a model that cannot start is refused `409` / `422`.
-- **Claude Code or Antigravity** (create with `"backend":"acp","delegated_agent":"claude"`, or `antigravity`): the model is that program's own (Claude Code: `opus`, `sonnet`, `haiku` or a Claude model id), always for that session only, from its next turn. Another one is `422 model_unavailable` with `details.reason` `not_claude` or `not_antigravity`.
+- **The helper `general` keeps its own model.** Its profile names `hoody-ai/hoody-free`, so a session on another model still starts this helper on Hoody Free. Pin another one with `PATCH /api/v1/agent/agents/{name}/model` on the profile `general`; an empty model there makes the helper use its session's model. Helpers whose profile names no model use the session's model anyway.
+- **Claude Code or Antigravity** (create with `"backend":"acp","delegated_agent":"claude"`, or `antigravity`): the model is that program's own (Claude Code: `opus`, `sonnet`, `haiku` or a Claude model id), always for that session only, from its next turn. Another one is `422 model_unavailable` with `details.reason` `not_claude` or `not_antigravity`. It uses that program's own sign-in on the computer it runs on, not a provider's key or sign-in here: for a Claude plan the person runs `claude auth login` in that computer's terminal. `GET /api/v1/agent/acp/agents` says whether the program is installed and, as far as it can tell, signed in.
 
-**A provider's key:** `PUT /api/v1/agent/providers/{id}/auth/api-key` with `{"api_key":"…","check":true}` tries the key first (`422 api_key_refused`) and stores it. An OAuth sign-in is `POST /api/v1/agent/providers/{id}/auth/oauth`; `PUT /api/v1/agent/providers/{id}/auth/default` chooses between the two. Each replaces what EVERY session uses for that provider, and the old key cannot be read back: look at the status first, and replace a key only when the person asked.
+**A provider's key:** `PUT /api/v1/agent/providers/{id}/auth/api-key` with `{"api_key":"…","check":true}` tries the key first (`422 api_key_refused`) and stores it. A sign-in with a plan, such as ChatGPT's (provider `openai`): `POST /api/v1/agent/providers/{id}/auth/oauth` with `{"method":"device_code"}`, give the person the `verification_uri` and the `user_code` (in this answer, else in the first poll's), then ask `GET /api/v1/agent/providers/{id}/auth/oauth/{job}` every few seconds until `state` is no longer `pending`. Only `complete` is signed in; a failure is a 200 too, with `state` `error`. At `needs_code: true` send the code the person got with `POST /api/v1/agent/providers/{id}/auth/oauth/{job}/code` and `{"code":"…"}`. `PUT /api/v1/agent/providers/{id}/auth/default` chooses between key and sign-in. Each replaces what EVERY session uses for that provider, and the old key cannot be read back: look at the status first, and replace a key only when the person asked.
 
 **Other settings of one session:** `PATCH /api/v1/agent/sessions/{id}/effort` with `{"effort":"low|medium|high|xhigh|max"}` (`""` for the model's default), `PATCH /api/v1/agent/sessions/{id}/verbosity` with `{"level":"normal|concise|terse|minimal"}`, `PATCH /api/v1/agent/sessions/{id}/agent` with `{"agent":"<profile>"}`, `PATCH /api/v1/agent/sessions/{id}/hoody-env` with `{"enabled":true}` or `false`.
 
-- The Hoody environment puts `HOODY_*` variables into the session's bash, among them `HOODY_TOKEN`, the person's platform token: every command of that session can read it, so switch it on only when the task needs the platform.
+- The Hoody environment is on in every new session. It puts `HOODY_*` variables into the session's bash, among them `HOODY_TOKEN`, the person's platform token, and every command of that session can read it: when the task does not need the platform, switch it off before the first prompt.
 - An agent profile is a name from `GET /api/v1/agent/agents`; one that pins a model moves the session to it. `bot`, `orchestrator`, `freehand`, `script-writer` and `github-installer` are `400 bad_request`.
 - **While a gate is open, an effort or agent change answers 200 with `deferred: true` and is LOST**, not queued: send it again after the turn.
 
@@ -168,22 +216,28 @@ What a refused decision means:
 
 ### 6. Skills, memory, to-dos, workflows, profiles, loops
 
-**Skills.** `GET /api/v1/agent/skills` shows each skill's enabled and trust state. From the hub: `GET /api/v1/agent/skills/hub/search` → `GET /api/v1/agent/skills/hub/preview` (read what it contains) → `POST /api/v1/agent/skills/hub/install` with the preview's `package_digest`.
+**Skills.** `GET /api/v1/agent/skills` shows each skill's `name`, `root_dir`, `rel_dir`, `disabled` and `trust`. From the hub, search, look inside, then install; the first two change nothing, and the values for the preview stand in the hit's `ref`:
 
+- `GET /api/v1/agent/skills/hub/search?query=pdf%20forms`
+- `GET /api/v1/agent/skills/hub/preview?provider=…&source=…&skill_id=…`: `body` is its text, `files` lists what comes with it.
+- `POST /api/v1/agent/skills/hub/install` with `{"package_digest":"…"}` with the preview's `package_digest`, only after the person said yes. The calls below take the skill's `name`, or its `root_dir` and `rel_dir`, from the list above.
 - **An install writes third-party code to disk and trusting it lets that code run; both take effect at once, with no confirmation:** ask the person first.
 - The code of a skill that was installed, written by the agent or comes with a project runs only after `POST /api/v1/agent/skills/trust` with `{"root_dir":"…","rel_dir":"…","trusted":true}`; `"trusted":false` takes it back. One you put into the agent's own skills folder by hand counts as trusted: both calls answer 404 `skill not found` for it.
+- Remove one for good, only one the person names: `POST /api/v1/agent/skills/delete` with `{"root_dir":"…","rel_dir":"…"}`. It deletes the skill's folder and cannot be undone. To keep the skill, only switch it off.
 - Switch one on or off by name: `POST /api/v1/agent/skills/toggle` with `{"name":"…","disabled":false}` (on) or `true` (off).
 
-**Memory** belongs to a project; name it in every call. `POST /api/v1/agent/memory/search` with `{"project":"…","query":"…"}` (hybrid recall), `GET /api/v1/agent/memory/items?project=…`, `GET /api/v1/agent/memory/items/{id}`, `POST /api/v1/agent/memory/items` with `{"project":"…","content":"…"}`, `PATCH /api/v1/agent/memory/items/{id}`.
+**Memory** belongs to a project: name it in every call, or an id answers `404`. The project is the full path of the folder the agent works in, or a key from `GET /api/v1/agent/memory/projects`. Never make up a word for it: such a note is stored, but no agent reads it. To correct something, find the record, read it whole, and update it with its whole corrected text; do not add a second record. A changed text gives the record a new `id`: it is in the answer.
 
-- **A delete (`DELETE /api/v1/agent/memory/items` with `{"ids":["…"]}`) is for good and is NOT limited to the project:** it removes every id you give, in any project. Delete only records you listed and the person wants gone.
-- `503` (`store_unavailable` while the store warms up, `service_unavailable` when the realm's memory is not connected) means not ready: retry, do not read it as "nothing found". It stays so on an agent that is not signed in to Hoody (Prerequisites). More in Quirks.
+`POST /api/v1/agent/memory/search` with `{"project":"…","query":"…"}` (by meaning and words), `GET /api/v1/agent/memory/items?project=…`, `GET /api/v1/agent/memory/items/{id}?project=…`, `PATCH /api/v1/agent/memory/items/{id}` with `{"project":"…","content":"<the whole corrected text>"}`, and for something new `POST /api/v1/agent/memory/items` with `{"project":"…","content":"…"}`.
+
+- **A delete (`DELETE /api/v1/agent/memory/items` with `{"project":"…","ids":["…"]}`) is for good.** Name the project here too: without it no record is found and the answer is a success with `deleted` 0, so read `deleted`. A slot is the exception: without a project the global slot of that name is deleted. Delete only records you listed and the person wants gone.
+- `503` (`store_unavailable` while the store warms up or when the computer that keeps the memory does not answer, `service_unavailable` when the realm's memory is not connected) means not ready: retry, do not read it as "nothing found". It stays so on an agent that is not signed in to Hoody (Prerequisites). More in Quirks.
 
 **To-dos.** File one with `POST /api/v1/agent/todos` with `{"title":"…","cwd":"/home/user/project"}` (the directory is required), then `GET /api/v1/agent/todos`, `GET /api/v1/agent/todos/{id}`, `POST /api/v1/agent/todos/{id}/archive` (it needs the to-do's revision). Filing one also starts a short model pass over the inbox: some seconds later priority and labels are set and the revision is higher, so read it just before you change the to-do.
 
 - **These start an autonomous run that spends model budget, with no confirmation:** `POST /api/v1/agent/todos/{id}/run` (one worker), `POST /api/v1/agent/todos/triage` (an LLM pass over up to 10 inbox to-dos), `POST /api/v1/agent/todos/{id}/proposals/{pid}/approve` (starts the proposed worker) and `POST /api/v1/agent/todos/{id}/message` (a message that wakes the worker). Only for work the person asked for. For a plain note use `POST /api/v1/agent/todos/{id}/messages`; `POST /api/v1/agent/todos/{id}/proposals/{pid}/deny` starts nothing.
-- Their job says `succeeded` as soon as the work is dispatched. The outcome is on the to-do itself (`GET /api/v1/agent/todos/{id}`: state and timeline). `POST /api/v1/agent/todos/{id}/cancel-run` aborts a run.
-- Change fields or the state with `PATCH /api/v1/agent/todos/{id}` with `{"revision":<n>,"state":"ready"}`: the states are `inbox`, `ready`, `blocked`, `review`, `done`, `dropped` (`in_progress` only through a claim or a start). `done` is reached only from `review`; put away one that nobody will work on with `dropped`. A move that is not allowed is 400 `invalid transition`. The revision is the to-do's own, from `GET /api/v1/agent/todos/{id}`; a stale one is `409 todo_conflict`.
+- Their job says `succeeded` as soon as the work is dispatched. The outcome is on the to-do itself (`GET /api/v1/agent/todos/{id}`): wait until `state` is no longer `in_progress`. `review`: the work is there, its summary is the last `run_end` entry of `timeline`; look at it, then set `done`. `blocked` with a `question_for_human`: ask the person, and go on with their answer: `POST /api/v1/agent/todos/{id}/run` with `{"answer":"…"}`. `POST /api/v1/agent/todos/{id}/cancel-run` aborts a run.
+- Change fields or the state with `PATCH /api/v1/agent/todos/{id}` with `{"revision":<n>,"state":"ready"}`: the states are `inbox`, `ready`, `blocked`, `review`, `done`, `dropped` (`in_progress` only through a claim or a start). `done` is allowed from every open state except `in_progress` (cancel that run, or let it end); put away one that nobody will work on with `dropped`. A move that is not allowed is 400 `invalid transition`. The revision is the to-do's own, from `GET /api/v1/agent/todos/{id}`; a stale one is `409 todo_conflict`.
 - **`POST /api/v1/agent/todos/purge` deletes for good**, with no confirmation, every to-do of the realm archived more than 90 days ago (or with no readable archive time); `read_only: true` ones stay. Only when the person asked for it.
 
 **Workflows** (saved step graphs). Save one, then run it:
@@ -196,14 +250,14 @@ curl -sS -X PUT "$K/api/v1/agent/workflows/check-host" -H 'Content-Type: applica
 curl -sS -X POST "$K/api/v1/agent/workflows/check-host/runs" -H 'Content-Type: application/json' -d '{}'   # opens a session and runs it
 ```
 
-- **Without `expected_absent` a save REPLACES a workflow of the same name.** To change one, read it with `GET /api/v1/agent/workflows/{name}?include_revision=true` and send `expected_revision`. `DELETE /api/v1/agent/workflows/{name}` removes your workflow for good: only one you made or were asked to remove.
-- Steps are an object keyed by step id; a step names what follows in `next_steps`, and one without it ends the run.
+- **Without `expected_absent` a save REPLACES a workflow of the same name.** To change one, read it with `GET /api/v1/agent/workflows/{name}?include_revision=true` and send `expected_revision`. The first line of the read's `output` is `revision: <value>`, for a workflow of the project a line `project: true …` follows, and the JSON below is the definition: change that JSON and send ALL of it, because a step you leave out is gone. `DELETE /api/v1/agent/workflows/{name}` removes your workflow for good: only one you made or were asked to remove.
+- Steps are an object keyed by step id. A step names what follows as `"next_steps":[{"id":"sum"}]`; one without it ends the run. An AI step is `"sum":{"type":"agent","agent":"general","prompt":"…"}` and knows only its prompt: hand it an earlier step's output with `$(step.<id>)`. A bash step that fails ends the run, and the steps after it never run, unless it has `"capture_exit_code":true`: give that to tests. The run works in one folder: name it at the start with `"cwd"`.
 - A run started this way that parks a gate while nobody is attached is cancelled after 5 minutes: attach to its session, or start it with `"headless":true` (gates are then decided without a person). A start is never deduplicated: after a lost answer look in `GET /api/v1/agent/workflows/runs` before you start it again.
-- On a live session: `POST /api/v1/agent/sessions/{id}/workflows/{name}/runs` with `{"prompt":"<input>"}` returns a JOB. Poll `GET /api/v1/agent/jobs/{id}` for `status` and `run_id`, then follow the run with `GET /api/v1/agent/workflows/runs/{run_id}`; `POST /api/v1/agent/workflows/runs/{run_id}/cancel` stops it and `POST /api/v1/agent/sessions/{id}/workflow/messages` (it takes the SESSION id) feeds it text. A job that fails with `run_id` null never started a run (a missing input, a blocking hook, no model): read its result. The session's stream also shows the run's events.
+- On a live session: `POST /api/v1/agent/sessions/{id}/workflows/{name}/runs` with `{"prompt":"<input>"}` returns a JOB too. **The result, for both ways to start:** poll `GET /api/v1/agent/jobs/{id}` with the `job_id` until `status` is no longer `pending` or `running`. `result.output` is then the run's output, `result.steps` has an excerpt of each step's output, `error` says what failed. With its `run_id`, `GET /api/v1/agent/workflows/runs/{run_id}` shows the run while it goes on, `POST /api/v1/agent/workflows/runs/{run_id}/cancel` stops it and `POST /api/v1/agent/sessions/{id}/workflow/messages` (it takes the SESSION id) feeds it text. A job that fails with `run_id` null never started a run (a missing input, a blocking hook, no model): read its result. The session's stream also shows the run's events.
 
 **Profiles** (named agents). `GET /api/v1/agent/agents`; read the source with `GET /api/v1/agent/agents/{name}/source`, edit it, write it back with `PUT /api/v1/agent/agents/{name}/source` with `{"content":"…","expected_revision":"…"}`. The revision is the read's: a stale one is `409 revision_conflict` and nothing is written; without it the save overwrites whatever is there. To make a session USE a profile see workflow 5.
 
-- **Empty means "everything", not "nothing":** `PATCH /api/v1/agent/agents/{name}/tools` with `{"tools":[]}` allows ALL tools. For no tools at all add `"none":true`. An empty model in `PATCH /api/v1/agent/agents/{name}/model` returns to the default model.
+- **Empty means "everything", not "nothing":** `PATCH /api/v1/agent/agents/{name}/tools` with `{"tools":[]}` allows ALL tools. For no tools at all add `"none":true`. An empty model in `PATCH /api/v1/agent/agents/{name}/model` removes the profile's own model: a helper then uses its session's model.
 - A tools list is only the base list; to allow exactly the listed tools, set `strict_tools: true` in the profile's frontmatter through its source (there an empty list grants only the harmless special tools).
 - `DELETE /api/v1/agent/agents/{name}` removes your profile and `POST /api/v1/agent/agents/{name}/reset-to-shipped` discards every local change of a shipped one, both for good: read the source first and keep it. More in Quirks.
 
@@ -213,6 +267,8 @@ curl -sS -X POST "$K/api/v1/agent/workflows/check-host/runs" -H 'Content-Type: a
 - A loop is gone when its session closes or the agent restarts.
 - **A later change of the budget replaces BOTH limits** (cost and time): send both, an omitted one becomes unlimited. One `PATCH /api/v1/agent/sessions/{id}/loops/{loopId}` carries one thing only: paused, the expiry, or the budget (else 400). `GET /api/v1/agent/sessions/{id}/loops` lists them, `POST /api/v1/agent/sessions/{id}/loops/{loopId}/run-now` fires one now.
 
+**Feeds** (one goal; the Feed asks the person small questions and writes drafts from the answers). It needs a name, a goal and its models: take them from `GET /api/v1/agent/feeds/model-choices`, one whole entry of `setups` (`auto`, `thrifty` or `best`) of a choice with `ready: true`, whose `pays` says who pays, and send it unchanged as `models` with `POST /api/v1/agent/feeds`. Creating one costs nothing, but **from the first Feed on, no Bot of this computer starts or instructs a helper for anyone but the person** (and whoever they let decide approvals in a chat app): colleagues and customers get answers only from what the Bot knows, until the last Feed is deleted or Feeds are off. Say so first if others use a Bot here. `POST /api/v1/agent/feeds/{feed}/start` begins the cost, and it goes on by itself until `POST /api/v1/agent/feeds/{feed}/pause` or the daily limit. Started again on a day when the limit stopped it, it may spend the same amount once more: ask first. Offer the person a limit of their own, in US dollars a day, with the create: `"limit":"amount","limit_usd":2`; left out, the agent sets one only where they pay with a key. `feeds_off` means that somebody switched Feeds off on this computer: ask before you switch them on (`PUT /api/v1/agent/feeds/settings`). Start a Feed only when the person asked for it, and leave its cards to the person: an answer is their decision, and in a running Feed an answer, its undo, a change of the map or a new wish can cost.
+
 ### 7. MCP servers
 
 `GET /api/v1/agent/mcp/servers?session_id=<id>` shows the merged config, the settings files behind it and each server's live state (connected, tool count, recent stderr). Add only servers the person asked for: a `stdio` server is a program the agent starts. Every write takes two steps:
@@ -220,9 +276,11 @@ curl -sS -X POST "$K/api/v1/agent/workflows/check-host/runs" -H 'Content-Type: a
 1. **Mint an intent:** `POST /api/v1/agent/mcp/write-intents` with `{"session_id":"…","op":"upsert","scope":"project"}`. The op is `upsert`, `delete`, `set_enabled` or `import`; the scope `user`, `project` or `local` (omitted: `user`, or `project` when the session has no user layer, which is usual on a computer: read the target path in the answer). It returns a single-use `nonce` and the hash of the current `mcp_servers`.
 2. **Write with both:** `PUT /api/v1/agent/mcp/servers` with `{"session_id":"…","nonce":"…","expect_hash":"…","scope":"project","server":{"name":"docs","type":"http","url":"https://mcp.example.com/mcp"}}`; for a program `"server":{"name":"…","type":"stdio","command":"…","args":["…"]}`. The same two values go with `DELETE /api/v1/agent/mcp/servers`, `POST /api/v1/agent/mcp/servers/enable` with `{"enabled":true, …}`, `POST /api/v1/agent/mcp/servers/enable` with `{"enabled":false, …}` and `POST /api/v1/agent/mcp/import`. A settings file that does not exist yet takes the hash of the empty list, which step 1 returns.
 
-- Then read `servers[].connected` in the answer: a server that failed to connect still answers 200.
+- **A server that wants a key** gets it in `headers`, never in the URL, which listings show: `"headers":{"Authorization":"Bearer …"}` in `server`, with the body piped in (`--data-binary @-`).
+- Then read `servers[].connected` in the answer: a server that failed to connect still answers 200. Its tools by name: `GET /api/v1/agent/sessions/{id}/tools/mcp`.
+- **`held: "pending_trust"`** on a server means that it was not started: servers written to the folder's own settings (scope `project` or `local`) wait for a person's yes, after every change again. Read `GET /api/v1/agent/hooks?session_id=<id>`, show the person what is there, and with their yes send its `trust.hash` back: `POST /api/v1/agent/hooks/trust/ack` with `{"session_id":"…","hash":"…"}`. That starts the folder's servers and turns on its hooks.
 - A hash that no longer matches means someone else changed the file: read, mint a new intent and try again. A nonce is good for one write, of that op and scope only.
-- Delete and disable cut the server off in EVERY live session at once, in the middle of a turn too; disabling keeps its credentials.
+- **Take a server out**, only one the person names or you added: mint for `delete` with the scope it was written to, in any live session of the same folder, then `DELETE /api/v1/agent/mcp/servers` with `{"session_id":"…","nonce":"…","expect_hash":"…","scope":"project","name":"docs"}`. Delete and disable cut the server off in EVERY live session at once, in the middle of a turn too; disabling keeps its credentials.
 - **Someone else's config:** `POST /api/v1/agent/mcp/parse` (with `session_id` and `document`) writes nothing and needs no nonce; then `POST /api/v1/agent/mcp/import` with a nonce for `import`. Imported servers arrive DISABLED: enable each one.
 - After editing a settings file by hand, or to revive a dead server: `POST /api/v1/agent/mcp/reconnect`. Healthy unchanged servers are not restarted.
 
@@ -234,10 +292,15 @@ curl -sS -X POST "$K/api/v1/agent/workflows/check-host/runs" -H 'Content-Type: a
 - **Text to speech:** `POST /api/v1/agent/audio/speech` with `{"input":"…","response_format":"mp3"}`: at most 4096 characters.
 - **Transcribe** a wav or mp3 (at most 16 MiB and 600 seconds): `curl -sS -X POST "$K/api/v1/agent/audio/transcriptions" -F file=@recording.wav` answers `{ text }`.
 - **Spoken message to a Bot:** `curl -sS -X POST "$K/api/v1/agent/bots/<bot>/messages/audio" -H 'Idempotency-Key: <key>' -F file=@recording.wav` transcribes it and queues the text like a typed message.
-- **Talk to a Bot live:** `GET /api/v1/agent/bots/{id}/voice` as a WebSocket upgrade with `Sec-WebSocket-Protocol: hoody.voice.v1`; check first with `GET /api/v1/agent/bots/{id}/voice/check`. One connection controls a Bot's voice at a time: `409 voice_busy` unless you ask to take over, which cuts the other one off. An OpenAI Realtime client or a Twilio phone call can be that connection too. The frames and close codes of all three are under Quirks.
+- **Talk to a Bot live:** `GET /api/v1/agent/bots/{id}/voice` as a WebSocket upgrade with `Sec-WebSocket-Protocol: hoody.voice.v1`; check first with `GET /api/v1/agent/bots/{id}/voice/check`. One connection at a time: `409 voice_busy` unless you ask to take over, which cuts the other one off. It can also be an OpenAI Realtime client or a Twilio phone call (Quirks).
 
 ## Quirks & gotchas
 
+- **Lost answer to a request sent with an `Idempotency-Key`: read the key, never send again under a new one.** Read it with `GET /api/v1/agent/session-create-keys/{key}`, `GET /api/v1/agent/sessions/{id}/turns/by-key/{key}`, `GET /api/v1/agent/sessions/{id}/commands/by-key/{key}`, `GET /api/v1/agent/bots/{id}/messages/by-key/{key}`. A hit is what the key admitted. A miss proves nothing: the request may still be on its way. For a create, a turn or a command, retire the key then: `POST /api/v1/agent/session-create-keys/{key}/retire`, `POST /api/v1/agent/sessions/{id}/turns/by-key/{key}/retire`, `POST /api/v1/agent/sessions/{id}/commands/by-key/{key}/retire`. `admitted: "false"`: nothing ran and nothing ever will, so a new key is safe (the late request is refused `409 create_key_retired`, `turn_key_retired` or `command_key_retired`). `"true"` returns what the key admitted. `"unknown"`, or a `503`, means it may have run: check before sending again. `409 turn_fences_exhausted` or `command_fences_exhausted`: the key was NOT retired and the late request can still run, so never send a replacement. A create sent with a config dir keeps its key in that install: read and retire it with the same `X-Hoody-Config-Dir`. A Bot message has no retire: read the Bot's log.
+- **A session with the approval policy `always`** whose approver lease was ever minted (`POST /api/v1/agent/sessions/{id}/approver-lease`, or the lease handed back by the create or attach that asked for `always`): every approve, deny and confirmed `POST /api/v1/agent/sessions/{id}/tools/{name}/run` must carry the lease in the `X-Hoody-Approver-Lease` header, and a confirm decision needs both the gate id and its generation (else `400 bad_request`). Refusals: `409 approver_lease_required`, `409 approver_lease_invalid`, `410 approver_lease_expired` (claim again).
+- **Frames of a session stream.** Resume with `GET /api/v1/agent/sessions/{id}/stream?since=<seq>&incarnation=<incarnation>` (or the `Last-Event-ID` header for `since`), both from the last frame seen: a session attached again restarts `seq` at 1 under a new incarnation. The ring holds 1024 events; `lagged {code:replay_gap}` means events were lost or the incarnation changed, and the whole ring follows. A frame is `{seq, incarnation, event}`; its turn is `event.data.turn_id` or the envelope's `turn_id`. Over SSE the `event:` line drops the `event.` prefix (`agent_done`) while the JSON keeps it in `event.type` (`event.agent_done`). The control frames `lagged`, `end` and `replay_boundary` have no `event` key. WebSocket frames are delivered unchanged. `GET /api/v1/agent/sessions/{id}/replay` returns the buffered tail of a live session once, with `min_seq` and `max_seq`.
+- **Auto-reply, for questions while nobody is there.** `PATCH /api/v1/agent/sessions/{id}/auto-reply` with `{"armed":true,"rounds":3}` arms a loop that drives the session and answers the questions of its own rounds. Send the task first, then arm: on a session with no user message the first round fails and disarms it. A session started headless refuses it (`400`). It does not answer a question that is already open, and it holds back actions that write unless you add `"allow_writes":true` (or call `PATCH /api/v1/agent/sessions/{id}/auto-reply/writes` with `{"allow_writes":true}` later).
+- **Headless run: it is arbitrary code execution.** It runs the full agent loop once over a throwaway session, approves every plan and every ordinary confirm, and answers every question itself (the first option, else an empty answer). It denies only a `human_only` confirm, a helper's confirm and one raised by a tool-call rule. It spends model budget: only for a task the person asked for. `POST /api/v1/agent/headless/runs` with `{"prompt":"…"}` answers 202 `{ "job_id": "…" }`. Then `GET /api/v1/agent/jobs/{id}` and `GET /api/v1/agent/jobs/{id}/result`. Add `"format":"stream-json"` (or `"stream":true`) to read SSE instead (`start`, then `result` or `error`, then `end`). A failure after the acknowledgement (a timeout, `admin_unauthorized`) shows only in the job's result or the `error` frame, never as the HTTP status.
 - **Access is decided by the computer's proxy permissions, not by the kit.** It asks for no bearer header. 403 `forbidden` — Refused by the Source IP Guard: Hoody Kit programs are reached through their URLs only.
 - **The agent's shell has the computer user's own sudo.** Its bash tool can use sudo exactly as `user` can without a password: with the default passwordless sudo it can `sudo apt-get install`, `sudo systemctl enable --now` a unit and so on; where a password is required it has none. While it can sudo, a session's directory scope `"dir_scope":"home"` limits the file tools but NOT bash. To take sudo away from the agent, take passwordless sudo away from `user` (`SKILL-HTTP.md` § Default user); it keeps everything else `user` has, such as Docker through the `docker` group.
 - **Signing the agent in** (`POST /api/v1/agent/hoody/auth/bootstrap`): the token must be an API token of this computer's owner, created from a signed-in session (not a session login, not a token made by another token), with the full login grant and valid for more than 15 minutes; otherwise 403 (`login_not_for_this_box`, `login_grant_insufficient`, `login_expiring`). 201 `installed` on an agent with no login (it adopts local sessions and to-dos without an owner); 200 `renewed` replaces the stored token of the SAME account. Another account is `409 agent_login_conflict`; `"replace_dead_login":true` replaces it only when the platform no longer accepts it. A login from the environment is never replaced (`409 credential_present`). Over HTTP the body must be `application/json`; a deployment may require a `capability` or turn the route off (both 404).
@@ -252,6 +315,9 @@ curl -sS -X POST "$K/api/v1/agent/workflows/check-host/runs" -H 'Content-Type: a
 - **An MCP upsert merges field by field** over the entry of the same name: an omitted field, a secret included, keeps its value; a key of `env` / `headers` set to `null` is deleted and `{}` clears the map. Changing `type`, `command`, `args` or `url` clears `env` and `headers` unless the same request sends them again. Other live sessions reconnect in the background, and one in the middle of a turn gets new tools at its next turn.
 - **An MCP import is all or nothing:** one bad entry aborts it, and so does a document that mixes the formats it knows (hoody `mcp_servers`, Claude/Cursor `mcpServers`, VS Code `servers`). The preview shows each entry as it would be stored: a missing `type` becomes `http` when there is a `url`, `${env:VAR}` is translated in `env` and `headers` only, an env-file setting is dropped with a warning.
 - **A Bot URL follows the Bot's `uid`, not its id:** after a delete and a new create under the same id, callers get 403 `bot_disabled` until the owner points the URL at the new Bot with `repoint`. Bot URLs belong to `api`, and only the project owner can manage them.
+
+### Speech and voice
+
 - **Audio formats.** `response_format` of speech is `mp3`, `wav` or `pcm` (16-bit little-endian mono, no header; its rate is in `X-Hoody-Audio-Rate`); omitted: `wav`, or `mp3` when the model gives neither wav nor pcm. A format, a voice instruction or a speed the model lacks is refused `400` before any paid call. Some models also transcribe webm, ogg, m4a or flac on the plain call (`opaque_formats`): their length is not checked, and without a reported duration the model's MAXIMUM is billed. Omit `model` on `GET /api/v1/agent/audio/voices` for the voices of every available model except the Hoody AI ones, which are listed only when named. The realm header names the realm that is billed; the cwd, config-dir and computer headers are `400 realm_scope_unsupported`.
 - **Transcription options.** Form fields: `file`, `model`, `language`, `prompt`, `response_format` (`json` by default; `text` is the plain transcript; `verbose_json` adds `language`, `duration` and `segments` when the model gives them).
 - **Streamed speech and transcription (SSE).** `POST /api/v1/agent/audio/speech/stream` and `POST /api/v1/agent/audio/transcriptions/stream`, for models that stream. Speech: `speech.audio.delta` frames with base64 audio, then `speech.audio.done` with `usage`; `pcm` or `mp3` only (`wav` is `400`; default `pcm` where the model gives it). Transcription: `transcript.text.delta`, then `transcript.text.done` with the whole text; wav and mp3 only. A failure before the first frame is an ordinary JSON error, after it an `error` frame; a `: ping` comment comes every 25 s.
@@ -269,7 +335,7 @@ curl -sS -X POST "$K/api/v1/agent/workflows/check-host/runs" -H 'Content-Type: a
 - **A turn that never ends** usually waits at an open gate or question (workflow 4). `auto_approve` answers only confirm gates, and auto-reply only the questions of its own rounds; a `human_only` gate waits for a person.
 - **`quota_wait_too_long` or `rate_limit`** ends a turn (`event.error.code`, and `agent_done.error_code`). For the first, wait `retry_after_secs`, then send the message again. That field may come with other failed model requests too: honor it when it is there, do not count on it for `rate_limit`.
 - **The turn fails at once without a usable model.** `GET /api/v1/agent/providers` lists every provider, set up or not; ask `GET /api/v1/agent/providers/{id}/auth` for `ready` before you prompt (`no_auth_ready` is a passwordless one).
-- **Not found after a close:** the session is no longer live; attach it again (workflow 2). After its saved conversation was erased only a new session works.
+- **Not found after a close:** the session is no longer live; attach it again (workflow 3). After its saved conversation was erased only a new session works.
 - **Custom provider refused:** a base URL that is not a public `https` address, or carries a user name, password, query or fragment, is `422 provider_invalid` (`details.field` `base_url`). It is checked again at every connection: a name that later resolves to an internal address fails the model request (`502 upstream_error`). Repeating a create without an `Idempotency-Key` is `409 provider_exists`; the same key with another body is `422 idempotency_key_reused`. After a delete, open sessions on its models fail with `session_unconfigured` until you switch them, and profiles and Jev settings that name one fail too.
 - **`POST /api/v1/agent/mcp/probe` (`POST /api/v1/agent/mcp/probe`) is always refused here** (`403 human_only`), because it would start a program or call a URL. Save the server with `PUT /api/v1/agent/mcp/servers` and read `servers[].connected` instead.
 - **An MCP write without a nonce or hash, or with one for another op or scope, is refused**; a stale hash is a conflict, never a silent overwrite. Every retry needs a new nonce.
@@ -303,7 +369,7 @@ curl -sS --fail-with-body -X POST "$K/api/v1/agent/bots" -H 'Content-Type: appli
   -d '{"id":"release-bot","name":"Release bot","role":"Ships the weekly release.","guardrails":"Never push to main."}' || exit 1
 ```
 
-**Step 2 — message it.** The answer is 202 `{ message_id, state }`: `posted` (with `turn_id`) once the Bot took it, or `queued`: it goes out when the Bot is free. The key makes a retry safe: the same key and text never queue it twice.
+**Step 2 — message it.** The answer is 202 `{ message_id, state }`: `posted` (with `turn_id`) once the Bot took it, or `queued`: it goes out when the Bot is free. `dropped` means the Bot gave up on it, and `reason` says why: send it again under a new key, except on `outcome_unknown`, where the message may be there already, so read the log first. The key makes a retry safe: the same key and text do not queue it twice within 24 hours.
 
 ```bash
 curl -sS -X POST "$K/api/v1/agent/bots/release-bot/messages" -H 'Content-Type: application/json' \
@@ -311,24 +377,24 @@ curl -sS -X POST "$K/api/v1/agent/bots/release-bot/messages" -H 'Content-Type: a
   -d '{"text":"Check the staging build and tell me if it is green."}'
 ```
 
-**Step 3 — follow the replies.** The stream carries finished log rows only: first a `state` frame (the Bot), then `row` frames, also `lagged`, `archived` and `end`; it stays open, so stop it yourself. A reply is one row with role `bot`, written when the turn ends; a turn without reply text writes none. The reply to your message has `trigger: "human"` and mostly says what was started; the result follows in a `bot` row with `trigger: "wake"`. Resume with `since`. To read without streaming, page the log: pass `next_since` back as `since` while `has_more` is true. The Bot's `session_id` is empty until its first message and changes on a reset.
+**Step 3 — follow the replies.** The stream carries finished log rows only: first a `state` frame (the Bot), then `row` frames, also `lagged`, `archived` and `end`; it stays open, so stop it yourself. A reply is one row with role `bot`, written when the turn ends; a turn without reply text writes none. The reply to your message has `trigger: "human"` and mostly says what was started; the result follows in a `bot` row with `trigger: "wake"`. Resume with `since`. To read without streaming: pass `next_since` back as `since` while `has_more` is true, or start at the newest rows with `?tail=true` and pass the answer's `before` back (without `tail`) for older ones. The Bot's `session_id` is empty until its first message and changes on a reset.
 
 ```bash
 curl -sS "$K/api/v1/agent/bots/release-bot/log?since=0"
 curl -sS -N "$K/api/v1/agent/bots/release-bot/stream"
 ```
 
-**Step 4 — forget or reset, when you need it.** Clearing the conversation moves the log to the archive; the Bot keeps its settings and delegates. A reset does that and starts a new session, which is how a changed model takes effect; the old session is not closed. Neither deletes the archive; `POST /api/v1/agent/bots/{id}/purge` does, for good. The lines are commented out: run one only on a Bot you made, or when the person asked for it.
+**Step 4 — forget or reset, when you need it.** Clearing the conversation moves the log to the archive (read it with `GET /api/v1/agent/bots/{id}/archive`); the Bot keeps its settings and delegates. A reset does that and starts a new session, which is how a changed model takes effect; the old session is not closed. Neither deletes the archive; `POST /api/v1/agent/bots/{id}/purge` does, for good. The lines are commented out: run one only on a Bot you made, or when the person asked for it.
 
 ```bash
 # curl -sS -X POST "$K/api/v1/agent/bots/release-bot/forget"
 # curl -sS -X POST "$K/api/v1/agent/bots/release-bot/reset"
 ```
 
-**Step 5 — delete.** This cannot be undone: the Bot goes with its log and archive, its working delegates are stopped (best effort), and a public URL on it stops answering. Its session and its delegates stay listed under the sessions: a delegate can be continued directly, the Bot's own session only as a fork. Skip this step if you go on with Example 3, 4 or 5.
+**Step 5 — delete.** This cannot be undone: the Bot goes with its log and archive, its working delegates are stopped (best effort), and a public URL on it stops answering. Its session and its delegates stay listed under the sessions: a delegate can be continued directly, the Bot's own session only as a fork. Commented out like step 4: only for a Bot you made as a trial, or when the person asked for it.
 
 ```bash
-curl -sS -X DELETE "$K/api/v1/agent/bots/release-bot"
+# curl -sS -X DELETE "$K/api/v1/agent/bots/release-bot"
 ```
 
 ### 2. Add a custom provider, store its key, use its model
@@ -359,7 +425,7 @@ jq -Rc '{api_key: .}' acme-key.txt | curl -sS --fail-with-body -X PUT "$K/api/v1
 ```bash
 curl -sS -X PATCH "$K/api/v1/agent/providers/acme" -H 'Content-Type: application/json' \
   -d '{"base_url":"https://eu.api.acme.example/v1"}'
-curl -sS -X DELETE "$K/api/v1/agent/providers/acme"
+# curl -sS -X DELETE "$K/api/v1/agent/providers/acme"   # remove it, with its stored key
 ```
 
 ### 3. Speak a sentence, transcribe a recording, post a spoken message to a Bot
@@ -408,7 +474,7 @@ curl -sS -X POST "$K/api/v1/agent/bots/release-bot/messages/audio" -H 'Idempoten
 
 **Goal:** let someone without a Hoody account talk to the Bot of Example 1 (run its step 1 first; use a Bot you made for this, not another one of the person). A **Bot URL** is a public address, `https://<label>.hoody.bot`, plus named keys (`hbk_…`) you hand out. **Whoever holds a key can make this Bot work on the person's computers, at the person's cost:** the person must have asked for the URL and for each key (one yes can cover the keys they named). Everyone holding a key shares ONE conversation with the Bot, which sees each caller under the key's name.
 
-The URL belongs to the account: you manage it through `api` with a Hoody login, as the project owner (a member gets `403 BOT_URL_OWNER_ONLY`). A Bot has one Bot URL at most. `C` is the id of the computer whose agent runs the Bot, `$A` is `https://api.hoody.com` and `$TOKEN` your bearer token. All doors a caller can use, the SDK caller client and the error codes are in the `## Bot URLs` section of the appendix.
+The URL belongs to the account: you manage it through `api` with a Hoody login, as the project owner (a member gets `403 BOT_URL_OWNER_ONLY`). A Bot has one Bot URL at most. `409 BOT_URL_EXISTS`: it has one already; find it by its `bot` in `GET /api/v1/bot-urls` and only add a key (step 4). `C` is the id of the computer whose agent runs the Bot, `$A` is `https://api.hoody.com` and `$TOKEN` your bearer token. All doors a caller can use, the SDK caller client and the error codes are in the `## Bot URLs` section of the appendix.
 
 **Step 1 — read the Bot's reference.** The URL is bound to the `realm`, `id` and `uid` the agent reports.
 
@@ -452,7 +518,7 @@ printf 'Authorization: Bearer %s\n' "$HOODY_BOT_KEY" | curl -sS "$URL/v1/chat/co
 **Step 6 — rotate, revoke, panic, delete.** Four separate tools, not a sequence; run the one you need.
 
 - Rotate: a new secret for the same key; the old one stops working about 11 seconds after the change is applied.
-- Revoke: ends ONE key for good, only the one the person names. To pause a key, disable it: `PATCH /api/v1/bot-urls/{id}/keys/{keyId}` with `{"enabled":false}`.
+- Revoke: ends ONE key for good, only the one the person names; the other keys keep working. Its id (`bk_…`) stands beside its name in `data.keys` of the Bot URL (the read of step 3). To pause a key, disable it: `PATCH /api/v1/bot-urls/{id}/keys/{keyId}` with `{"enabled":false}`.
 - Panic: turns the URL off and revokes EVERY key of every person, when they ask for it or a key has leaked. Work the Bot already started goes on (stop it in the agent). To open the URL again, enable it with an update and mint new keys.
 - Delete: removes the URL; its label stays taken for ever. A later read is 404 `BOT_URL_NOT_FOUND` at once, which does not yet mean the removal is applied. Deleting the computer only detaches the URL (callers are refused) until you `repoint` it.
 
@@ -465,7 +531,7 @@ curl -sS -X POST "$A/api/v1/bot-urls/$BU/keys/$KID/rotate" -H "Authorization: Be
 
 ### 5. Let another program give the Bot work (a Hoody Exec script)
 
-**Goal:** a webhook, a `cron` entry or an app sends one line of text and gets the Bot's reply and its result, without ever seeing the agent's URL. The script runs on the same computer, where the SDK is ready as the global `hoody`: no install, no login, no key in the code. `bots.ask` sends the message under the caller's key and waits for the first reply, which only says what the Bot started; the loop then waits for the report. The same key and text sent again never start the work twice. Needs the Bot of Example 1 (step 1).
+**Goal:** a webhook, a `cron` entry or an app sends one line of text and gets the Bot's reply and its result, without ever seeing the agent's URL. The script runs on the same computer, where the SDK is ready as the global `hoody`: no install, no login, no key in the code. `bots.ask` sends the message under the caller's key and waits for the first reply, which only says what the Bot started; the loop then waits for the report. The same key and text sent again within 24 hours do not start the work twice; later they can. Needs the Bot of Example 1 (step 1).
 
 **Step 1 — write the script.** The `// @token` line is its password: without it everyone who can reach the script's URL can make the Bot work. A name that is already taken is refused, not overwritten.
 
@@ -517,6 +583,7 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
 - `page` — 1-based page number for pagination.
 - `limit` — Maximum items per page (0 = no pagination).
 - `name` — The name.
+- `feed` — The feed.
 - `X-Hoody-Approver-Lease` — The approver-lease capability returned by POST /api/v1/agent/sessions/{id}/approver-lease. Required on every decision (/api/v1/agent/sessions/{id}/confirm, or the confirmed re-issue of a gated tool run) on an "always" session whose lease was minted; the daemon verifies it at decision consumption. On renew/release it names the lease to act on.
 - `Idempotency-Key` — Retry key, required. 1–255 printable ASCII, no whitespace. The same key with the same body replays a settled answer with replayed true and no repeated mutation. Replays omit generated caller keys. While the key is remembered, the same key with another body is 422 idempotency_key_reused. While a request runs, the same key is 409 in_progress. Settled answers are remembered for 24 hours after the last answer or replay. An unknown outcome is remembered for 24 hours from the first unknown answer. Running requests are remembered until they end. Under pressure, the oldest settled answers are forgotten first. Every key is forgotten when the agent restarts. The computer can settle a retry of an unknown outcome or a forgotten key. The answer returns with replayed true when the computer proves the request took effect. Otherwise the reply can be 503 outcome_unknown or a definite refusal such as 409 script_exists or path_reserved. The path may still hold the earlier request's effect if the computer cannot prove its origin. A forgotten key can execute again if the computer has no durable evidence of the earlier request. While too many keyed requests are unsettled, a new key is 429 idempotency_keys_exhausted and nothing is done.
 
@@ -546,8 +613,8 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
   - `overwrite` — True replaces a credential file the preview showed as present or unknown. Defaults to false.
 - `POST /api/v1/agent/acp/agents/{agent}/file-syncs/apply` body — `{ preview_token*: string, overwrite: string[] }` — The preview's token and the person's per-path consent to replacing existing files.
   - `overwrite` — Paths from the preview's files whose target_state was present or unknown, to be replaced. Omitted or empty replaces none.
-- `PUT /api/v1/agent/acp/agents/{agent}/enabled` body — `{ enabled: bool }` — Whether the backend is armed for delegated sessions.
-  - `enabled` — True arms the backend; false disarms it. Defaults to true when omitted.
+- `PUT /api/v1/agent/acp/agents/{agent}/enabled` body — `{ enabled: bool }` — Whether the backend may run.
+  - `enabled` — true turns the backend on, false off. Defaults to true when omitted.
 - `POST /api/v1/agent/acp/agents/{agent}/credential-imports` body — `{ source: { kind: "host" | "computer", computer: string }, target_computer*: string }` — The source and the target.
   - `source` — Where the files are read from. kind host reads them on the computer this agent runs on (the default when source is omitted); kind computer reads them on another computer of the same realm, named by computer.
   - `target_computer` — The id of the computer the files are written to. It must be another computer than the one this agent runs on.
@@ -780,7 +847,7 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
   - `name` — Your name for them.
   - `rights` — chat, control, gates. Omitted: the channel's default_rights setting. An empty list is no rights.
   - `owner` — Make them the owner, with every right; the previous owner stops being one. Omit rights with owner true: a rights list, even an empty one, is 400 bad_request. Only once the channel has an owner: the first owner pairs with an owner code (409 owner_needs_pairing).
-- `POST /api/v1/agent/bots/{id}/channels` body — `{ kind*: "discord" | "slack" | "telegram", label: string, token*: string, app_token: string, settings: { allowed_chats: string[]|null, blocked_chats: string[]|null, blocked_users: string[]|null, channel_lease: bool|null, chat_commands: ("status" | "stop" | "bind" | "unbind" | "help")[]|null, command_denied_reply: "hint" | "silent"|null, command_prefix: "!" | "." | ";" | "~" | "/"|null, connection_opens_per_hour: int|null, decide_in_groups: bool|null, default_rights: ("chat" | "control" | "gates")[]|null, delivery_expiry_hours: int|null, dm_policy: "owner" | "allowlist" | "pairing" | "open"|null, enabled: bool|null, format: "rich" | "plain"|null, gate_cards: "on" | "links" | "off"|null, gate_deciders: "none" | "owner" | "named" | "principals"|null, gate_detail: "summary" | "minimal"|null, gate_ttl_minutes: int|null, group_mode: "off" | "owner_approves" | "allowlist" | "open"|null, hide_secrets: bool|null, identify_per_day: int|null, identify_per_hour: int|null, lang: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"|null, max_parts: int|null, max_principals: int|null, max_text_bytes: int|null, mention_only: bool|null, mirror_other_doors: bool|null, no_reply_notice: bool|null, outbound_rate: number|null, overflow_note: bool|null, pairing_code_burn_tries: int|null, pairing_rights: ("chat" | "control" | "gates")[]|null, pairing_ttl_minutes: int|null, pairing_user_burn_minutes: int|null, pairing_user_burn_tries: int|null, parse_mode: "html" | "plain"|null, part_chars: int|null, push_detail: "brief" | "full"|null, push_events: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset")[]|null, rate_chat_per_min: int|null, rate_user_per_day: int|null, rate_user_per_hour: int|null, rate_user_per_min: int|null, reconnect_backoff_max_seconds: int|null, reply_style: "thread" | "reply" | "plain"|null, show_sender_name: bool|null, split_at: "paragraph" | "line" | "word"|null, typing: bool|null, unpaired_reply: "hint" | "silent"|null, wake_replies: bool|null }, delete_webhook: bool, enrolment: { make_home: bool } }` — The chat app and its credentials.
+- `POST /api/v1/agent/bots/{id}/channels` body — `{ kind*: "discord" | "slack" | "telegram", label: string, token*: string, app_token: string, settings: { allowed_chats: string[]|null, blocked_chats: string[]|null, blocked_users: string[]|null, channel_lease: bool|null, chat_commands: ("status" | "stop" | "bind" | "unbind" | "help")[]|null, command_denied_reply: "hint" | "silent"|null, command_prefix: "!" | "." | ";" | "~" | "/"|null, connection_opens_per_hour: int|null, decide_in_groups: bool|null, default_rights: ("chat" | "control" | "gates")[]|null, delivery_expiry_hours: int|null, dm_policy: "owner" | "allowlist" | "pairing" | "open"|null, enabled: bool|null, format: "rich" | "plain"|null, gate_cards: "on" | "links" | "off"|null, gate_deciders: "none" | "owner" | "named" | "principals"|null, gate_detail: "summary" | "minimal"|null, gate_ttl_minutes: int|null, group_mode: "off" | "owner_approves" | "allowlist" | "open"|null, hide_secrets: bool|null, identify_per_day: int|null, identify_per_hour: int|null, lang: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"|null, max_parts: int|null, max_principals: int|null, max_text_bytes: int|null, mention_only: bool|null, mirror_other_doors: bool|null, no_reply_notice: bool|null, outbound_rate: number|null, overflow_note: bool|null, pairing_code_burn_tries: int|null, pairing_rights: ("chat" | "control" | "gates")[]|null, pairing_ttl_minutes: int|null, pairing_user_burn_minutes: int|null, pairing_user_burn_tries: int|null, parse_mode: "html" | "plain"|null, part_chars: int|null, push_detail: "brief" | "full"|null, push_events: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset" | "fault")[]|null, rate_chat_per_min: int|null, rate_user_per_day: int|null, rate_user_per_hour: int|null, rate_user_per_min: int|null, reconnect_backoff_max_seconds: int|null, reply_style: "thread" | "reply" | "plain"|null, show_sender_name: bool|null, split_at: "paragraph" | "line" | "word"|null, typing: bool|null, unpaired_reply: "hint" | "silent"|null, wake_replies: bool|null }, delete_webhook: bool, enrolment: { make_home: bool } }` — The chat app and its credentials.
   - `kind` — The chat app.
   - `label` — Your name for the channel.
   - `token` — The bot token.
@@ -794,7 +861,7 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
   - `owner` — The owner's code (all rights).
 - `PUT /api/v1/agent/bots/{id}/channels/{cid}/credentials` body — `{ token*: string, app_token: string }` — The new credentials.
   - `app_token` — Slack only: the new app-level token (xapp-). Omitted, the stored one is kept.
-- `PATCH /api/v1/agent/bots/{id}/channels/{cid}` body — `{ label: string, enabled: bool, home_chat: string|null, delete_webhook: bool, settings: { allowed_chats: string[]|null, blocked_chats: string[]|null, blocked_users: string[]|null, channel_lease: bool|null, chat_commands: ("status" | "stop" | "bind" | "unbind" | "help")[]|null, command_denied_reply: "hint" | "silent"|null, command_prefix: "!" | "." | ";" | "~" | "/"|null, connection_opens_per_hour: int|null, decide_in_groups: bool|null, default_rights: ("chat" | "control" | "gates")[]|null, delivery_expiry_hours: int|null, dm_policy: "owner" | "allowlist" | "pairing" | "open"|null, format: "rich" | "plain"|null, gate_cards: "on" | "links" | "off"|null, gate_deciders: "none" | "owner" | "named" | "principals"|null, gate_detail: "summary" | "minimal"|null, gate_ttl_minutes: int|null, group_mode: "off" | "owner_approves" | "allowlist" | "open"|null, hide_secrets: bool|null, identify_per_day: int|null, identify_per_hour: int|null, lang: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"|null, max_parts: int|null, max_principals: int|null, max_text_bytes: int|null, mention_only: bool|null, mirror_other_doors: bool|null, no_reply_notice: bool|null, outbound_rate: number|null, overflow_note: bool|null, pairing_code_burn_tries: int|null, pairing_rights: ("chat" | "control" | "gates")[]|null, pairing_ttl_minutes: int|null, pairing_user_burn_minutes: int|null, pairing_user_burn_tries: int|null, parse_mode: "html" | "plain"|null, part_chars: int|null, push_detail: "brief" | "full"|null, push_events: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset")[]|null, rate_chat_per_min: int|null, rate_user_per_day: int|null, rate_user_per_hour: int|null, rate_user_per_min: int|null, reconnect_backoff_max_seconds: int|null, reply_style: "thread" | "reply" | "plain"|null, show_sender_name: bool|null, split_at: "paragraph" | "line" | "word"|null, typing: bool|null, unpaired_reply: "hint" | "silent"|null, wake_replies: bool|null }, unset: ("dm_policy" | "group_mode" | "mention_only" | "default_rights" | "blocked_users" | "blocked_chats" | "allowed_chats" | "unpaired_reply" | "command_denied_reply" | "pairing_ttl_minutes" | "pairing_rights" | "max_principals" | "pairing_user_burn_tries" | "pairing_user_burn_minutes" | "pairing_code_burn_tries" | "gate_cards" | "gate_deciders" | "decide_in_groups" | "gate_detail" | "gate_ttl_minutes" | "push_events" | "push_detail" | "wake_replies" | "mirror_other_doors" | "typing" | "reply_style" | "format" | "parse_mode" | "part_chars" | "split_at" | "max_parts" | "overflow_note" | "lang" | "show_sender_name" | "no_reply_notice" | "delivery_expiry_hours" | "max_text_bytes" | "rate_user_per_min" | "rate_user_per_hour" | "rate_user_per_day" | "rate_chat_per_min" | "outbound_rate" | "reconnect_backoff_max_seconds" | "identify_per_hour" | "identify_per_day" | "connection_opens_per_hour" | "command_prefix" | "chat_commands" | "hide_secrets" | "channel_lease")[] }` — The fields to change.
+- `PATCH /api/v1/agent/bots/{id}/channels/{cid}` body — `{ label: string, enabled: bool, home_chat: string|null, delete_webhook: bool, settings: { allowed_chats: string[]|null, blocked_chats: string[]|null, blocked_users: string[]|null, channel_lease: bool|null, chat_commands: ("status" | "stop" | "bind" | "unbind" | "help")[]|null, command_denied_reply: "hint" | "silent"|null, command_prefix: "!" | "." | ";" | "~" | "/"|null, connection_opens_per_hour: int|null, decide_in_groups: bool|null, default_rights: ("chat" | "control" | "gates")[]|null, delivery_expiry_hours: int|null, dm_policy: "owner" | "allowlist" | "pairing" | "open"|null, format: "rich" | "plain"|null, gate_cards: "on" | "links" | "off"|null, gate_deciders: "none" | "owner" | "named" | "principals"|null, gate_detail: "summary" | "minimal"|null, gate_ttl_minutes: int|null, group_mode: "off" | "owner_approves" | "allowlist" | "open"|null, hide_secrets: bool|null, identify_per_day: int|null, identify_per_hour: int|null, lang: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"|null, max_parts: int|null, max_principals: int|null, max_text_bytes: int|null, mention_only: bool|null, mirror_other_doors: bool|null, no_reply_notice: bool|null, outbound_rate: number|null, overflow_note: bool|null, pairing_code_burn_tries: int|null, pairing_rights: ("chat" | "control" | "gates")[]|null, pairing_ttl_minutes: int|null, pairing_user_burn_minutes: int|null, pairing_user_burn_tries: int|null, parse_mode: "html" | "plain"|null, part_chars: int|null, push_detail: "brief" | "full"|null, push_events: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset" | "fault")[]|null, rate_chat_per_min: int|null, rate_user_per_day: int|null, rate_user_per_hour: int|null, rate_user_per_min: int|null, reconnect_backoff_max_seconds: int|null, reply_style: "thread" | "reply" | "plain"|null, show_sender_name: bool|null, split_at: "paragraph" | "line" | "word"|null, typing: bool|null, unpaired_reply: "hint" | "silent"|null, wake_replies: bool|null }, unset: ("dm_policy" | "group_mode" | "mention_only" | "default_rights" | "blocked_users" | "blocked_chats" | "allowed_chats" | "unpaired_reply" | "command_denied_reply" | "pairing_ttl_minutes" | "pairing_rights" | "max_principals" | "pairing_user_burn_tries" | "pairing_user_burn_minutes" | "pairing_code_burn_tries" | "gate_cards" | "gate_deciders" | "decide_in_groups" | "gate_detail" | "gate_ttl_minutes" | "push_events" | "push_detail" | "wake_replies" | "mirror_other_doors" | "typing" | "reply_style" | "format" | "parse_mode" | "part_chars" | "split_at" | "max_parts" | "overflow_note" | "lang" | "show_sender_name" | "no_reply_notice" | "delivery_expiry_hours" | "max_text_bytes" | "rate_user_per_min" | "rate_user_per_hour" | "rate_user_per_day" | "rate_chat_per_min" | "outbound_rate" | "reconnect_backoff_max_seconds" | "identify_per_hour" | "identify_per_day" | "connection_opens_per_hour" | "command_prefix" | "chat_commands" | "hide_secrets" | "channel_lease")[] }` — The fields to change.
   - `enabled` — Turn the channel on or off. Only here: settings.enabled and unset enabled are refused 400.
   - `home_chat` — The chat id updates go to; null removes it. Only here: settings.home_chat and unset home_chat are refused 400.
   - `delete_webhook` — Telegram only, with enabled true: remove the bot's webhook. Refused 409 channel_conflict (reason bot_paused) while the Bot's channels are paused and the channel is not running.
@@ -857,6 +924,36 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
   - `files` — Previously uploaded files to attach, in order.
   - `attachments` — Inline files, after uploaded files. At most four files in total.
 
+### `bots.noticed` (4) — Faults a Bot noticed by itself or a script handed in
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/agent/bots/{id}/noticed/{fault}/answer` | Answer a fault a Bot noticed. | `H:Idempotency-Key*` `H:X-Hoody-Realm` `?realm` `body*` |
+| `GET /api/v1/agent/bots/{id}/noticed` | List the faults a Bot noticed by itself. | `H:X-Hoody-Realm` `?realm` |
+| `POST /api/v1/agent/bots/{id}/noticed` | Hand in a fault a script noticed. | `H:X-Hoody-Realm` `?realm` `body*` |
+| `DELETE /api/v1/agent/bots/{id}/noticed/silenced/{fault}` | Hear of a silenced matter again. | `H:X-Hoody-Realm` `?realm` |
+
+**Param notes:**
+
+- `fault` — The fault.
+- `Idempotency-Key` — The press (1–255 printable ASCII, no whitespace), a new one for each press.
+
+**Body shapes:**
+
+- `POST /api/v1/agent/bots/{id}/noticed/{fault}/answer` body — `{ kind*: "repair" | "quiet" | "already" | "never" | "on_purpose" | "stop_watching" }` — The answer.
+  - `kind` — The answer: one of the fault's answers.
+- `POST /api/v1/agent/bots/{id}/noticed` body — `{ type*: string, key*: string, title: string, body: string, proof: string, say: string, plan: string, notify: bool, since: string, over: bool }` — The fault.
+  - `type` — A word of your own for this kind of fault: a small letter, then small letters, digits or _, at most 40.
+  - `key` — What it is about, at most 120 characters. With type it names the matter.
+  - `title` — The fault in one sentence, one line, at most 60 characters. Required unless over is true.
+  - `body` — What was seen, at most 240 characters.
+  - `proof` — Where and when it was seen, one line, at most 200 characters.
+  - `say` — The words on the repair button, at most 24 characters. Needs plan.
+  - `plan` — The message the Bot gets when the owner presses repair, at most 400 characters. Without it the fault offers no repair.
+  - `notify` — Tell the owner. Default false: the fault is only listed.
+  - `since` — When it began (RFC 3339). Default: now.
+  - `over` — The matter is over: its open fault is closed. The texts are not needed then.
+
 ### `bots.peers` (5) — Peers operations
 
 | Method | Summary | Params |
@@ -878,6 +975,28 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
   - `direction` — ask on the asking Bot, answer on the answering Bot.
   - `peer` — The other Bot, from its own GET /api/v1/agent/bots/{id} and GET /api/v1/agent/bots/{id}/messaging. Any other member is refused 400.
   - `link` — How the pair's questions travel: for direction ask url, key_id and key; for direction answer exposure_id and key_id. Any other member is refused 400.
+
+### `bots.watch` (2) — What a Bot looks at by itself
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `GET /api/v1/agent/bots/{id}/watch` | Read what a Bot looks at by itself. | `H:X-Hoody-Realm` `?realm` |
+| `PUT /api/v1/agent/bots/{id}/watch` | Set what a Bot looks at by itself. | `?expect_uid` `H:X-Hoody-Realm` `?realm` `body*` |
+
+**Body shapes:**
+
+- `PUT /api/v1/agent/bots/{id}/watch` body — `{ enabled*: bool, every_minutes: int, sites: string[], backup_folders: string[], backup_hours: int, schedules: bool, disk_percent: int, time_zone: string, quiet_from: string, quiet_to: string, wake: bool }` — What to look at.
+  - `enabled` — Whether the Bot looks. false until you set it. true needs at least one thing to look at: sites, backup_folders, schedules or disk_percent.
+  - `every_minutes` — Minutes between two looks, 1 to 60. Default 5.
+  - `sites` — Public websites that must answer: at most 5 http or https addresses. A website is down when two looks in a row get no page, or an error. A page that asks for a sign-in counts as up, whatever runs behind it.
+  - `backup_folders` — Folders on this computer that get new backups: at most 5 full paths. Every file or folder directly in one is a copy. A backup is not good when the folder is gone or empty, when the newest copy is older than backup_hours, or when it has less than half the size of the last good one. No file is opened.
+  - `backup_hours` — How often each folder gets a new copy, in hours, 1 to 8784. Default 26: once a day, with two hours of room.
+  - `schedules` — Look at every schedule of this computer that is in use: one failed when its last finished run ended with an exit code other than 0. When the next run is more than three hours away, you are told at the first failed one, with when the next is. …
+  - `disk_percent` — The disk of this computer is nearly full from this percentage on, 50 to 98. 0: the disk is not looked at. You are told when it has been so for an hour, and without that hour when it is 95% full or filling so fast that it soon would be.
+  - `time_zone` — Your time zone, like Europe/Berlin. With it the quiet hours are kept. Empty: no quiet hours are known, and a message comes at any hour.
+  - `quiet_from` — When your quiet hours begin, like 22:00. What is noticed in them is told after them, with how long ago it began. Default 22:00. The same time as quiet_to: no quiet hours.
+  - `quiet_to` — When they end. Default 07:00.
+  - `wake` — true: what is urgent comes in the quiet hours too: a website that is down, or a disk that is 95% full.
 
 ### `changes` (2) — Changes operations
 
@@ -955,6 +1074,155 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
 - `PATCH /api/v1/agent/agents/{name}/turns` body — `{ turns*: int }` — New max-turns value (the {name} comes from the path).
   - `turns` — Max agent turns per dispatch, 0 to 1000; 0 restores the default of 20.
 - `POST /api/v1/agent/agents/{name}/tools/{tool}/toggle` body — `object` — No body fields are read; the agent {name} and {tool} come from the path, and each call flips the tool.
+
+### `feeds` (7) — Feeds operations
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/agent/feeds` | Create a Feed. | `H:X-Hoody-Realm` `?realm` `body*` |
+| `DELETE /api/v1/agent/feeds/{feed}` | Delete a Feed. | `H:X-Hoody-Realm` `?realm` |
+| `GET /api/v1/agent/feeds/{feed}` | Read a Feed. | `H:X-Hoody-Realm` `?realm` |
+| `GET /api/v1/agent/feeds` | List the Feeds. | `H:X-Hoody-Realm` `?realm` |
+| `POST /api/v1/agent/feeds/{feed}/pause` | Pause a Feed. | `H:X-Hoody-Realm` `?realm` |
+| `POST /api/v1/agent/feeds/{feed}/start` | Start a Feed. | `H:X-Hoody-Realm` `?realm` |
+| `PATCH /api/v1/agent/feeds/{feed}` | Change a Feed. | `H:X-Hoody-Realm` `?realm` `body` |
+
+**Body shapes:**
+
+- `POST /api/v1/agent/feeds` body — `{ name*: string, goal*: string, folder: string, bots: string[], tone: "lively" | "plain" | "warm" | "expert", suggestions: "when_asked" | "every_card" | "by_itself", models*: { setup*: "auto" | "thrifty" | "best" | "own", questions*: object, work*: object, repair: object|null, checks: bool }, limit: "auto" | "off" | "amount", limit_usd: number }` — The new Feed.
+  - `name` — The Feed's name.
+  - `goal` — What it works on, in your words.
+  - `folder` — The folder the Feed may read and put finished things into: a full path to a folder that exists on this computer. Not the whole computer, not the home folder itself and not the agent's own data. Hidden files and files whose names look like secrets are never read, and no link is followed. …
+  - `bots` — The ids of the Bots in this Feed. The first one asks the Feed's own questions. The Feed reads each Bot's name and job, and what you and that Bot wrote to each other in its own conversation; never what came from chat apps, visitors or other Bots. At most 8, and each must exist in the realm.
+  - `tone` — How the cards sound: lively, plain, warm or expert (short, for people who know the subject). plain when omitted.
+  - `suggestions` — When a suggested answer is shown. when_asked: only after "Not sure" was pressed on the card. every_card: on the card from the start, but on every fourth question only after "Not sure". by_itself: small questions are answered for you with it, and each such answer can be taken back; refused with 409 too_early until match_small.enough of the Feed is true. when_asked when omitted.
+  - `models` — Which model asks, which one writes, and who pays: one of the setups of GET /api/v1/agent/feeds/model-choices sent back whole, or setup own with models you picked. checks is true when omitted. The object replaces the one there is.
+  - `limit` — The daily limit. auto: the agent sets one where you pay with a key. off: no limit. amount: limit_usd. auto when omitted.
+  - `limit_usd` — The amount for one day in US dollars, more than 0. Counts only with limit amount. Needed with limit amount, refused with another limit.
+- `PATCH /api/v1/agent/feeds/{feed}` body — `{ name: string, goal: string, folder: string, bots: string[], tone: "lively" | "plain" | "warm" | "expert", suggestions: "when_asked" | "every_card" | "by_itself", models: { setup*: "auto" | "thrifty" | "best" | "own", questions*: object, work*: object, repair: object|null, checks: bool }, limit: "auto" | "off" | "amount", limit_usd: number }` — The members to change.
+  - `bots` — The ids of the Bots in this Feed. … The list replaces the one there is: at most 8, and a new one must exist in the realm.
+  - `tone` — How the cards sound: lively, plain, warm or expert (short, for people who know the subject).
+  - `suggestions` — When a suggested answer is shown. when_asked: only after "Not sure" was pressed on the card. every_card: on the card from the start, but on every fourth question only after "Not sure". by_itself: small questions are answered for you with it, and each such answer can be taken back; refused with 409 too_early until match_small.enough of the Feed is true.
+  - `limit` — The daily limit. auto: the agent sets one where you pay with a key. off: no limit. amount: limit_usd.
+
+### `feeds.bots` (1) — Bots that take part in a Feed
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `PATCH /api/v1/agent/feeds/{feed}/bots/{bot}` | Set how many questions a Bot may put in. | `H:X-Hoody-Realm` `?realm` `body*` |
+
+**Param notes:**
+
+- `bot` — The bot.
+
+**Body shapes:**
+
+- `PATCH /api/v1/agent/feeds/{feed}/bots/{bot}` body — `{ cards_day*: int|null }` — The number.
+  - `cards_day` — How many questions a day, a whole number up to 1000. 0: it reads but asks nothing. null: no limit.
+
+### `feeds.cards` (4) — Questions and results that wait for you in a Feed
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/agent/feeds/{feed}/cards/{card}/answer` | Answer a card. | `H:Idempotency-Key` `H:X-Hoody-Realm` `?realm` `body*` |
+| `GET /api/v1/agent/feeds/{feed}/cards/{card}` | Read a card. | `H:X-Hoody-Realm` `?realm` |
+| `GET /api/v1/agent/feeds/{feed}/cards` | Read the cards that wait. | `?ahead` `?since` `?wait_seconds` `H:X-Hoody-Realm` `?realm` |
+| `POST /api/v1/agent/feeds/{feed}/undo` | Undo the last answer. | `H:X-Hoody-Realm` `?realm` `body` |
+
+**Param notes:**
+
+- `card` — The card.
+- `Idempotency-Key` — Opaque retry key (1–255 printable ASCII, no whitespace). The same key sent again gives the first result and books nothing twice.
+- `ahead` — How many cards, from 1 to 20; 5 when omitted.
+- `since` — The revision you have, from an earlier answer. 0 or omitted: none.
+- `wait_seconds` — How long to wait for a change after since, from 0 to 25 seconds. 0, omitted or without since: answer at once.
+
+**Body shapes:**
+
+- `POST /api/v1/agent/feeds/{feed}/cards/{card}/answer` body — `{ kind*: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine", choice: string, text: string, reason: string, revision: int }` — The answer.
+  - `kind` — What was pressed. The card lists what it takes in can.
+  - `choice` — The id of the answer. Needed with kind choice.
+  - `text` — Your own words. Needed with kind own.
+  - `reason` — With not_for_me: what is wrong. Not kept with another kind.
+  - `revision` — The Feed's revision you had when you answered. 0 or omitted: not known.
+- `POST /api/v1/agent/feeds/{feed}/undo` body — `{ key: string }` — Which answer.
+  - `key` — The Idempotency-Key the last answer was sent with. When another answer is the last one, nothing is undone. Omitted: the last answer.
+
+### `feeds.costs` (1) — What a Feed asked models and what it used
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `GET /api/v1/agent/feeds/{feed}/costs` | List the costs. | `H:X-Hoody-Realm` `?realm` |
+
+### `feeds.made` (5) — Drafts and other things the Feed has made
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/agent/feeds/{feed}/made/{made}/put-in` | Put a made thing into the folder. | `H:X-Hoody-Realm` `?realm` `body` |
+| `GET /api/v1/agent/feeds/{feed}/made/{made}` | Read a made thing. | `H:X-Hoody-Realm` `?realm` |
+| `GET /api/v1/agent/feeds/{feed}/made` | List the made things. | `H:X-Hoody-Realm` `?realm` |
+| `POST /api/v1/agent/feeds/{feed}/made/{made}/again` | Make it again. | `H:X-Hoody-Realm` `?realm` |
+| `POST /api/v1/agent/feeds/{feed}/made/{made}/take-out` | Take a made thing out of the folder. | `H:X-Hoody-Realm` `?realm` |
+
+**Param notes:**
+
+- `made` — The made.
+
+**Body shapes:**
+
+- `POST /api/v1/agent/feeds/{feed}/made/{made}/put-in` body — `{ seen: string[] }` — Only to put it in anyway.
+  - `seen` — The ids of the later decisions you saw (since). It is put in when no other one is there.
+
+### `feeds.map` (3) — What is decided in a Feed, and what is open
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `PUT /api/v1/agent/feeds/{feed}/map/{place}` | Decide a place on the map. | `H:X-Hoody-Realm` `?realm` `body*` |
+| `GET /api/v1/agent/feeds/{feed}/map` | Read the map. | `H:X-Hoody-Realm` `?realm` |
+| `POST /api/v1/agent/feeds/{feed}/map/{place}/take-back` | Take back an answer given for you. | `H:X-Hoody-Realm` `?realm` |
+
+**Param notes:**
+
+- `place` — The place.
+
+**Body shapes:**
+
+- `PUT /api/v1/agent/feeds/{feed}/map/{place}` body — `{ value*: string }` — The decision.
+  - `value` — What you decide, in your words.
+
+### `feeds.models` (1) — Models a Feed can use
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `GET /api/v1/agent/feeds/model-choices` | List the models a Feed can use here. | `H:X-Hoody-Realm` `?realm` |
+
+### `feeds.settings` (2) — Whether Feeds are on for this computer
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `GET /api/v1/agent/feeds/settings` | Read whether Feeds are on. |  |
+| `PUT /api/v1/agent/feeds/settings` | Turn Feeds on or off. | `body*` |
+
+**Body shapes:**
+
+- `PUT /api/v1/agent/feeds/settings` body — `{ enabled*: bool }` — The switch.
+  - `enabled` — Whether Feeds are on for this computer. true until somebody turns them off.
+
+### `feeds.wishes` (2) — What you want different in a Feed
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/agent/feeds/{feed}/wishes` | Add a wish. | `H:X-Hoody-Realm` `?realm` `body*` |
+| `DELETE /api/v1/agent/feeds/{feed}/wishes/{wish}` | Remove a wish. | `H:X-Hoody-Realm` `?realm` |
+
+**Param notes:**
+
+- `wish` — The wish.
+
+**Body shapes:**
+
+- `POST /api/v1/agent/feeds/{feed}/wishes` body — `{ text*: string }` — The wish.
+  - `text` — What you want different, in your words.
 
 ### `files` (1) — Files that shape the agents
 
@@ -1429,7 +1697,7 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
 - `POST /api/v1/agent/sessions/{id}/loops` body — `{ prompt*: string, interval*: string, max_runs: int, stop_when: { kind: "expression" | "toolCall" | "judgeRef" | "convergence", expr: string, tool: string, check: string, judge: string, args: object, threshold: number, min_iters: int, allow_network: bool }, max_cost_usd: number, max_wall_ms: int, expires_in: string, fire_now: bool }` — Loop definition (the session_id comes from the path).
   - `prompt` — The prompt fired each loop run.
   - `interval` — Run interval as a duration token, for example "30m". Required, with no default: a create without it is rejected. The minimum accepted interval is 60 seconds: a shorter one is refused rather than rounded up.
-  - `max_runs` — Stop after this many runs. Omitted, 0 or negative applies the default ceiling of 50 runs; there are no unbounded loops.
+  - `max_runs` — Stop after this many runs. Omitted, 0 or negative applies the default ceiling of 50 runs; there are no unbounded loops. A value that is not a whole number is refused.
   - `stop_when` — Optional stop predicate, evaluated after each run. Omit the field entirely when there is no predicate: a string value is rejected, and that includes the empty string.
   - `max_cost_usd` — Cost ceiling in USD, a number >= 0. 0 or absent means unlimited. … A value that is not a JSON number (a string such as "5", true or null) or is negative is refused with 400 bad_request.
   - `max_wall_ms` — Wall-clock ceiling, as a whole number of milliseconds from 0 up to (not including) 2^63. 0 or absent means unlimited. Any other value (a string such as "2h", a fraction, a negative number, true or null) is refused with 400 bad_request.
@@ -1519,7 +1787,7 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
 
 **Param notes:**
 
-- `project` — The project. _(on `DELETE /api/v1/agent/memory/projects/{project}`)_
+- `project` — The project's key, as GET /api/v1/agent/memory/projects gives it. A folder's path does not stand for its agent's project here, as it does on the memory items. _(on `DELETE /api/v1/agent/memory/projects/{project}`)_
 - `project` — Project key whose graph to read. _(on `GET /api/v1/agent/memory/graph`)_
 - `node_type` — Optional node-type filter.
 - `limit` — Maximum nodes/edges to return. _(on `GET /api/v1/agent/memory/graph`)_
@@ -1538,7 +1806,7 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
   - `expect_realm` — Optional realm assertion: "global" or a 24-hex realm id. The request is refused when it does not name the realm the request acts in (the named realm, else the agent's active realm).
 - `POST /api/v1/agent/memory/write-intents` body — `{ op*: "wipe_project" | "consolidate" | "wipe_store", project: string, expect_realm: string }` — Which write the intent authorizes, and against which project.
   - `op` — The write this intent authorizes. The minted intent is valid for this op alone.
-  - `project` — Project key the write will target. The intent is valid for this project alone. Required for "wipe_project" and "consolidate"; refused with "wipe_store", which erases every project.
+  - `project` — Project key the write will target, as GET /api/v1/agent/memory/projects gives it; a folder's path does not stand for its agent's project here. The intent is valid for this project alone. Required for "wipe_project" and "consolidate"; refused with "wipe_store", which erases every project.
 - `DELETE /api/v1/agent/memory/projects/{project}` body — `{ nonce*: string, reason: string, expect_realm: string }` — The write intent, and optionally why the project was erased.
   - `nonce` — The single-use intent from POST /api/v1/agent/memory/write-intents, minted for op "wipe_project" and this project.
   - `reason` — Optional reason recorded on the audit row.
@@ -1548,7 +1816,7 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
   - `enabled` — Whether memory capture is enabled.
 - `POST /api/v1/agent/memory/flush` body — `object` — … Every `_`-prefixed key is ignored, and scope fields sent in the body (cwd, config_dir, computer, realm) are removed: a route that uses the request scope takes cwd and config_dir from the scope headers. … No fields are required; the request scope (cwd/config_dir) is folded in automatically.
 - `POST /api/v1/agent/memory/search` body — `{ project: string, query: string, limit: int, kinds: string[], skip_graph: bool }` — The recall query.
-  - `project` — Project key to search within.
+  - `project` — Project key to search within. Or the absolute path of the folder its agent works in: a folder of this computer, else one in which agents of exactly one other computer have worked. …
   - `query` — The natural-language recall query (privacy-Strip'd server-side).
   - `limit` — Maximum hits to return.
   - `kinds` — Optional document kinds to restrict the search to: obs (observations), memory (saved memories), summary (session summaries). Any other value is refused with 400.
@@ -1566,10 +1834,10 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
 
 **Param notes:**
 
-- `project` — Project key the memory belongs to. _(on `GET /api/v1/agent/memory/items/{id}`)_
+- `project` — Project key the memory belongs to. Or the absolute path of the folder its agent works in: a folder of this computer, else one in which agents of exactly one other computer have worked. A path that is a project of its own already is taken as the key. Otherwise a folder that exists on this computer stands for its agent's key, also when no agent has worked in it yet. Any other path that no agent has worked in, or that agents of several other computers have worked in, is taken as the key; send the key of GET /api/v1/agent/memory/projects then. _(on `GET /api/v1/agent/memory/items/{id}`)_
 - `kind` — The store the record lives in: memory (the default), lesson, slot or observation. _(on `GET /api/v1/agent/memory/items/{id}`)_
-- `project` — Project key to scope the listing to. _(on `GET /api/v1/agent/memory/items`)_
-- `kind` — The store to list: memory (the default), lesson, slot or observation. Each answers its own row shape (see items). _(on `GET /api/v1/agent/memory/items`)_
+- `project` — Project key to scope the listing to. Or the absolute path of the folder its agent works in: a folder of this computer, else one in which agents of exactly one other computer have worked. A path that is a project of its own already is taken as the key. Otherwise a folder that exists on this computer stands for its agent's key, also when no agent has worked in it yet. Any other path that no agent has worked in, or that agents of several other computers have worked in, is taken as the key; send the key of GET /api/v1/agent/memory/projects then. _(on `GET /api/v1/agent/memory/items`)_
+- `kind` — The store to list: memory (the default), lesson, slot, observation, or forgotten: the captured messages left out of the memory because a memory that said the same was deleted. Each answers its own row shape (see items). _(on `GET /api/v1/agent/memory/items`)_
 - `type` — Memory type to filter by (e.g. workflow, fact). kind=memory ONLY: rejected 400 with a lesson/slot/observation kind.
 - `query` — Free-text filter over the records. kind=memory ONLY: rejected 400 with a lesson/slot/observation kind.
 - `page` — 1-based page number.
@@ -1589,12 +1857,13 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
   - `ids` — Record ids to delete. For kind memory/observation/lesson (the empty/default kind included) send `ids`, or a single `id` that is treated as a one-element `ids`. A `summary:<session_id>`-prefixed id deletes a summary.
   - `id` — A single record id: shorthand for a one-element `ids`. For kind=slot it is the slot NAME (an alias for `name`).
   - `name` — kind=slot: the slot to delete. Takes precedence over `id`.
-  - `project` — Project key the records belong to.
+  - `project` — Project key the records belong to. Or the absolute path of the folder its agent works in: a folder of this computer, else one in which agents of exactly one other computer have worked. …
   - `kind` — Which store the records live in. Omitted means memory.
   - `reason` — Optional reason recorded on the governance audit row.
   - `expect_realm` — Optional realm assertion: "global" or a 24-hex realm id. The delete is refused when it does not name the realm the request acts in (the named realm, else the agent's active realm).
-- `PATCH /api/v1/agent/memory/items/{id}` body — `{ project: string, kind: "memory" | "lesson" | "slot", content: string, type: string, concepts: string[], files: string[], strength: int, ttl_days: int, tier: string, context: string, confidence: number, expect_realm: string }` — Patch fields for the memory record (the {id} comes from the path). An absent field preserves the stored value; a present one overwrites it.
-  - `project` — Project key the record belongs to.
+- `PATCH /api/v1/agent/memory/items/{id}` body — `{ project: string, remembered: bool, kind: "memory" | "lesson" | "slot" | "forgotten", content: string, type: string, concepts: string[], files: string[], strength: int, ttl_days: int, tier: string, context: string, confidence: number, expect_realm: string }` — Patch fields for the memory record (the {id} comes from the path). An absent field preserves the stored value; a present one overwrites it.
+  - `project` — Project key the record belongs to. Or the absolute path of the folder its agent works in: a folder of this computer, else one in which agents of exactly one other computer have worked. …
+  - `remembered` — kind=forgotten, where it is REQUIRED and must be true: the message left out of the memory is put back as it was, under the new id the reply carries.
   - `kind` — Which store the record lives in. Omitted means memory. It selects which of the fields below apply; observation is not editable.
   - `content` — Replacement content. Applies to every kind, and is REQUIRED for kind=slot (a slot edit with no content is refused; an empty or whitespace-only content deletes the slot, as the delete route does).
   - `type` — kind=memory: replacement memory type (e.g. workflow, fact).
@@ -1821,7 +2090,7 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
 | `POST /api/v1/agent/sessions/{id}/workflows/{name}/runs` | Run a workflow onto an existing session. | `H:X-Hoody-Cwd` `H:X-Hoody-Config-Dir` `H:X-Hoody-Computer` `H:X-Hoody-Realm` `?realm` `body` |
 | `POST /api/v1/agent/sessions/{id}/bash-jobs/{job_id}/stop` | Stop one of a session's background shells. | `H:Idempotency-Key*` `H:X-Hoody-Cwd` `H:X-Hoody-Config-Dir` `H:X-Hoody-Computer` `H:X-Hoody-Realm` `?realm` |
 | `GET /api/v1/agent/sessions:events` | Watch up to 32 live sessions' events on one stream (SSE). | `?ids*` `?since` `?incarnation` `H:X-Hoody-Cwd` `H:X-Hoody-Config-Dir` `H:X-Hoody-Realm` `?realm` |
-| `POST /api/v1/agent/sessions/{id}/trim` | Trim session history to a turn index. | `H:X-Hoody-Cwd` `H:X-Hoody-Config-Dir` `H:X-Hoody-Computer` `H:X-Hoody-Realm` `?realm` `body` |
+| `POST /api/v1/agent/sessions/{id}/trim` | Trim session history to a turn index. | `H:X-Hoody-Cwd` `H:X-Hoody-Config-Dir` `H:X-Hoody-Computer` `H:X-Hoody-Realm` `?realm` `body*` |
 
 **Param notes:**
 
@@ -1867,7 +2136,7 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
 - `PUT /api/v1/agent/sessions/{id}/after-compaction` body — `{ text*: string }` — The after-compaction message.
   - `text` — The message text, at most 16384 bytes in UTF-8. Empty or whitespace-only removes the message.
 - `PATCH /api/v1/agent/sessions/{id}/agent` body — `{ agent: string }` — New chat agent.
-  - `agent` — … The bot agent is refused 400 bad_request (details.field agent) on every session: it runs only inside a Bot (POST /api/v1/agent/bots). A Bot's own session keeps the bot agent: any switch of it is refused 400 bad_request. A switch to a tool-ceiling agent (script-writer, github-installer), or away from a session running one, is refused 400 bad_request (details.field agent): its tools are fixed at start.
+  - `agent` — … The bot agent is refused 400 bad_request (details.field agent) on every session: it runs only inside a Bot (POST /api/v1/agent/bots). A Bot's own session keeps the bot agent: any switch of it is refused 400 bad_request. A switch to a tool-ceiling agent (script-writer, github-installer, hub-designer), or away from a session running one, is refused 400 bad_request (details.field agent): its tools are fixed at start.
 - `PATCH /api/v1/agent/sessions/{id}/effort` body — `{ effort: "" | "low" | "medium" | "high" | "xhigh" | "max" }` — Reasoning effort.
   - `effort` — low|medium|high|xhigh|max, or "" for the model default. Any other value is 400 bad_request (details.field effort).
 - `PATCH /api/v1/agent/sessions/{id}/model` body — `{ model*: string, scope: "agent" | "session" }` — New model.
@@ -1878,8 +2147,8 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
 - `POST /api/v1/agent/sessions/{id}/workflows/{name}/runs` body — `{ prompt: string, inputs: { [key: string]: string|null } }` — Optional workflow input prompt and declared input-parameter values.
   - `prompt` — Optional input text fed to the workflow run ($(workflow.prompt)).
   - `inputs` — Optional run-time values for the workflow's DECLARED input parameters (declared name → string value; resolves to $(input.<name>) in every step). A workflow with a REQUIRED declared parameter cannot run without these. Values must be strings; a number, boolean, object or array is a 400. …
-- `POST /api/v1/agent/sessions/{id}/trim` body — `{ turn_idx: int }` — Trim target.
-  - `turn_idx` — 0-based turn index to truncate history to (and including). An index past the last turn changes nothing.
+- `POST /api/v1/agent/sessions/{id}/trim` body — `{ turn_idx*: int }` — Trim target.
+  - `turn_idx` — Required: the last turn to keep, counted from 0; every turn after it is removed, so 0 keeps only the first. There is no default: a missing, null or non-integer value is rejected 400 and nothing is trimmed. An index past the last turn changes nothing.
 
 ### `sessions.approval` (4) — Session approval policy — get, update, rules
 
@@ -1948,7 +2217,7 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
   - `allow_writes` — New write-class opt-in state.
 - `PATCH /api/v1/agent/sessions/{id}/auto-reply` body — `{ armed: bool, rounds: int, model: string, allow_writes: bool }` — Auto-reply loop config.
   - `armed` — true to arm the auto-reply loop, false to disarm.
-  - `rounds` — Number of auto-reply rounds budgeted.
+  - `rounds` — Number of auto-reply rounds budgeted. Omitted or less than 1 counts as 1.
   - `model` — Replier model override; a speech model is refused 422 model_unavailable (details.reason speech_model).
   - `allow_writes` — Opt in to write-class actions during auto-reply.
 
@@ -2216,7 +2485,7 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
   - `new_name` — New skill directory name.
 - `PUT /api/v1/agent/skills/source` body — `{ root_dir*: string, rel_dir*: string, content*: string, base_gen: int }` — Skill identity + new source body.
   - `content` — New SKILL.md body (alias: source).
-  - `base_gen` — Optional: the `gen` returned by GET /api/v1/agent/skills/source (or a previous PUT /api/v1/agent/skills/source). A save whose SKILL.md changed since is refused 409 revision_conflict (details.current_gen) and writes nothing. Omit or pass 0 to save unconditionally.
+  - `base_gen` — … A save whose SKILL.md changed since is refused 409 revision_conflict (details.current_gen) and writes nothing. Omit or pass 0 to save unconditionally; a value that is not a whole number from 0 on is refused 400 and writes nothing.
 - `POST /api/v1/agent/skills/trust` body — `{ root_dir*: string, rel_dir*: string, trusted*: bool, verify_unchanged: bool }` — Skill identity + trust flag.
   - `trusted` — true to grant execution trust, false to revoke.
   - `verify_unchanged` — With trusted true: grant only when the skill's files are still the ones recorded when it was installed or last trusted, else 400 bad_request and nothing changes (also when the skill has no such record). …
@@ -2286,7 +2555,7 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
 - `POST /api/v1/agent/todos/{id}/claim` body — `{ session_id*: string, revision: int }` — Lease owner + CAS guard (the {id} comes from the path).
   - `session_id` — Identity that will OWN the lease. Required and non-empty. POST /api/v1/agent/todos/{id}/release must present the same value; while the lease is live another session_id cannot claim the todo.
   - `revision` — … CONDITIONALLY required: a FRESH claim (no live lease, or a lease held by another session_id) must carry it: omitting it is 400 bad_request, and a stale one is 409 todo_conflict. … It is not in the schema's required list only because of that second case.
-- `POST /api/v1/agent/todos` body — `{ title: string, title_auto: bool, body: string, priority: int, tags: string[], tags_auto: bool, cwd: string }` — New todo (deterministic triage runs server-side). The todo's working directory is taken from the body `cwd` OR, if omitted, the X-Hoody-Cwd request-scope header; one of the two is required (an empty cwd is rejected).
+- `POST /api/v1/agent/todos` body — `{ title: string, title_auto: bool, body: string, priority: int, tags: string[], tags_auto: bool, cwd: string, automation: "" | "inherit" | "manual" | "triage" | "full" }` — New todo (deterministic triage runs server-side). The todo's working directory is taken from the body `cwd` OR, if omitted, the X-Hoody-Cwd request-scope header; one of the two is required (an empty cwd is rejected).
   - `title` — Todo title. Required unless title_auto is true. Longer input is not rejected: the title is cut to its first 200 Unicode code points before it is stored.
   - `title_auto` — Optional. true has triage write the title. It needs a body when title is absent or blank; a title sent with it is provisional and triage may replace it. The todo carries title_auto until the title is settled.
   - `body` — Todo body / description. Longer input is not rejected: the body is cut to its first 1,024 Unicode code points before it is stored.
@@ -2294,6 +2563,7 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
   - `tags` — Optional tags. Each is trimmed of whitespace and a leading #, cut to 40 code points; empty and duplicate tags are dropped, and at most 12 are kept.
   - `tags_auto` — Optional. true has triage choose the labels. The todo carries tags_auto until they are settled.
   - `cwd` — The todo's working directory (labels the record's computer/path). Defaults to the X-Hoody-Cwd request-scope header when omitted; one of the two must be set.
+  - `automation` — Optional automation level, inherit when omitted or empty. inherit: follow the project or global setting. manual: nothing starts by itself, neither triage nor a run; POST /api/v1/agent/todos/triage and POST /api/v1/agent/todos/{id}/run still work. triage: triage only, never a run. full: triage and …
 - `POST /api/v1/agent/todos/{id}/messages` body — `{ text*: string }` — Comment text (the {id} comes from the path).
   - `text` — The comment body to append to the todo timeline. Longer input is cut to its first 1,024 Unicode code points.
 - `POST /api/v1/agent/todos/{id}/proposals/{pid}/deny` body — `object` — No body fields are read; the todo {id} and proposal {pid} come from the path.
@@ -2308,7 +2578,9 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
 - `POST /api/v1/agent/todos/{id}/snooze` body — `{ wake_at*: string, revision*: int }` — Snooze target (the {id} comes from the path). The daemon reads `wake_at` + the CAS `revision`; there is no `until` field.
   - `wake_at` — Wake time, RFC3339 (e.g. 2026-07-04T09:00:00Z); an empty string clears the snooze.
   - `revision` — The TODO's own current `revision` (from GET /api/v1/agent/todos/{id}); a stale value is rejected.
-- `POST /api/v1/agent/todos/{id}/run` body — `object` — JSON object of the operation's fields. Every `_`-prefixed key is ignored, and scope fields sent in the body (cwd, config_dir, computer, realm) are removed: a route that uses the request scope takes cwd and config_dir from the scope headers. …
+- `POST /api/v1/agent/todos/{id}/run` body — `{ agent: string, answer: string }` — The todo {id} comes from the path; the body is optional.
+  - `agent` — The agent that works on the todo. Omitted: the todo's `suggested_agent`, else the default worker. Not together with `answer`.
+  - `answer` — … Only when the last run left the question that stands now and a person started or approved that run; otherwise, when nothing is asked, and when the run cannot start, the request is refused with 409 run_refused, whose message says why and whose `details.answer_saved` says whether the answer was stored. Longer input is cut to its first 1,024 Unicode code points; an empty text is 400 bad_request.
 - `POST /api/v1/agent/todos/triage` body — `object` — … Every `_`-prefixed key is ignored, and scope fields sent in the body (cwd, config_dir, computer, realm) are removed: a route that uses the request scope takes cwd and config_dir from the scope headers. … No body field filters the pass: each call triages at most the first 10 inbox todos in list order. …
 - `PATCH /api/v1/agent/todos/{id}` body — `{ revision*: int, title: string, body: string, state: "inbox" | "ready" | "blocked" | "review" | "done" | "dropped", priority: int, rank: int, tags: string[], cwd: string, automation: "" | "inherit" | "manual" | "triage" | "full", suggested_agent: string, needs_human: bool, question_for_human: string, blocked_reason: string, wake_at: string, reason: string }` — CAS-guarded field patch / state transition (the {id} comes from the path). Only the keys present are patched.
   - `revision` — The TODO's own current `revision` (from GET /api/v1/agent/todos/{id}, NOT the store-wide revision); a stale value is rejected.
@@ -2319,13 +2591,23 @@ printf 'Authorization: Bearer %s\n' "$ASK_TOKEN" | curl -sS -X POST "$E/ask-rele
   - `rank` — New ordering rank.
   - `tags` — New tag set. Each is trimmed of whitespace and a leading #, cut to 40 code points; empty and duplicate tags are dropped, and at most 12 are kept.
   - `cwd` — Retarget the todo's working directory.
-  - `automation` — New automation level: inherit (follow the project or global setting), manual (never act on its own), triage (triage only, never run) or full (triage and run). An empty string leaves the level unchanged; any other string is 400 bad_request.
+  - `automation` — … An empty string leaves the level unchanged; any other string is 400 bad_request.
   - `suggested_agent` — The agent suggested to work on the todo. An empty string clears it.
   - `needs_human` — Whether the todo waits for a person. A move to done or dropped, or out of blocked, clears it unless the same request sets it.
   - `question_for_human` — The question the todo puts to a person. An empty string clears it. A move to done or dropped, or out of blocked, clears it unless the same request sets it.
   - `blocked_reason` — Why the todo is blocked. An empty string clears it.
   - `wake_at` — Snooze the todo until this RFC 3339 time, or send an empty string to clear the snooze. Any other text, or a value that is not a string (null included), is 400 bad_request. …
   - `reason` — Optional free text for the audit trail. When the request moves the todo to another state, it is recorded on that state change in the todo's timeline; otherwise it is not stored.
+
+### `todos.proposals` (1) — Todo proposals
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `POST /api/v1/agent/todos/{id}/proposals/{pid}/ask-again` | Ask again for a step nobody decided. | `H:X-Hoody-Cwd` `H:X-Hoody-Config-Dir` `H:X-Hoody-Computer` `H:X-Hoody-Realm` `?realm` `body` |
+
+**Body shapes:**
+
+- `POST /api/v1/agent/todos/{id}/proposals/{pid}/ask-again` body — `object` — No body fields are read; the todo {id} and proposal {pid} come from the path.
 
 ### `tools` (6) — Tool catalogue and gated tool execution
 

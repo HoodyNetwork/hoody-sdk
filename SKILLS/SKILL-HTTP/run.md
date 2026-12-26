@@ -1,21 +1,19 @@
-> _**HTTP skill · `run` namespace** · ~11,568 tokens · hoody-sdk v1.0.8_
+> _**HTTP skill · `run` namespace** · ~11,897 tokens · hoody-sdk v1.0.9_
 
-# `run` — resolve apps to shell commands
+# `run` — open an app by its name, or get the command that starts it
 
 ## Purpose
 
-Hoody Run — HTTP resolver across package sources (the built-in starter catalogue, trusted-list, system-path, nixpkgs, pkgx, AppImage, OCI, manifests, npm, PyPI). Returns ranked candidates (each carrying a `kind`) or a resolved `shell_command`. Resolve produces a command plus a preview; it never launches the app itself.
+Give Hoody Run the name of an app (`gimp`, `firefox`, `jupyterlab`, `ripgrep`): it finds the app in the package sources (a built-in catalogue, the computer's own programs, nixpkgs, pkgx, AppImage, Docker images, npm, PyPI) and names the command that starts it. The service itself starts nothing.
 
 ## When to use
 
-- Resolve `firefox`/`react`/`owner/repo` to a command.
-- Cross-provider candidates with stable `set_id`.
-- Preview the resolved command via `print_curl` / `preflight`.
-- Batch via `POST /api/v1/run/batch`; persist profiles/recipes.
+- The person wants to use an app of the computer in the browser: workflow 1.
+- You need the command that starts an app or tool, from whatever source has it: workflow 2.
 
 ## When NOT to use
 
-Not for: command known → `terminal`, long-lived process → `daemon`, one-shot remote exec → `exec`, arbitrary HTTP → `curl`.
+You know the command already → `terminal`. A program that must run all the time or come back after a restart → `daemon`. A script or a webhook with an address → `exec`.
 
 ## Prerequisites
 
@@ -29,29 +27,52 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 ## Common workflows
 
-### 1. Search then pick
+Workflow 1 and 2 are complete; you need the rest of this page only for profiles, recipes, odd candidates and errors.
 
-1. POST `/api/v1/run/search/paged` with `{ "selector": { "app": "<app>" }, "page_size": 25 }` (add any of `os`, `kind`, `arch`, `tags`, `source` inside `selector` when you need that filter; all are optional; `page_size`, default 25, max 100, sets the page; `selector.limit` is ignored here; pass `cursor` for the next page) → `{ set_id, total_count, items[], next_cursor? }`.
-2. POST `/api/v1/run/resolve` with `{ "app": "<app>", "set_id": "<set_id>", "pick": "id", "candidate_id": "<id>" }` (copy `candidate_id` from the chosen item; add the same selector fields as the search) → `shell_command`. `pick_index` indexes the whole cached set, not the current page, so a position from a later page can select a different candidate or fail; if the policy changed since the search, later pages may also skip candidates that are now denied.
+### 1. Open an app in the browser
 
-### 2. Preflight
+**Anyone who has one of the addresses below can use the app and its terminal** under the default allow policy: give them only to the person.
 
-1. POST `/api/v1/run/preflight` with `{ "app": "<app>", "pick": "first" }` → `recommended_mode`, `missing_requirements`, `effective_policy`.
-2. POST `/api/v1/run/resolve` with `{ "app": "<app>", "pick": "first" }` → `shell_command` and `handoff` (the preview).
+Hoody Run only names the command; the `terminal` kit starts it, on a screen that `display` shows.
 
-Without `pick` (and no profile default), or with `"pick": "ask"`, preflight answers `search-only` with no command, and resolve returns the candidate set with nothing selected.
+```bash
+RUN="https://${P}-${C}-run-1.${N}.computers.hoody.com"       # P, C, N: project id, computer id, server name
+D=8101                                                       # number of the new terminal and screen
+TERM_KIT="https://${P}-${C}-terminal-${D}.${N}.computers.hoody.com"
+CMD=$(curl -sS --fail-with-body "$RUN/api/v1/run/resolve" -H 'Content-Type: application/json' \
+  -d '{"app":"gimp","kind":"gui","pick":"first"}' | jq -er .shell_command) &&
+curl -sS --fail-with-body "$TERM_KIT/api/v1/terminal/create" -H 'Content-Type: application/json' \
+  -d "{\"terminal_id\":\"$D\",\"display\":\"$D\",\"exclusive\":true}" &&    # 409 SESSION_EXISTS: take another number
+jq -nc --arg c "$CMD &" '{command: $c, wait: true}' \
+  | curl -sS --fail-with-body "$TERM_KIT/api/v1/terminal/execute?terminal_id=$D" -H 'Content-Type: application/json' --data-binary @- &&
+echo "https://${P}-${C}-display-${D}.${N}.computers.hoody.com/" &&          # the address for the person
+curl -sS "$TERM_KIT/api/v1/system/displays" | jq --arg d "$D" '.[]|select((.display|tostring)==$d)|.windows'   # a window: it runs
+```
 
-### 3. Cursor-paged search
+- An app that must first be downloaded opens its window later: ask the last line again.
+- To close it, only when the person is done (unsaved work is lost): find the pid of the app you started with `GET $TERM_KIT/api/v1/system/processes?filter=gimp` (check `user` and `ppid`: the person may have one open too), signal it with `POST $TERM_KIT/api/v1/system/process/signal` and `{"pid":<pid>,"signal":"SIGTERM"}`, then `DELETE $TERM_KIT/api/v1/terminal/$D`. Deleting the terminal alone can leave the app running. `POST $TERM_KIT/api/v1/system/displays/$D/stop` ends EVERY program on that screen: only when the last line above shows no window there any more.
 
-`POST /api/v1/run/search/paged` → `{ set_id, total_count, items, next_cursor }` (note `items`, not `candidates`). The cursor-paged endpoint returns one page per call; carry `next_cursor` forward until it's null/absent.
+### 2. Find the command that starts an app, and start nothing
 
-### 4. Batch
+**The command of an AI-related app contains a key** (`export OPENAI_API_KEY=...`): keep it out of pages, messages and logs.
 
-`POST /api/v1/run/batch` with `{ items: [{ request_id, mode, selector }] }`. `mode:"run"` resolves each item like `resolve`: a successful `first`, `index` or `id` pick returns a selected candidate and its command; if the effective pick is absent or `ask` (an omitted pick can inherit a profile default), the item returns the candidate set with `status: "resolved"`. Each result item is `result: "search"`, `"run"` or `"error"` (the item's own `{ error, code, status }`), so one bad item does not fail the batch; a batch of more than 100 items is refused whole (`400 BATCH_TOO_LARGE`).
+```bash
+KIT="https://${P}-${C}-run-1.${N}.computers.hoody.com"
+curl -sS "$KIT/api/v1/run/resolve" -H 'Content-Type: application/json' \
+  -d '{"app":"ripgrep","pick":"first"}' | jq -r .shell_command                     # the command of the best match
+curl -sS "$KIT/api/v1/run/search/paged" -H 'Content-Type: application/json' -d '{"selector":{"app":"ripgrep"}}' \
+  | jq '.items[]|{candidate_id, title, version, provider, kind}'       # all matches, best first
+curl -sS "$KIT/api/v1/run/resolve" -H 'Content-Type: application/json' \
+  -d '{"app":"ripgrep","pick":"id","candidate_id":"<candidate_id>"}' | jq -r .shell_command   # one of them
+```
 
-### 5. Recipes
+Without a pick (and no profile default), or with the pick `ask`, resolve and preflight answer without a command (`search-only`). To see first what is missing or forbidden for an app: `POST /api/v1/run/preflight` with `{"app":"<app>","pick":"first"}` → `recommended_mode`, `missing_requirements`, `effective_policy`.
 
-`POST /api/v1/run/recipes` with `{ name, selector_template, allowed_overrides }`; invoke it with `POST /api/v1/run/recipes/{name}/run`, passing only the allow-listed fields under `overrides`.
+### 3. Long lists, several apps at once, saved searches
+
+- **A long list comes in pages** of 25 (`page_size`, at most 100; next page: `cursor`) until `next_cursor` is null or absent: example 6. Take a match by its `candidate_id`: an index counts in the whole list, not on the page.
+- **Several apps in one call**, at most 100 (`400 BATCH_TOO_LARGE`): example 8. One bad app does not fail the others.
+- **A recipe** is a saved search with the fields a caller may change: examples 9 and 10.
 
 ## Quirks & gotchas
 
@@ -64,7 +85,7 @@ Without `pick` (and no profile default), or with `"pick": "ask"`, preflight answ
 - `set_id` expires 300s.
 - Selector requires `app`. Aliases `q`/`name` are accepted ONLY by the urlencoded query-string parser (GET / form-style); the JSON `Selector` model has only `app`, so JSON POST / SDK calls must use `app:`.
 - Resolve is command-only; the kit never launches the app or executes anything. The response `status` is `"dry-run"` (one picked candidate), `"printed-curl"` (one picked candidate, plus a `curl` line because `print_curl` was set) or `"resolved"` (pick mode `ask`: the candidate set, nothing selected). Only a picked response carries `handoff` (`{ state: "preview", terminal_id, display, preview_display_url?, preview_terminal_url?, suggested: { band: [8001, 9999], opens_in } }`, where `suggested` is where a client that opens the app itself should put it: a starter entry's own surface, a terminal for an OCI image, a window for a `gui` candidate, else a terminal); a `resolved` response has none. The two preview URLs are predicted for the target, not from the candidate: an operator URL template takes `terminal_id`; without one, `preview_terminal_url` is the computer's own kit host for `terminal_id` and `preview_display_url` the one for `display` (default `terminal_id`). Either is absent when it cannot be built (no template or routing, or a `display` that is not a display number), and neither proves anything is running.
-- `POST /api/v1/run/batch` only knows `mode: "search" | "run"` (no `"preflight"`); `"run"` resolves to a command.
+- `POST /api/v1/run/batch` only knows `mode: "search" | "run"`, no `"preflight"`. With `"run"` and no pick (or `ask`) an item returns the list of matches with `status: "resolved"` instead of a command.
 - `POST /api/v1/run/recipes/{name}/run` / `POST /api/v1/run/recipes/{name}/search` reject a recipe template field set (non-null) under `overrides` outside `allowed_overrides` with `400 OVERRIDE_NOT_ALLOWED` (`recipe override not allowed: <field>`); it is not silently dropped. Keys that are not recipe template fields are ignored, including `enrich`, `args`, `pass_env`, `launch_tag` and `launch_env`: a recipe cannot set them. Spell field names exactly.
 - **Outbound requests the kit makes itself (webhook delivery, remote manifest index fetches, source fetches) go only to public internet destinations.** A URL that points at the computer itself or at another computer is refused, so a remote index or webhook URL of that kind cannot work. Webhooks are configured in the kit's config file only (`GET /api/v1/run/config` is read-only), so this matters mainly when diagnosing a source sync or a webhook someone set up. A refusal carries the marker `refusing to connect to` and is not retried; `the name <host> resolved to no address` carries no marker and is a transient failure. Proxy environment variables are ignored; webhook and remote-index fetches follow no redirects, and source fetches follow at most ten. Helper binaries a provider shells out to (`nix search`) are outside this guarantee.
 - `selected.run_plan` carries `command`/`env`/`cwd` and is always present. `selected.execution_plan` (`argv`/`env`/`cwd`) is optional: trusted-list and manifest candidates omit it. Read it as optional and use `shell_command` for the command to run.
@@ -85,7 +106,7 @@ Every error body is `{ "error": "<text>", "code": "<code>", "status": <HTTP stat
 
 ## Related namespaces
 
-- `terminal` — run a known command / interactive shell. `exec` — one-shot remote exec. `daemon` — supervised process. `display` — GUI X11.
+- `terminal` — run a known command / interactive shell. `exec` — a script with an address or a schedule. `daemon` — a program that keeps running. `display` — look at an app's screen, click and type in it yourself.
 
 ## Examples
 
@@ -208,7 +229,7 @@ echo "$RESP" | jq '{total_count, count: (.items|length), next_cursor}'
 CURSOR=$(echo "$RESP" | jq -r .next_cursor)
 ```
 
-**Step 2 — fetch all pages.** The `search/paged` endpoint returns one page per call; carry `next_cursor` between calls until it's null/absent.
+**Step 2 — fetch all pages.**
 
 ```bash
 # Manual: walk by feeding back next_cursor
@@ -272,7 +293,7 @@ curl -sf -X POST "$KIT/api/v1/run/batch" \
 
 **Goal:** the team often resolves "give me a JS runtime" with a fixed set of filters. Save it once as a recipe; teammates run it by name and only override approved fields.
 
-**Step 1 — create.** `allowed_overrides` is a whitelist; a recipe template field set under `overrides` that is outside it is rejected with `400 "recipe override not allowed: <field>"` on `POST /api/v1/run/recipes/{name}/run` — update the recipe to widen the allow-list. A key that is not a recipe template field (an unknown key, or `enrich`, `args`, `pass_env`, `launch_tag`, `launch_env`) is ignored, not rejected.
+**Step 1 — create.** `allowed_overrides` is a whitelist; a recipe template field set under `overrides` that is outside it is rejected with `400 "recipe override not allowed: <field>"` on `POST /api/v1/run/recipes/{name}/run` — update the recipe to widen the allow-list.
 
 ```bash
 KIT="https://${P}-${C}-run-1.${N}.computers.hoody.com"

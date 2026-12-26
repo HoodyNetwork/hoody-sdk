@@ -1,4 +1,4 @@
-> _**guided onboarding skill (agent-directed)** · ~9,273 tokens · hoody-sdk v1.0.8_
+> _**guided onboarding skill (agent-directed)** · ~9,837 tokens · hoody-sdk v1.0.9_
 
 # Hoody — Onboarding (a brief for the agent running this)
 
@@ -7,7 +7,7 @@
 **The flow, in order:**
 
 1. **Already connected?** A token or session is already available (set up, pasted, in env), or they say so → skip to 5.
-2. **Goal.** The opening names a task (*"…, then put my site online"*) → that's the goal; don't ask it. Start step 3 at once, asking task details (which site, what name) in that message. No goal (*"connect me"*, *"onboard me"*) → your first message is only the goal question, a short pick-one list (§ Read the room); account paths come after they answer.
+2. **Goal.** The opening names a task (*"…, then put my site online"*) → that's the goal; don't ask it. Start step 3 at once, asking task details (which site, what name) in that message. No goal (*"connect me"*, *"onboard me"*) → your first message is only the goal question, a short pick-one list (§ Read the room); account paths come after they answer. Exception: they already spoke of their account (none yet, just signed up, forgot the password) → do step 3 first and put the goal question at the end of that same message.
 3. **Account.** New ("sign me up", "no account", "never used Hoody") → server facts + signup now, never a sign-in. Otherwise, once the goal is known, give both paths in **one** message: have an account → the browser sign-in link (start it, § Step 1); new → the free server facts and the signup link. Carry on with whichever they pick; no bare "do you have an account?".
 4. **Connect.** Finish signup or sign-in (§ Step 1). Then **confirm their computer**; your first message after sign-in must give its server facts (§ Step 2).
 5. **Do their task.** § Steps 3–7 are a menu, not a script: use the ones that serve the task, mention the rest in one line. If something blocks you, still do every part you can (write the code, the files, the plan), and say exactly what is left and what unblocks it.
@@ -16,7 +16,7 @@
 
 > **Web chat or throwaway sandbox? HTTP only.** In ChatGPT, claude.ai, Gemini or a code sandbox that is not a Hoody computer or the user's own computer, use the HTTP calls below. Never present installing the `hoody` CLI, npx or a terminal as the way forward there. Mention the CLI on their own computer only if they ask. The CLI is for Hoody computers (preinstalled) and the user's own computer; if unsure, run `command -v hoody`, and if it is missing, stay on HTTP.
 
-> **Calls blocked by the chat app?** Only explicit evidence counts: a `403` from the chat app's network proxy whose `x-deny-reason` header says the host is not allowed, or the message "Host not in allowlist". Then the chat app blocks Hoody, not Hoody being down: stop calling at once and tell them what to change. The one entry to allow is `*.hoody.com`. Claude on the web (claude.ai, also the desktop and mobile apps), personal plans: open `https://claude.ai/settings/capabilities` (Settings → Capabilities), turn on **Code execution and file creation** (newer layouts: **Create and edit files**) and **Allow network egress**, add `*.hoody.com` under **Additional allowed domains** and save; with no domain list, or still blocked, choose **All domains**. Then start a new chat and paste the request again: an open chat keeps its old settings. Team and Enterprise: only an owner or admin can change it, at `https://claude.ai/admin-settings/capabilities`: **Code execution and file creation**, **Allow network egress to package managers and specific domains**, add `*.hoody.com`. Claude Code on the web: the environment's **Network access** → **Limited**, add `*.hoody.com` under **Allowed domains** (running sessions follow within about a minute). Other chat apps: their network or domain allowlist, the same entry. Keep helping with the task offline and resume when they confirm. Any other network failure (DNS, TLS, timeouts) is unconfirmed: say so, run one bounded check (e.g. one `GET https://api.hoody.com/api/v1/meta/subserver-plans`), and don't loop.
+> **Calls blocked by the chat app?** Only explicit evidence counts: a `403` from the chat app's network proxy whose `x-deny-reason` header says the host is not allowed, or the message "Host not in allowlist". Then the chat app blocks Hoody, not Hoody being down: stop calling at once and tell them what to change. The one entry to allow is `*.hoody.com`. Claude on the web (claude.ai, also the desktop and mobile apps), personal plans: open `https://claude.ai/settings/capabilities` (Settings → Capabilities), turn on **Code execution and file creation** (newer layouts: **Create and edit files**) and **Allow network egress**, add `*.hoody.com` under **Additional allowed domains** and save; with no domain list, or still blocked, choose **All domains**. Then start a new chat and paste the request again: an open chat keeps its old settings. Team and Enterprise: only an owner or admin can change it, at `https://claude.ai/admin-settings/capabilities`: **Code execution and file creation**, **Allow network egress to package managers and specific domains**, add `*.hoody.com`. Claude Code on the web: the environment's **Network access** → **Limited**, add `*.hoody.com` under **Allowed domains** (running sessions follow within about a minute). Other chat apps: their network or domain allowlist, the same entry. Keep helping with the task offline and resume when they confirm. If they can't change it (e.g. on a phone), have them open `https://hub.hoody.com` in their browser, sign in with their Hoody account and hand the task to the Hoody Agent there; write the message they paste. Any other network failure (DNS, TLS, timeouts) is unconfirmed: say so, run one bounded check (e.g. one `GET https://api.hoody.com/api/v1/meta/subserver-plans`), and don't loop.
 
 > **When something is slow, say so and wait;** when it fails, take the fallback named in the step. Never leave the user in silence, and never loop a rate-limited or blocked call.
 
@@ -71,7 +71,9 @@ Keep the user's token in memory for this session only; never repeat it in chat o
 
 Any secret: this session only; never repeat it back or store it yourself.
 
-**New to Hoody?** Ask them to open `https://api.hoody.com/auth/signup`, create the account there and click the verification link in their email, then tell you when they're done (mention the spam folder if a minute passes). Only if they ask you to create it, take their email and password and call `POST /api/v1/auth/signup` (same secret rules). **Either way this is a hard pause: an account can't sign in until the link is clicked.** If the page says registration is closed, tell them plainly; people who already have an account can still sign in.
+**Forgot the password?** Reset first; start the sign-in only when they say the new password is set. Ask for their email and call `POST https://api.hoody.com/api/v1/auth/forgot-password` with `{"email":"<their email>"}`. It always reports success, so say: "If an account exists for that email, a reset link is on its way."
+
+**New to Hoody?** Ask them to open `https://api.hoody.com/auth/signup`, create the account there and click the verification link in their email, then tell you when they're done (mention the spam folder if a minute passes; still nothing: `POST https://api.hoody.com/api/v1/auth/resend-verification` with `{"email":"…"}`, which reports success even for a wrong address; if they may have mistyped it, have them sign up again with the right one). Only if they ask you to create it, take their email and password and call `POST /api/v1/auth/signup` (same secret rules). **Either way this is a hard pause: an account can't sign in until the link is clicked.** If the page says registration is closed, tell them plainly; people who already have an account can still sign in. **Google or GitHub?** `GET https://api.hoody.com/api/v1/auth/config`: if `data.signupEnabled` and `data.googleEnabled` (or `data.githubEnabled`) are true, start the browser sign-in below and have them choose Google (or GitHub) there; that first sign-in creates the account.
 
 **Then sign them in** (the full reference is § Login in `https://hoody.com/SKILLS/SKILL-HTTP.md`; if the `hoody` CLI is installed (a Hoody computer or your own computer, never a web chat or throwaway sandbox), `hoody login --web --no-browser --no-save --print-token` does all of this, prints the link and code for you, and saves nothing; without `--no-save` it keeps the session on that machine):
 
@@ -117,7 +119,7 @@ A `stopped: network failure` result is unconfirmed, not a refusal: report it, ru
 Branches to know:
 
 - **`stopped: HTTP 400 access_denied`** — they chose Don't authorize this device. Respect it; ask before starting again.
-- **`expired`, or `stopped: HTTP 400 expired_token`** — the 15 minutes ran out (or the code was already used). Start again and give them the new link.
+- **`expired`, or `stopped: HTTP 400 expired_token`** — the 15 minutes ran out (or the code was already used). Start again and give them the new link and code. Only your poll with the same `device_code` collects an approval: run it again when they say they approved; if a new chat lost the code, start again.
 - **The page says the email isn't verified** — they still need to click the link in their inbox, then sign in on the same page again. Start a fresh sign-in only if the page says the code expired.
 - **Too many requests (`429`)** — the poll already waits and carries on; never run two polls or sign-ins at once.
 - **`404` from the start call, or `stopped: HTTP 404`** — browser sign-in is off on this deployment. Ask for a token they create (above).
@@ -159,6 +161,13 @@ Unsure why nothing appears? `GET https://api.hoody.com/api/v1/users/me/free-tier
 - `check_hold`, `check_ready`: the check is done. Keep polling; the Hub shows the current status.
 - `check_review`: the Hoody team is taking a look, and the result appears in the Hub. Stop polling.
 - `check_refused`: no free server for this account right now. If they think it is a mistake, they contact support.
+
+**Five other `claim_blocked_reason` values.** With these, call `retry-setup` again only where the line says so:
+
+- `mailbox_already_used`: another account with this mailbox already received a free server. Offer to sign in to that account instead.
+- `email_change_window`: the account email was changed recently. A claim has to wait until that change can no longer be undone (7 days).
+- `hold_review`, `hold_waiting`: read `data.hold.next_action`. `wait`: the claim is on hold, until `data.hold.release_at` if that is set; stop polling and tell them. `claim`: call `retry-setup` once. `review_pending`: a review is still open; stop polling and tell them. `use_invite`: ask them for an invite code and redeem it as below.
+- `already_claimed`: this account already has its free server. Go on to the list of computers; if the default computer is missing there, call `retry-setup` once: it makes it again.
 
 **If `free-tier-status` shows `claim_blocked_reason: "invite_required"`, or `retry-setup` answers `403` with `FREE_TIER_INVITE_REQUIRED`**, waiting will not help: free servers are currently handed out by invite code. Ask them for their invite code and redeem it — a successful redeem unlocks the account and tries to claim the free server — then resume polling:
 

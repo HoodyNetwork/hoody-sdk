@@ -1,97 +1,119 @@
-> _**SDK skill · `vm` namespace** · ~9,846 tokens · hoody-sdk v1.0.8_
+> _**SDK skill · `vm` namespace** · ~10,200 tokens · hoody-sdk v1.0.9_
 
 # `vm` — virtual machines inside a computer: lifecycle, media, snapshots
 
 ## Purpose
 
-Runs full virtual machines (QEMU with KVM) inside one computer. A VM is created from a template, a blank disk, an installer image or an imported snapshot, then started, stopped, paused, snapshotted and restored by name. Installer images reach the computer by a resumable upload in parts or by a download from a URL; a snapshot can be exported in parts and imported into another computer. Each VM's changes are pushed live over Server-Sent Events.
+Runs full virtual machines (QEMU with KVM) inside one computer: create one from an installer image, a template, a disk or an imported snapshot, start and stop it, see its screen in the browser, keep restore points, and move it to another computer.
 
 ## When to use
 
 - Run an operating system that is not the computer's own, such as Windows or another Linux distribution
-- Install an OS from an ISO image, uploaded in parts or downloaded from a URL
 - Keep restore points of a stopped VM and roll back to one
-- Move a VM between computers by exporting a snapshot and importing it elsewhere
-- Watch VM state changes as they happen instead of polling
+- Move a VM between computers
 
 ## When NOT to use
 
 - Running a program or a shell inside the computer itself → see `terminal`, `exec`
 - Snapshots of the whole computer's filesystem → see `api` (computer snapshots)
-- Seeing a VM's screen: a VM created with `display` renders on that X display, which the display kit serves → see `display`
 
 ## Prerequisites
 
-- A computer with the `hoody-vm` service.
-- KVM: the service never falls back to software emulation. Read `client.vm.kit.getCapabilities` first: with `kvm_present: false` no VM can launch, and a start that reaches launch is refused with `KvmUnavailable` (a start refused earlier, for a wrong state or a full share quota, answers with that error instead).
+- A computer with the `hoody-vm` service, on a dedicated server, with `kvm: true`. The service never falls back to software emulation: with `kvm_present: false` in `client.vm.kit.getCapabilities` no VM starts (`KvmUnavailable`). KVM can only be switched on while the computer is stopped, and stopping it ends everything that runs on it, so ask the person first.
 
 ## Capability URL
 
-`https://{projectId}-{computerId}-vm-{n}.{server}.computers.hoody.com`, with every path under `/api/v1/vm`. One VM service runs per computer, so `n` is normally `1`. Under the default rules everybody who has this URL can use and delete every VM; a password group for the program `vm` closes it. → See `SKILL-SDK.md § Proxy URLs`.
+`https://{projectId}-{computerId}-vm-{n}.{server}.computers.hoody.com`, with every path under `/api/v1/vm`. One VM service runs per computer, so `n` is normally `1`. Under the default rules everybody who has this URL can use and delete every VM; a password group for the program `vm` closes it. **That does not close a VM's screen** (with keyboard and mouse) at the computer's `display-<n>` address: give `display` the password too. `terminal`, `files` and others open the whole computer with its VMs: to shut all, take every step of "How to gate". → See `SKILL-SDK.md § Proxy URLs`.
 
 A service you host on a computer port (from any namespace, on a port the computer's own Hoody programs do not use) has the URL `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; access rules and capability-token gates still apply. Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. Check the URL before you give it to anyone ("Give a checked link" under User-hosted services).
 
 ## Common workflows
 
-### 1. Check the host, then create a VM and wait for it
+### 1. From an installer image to a running VM with a screen
 
-Steps:
-1. `client.vm.kit.getCapabilities` — confirm `kvm_present` and the memory ceiling.
-2. `client.vm.templates.list` — pick a template id. The other `source` types are `blank`, `iso`, `offline-file`, `vm-disk` (a copy of another VM's disk) and `snapshot-artifact` (an imported snapshot).
-3. `client.vm.vms.create` — `name`, `vcpus`, `memory_mib` and `source` are required. With a `snapshot-artifact` source, `bus` (`virtio` or `sata`, the bus the guest was installed on) is required as well. The answer is 202: the create continues in the background.
-4. `client.vm.vms.get` — poll until `progress.phase` is `committed` or `failed`. A background failure is in `progress.error`, not in the create call's status. An answer without `progress` (the service restarted since the create) means the VM already exists: read its `state` instead of waiting.
+```typescript
+// client = await hoody.withComputer(computer)
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const name = 'win', url = '<address of the installer image (.iso)>';
+if (!(await client.vm.kit.getCapabilities()).data.kvm_present) throw new Error('no KVM: see Prerequisites');
+let job = (await client.vm.isos.downloads.start({ url })).data;
+while (job.state === 'running' || job.state === 'verifying') { await sleep(10_000); job = (await client.vm.isos.downloads.get(job.id)).data; }
+if (job.state !== 'ready') throw new Error(`download ${job.state}: ${JSON.stringify(job.error)}`);
+await client.vm.vms.create({
+  name, os: 'windows-11', source: { type: 'iso', sha256: job.sha256!, gib: 64 }, memory_mib: 8192, vcpus: 4, display: 'auto',
+});
+for (;;) {      // the create goes on in the background
+  const vm = (await client.vm.vms.get(name)).data;
+  if (vm.progress?.phase === 'failed') throw new Error(JSON.stringify(vm.progress.error));
+  if (!vm.progress || vm.progress.phase === 'committed') break;
+  await sleep(3000);
+}
+const started = (await client.vm.vms.start(name)).data;
+if (started.error) throw new Error(JSON.stringify(started.error));      // a refused start does not throw by itself
+console.log((await client.vm.vms.getDisplay(name)).data.url);      // the address of its screen, for the browser
+```
 
-### 2. Start a VM and read a refused start correctly
+If the screen says "Press any key to boot from CD", call `client.vm.vms.pressKeys(name, { keys: ['spc'] })` in the first seconds.
+- `client.vm.osinfo.list` names installer images and their addresses. An image already on the computer: `path` (absolute) in place of `sha256`; the file must still be there at every start. A `url` in `source` is always refused.
+- `display: 'auto'` picks a free display and the first start opens it. Without `display` the VM has no screen.
+- Other `source` types: `template` with `id` (a ready system, no installer; ids from `client.vm.templates.list`), `blank` with `gib`, `vm-disk` with `name` (a copy of another, stopped VM), `offline-file` with `path` (a disk image you put into the folder of an existing, stopped VM, `/hoody/storage/vms/<name>/`; with a path anywhere else the create ends in `failed`), `snapshot-artifact` (workflow 4).
+- After the computer restarts, a VM stays off unless `autostart` is `true`, and even then it waits for the first call to the VM service: call `client.vm.vms.list` once. A VM that exists already: with the person's yes stop it, wait for `Stopped` (workflow 3 shows how), then `client.vm.vms.update(name, { autostart: true })`, and start it; while it runs, the change is refused (409 `BadState`).
+- Without a forward in `ports` nothing can connect to the VM, not even this computer (see Quirks).
 
-Steps:
-1. `client.vm.vms.start` — answers 200 for most refusals (missing KVM, memory, KVM limits, TPM, audio and display checks, launch failures); a wrong state, an operation in progress, an orphaned VM and a full share quota are 409 / 507 errors instead (see Common errors). If `error` is populated, the start was refused, and the code is at `error.error.code`, even while `state` still reads `Starting`.
-2. `client.vm.vms.get` — otherwise poll until `state` is `Running` or `Failed`. A failure that happens after the start was accepted shows as `state: Failed` with a prose `reason` and, when the kit can name the cause, the same nested `error`; a guest that ran and later exited has the `reason` only.
-3. `client.vm.vms.stop` asks the guest to power down and forces it off if it is not down after the VM's `stop_grace_seconds`, 30 seconds when not set (`grace_seconds`, 5 to 900, sets it for this stop); `client.vm.vms.forceStop` stops it without waiting. What a guest that is forced off or reset has not saved is lost.
+An answer of `client.vm.vms.get` without `progress` (the service restarted since the create) means the VM already exists: read its `state`.
 
-### 3. Install an OS from an ISO you upload
+### 2. Start, stop and check
 
-Steps:
-1. `client.vm.isos.create` — declare the image by its sha256 and total `bytes`. A `phase: ready` answer means the image is already published. Otherwise compare the returned `bytes` with the declared total: equal means call `client.vm.isos.finalize`; fewer means resume at `next_part`. Do not read a missing or present `next_part` as the end of the upload.
-2. `client.vm.isos.uploadPart` — send the parts in order; every part except the last is exactly `part_size` bytes.
-3. `client.vm.isos.finalize` — hashes the stored bytes and publishes the image when they match its sha256.
-4. `client.vm.vms.create` — with an `iso` source: the image's `sha256` and the size of the new disk in `gib`.
+- After an accepted `client.vm.vms.start`, poll `client.vm.vms.get` until `state` is `Running` or `Failed`. A refusal is in the answer's `error`, with the code at `error.error.code` (missing KVM, memory, TPM, audio, display), even while `state` reads `Starting`; a wrong state, an operation in progress, an orphaned VM or a full share quota are 409 / 507 errors. A failure after the start shows as `state: Failed` with a prose `reason` and, when the cause is known, the same nested `error`.
+- `client.vm.vms.stop` asks the guest to power down and forces it off after the VM's `stop_grace_seconds`, 30 seconds when not set (`grace_seconds`, 5 to 900, sets it for this stop); `state` then goes from `Stopping` to `Stopped`. `client.vm.vms.forceStop` does not wait. What a guest that is forced off or reset has not saved is lost.
 
-### 4. Fetch an ISO from a URL instead
+### 3. Restore point, and back to it
 
-Steps:
-1. `client.vm.osinfo.list` — find an installer image and the URL it can be fetched from.
-2. `client.vm.isos.downloads.start` — answers 202 with a download job.
-3. `client.vm.isos.downloads.get` — poll until `state` leaves `running` and `verifying`. `ready` is the only success: create the VM from the job's `sha256`. `failed` (reason in `error`), `cancelled` and `interrupted` are final; start a new download.
+```typescript
+const label = `before-${Date.now()}`;
+await client.vm.vms.stop(name);
+while ((await client.vm.vms.get(name)).data.state !== 'Stopped') await new Promise((r) => setTimeout(r, 2000));
+await client.vm.snapshots.create(name, { label });
+const again = (await client.vm.vms.start(name)).data;
+if (again.error) throw new Error(JSON.stringify(again.error));
+// Later, only when the person wants the old state back: stop the VM as above, keep its present state as another snapshot, then
+// await client.vm.snapshots.restore(name, label);
+```
 
-### 5. Take, restore and move snapshots
+- When a step fails the block ends there and the VM stays off: read the error, then start the VM (`client.vm.vms.start`) and tell the person.
+- The VM must be stopped for both (`Failed` after a start that left no process counts too; else 409 `BadState`); leave the stop out when it already is. A snapshot holds the disk, the UEFI varstore and the TPM state. Its label is 1 to 63 lowercase letters, digits and `-`.
+- A restore replaces all three in one step, with no undo. `client.vm.snapshots.list` says whether a snapshot fits this VM (`restorable`, else `blocked_reason`); it does not check that the VM is stopped.
 
-Steps:
-1. `client.vm.snapshots.create` — the VM must not be running: `Stopped`, or `Failed` after a start that left no process (a `Failed` VM whose guest is still alive is refused with 409 `BadState`). The snapshot holds the disk, the UEFI varstore and the TPM state.
-2. `client.vm.snapshots.list` — each entry says whether the snapshot fits this VM (`restorable`) and, if not, why (`blocked_reason`). It does not check that the VM is stopped: restoring a running VM is `409`.
-3. `client.vm.snapshots.restore` — replaces the VM's disk, varstore and TPM state in one step, and the present ones are gone with no undo: only when the person wants the old state back, and take a snapshot of the present state first. The VM must not be running (same rule as create).
-4. To move a VM: `client.vm.snapshots.export.create`, then `client.vm.snapshots.export.getPart` for every part; on the other computer `client.vm.imports.create`, `client.vm.imports.uploadPart`, `client.vm.imports.finalize`, then create a VM with a `snapshot-artifact` source naming the import's sha256, plus `memory_mib`, `vcpus` and the `bus` the guest was installed on (the artifact records none of them), and a `display` when the artifact has a sound card (it keeps the card but not the display; without one the create is refused with 400 `SpecInvalid`); an artifact with TPM state (every Windows 11 guest, and most VMs created without `os`: they get a TPM where the computer can give one) also needs `duplicate_tpm_identity: true` in the source, which clones the TPM identity.
+### 4. Move a VM to another computer
+
+1. `client.vm.snapshots.create` on the stopped VM, then `client.vm.snapshots.export.create`: it answers with the artifact's sha256, size and part size. Fetch every part with `client.vm.snapshots.export.getPart`.
+2. On the other computer `client.vm.imports.create`, `client.vm.imports.uploadPart` for each part, `client.vm.imports.finalize` (same rules as an image upload, workflow 5).
+3. `client.vm.vms.create` with a `snapshot-artifact` source naming that sha256, plus memory (`memory_mib`), CPUs (`vcpus`) and `bus` (`virtio` or `sata`, the bus the guest was installed on): the artifact records none of them. When it has a sound card it needs a display too, else 400 `SpecInvalid`. With TPM state (every Windows 11 guest, and most VMs created without `os`) it also needs `duplicate_tpm_identity: true` in the source, which clones the TPM identity.
+
+### 5. Install from an image you upload
+
+1. `client.vm.isos.create` declares the image by its sha256 and total `bytes`. `phase: ready` means it is already published. Otherwise compare the returned `bytes` with the total: equal means go to step 3; fewer means resume at `next_part`. Do not read a missing or present `next_part` as the end of the upload.
+2. `client.vm.isos.uploadPart` sends the parts in order; every part except the last is exactly `part_size` bytes.
+3. `client.vm.isos.finalize` hashes the stored bytes and publishes the image when they match. Then create the VM as in workflow 1.
 
 ### 6. Follow VM events live
 
-Steps:
-1. `client.vm.events.stream(name)` — one VM's events. The first event is that VM's current `state`. `deleted` ends the stream.
-2. `client.vm.events.streamAll` — every VM's events, including VMs created after it opens. There is no opening state: read `client.vm.vms.list` for it, and again after every `resync`.
-3. Frames carry no event id and nothing is replayed: after a disconnect, open a new stream.
+- `client.vm.events.stream(name)`: one VM's events. The first is its current `state`; `deleted` ends the stream.
+- `client.vm.events.streamAll`: every VM's events, also of VMs created later. There is no opening state: read `client.vm.vms.list` for it, and again after every `resync`.
+- Nothing is replayed after a disconnect: open a new stream.
 
 ## Quirks & gotchas
 
+- `client.vm.vms.update` needs a VM that is not running (409 `BadState` otherwise); changes take effect at the next start. `ports` and `cdroms` replace the whole list: read the VM first and send every entry to keep. The `host` port of a forward opens on every address of the computer, so whoever reaches the computer reaches that service in the guest. A web port is then also public at the computer's `http-<host port>` address, which a password on `vm` does not cover: put one on `http` too.
+- `client.vm.vms.delete` removes the VM with its disk, all its snapshots and its `share/` folder, for good: delete only a VM you made yourself or one the person named.
 - `os` fills the fields you leave out (an explicit value wins): `windows-11` turns on `secure_boot` and `tpm`, `windows-server` turns on `tpm`, `linux` neither. Without `os` and `tpm`, the VM gets a TPM where the computer can give one. A `windows-*` preset also changes the default `bus` from `virtio` to `sata` when the computer has no virtio-win driver ISO (`capabilities.provisioning.virtio_win_iso` is `false`). `bus` and `secure_boot` cannot be changed after create.
-- `client.vm.console.read` resolves to the envelope with the console bytes in `data` (an `ArrayBuffer`): the next `cursor` and the gap indicator (`x-hoody-console-gap`: `none`, `truncated` or `run-changed`) are response headers. Read them in a client middleware (`middlewares: [{ onResponse: (ctx) => { cursor = ctx.response.headers.get('x-hoody-console-cursor'); gap = ctx.response.headers.get('x-hoody-console-gap'); return ctx; } }]` in the client config) and pass `cursor` on the next read.
-- A start refused while it is planned still answers 200: the refusal is the populated `error` field, with the code one level deeper than it reads, at `error.error.code`.
 - `KvmUnavailable` covers both a missing `/dev/kvm` and one the service cannot open; `kvm_present` is false in both cases.
 - A `Failed` VM with no `error` carries only the prose `reason`: a refusal with no typed code, or a guest that reached `Running` and later exited.
-- Create answers 202 and continues in the background; its `Location` header is the VM to poll.
-- `client.vm.vms.update` needs a VM that is not running (`Stopped`, or `Failed` with no live guest); a running VM is refused with 409 `BadState`, and changes take effect at the next start. `ports` and `cdroms` replace the whole list: read the VM first and send every entry to keep. The `host` port of a forward opens on every address of the computer, so whoever reaches the computer reaches that service in the guest.
-- `client.vm.vms.delete` removes the VM with its disk, all its snapshots and its `share/` folder, for good: delete only a VM you made yourself or one the person named.
+- `client.vm.console.read` resolves to the envelope with the console bytes in `data` (an `ArrayBuffer`): the next `cursor` and the gap indicator (`x-hoody-console-gap`: `none`, `truncated` or `run-changed`) are response headers. Read them in a client middleware (`middlewares: [{ onResponse: (ctx) => { cursor = ctx.response.headers.get('x-hoody-console-cursor'); gap = ctx.response.headers.get('x-hoody-console-gap'); return ctx; } }]` in the client config) and pass `cursor` on the next read.
 - ISO and import parts are accepted in order only: part n is taken when exactly n × `part_size` bytes are stored, and a replayed part is refused rather than applied twice.
 - An unfinished upload keeps its space and is never removed automatically.
 - An ISO attached to any VM cannot be deleted (409 `BadState`, naming the VMs).
-- Cancelling a download is asynchronous: 204 means the request was accepted, not that the transfer has stopped.
+- A download that ended `failed`, `cancelled` or `interrupted` is never resumed: start a new one. Cancelling is asynchronous: 204 means the request was accepted, not that the transfer has stopped.
 - The per-VM stream follows the VM by `vm_id`, not by name: a new VM created under the same name is not reported on it.
 - On the all-VMs stream, `resync` carries no `name`; detect it by `scope`, never by a VM name (`all` is a valid VM name).
 
@@ -99,13 +121,14 @@ Steps:
 
 - Errors share one envelope, `{ error: { code, message, retryable, ... } }`; a deferred start failure is the same envelope nested in the VM's `error`.
 - `OperationInProgress` (409): another operation on this VM has not finished, or the VM was just created and is not ready yet; read the VM with `client.vm.vms.get` and retry.
+- `DisplayInUse` (409, or in the `error` of a start): something else already uses that display number; use `auto`.
 - `Orphaned` (409): the service cannot manage the VM and the guest may still be running. If the message says the run cannot be verified, check the process yourself, then take the run over with `client.vm.vms.forceAdopt`, or, once you have confirmed the guest is gone, record it as dead with `client.vm.vms.forceMarkDead` (accepted only when the VM's disk is no longer locked). If the message says the service has blocked the VM, both calls are refused: resolve the condition the message names, then restart hoody-vm.
 - `InsufficientSpace` (507) on start: the VM's shared folder holds more than its `share_quota_bytes`; `need` and `have` give the sizes.
 - `PortForwardConflict` (409): a host port is already declared by another VM, running or not.
 
 ## Related namespaces
 
-- `display` — shows a VM's screen when the VM was created with a `display` number.
+- `display` — serves the screen of a VM that has a display.
 - `files` — move installer images or exported snapshot parts in and out of the computer.
 - `api` — computer snapshots and the computer's proxy permissions, which also govern the VM URL.
 
@@ -120,9 +143,9 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 **Services** (the ones the notes and examples above call most come first):
 
 - `client.vm.vms`: changeCdrom, create, delete, ejectCdrom, forceAdopt, forceMarkDead, forceStop, get, getDisplay, getLogs, list, pause, pressKeys, reset, resume, start, stop, update
-- `client.vm.isos`: create, delete, finalize, get, list, uploadPart
-- `client.vm.imports`: create, delete, finalize, get, list, uploadPart
 - `client.vm.snapshots`: create, delete, list, restore
+- `client.vm.imports`: create, delete, finalize, get, list, uploadPart
+- `client.vm.isos`: create, delete, finalize, get, list, uploadPart
 - `client.vm.events`: stream, streamAll
 - `client.vm.isos.downloads`: delete, get, list, start
 - `client.vm.kit`: getCapabilities, getHealth, getMetrics
@@ -378,79 +401,53 @@ client.vm.vms.update(name: string, data: VmVmsUpdateRequest)
 
 ---
 
-### `client.vm.isos` (6) — The installer image store, addressed by SHA-256, with chunked resumable upload
+### `client.vm.snapshots` (4) — Capture, list, restore and delete a VM's snapshots, and export them for download
 
-#### `create` — Begin or resume an installer image upload
+#### `create` — Create a snapshot
 
 ```typescript
-client.vm.isos.create(sha256: string, data: VmIsosCreateRequest)
+client.vm.snapshots.create(name: string, data: VmSnapshotsCreateRequest)
 ```
 
 | Parameter | In | Description |
 |---|---|---|
-| `data` | body | Shape: `BeginIsoUploadRequest` under Body schemas. |
+| `data` | body | Shape: `CreateSnapshotRequest` under Body schemas. |
 
-**HTTP:** `POST /api/v1/vm/isos/{sha256}`
-**CLI:** `hoody vm isos create <sha256> --bytes <bytes>`
-
----
-
-#### `delete` — Delete an installer image
-
-```typescript
-client.vm.isos.delete(sha256: string)
-```
-
-**Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/vm/isos/{sha256}`
-**CLI:** `hoody vm isos delete <sha256>`
+**HTTP:** `POST /api/v1/vm/vms/{name}/snapshots`
+**CLI:** `hoody vm snapshots create <name> --label <label>`
 
 ---
 
-#### `finalize` — Verify and publish an installer image
+#### `delete` — Delete a snapshot
 
 ```typescript
-client.vm.isos.finalize(sha256: string)
+client.vm.snapshots.delete(name: string, label: string)
 ```
 
-**HTTP:** `POST /api/v1/vm/isos/{sha256}/finalize`
-**CLI:** `hoody vm isos finalize <sha256>`
+**Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/vm/vms/{name}/snapshots/{label}`
+**CLI:** `hoody vm snapshots delete <name> <label>`
 
 ---
 
-#### `get` — Get an installer image
+#### `list` — List snapshots
 
 ```typescript
-client.vm.isos.get(sha256: string)
+client.vm.snapshots.list(name: string)
 ```
 
-**HTTP:** `GET /api/v1/vm/isos/{sha256}`
-**CLI:** `hoody vm isos get <sha256>`
+**HTTP:** `GET /api/v1/vm/vms/{name}/snapshots`
+**CLI:** `hoody vm snapshots list <name>`
 
 ---
 
-#### `list` — List installer images
+#### `restore` — Restore a snapshot
 
 ```typescript
-client.vm.isos.list()
+client.vm.snapshots.restore(name: string, label: string)
 ```
 
-**HTTP:** `GET /api/v1/vm/isos`
-**CLI:** `hoody vm isos list`
-
----
-
-#### `uploadPart` — Upload one part of an installer image
-
-```typescript
-client.vm.isos.uploadPart(sha256: string, part: number, data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { contentType?: 'application/octet-stream' })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `part` | path | Zero-based part index. Part n covers bytes [n*part_size, (n+1)*part_size). |
-
-**HTTP:** `PUT /api/v1/vm/isos/{sha256}/parts/{part}`
-**CLI:** `hoody vm isos upload <sha256> --part <part>`
+**HTTP:** `POST /api/v1/vm/vms/{name}/snapshots/{label}/restore`
+**CLI:** `hoody vm snapshots restore <name> <label>`
 
 ---
 
@@ -530,53 +527,79 @@ client.vm.imports.uploadPart(sha256: string, part: number, data: Blob | ArrayBuf
 
 ---
 
-### `client.vm.snapshots` (4) — Capture, list, restore and delete a VM's snapshots, and export them for download
+### `client.vm.isos` (6) — The installer image store, addressed by SHA-256, with chunked resumable upload
 
-#### `create` — Create a snapshot
+#### `create` — Begin or resume an installer image upload
 
 ```typescript
-client.vm.snapshots.create(name: string, data: VmSnapshotsCreateRequest)
+client.vm.isos.create(sha256: string, data: VmIsosCreateRequest)
 ```
 
 | Parameter | In | Description |
 |---|---|---|
-| `data` | body | Shape: `CreateSnapshotRequest` under Body schemas. |
+| `data` | body | Shape: `BeginIsoUploadRequest` under Body schemas. |
 
-**HTTP:** `POST /api/v1/vm/vms/{name}/snapshots`
-**CLI:** `hoody vm snapshots create <name> --label <label>`
-
----
-
-#### `delete` — Delete a snapshot
-
-```typescript
-client.vm.snapshots.delete(name: string, label: string)
-```
-
-**Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/vm/vms/{name}/snapshots/{label}`
-**CLI:** `hoody vm snapshots delete <name> <label>`
+**HTTP:** `POST /api/v1/vm/isos/{sha256}`
+**CLI:** `hoody vm isos create <sha256> --bytes <bytes>`
 
 ---
 
-#### `list` — List snapshots
+#### `delete` — Delete an installer image
 
 ```typescript
-client.vm.snapshots.list(name: string)
+client.vm.isos.delete(sha256: string)
 ```
 
-**HTTP:** `GET /api/v1/vm/vms/{name}/snapshots`
-**CLI:** `hoody vm snapshots list <name>`
+**Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/vm/isos/{sha256}`
+**CLI:** `hoody vm isos delete <sha256>`
 
 ---
 
-#### `restore` — Restore a snapshot
+#### `finalize` — Verify and publish an installer image
 
 ```typescript
-client.vm.snapshots.restore(name: string, label: string)
+client.vm.isos.finalize(sha256: string)
 ```
 
-**HTTP:** `POST /api/v1/vm/vms/{name}/snapshots/{label}/restore`
-**CLI:** `hoody vm snapshots restore <name> <label>`
+**HTTP:** `POST /api/v1/vm/isos/{sha256}/finalize`
+**CLI:** `hoody vm isos finalize <sha256>`
+
+---
+
+#### `get` — Get an installer image
+
+```typescript
+client.vm.isos.get(sha256: string)
+```
+
+**HTTP:** `GET /api/v1/vm/isos/{sha256}`
+**CLI:** `hoody vm isos get <sha256>`
+
+---
+
+#### `list` — List installer images
+
+```typescript
+client.vm.isos.list()
+```
+
+**HTTP:** `GET /api/v1/vm/isos`
+**CLI:** `hoody vm isos list`
+
+---
+
+#### `uploadPart` — Upload one part of an installer image
+
+```typescript
+client.vm.isos.uploadPart(sha256: string, part: number, data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { contentType?: 'application/octet-stream' })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `part` | path | Zero-based part index. Part n covers bytes [n*part_size, (n+1)*part_size). |
+
+**HTTP:** `PUT /api/v1/vm/isos/{sha256}/parts/{part}`
+**CLI:** `hoody vm isos upload <sha256> --part <part>`
 
 ---
 
@@ -585,7 +608,7 @@ client.vm.snapshots.restore(name: string, label: string)
 #### `stream` — Stream one VM's events
 
 ```typescript
-client.vm.events.stream(name: string, options?: { events?: string })
+client.vm.events.stream(name: string, options?: { events?: string; idleTimeoutMs?: number })
 ```
 
 | Parameter | In | Description |
@@ -600,7 +623,7 @@ client.vm.events.stream(name: string, options?: { events?: string })
 #### `streamAll` — Stream every VM's events
 
 ```typescript
-client.vm.events.streamAll(options?: { events?: string })
+client.vm.events.streamAll(options?: { events?: string; idleTimeoutMs?: number })
 ```
 
 | Parameter | In | Description |

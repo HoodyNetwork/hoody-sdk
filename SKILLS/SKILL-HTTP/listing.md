@@ -1,29 +1,33 @@
-# Index of `/SKILLS/SKILL-HTTP/`
+# Hoody HTTP pages, one per topic
 
-One file per namespace for the HTTP surface. Fetch only the namespaces a task needs.
+You write in another language, or you can only send HTTP requests, like an AI in a web chat or a sandbox. Then these pages are for you. Not your case? [Find your situation](../).
 
-- [`../`](../) — parent directory
+## Read this first
 
-## Namespaces
+- **You have not read SKILL-HTTP.md yet.** Take [`../SKILL-HTTP.md`](../SKILL-HTTP.md) (~27,180 tokens). It shows how to sign in and how the calls are built. The topic pages below expect that you know it.
 
-- [`agent.md`](agent.md) — HTTP skill · `agent` namespace · ~77,513 tokens
-- [`api.md`](api.md) — HTTP skill · `api` namespace · ~66,287 tokens
-- [`browser.md`](browser.md) — HTTP skill · `browser` namespace · ~37,500 tokens
-- [`code.md`](code.md) — HTTP skill · `code` namespace · ~6,732 tokens
-- [`cron.md`](cron.md) — HTTP skill · `cron` namespace · ~5,294 tokens
-- [`curl.md`](curl.md) — HTTP skill · `curl` namespace · ~11,204 tokens
-- [`daemon.md`](daemon.md) — HTTP skill · `daemon` namespace · ~9,866 tokens
-- [`display.md`](display.md) — HTTP skill · `display` namespace · ~15,401 tokens
-- [`egress.md`](egress.md) — HTTP skill · `egress` namespace · ~7,317 tokens
-- [`exec.md`](exec.md) — HTTP skill · `exec` namespace · ~30,682 tokens
-- [`files.md`](files.md) — HTTP skill · `files` namespace · ~42,265 tokens
-- [`notes.md`](notes.md) — HTTP skill · `notes` namespace · ~18,491 tokens
-- [`notifications.md`](notifications.md) — HTTP skill · `notifications` namespace · ~11,151 tokens
-- [`pipe.md`](pipe.md) — HTTP skill · `pipe` namespace · ~18,065 tokens
-- [`proxyLogs.md`](proxyLogs.md) — HTTP skill · `proxyLogs` namespace · ~6,524 tokens
-- [`run.md`](run.md) — HTTP skill · `run` namespace · ~11,568 tokens
-- [`sqlite.md`](sqlite.md) — HTTP skill · `sqlite` namespace · ~14,151 tokens
-- [`terminal.md`](terminal.md) — HTTP skill · `terminal` namespace · ~19,610 tokens
-- [`tunnel.md`](tunnel.md) — HTTP skill · `tunnel` namespace · ~6,688 tokens
-- [`vm.md`](vm.md) — HTTP skill · `vm` namespace · ~6,386 tokens
-- [`watch.md`](watch.md) — HTTP skill · `watch` namespace · ~6,535 tokens
+## Then only the topics you need
+
+- **terminal** Take [`terminal.md`](terminal.md) (~17,395 tokens). Run shell commands and keep sessions open.
+- **files** Take [`files.md`](files.md) (~36,889 tokens). Read, write and search files, see earlier versions, use cloud storage such as S3 or Google Drive.
+- **daemon** Take [`daemon.md`](daemon.md) (~10,731 tokens). Keep a website, app or other program running: start it at boot, restart it after a crash, read its logs.
+- **exec** Take [`exec.md`](exec.md) (~30,011 tokens). Webhooks, scripts and small APIs: a .ts or .js file becomes a web address at once.
+- **cron** Take [`cron.md`](cron.md) (~5,628 tokens). Run a shell command on a schedule.
+- **browser** Take [`browser.md`](browser.md) (~42,370 tokens). Control Chromium or Firefox: open pages, log in, take screenshots, make PDFs.
+- **display** Take [`display.md`](display.md) (~11,712 tokens). Use programs that have a window: see the desktop, click, type, take screenshots.
+- **sqlite** Take [`sqlite.md`](sqlite.md) (~9,578 tokens). Store data in a database: SQL tables, or single values under a key.
+- **agent** Take [`agent.md`](agent.md) (~86,096 tokens). Bots and the AI coding agent on the computer: give them work, answer them, choose the model.
+- **api** Take [`api.md`](api.md) (~71,541 tokens). The account: sign-in, projects, creating computers, snapshots, short addresses, passwords on links, sharing a Bot, billing, servers, domains, email.
+- **notifications** Take [`notifications.md`](notifications.md) (~11,298 tokens). Send a message to the person's phone or desktop, once they allow it.
+- **curl** Take [`curl.md`](curl.md) (~5,440 tokens). Send web requests from the computer, also on a schedule. Turn any request into one link.
+- **tunnel** Take [`tunnel.md`](tunnel.md) (~2,634 tokens). Put a program that runs on your own computer online, or reach its port from a Hoody computer.
+- **code** Take [`code.md`](code.md) (~5,600 tokens). VS Code in a browser tab.
+- **notes** Take [`notes.md`](notes.md) (~19,310 tokens). Shared notebooks with pages, tables and comments.
+- **watch** Take [`watch.md`](watch.md) (~3,657 tokens). Get told when files change.
+- **proxyLogs** Take [`proxyLogs.md`](proxyLogs.md) (~6,631 tokens). See who called your addresses and which requests failed.
+- **run** Take [`run.md`](run.md) (~11,897 tokens). Find the command that starts an app or package.
+- **vm** Take [`vm.md`](vm.md) (~6,750 tokens). Virtual machines on the computer, such as Windows or another Linux.
+- **egress** Take [`egress.md`](egress.md) (~2,509 tokens). Send web traffic out through the computer, or through another exit address.
+- **pipe** Take [`pipe.md`](pipe.md) (~11,765 tokens). Stream data from one place to another without storing it.
+
+Lengths are estimates in tokens, taken from the first line of each file. This page is also there [as Markdown](./listing.md).

@@ -1,114 +1,133 @@
-> _**CLI skill · `vm` namespace** · ~5,637 tokens · hoody-sdk v1.0.8_
+> _**CLI skill · `vm` namespace** · ~6,006 tokens · hoody-sdk v1.0.9_
 
 # `vm` — virtual machines inside a computer: lifecycle, media, snapshots
 
 ## Purpose
 
-Runs full virtual machines (QEMU with KVM) inside one computer. A VM is created from a template, a blank disk, an installer image or an imported snapshot, then started, stopped, paused, snapshotted and restored by name. Installer images reach the computer by a resumable upload in parts or by a download from a URL; a snapshot can be exported in parts and imported into another computer. Each VM's changes are pushed live over Server-Sent Events.
+Runs full virtual machines (QEMU with KVM) inside one computer: create one from an installer image, a template, a disk or an imported snapshot, start and stop it, see its screen in the browser, keep restore points, and move it to another computer.
 
 ## When to use
 
 - Run an operating system that is not the computer's own, such as Windows or another Linux distribution
-- Install an OS from an ISO image, uploaded in parts or downloaded from a URL
 - Keep restore points of a stopped VM and roll back to one
-- Move a VM between computers by exporting a snapshot and importing it elsewhere
-- Watch VM state changes as they happen instead of polling
+- Move a VM between computers
 
 ## When NOT to use
 
 - Running a program or a shell inside the computer itself → see `terminal`, `exec`
 - Snapshots of the whole computer's filesystem → see `api` (computer snapshots)
-- Seeing a VM's screen: a VM created with `display` renders on that X display, which the display kit serves → see `display`
 
 ## Prerequisites
 
-- A computer with the `hoody-vm` service.
-- KVM: the service never falls back to software emulation. Read `hoody vm capabilities get` first: with `kvm_present: false` no VM can launch, and a start that reaches launch is refused with `KvmUnavailable` (a start refused earlier, for a wrong state or a full share quota, answers with that error instead).
+- A computer with the `hoody-vm` service, on a dedicated server, with `kvm: true`. The service never falls back to software emulation: with `kvm_present: false` in `hoody vm capabilities get` no VM starts (`KvmUnavailable`). KVM can only be switched on while the computer is stopped, and stopping it ends everything that runs on it, so ask the person first.
+  From another machine, `C` being the computer's id: `hoody computers stop "$C" --timeout 60`, `hoody -c "$C" computers kvm enable`, `hoody computers start "$C"`.
 - Every `hoody vm` command acts on the computer named by the global `-c <computerId>`, else `HOODY_COMPUTER` / `HOODY_COMPUTER_ID`, else the computer saved in the CLI config. With no computer resolved the CLI refuses before sending anything.
 
 ## Capability URL
 
-`https://{projectId}-{computerId}-vm-{n}.{server}.computers.hoody.com`, with every path under `/api/v1/vm`. One VM service runs per computer, so `n` is normally `1`. Under the default rules everybody who has this URL can use and delete every VM; a password group for the program `vm` closes it. → See `SKILL-CLI.md § Proxy URLs`.
+`https://{projectId}-{computerId}-vm-{n}.{server}.computers.hoody.com`, with every path under `/api/v1/vm`. One VM service runs per computer, so `n` is normally `1`. Under the default rules everybody who has this URL can use and delete every VM; a password group for the program `vm` closes it. **That does not close a VM's screen** (with keyboard and mouse) at the computer's `display-<n>` address: give `display` the password too. `terminal`, `files` and others open the whole computer with its VMs: to shut all, take every step of "How to gate". → See `SKILL-CLI.md § Proxy URLs`.
 
 A service you host on a computer port (from any namespace, on a port the computer's own Hoody programs do not use) has the URL `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; access rules and capability-token gates still apply. Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. Check the URL before you give it to anyone ("Give a checked link" under User-hosted services).
 
 ## Common workflows
 
-### 1. Check the host, then create a VM and wait for it
+`hoody vm <command> --help` lists all flags; the Reference table does not.
 
-Steps:
-1. `hoody vm capabilities get` — confirm `kvm_present` and the memory ceiling.
-2. `hoody vm templates list` — pick a template id. The other `source` types are `blank`, `iso`, `offline-file`, `vm-disk` (a copy of another VM's disk) and `snapshot-artifact` (an imported snapshot).
-3. `hoody vm create` — `name`, `vcpus`, `memory_mib` and `source` are required. The source is `--source-type` plus that type's own flags: `--source-id` (template), `--source-gib` (blank, iso), `--source-sha256` (iso, snapshot-artifact), `--source-path` (offline-file; iso in place of `--source-sha256`), `--source-name` (vm-disk). With a `snapshot-artifact` source, `bus` (`virtio` or `sata`, the bus the guest was installed on) is required as well. The answer is 202: the create continues in the background.
-4. `hoody vm get` — poll until `progress.phase` is `committed` or `failed`. A background failure is in `progress.error`, not in the create call's status. An answer without `progress` (the service restarted since the create) means the VM already exists: read its `state` instead of waiting.
+### 1. From an installer image to a running VM with a screen
 
-### 2. Start a VM and read a refused start correctly
+```bash
+VM=win; URL="<address of the installer image (.iso)>"
+hoody vm capabilities get -o json | jq -e .kvm_present || exit 1      # false: see Prerequisites
+JOB=$(hoody vm isos downloads start --url "$URL" -o json | jq -er .id) || exit 1      # --sha256 <hex>: the vendor's checksum, if you have it
+while J=$(hoody vm isos downloads get "$JOB" -o json) || exit 1; do
+  case "$(jq -r .state <<<"$J")" in ready) break;; running|verifying) sleep 10;; *) jq . <<<"$J"; exit 1;; esac
+done
+hoody vm create --name "$VM" --os windows-11 --source-type iso --source-sha256 "$(jq -r .sha256 <<<"$J")" \
+  --source-gib 64 --memory-mib 8192 --vcpus 4 --display-id auto || exit 1
+while P=$(hoody vm get "$VM" -o json) || exit 1; do      # the create goes on in the background
+  case "$(jq -r '.progress.phase // "committed"' <<<"$P")" in committed) break;; failed) jq .progress.error <<<"$P"; exit 1;; *) sleep 3;; esac
+done
+S=$(hoody vm start "$VM" -o json) && jq -e '.error == null' <<<"$S" || { jq .error <<<"$S"; exit 1; }      # a refused start still exits 0
+hoody vm display get "$VM"      # the address of its screen, for the browser
+hoody vm keys press "$VM" --keys spc      # only if the screen says "Press any key to boot from CD"; repeat in the first seconds
+```
 
-Steps:
-1. `hoody vm start` — answers 200 for most refusals (missing KVM, memory, KVM limits, TPM, audio and display checks, launch failures); a wrong state, an operation in progress, an orphaned VM and a full share quota are 409 / 507 errors instead (see Common errors). If `error` is populated, the start was refused, and the code is at `error.error.code`, even while `state` still reads `Starting`.
-2. `hoody vm get` — otherwise poll until `state` is `Running` or `Failed`. A failure that happens after the start was accepted shows as `state: Failed` with a prose `reason` and, when the kit can name the cause, the same nested `error`; a guest that ran and later exited has the `reason` only.
-3. `hoody vm stop` asks the guest to power down and forces it off if it is not down after the VM's `stop_grace_seconds`, 30 seconds when not set (`--grace-seconds`, 5 to 900, sets it for this stop); `hoody vm stop --force` stops it without waiting. What a guest that is forced off or reset has not saved is lost.
+- `--os` is `windows-11`, `windows-server` or `linux`. `hoody vm osinfo list` names installer images and their addresses. An image that is already on the computer: `--source-path /absolute/file.iso` in place of `--source-sha256`; the file must still be there at every start. `--source-url` is always refused.
+- `--display-id auto` picks a free display and the first start opens it: make no terminal or display for it yourself. Without the flag the VM has no screen.
+- Other sources: `--source-type template --source-id <id>` (a ready system, no installer; ids from `hoody vm templates list`), `blank` with `--source-gib`, `vm-disk` with `--source-name` (a copy of another, stopped VM), `offline-file` with `--source-path` (a disk image you put into the folder of an existing, stopped VM, `/hoody/storage/vms/<name>/`; with a path anywhere else the create ends in `failed`), `snapshot-artifact` (workflow 4).
+- After the computer restarts, a VM stays off unless it has `--autostart`, and even then it waits for the first call to the VM service: run `hoody vm list` once. A VM that exists already: with the person's yes stop it, wait for `Stopped` (workflow 3 shows how), then `hoody vm update <name> --autostart` and `hoody vm start <name>`; while it runs, the change is refused (409 `BadState`).
+- Reach a service in the guest with `--ports host=<port>,guest=<port>` (see the first point of Quirks); without it nothing can connect to the VM, not even this computer.
 
-### 3. Install an OS from an ISO you upload
+An answer of `hoody vm get` without `progress` (the service restarted since the create) means the VM already exists: read its `state`.
 
-Steps:
-1. `hoody vm isos create` — declare the image by its sha256 and total `bytes`. A `phase: ready` answer means the image is already published. Otherwise compare the returned `bytes` with the declared total: equal means call `hoody vm isos finalize`; fewer means resume at `next_part`. Do not read a missing or present `next_part` as the end of the upload.
-2. `hoody vm isos upload` — send the parts in order; every part except the last is exactly `part_size` bytes.
-3. `hoody vm isos finalize` — hashes the stored bytes and publishes the image when they match its sha256.
-4. `hoody vm create` — with an `iso` source: the image's `sha256` and the size of the new disk in `gib`.
+### 2. Start, stop and check
 
-### 4. Fetch an ISO from a URL instead
+- After an accepted `hoody vm start`, poll `hoody vm get` until `state` is `Running` or `Failed`. A refusal is in the answer's `error`, with the code at `error.error.code` (missing KVM, memory, TPM, audio, display), even while `state` reads `Starting`; a wrong state, an operation in progress, an orphaned VM or a full share quota are 409 / 507 errors. A failure after the start shows as `state: Failed` with a prose `reason` and, when the cause is known, the same nested `error`.
+- `hoody vm stop` asks the guest to power down and forces it off after the VM's `stop_grace_seconds`, 30 seconds when not set (`--grace-seconds`, 5 to 900, sets it for this stop); `state` then goes from `Stopping` to `Stopped`. `hoody vm stop --force` does not wait. What a guest that is forced off or reset has not saved is lost.
 
-Steps:
-1. `hoody vm osinfo list` — find an installer image and the URL it can be fetched from.
-2. `hoody vm isos downloads start` — answers 202 with a download job.
-3. `hoody vm isos downloads get` — poll until `state` leaves `running` and `verifying`. `ready` is the only success: create the VM from the job's `sha256`. `failed` (reason in `error`), `cancelled` and `interrupted` are final; start a new download.
+### 3. Restore point, and back to it
 
-### 5. Take, restore and move snapshots
+```bash
+VM=win; LABEL="before-$(date -u +%Y%m%d-%H%M%S)"; echo "$LABEL"
+stopped() { hoody vm stop "$VM" || return 1; until [ "$(hoody vm get "$VM" -o json | jq -r .state)" = Stopped ]; do sleep 2; done; }
+started() { S=$(hoody vm start "$VM" -o json) && jq -e '.error == null' <<<"$S" >/dev/null || { jq .error <<<"$S"; return 1; }; }
+stopped && hoody vm snapshots create "$VM" --label "$LABEL" && started
+hoody vm snapshots list "$VM"
+# Later, only when the person wants the old state back: what the VM holds then is lost, so that state is kept first.
+# stopped && hoody vm snapshots create "$VM" --label "undo-$LABEL" && hoody vm snapshots restore "$VM" "$LABEL" -y && started
+```
 
-Steps:
-1. `hoody vm snapshots create` — the VM must not be running: `Stopped`, or `Failed` after a start that left no process (a `Failed` VM whose guest is still alive is refused with 409 `BadState`). The snapshot holds the disk, the UEFI varstore and the TPM state.
-2. `hoody vm snapshots list` — each entry says whether the snapshot fits this VM (`restorable`) and, if not, why (`blocked_reason`). It does not check that the VM is stopped: restoring a running VM is `409`.
-3. `hoody vm snapshots restore` — replaces the VM's disk, varstore and TPM state in one step, and the present ones are gone with no undo: only when the person wants the old state back, and take a snapshot of the present state first. The VM must not be running (same rule as create).
-4. To move a VM: `hoody vm snapshots export create`, then `hoody vm snapshots export get` for every part; on the other computer `hoody vm imports create`, `hoody vm imports upload`, `hoody vm imports finalize`, then create a VM with a `snapshot-artifact` source naming the import's sha256, plus `memory_mib`, `vcpus` and the `bus` the guest was installed on (the artifact records none of them), and a `display` (`--display-id`) when the artifact has a sound card (it keeps the card but not the display; without one the create is refused with 400 `SpecInvalid`); an artifact with TPM state (every Windows 11 guest, and most VMs created without `os`: they get a TPM where the computer can give one) also needs the `--source-duplicate-tpm-identity` flag (the source's `duplicate_tpm_identity`), beside `--source-type snapshot-artifact --source-sha256 <sha256>`, which clones the TPM identity.
+- When a step fails the block ends there and the VM stays off: read the error, then start the VM (`hoody vm start`) and tell the person.
+- The VM must be stopped for both (`Failed` after a start that left no process counts too; else 409 `BadState`); leave the stop out when it already is. A snapshot holds the disk, the UEFI varstore and the TPM state. Its label is 1 to 63 lowercase letters, digits and `-`.
+- A restore replaces all three in one step, with no undo. `hoody vm snapshots list` says whether a snapshot fits this VM (`restorable`, else `blocked_reason`); it does not check that the VM is stopped.
+
+### 4. Move a VM to another computer
+
+1. `hoody vm snapshots create` on the stopped VM, then `hoody vm snapshots export create`: it answers with the artifact's sha256, size and part size. Fetch every part with `hoody vm snapshots export get`.
+2. On the other computer `hoody vm imports create`, `hoody vm imports upload` for each part, `hoody vm imports finalize` (same rules as an image upload, workflow 5).
+3. `hoody vm create` with a `snapshot-artifact` source naming that sha256, plus memory (`memory_mib`), CPUs (`vcpus`) and `bus` (`virtio` or `sata`, the bus the guest was installed on): the artifact records none of them. When it has a sound card it needs a display too, else 400 `SpecInvalid`. With TPM state (every Windows 11 guest, and most VMs created without `os`) it also needs `duplicate_tpm_identity: true` in the source, which clones the TPM identity. As flags: `--source-type snapshot-artifact --source-sha256 <sha256> --memory-mib <n> --vcpus <n> --bus <bus>`, `--display-id auto`, `--source-duplicate-tpm-identity`.
+
+### 5. Install from an image you upload
+
+1. `hoody vm isos create` declares the image by its sha256 and total `bytes`. `phase: ready` means it is already published. Otherwise compare the returned `bytes` with the total: equal means go to step 3; fewer means resume at `next_part`. Do not read a missing or present `next_part` as the end of the upload.
+2. `hoody vm isos upload` sends the parts in order; every part except the last is exactly `part_size` bytes.
+3. `hoody vm isos finalize` hashes the stored bytes and publishes the image when they match. Then create the VM as in workflow 1.
 
 ### 6. Follow VM events live
 
-Steps:
-1. `hoody vm events stream <name>` — one VM's events. The first event is that VM's current `state`. `deleted` ends the stream.
-2. `hoody vm events stream` — every VM's events, including VMs created after it opens. There is no opening state: read `hoody vm list` for it, and again after every `resync`.
-3. Frames carry no event id and nothing is replayed: after a disconnect, open a new stream. The CLI reconnects by itself, without replay, looking the name up again each time (so it can follow a VM re-created under that name); `--no-reconnect` exits when the stream closes, as after `deleted`.
+- `hoody vm events stream <name>`: one VM's events. The first is its current `state`; `deleted` ends the stream.
+- `hoody vm events stream`: every VM's events, also of VMs created later. There is no opening state: read `hoody vm list` for it, and again after every `resync`.
+- Nothing is replayed after a disconnect: open a new stream. The CLI reconnects by itself, looking the name up again each time (so it can follow a VM re-created under that name); `--no-reconnect` exits when the stream closes, as after `deleted`.
 
 ## Quirks & gotchas
 
+- `hoody vm update` needs a VM that is not running (409 `BadState` otherwise); changes take effect at the next start. `ports` and `cdroms` replace the whole list: read the VM first and send every entry to keep. The `host` port of a forward opens on every address of the computer, so whoever reaches the computer reaches that service in the guest. A web port is then also public at the computer's `http-<host port>` address, which a password on `vm` does not cover: put one on `http` too.
+- `hoody vm delete` removes the VM with its disk, all its snapshots and its `share/` folder, for good: delete only a VM you made yourself or one the person named.
 - `os` fills the fields you leave out (an explicit value wins): `windows-11` turns on `secure_boot` and `tpm`, `windows-server` turns on `tpm`, `linux` neither. Without `os` and `tpm`, the VM gets a TPM where the computer can give one. A `windows-*` preset also changes the default `bus` from `virtio` to `sata` when the computer has no virtio-win driver ISO (`capabilities.provisioning.virtio_win_iso` is `false`). `bus` and `secure_boot` cannot be changed after create.
-- `hoody vm console read` prints the console bytes alone on stdout, then `continue with --cursor <value>` on stderr; pass that value to `--cursor` on the next read. The line starts with `more output is waiting:` when more output was already waiting, and a note before it says when output was lost since the previous read (the log reached its size limit, or the VM restarted). With `--out-file <path> -o json` the summary carries `cursor`, `gap` and `more`.
-- A start refused while it is planned still answers 200: the refusal is the populated `error` field, with the code one level deeper than it reads, at `error.error.code`.
 - `KvmUnavailable` covers both a missing `/dev/kvm` and one the service cannot open; `kvm_present` is false in both cases.
 - A `Failed` VM with no `error` carries only the prose `reason`: a refusal with no typed code, or a guest that reached `Running` and later exited.
-- Create answers 202 and continues in the background; its `Location` header is the VM to poll.
-- `hoody vm update` needs a VM that is not running (`Stopped`, or `Failed` with no live guest); a running VM is refused with 409 `BadState`, and changes take effect at the next start. `ports` and `cdroms` replace the whole list: read the VM first and send every entry to keep. The `host` port of a forward opens on every address of the computer, so whoever reaches the computer reaches that service in the guest.
-- `hoody vm delete` removes the VM with its disk, all its snapshots and its `share/` folder, for good: delete only a VM you made yourself or one the person named.
+- `hoody vm console read` prints the console bytes alone on stdout, then `continue with --cursor <value>` on stderr; pass that value to `--cursor` on the next read. The line starts with `more output is waiting:` when more was already waiting, and a note before it says when output was lost since the previous read (the log reached its size limit, or the VM restarted). With `--out-file <path> -o json` the summary carries `cursor`, `gap` and `more`.
 - ISO and import parts are accepted in order only: part n is taken when exactly n × `part_size` bytes are stored, and a replayed part is refused rather than applied twice.
 - An unfinished upload keeps its space and is never removed automatically.
 - An ISO attached to any VM cannot be deleted (409 `BadState`, naming the VMs).
-- Cancelling a download is asynchronous: 204 means the request was accepted, not that the transfer has stopped.
+- A download that ended `failed`, `cancelled` or `interrupted` is never resumed: start a new one. Cancelling is asynchronous: 204 means the request was accepted, not that the transfer has stopped.
 - The per-VM stream follows the VM by `vm_id`, not by name: a new VM created under the same name is not reported on it.
 - On the all-VMs stream, `resync` carries no `name`; detect it by `scope`, never by a VM name (`all` is a valid VM name).
-- The part number of an ISO or import upload and of an export download is the `--part` flag; the bytes of an upload come from `--input <file>` or stdin, and an export part is saved with `--out-file`.
-- The following `hoody vm` commands ask for confirmation before sending: `delete`, `reset`, `stop --force`, `force adopt`, `force markdead`, `snapshots delete`, `snapshots restore`, `snapshots export delete`, `imports delete`, `isos delete`, `isos downloads delete` and `unidentifiedruns force markdead`. Pass `-y` (`--yes`) to skip the prompt, including in unattended use, only for what the person asked for. Without `-y`, the prompt reads stdin; a closed stdin or a timeout before an answer causes an error.
+- The part number of an ISO or import upload and of an export download is the `--part` flag, counted from 0; the bytes of an upload come from `--input <file>` or stdin, and an export part is saved with `--out-file`.
+- These `hoody vm` commands ask before sending: `delete`, `reset`, `stop --force`, `force adopt`, `force markdead`, `snapshots delete`, `snapshots restore`, `snapshots export delete`, `imports delete`, `isos delete`, `isos downloads delete` and `unidentifiedruns force markdead`. `-y` (`--yes`) skips the question, only for what the person asked for. Without `-y`, a closed stdin or a timeout before an answer causes an error.
 
 ## Common errors
 
 - Errors share one envelope, `{ error: { code, message, retryable, ... } }`; a deferred start failure is the same envelope nested in the VM's `error`.
 - `OperationInProgress` (409): another operation on this VM has not finished, or the VM was just created and is not ready yet; read the VM with `hoody vm get` and retry.
+- `DisplayInUse` (409, or in the `error` of a start): something else already uses that display number; use `auto`.
 - `Orphaned` (409): the service cannot manage the VM and the guest may still be running. If the message says the run cannot be verified, check the process yourself, then take the run over with `hoody vm force adopt`, or, once you have confirmed the guest is gone, record it as dead with `hoody vm force markdead` (accepted only when the VM's disk is no longer locked). If the message says the service has blocked the VM, both calls are refused: resolve the condition the message names, then restart hoody-vm.
 - `InsufficientSpace` (507) on start: the VM's shared folder holds more than its `share_quota_bytes`; `need` and `have` give the sizes.
 - `PortForwardConflict` (409): a host port is already declared by another VM, running or not.
 
 ## Related namespaces
 
-- `display` — shows a VM's screen when the VM was created with a `display` number.
+- `display` — serves the screen of a VM that has a display.
 - `files` — move installer images or exported snapshot parts in and out of the computer.
 - `api` — computer snapshots and the computer's proxy permissions, which also govern the VM URL.
 

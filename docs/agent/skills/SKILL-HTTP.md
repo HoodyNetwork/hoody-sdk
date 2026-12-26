@@ -1,43 +1,116 @@
-> _**HTTP skill (basic)** · ~22,197 tokens · hoody-sdk v1.0.8_
+> _**HTTP skill (basic)** · ~27,180 tokens · hoody-sdk v1.0.9_
 
 # HTTP mode — drive Hoody with curl
 
 Drive Hoody with `curl` or any HTTP client. No SDK or CLI. You handle pagination, retries and errors yourself; with a JavaScript runtime `SKILL-SDK.md` is easier, with the `hoody` command `SKILL-CLI.md`.
 
+## Index of common ops
+
+Complete requests for the jobs asked for most. `$P`, `$C` and `$N` are `project_id`, `id` and `server_name` of the computer the task means, never just the first one. The account needs the token; a kit URL needs none until an access rule asks for one.
+
+```bash
+API=https://api.hoody.com/api/v1; AUTH="Authorization: Bearer $HOODY_TOKEN"
+curl -sS "$API/computers/" -H "$AUTH" | jq -c '.data.computers[] | {id, name, status, project_id, server_name}'
+K="computers.hoody.com"
+
+# One command, its output comes back in the answer (always the terminal-0 host)
+curl -sS -X POST "https://$P-$C-terminal-0.$N.$K/api/v1/terminal/execute?ephemeral=true" \
+  -H 'Content-Type: application/json' -d '{"command":"uname -a","wait":true}'
+
+# A file: write (replaces a file of that name), read; a folder path lists the folder
+curl -sS -f -X PUT --data-binary 'hello' "https://$P-$C-files-1.$N.$K/api/v1/files/home/user/hello.txt"
+curl -sS -f "https://$P-$C-files-1.$N.$K/api/v1/files/home/user/hello.txt"
+
+# A site, app or API that stays up, after a restart too. Anyone with the link can open it: if that is wrong, set a password first (table below).
+# /home/user/site is a folder made for it, never the home folder or one with keys. It must be there first: `mkdir /home/user/site` on the computer; if that says it exists, take a new name in every line. Program name or port taken: by your own program, change that one; else leave what is there and take another.
+D="https://$P-$C-daemon-1.$N.$K/api/v1/daemon/programs"
+ID=$(curl -sS "$D/add" -H 'Content-Type: application/json' -d '{"name":"web","user":"user","boot":true,"directory":"/home/user/site",
+  "ready_port":8080,"command":"python3 -m http.server 8080 --directory /home/user/site"}' | jq -r '.program.id // error(.error)') &&
+curl -sS --fail-with-body -X POST "$D/$ID/start" -H 'Content-Type: application/json' -d '{"if_not_running":true,"wait":true,"timeout":20}'
+curl -sS -f "https://$P-$C-http-8080.$N.$K/"     # its link: see your page here before you give it
+
+# SSH: key only, port 22 (the key: ssh_public_key on PUT /api/v1/computers/{id}; it replaces the one that is set)
+ssh "root@$P-$C-ssh.$N.$K"
+```
+
+**Everything else: one section of one page.** In the Hoody Agent call the `skill` tool with name `hoody-http`, `file` `SKILL-HTTP/<page>.md` and `section` as written here (the beginning of the heading is enough); elsewhere open `https://hoody.com/SKILLS/SKILL-HTTP/<page>.md`. Every page also has `Common workflows` (all its jobs), `Common errors` and `Reference` (every route).
+
+| The person wants | Page | Section |
+|---|---|---|
+| A website under their own name: find and buy the domain, build, https, email | `api` | `1. A website from A to Z` |
+| Keep a program running; what does each field do | `daemon` | `1. Keep a program` |
+| A user name and password on a site or port | `daemon` | `2. Put a password on` |
+| Restart, change or remove a program | `daemon` | `3. Restart, change` |
+| A program crashes: its state and what it printed | `daemon` | `5. Find a program` |
+| A long command (build, training): start it, read output and exit code later | `daemon` | `4. Run a command once` |
+| A script, webhook or automation with its own URL; why it failed | `exec` | `1. Write`, `4. A webhook`, `5. What went wrong` |
+| Every night do something and tell me, also when it fails | `exec` | `2. Run a script` |
+| A terminal session that stays; an agent CLI in it; its output live | `terminal` | `6. Spawn a durable`, `1. Run a command`, `4. Live stream` |
+| Find a file or a text; what a file said before | `files` | `2. Find files`, `4. Bring an old` |
+| Give a stranger one file or a folder, with a password | `files` | `6. Give someone else` |
+| Fetch a URL into a file, unpack, zip; a cloud drive or another machine's folder | `files` | `5. Download a URL`, `8. Remote storage` |
+| A job on a schedule; change, pause or check it | `cron` | `1. Schedule a job`, `3. Change, pause`, `6. Check that` |
+| A picture, the text or a PDF of a web page; the same every morning | `browser` | `1. Open a page`, `4. A picture` |
+| Click, type and log in on a web page | `browser` | `6. Fill in a form` |
+| Use an app (GIMP, Firefox) in their own browser; which command starts an app | `run` | `1. Open an app`, `2. Find the command` |
+| You click and type in a desktop program | `display` | `2. See, act` |
+| Another Bot, with a name and a task; a Bot in Telegram, Discord or Slack | `agent` | `1. Make a Bot`, `2. A Bot you have` |
+| A Feed: small questions, drafts for one goal | `agent` | `6. Skills, memory` |
+| A public link to talk to a Bot | `api` | `10. Give an agent Bot` |
+| An alert on the person's phone | `notifications` | `1. Send a message`, `2. Set up a phone` |
+| Let a second person work here, and take it back | `api` | `3. Let a second person` |
+| Prices, more memory, delete the account | `api` | `5. More memory` |
+| Buy a subserver | `api` | `6. Buy a paid` |
+| Balance; rent or extend a whole server; renew a domain, DNS | `api` | `7. Wallet, rent` |
+| A project, a new computer | `api` | `1. Create a project` |
+| Backup (snapshot), restore, copy, stop, restart, rename, delete a computer; its environment variables | `api` | `4. Stop, delete` |
+| An API token; a lost phone or leaked token; 2FA | `api` | `12. Mint a long-lived`, `13. Set up 2FA` |
+| A short public address for an app | `api` | `15. Give an app a short` |
+| Their own domain, an alias, access rules, who may open what | `api` | `2. Publish a program` |
+| Mail: send it, wait for a code | `api` | `9. Send mail` |
+| Outgoing traffic, firewall, folders shared between computers | `api` | `11. Outgoing network` |
+| A database, or values under a key | `sqlite` | `1. SQL`, `2. Keep a value` |
+| Notes: a page with text; a table; share it; a new notebook | `notes` | `1. Add text`, `3. A table`, `5. Share`, `1. Start a new` |
+| Who opened my site; only the failed requests | `proxyLogs` | `1. List recent`, `2. Failed requests` |
+| See a folder change live; do something for every new file | `watch` | `1. Follow a folder`, `2. Run something` |
+| One GET link that sends a POST; a request on a schedule | `curl` | `5. Any request`, `4. A request` |
+| VS Code in the browser | `code` | `1. Open the editor` |
+| A virtual machine, such as Windows | `vm` | `1. From an installer` |
+| Go online with another address: a rented proxy, the person's own machine | `egress` | `1. Send a program's`, `2. Go online` |
+| Copy a big file from one computer to another | `pipe` | `1. Send a file` |
+| Show a site on the person's laptop to others; let the computer reach their database | `tunnel` | `1. Show a local`, `2. Use a local` |
+
+**AI for the person's own app, free and without a key:** from inside the computer, `https://ai.hoody.com/api/v1` (OpenAI-compatible), model `hoody-ai/hoody-free`, API key `computer-x` (any word after `computer-`). More: `https://hoody.com/SKILLS/SKILL.md`, section `Hoody AI`.
+
+**Three schedules, three clocks.** `cron`: 5 fields, the computer's time zone. `exec`: 5 fields, UTC. `curl`: 6 fields, seconds first, UTC.
+
+**`401` on a kit address while the API works?** An access rule (§ How to gate) or an `exec` script's own token wants its credential; the account token does not help. **Exit code of a command:** `exit_code` in the answer, beside `stdout` (error output is in it too), once it has finished. With `"wait":false` read it later on the same `terminal-N` host: `GET /api/v1/terminal/result/<command_id>`; another host answers `404`.
+
+**There is no page `ssh`, `subservers`, `computers`, `proxy` or `db`.** Computers, projects, servers, proxy, domains, mail, vault, wallet and sign-in are on `api`; the database is `sqlite`.
+
+**This file goes on after what a tool may show of it.** Read the rest the same way, `file` `SKILL-HTTP.md`, by section: `Login`, `SSH access`, `How to gate` (access rules), `Give a checked link`, `Desktop alias` (the desktop in a browser tab), `Friendly aliases`, `Status codes`, `Error envelope`, `19. Vault`, `24. Account inbox` (look there once per session), `25. When a call fails` (what may be sent again; the same in Python), `26. Big files` (send and fetch, go on after a break), `27. Start a computer` (and wait until it runs).
+
+**The person's own laptop** (a folder, database, `localhost` app, browser or screen of theirs, a page of the computer there, 5 GB between the two): you cannot reach it, but one `hoody` line they type there opens it. Every line, what is not possible today and how to end it: `file` `SKILL-HTTP.md`, section `The person's own laptop`.
+
 ## What is Hoody
 
-Hoody runs work in cloud computers that belong to the user's account. A computer is a full Linux machine with systemd and root (`apt install nginx && systemctl enable --now nginx` works), reachable by URL, with nothing to set up locally. Terminals, files, browsers, desktops, databases, scheduled jobs, file watchers and an AI agent are built in as "kits", each with its own URL (§ Proxy URLs). A program you start on `0.0.0.0:<port>` gets a URL too, `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, open to anyone who has it until an access rule restricts it; check it before you give it. CLI, SDK and HTTP drive the same platform.
+Hoody runs work in the user's own cloud computers: full Linux machines with systemd and root. Terminals, files, browsers, desktops, databases, scheduled jobs, file watchers and an AI agent are built in as "kits", each with its own URL (§ Proxy URLs). A program you start on `0.0.0.0:<port>` gets a URL too, open to anyone who has it until an access rule restricts it. CLI, SDK and HTTP drive the same platform.
 
-**Need a site, an app, an API, a script or a workflow?** An ordinary site, page, app or API the person will open runs as a registered `daemon` program with its checked link (§ Give a checked link). Use `exec` for scripts, webhooks, automations and workers, or for an API the person asked to have on Hoody Exec: a `.ts` / `.js` file in its scripts folder is an HTTP endpoint at once. It is no sandbox for untrusted code.
+- **Which way to run it?** What the person will open (site, page, app, API) is a registered `daemon` program. Scripts, webhooks, automations and workers, or an API the person asked to have on Hoody Exec, are `exec`: a `.ts` / `.js` file in its scripts folder is an HTTP endpoint at once. It is no sandbox for untrusted code.
+- **The person wants a screen?** The **Hub** is the Hoody Agent's interface: `https://hub.hoody.com` in a browser, or, with nothing installed, `ssh hoody.com` and sign in from its welcome menu.
+- **A caller that can only open a link, but the target needs a POST?** `GET /api/v1/curl/request?url=…&method=POST` on the curl kit URL turns any request into one GET link, body and headers included (`data`, `json`, `data_base64`, repeatable `header`). Everything in the link, a token too, works for whoever gets it: put no account token in a link you hand out.
+- **Stuck?** Hoody's public docs assistant answers "how do I…" with links to the docs: MCP endpoint `https://chatbot.hoody.com/mcp` (tool `search_hoody_docs`), or `POST https://chatbot.hoody.com/api/chat` without MCP; no sign-in.
 
-**The person wants a screen?** The **Hub** is the Hoody Agent's interface: `https://hub.hoody.com` in a browser, or, with nothing installed, `ssh hoody.com` and sign in from its welcome menu.
+## The two kinds of address
 
-**A caller that can only open a link, but the target needs a POST?** `GET /api/v1/curl/request?url=…&method=POST` on the curl kit URL turns any request into one GET link, body and headers included (`data`, `json`, `data_base64`, repeatable `header`). Everything in the link, a token too, works for whoever gets it: put no account token in a link you hand out. See the `curl` namespace.
-
-**Stuck?** Hoody's public docs assistant answers "how do I…" with links to the docs: MCP endpoint `https://chatbot.hoody.com/mcp` (tool `search_hoody_docs`), or `POST https://chatbot.hoody.com/api/chat` without MCP; no sign-in.
-
-## Endpoint surface
-
-| Surface | Hostname | Auth |
+| Part | Hostname | Auth |
 |---|---|---|
 | Control plane | `https://api.hoody.com` | `Authorization: Bearer <token>` |
 | Computer kit | `https://{projectId}-{computerId}-{kit_slug}-{serviceIndex}.{server}.computers.hoody.com` | URL is the credential under the default allow policy; proxy permissions can require more |
 
-## Reference table sigils
-
-Per-namespace `## Reference` tables compress params with sigils:
-
-- `{x}` — path param (already in URL).
-- `?x` / `?x*` — query param (`*` = required).
-- `body` / `body*` — request body (`*` = required), JSON unless the suffix is a media type: `body*:foo_CreateInput` names a JSON schema, while `body*:application/octet-stream`, `body*:text/plain` or `body*:multipart/form-data` means send that content type, not JSON.
-- `H:x` / `H:x*` — header param.
-- Types are left out: the name says it (`id` string, `limit` int, `enabled` bool).
-
-Bare `body*` rows are spelled out under the same service in a **Body shapes** block: `{ field*: type=default, … }` (`*` = required, `=v` = default, `|` = alternatives). Named refs (`body*:foo_CreateInput`) stand in the namespace's **Body schemas** appendix.
-
 ## Auth
 
-- Control plane: `Authorization: Bearer <token>`. Kit URL: no credential of its own; gate it with proxy permissions. An `exec` script can require its own token (`// @token`, or `// @remote-token` for remote operations) and answers `401` without it.
+- An `exec` script can require its own token (`// @token`, or `// @remote-token` for remote operations) and answers `401` without it. Other kits ask only for what a proxy permission sets.
 - Sign-in: browser sign-in is the default — `POST /api/v1/auth/device/code`, give the user the link and code, poll `POST /api/v1/auth/device/token` (§ Login). If it fails, stalls or is refused, ask for a token they create at `https://api.hoody.com/auth/home#/keys` (side menu → Keys and tokens → API keys). Never ask for a password. Never repeat or store a secret.
 - Only for a password the user offered: `POST /api/v1/users/auth/login` with `{ email, password }` or `{ username, password }`; an email address sent as `username` is `422`. The token is in `data.token`. With 2FA the answer is `data: { requires_2fa: true, temp_token }`: send `temp_token` and the code to `POST /api/v1/users/auth/2fa/verify`.
 - Long-lived: `POST /api/v1/auth/tokens`, only for unattended automation the user asked for.
@@ -53,11 +126,17 @@ Bare `body*` rows are spelled out under the same service in a **Body shapes** bl
 - **SSE:** `Accept: text/event-stream` and `curl --no-buffer`. To resume: the watcher takes `?since_id=` or `?since_timestamp=`; proxy logs `/_logs/stream` takes `Last-Event-ID:` (on `event: reset`, drop the saved id and reconnect); `/api/v1/exec/logs/stream?file=<log-file>` cannot resume and reads the file again. Notifications: `GET /api/v1/notifications/stream?displays=all`.
 - **WebSocket:** watcher `events/ws`, notifications, tunnels. Use `websocat` or `wscat`.
 
-## Index of common ops
+## Reference table sigils
 
-§ Core ops cheat-sheet covers: auth (signup/login/2FA/refresh/long-lived); projects + computers (list/create/lifecycle, kit-URL resolution); one-off shell and terminal sessions; files up/down/append; display screenshot and click; sqlite db and KV; watch SSE; tunnels; snapshot/restore; vault; wallet; proxy alias.
+Per-namespace `## Reference` tables compress params with sigils:
 
-Per-namespace recipes in `SKILL-HTTP/<ns>.md`: `agent api browser code cron curl daemon display egress exec files notes notifications pipe proxyLogs run sqlite terminal tunnel vm watch`.
+- `{x}` — path param (already in URL).
+- `?x` / `?x*` — query param (`*` = required).
+- `body` / `body*` — request body (`*` = required), JSON unless the suffix is a media type: `body*:foo_CreateInput` names a JSON schema, while `body*:application/octet-stream`, `body*:text/plain` or `body*:multipart/form-data` means send that content type, not JSON.
+- `H:x` / `H:x*` — header param.
+- Types are left out: the name says it (`id` string, `limit` int, `enabled` bool).
+
+Bare `body*` rows are spelled out under the same service in a **Body shapes** block: `{ field*: type=default, … }` (`*` = required, `=v` = default, `|` = alternatives). Named refs (`body*:foo_CreateInput`) stand in the namespace's **Body schemas** appendix.
 
 ---
 
@@ -78,7 +157,7 @@ Per-namespace recipes in `SKILL-HTTP/<ns>.md`: `agent api browser code cron curl
 - [`notifications`](https://hoody.com/SKILLS/SKILL-HTTP/notifications.md) — Trigger and consume desktop notifications inside a computer
 - [`pipe`](https://hoody.com/SKILLS/SKILL-HTTP/pipe.md) — Zero-storage streaming HTTP transfers
 - [`proxyLogs`](https://hoody.com/SKILLS/SKILL-HTTP/proxyLogs.md) — Per-computer request/response/event log query, stats, and SSE tail
-- [`run`](https://hoody.com/SKILLS/SKILL-HTTP/run.md) — resolve apps to shell commands
+- [`run`](https://hoody.com/SKILLS/SKILL-HTTP/run.md) — open an app by its name, or get the command that starts it
 - [`sqlite`](https://hoody.com/SKILLS/SKILL-HTTP/sqlite.md) — SQLite HTTP API
 - [`terminal`](https://hoody.com/SKILLS/SKILL-HTTP/terminal.md) — Persistent multiplayer PTY sessions over HTTP and WebSocket
 - [`tunnel`](https://hoody.com/SKILLS/SKILL-HTTP/tunnel.md) — reverse tunnels for HTTP/WS/TCP via computer relay
@@ -122,7 +201,7 @@ That is meant for development. A leaked kit URL cannot be changed, only gated. A
 
 Change proxy permissions or access only on the person's explicit yes to this exposure and its scope; YOLO mode, trust grants and a yes to building the site are not that yes.
 
-Read the rules first: the computer's (`GET /api/v1/computers/{id}/proxy/permissions`) and its project's (`GET /api/v1/projects/{id}/proxy/permissions`). Both apply. Where both set the same thing (a group or permission of the same name, `default` unless it is `inherit`, `enable_proxy`), the computer's wins.
+Read the rules first, the computer's and its project's in one answer and without passwords: `GET /api/v1/computers/{id}/proxy/permissions/effective`. Its `file_version` is the `N` below. Only to change the project's own rules read `GET /api/v1/projects/{id}/proxy/permissions`, which shows the stored passwords. Both sets apply. Where both set the same thing (a group or permission of the same name, `default` unless it is `inherit`, `enable_proxy`), the computer's wins.
 
 A gate takes up to three calls. A password on port 3000:
 
@@ -237,14 +316,53 @@ Open `https://{P}-{C}-desktop-1.{N}.computers.hoody.com` for a complete Linux de
 - Other desktops (GNOME, KDE): install them, run them with `daemon`, and open the matching `display-<N>`.
 - Apps started from `terminal-N` are on `display-N`: open that, not a desktop.
 
+## The person's own laptop
+
+You cannot see their laptop, PC or phone, or start anything there. For most wishes they type one `hoody` line in a terminal on that machine, never in the computer and never inside `ssh hoody.com`. It works only while that line runs and the machine is awake. Give the finished line with the real computer id (on a computer: `printenv HOODY_COMPUTER_ID`), and say what it opens and that Ctrl+C ends it.
+
+| The person wants | The line on their laptop | Good to know |
+|---|---|---|
+| You work in a folder of theirs (Mac, Linux) | `hoody -c <computerId> share "$HOME/Desktop/Invoices" --name invoices --read-only` | It is `/hoody/mounts/permanent/invoices` in the computer, look with `sudo ls`. Without `--read-only`, what you change or delete there changes on the laptop, with no bin. Needs `rclone` there |
+| The computer's files as a folder on the laptop | `hoody mount <computerId>:/home/user/project ./project` | Needs `rclone` there, on Windows also WinFsp. A change or a deletion on either side reaches the other |
+| A program in the computer uses a database or other TCP port of the laptop | `hoody -c <computerId> tunnel pull 5432 --port 5432` | In the computer it is `127.0.0.1:5432`, not public. That port is taken there: `--port 5433`, and the program uses 5433 |
+| You open and test the app on their `localhost:3000` | `hoody -c <computerId> browser look 3000` | The app must run first. Does the page ask a second port, such as its API on 8000: `browser look 3000 8000`. It refuses a port where nothing answers. It prints the number of a browser that you use: page `browser`, `An app that runs on` |
+| Somebody else opens the app on their `localhost:3000` | `hoody -c <computerId> tunnel expose 3000` | Only on the person's yes: anyone with the printed link can open the app. The link also holds the computer's id, and whoever knows that address can open the computer's terminal and files unless access rules forbid it. So for anyone but the owner make a short address and give only that: page `tunnel`, `1. Show a local website` |
+| You use a site where they are signed in | `hoody -c <computerId> browser share` | A separate window opens there. They sign in, press Enter and leave it open; you get only those sites: page `browser`, `A browser window`. A file downloaded there does not come to the computer: they send it, or share its folder. Tried on Linux and Windows, not on a Mac |
+| Requests leave from their internet address | `hoody -c <computerId> egress local start` | Only for programs that use the computer's egress address. While it runs, anyone who has that address goes online through their connection: say so first. Page `egress`, `2. Go online` |
+
+**A page of the computer on their laptop** needs nothing there, no tunnel and no `ssh -L`: every port of the computer has a link. It is `https://{P}-{C}-http-8080.{N}.computers.hoody.com`. Whoever has the link can open it (§ How to gate). `localhost` on their laptop never shows the computer.
+
+**One file, or 5 GB.** Look first that there is room (`df -h`) and that the name is free: every line here replaces a file of the same name, in both directions.
+
+- Up to 128 MiB: `hoody -c <computerId> files upload /home/user/a.pdf --input ./a.pdf`. It refuses a bigger file.
+- Bigger, to the computer: `rsync -P ./big.mp4 root@<ssh host>:/home/user/`. After a break the same line goes on where it stopped. Back: `rsync -P root@<ssh host>:/home/user/big.mp4 .`. Windows has no `rsync`, but `scp`, which starts again from the beginning. It needs their SSH key on the computer: § SSH access. The file then belongs to `root`: `sudo chown user:user /home/user/big.mp4` in the computer.
+- Bigger, without SSH: in the computer `hoody pipe receive "$NAME" --wait 3600 --sha256 --out-file /home/user/big.mp4`, then on the laptop `hoody -c <computerId> pipe send "$NAME" ./big.mp4 --wait 3600 --sha256`; `NAME` is a new random name, the same on both sides. A break starts again from the beginning.
+- Back, any size: `hoody -c <computerId> files get /home/user/big.mp4 --out-file ./big.mp4`. It cannot go on after a break.
+- No terminal, or a phone: **Files** in the Hub (`https://hub.hoody.com`), up to 10 GiB a file. Or a link that takes or gives one file: page `pipe`, `3. A page for a person`.
+
+**Their screen:** you cannot look at it by yourself. They paste a screenshot into the chat in the Hub: Windows `Win+Shift+S`, Mac `Ctrl+Shift+Cmd+4`, Linux the `Print` key, then paste. At most 4 pictures of 4 MiB in one message. When you must see it move, or for their camera: `hoody -c <computerId> pipe url get "$NAME" --share --source screen --live` (or `camera`) prints a link that they open in Chrome or Edge and allow. You watch in a browser of the computer, at the address that `hoody -c <computerId> pipe url get "$NAME" --video --live` prints. `NAME`: new and random; whoever has it sees the screen. Not tried with an AI yet.
+
+**Not possible today. Say so in one sentence, then offer the nearest thing:**
+
+- `hoody share` from Windows. They upload the folder as a zip in the Hub, or work on the computer's files with `hoody mount`.
+- You run, install, click or type something on the laptop, outside the shared browser window. You give the line, they run it.
+- Use their everyday browser window with its open tabs. `browser share` opens a window of its own.
+- Reach their printer or USB devices, or switch on their camera yourself. They download the file and print it. Files on a USB stick are a folder: share it.
+- `ssh -L`, `ssh -R` and UDP. A web page of the computer has its link. A program on the laptop that needs a database of the computer gets one connection: use `hoody pipe forward`, page `pipe`, `7. Two-way`.
+- Go on while the laptop sleeps or is off. Copy the files to the computer first, then the job no longer needs the laptop.
+
+**`hoody` is not found there:** Mac and Linux `curl -fsSL https://install.hoody.com | sh`, Windows PowerShell `irm https://install.hoody.com/install.ps1 | iex`. Then a new terminal, `hoody login --web`, and the same line again.
+
+**End everything:** Ctrl+C in each of those windows. Then on the laptop run `hoody share list` (still one there, because its window was just closed: run `hoody share stop <name>`), run `hoody browser share stop`, and run `hoody mount --list` (still one there: run `hoody unmount <its folder>`). What still holds a port in the computer: page `tunnel`, `3. See the tunnels`.
+
 ## SSH access — shell through the host-side SSH proxy
 
 `ssh root@{projectId}-{computerId}-ssh.{server}.computers.hoody.com` (port `22`; no instance number). For `rsync`, `scp`, `sftp`, `git` over SSH and a raw shell; otherwise prefer `terminal`, whose requests are logged and gated.
 
-- **Key only, root.** Set `ssh_public_key` (the full OpenSSH line) on `POST /api/v1/projects/{id}/computers`, `PUT /api/v1/computers/{id}` or `POST /api/v1/computers/{id}/copy`. No `sshd` runs in the computer, and `authorized_keys` there has no effect.
+- **Key only, root.** Set `ssh_public_key` (the full OpenSSH line) on `POST /api/v1/projects/{id}/computers`, `PUT /api/v1/computers/{id}` or `POST /api/v1/computers/{id}/copy`. No `sshd` runs in the computer, and `authorized_keys` there has no effect. While the computer's `ssh_key_status` is `installing`, a login can still be refused: read the computer again until it says `installed`, and do not set the key a second time.
 - **One computer per key:** the key alone picks the computer. A key in use elsewhere gets `409`. When two creates race for one key, the loser is created without it: `ssh_public_key` is `null` and `message` says so.
 - **Port forwarding (`ssh -L`, `ssh -R`) is disabled:** use an `http-<port>` URL with a gate.
-- **Firewall rules, `iptables` and proxy permissions do not filter SSH.** Any IPv4 address may connect (no IPv6); to cut off a key, replace it with `PUT /api/v1/computers/{id}` and `{"ssh_public_key":"<new key>"}`.
+- **Firewall rules, `iptables` and proxy permissions do not filter SSH.** Any IPv4 address may connect (no IPv6); to cut off a key, replace it with `PUT /api/v1/computers/{id}` and `{"ssh_public_key":"<new key>"}`. The old key can still log in until `ssh_key_removal_pending` is `false`, usually a little over a minute later.
 
 ## User-hosted services — `http-<port>` / `https-<port>`
 
@@ -320,7 +438,7 @@ POST https://api.hoody.com/api/v1/proxy/aliases
 
 The result is `https://<alias>.{N}.computers.hoody.com`: the answer's `url` field is the address to check and give.
 
-- To revoke a leaked alias: `PATCH /api/v1/proxy/aliases/{aliasId}/state` with `{"enabled":false}`. Until it takes effect the address stays open, often for some minutes: check from outside. To close it sooner, gate the program (§ How to gate). Who calls it: `proxyLogs`.
+- To revoke a leaked alias: `PATCH /api/v1/proxy/aliases/{aliasId}/state` with `{"enabled":false}`. Normally it is closed within seconds, but it still opens until its server has the change: check from outside, and if it must be shut at once, gate the program (§ How to gate). Who calls it: `proxyLogs`.
 - An **address** (`https://<name>.hoody.link/`, `addresses` in the `api` namespace) is another thing: it carries no server name and can move to a computer on another server, but it opens only a port of the user's own app or one exec script, never a Hoody program. The same proxy permissions gate it.
 - The person's own domain (such as `api.example.com`): create an alias on their explicit yes; they add a CNAME `api` to the alias hostname (never a port link). HTTPS comes by itself. Bought through Hoody: `domains point`.
 
@@ -455,7 +573,7 @@ Change a token's realms later with `POST /api/v1/auth/tokens/{id}/add-realm` / `
 
 Only when the user asks for it. The QR code, key and backup codes are theirs: hand them over once and keep no copy, or they can be locked out.
 
-`POST /api/v1/users/auth/2fa/setup` needs the account password (`{"password":"…"}`) and returns in `data` `qr_code`, `manual_entry_key` and `backup_codes` (each works once); `POST /api/v1/users/auth/2fa/verify-setup` turns it on with the code from their app. Once 2FA is on, sensitive changes to auth tokens from a login session (creating or changing one) also need, unless `PUT /api/v1/users/auth/2fa/token-gate` with `{"enabled":false, …}` was called, an `otp_code` (from the app, or a backup code); an auth token holding `resources.create_tokens` is not asked for one.
+`POST /api/v1/users/auth/2fa/setup` needs the account password (`{"password":"…"}`) and returns in `data` `qr_code`, `manual_entry_key` and `backup_codes` (each works once); `POST /api/v1/users/auth/2fa/verify-setup` turns it on with the code from their app. Once 2FA is on, sensitive changes to auth tokens from a login session (creating or changing one) also need, unless `PUT /api/v1/users/auth/2fa/token-gate` with `{"enabled":false, …}` was called, an `otp_code` (from the app, or a backup code). A token that gets `domains.transfer` needs the account password too, if the account has one (`current_password`), and with 2FA on always the code; an auth token holding `resources.create_tokens` is asked for neither.
 
 ---
 
@@ -629,8 +747,10 @@ TOKEN=$(jq -r '.data.token' <<<"$RESP"); REFRESH_TOKEN=$(jq -r '.data.refreshTok
 
 ### 4. Long-lived token (unattended automation the user asked for)
 ```bash
-curl -X POST "$API/auth/tokens" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"alias":"ci"}'
+curl -X POST "$API/auth/tokens" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"alias":"ci","permission_template":"read_only","expires_at":"2027-03-31T23:59:59Z"}'
 ```
+Without `permission_template` (or `permissions`) the token can do everything the account can, spend money too; without `expires_at` it never ends. Take the template with the least the job needs: `api`, `12. Mint a long-lived`.
 
 ### 5. List + create projects — trailing `/`; paginate `?page=2`
 ```bash
@@ -785,6 +905,83 @@ inbox '?unread_only=true&limit=20'     # only when the "When" rule below says to
 - **Leave notices unread** unless the user names the ones to mark (`PUT $API/notifications/{id}/read`: a first-party account login only, auth tokens and realm-scoped sessions are refused).
 - **If the check fails,** carry on with the task, do not retry it now (429: wait `Retry-After` before the next check, or skip further checks this session when the wait is not given) and do not say the inbox is clear. On a 403, give the error's own message: for an auth token the usual causes are a missing `resources.read_account` permission or a restriction to realms. Say once that you cannot read the inbox, suggest the Hub, and skip further checks with that credential this session. Do not ask for or mint broader access for this. Public announcements are not a substitute.
 
+### 25. When a call fails: what may be sent again
+
+| Answer | What to do |
+|---|---|
+| `429` | Nothing was done. Wait `Retry-After` seconds (without it: 2, 4, 8), then send it again, a POST too |
+| No connection, `408`, `500`, `502`, `503`, `504` | GET, DELETE and a PUT that replaces: send it again after a wait. **POST, PATCH and an append: look first, it may have been done**. The same for every method when the answer names `DOMAIN_CHANGE_UNCONFIRMED`: read the domain first |
+| `502` or `503` just after a start | The kits of the computer are still starting: ask again for about 20 seconds, first with a GET |
+| `401`, `403`, `404`, `409`, `412`, `422` | Sending it again changes nothing: `message` (a kit: `error`) says what is wrong. Only `409` with the code `FILE_PATH_BUSY` may go again after a wait: nothing was done |
+
+```bash
+# GET, DELETE or a PUT that replaces. curl waits Retry-After by itself; without --fail-with-body an error answer looks like success.
+curl -sS --fail-with-body --retry 4 --retry-connrefused --max-time 60 "$API/computers/$C" -H "Authorization: Bearer $TOKEN"
+# POST, PATCH, append: never with --retry, curl would send it twice.
+```
+
+The same as a function in Python, for the account and for kits:
+
+```python
+import os, time, requests
+
+API = "https://api.hoody.com/api/v1"
+AUTH = {"Authorization": f"Bearer {os.environ['HOODY_TOKEN']}"}     # only for API, never for a kit address
+
+def call(method, url, again=None, **kw):
+    """again: may it be sent twice? Without it: GET, PUT and DELETE yes, POST and PATCH no. Give False for an append."""
+    again = method in ("GET", "PUT", "DELETE") if again is None else again
+    for n in range(4):
+        if hasattr(kw.get("data"), "seek"):
+            kw["data"].seek(0)                                      # an open file: without this a second try sends an empty file
+        try:
+            r = requests.request(method, url, timeout=(10, 60), **kw)
+        except (requests.ConnectionError, requests.Timeout):
+            if not again or n == 3:
+                raise                                               # it may have been done: look before you repeat it
+            wait = 2 ** (n + 1)
+        else:
+            if r.ok:
+                return r
+            sure = "DOMAIN_CHANGE_UNCONFIRMED" not in r.text        # that one may have been done, a PUT too
+            retry = r.status_code == 429 or (again and sure and r.status_code in (408, 500, 502, 503, 504))
+            if not retry or n == 3:
+                raise RuntimeError(f"{method} {r.url}: HTTP {r.status_code}: {r.text[:300]}")
+            after = r.headers.get("Retry-After", "")
+            wait = int(after) if after.isdigit() else 2 ** (n + 1)
+        time.sleep(wait)
+
+name = call("GET", f"{API}/computers/{os.environ['C']}", headers=AUTH).json()["data"]["name"]
+```
+
+In PHP: `curl_exec` answers `false` without a connection; the status is `curl_getinfo($ch, CURLINFO_RESPONSE_CODE)`.
+
+### 26. Big files
+
+```bash
+# Send: -T reads from the disk while it sends (--data-binary @file loads it all). 412: the name is taken.
+curl -sS --fail-with-body -T ./big.bin -H 'If-None-Match: *' "$F/home/user/big.bin"
+# Fetch: goes on where it stopped (-C -), also when you run it again later. Only for the same, unchanged file: else delete big.bin.part first.
+WANT=$(curl -sS -f "$F/stat/home/user/big.bin" | jq -er .size) &&
+for i in 1 2 3 4 5 6 7 8; do
+  [ "$(stat -c %s big.bin.part 2>/dev/null || echo 0)" -lt "$WANT" ] || break
+  curl -sS -f -C - -o big.bin.part "$F/home/user/big.bin"; [ $? != 22 ] || break      # 22: refused, see the message
+  sleep 3
+done
+[ "$(stat -c %s big.bin.part)" = "$WANT" ] && mv big.bin.part big.bin                 # replaces a ./big.bin that is there
+```
+
+In another language: write the body to the disk piece by piece, and after a break ask with `Range: bytes=<size you have>-`. `206` is the rest: add it to the file. `200` is the whole file: begin anew. In Python a `put` of the `requests` package with `data=open(path, 'rb')` sends without loading it all, and `requests.get(url, stream=True)` with `iter_content(1 << 20)` fetches so. In an address each part of a path is percent-encoded, the `/` stays: `urllib.parse.quote(path)`, in PHP `implode('/', array_map('rawurlencode', explode('/', $path)))`.
+
+### 27. Start a computer and wait until it runs
+
+```bash
+st() { curl -sS -f "$API/computers/$C" -H "Authorization: Bearer $TOKEN" | jq -r .data.status; }
+if [ "$(st)" != stopped ] || curl -sS --fail-with-body -X POST "$API/computers/$C/start" -H "Authorization: Bearer $TOKEN"; then
+  for i in $(seq 60); do S=$(st); case "$S" in running|failed|deleted) break ;; esac; sleep 3; done; echo "$S"      # 3 minutes at most
+fi
+```
+
 ---
 
 # HTTP — Reference appendix
@@ -854,7 +1051,7 @@ curl -sS -H 'Content-Type: application/json' --data-binary @body.json "$URL"   #
 
 ## Bot URLs
 
-A Bot URL is `https://<label>.hoody.bot`. `GET /`, `GET /SKILL.md` and a browser's CORS preflight (`OPTIONS` on one of the paths below, when the Bot URL allows CORS) need no key; every other request needs `Authorization: Bearer <key>` (or `x-api-key`; `?key=` is accepted but keeps the key in URLs). Keyed paths: `GET /v1` (help), `GET /v1/models` (one model, id = the label), `GET /v1/models/<m>` (the same model for any `<m>` of 1 to 128 characters from `A-Z`, `a-z`, `0-9`, `.`, `_`, `:` and `-`, other than `.` and `..`), `GET /v1/key` (the calling key's own record and holder note, answered by the edge), `POST /v1/chat/completions`, `POST /v1/responses`, `POST /v1/messages`, and `GET /events` (the live event stream), `POST /mcp` (stateless MCP: tools `ask`, `updates`, `answer`, `status`, `speak`, `ask_audio`; a keyed plain `GET /mcp` returns the help page, and a `GET` asking for `text/event-stream`, like `DELETE /mcp`, is `405 method_not_allowed`). The three chat doors (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`) read only the final message: it is the last message that is not an instruction message (system messages are skipped on all three doors, developer messages also on chat completions and Responses) and must be a user message with text only (at most 64 KiB); a final assistant message, or an image, audio or file part, is refused 400; earlier messages are not replayed and system prompts do not configure the Bot, which keeps its own conversation history. One exception: a request with no tools whose output budget (`max_tokens`, `max_completion_tokens` or `max_output_tokens`) is 64 or less, or that carries a known chat-app task prompt (a chat title, tags, follow-up questions), is a side request. It gets one separate completion from the Bot's model, using your system prompt and messages, and the Bot never receives it. Do not set a small output budget on a message meant for the Bot. A Bot URL's `/mcp` takes one JSON-RPC message per request; a batch (a JSON array) is refused with `400 invalid_request`. Once the Bot URL is found and serving, any other path is `404 path_not_allowed` and a listed path with another method is `405 method_not_allowed`.
+A Bot URL is `https://<label>.hoody.bot`. `GET /`, `GET /SKILL.md` and a browser's CORS preflight (`OPTIONS` on one of the paths below, when the Bot URL allows CORS) need no key; every other request needs `Authorization: Bearer <key>` (or `x-api-key`; `?key=` is accepted but keeps the key in URLs). Keyed paths: `GET /v1` (help), `GET /v1/models` (one model, id = the label), `GET /v1/models/<m>` (the same model for any `<m>` of 1 to 128 characters from `A-Z`, `a-z`, `0-9`, `.`, `_`, `:` and `-`, other than `.` and `..`), `GET /v1/key` (the calling key's own record and holder note, answered by the edge), `POST /v1/chat/completions`, `POST /v1/responses`, `POST /v1/messages`, and `GET /events` (the live event stream), `POST /mcp` (stateless MCP: tools `ask`, `updates`, `answer`, `status`, `speak`, `ask_audio`; a keyed plain `GET /mcp` returns the help page, and a `GET` asking for `text/event-stream`, like `DELETE /mcp`, is `405 method_not_allowed`). The three chat doors (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`) read only the final message: it is the last message that is not an instruction message (system messages are skipped on all three doors, developer messages also on chat completions and Responses) and must be a user message with text only (at most 64 KiB); a final assistant message, or an image, audio or file part, is refused 400 (only `/v1/chat/completions` takes up to 4 pictures or text, Markdown, CSV or JSON files in that message, and only from a key whose `files` the owner turned on); earlier messages are not replayed and system prompts do not configure the Bot, which keeps its own conversation history. One exception: a request with no tools and no file whose output budget (`max_tokens`, `max_completion_tokens` or `max_output_tokens`) is 64 or less, or that carries a known chat-app task prompt (a chat title, tags, follow-up questions), is a side request. It gets one separate completion from the Bot's model, using your system prompt and messages, and the Bot never receives it. Do not set a small output budget on a message meant for the Bot. A Bot URL's `/mcp` takes one JSON-RPC message per request; a batch (a JSON array) is refused with `400 invalid_request`. Once the Bot URL is found and serving, any other path is `404 path_not_allowed` and a listed path with another method is `405 method_not_allowed`.
 - Errors carry a lower-case code in the door's envelope (OpenAI and Anthropic `error.code`, MCP JSON-RPC `error.data.code`, or a tool result `isError: true` with text `error <code>: <message>`). An error answered before a stream opens carries the upper-case `X-Hoody-Error-Code` header, and the OpenAI and Anthropic forms then use an error HTTP status. Once an SSE stream (`stream: true`) has opened, the status is already `200` and a later failure arrives inside the stream with no `X-Hoody-Error-Code` header: read `error.code` in the OpenAI chat-completions error chunk, the top-level `code` of the OpenAI Responses `event: error`, or `error.code` in the Anthropic `event: error` (present when the agent supplied a code); the status is `200` because the stream had already started; a JSON-RPC error may still arrive with HTTP 200 (for a `Mcp-Protocol-Version` before `2026-07-28` or none), so always read the JSON-RPC `error`. An MCP tool-result error is HTTP 200 and carries `X-Hoody-Error-Code` like the other forms; the code is also in the text. Every answer has an `X-Request-Id`.
 - `Retry-After` appears only on 429 (`rate_limited`, `concurrency_limit`, `ip_blocked`). `503 bot_starting` (cold start) has none: retry after 1 s, 2 s, 4 s … up to 30 s apart, for about two minutes.
 - Long answers: `stream: true` on chat sends `: keepalive` comments while the Bot works; MCP `ask` returns `status: "working"` with a `ref` after about 50 s, and `ask` with `{"ref": …}` waits for the same reply without sending anything new. A ref works only with the key that received it; another key gets an MCP tool result with `isError: true` and code `request_not_found`, with HTTP status 200 on the wire (`BotUrlClient` reports it as a 404 `BotUrlError`).

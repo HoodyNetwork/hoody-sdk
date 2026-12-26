@@ -1,4 +1,4 @@
-> _**CLI skill · `proxyLogs` namespace** · ~5,389 tokens · hoody-sdk v1.0.8_
+> _**CLI skill · `proxyLogs` namespace** · ~5,500 tokens · hoody-sdk v1.0.9_
 
 # `proxyLogs` — Per-computer request/response/event log query, stats, and SSE tail
 
@@ -31,12 +31,24 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 ### 1. List recent
 
-- `hoody proxy logs list` with `--tail N` or `--limit`+`--offset` (SNI-bound).
+```bash
+hoody proxy logs list --tail 50 -o json | jq -r '.entries[] | "\(.tsIso) \(.status // "-") \(.method) \(.url)"'
+```
 
-### 2. Drill into 5xx
+The newest 50 requests of this computer, the oldest of them first. Older ones: `--limit` with `--offset`. Who opened the person's own website on port 3000: add `--path=-http-3000.` (with the `=`) and print `.clientIp` too. Visitors who came through an alias, a hoody.link name or an own domain are not in it: read once more for each, with `--path=<host name>`. All of yesterday, in place of `--tail 50`: `--since-ms "$(date -d 'yesterday 00:00' +%s000)" --until-ms "$(date -d 'today 00:00' +%s000)"` (Linux; in the time zone of the machine you type it on).
 
-- `hoody proxy logs list` `--level error` (5xx entries auto-promote to `error`), `--include-response-body`; add `--service-name <name>` to keep one kit's entries (applied before paging).
-- Paginate from a cursor with `afterId`: it reads the full retained history, oldest first, and `total` counts every entry after the cursor.
+### 2. Failed requests, with what the server answered
+
+```bash
+hoody proxy logs list --min-status 500 --max-status 599 --tail 20 --include-response-body -o json \
+  | jq '.entries[] | {time: .tsIso, method, url, status, answer: (.responseBody // .data)}'
+```
+
+Only one website: `--path`, as in workflow 1. Only one kit: `--service-name <name>`. What was sent: `--include-request-body`.
+
+- An answer the proxy gave itself stands in `data`. The filters apply before paging. 5xx entries also carry the level `error`, 4xx entries `warn`.
+- Known secrets are blanked by field name and pattern; any other one, such as a password typed into a free text field, is stored as sent. So look before you pass a body on.
+- **How far back:** `retention` in the answer (normally 7 days, at most 50,000 entries or 100 MB; the oldest go first). For a time before `retained.oldestTsMs`, say that the log no longer has it, not that nobody came.
 
 ### 3. Live-tail with resume
 
@@ -47,10 +59,6 @@ A service you host on a computer port (from any namespace, on a port the compute
 ### 4. Stats snapshot
 
 - `hoody proxy logs stats` — with no filter: `total` plus `byLevel`, `byProject`, `byComputer`, `byService` and `timeRange`. With a read filter (`serviceName`, `level`, `status`/`minStatus`/`maxStatus`, `path`, `sinceMs`/`untilMs`, …) it counts the matching rows (with `incomplete: true` the counts cover the newest entries only) and adds `byStatusClass` (`1xx` through `5xx`, `none`). To get a `buckets[]` time series of `byLevel` and `byStatusClass`, pass `sinceMs` and `bucketMs` (at least 60000); `untilMs` defaults to now, and the window may contain at most 240 buckets. It refuses `afterId`, `beforeId`, `last`, `offset` and `limit`.
-
-### 5. Bodies for a slice
-
-- `hoody proxy logs list` + `--include-request-body`/`--include-response-body` (off by default).
 
 ## Quirks & gotchas
 
@@ -90,16 +98,11 @@ Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers g
 
 > **CLI note.** `hoody proxy logs list`, `hoody proxy logs stats` and `hoody proxy logs stream` target the kit's `logs` service for the computer selected with `--computer` (`{project}-{computer}-logs-1.…`), authorised by that computer's proxy permissions — no account bearer is sent. The kit-URL behaviours documented below therefore apply to the CLI form as well.
 
-`proxyLogs` is read-only (no destructive writes — clear/reset/repair are not exposed via the kit URL), so the surface is small. The 7 recipes below cover both paging modes, the stats endpoint, and SSE resume. The list endpoint filters on the server by `serviceName`, `traceId`, `level` (comma list), `excludeService` (comma list, up to 8), `kind`, `method`, `source`, `status` or a `minStatus`/`maxStatus` range (100-599, not both), `path` (a substring of the entry's URL), `botUrl` (a Bot URL id, `bu_…`) and a `sinceMs`/`untilMs` window; all apply before `last`, `limit` and `offset`. The switches are the same names with dashes (`--service-name`), except `--bot-url-id` for `botUrl` and `--tail` for `last`. It does not filter by program, source IP (`clientIp`) or alias hostname.
+`proxyLogs` is read-only (no destructive writes — clear/reset/repair are not exposed via the kit URL). The list endpoint filters on the server by `serviceName`, `traceId`, `level` (comma list), `excludeService` (comma list, up to 8), `kind`, `method`, `source`, `status` or a `minStatus`/`maxStatus` range (100-599, not both), `path` (a substring of the entry's URL), `botUrl` (a Bot URL id, `bu_…`) and a `sinceMs`/`untilMs` window; all apply before `last`, `limit` and `offset`. The switches are the same names with dashes (`--service-name`), except `--bot-url-id` for `botUrl` and `--tail` for `last`. It does not filter by program or source IP (`clientIp`); a host name, an alias too, goes into `path`.
 
 ### 1. Tail the last N requests across every kit
 
-**Goal:** glance at the most recent ~50 requests handled by the computer's edge proxy. Uses `last=N`, which returns the newest N entries in the usual `{entries,total,…}` envelope, ordered **oldest-first within the returned slice**. Each entry carries its row `id`: pass the last one as `afterId` (§3) to read what came after. It is the cheapest call you can make.
-
-```bash
-hoody --computer "$C" proxy logs list --tail 50 -o json \
-  | jq -r '.entries[] | "\(.tsIso)  \(.kind)/\(.level)  \(.serviceName)  \(.method) \(.url) \(.status // "—")"'
-```
+The command is in workflow 1; to read on from there: §3. `kind`, `level` and `serviceName` say what sort of entry it is and which kit it belongs to.
 
 ### 2. Triage 4xx/5xx with a server-side status range
 
@@ -112,7 +115,7 @@ hoody --computer "$C" proxy logs list --min-status 400 --max-status 599 --limit 
 
 ### 3. Walk the full window with an `afterId` cursor (oldest → newest)
 
-**Goal:** sweep every entry without skipping or double-reading rows. Page by row id: `afterId` always reads the full retained history, returns entries **oldest first**, and `total` counts every entry after the cursor. Start at `afterId=0`, then pass the last `id` of each page as the next `afterId`; new traffic lands after your cursor, so nothing shifts under you. Plain `limit`/`offset` without `afterId` counts from the **newest** entry, so arriving entries move every page during a walk. To start from the present instead of the oldest entry, take the cursor from the last entry of a `last=N` read. Walk until `entries` is empty.
+**Goal:** sweep every entry without skipping or double-reading rows. Page by row id: start at `afterId=0`, then pass the last `id` of each page as the next `afterId`; new traffic lands after your cursor, so nothing shifts under you. Plain `limit`/`offset` without `afterId` counts from the **newest** entry, so arriving entries move every page during a walk. To start from the present instead of the oldest entry, take the cursor from the last entry of a `last=N` read. Walk until `entries` is empty.
 
 **Rate limit:** kit-URL reads are limited per scope: by default a burst of 10, then 30 per minute (one every 2 s), and some deployments differ (see Common errors). A rapid walk longer than about 10 pages can therefore get `429 {"error":"rate_limited"}`. That reply has no `entries`, so a loop that reads it as an empty page stops early and looks finished. A read the kit could not complete answers `503` with `errorCode: "LOGS_SCOPE_UNAVAILABLE"` and has no `entries` either: it is not an empty log. The loops below treat any failed call, any reply without an `entries` array and any reply with `failed: true` as a failure. After each failure they wait (2 s, then 4, 8, 16 and 32 s) and retry. The walk stops with an error and exit status 1 on the 6th failed call in a row, after 5 retries and about 62 s of waiting, so an `audit_quota_exceeded` refusal (`Retry-After: 60`) can stop it early: wait, then resume from the `afterId` it reports.
 

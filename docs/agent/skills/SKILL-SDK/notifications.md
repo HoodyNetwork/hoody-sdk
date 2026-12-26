@@ -1,4 +1,4 @@
-> _**SDK skill · `notifications` namespace** · ~13,561 tokens · hoody-sdk v1.0.8_
+> _**SDK skill · `notifications` namespace** · ~13,692 tokens · hoody-sdk v1.0.9_
 
 # `notifications` — Trigger and consume desktop notifications inside a computer
 
@@ -8,7 +8,7 @@ Two jobs in one namespace. First and most useful: **remotely inform the human op
 
 ## When to use
 
-- **Tell the human something happened while they're away** — "build finished", "needs your input", "deploy failed" — and have it reach their phone/desktop/smartwatch on any device where they enabled alerts on the kit page. This is the supported way for an agent to reach its operator out-of-band.
+- **Tell the human something happened while they're away** — "build finished", "a question waits in the chat", "deploy failed" — and have it reach their phone/desktop/smartwatch on any device where they enabled alerts on the kit page. This is the supported way for an agent to reach its operator out-of-band.
 - Surface progress or alerts from a long-running agent task as desktop toasts on a computer display (`:1`, `:2`, …).
 - Pull the notification log after a task; subscribe (WS/SSE) to react to new entries in real time.
 - Dismiss handled entries (or restore them); fetch a notification's icon.
@@ -17,6 +17,7 @@ Two jobs in one namespace. First and most useful: **remotely inform the human op
 
 - Status you'll read yourself in the same session → just read the command output (→ see `terminal` / `exec`); a notification is for reaching a human who isn't watching.
 - Account-level inbox, email, SMS, or verification mail → see `api` (the control-plane account inbox, unrelated to this kit).
+- A question with buttons, or waiting for an answer: an alert has no buttons and returns no answer. Ask in the chat; an alert can only say that a question waits.
 - Cross-process or agent-to-agent message passing with no human and no display → see `pipe`.
 - Reacting to file changes rather than pushing a message to someone → see `watch`.
 - Managing the X display or windows themselves → see `display`.
@@ -24,7 +25,7 @@ Two jobs in one namespace. First and most useful: **remotely inform the human op
 ## Prerequisites
 
 - A valid target display number. With display-ensure enabled (the default) the kit brings the display up itself before sending; dispatch still needs a usable D-Bus session on it.
-- Required: `display`+`summary` on `notifications.send`; `display` on `notifications.list`; `displays` on the SSE stream (optional over WebSocket, where you can `subscribe` after connecting).
+- Required: `display`+`summary` on `notifications.send`; `display` on `notifications.list`; `displays` on the SSE stream.
 
 ## Capability URL
 
@@ -34,50 +35,84 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 ## Common workflows
 
-### 1. Fire a notification
+### 1. Send a message to the person's phone or desktop
 
-`notifications.send` body: `display`+`summary` (req); optional `body`, `urgency`, `icon`, `category`, `expire_time`. `display` is a string holding a number from 1 through 40000, optionally `:`-prefixed (`"2"` or `":2"`; a JSON number is a `400`): display 0 returns `400 Validation Error` with `details: "Display 0 does not exist; display IDs start at 1."`, and a number above 40000 is a `400` too. With display-ensure enabled (the default) the kit tries to start a valid target display. `200`: sent. `202` with `queued: true`: the display is still starting, and the notification will appear as soon as it is up, within about five minutes. Until it is in the notification list, do not call it delivered; send it again only if it is not there by then (earlier, it would show twice). The entry of a `200` is in the list about a second later; the same alert again while the first is still on the screen gets no entry of its own.
+Look first whether a device is enrolled: a send answers `200` also when there is none. No device: do workflow 2 with the person.
 
-### 2. Read recent notifications
+```typescript
+const { count } = (await client.notifications.push.subscriptions.list()).data.data;      // enrolled devices; 0 means that no phone gets it
+await client.notifications.send({ display: '1', summary: 'Build finished', body: 'Version 1.4.2 is ready to review' });
+const latest = await client.notifications.list('1', { limit: 5 });
+```
 
-`notifications.list` — `display`: `":1"`, `"1"`, `"1,:2,3"`, or `"all"`. Optional `limit` (per-request page size, 1–1000, default 100), `since` (ms, inclusive), `after_id` (exclusive id), `cursor`, `username`, `session`. Without `since`/`after_id`/`cursor` one call returns the newest `limit` entries, listed newest-first. With `since` the page holds the OLDEST `limit` entries at or after that timestamp, with `after_id` the OLDEST `limit` ids above it, with both, the OLDEST `limit` ids above `after_id` at or after `since`, and with `cursor` the OLDEST `limit` entries after it; these forward pages are listed oldest-first in the order they were selected: with `since` alone (and a plain-listing cursor) by (timestamp, display, id) ascending, with `after_id` by (id, timestamp, display) ascending, and a `cursor` keeps the order of the request that issued it, so consecutive pages join into one ascending list. Each response carries an opaque `next_cursor` and `has_more`: pass `next_cursor` back as `cursor` while `has_more` is `true` to page forward (`has_more` is always `false` on a plain newest page). `cursor` cannot be combined with `since` or `after_id` (`400`). `count` is the size of that page, not a total. There is no reverse cursor; to walk the whole retained history, start at `since=0` and page forward. The SDK takes it as `{ cursor: next_cursor }`, where `next_cursor` is `r.data.data?.next_cursor` of the previous result `r` (the kit's JSON body, which this page calls `data`, sits under the SDK result's `.data`); omit `since` and `after_id` beside it; one cursor continues a listing of one display or of several. `listIterator` and `listAll` follow `next_cursor` for you: with no `since`, `after_id` or `cursor` they start at `since=0` and walk the whole retained history, so pass `since`, `after_id` or a `cursor` to start later; see Example 8. A listed row is identified by its timestamp, display AND id (ids repeat across displays and restart over time), so key stored rows by all three; only a dismissal takes just the display and id. The two helpers compare whole rows to detect a stuck walk; an SDK build from before that fix can throw `the same rows (by id) came back for two consecutive pages` on a valid walk over several displays, and then needs the manual `cursor` loop.
+`display` is a text (`'1'`), not a number. Optional: `urgency` (`low`, `normal`, `critical`), `icon`, `category`, `expire_time` (ms).
 
-### 3. Subscribe to events
+Any display from 1 to 40000 works, and the kit tries to start it if needed; display 0 is refused. Answer `202` with `queued: true`: the display is still starting, so look in the list for up to five minutes and send again only if the message is not there by then. Delivery is best effort: say that you sent it, not that the phone showed it. In the list but not on the phone: a display that somebody started by hand from a terminal with another number (display 1 from terminal 3) sends nothing to phones. Send it again on a display that is not running yet, which the kit then starts itself.
 
-`notifications.connect` — `displays`: `"all"`, `"*"`, or a comma list of 1–5-digit IDs (each may carry a leading `:`). WS if `Upgrade`; else SSE (`connected`, 15 s `heartbeat`, `notification`, and `resync` when the subscriber fell behind; WS sends `resync` too). `displays` is required for SSE; a WS connection without it receives no notification messages until it subscribes (the Ping and `heartbeat` still arrive). Over WS the kit sends, once per heartbeat interval (default 30 s), a protocol Ping plus the same JSON `heartbeat` message (`{"type":"heartbeat","timestamp":…}`). WS clients send `{"type":"subscribe"|"unsubscribe","displays":[...]}`.
+### 2. Set up a phone or desktop for alerts
 
-### 4. Dismiss / restore
+Only the person can do this, once on each device. Give them the address of the alerts page:
 
-`notifications.list` → int `id`s → `notifications.dismiss` POST `{"notificationIds":[<int>,…],"displayId":":1"}`. `notifications.restore` DELETE with a `displayId` restores that display's dismissals only; without `displayId` it clears every dismissal, global and display-scoped alike.
+`https://{P}-{C}-n-1.{N}.computers.hoody.com/?displays=all`, with `{P}` (project id), `{C}` (computer id) and `{N}` (server name) filled in from `client.api.computers.get(computerId)`.
 
-### 5. Fetch an icon
+Whoever has this address can read, send and dismiss this computer's notifications: give it to the owner only, never into a shared chat or file. Tell the person:
 
-`notifications.list` → pick an entry with `has_icon: true` → take the last path segment of its `icon_url` as `iconId` → `icons.get`. Honours `If-None-Match`/`If-Modified-Since`. At present no entry has an icon: the computer keeps the picture of an alert under a name this kit does not find, so `has_icon` is always `false`.
+- **Android, or a desktop browser:** open the address, tap **Enable** under "Alerts on this device" and allow notifications.
+- **iPhone or iPad (iOS 16.4 or later):** open it in Safari, Share, **Add to Home Screen**, open the page from the new icon, then tap **Enable**. A plain Safari tab cannot receive alerts.
+- A device that was set up before for one display only: tap **Get alerts for all displays instead**.
+- The page can be closed afterwards. To stop: **Turn off on this device** on the same page.
 
-### 6. Remotely notify the human operator
+Then check it and send a test:
 
-Reach a human who isn't watching the session — on their phone, desktop, or smartwatch. One-time human setup: they open the kit web page with `?displays=all` (see § Capability URL) on each device and tap **Enable** under "Alerts on this device"; the page can be closed afterwards. Agent side: `notifications.send` with a `display` (1 through 40000, not 0 — by default the kit tries to start the display, so you do NOT have to set up X first; a display it cannot start answers `503`), a `summary`, and optional `body`/`urgency`. The kit hands the alert to the display's `notify-send`; the entry then reaches the notification history, which the kit watches. The kit broadcasts each new row on its stream and attempts a Web Push to the enrolled devices whose display filter includes that display; a device in a failure cooldown, or past the push queue's capacity, is skipped, and a device that receives it shows an OS notification. Full copy-paste recipe in Example 11.
+```typescript
+const { subscriptions } = (await client.notifications.push.subscriptions.list()).data.data;
+await client.notifications.push.test();                  // one device: { subscriptionId }
+```
 
-Works on any device, phones included: Android browsers, desktop Chrome/Edge/Firefox (while the browser app runs), Safari on macOS 13+. iPhone/iPad (iOS/iPadOS 16.4+): the human must Add to Home Screen first, open the page from the Home Screen, then tap **Enable**; a plain Safari tab cannot receive alerts. Alerts arrive with the page closed, but delivery is best effort: for an alert that must not be missed, the notification history stays the source of truth, so read it back rather than assuming the alert was seen.
+`accepted` means that the push service took the test alert, not that the device showed it: ask the person whether it arrived.
 
-A send answers `200` also when no device is enrolled, so look before you promise an alert on a phone. Check the enrolled devices with `push.subscriptions.list`: each row has the device's push service, the page origin and its count of failed deliveries. `push.test` (optional `subscriptionId`) sends a test alert, to one device or, without `subscriptionId`, to all, and reports `accepted` / `failed` / `removed` / `pending`; `accepted` means the push service took it, not that the device showed it. `push.subscriptions.delete` with a subscription `id` removes that device's push registration (only when the person asks for it: you cannot enroll it again), but the kit page enrolls the device again the next time it loads there with notification permission granted; to keep a device off, use **Turn off on this device** under **Alerts on this device** on the page. A device enrolls from the kit page, which registers the browser's own push subscription; an SDK caller can only relay a subscription a browser made (`push.subscriptions.create(data, { origin })`, with that page's `https://` origin, which is required).
+### 3. Read what arrived
+
+Each entry has `id`, `display_id`, `appname` (the program that sent it), `summary`, `body`, `category` and `timestamp` (milliseconds).
+
+```typescript
+await client.notifications.list('all', { limit: 20 });                            // the newest 20, newest first
+await client.notifications.listAll('all', { since: Date.now() - 3_600_000 });     // everything from the last hour, oldest first
+```
+
+`'all'`, one display (`'1'`) or several (`'1,2'`). `since` is a time in milliseconds.
+
+### 4. Get new notifications live
+
+`client.notifications.connect({ displays: 'all' })`, then set the callbacks, then `await wrapper.connect()` (Example 3). The stream is no delivery log: what it skipped you read back with the list (Example 8).
+
+### 5. Dismiss notifications, or bring them back
+
+Dismissing hides an entry from the lists, it does not delete it. Take the ids and their display (without a leading `:`) from the list, because ids repeat across displays; at most 1000 ids in one call: `client.notifications.dismiss({ notificationIds: [12, 13], displayId: '1' })`.
+
+Bring back what was dismissed for one display (what was dismissed without a display stays hidden): `client.notifications.restore({ displayId: '1' })`. Without the display it clears EVERY dismissal, on all displays. Both also bring back what the person cleared, and nothing dismisses it again: only when the person asks for it.
 
 ## Quirks & gotchas
 
+- **What a send takes and answers.** `display` is a string holding a number from 1 through 40000, optionally `:`-prefixed (`"2"` or `":2"`; a JSON number is a `400`): display 0 returns `400 Validation Error` with `details: "Display 0 does not exist; display IDs start at 1."`, and a number above 40000 is a `400` too. With display-ensure enabled (the default) the kit tries to start a valid target display. `200`: sent. `202` with `queued: true`: the display is still starting, and the notification will appear as soon as it is up, within about five minutes. Until it is in the notification list, do not call it delivered; send it again only if it is not there by then (earlier, it would show twice). The entry of a `200` is in the list about a second later; the same alert again while the first is still on the screen gets no entry of its own.
+- **Order and paging of the list.** `notifications.list` takes `limit` (per-request page size, 1–1000, default 100), `since` (ms, inclusive), `after_id` (exclusive id), `cursor`, `username`, `session`. Without `since`/`after_id`/`cursor` one call returns the newest `limit` entries, listed newest-first. With `since` the page holds the OLDEST `limit` entries at or after that timestamp, with `after_id` the OLDEST `limit` ids above it, with both, the OLDEST `limit` ids above `after_id` at or after `since`, and with `cursor` the OLDEST `limit` entries after it; these forward pages are listed oldest-first in the order they were selected: with `since` alone (and a plain-listing cursor) by (timestamp, display, id) ascending, with `after_id` by (id, timestamp, display) ascending, and a `cursor` keeps the order of the request that issued it, so consecutive pages join into one ascending list. Each response carries an opaque `next_cursor` and `has_more`: pass `next_cursor` back as `cursor` while `has_more` is `true` to page forward (`has_more` is always `false` on a plain newest page). `cursor` cannot be combined with `since` or `after_id` (`400`). `count` is the size of that page, not a total. There is no reverse cursor; to walk the whole retained history, start at `since=0` and page forward. The SDK takes it as `{ cursor: next_cursor }`, where `next_cursor` is `r.data.data?.next_cursor` of the previous result `r` (the kit's JSON body, which this page calls `data`, sits under the SDK result's `.data`); omit `since` and `after_id` beside it; one cursor continues a listing of one display or of several. `listIterator` and `listAll` follow `next_cursor` for you: with no `since`, `after_id` or `cursor` they start at `since=0` and walk the whole retained history, so pass `since`, `after_id` or a `cursor` to start later; see Example 8. A listed row is identified by its timestamp, display AND id (ids repeat across displays and restart over time), so key stored rows by all three; only a dismissal takes just the display and id. The two helpers compare whole rows to detect a stuck walk; an SDK build from before that fix can throw `the same rows (by id) came back for two consecutive pages` on a valid walk over several displays, and then needs the manual `cursor` loop.
+- **The live stream.** `notifications.connect` takes `displays`: `"all"`, `"*"`, or a comma list of 1–5-digit IDs (each may carry a leading `:`). WS if `Upgrade`; else SSE (`connected`, 15 s `heartbeat`, `notification`, and `resync` when the subscriber fell behind; WS sends `resync` too). `displays` is required for SSE; a WS connection without it receives no notification messages until it subscribes (the Ping and `heartbeat` still arrive). Over WS the kit sends, once per heartbeat interval (default 30 s), a protocol Ping plus the same JSON `heartbeat` message (`{"type":"heartbeat","timestamp":…}`). WS clients send `{"type":"subscribe"|"unsubscribe","displays":[...]}`.
+- **Icons.** `notifications.list` → pick an entry with `has_icon: true` → take the last path segment of its `icon_url` as `iconId` → `icons.get`. Honours `If-None-Match`/`If-Modified-Since`. At present no entry has an icon: the computer keeps the picture of an alert under a name this kit does not find, so `has_icon` is always `false`.
+- **How an alert reaches a device.** A display the kit cannot start answers `503`. The kit hands the alert to the display's `notify-send`; the entry then reaches the notification history, which the kit watches. The kit broadcasts each new row on its stream and attempts a Web Push to the enrolled devices whose display filter includes that display; a device in a failure cooldown, or past the push queue's capacity, is skipped, and a device that receives it shows an OS notification. It works in Android browsers, desktop Chrome, Edge and Firefox (while the browser app runs) and Safari on macOS 13 or later. For an alert that must not be missed, the notification history stays the source of truth: read it back.
+- **Enrolled devices.** In `push.subscriptions.list` each row has the device's push service, the page origin and its count of failed deliveries. `push.test` (optional `subscriptionId`) sends a test alert, to one device or, without `subscriptionId`, to all, and reports `accepted` / `failed` / `removed` / `pending`; `accepted` means the push service took it, not that the device showed it. `push.subscriptions.delete` with a subscription `id` removes that device's push registration (only when the person asks for it: you cannot enroll it again), but the kit page enrolls the device again the next time it loads there with notification permission granted; to keep a device off, use **Turn off on this device** under **Alerts on this device** on the page. A device enrolls from the kit page, which registers the browser's own push subscription; an SDK caller can only relay a subscription a browser made (`push.subscriptions.create(data, { origin })`, with that page's `https://` origin, which is required).
 - Kit slug is `n`; use `n-N` in kit URLs.
-- `dismiss.notificationIds` must be a non-empty array; non-integer elements are silently dropped, and only when no integer remains does it return `400 "notificationIds must contain valid integer IDs"` (so `[12,"13"]` dismisses only `12`). `displayId` strips leading `:`.
-- `notifications.send` limits: `summary` ≤200 and `body` ≤1000 by default, `category` ≤50, `expire_time` 0–300000; `urgency` ∈ `low|normal|critical`; `display` 1–40000 (display 0 and higher numbers are a `400`).
+- `dismiss.notificationIds` takes 1–1000 entries; non-integer ones are silently dropped (`[12,"13"]` dismisses only `12`; errors in Example 4). A scope holds at most 10,000 dismissed ids; a request past that is a `400` and changes nothing. `displayId` strips leading `:`.
+- `notifications.send` limits: `summary` ≤200 and `body` ≤1000 by default, `category` ≤50, `expire_time` 0–300000 ms (0: never expires); `urgency` ∈ `low|normal|critical`; `display` 1–40000.
 - `list.display` is one display number, a comma list of them (`2,3`) or `all`, always passed as a string (`'2'`, not `2`); `connect.displays` accepts `all`, `*`, or a comma list of 1–5-digit IDs, each optionally `:`-prefixed (`1000` and `20001` are valid; 6+ digits rejected).
 - `list.limit` `[1,1000]` def 100 per request; forward start points `since`/`after_id`, continuation `cursor` (a `next_cursor` value; not combinable with `since`/`after_id`); `username`/`session` 1–100 ASCII alnum.
 - `username`/`session` are owner filters, with specific displays and with `all`: only history files named for that owner are read (`<username>-<session>-notifications.json`, `<username>-display-<N>-notifications.json`), so the generic `display-<N>`/`user-<N>` history is excluded. A `session` filter also excludes the `<username>-display-<N>` files, which carry no session. The display selection still filters the rows read.
-- Dismissal scope on `notifications.list`: every returned row is checked against the global dismissals and against its own display's scoped dismissals, for one display, a multi-display list (`2,3`) and `all` alike. A dismissal scoped to `:2` hides that id on `:2` everywhere it is listed; the same id on `:3` stays visible. `notifications.restore` without `displayId` clears every scope (global and all displays); with one it clears only that display. A dismissed number stays dismissed: when the display's notification service restarts, the numbers start again, and a new alert that gets such a number is missing from the lists and does not reach the phones until a restore.
+- Dismissal scope on `notifications.list`: every returned row is checked against the global dismissals and against its own display's scoped dismissals, for one display, a multi-display list (`2,3`) and `all` alike. A dismissal scoped to `:2` hides that id on `:2` everywhere it is listed; the same id on `:3` stays visible. A dismissal without `displayId` also hides the next alert with that id on another display. A dismissal covers the notification and its later updates (a progress display, for example): they are missing from the lists and do not reach the phones. When the display's notification service restarts, the numbers start again: a new alert that gets a dismissed number is listed and pushed, and needs its own dismissal.
 - `iconId` ext whitelist `jpg|jpeg|png|webp|avif|gif|bmp`; traversal rejected.
-- WS only with `Upgrade`; else SSE+15 s JSON heartbeat. WS: per-IP caps, origin allow-list, every 30 s by default a protocol Ping plus the same JSON `heartbeat` message, closes at a heartbeat tick when two heartbeats have gone by with no inbound frame of any kind (a Pong, Ping, text or binary frame resets the count).
-- `notifications.restore`=DELETE, `notifications.dismiss`=POST, same path.
+- WS: per-IP caps, origin allow-list, closes at a heartbeat tick when two heartbeats have gone by with no inbound frame of any kind (a Pong, Ping, text or binary frame resets the count).
 - The live stream is best-effort, not a delivery log: on each history-file change the kit compares the file with its previous snapshot and broadcasts every new or changed row (oldest first), but a subscriber that lags behind the broadcast skips the missed entries without replay. The kit says when that happens: both SSE and WebSocket send `{"type":"resync","skipped":<n>,"timestamp":<ms>}` in place of the skipped entries (the SDK wrapper's `onResync(cb)`). To catch up, page `notifications.list` forward from your last position and keep going while `has_more` is `true` (Example 8): with `cursor`, `since` or `after_id` each page holds the OLDEST matching rows past that point, so nothing is skipped between pages. Paging forward recovers only rows that sort after your position: a row that changed in place, or a new row stamped earlier than your position (clock skew), stays behind it, so after a `resync` re-read the history from the start (`since` 0) when those must not be missed. Web Push goes out only for new rows: a changed row is broadcast on the stream again but is not pushed to devices a second time.
 - **There are two distinct `notifications` surfaces; this namespace is the kit one.** This file documents the per-computer kit (`hoody-notifications`, kit slug `n`) — `/api/v1/notifications/{display}`, `notify-send`, icons, WS/SSE stream. The control-plane *account inbox* lives at `client.api.inbox.*` (`GET /api/v1/notifications/`, `PUT /api/v1/notifications/{id}/read`, `read-all`) and is unrelated — and its credential rules are NOT the kit's: reading requires the auth token to hold `resources.read_account` and not be restricted to realms (403 otherwise), and BOTH acknowledge routes refuse every auth token outright, needing a first-party account login.
-- For live feeds use `connect` (see the next bullet).
-- `connect` returns a `Promise<NotificationsConnectWebSocket>` wrapper, NOT `void`, and nothing is connected when it resolves. Wire callbacks first (`wrapper.onNotification(cb)` / `onDisconnect(cb)` / `onError(cb)`), then `await wrapper.connect()`. The wrapper also has `onHeartbeat(cb)`: it fires on the kit's JSON `heartbeat` message, which the kit sends over WebSocket too, next to a protocol Ping, once per heartbeat interval (30 s by default, not SSE's 15 s). Close with `wrapper.close()`. There is NO `onMessage`/`onClose` — those names are wrong. `displays` is optional here (only the SSE route requires it): `connect({ displays: 'all' })` subscribes on connect, while `connect()` without it opens a socket that receives no notification messages (heartbeats still arrive) until you call `wrapper.subscribe(['2'])` after `await wrapper.connect()` (`unsubscribe([...])` removes the displays you listed; it does not narrow a subscription to `all`, which only `unsubscribe(['all'])` or `unsubscribe(['*'])` clears). Register `onResync(cb)` too: it fires with `{type:"resync",skipped,timestamp}` when the socket fell behind and skipped entries, which you then read back with `notifications.list` from `since=0`, reconciling against what you hold, because paging forward from your last position misses changed or late-stamped rows.
+- `stream` throws `ETIMEDOUT` after 90 s of silence: open it again.
+- `connect` returns a `Promise<NotificationsConnectWebSocket>` wrapper, NOT `void`, and nothing is connected when it resolves. Wire callbacks first (`wrapper.onNotification(cb)` / `onDisconnect(cb)` / `onError(cb)`), then `await wrapper.connect()`. The wrapper also has `onHeartbeat(cb)`: it fires on the kit's JSON `heartbeat` message, which the kit sends over WebSocket too, next to a protocol Ping, once per heartbeat interval (30 s by default, not SSE's 15 s). Close with `wrapper.close()`. There is NO `onMessage`/`onClose` — those names are wrong. `displays` is optional here (only the SSE route requires it): `connect({ displays: 'all' })` subscribes on connect, while `connect()` without it opens a socket that receives no notification messages (heartbeats still arrive) until you call `wrapper.subscribe(['2'])` after `await wrapper.connect()` (`unsubscribe([...])` removes the displays you listed; it does not narrow a subscription to `all`, which only `unsubscribe(['all'])` or `unsubscribe(['*'])` clears). Register `onResync(cb)` too: it fires with `{type:"resync",skipped,timestamp}` when the socket fell behind. After a drop the wrapper reconnects by itself, without a limit by default; do not call `connect` again. `onReconnect(cb)` tells you when: re-read the list from `since=0` then, as after a `resync`.
 - The kit serves a **browser client at `/`** (and at the `/api/v1/notifications` alias). While it is open it subscribes to every display over SSE (EventSource, which reconnects on its own) and raises a native alert the first time it receives a live entry for a display and id (a repeated delivery of the same one raises none, and the page remembers about 500 such entries); recent history is reloaded on every stream open (reconnects included) and on a `resync` event, but history rows only update the activity list and never raise an alert. A device enrolled for Web Push (the page's **Enable** button) also gets its alerts through the browser's push service, while the page is closed or its stream is down; the page and the push show their alerts independently, but both use a shared tag, so while one alert is showing the other replaces it instead of stacking; a duplicate that arrives after the first was closed can show again. A device that is not enrolled shows no alert for an entry that arrives while the stream is down. Keep the `?displays=all` suffix in the handed-out URL: the live feed shows every display either way, but a new enrollment takes the page's current target, which is every display only with that suffix (or the page's All displays mode), while a device already enrolled keeps its stored display filter until the person changes it on the page; without it the target is the display the hostname names (`n-1` is display 1). This is the supported path for delivering an agent's notifications to a human's device; under the default allow policy no token goes in the URL (the hostname is the capability).
 - `notifications.send` does NOT require you to pre-create an X display: when display-ensure is enabled (the kit default), the kit brings the target display up itself before calling `notify-send` (waiting up to the display-ensure timeout, default 30 s; a display that comes up with a reachable session is remembered for 60 s, a failed ensure is not remembered, so a retry tries again), so firing to e.g. `:1` works on demand. It then waits for the display's notification service, up to five minutes after the request arrived, and sends as soon as that is up. When this takes longer than 12 s the answer is `202`, and a later failure is not reported: look with `notifications.list`. A display whose session is known by then to be missing or dead, or that cannot be started, answers `503` (see Common errors).
 
@@ -97,7 +132,7 @@ Use the kit slug `n` in URLs. Set `P`, `C`, `N` (project id, computer id, server
 
 ### 1. Fire a notification on a display + read it back
 
-**Goal:** post a toast on display `:2`, then confirm the kit recorded it. Warning: Use a display from 1 through 40000: display `:0` does not exist and returns `400 Validation Error` (`details: "Display 0 does not exist; display IDs start at 1."`). A valid display whose notification session is not up yet returns `503` `DISPLAY_NOT_READY` with `Retry-After`; resend after that wait, and stop after a few tries (where the computer cannot look the session up at all and inherits no session address, the 503 never clears).
+**Goal:** post a toast on display `:2`, then confirm the kit recorded it. A valid display whose notification session is not up yet returns `503` `DISPLAY_NOT_READY` with `Retry-After`; resend after that wait, and stop after a few tries (where the computer cannot look the session up at all and inherits no session address, the 503 never clears).
 
 **Step 1 — trigger.** Body is `application/json`; `display` + `summary` are required, the rest are optional. The kit responds `{"success":true,"message":"Notification sent successfully"}` — note: NO `id` is returned here, so step 2 has to recover the per-display id by listing.
 
@@ -139,7 +174,9 @@ const mine = (r.data as any).data.notifications.filter((n: any) => n.category ==
 
 ### 3. Subscribe to the live stream and react to new notifications
 
-**Goal:** keep a long-lived consumer that reacts to new notifications as they arrive. Default is SSE (no `Upgrade` header); WebSocket activates only with an `Upgrade: websocket` request. SSE frames: `connected` (once), `heartbeat` (every 15 s), `notification` (on new entry), `resync` (when the subscriber fell behind). The stream is best-effort: a slow consumer skips what it lagged behind, with no replay, but both transports then send `{"type":"resync","skipped":<n>,"timestamp":<ms>}`. On a `resync`, re-read `notifications.list` from `since=0` (paging as in Example 8) and reconcile it with what you hold: paging forward from the last position you processed misses rows that changed in place or were stamped earlier than it. Alerts of a display reach the stream and the phones only when the terminal that started the display has the same number (terminal 2 for display 2); otherwise they are only in the list. The SDK has one method per transport. `client.notifications.connect` returns the WebSocket wrapper used below, not SSE: register the handlers, `onResync` included, before `connect()`. Over WebSocket the JSON `heartbeat` (and so `onHeartbeat`) arrives every 30 s by default, not every 15 s. `client.notifications.stream` is the SSE form of the same route: `displays` is required there, and it resolves to an async iterator of frames (`for await (const ev of await client.notifications.stream({ displays: 'all' }))`).
+**Goal:** keep a long-lived consumer that reacts to new notifications as they arrive. Default is SSE (no `Upgrade` header); WebSocket activates only with an `Upgrade: websocket` request. SSE frames: `connected` (once), `heartbeat` (every 15 s), `notification` (on new entry), `resync` (when the subscriber fell behind). The stream is best-effort: a slow consumer skips what it lagged behind, with no replay, but both transports then send `{"type":"resync","skipped":<n>,"timestamp":<ms>}`. On a `resync`, and after every reconnect, re-read the list from `since=0` (see Quirks). A `notification` frame is `{"type":"notification","display":"2","data":{…}}`; `data` is a row as `notifications.list` returns it. To react to urgent ones only, compare `data.urgency` with `"CRITICAL"`: rows carry it upper-case, though `send` takes it lower-case. `timestamp` is in Unix milliseconds.
+
+Alerts of a display reach the stream and the phones only when the terminal that started the display has the same number (terminal 2 for display 2); otherwise they are only in the list. The SDK has one method per transport. `client.notifications.connect` returns the WebSocket wrapper used below, not SSE: register the handlers, `onResync` included, before `connect()`. Over WebSocket the JSON `heartbeat` (and so `onHeartbeat`) arrives every 30 s by default, not every 15 s. `client.notifications.stream` is the SSE form of the same route: `displays` is required there, and it resolves to an async iterator of frames (`for await (const ev of await client.notifications.stream({ displays: 'all' }))`).
 
 ```typescript
 const stream = await client.notifications.connect({ displays: 'all' });
@@ -167,14 +204,7 @@ if (ids.length > 0) {
 
 ### 5. Restore everything you just dismissed
 
-**Goal:** undo Example 4, bring dismissed items back into the listing. `notifications.restore` is `DELETE /api/v1/notifications/dismiss` (same path as POST `notifications.dismiss`). With `displayId: "2"` it clears every dismissal scoped to display 2, including dismissals made before Example 4; global dismissals and other displays' scoped dismissals remain. Omitting `displayId` clears every dismissal, global and on every display. Both bring back what the person cleared, too, and nothing dismisses it again: only when the person asked for it.
-
-```typescript
-// SDK signature is restore(options?: { displayId?: string; ... })
-// Also brings back what the person cleared:
-// await client.notifications.restore({ displayId: '2' });   // scoped
-// await client.notifications.restore();                     // every scope, global and all displays
-```
+**Goal:** undo Example 4, bring dismissed items back into the listing. `notifications.restore` is `DELETE /api/v1/notifications/dismiss` (same path as POST `notifications.dismiss`). With `displayId: "2"` it clears every dismissal scoped to display 2, including dismissals made before Example 4; global dismissals and other displays' scoped dismissals remain. The call and its warning are in workflow 5.
 
 ### 6. Fetch a notification icon by id with revalidation
 
@@ -261,26 +291,9 @@ async function triggerWithBackoff(req: any, max = 5) {
 
 ### 11. Notify a human on their phone / desktop / watch (remote operator alert)
 
-**Goal:** the agent finished something — or needs input — and the human isn't watching the session. Deliver a real OS notification to every device where they enabled alerts. Two parts: a one-time human action (open the page, allow notifications) and the agent firing the alert.
+**Goal:** the agent finished something, or needs input, and the person isn't watching the session. Set the device up once with workflow 2, then send with workflow 1.
 
-**One-time, human side** — open this URL in a browser on each device, tap **Enable** and allow notifications; the page can be closed afterwards (phone, desktop, or a phone that mirrors notifications to a smartwatch; iPhone/iPad: Add to Home Screen first and enable from there). `{P}`/`{C}`/`{N}` come from `computers.get`; `?displays=all` selects every display for a new enrollment (a device that already has alerts enabled for specific displays keeps that filter when it opens the URL: click **Get alerts for all displays instead** under **Alerts on this device** to change it):
-
-```
-https://{P}-{C}-n-1.{N}.computers.hoody.com/?displays=all
-```
-
-The page asks for notification permission on first load (with an Enable button when the browser needs a click first) and registers the device for Web Push, so alerts reach it with the page closed: the browser's push service holds an alert for an offline device for up to a day by default. Delivery is still best effort (a device in a failure cooldown, or one that was offline for longer, misses alerts), so when an alert must not be missed, the agent should also check the `notifications.list` history. Under the default allow policy, the kit URL is sufficient, so give it to the owner only. No token goes in it. When proxy permissions protect a kit, supply the credential required by its authentication group: the browser must supply it too (a password group makes the browser ask for it).
-
-**Agent side** — fire the alert. Use a display from 1 through 40000 (display 0 is a `400`). With display-ensure enabled, the default, the kit tries to start the target display, so you don't need to set up X first; if it cannot start it or its notification session is unavailable, the send returns a `503`.
-
-```typescript
-await client.notifications.send({
-  display: '1',
-  summary: 'Build finished',
-  body: 'v1.4.2 is deployed — review when you can',
-  urgency: 'normal',
-});
-```
+A phone that mirrors notifications to a smartwatch shows them there too. The page asks for notification permission on first load (with an **Enable** button when the browser needs a click first). The browser's push service holds an alert for an offline device for up to a day by default; a device in a failure cooldown, or one that was offline for longer, misses alerts. When an alert must not be missed, also read the `notifications.list` history.
 
 ## Reference
 
@@ -400,82 +413,13 @@ client.notifications.send(data: NotificationsSendRequest)
 #### `stream` — Real-time notification stream (WebSocket or SSE) (Server-Sent Events)
 
 ```typescript
-client.notifications.stream(options?: { displays?: string })
+client.notifications.stream(options?: { displays?: string; idleTimeoutMs?: number })
 ```
 
 **Parameters described under `connect`:** `displays`.
 
 **Returns:** `Promise<IEventStream>`  |  **HTTP:** `GET /api/v1/notifications/stream`
 **CLI:** `hoody notifications stream`
-
----
-
-### `client.notifications.icons` (1) — Serve notification icons
-
-#### `get` — Get notification icon
-
-```typescript
-client.notifications.icons.get(iconId: string, options?: { ifNoneMatch?: string; ifModifiedSince?: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `iconId` | path | The unique identifier for the icon (e.g., "6_10_1749024932903.png") |
-| `ifNoneMatch` | header `If-None-Match` | ETag(s) from an earlier response, or `*`. A match returns 304. Overrides If-Modified-Since. |
-| `ifModifiedSince` | header `If-Modified-Since` | HTTP date; returns 304 when the icon has not changed since then (whole seconds). Ignored when If-None-Match is sent. |
-
-**Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /api/v1/notifications/icons/{iconId}`
-**CLI:** `hoody notifications icons get <icon-id>`
-
----
-
-### `client.notifications.kit` (2) — Server health check
-
-#### `getHealth` — Service health check
-
-```typescript
-client.notifications.kit.getHealth()
-```
-
-**HTTP:** `GET /api/v1/notifications/health`
-**CLI:** `hoody notifications health`
-
----
-
-#### `getMetrics` — Prometheus-compatible metrics endpoint
-
-```typescript
-client.notifications.kit.getMetrics()
-```
-
-**Returns:** `Promise<ApiResponse<string>>`  |  **HTTP:** `GET /api/v1/notifications/metrics`
-**CLI:** `hoody notifications metrics`
-
----
-
-### `client.notifications.push` (2) — Alerts on phones and browsers with the page closed (Web Push)
-
-#### `getPublicKey` — Get the push public key
-
-```typescript
-client.notifications.push.getPublicKey()
-```
-
-**HTTP:** `GET /api/v1/notifications/push/vapid-public-key`
-**CLI:** `hoody notifications push publickey get`
-
----
-
-#### `test` — Send a test push
-
-```typescript
-client.notifications.push.test(data?: NotificationsPushTestRequest)
-```
-
-**Body:** `{ subscriptionId: string|null }`
-
-**HTTP:** `POST /api/v1/notifications/push/test`
-**CLI:** `hoody notifications push test`
 
 ---
 
@@ -524,6 +468,75 @@ client.notifications.push.subscriptions.list()
 
 **HTTP:** `GET /api/v1/notifications/push/subscriptions`
 **CLI:** `hoody notifications push subscriptions list`
+
+---
+
+### `client.notifications.icons` (1) — Serve notification icons
+
+#### `get` — Get notification icon
+
+```typescript
+client.notifications.icons.get(iconId: string, options?: { ifNoneMatch?: string; ifModifiedSince?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `iconId` | path | The unique identifier for the icon (e.g., "6_10_1749024932903.png") |
+| `ifNoneMatch` | header `If-None-Match` | ETag(s) from an earlier response, or `*`. A match returns 304. Overrides If-Modified-Since. |
+| `ifModifiedSince` | header `If-Modified-Since` | HTTP date; returns 304 when the icon has not changed since then (whole seconds). Ignored when If-None-Match is sent. |
+
+**Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /api/v1/notifications/icons/{iconId}`
+**CLI:** `hoody notifications icons get <icon-id>`
+
+---
+
+### `client.notifications.push` (2) — Alerts on phones and browsers with the page closed (Web Push)
+
+#### `getPublicKey` — Get the push public key
+
+```typescript
+client.notifications.push.getPublicKey()
+```
+
+**HTTP:** `GET /api/v1/notifications/push/vapid-public-key`
+**CLI:** `hoody notifications push publickey get`
+
+---
+
+#### `test` — Send a test push
+
+```typescript
+client.notifications.push.test(data?: NotificationsPushTestRequest)
+```
+
+**Body:** `{ subscriptionId: string|null }`
+
+**HTTP:** `POST /api/v1/notifications/push/test`
+**CLI:** `hoody notifications push test`
+
+---
+
+### `client.notifications.kit` (2) — Server health check
+
+#### `getHealth` — Service health check
+
+```typescript
+client.notifications.kit.getHealth()
+```
+
+**HTTP:** `GET /api/v1/notifications/health`
+**CLI:** `hoody notifications health`
+
+---
+
+#### `getMetrics` — Prometheus-compatible metrics endpoint
+
+```typescript
+client.notifications.kit.getMetrics()
+```
+
+**Returns:** `Promise<ApiResponse<string>>`  |  **HTTP:** `GET /api/v1/notifications/metrics`
+**CLI:** `hoody notifications metrics`
 
 
 ### Body schemas

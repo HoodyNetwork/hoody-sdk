@@ -1,4 +1,4 @@
-> _**SDK skill · `display` namespace** · ~18,964 tokens · hoody-sdk v1.0.8_
+> _**SDK skill · `display` namespace** · ~15,909 tokens · hoody-sdk v1.0.9_
 
 # `display` — programmatic GUI desktops with screenshots, input, and windows
 
@@ -8,16 +8,16 @@ Per-computer HTML5 desktop (X11 via proxy): screenshots, input, windows, clipboa
 
 ## When to use
 
+- Start a desktop program and show it to a person (workflow 1).
 - Click/type/drag/scroll at coords; screenshots/thumbnails for vision; X11 window ops; clipboard r/w.
-- **Multiple GUI apps → one display (one `terminal_id`) per app (almost always the right call).** A single X display *can* host many windows, but giving each app its own display (`display: ":N"` paired to a distinct `terminal_id`) gives each its own `display-<N>` kit URL — a dedicated full-surface stream you can screenshot, embed / iframe, and route input to **independently, per window** — with no window-search / focus juggling on a shared display. Pin matching ids (`terminal_id=1`↔`:1`, `terminal_id=2`↔`:2`, …) so the routing stays one-to-one. Whoever has a display URL sees the screen, clicks, types and reads the clipboard: give it only to people the person named. Reuse a single display only when you deliberately want the apps composited together (e.g. a full desktop — see the `desktop-<N>` alias).
 
 ## When NOT to use
 
-Not for: shell → `terminal`/`exec`, files → `files`, headless web → `browser`, toasts → `notifications`.
+Not for: opening an app for a person to use in the browser → `run` (workflow 1 there starts it with a screen and prints the address), shell → `terminal`/`exec`, files → `files`, headless web → `browser`, toasts → `notifications`.
 
 ## Prerequisites
 
-- Active X11 display (`DISPLAY=:N`). To render X apps from a terminal into display `:N`, create the terminal session with an explicit string `display: "N"`: the create call takes `display` from the request body only, and no `terminal_id` value ever implies a `DISPLAY`. (A session the terminal kit has to create on demand for a command is configured from the request URL instead, where a `terminal-N` host already supplies `display=N`.)  A create on a display that already runs uses it again, with the windows somebody else has on it, so first look that `N` is not in `client.terminal.system.listDisplays()`.
+- An X11 display with a program on it: workflow 1 makes both. No `terminal_id` value ever implies a display in `terminal.sessions.create`: name it, as a string.
 - Display ID resolution: `*-display-N.*` host (e.g. `https://{projectId}-{computerId}-display-1.{server}.computers.hoody.com` for display `1`) or query override `?displayId=N`.
 
 ## Capability URL
@@ -28,100 +28,130 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 ## Common workflows
 
-### 1. See-then-act loop
+`client` is scoped to one computer (`withComputer()`). Every call needs `{ displayId: 10 }` in its options: without it the call goes to display 1, often the person's own. `P`, `C` and `N` are `project_id`, `id` and `server_name` of `client.api.computers.get(computerId)`.
 
-1. `screenshots.capture` with `base64` on (for vision). One response carries the image (`image.data`) and its metadata (`info.timestamp`, `info.full.width`/`height`).
-2. `input.click` / `input.type` at a point picked on that screenshot: a screenshot spans the whole screen, so its pixel (x, y) is the point (x, y) these act on.
-3. `screenshots.capture` again to see the result. There is no cheap change check: `screenshots.capture` takes a full new capture as well, and `timestamp` is the capture time in whole seconds, not a "screen changed" marker.
+### 1. Start a desktop program, see it, show it to the person
 
-On a phone or a slow link, send `maxWidth` (and `format: jpeg`) with the capture so the image is smaller, then convert the point you pick from image pixels to screen points through `image.source` before step 2 (Example 11). `input.act` takes the same options for its screenshot as `screenshotMaxWidth`, `screenshotMaxHeight`, `screenshotFormat` and `screenshotQuality`. On a new display that no viewer has opened yet the screen is 8192x4096, and there every scaled, JPEG or WebP screenshot fails with `500 SCREENSHOT_FAILED`: capture a part of the screen as PNG instead, without a size, quality or format option (PNG is the default; naming it can fail the same way), with `region: '0,0,1280,800'`.
+Takes a number that is free, here 10, for the terminal and its display:
 
-### 2. Find and focus a window
+```typescript
+const term = { serviceIndex: 10 }, on10 = { displayId: 10 };
+const used = (await client.terminal.system.listDisplays()).data as unknown as Array<{ display: string | number }>;
+if (used.some((d) => String(d.display) === '10')) throw new Error('display 10 is in use: take another number everywhere');
+await client.terminal.sessions.create({ terminal_id: '10', display: '10', exclusive: true }, term); // 409 SESSION_EXISTS: the same
+await client.terminal.commands.run({ command: 'gimp &', wait: true }, { terminal_id: '10' }, term);
+const seen = await client.display.windows.wait({ condition: 'window-present', match: 'class', pattern: 'gimp', timeoutMs: 25000 }, on10);
+if (!seen.data!.success) throw new Error('no window yet');
+const shot = (await client.display.screenshots.capture({ ...on10, base64: true, region: '0,0,1280,800' })).data as any; // shot.image.data
+console.log(`https://${P}-${C}-display-10.${N}.computers.hoody.com`); // the link for the person
+```
 
-1. `windows.list` (`onlyVisible` on).
-2. `windows.search` — a `pattern` plus which fields to match (`name`, `class`, `classname`). 
-3. `windows.focus` with `sync` on. Read `details.inputFocus` in the response: proceed with keyboard input only when it is `true`. `false` means the window was activated but is not viewable, so keyboard input cannot reach it. `windows.raise` is not a substitute for focusing.
-4. To bring the window to the front as well, `windows.raise` with `sync` on: it answers once `frontWindowId` is this window, or `409 SYNC_TIMEOUT` after 3 s.
-5. `windows.getGeometry` — coords.
-6. `windows.getActive` — confirms activation only, not keyboard focus.
+- **It stopped because no window came?** `gimp &` gives the shell back at once, so its command does not fail when the program does. Do not hand out the link yet. Read what the program wrote in its terminal: `client.terminal.sessions.getSnapshot({ terminal_id: '10' }, term)`. `command not found`: it is not installed, ask before you install it. No message: it may be slow or its window has another class; look at `windows.list` and go on from the wait step (the steps before it are done). Do not start it a second time before that.
+- **Whoever has the link sees the screen, clicks, types and reads the clipboard:** give it only to people the person named.
+- The `region` is there because a display that no viewer has opened yet is 8192x4096: scaled down as a whole, the window is very small in it. When the window is not in that part, `windows.getGeometry` says where it is (workflow 3 finds its id), or look at the whole screen once with `maxWidth: 1600` in place of the `region`.
+- One program, one number: each display then has its own link and its own pictures and input. Put programs on one display only when they shall be seen together.
+- A whole desktop instead of one program: open the `desktop-N` URL (`SKILL-SDK.md § Desktop alias`).
+- To end what you started: find the pid of the program you started (check its `user` and `ppid`: the person may have one open too) with `client.terminal.processes.list({ filter: 'gimp' })`, signal that pid with `client.terminal.processes.signal({ pid, signal: 'SIGTERM' })`, then `client.terminal.sessions.delete('10', undefined, term)` and `client.terminal.system.stopDisplay(10)`. Unsaved work in the program is lost. The last step ends every program on that display: only when nothing else uses it. Signal the pid, never the name: a name reaches every such program on the computer.
 
-In step 3, a `409 SYNC_TIMEOUT` after 5 s means the window was not seen becoming active or taking keyboard focus, though the request was sent: do not type until a focus call answers `details.inputFocus: true`.
+### 2. See, act, see again
 
-`windows.list` and `windows.getActive` need a window manager on a running display: `409 NO_WINDOW_MANAGER` means none is running, and retrying does not help. (A parked display answers `windows.list` with an empty list and is not started.) Without one, `windows.focus` can still give a viewable window keyboard focus: check `details.inputFocus`, and `details.warning` then says the window was not activated or raised (and `windows.getActive` cannot report it); it answers `409 NO_WINDOW_MANAGER` only when the window cannot take focus either. Start a window manager (for example a desktop session), or use `windows.search`, window geometry and name queries, and mouse and keyboard actions, which work without one.
+```typescript
+const before = (await client.display.screenshots.capture({ ...on10, base64: true })).data as any; // before.image.data
+// Look at the picture first, then put a point of your own window in place of 120, 80:
+await client.display.input.click({ x: 120, y: 80 }, on10);
+await client.display.input.type({ x: 120, y: 80, text: 'hello world\n' }, on10); // clicks there, types, \n presses Return
+const after = (await client.display.screenshots.capture({ ...on10, base64: true })).data as any;
+```
 
-### 3. Drag / select
+- **A pixel of a full PNG screenshot is a click coordinate.** With a `region`, add its `x1` and `y1`. A scaled image needs its `source` rectangle (Example 2).
+- A `200` means that the click was delivered, not that the program acted on it: look again. There is no cheap change check: every capture is a full new one, and its `timestamp` is only the time in seconds.
+- `keyboard.type` types into the window that has the focus; add a `delay` (0 to 1000 ms per key) when a program drops characters.
 
-1. `mouse.move` — optional pre-position.
-2. `input.drag` `(sx,sy)`→`(ex,ey)`, optional `steps`.
-3. Or `input.select` — click + shift-click.
-4. `input.reset` — release stuck buttons.
+### 3. Find a window, focus it, press keys
 
-### 4. Clipboard hand-off
+```typescript
+const found = (await client.display.windows.search({ pattern: 'Notes', name: true }, on10)).data!.windows ?? [];
+if (found.length !== 1) throw new Error(`${found.length} windows match`);
+const wid = found[0]!;
+const focus = await client.display.windows.focus({ windowId: wid, sync: true }, on10);
+if (!focus.data!.details?.inputFocus) throw new Error('no keyboard focus: do not type');
+await client.display.keyboard.press({ keys: ['ctrl+Home'] }, on10); // goes to that window
+```
 
-1. `clipboard.set` — `text`, optional `selection`.
-2. `keyboard.press` — `["ctrl+v"]` (`["shift+Insert"]` if step 1 set `selection: "primary"`).
-3. `clipboard.get` — read back after GUI copy.
+- `pattern` is a regular expression; `name` (the title), `class` and `classname` pick what it is matched against. No match, or several: `windows.list` shows the windows (at most 200) with their ids, titles and places; take the id from there.
+- `inputFocus: false` means that the window is hidden, for example minimized: `windows.restore` it, then focus again. `409 SYNC_TIMEOUT` after 5 s: the focus was not seen, do not type either. `windows.getActive` and `windows.raise` are no substitute for this check.
+- Keys: up to 20 combinations, pressed in turn: `Return`, `Escape`, `Tab`, `BackSpace`, `Delete`, `Up`/`Down`/`Left`/`Right`, `Home`, `End`, `Page_Up`, `F1`…, joined to `ctrl`, `shift`, `alt`, `super` with `+` (X keysym names, upper and lower case count). Focus the window as above even when you name it with `window`: without the focus the keys are only simulated, which many programs ignore (`details.warning` says so).
+- `409 NO_WINDOW_MANAGER` from `windows.list` or `windows.getActive`: none runs there, and retrying does not help. `windows.search`, geometry, mouse and keyboard work without one, and so does `windows.focus` on a window that can be seen.
 
-### 5. Batch input replay
+### 4. Drag / select
 
-1. `input.actMany` — an ordered list of actions in one request. It stops at the first failure and still answers 200, so check `success` and `failed`. 
-2. `input.wait` — interleave waits.
-3. `screenshots.capture` — confirm.
+`client.display.input.drag({ startX: 50, startY: 50, endX: 200, endY: 150, steps: 20 }, on10)`.
 
-### 6. Press a key or a key combination
+- `input.drag`: more `steps` (at most 1000) help when a program misses fast moves. `input.select` clicks one point and shift-clicks the other.
+- After a drag that broke off, or when clicks act as if Shift were held, `input.reset` releases every key and button (Quirks).
 
-1. `keyboard.press` with `keys`, a list of up to 20 combinations pressed in turn: `["Return"]`, `["Escape"]`, `["ctrl+l"]`, `["ctrl+shift+t"]`, `["Tab", "Down", "Return"]`. Names are X keysym names (`Return`, `Escape`, `Tab`, `BackSpace`, `Delete`, `Up`/`Down`/`Left`/`Right`, `Home`, `End`, `Page_Up`, `F1`…) joined to modifiers (`ctrl`, `shift`, `alt`, `super`) with `+`. 
-2. To submit typed text, end it with a line break instead: in `keyboard.type` and `input.type`, `\n` presses Return.
-3. `keyboard.down` / `keyboard.up` hold and release one key. Give the hold a limit (`holdMs: 5000`): without it the key stays down, also after your program has ended, until it is released. To release a hold made with a `window` through `keyboard.up`, pass the same `window`. `input.reset` releases every hold, those made with a `window` included.
+### 5. Clipboard hand-off
 
-### 7. Follow window changes
+```typescript
+await client.display.clipboard.set({ text: 'pasted text' }, on10);
+console.log((await client.display.clipboard.get(on10)).data!.text); // check that it is there: a write can fail
+await client.display.keyboard.press({ keys: ['ctrl+v'] }, on10); // into the window with the focus (workflow 3)
+```
 
-1. `windows.stream` opens a Server-Sent Events stream: first a `snapshot` of the listed windows with `frontWindowId` and `focusedWindowId`, then `closed`, `opened`, `title_changed`, `raised` and `activated` as they happen (Example 12).
-2. Replace your window state with every `snapshot`: the stream has no event ids and no replay, so a reconnect starts from a new snapshot.
-3. Open a new stream after an `error` or `end` event; `end` comes after 30 minutes at the latest.
+- A program that pastes from the primary selection needs `selection` `primary` in `clipboard.set` and `clipboard.get`, and the keys `shift+Insert`.
+
+### 6. Batch input replay
+
+- `input.actMany` sends up to 50 actions in one request (Example 1). It stops at the first failure and still answers 200, so check `success` and `failed`. 
+
+### 7. Hold a key or a button
+
+- `keyboard.down` / `keyboard.up` hold and release one key. Give the hold a limit (`holdMs: 5000`): without it the key stays down, also after your program has ended, until it is released. To release a hold made with a `window`, pass the same `window` to `keyboard.up`.
+
+### 8. Follow window changes
+
+`windows.stream` opens a Server-Sent Events stream: first a `snapshot` of the listed windows, then `closed`, `opened`, `title_changed`, `raised` and `activated` as they happen (Example 3). Replace your window state with every `snapshot`: there is no replay. Open a new stream after an `error` or `end` event; `end` comes after 30 minutes at the latest.
 
 ## Quirks & gotchas
 
 - `?displayId=N` overrides `*-display-N.*` host.
 - `displayId` `1..999999`, digits only (must match `^\d+$`); over raw HTTP an out-of-range or non-numeric value is silently ignored and the id is taken from the host instead; the SDK refuses such a value with a `ValidationError` before sending.
-- All endpoints except `kit.getHealth`, the HTML client page at the service root (and the page at `/api/v1/display/` that leads to it) and the OpenAPI document need a displayId or return `400 NO_DISPLAY_CONTEXT`.
-- Requests for a screenshot image return binary PNG, or the format asked for with `format`; turn `base64` on for JSON. Metadata-only requests and the screenshot list return JSON and take no `base64`.
+- Requests for a screenshot image return binary PNG, or the format asked for with `format`; turn `base64` on for JSON: `image.data`, with `info.timestamp` and `info.full.width`/`height`. The metadata-only form still takes a full capture and only leaves the image out.
 - `screenshots.get` takes a string containing the capture's `timestamp` (Unix seconds, or milliseconds, microseconds or nanoseconds), a date such as its `timestamp_human`, its file name or stem, or `latest`/`newest`. A file name or stem identifies one capture even when captures share a second. An unparseable value returns `400 VALIDATION_ERROR`.
-- **A screenshot pixel is a click coordinate.** A screenshot spans the whole screen at its current size, read from the windows as they are when it is taken, so pixel (x, y) is the point `input.click` and the other pointer calls act on at (x, y). Where no window is, the image is transparent. A `region` crop starts at its `x1,y1`: add them to a point picked on the crop. Take a new screenshot after a viewer attaches: the screen then takes the viewer's size and the windows move. This holds for a full-size PNG only: with `maxWidth`, `maxHeight`, `format` or `quality` the image can be scaled, and image pixel (i, j) is screen point (`source.x + floor((i + 0.5) * source.width / image.width)`, `source.y + floor((j + 0.5) * source.height / image.height)`), where `source` is the screen rectangle the image shows.
-- `maxWidth` and `maxHeight` (1-16383) scale to fit without stretching or enlarging the image; `format` is `png`, `jpeg` or `webp`, and `quality` (1-100, default 80) is taken only with `format` `jpeg` or `webp` (with `png` or no `format` it is a `400`). Any one of the four switches the answer to the scaled form: the base64 `image` carries `width`, `height` and `source` and no `dataUrl`; a binary answer carries the headers `X-Hoody-Image-Width`, `X-Hoody-Image-Height` and `X-Hoody-Source-Rect` (`x,y,width,height`). Areas with no window are white in a JPEG. The stored capture stays a full-size PNG, so `screenshots.get` and `screenshots.getLatest` return the original. Each option given twice, empty or out of range is a `400 VALIDATION_ERROR` naming it.
-- `captureContext` on `screenshots.capture` (`screenshotContext: true` on `input.act`) adds `capture`: `startedAtMs` and `endedAtMs` (Unix milliseconds) around the capture, and `cursorBefore` / `cursorAfter`, the pointer in screen coordinates just before and just after it, or `null` when it could not be read. The interval can include waiting for the display, and the pointer can move inside it. A binary answer carries the same object as the `X-Hoody-Capture` header. It changes nothing else in the answer.
-- `input.click` and `input.type` refuse a point with no viewable window with `409 WINDOW_NOT_VIEWABLE` and click nothing. That is a point on the bare desktop between windows, or on a hidden window (for example one minimized in a viewer) (unless an open menu takes the click). Pick a point on a window in a fresh screenshot (restore a hidden window with `windows.restore` first).
-- A line break in `text` (`\n`, `\r\n` or `\r`) presses Return in `keyboard.type` and `input.type`, so `"https://example.com\n"` types the address and submits it; `\t` presses Tab. Every other key or combination (Escape, ctrl+l, arrows) goes through `keyboard.press`.
-- `409 WINDOW_NOT_VIEWABLE` from `keyboard.type` or `keyboard.press` without a `window` means nothing was sent: no viewable window has keyboard focus (nothing focused, or the focused window is hidden); focus one first (Workflow 2). The check is no guarantee: keys pressed over the bare desktop can still reach desktop shortcuts, and keys go unchecked when the check cannot run. A named `window` that no longer exists is `404 WINDOW_NOT_FOUND`.
-- `input.click` refuses a point outside the display's current size with `400 VALIDATION_ERROR` instead of clicking the screen edge, and its `details.pointer` reports where the pointer was after the click and the window under it (`x`, `y`, `window`). A `200` means the click was delivered there, not that the program acted on it: take a new screenshot to see the effect.
+- A screenshot spans the whole screen at its current size, and where no window is, the image is transparent. Take a new one after a viewer attaches: the screen then takes the viewer's size, the windows move, and the size can stay after the viewer has gone. `display.getGeometry` returns the size.
+- `maxWidth` and `maxHeight` (1-16383) scale to fit without stretching or enlarging the image; `format` is `png`, `jpeg` or `webp`, and `quality` (1-100, default 80) is taken only with `format` `jpeg` or `webp` (with `png` or no `format` it is a `400`). Any one of the four switches the answer to the scaled form: the base64 `image` carries `width`, `height` and `source` and no `dataUrl`; a binary answer carries the headers `X-Hoody-Image-Width`, `X-Hoody-Image-Height` and `X-Hoody-Source-Rect` (`x,y,width,height`). Areas with no window are white in a JPEG. The stored capture stays a full-size PNG, so `screenshots.get` and `screenshots.getLatest` return the original. A `webp` image larger than 7680x2160 pixels in all (`quality` 100: 5120x2880) is a `400 VALIDATION_ERROR`: take PNG or JPEG, or set `maxWidth`.
+- `captureContext` on `screenshots.capture` (`screenshotContext: true` on `input.act`) adds `capture`: `startedAtMs` and `endedAtMs` (Unix milliseconds) around the capture, and `cursorBefore` / `cursorAfter`, the pointer in screen coordinates just before and just after it, or `null` when it could not be read. A binary answer carries the same object as the `X-Hoody-Capture` header.
+- `input.click` and `input.type` refuse a point with no viewable window with `409 WINDOW_NOT_VIEWABLE` and click nothing: the bare desktop between windows, or a hidden window (unless an open menu takes the click). A point outside the display's current size is `400 VALIDATION_ERROR`. After a click, `details.pointer` reports where the pointer was and the window under it (`x`, `y`, `window`).
+- A line break in `text` (`\n`, `\r\n` or `\r`) presses Return in `keyboard.type` and `input.type`; `\t` presses Tab. Every other key goes through `keyboard.press`.
+- `409 WINDOW_NOT_VIEWABLE` from `keyboard.type` or `keyboard.press` without a `window` means nothing was sent: no viewable window has keyboard focus; focus one first (workflow 3). The check is no guarantee: keys pressed over the bare desktop can still reach desktop shortcuts, and keys go unchecked when the check cannot run. A named `window` that no longer exists is `404 WINDOW_NOT_FOUND`.
 - Clipboard `selection`: `clipboard` (default), `primary`, `secondary`. PRIMARY ≠ Ctrl+V.
-- Clipboard reads and writes can fail with `CLIPBOARD_FAILED` (`details.message`: "The clipboard could not be read or written"); read the clipboard back after a write to confirm it landed.
-- Window IDs are accepted as decimal or hex (`0x...`). `windows.list`, `windows.search` and `windows.getActive` return decimal numbers, as does `details.windowId` of `windows.restore`; the path-parameter routes (`windows.get`, `windows.getGeometry`, `windows.getTitle`) echo `windowId` exactly as sent, as a string. Compare ids as numbers, not strings.
-- `windows.focus` tries to activate the window and then to give it keyboard focus; without a window manager it can give a viewable window keyboard focus without activating it (`details.inputFocus: true` with a `warning`). With a window manager, the keyboard-focus step fails on a window that is not viewable, and the call still answers `success: true` with `details.inputFocus: false` and a `warning`; untargeted keyboard input then does not reach that window. Without a window manager, a non-viewable window's focus refusal answers `409 NO_WINDOW_MANAGER`. `windows.getActive` confirms the activation only.
-- To know which listed window is in front, read `frontWindowId` from `windows.list`, or each window's `stackPosition` (0 is the bottom of the listed viewable windows, the highest number the front). Ordinary overlapping windows follow this order: a click on an overlap reaches the upper one, and a screenshot normally stacks them this way (it can differ when the capture cannot read the stacking of every window). It covers only the listed windows (at most 200; `onlyVisible` also drops windows marked hidden, which can still be viewable), not a menu or popup that holds the pointer (it takes the click), and it can change right after the read; a browser viewer may stack the windows differently. A window that is not viewable (hidden, for example minimized in a viewer) has `stackPosition: null`; when the order could not be read, every `stackPosition` and `frontWindowId` are `null` (list again). The order of `windows` says nothing about stacking, and `focusedWindowId` is the window manager's active window, which is not always the front one. `windows.raise` asks for a stacking change and does not guarantee activation or keyboard focus, so it does not necessarily change `focusedWindowId` (with a viewer connected it can also make the window active). `windows.focus` does not check the stacking, and neither does `windows.raise` without `sync`: list again and compare `frontWindowId` to confirm. `windows.raise` with `sync` on does the check itself (next bullet). `frontWindowId` can be a window marked hidden that is still viewable (one minimized through `windows.minimize`), so check its `states` too.
-- `windows.raise` with `sync` on waits, for at most 3 s after the raise was sent, until the window is `frontWindowId`, and answers `409 SYNC_TIMEOUT` when it is not; the raise was still sent. With no viewer attached the display raises the window itself. With a viewer attached the viewer decides: it may refuse (read-only, or a dialog is open), and raising there also focuses the window; a window that already has the viewer's focus is not raised again, so it can stay behind and answer 409. A `200` confirms one observation; it does not promise keyboard focus or that the order stays. `409 NO_WINDOW_MANAGER` means the display keeps no window list; `429 QUEUE_FULL` means too many such waits run at once (4 per display, 16 in all, shared with `windows.wait`). The wait runs outside the input queue, so other input can run during it. A read of the window order that fails for another reason than time is answered at once (`503`, `409 NO_WINDOW_MANAGER` or `500 INPUT_ACTION_FAILED`). `sync` is also a `window/raise` param in `input.act` and `input.actMany`; in a batch the entry fails inside the HTTP 200 batch answer, with no code: `failed.error` is "Window N was not brought to the front within 3 s", or "Batch timeout exceeded while waiting for the window to come to the front" when the 60 s batch budget ends the wait first, and the later entries are skipped.
-- `windows.stream` events: `snapshot` {`display`, `parked`, `frontWindowId`, `focusedWindowId`, `windows`: [{`windowId`, `name`}]}, `opened` {`windowId`, `name`}, `closed` {`windowId`}, `title_changed` {`windowId`, `name`}, `raised` {`previousFrontWindowId`, `frontWindowId`}, `activated` {`previousFocusedWindowId`, `focusedWindowId`}, all with `display`; window ids are numbers. The kit observes about once per second, so a change that lasts less can be missed. `raised` reports a change of the listed front window from one window to another (an order that cannot be read is no raise); `activated` any change of the active window, to or from none (`null`). A `: heartbeat` comment line arrives every 10 s. A parked display is not started by the stream: its snapshot is empty with `parked: true`, and a new `snapshot` follows once something else starts it. The stream ends with an `error` event {`code`, `error`, `details`} when the display stops answering, is stopped, or does not come up within 10 s of being started, and with `end` {`reason`} after 30 minutes (`duration_limit`); when the kit stops, a stream gets `end` with `shutdown` or simply closes, so treat a closed connection like an `end`. At most 8 streams per display and 32 in all (`429 QUEUE_FULL`); a reader more than 1 MiB behind is disconnected. Errors before the stream starts (400, 409, 429, 500, 503) are ordinary JSON answers. The stream is only at `/api/v1/display/events`, with no alias at the root.
+- Window IDs are accepted as decimal or hex (`0x...`). `windows.list`, `windows.search` and `windows.getActive` return decimal numbers; the path-parameter routes (`windows.get`, `windows.getGeometry`, `windows.getTitle`) echo `windowId` exactly as sent, as a string. Compare ids as numbers, not strings.
+- `windows.focus` answers `success: true` also when it could only activate the window: `details.inputFocus: false`, with a `warning`. `windows.getActive` confirms the activation only.
+- `windows.close` (and `window/close` in a batch) destroys the window without asking the program: unsaved work is lost.
+- `windows.list` returns at most 200 windows, each with `windowId`, `pid`, `name`, `class`, `desktop`, `geometry` (`{x,y,width,height}`), `focused`, `states` and `stackPosition`. The window in front is the parent object's `frontWindowId` (the highest `stackPosition`), not the first one of the list and not always `focusedWindowId`, the active one. `frontWindowId` and every `stackPosition` are `null` when the order could not be read: list again. `focusedWindowId` is `null` when no window is active. A window that cannot be seen has `stackPosition` `null`, but a minimized one can keep its position and even be `frontWindowId`: its `states` then carry `_NET_WM_STATE_HIDDEN`, and `onlyVisible` leaves it out. A menu or popup is not in the list. A display that no program has used yet answers with an empty list and is not started by it.
+- `windows.raise` with `sync` on answers once the window is `frontWindowId`, or `409 SYNC_TIMEOUT` after 3 s; the raise was still sent. Any other failure comes at once (`503`, `409 NO_WINDOW_MANAGER` or `500 INPUT_ACTION_FAILED`). Without `sync` nothing is checked. It promises no keyboard focus. With a viewer attached the viewer decides and may refuse (read-only, or a dialog is open); a window that already has the viewer's focus is not raised again and can stay behind (`409`). `429 QUEUE_FULL`: too many such waits at once (4 per display, 16 in all, shared with `windows.wait`). In a batch the entry fails inside the HTTP 200 answer, and the later entries are skipped.
+- `windows.stream` events: `snapshot` {`display`, `parked`, `frontWindowId`, `focusedWindowId`, `windows`: [{`windowId`, `name`}]}, `opened` {`windowId`, `name`}, `closed` {`windowId`}, `title_changed` {`windowId`, `name`}, `raised` {`previousFrontWindowId`, `frontWindowId`}, `activated` {`previousFocusedWindowId`, `focusedWindowId`}, all with `display`; `error` {`code`, `error`, `details`}; `end` {`reason`}. It looks about once per second, so a shorter change can be missed. A `: heartbeat` comment line arrives every 10 s. A display that no program has used yet is not started by the stream: its snapshot is empty with `parked: true`, and a new one follows once something starts it. Treat a closed connection like an `end`. At most 8 streams per display and 32 in all (`429 QUEUE_FULL`).
 - The HTML5 client page has no SDK method. Build its URL with `client.embeds.display.client()` on a client scoped to one computer (`withComputer()`), and open it or put it in an iframe. On an unscoped client pass the computer as the first argument (`client.embeds.display.client(computer)`); without one the call throws `TARGET_INVALID`.
 - List stored screenshots with `client.display.screenshots.list({ displayId: 1 })`; the list method belongs to the `screenshots` service.
 - `screenshots.save(path?, options?)` takes a new screenshot and writes the PNG on the computer's filesystem, not on the machine the SDK runs on, replacing a file that is already there. `path` is an absolute `.png` file in a folder that exists; a bare file name, or no `path`, saves under `/hoody/storage/hoody-sdk/screenshots`. Options: `dir` (instead of `path`: a generated file name in that folder, which is created) and `displayOptions: { displayId }` to pick the display. It resolves to `{ path, size, timestamp, source, format }` itself, with no `.data` envelope, throws `ScreenshotSaveError` (read its `code`) and needs a client scoped to one computer (`withComputer()`).
-- `display.get` returns display info, a window list (each with per-window `position`/`size`; its `id` is a viewer id that `windows.*` and `input.*` do not take: get theirs from `windows.list` or `windows.search`), and the screenshot list — but NOT the virtual screen dimensions (those live on `display.getGeometry`).
-- `input.reset` clears stuck modifiers/buttons.
+- `display.get` returns display info, a window list (its `id` is a viewer id that `windows.*` and `input.*` do not take: get theirs from `windows.list` or `windows.search`) and the screenshot list, but NOT the screen's size: that is `display.getGeometry`.
+- `input.reset` releases, in one call, every key and button held through this API, Shift / Ctrl / Alt / Super / Meta and the mouse buttons 1-5, and is safe when nothing is stuck. A button 6 or 7 that something else left pressed needs a mouse up on that button.
 - When `input.act` fails only at its screenshot, the action already ran: the answer carries it in `action`, and `details.help` says not to repeat the request. Take a fresh screenshot with `screenshots.capture` instead of sending the action again. A screenshot failure after `input.wait` also carries the completed wait in `action`.
-- `windows.wait` answers 200 even when it times out: the body is `success: false, timedOut: true`, so check `timedOut`, not the status. `timeoutMs` is 100-25000 (default 10000). Too many waits at once on one display give `429 QUEUE_FULL`.
+- `windows.wait` answers 200 even when it times out: the body is `success: false, timedOut: true`, so check `timedOut`, not the status. `timeoutMs` is 100-25000 (default 10000).
 - `windows.restore` waits by default (`sync`, up to 2 s) until the window manager reports the window as no longer minimized, unlike the other window actions; a window still minimized after that is `409 SYNC_TIMEOUT`. With `sync: false` the answer's `details.state` is `null`, unless the window was already normal: that no-op answers `details.state: "normal"` with `details.synced: true`.
 
 ## Common errors
 
 - `400 NO_DISPLAY_CONTEXT` — supply `?displayId=N` or `*-display-N.*`.
-- `503 DISPLAY_NOT_AVAILABLE` — the X server for that `displayId` is unreachable. Returned by the input, clipboard and window routes alike.
-- `404 SCREENSHOT_NOT_FOUND` on `screenshots.get` — no stored capture has that timestamp. Refresh by calling `screenshots.capture`, which **takes a fresh screenshot** (with `base64` on, the response carries its `info.timestamp`), then retry `screenshots.get` with the new timestamp. `screenshots.getLatest` returns the latest stored image by default; its metadata-only form (`getLatest({ metadata: true })`) returns only that image's metadata. Neither takes a fresh screenshot, so neither replaces a missed timestamp.
-- `404 SCREENSHOT_NOT_FOUND` on `screenshots.getLatest` — nothing is stored yet on that display; take a screenshot first.
+- `503 DISPLAY_NOT_AVAILABLE` — the X server for that `displayId` is unreachable.
+- `500 SCREENSHOT_FAILED` — the picture could not be taken or converted; `details.message` says which. If only the smaller or converted image failed, ask for the PNG without a size, quality or format option. `503 COMMAND_DEADLINE_EXCEEDED` on a screenshot: others of a large screen were still being converted, ask again.
+- `404 SCREENSHOT_NOT_FOUND` on `screenshots.get` or `screenshots.getLatest` — no stored capture has that timestamp, or none is stored yet on that display. Take a new one with `screenshots.capture`: `screenshots.getLatest` returns the latest stored image and takes none.
 - `409 WINDOW_NOT_VIEWABLE` — nothing was clicked or typed: no viewable window at the point, or none with keyboard focus (Quirks).
 - `404 WINDOW_NOT_FOUND` — the window is gone (on restore: or not managed by the window manager); search for it again.
-- `409 NO_WINDOW_MANAGER` — none runs on the display; retrying does not help (Workflow 2).
+- `409 NO_WINDOW_MANAGER` — none runs on the display; retrying does not help (workflow 3).
 - `409 SYNC_TIMEOUT` — the `sync` wait ran out, but the request was sent: list the windows again.
 - `429 QUEUE_FULL` — too many commands, waits or event streams at once (on that display or in all); wait for one to finish or close a stream, then retry.
-- `500 CLIPBOARD_FAILED` — the clipboard read or write failed (Quirks).
+- `500 CLIPBOARD_FAILED` — the clipboard could not be read or written; read it back after a write.
 - `400 VALIDATION_ERROR` — a malformed parameter, or a click outside the display's current size (not clicked).
 - An `input.act` error whose answer carries `action` — the action already ran: take a fresh screenshot, do not resend it (Quirks).
 
@@ -131,130 +161,14 @@ In step 3, a `409 SYNC_TIMEOUT` after 5 s means the window was not seen becoming
 
 ## Examples
 
-Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first. The number in the `display-D` kit hostname is the display id `D`, so `display-1` addresses display 1; `displayId: D` in the options object overrides it. The examples pass `displayId=1` explicitly, matching the host. **Display 1 is often the person's own:** the clicks, keys and clipboard writes below land among their windows, so unless they asked for work on it, start your own display with another number (see Prerequisites) and use that number everywhere.
+`P`, `C` and `N` are the project id, the computer id and the server name, from `computers.get` (`client.api.computers.get(computerId)`). The examples use display 10, made with workflow 1. Clicks, keys and clipboard writes on display 1 land among the person's windows: use it only when they asked for that.
 
-### 1. See-then-act loop — capture, click, re-capture
+### 1. Batch input replay — one POST, many actions
 
-**Goal:** capture the screen, click a coordinate, capture again — the typical inner loop for vision-driven agents. Each capture with `base64` on returns the image and its metadata in one response, so no separate metadata call is needed. `info.timestamp` is the capture time in whole seconds; two captures in the same second share it, so it cannot tell you whether the screen changed.
-
-**Step 1 — capture a baseline with `base64` so the bytes round-trip in JSON.**
+**Goal:** move, wait, click, wait and type in one request. Each item of `actions` (at most 50) is `{ action, params }`. `action` is the action's route path, whatever mode you call from (`keyboard/key`, not `keyboard/press`), and `params` its body. The names: `mouse/` + `click`, `double-click`, `move`, `move-relative`, `down`, `up`, `scroll`; `keyboard/` + `type`, `key`, `key-down`, `key-up`; `input/` + `click-at`, `type-at`, `drag`, `select`, `wait` (here with `ms` only); `clipboard/` + `read` (its one optional param names the selection), `write` (params: the body of `clipboard.set`); `window/` + `focus`, `raise`, `minimize`, `restore`, `move`, `resize`, `close`, `search`. The batch stops at the first failure and nothing is rolled back. A failed action is still HTTP 200: check `success`, then `completed` (the actions that ran), `failed` (`{index, action, error}`) and `skipped`.
 
 ```typescript
-const shot = await client.display.screenshots.capture({ displayId: 1, base64: true });
-const before = shot.data as any;           // { info: { timestamp, full, ... }, image: { data, ... } }
-const b64 = before.image.data;
-```
-
-**Step 2 — click at `(75, 50)`.** `input.click` moves AND clicks in one call; default `button=1` (left).
-
-```typescript
-await client.display.input.click({ x: 75, y: 50, button: 1 }, { displayId: 1 });
-```
-
-**Step 3 — capture again and give the new image to the vision model.** With `base64` on, `screenshots.capture` returns the fresh image and its metadata. There is no cheaper probe: the metadata-only form (`metadata: true`) still takes a full screenshot and only leaves the image bytes out.
-
-```typescript
-const fresh = await client.display.screenshots.capture({ displayId: 1, base64: true });
-// … feed (fresh.data as any).image.data to your vision model
-```
-
-### 2. Find a window by name + focus it
-
-**Goal:** locate the `xeyes` window without knowing its decimal `windowId`, then focus and confirm.
-
-**Step 1 — `windows.search` with a regex `pattern`.** The booleans control which X11 fields to match against (`name` = WM_NAME / `_NET_WM_NAME`, `class` / `classname` = WM_CLASS pair). Returns an object whose `windows` field is an array of numeric window ids.
-
-```typescript
-const search = await client.display.windows.search(
-  { pattern: 'xeyes', name: true, class: true, classname: true },
-  { displayId: 1 },
-);
-const wid = search.data!.windows?.[0];   // a number: body fields take it as-is
-if (wid === undefined) throw new Error('No window matched xeyes');
-```
-
-**Step 2 — focus + confirm.** Focus with `sync` on, then read `details.inputFocus` in the focus response. The call answers `success: true` even when it could only activate the window: `inputFocus: false` (with a `warning`) means the window is not viewable (hidden, for example minimized in a viewer), so keyboard input cannot reach it. `windows.getActive` reports the active window, which confirms the activation only.
-
-```typescript
-const focus = await client.display.windows.focus({ windowId: wid, sync: true }, { displayId: 1 });
-console.log('keyboard focus:', focus.data!.details?.inputFocus === true);
-const active = await client.display.windows.getActive({ displayId: 1 });
-console.log('active:', active.data!.windowId === wid);
-```
-
-### 3. Click sequence, then type into the focused window
-
-**Goal:** focus an editable field (e.g. a text input at `(120, 80)`), type a string, with a small per-keystroke delay so the target app doesn't drop characters.
-
-```typescript
-await client.display.input.click({ x: 120, y: 80 }, { displayId: 1 });
-await client.display.keyboard.type({ text: 'hello world', delay: 20 }, { displayId: 1 });
-```
-
-`input.type` collapses click-then-type into one call for text at one point: `{ x, y, text, delay }`. End `text` with `\n` to press Return after it (to submit a form or an address bar).
-
-### 4. Drag from one position to another
-
-**Goal:** smooth-drag from `(50, 50)` to `(200, 150)` over `steps=20` interpolated mouse positions (raise `steps` if the target app's drag-recogniser misses fast moves; cap is 1000).
-
-```typescript
-await client.display.input.drag(
-  { startX: 50, startY: 50, endX: 200, endY: 150, steps: 20, button: 1 },
-  { displayId: 1 },
-);
-```
-
-If a drag aborts mid-way and the button stays "pressed" (next click misbehaves), see example 10 — `input.reset` releases stuck buttons + modifiers.
-
-### 5. Clipboard hand-off — write text, paste with Ctrl+V
-
-**Goal:** stage text in the X11 CLIPBOARD selection, then send Ctrl+V into the focused window so it's pasted natively. Clipboard calls can fail with `CLIPBOARD_FAILED` (see Quirks), so read the clipboard back after the write.
-
-**Step 1 — `clipboard.set` to the standard CLIPBOARD buffer.** PRIMARY (middle-click paste) is a different selection — Ctrl+V reads CLIPBOARD only.
-
-```typescript
-await client.display.clipboard.set({ text: 'pasted via hoody', selection: 'clipboard' }, { displayId: 1 });
-const r = await client.display.clipboard.get({ displayId: 1, selection: 'clipboard' });
-console.log(r.data!.text);
-```
-
-**Step 2 — Ctrl+V into the focused window.** `keys` is an array. For an application that pastes from PRIMARY, write and verify the text with `selection: "primary"` in step 1, then pass `["shift+Insert"]`.
-
-```typescript
-await client.display.keyboard.press({ keys: ['ctrl+v'] }, { displayId: 1 });
-```
-
-### 6. Read window properties (geometry + WM_CLASS + WM_NAME)
-
-**Goal:** for an unknown window id `WID`, read its title, class hints, and pixel rectangle to decide where to click.
-
-```typescript
-// Path-parameter methods take the id as a string:
-const props = await client.display.windows.get(String(wid), { displayId: 1 });
-const geom = await client.display.windows.getGeometry(String(wid), { displayId: 1 });
-console.log(props.data!.properties?.wmClass, geom.data);
-```
-
-`windowId` accepts decimal or hex (`0x...`). These two path-parameter calls echo `windowId` back exactly as sent, as a string; the list, search and active-window calls return decimal numbers, and `windows.restore` returns `details.windowId` as a number.
-
-### 7. List visible windows with `onlyVisible` filter
-
-**Goal:** list the window manager's windows minus the minimized ones, then pick the one named `xeyes`, no regex. `onlyVisible` only drops windows marked `_NET_WM_STATE_HIDDEN`; it does not test whether a window is actually mapped or viewable (the list is also capped at 200 windows).
-
-```typescript
-const r = await client.display.windows.list({ displayId: 1, onlyVisible: true });
-const xeyes = r.data!.windows?.find(w => w.name === 'xeyes');
-console.log(xeyes);
-```
-
-Each item carries `windowId`, `pid` (`null` when the window reports none), `name`, `class` (the WM_CLASS instance/class pair when it can be read, otherwise an empty array), `desktop`, a per-window geometry object (the JSON key is "geometry", shaped `{x,y,width,height}`), `focused`, `states`. Use `focusedWindowId` on the parent object to find the active window without a second call. Each item also carries `stackPosition` (its place among the listed viewable windows, 0 at the bottom; `null` when the window is not viewable or, for every window, when the order could not be read), and the parent object `frontWindowId`, the listed viewable window in front (`null` then too). Do not read the stacking from the order of `windows`.
-
-### 8. Batch input replay — one POST, many actions
-
-**Goal:** replay a recorded interaction (move → wait → click → wait → type) in one request. `actions[]` cap is 50, each item is `{ action, params }`. `action` is the action's route path, whatever mode you call from (`keyboard/key`, not `keyboard/press`), and `params` its body; the clipboard pair is `clipboard/read` (its one optional param names the selection) and `clipboard/write` (params: the body of `clipboard.set`). The names: `mouse/` + `click`, `double-click`, `move`, `move-relative`, `down`, `up`, `scroll`; `keyboard/` + `type`, `key`, `key-down`, `key-up`; `input/` + `click-at`, `type-at`, `drag`, `select`, `wait` (here with `ms` only); `clipboard/` + `read`, `write`; `window/` + `focus`, `raise`, `minimize`, `restore`, `move`, `resize`, `close`, `search`. Any other name is reported in `failed`. `window/close`, like `windows.close`, destroys the window without asking the program: unsaved work is lost. The actions run in order and the batch stops at the first failure; nothing is rolled back, so actions before it have already taken effect. A failed action is still HTTP 200: check `success`, then `completed` (the actions that ran), `failed` (`{index, action, error}`) and `skipped`.
-
-```typescript
-await client.display.input.actMany(
+const batch = await client.display.input.actMany(
   {
     actions: [
       { action: 'mouse/move',    params: { x: 120, y: 80 } },
@@ -264,58 +178,37 @@ await client.display.input.actMany(
       { action: 'keyboard/type', params: { text: 'replayed', delay: 15 } },
     ],
   },
-  { displayId: 1 },
+  { displayId: 10 },
 );
+if (!batch.data!.success) throw new Error(`Batch failed: ${batch.data!.failed?.error}`);
 ```
 
-`input.wait` standalone (`{ ms, screenshot }`) is the right way to insert pauses between separate calls if you don't want to use `input.actMany`. `ms` floor 50, ceiling 30 000.
+`input.wait` alone (`ms` 50 to 30000) pauses between separate calls.
 
-### 9. Get display information — geometry, screenshots, X server status
+### 2. Small screenshots for a phone, and clicking from them
 
-**Goal:** one call that returns the running PID/session-name, connected clients, the window list, and the recent screenshot list — then pair it with `display.getGeometry` for the X server's pixel size. Useful as a one-shot diagnostic before driving input.
-
-```typescript
-const info = await client.display.get({ displayId: 1 });
-const geom = await client.display.getGeometry({ displayId: 1 });
-console.log(geom.data!.width, geom.data!.height);
-```
-
-Note: the geometry is the display's current virtual screen size. It may start at `8192x4096`; a viewer can resize it, and the resized size can persist after the viewer detaches. Read it again after a viewer attaches or resizes. Pointer coordinates (`input.click` and the rest) are in this screen space. An uncropped full-screen screenshot uses the same coordinates; for a screenshot captured with `region`, add the region's `x1` and `y1` to image coordinates before using them as pointer coordinates.
-
-### 10. Reset stuck modifiers / buttons after a misfired drag
-
-**Goal:** after an aborted drag or a `keyboard.down` you forgot to release, the X server still thinks Shift / Ctrl / Button-1 is held. Symptom: every subsequent click acts as Shift-click; typed letters arrive uppercase. `input.reset` releases, in one call, every key and button held through this API (a hold made with a `window` is released to that window as well), the Shift / Ctrl / Alt / Super / Meta keys, and mouse buttons 1-5. A button 6 or 7 that something else left pressed is not among them: release it with a mouse up on that button.
-
-```typescript
-await client.display.input.reset(undefined, { displayId: 1 });
-```
-
-Safe to call any time, even when nothing is stuck. Pair it with the start of every new automation run as a defensive default.
-
-### 11. Small screenshots for a phone, and clicking from them
-
-**Goal:** keep each screenshot small over a mobile link, then click a point picked on the scaled image. This works once a viewer has opened the display; before that it fails with `500 SCREENSHOT_FAILED` (Workflow 1). `maxWidth: 800` fits the image inside 800 pixels of width without enlarging it; `format: jpeg` with `quality: 70` makes it lighter still. The answer's `image.source` is the screen rectangle the image shows (the whole screen here), and `image.width` / `image.height` its size, so a point (i, j) on the image is screen point (`source.x + floor((i + 0.5) * source.width / image.width)`, `source.y + floor((j + 0.5) * source.height / image.height)`). `captureContext` adds when the capture ran and where the pointer was, in screen coordinates.
+**Goal:** keep each screenshot small over a slow link, then click a point picked on the scaled image. On a display that no viewer has opened yet the screen is 8192x4096: add a `region` (workflow 1), or the window is too small to read. `image.source` is the screen rectangle the image shows and `image.width` / `image.height` its size, so a point (i, j) on the image is screen point (`source.x + floor((i + 0.5) * source.width / image.width)`, `source.y + floor((j + 0.5) * source.height / image.height)`).
 
 ```typescript
 const shot = (await client.display.screenshots.capture({
-  displayId: 1, base64: true, maxWidth: 800, format: 'jpeg', quality: 70, captureContext: true,
-})).data as any; // { info, image: { data, mimeType, width, height, source }, capture }
+  displayId: 10, base64: true, maxWidth: 800, format: 'jpeg', quality: 70,
+})).data as any; // { info, image: { data, mimeType, width, height, source } }
 const { width, height, source } = shot.image;
 const toScreen = (i: number, j: number) => ({
   x: source.x + Math.floor(((i + 0.5) * source.width) / width),
   y: source.y + Math.floor(((j + 0.5) * source.height) / height),
 });
-await client.display.input.click({ ...toScreen(400, 200), button: 1 }, { displayId: 1 });
+await client.display.input.click({ ...toScreen(400, 200), button: 1 }, { displayId: 10 });
 ```
 
-`input.act` takes the same options for the screenshot it takes after its action: `screenshotMaxWidth`, `screenshotMaxHeight`, `screenshotFormat`, `screenshotQuality` and `screenshotContext`, answered under `screenshot` (`screenshot.image.source`, `screenshot.capture`).
+`input.act` takes the same options for the screenshot it takes after its action: `screenshotMaxWidth`, `screenshotMaxHeight`, `screenshotFormat`, `screenshotQuality` and `screenshotContext`, answered under `screenshot`.
 
-### 12. Follow window changes, and raise a window with confirmation
+### 3. Follow window changes, and raise a window with confirmation
 
-**Goal:** react when a window opens, closes, changes its title or comes to the front, without polling `windows.list`; then bring one window to the front and know that it got there. The stream's first event is a `snapshot`; later events are the changes. Raising with `sync` answers only once the window is `frontWindowId`, or `409 SYNC_TIMEOUT` after 3 s.
+**Goal:** react when a window opens, closes, changes its title or comes to the front, without polling `windows.list`; then bring one window to the front and know that it got there.
 
 ```typescript
-const events = await client.display.windows.stream({ displayId: 1 });
+const events = await client.display.windows.stream({ displayId: 10 });
 void (async () => {
   for await (const ev of events) {
     if (!ev.declared) continue;
@@ -325,11 +218,9 @@ void (async () => {
   }
 })();
 await events.response; // accepted after the first observation: the snapshot is the state before the raise
-await client.display.windows.raise({ windowId: 4194307, sync: true }, { displayId: 1 });
+await client.display.windows.raise({ windowId: 4194307, sync: true }, { displayId: 10 });
 await events.return(); // close the stream
 ```
-
-A stream from a display that has not been used yet starts with `parked: true` and an empty list, and sends a new `snapshot` when something else starts the display.
 
 ## Reference
 
@@ -341,10 +232,10 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 
 **Services** (the ones the notes and examples above call most come first):
 
-- `client.display.windows`: close, focus, get, getActive, getGeometry, getTitle, list, minimize, move, raise, resize, restore, search, stream, wait
 - `client.display.input`: act, actMany, click, drag, reset, select, type, wait
-- `client.display`: get, getGeometry
 - `client.display.screenshots`: capture, get, getLatest, list, save
+- `client.display.windows`: close, focus, get, getActive, getGeometry, getTitle, list, minimize, move, raise, resize, restore, search, stream, wait
+- `client.display`: get, getGeometry
 - `client.display.clipboard`: get, set
 - `client.display.keyboard`: down, press, type, up
 - `client.display.kit`: getHealth
@@ -356,6 +247,209 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 | Parameter | In | Description |
 |---|---|---|
 | `displayId` | query | Display ID to use (overrides the `*-display-N.*` hostname pattern). Valid range: 1-999999 |
+
+### `client.display.input` (8) — Mouse, keyboard, and window control operations
+
+#### `act` — Execute one action with optional screenshot
+
+```typescript
+client.display.input.act(data: DisplayInputActRequest, options?: { displayId?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `ActBody` under Body schemas. |
+
+**HTTP:** `POST /api/v1/display/input/act`
+**CLI:** `hoody display input act --action <action>`
+
+---
+
+#### `actMany` — Execute a sequence of actions
+
+```typescript
+client.display.input.actMany(data: DisplayInputActManyRequest, options?: { displayId?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `BatchBody` under Body schemas. |
+
+**HTTP:** `POST /api/v1/display/input/batch`
+**CLI:** `hoody display input batch act --actions <actions>`
+
+---
+
+#### `click` — Move cursor and click
+
+```typescript
+client.display.input.click(data: DisplayInputClickRequest, options?: { displayId?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `ClickAtBody` under Body schemas. |
+
+**HTTP:** `POST /api/v1/display/input/click-at`
+**CLI:** `hoody display input click --x <x> --y <y>`
+
+---
+
+#### `drag` — Drag from one position to another
+
+```typescript
+client.display.input.drag(data: DisplayInputDragRequest, options?: { displayId?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `DragBody` under Body schemas. |
+
+**HTTP:** `POST /api/v1/display/input/drag`
+**CLI:** `hoody display input drag --start-x <start-x> --start-y <start-y> --end-x <end-x> --end-y <end-y>`
+
+---
+
+#### `reset` — Emergency release all inputs
+
+```typescript
+client.display.input.reset(data?: DisplayInputResetRequest, options?: { displayId?: number })
+```
+
+**HTTP:** `POST /api/v1/display/input/reset`
+**CLI:** `hoody display input reset`
+
+---
+
+#### `select` — Select a range via click + shift-click
+
+```typescript
+client.display.input.select(data: DisplayInputSelectRequest, options?: { displayId?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `SelectBody` under Body schemas. |
+
+**HTTP:** `POST /api/v1/display/input/select`
+**CLI:** `hoody display input select --x <x> --y <y> --end-x <end-x> --end-y <end-y>`
+
+---
+
+#### `type` — Move, click, and type in one operation
+
+```typescript
+client.display.input.type(data: DisplayInputTypeRequest, options?: { displayId?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `TypeAtBody` under Body schemas. |
+
+**HTTP:** `POST /api/v1/display/input/type-at`
+**CLI:** `hoody display input type --x <x> --y <y> --text <text>`
+
+---
+
+#### `wait` — Wait for a duration with optional screenshot
+
+```typescript
+client.display.input.wait(data: DisplayInputWaitRequest, options?: { displayId?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `WaitBody` under Body schemas. |
+
+**HTTP:** `POST /api/v1/display/input/wait`
+**CLI:** `hoody display input wait --ms <ms>`
+
+---
+
+### `client.display.screenshots` (5) — Screenshot capture and retrieval operations
+
+**Shared parameters of `client.display.screenshots`:**
+
+| Parameter | In | Description |
+|---|---|---|
+| `base64` | query | Return base64-encoded JSON response instead of binary image. Useful for AI agents and systems that can't handle binary data. Accepted values: `true`, `1`, `` (empty) - Return base64 JSON; `false`, `0` - Return binary (default) |
+
+#### `capture` — Capture a new screenshot
+
+```typescript
+client.display.screenshots.capture(options: { displayId?: number; metadata: true })  // → Promise<DisplayScreenshotsCaptureResponse>
+client.display.screenshots.capture(options?: { base64?: boolean; displayId?: number; region?: string; cursor?: boolean; maxWidth?: number; maxHeight?: number; format?: "png" | "jpeg" | "webp"; quality?: number; captureContext?: boolean; metadata?: false })  // → Promise<ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: CapturedImageData; cursor?: { x: number; y: number }; capture?: CaptureContext } }>
+client.display.screenshots.capture(options?: { base64?: boolean; displayId?: number; region?: string; cursor?: boolean; maxWidth?: number; maxHeight?: number; format?: "png" | "jpeg" | "webp"; quality?: number; captureContext?: boolean; metadata?: boolean })  // → Promise<DisplayScreenshotsCaptureResponse> | Promise<ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: CapturedImageData; cursor?: { x: number; y: number }; capture?: CaptureContext } }>
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `region` | query | Crop the returned image to `x1,y1,x2,y2`. Minimum 10x10 px, maximum 65535 on each axis, `x2 > x1` and `y2 > y1`; anything else, an empty `region` or one given twice included, is a 400. A capture spans the whole screen, so these are screen coordinates: the same ones `POST /api/v1/display/input/click-at` takes and `GET /api/v1/display/input/display-geometry` describes. The cropped image starts at `x1,y1`: its pixel (x, y) is screen point (x1 + x, y1 + y), unless `maxWidth` or `maxHeight` made it smaller (see the screenshot route). The region must lie inside the captured screen (`x2` at most its width, `y2` at most its height): one that does not is a 400 `VALIDATION_ERROR` naming the screen size. That check needs the capture, so it comes after the display was started. |
+| `cursor` | query | Include the pointer position in the response. Only has an effect on the base64 JSON form, which gains a `cursor` object; a binary PNG response has nowhere to put it. Accepted values: `true`, `1`, `` (empty). Anything else is off. |
+| `maxWidth` | query | Fit the image inside this width, in pixels (1-16383, digits only, given once). The image keeps its aspect ratio and is never enlarged. |
+| `maxHeight` | query | Fit the image inside this height, in pixels (1-16383, digits only, given once). The image keeps its aspect ratio and is never enlarged. |
+| `format` | query | Image format of the answer: `png` (the stored format), `jpeg` or `webp`, lowercase. Transparent areas are white in a JPEG. A very large screen needs `maxWidth` with `webp`. |
+| `quality` | query | Quality of a `jpeg` or `webp` image, 1-100 (default 80). Only with `format` jpeg or webp; with any other format it is a 400. |
+| `captureContext` | query | Report when the capture ran and where the pointer was (`capture`, or the `X-Hoody-Capture` header of a binary answer). Accepted values: `true`, `1`, `` (empty) for on, `false`, `0` for off; anything else, or the parameter given twice, is a 400. |
+| `metadata` | option | Answer the screenshot metadata instead of the image. |
+
+**Returns:** see each form above  |  **HTTP:** `GET /api/v1/display/screenshot` (with `metadata: true`: `GET /api/v1/display/screenshot/info`)
+**CLI:** `hoody display screenshots capture`
+
+---
+
+#### `get` — Retrieve a specific screenshot by timestamp
+
+```typescript
+client.display.screenshots.get(timestamp: string, options?: { base64?: boolean; displayId?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `timestamp` | path | The screenshot to return. Any of these names it: Unix time in seconds (`1749541160`), with or without a fraction (`1749541160.5`). Unix time in milliseconds, microseconds or nanoseconds (`1749541160123`); the unit is read from the number of whole digits after any leading zeros (12 or more is milliseconds, 15 or more microseconds, 18 or more nanoseconds). A number that equals a stored `timestamp` exactly, as written, matches that screenshot first. A date and time, such as the `timestamp_human` field (`2025-06-10T07:39:20+00:00`): an ISO 8601 calendar date written with dashes (`2025-06-10T07:39:20Z`, with an offset or none, or `2025-06-10` alone), an RFC 2822 date (`Tue, 10 Jun 2025 07:39:20 GMT`), or a date such as `06/10/2025 07:39:20`. A date with no zone is read as UTC. ISO 8601 week and ordinal dates and the form without dashes are not accepted. A date first matches the screenshot whose `timestamp_human` is that second, then one whose `timestamp` is: `timestamp_human` is when the file was written, which can be a few seconds after `timestamp`, so one second can name two different screenshots. Unix time matches `timestamp` only. The screenshot's file name from `full.path` or `thumbnail.path` (`1749541160.4242.17.png`), or the whole path, URL-encoded. This names exactly that screenshot, even when another was taken in the same second. The `.png` can be left off a name in three parts (`1749541160.4242.17`); an older single-number name (`1749541160.png`) needs it, as without it the value is Unix time. `latest` (or `newest`): the newest stored screenshot. Times are matched to the second. Two screenshots taken in the same second share a timestamp: Unix time returns the newer one (after any exact match as written), a date the first one whose `timestamp_human` is that second (which can be the older). Use the file name to pick a screenshot exactly. Anything else is a 400 `VALIDATION_ERROR`. |
+
+**Returns:** `Promise<ApiResponse<ArrayBuffer> | DisplayScreenshotsGetResponse>` — the response Content-Type picks the branch, always under `.data`: JSON gives the parsed value, a binary type (or a non-text body sent as an attachment) an `ArrayBuffer`, and any other type, such as an HTML or plain-text body, a string, which the declared type does not list (narrow it before use)  |  **HTTP:** `GET /api/v1/display/screenshot/{timestamp}`
+**CLI:** `hoody display screenshots get <timestamp>`
+
+---
+
+#### `getLatest` — Retrieve the most recent screenshot
+
+```typescript
+client.display.screenshots.getLatest(options: { displayId?: number; metadata: true })  // → Promise<DisplayScreenshotsGetLatestResponse>
+client.display.screenshots.getLatest(options?: { base64?: boolean; displayId?: number; metadata?: false })  // → Promise<ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: Base64ImageData; cursor?: { x: number; y: number } } }>
+client.display.screenshots.getLatest(options?: { base64?: boolean; displayId?: number; metadata?: boolean })  // → Promise<DisplayScreenshotsGetLatestResponse> | Promise<ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: Base64ImageData; cursor?: { x: number; y: number } } }>
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `metadata` | option | Answer the latest screenshot metadata instead of the image. |
+
+**Returns:** see each form above  |  **HTTP:** `GET /api/v1/display/screenshot/last` (with `metadata: true`: `GET /api/v1/display/screenshot/last/info`)
+**CLI:** `hoody display screenshots latest get`
+
+---
+
+#### `list` — List all available screenshots
+
+```typescript
+client.display.screenshots.list(options?: { displayId?: number })
+```
+
+**HTTP:** `GET /api/v1/display/screenshots`
+**CLI:** `hoody display screenshots list`
+
+---
+
+#### `save` — Capture a display screenshot and save it to the computer filesystem.
+
+```typescript
+client.display.screenshots.save(path?: string, options?: Omit<SaveScreenshotOptions, 'source' | 'path'>)
+```
+
+**Returns:** `Promise<SaveScreenshotResult>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
+
+---
 
 ### `client.display.windows` (15) — Window management operations
 
@@ -547,7 +641,7 @@ client.display.windows.search(data: DisplayWindowsSearchRequest, options?: { dis
 #### `stream` — Stream window changes on the current display
 
 ```typescript
-client.display.windows.stream(options?: { displayId?: number })
+client.display.windows.stream(options?: { displayId?: number; idleTimeoutMs?: number })
 ```
 
 **Returns:** `Promise<IEventStream<Record<never, string>, ITypedStreamEvent<DisplayWindowsStreamFrames>>>`  |  **HTTP:** `GET /api/v1/display/events`
@@ -567,124 +661,6 @@ client.display.windows.wait(data: DisplayWindowsWaitRequest, options?: { display
 
 **HTTP:** `POST /api/v1/display/input/wait-until`
 **CLI:** `hoody display windows wait --condition <condition>`
-
----
-
-### `client.display.input` (8) — Mouse, keyboard, and window control operations
-
-#### `act` — Execute one action with optional screenshot
-
-```typescript
-client.display.input.act(data: DisplayInputActRequest, options?: { displayId?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `data` | body | Shape: `ActBody` under Body schemas. |
-
-**HTTP:** `POST /api/v1/display/input/act`
-**CLI:** `hoody display input act --action <action>`
-
----
-
-#### `actMany` — Execute a sequence of actions
-
-```typescript
-client.display.input.actMany(data: DisplayInputActManyRequest, options?: { displayId?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `data` | body | Shape: `BatchBody` under Body schemas. |
-
-**HTTP:** `POST /api/v1/display/input/batch`
-**CLI:** `hoody display input batch act --actions <actions>`
-
----
-
-#### `click` — Move cursor and click
-
-```typescript
-client.display.input.click(data: DisplayInputClickRequest, options?: { displayId?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `data` | body | Shape: `ClickAtBody` under Body schemas. |
-
-**HTTP:** `POST /api/v1/display/input/click-at`
-**CLI:** `hoody display input click --x <x> --y <y>`
-
----
-
-#### `drag` — Drag from one position to another
-
-```typescript
-client.display.input.drag(data: DisplayInputDragRequest, options?: { displayId?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `data` | body | Shape: `DragBody` under Body schemas. |
-
-**HTTP:** `POST /api/v1/display/input/drag`
-**CLI:** `hoody display input drag --start-x <start-x> --start-y <start-y> --end-x <end-x> --end-y <end-y>`
-
----
-
-#### `reset` — Emergency release all inputs
-
-```typescript
-client.display.input.reset(data?: DisplayInputResetRequest, options?: { displayId?: number })
-```
-
-**HTTP:** `POST /api/v1/display/input/reset`
-**CLI:** `hoody display input reset`
-
----
-
-#### `select` — Select a range via click + shift-click
-
-```typescript
-client.display.input.select(data: DisplayInputSelectRequest, options?: { displayId?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `data` | body | Shape: `SelectBody` under Body schemas. |
-
-**HTTP:** `POST /api/v1/display/input/select`
-**CLI:** `hoody display input select --x <x> --y <y> --end-x <end-x> --end-y <end-y>`
-
----
-
-#### `type` — Move, click, and type in one operation
-
-```typescript
-client.display.input.type(data: DisplayInputTypeRequest, options?: { displayId?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `data` | body | Shape: `TypeAtBody` under Body schemas. |
-
-**HTTP:** `POST /api/v1/display/input/type-at`
-**CLI:** `hoody display input type --x <x> --y <y> --text <text>`
-
----
-
-#### `wait` — Wait for a duration with optional screenshot
-
-```typescript
-client.display.input.wait(data: DisplayInputWaitRequest, options?: { displayId?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `data` | body | Shape: `WaitBody` under Body schemas. |
-
-**HTTP:** `POST /api/v1/display/input/wait`
-**CLI:** `hoody display input wait --ms <ms>`
 
 ---
 
@@ -709,91 +685,6 @@ client.display.getGeometry(options?: { displayId?: number })
 
 **HTTP:** `GET /api/v1/display/input/display-geometry`
 **CLI:** `hoody display geometry get`
-
----
-
-### `client.display.screenshots` (5) — Screenshot capture and retrieval operations
-
-**Shared parameters of `client.display.screenshots`:**
-
-| Parameter | In | Description |
-|---|---|---|
-| `base64` | query | Return base64-encoded JSON response instead of binary image. Useful for AI agents and systems that can't handle binary data. Accepted values: `true`, `1`, `` (empty) - Return base64 JSON; `false`, `0` - Return binary (default) |
-
-#### `capture` — Capture a new screenshot
-
-```typescript
-client.display.screenshots.capture(options: { displayId?: number; metadata: true })  // → Promise<DisplayScreenshotsCaptureResponse>
-client.display.screenshots.capture(options?: { base64?: boolean; displayId?: number; region?: string; cursor?: boolean; maxWidth?: number; maxHeight?: number; format?: "png" | "jpeg" | "webp"; quality?: number; captureContext?: boolean; metadata?: false })  // → Promise<ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: CapturedImageData; cursor?: { x: number; y: number }; capture?: CaptureContext } }>
-client.display.screenshots.capture(options?: { base64?: boolean; displayId?: number; region?: string; cursor?: boolean; maxWidth?: number; maxHeight?: number; format?: "png" | "jpeg" | "webp"; quality?: number; captureContext?: boolean; metadata?: boolean })  // → Promise<DisplayScreenshotsCaptureResponse> | Promise<ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: CapturedImageData; cursor?: { x: number; y: number }; capture?: CaptureContext } }>
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `region` | query | Crop the returned image to `x1,y1,x2,y2`. Minimum 10x10 px, maximum 65535 on each axis, `x2 > x1` and `y2 > y1`; anything else, an empty `region` or one given twice included, is a 400. A capture spans the whole screen, so these are screen coordinates: the same ones `POST /api/v1/display/input/click-at` takes and `GET /api/v1/display/input/display-geometry` describes. The cropped image starts at `x1,y1`: its pixel (x, y) is screen point (x1 + x, y1 + y), unless `maxWidth` or `maxHeight` made it smaller (see the screenshot route). The region must lie inside the captured screen (`x2` at most its width, `y2` at most its height): one that does not is a 400 `VALIDATION_ERROR` naming the screen size. That check needs the capture, so it comes after the display was started. |
-| `cursor` | query | Include the pointer position in the response. Only has an effect on the base64 JSON form, which gains a `cursor` object; a binary PNG response has nowhere to put it. Accepted values: `true`, `1`, `` (empty). Anything else is off. |
-| `maxWidth` | query | Fit the image inside this width, in pixels (1-16383, digits only, given once). The image keeps its aspect ratio and is never enlarged. |
-| `maxHeight` | query | Fit the image inside this height, in pixels (1-16383, digits only, given once). The image keeps its aspect ratio and is never enlarged. |
-| `format` | query | Image format of the answer: `png` (the stored format), `jpeg` or `webp`, lowercase. Transparent areas are white in a JPEG. |
-| `quality` | query | Quality of a `jpeg` or `webp` image, 1-100 (default 80). Only with `format` jpeg or webp; with any other format it is a 400. |
-| `captureContext` | query | Report when the capture ran and where the pointer was (`capture`, or the `X-Hoody-Capture` header of a binary answer). Accepted values: `true`, `1`, `` (empty) for on, `false`, `0` for off; anything else, or the parameter given twice, is a 400. |
-| `metadata` | option | Answer the screenshot metadata instead of the image. |
-
-**Returns:** see each form above  |  **HTTP:** `GET /api/v1/display/screenshot` (with `metadata: true`: `GET /api/v1/display/screenshot/info`)
-**CLI:** `hoody display screenshots capture`
-
----
-
-#### `get` — Retrieve a specific screenshot by timestamp
-
-```typescript
-client.display.screenshots.get(timestamp: string, options?: { base64?: boolean; displayId?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `timestamp` | path | The screenshot to return. Any of these names it: Unix time in seconds (`1749541160`), with or without a fraction (`1749541160.5`). Unix time in milliseconds, microseconds or nanoseconds (`1749541160123`); the unit is read from the number of whole digits after any leading zeros (12 or more is milliseconds, 15 or more microseconds, 18 or more nanoseconds). A number that equals a stored `timestamp` exactly, as written, matches that screenshot first. A date and time, such as the `timestamp_human` field (`2025-06-10T07:39:20+00:00`): an ISO 8601 calendar date written with dashes (`2025-06-10T07:39:20Z`, with an offset or none, or `2025-06-10` alone), an RFC 2822 date (`Tue, 10 Jun 2025 07:39:20 GMT`), or a date such as `06/10/2025 07:39:20`. A date with no zone is read as UTC. ISO 8601 week and ordinal dates and the form without dashes are not accepted. A date first matches the screenshot whose `timestamp_human` is that second, then one whose `timestamp` is: `timestamp_human` is when the file was written, which can be a few seconds after `timestamp`, so one second can name two different screenshots. Unix time matches `timestamp` only. The screenshot's file name from `full.path` or `thumbnail.path` (`1749541160.4242.17.png`), or the whole path, URL-encoded. This names exactly that screenshot, even when another was taken in the same second. The `.png` can be left off a name in three parts (`1749541160.4242.17`); an older single-number name (`1749541160.png`) needs it, as without it the value is Unix time. `latest` (or `newest`): the newest stored screenshot. Times are matched to the second. Two screenshots taken in the same second share a timestamp: Unix time returns the newer one (after any exact match as written), a date the first one whose `timestamp_human` is that second (which can be the older). Use the file name to pick a screenshot exactly. Anything else is a 400 `VALIDATION_ERROR`. |
-
-**Returns:** `Promise<ApiResponse<ArrayBuffer> | DisplayScreenshotsGetResponse>` — the response Content-Type picks the branch, always under `.data`: JSON gives the parsed value, a binary type (or a non-text body sent as an attachment) an `ArrayBuffer`, and any other type, such as an HTML or plain-text body, a string, which the declared type does not list (narrow it before use)  |  **HTTP:** `GET /api/v1/display/screenshot/{timestamp}`
-**CLI:** `hoody display screenshots get <timestamp>`
-
----
-
-#### `getLatest` — Retrieve the most recent screenshot
-
-```typescript
-client.display.screenshots.getLatest(options: { displayId?: number; metadata: true })  // → Promise<DisplayScreenshotsGetLatestResponse>
-client.display.screenshots.getLatest(options?: { base64?: boolean; displayId?: number; metadata?: false })  // → Promise<ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: Base64ImageData; cursor?: { x: number; y: number } } }>
-client.display.screenshots.getLatest(options?: { base64?: boolean; displayId?: number; metadata?: boolean })  // → Promise<DisplayScreenshotsGetLatestResponse> | Promise<ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: Base64ImageData; cursor?: { x: number; y: number } } }>
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `metadata` | option | Answer the latest screenshot metadata instead of the image. |
-
-**Returns:** see each form above  |  **HTTP:** `GET /api/v1/display/screenshot/last` (with `metadata: true`: `GET /api/v1/display/screenshot/last/info`)
-**CLI:** `hoody display screenshots latest get`
-
----
-
-#### `list` — List all available screenshots
-
-```typescript
-client.display.screenshots.list(options?: { displayId?: number })
-```
-
-**HTTP:** `GET /api/v1/display/screenshots`
-**CLI:** `hoody display screenshots list`
-
----
-
-#### `save` — Capture a display screenshot and save it to the computer filesystem.
-
-```typescript
-client.display.screenshots.save(path?: string, options?: Omit<SaveScreenshotOptions, 'source' | 'path'>)
-```
-
-**Returns:** `Promise<SaveScreenshotResult>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
 
 ---
 

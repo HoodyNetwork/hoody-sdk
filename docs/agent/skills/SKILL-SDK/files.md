@@ -1,46 +1,28 @@
-> _**SDK skill · `files` namespace** · ~42,844 tokens · hoody-sdk v1.0.8_
+> _**SDK skill · `files` namespace** · ~37,048 tokens · hoody-sdk v1.0.9_
 
 # `files` — computer filesystem over HTTP, with automatic Git-like change history
 
 ## Purpose
 
-**Default surface: the computer's own filesystem, exposed over HTTP — with automatic mutation journaling when the deployment enabled it.** Read, write, copy, move, delete, stat, chmod, list, glob, grep, archive-preview/extract, fetch URLs into the FS, resumable upload — all on absolute computer paths (`/home/user/main.py`, `/etc/hostname`, `/hoody/databases/foo.db`). No backend flag needed.
-
-**Headline feature when journaling is on — automatic change history for writes made through `files`.** With the journal enabled, every `PUT` / `PATCH` / `DELETE` / `MOVE` / `COPY` sent to this kit is appended to a per-computer mutation log, on a best-effort basis (an entry is skipped when the journal's storage budget is exceeded or its writer is unhealthy; the write itself still succeeds and the log can then show a `gap` entry; check `journal.getStats`): monotonic sequence number, timestamp, path, op, size, hash. **Only writes made through `files` are recorded:** the agent's file tools, a terminal, `exec` scripts and other programs write to the disk directly, and the journal never sees those changes. **History is kept for journaled paths, within limits:** retention prunes old entries (90 days or 2 GiB of journal storage by default), bodies over 2 MiB, and binary files, keep only their hash and size, and excluded paths (dev dirs such as `node_modules`, `.git`, and everything under `/ramdisk`) are never recorded. The journal lets you:
-
-- **Time-travel a single file** — `files.get` with `{ revision: <seq> }` or `{ at: '<unix-ms>' }` returns the bytes the journal recorded for that point.
-- **List a file's history** — `files.get` with `{ history: '' }` returns one page of the path's revisions (renames followed), oldest first by global journal entry id: 100 entries by default, `limit` up to 1000. While the response has `has_more: true`, request again with `after_id` set to its `next_after_id`.
-- **Diff between revisions** — `files.get` with `{ diff: '', from_seq: <N> }` returns a unified diff between revision `N` and the file as it is on disk now; add `to_seq` or `to_ts` to compare two recorded revisions instead.
-- **Tell when the journal is behind the disk** — a journal view of a file says, when the file on disk could be checked, whether the journal's newest record of it still matches it (no flag means the state is unknown): `head_matches_disk` in the `{ history: '' }` JSON, the `X-Journal-Head-Matches-Disk` header on `at`, `revision` and `diff` reads. `false` means the file does not match a known retained journal head: an outside write, a change the journal does not record, pruned history or no content history can each cause it, and the flag alone does not say which.
-- **Replay / audit** — `journal.list` with `{ path, after_id }` streams every operation after global journal entry `id` (while the response has `has_more: true`, resume from its `next_after_id`; on the last page `next_after_id` is `null`, so keep the last entry's `id` as your cursor; an entry's `seq` is its per-path revision number, not a cursor). Run `journal.flush` to force-persist before querying for the absolute latest.
-- **Cross-replicate** — pipe the journal into another computer as an event source for mirroring / fan-out / append-only sync.
-
-When the deployment turned journaling on, no per-write setup is needed — every covered write is normally recorded. Exposing the journal query endpoints — history, revision, diff, stats, flush — over the API is a second deployment-side switch; where it is off those endpoints return `403`. Where API access is on but recording itself is off, they return `404 Journal is not enabled`. It is not a complete undo: retention pruning, the 2 MiB body cap, binary files (their contents are not kept), the exclude lists and write paths with no journal hook (URL downloads, archive extraction) all leave gaps, so check the file's history before relying on a restore. Journaling is ON in the standard `hoody_kit: true` computer image; a raw kit deployment that did not turn it on skips recording (writes there follow their own switches, see Prerequisites).
-
-**Optional add-ons (per-request, opt-in):**
-- **Remote backends** — pass the `backend: <id>` option to operate against a backend you've connected, of any of the 49 allowed backend types (Mega, SFTP, S3, GDrive, Dropbox, Backblaze B2, WebDAV, …), instead of the local FS. A `?type=` parameter does not select a connected backend: on `/api/v1/files/{path}` it is refused with `400 RESERVED_API_PATH` and nothing is changed. Only where the deployment enabled remote backends; otherwise `403`. Note: the journal records local-FS mutations; remote-backend ops go to the remote and aren't replayable from the journal.
-- **FUSE mounts** — `mounts.create` to surface a remote backend AS a path in the local FS. Same deployment-side requirement.
-- **chmod / chown** — Unix-only, and only where the deployment enabled them; otherwise `403`.
+Read, write, search, copy, move and delete files of a computer by absolute path (`/home/user/main.py`), download a URL into a folder, unpack archives, and attach remote storage. **Every text file written through `files` keeps its old versions** (up to 2 MiB per version, 90 days or 2 GiB in all by default), so a bad save can be taken back. **Only writes made through `files` are recorded:** the agent's own file tools, a terminal, `exec` scripts and other programs write to the disk directly, and history never sees those changes.
 
 ## When to use
 
-- **Local computer FS (the 90% case)** — CRUD, archive entry / extract, search (glob, grep; grep stops at a file's first NUL byte and skips the whole read block (about 64 KiB) that contains it, so matches before the NUL are kept only if they sit in an earlier block; in a small file with a NUL, grep finds nothing), download a URL into a path, resumable upload. Local works out of the box.
-- **Recover / inspect a previous version of a text file** — `files.get` with `{ history: '' }`, `{ revision: <seq> }`, `{ at: '<unix-ms>' }` or `{ diff: '', from_seq: <N> }`. Available where journaling and journal API access are on (`403` when API access is off, `404` when recording is off), for writes the journal recorded and still retains (see Quirks for what is excluded).
-- **Audit / replay the changes `files` recorded** — `journal.list` for the full event stream (sequence, timestamp, path, op, size, hash). Changes made by the agent's tools, a terminal or a program are not in it; use `watch` to see those.
-- **Remote cloud / SSH / S3** — pass the `backend: <id>` option to read (`files.get`), stat (`files.stat`), upload (`files.upload`, not with `append`), delete (`files.delete`) or create a directory (`files.mkdir`). Only `files.get`, `files.stat`, `files.upload`, `files.delete` and `files.mkdir` take a `backend` option, and `files.upload` refuses it with `400` together with `append`. `files.update`, `files.append`, `files.copy`, `files.move`, `files.archives.extract` and `files.downloads.create` have no `backend` option; do not bypass the types with a cast. A `backend` forced onto `archives.extract` together with `owner`, or onto `downloads.create` together with `owner` or `id`, throws a client-side `ValidationError` (those forms are valid without it); on any other call the forced option is dropped and the operation runs locally.
-- **FUSE-mount a remote into the local FS** — to work on the remote as a regular path (under the mount directory, `/hoody/mounts/permanent/…` by default). A mounted folder is open only to `files` and to root: a program, script or terminal of `user` gets `Permission denied`, so copy what it needs to a normal folder with `files` first, or run it as root.
-- **Download a folder as one zip** — the bare `?zip` flag on a local folder's `/api/v1/files` path streams it as a zip from the files kit URL (Example 11; that link is for the computer's owner only); needs archive downloads enabled (`403 Archive download not allowed` otherwise).
+- Files on a computer you are not logged in to, and search (glob, grep) in them.
+- An older version of a text file, or the list of changes `files` recorded (workflow 4, Example 1).
+- A URL straight into a folder, unpacking, a folder as one zip (workflow 5).
+- Remote storage (S3, SFTP, Google Drive, Dropbox, WebDAV, 49 types in all) read directly or mounted as a folder (workflow 8).
 
 ## When NOT to use
 
-Run binaries -> `terminal`/`exec`, live events -> `watch`, TS/JS gen -> `exec`, indexed queries -> `sqlite`, traffic logs -> `proxyLogs`.
+Run binaries -> `terminal`/`exec`, live events -> `watch`, TS/JS gen -> `exec`, indexed queries -> `sqlite`, traffic logs -> `proxyLogs`, one big file to another computer -> `pipe`, the whole computer back to an earlier state -> snapshots (`api`).
 
 ## Prerequisites
 
-- **For plain read/stat/list**: no deployment switch, but any authentication and per-path access rules configured on the kit still apply (`401` without credentials, `403` for a path outside your rules). **Writes are enabled by the deployment, not per request**: upload/write/append and copy need write enabled, delete needs delete enabled, move needs both; on the WebDAV-style `/{path}` route, replacing existing bytes (a `PUT` over a non-empty file, or a `PATCH` with an explicit `bytes=` range) needs delete enabled as well, while an append at the end does not (403 otherwise; all enabled in the standard hoody_kit computer image, off on a raw kit deployment that did not turn them on). Paths are absolute computer paths, so use `/home/user/...`, `/etc/...`, etc.
-- **For glob / grep**: gated separately — glob needs search enabled, grep needs grep enabled (403 "not allowed" otherwise; both enabled in the standard hoody_kit computer image).
-- **For remote backends** (`?backend=` on `/api/v1/files`, the legacy `?type=` on the WebDAV-style `/{path}` front, FUSE mounts): the deployment must have enabled remote backends; otherwise `403`. `/api/v1/files` reads only `backend`; a `?type=` there is refused with `400 RESERVED_API_PATH`.
-- **For chmod / chown**: the deployment must have enabled them, and the computer is Unix.
+- **The standard `hoody_kit: true` computer image has reading, writing, deleting, search, archives and history switched on.** A raw kit deployment starts with the switches off and answers `403`: write needs write enabled, delete needs delete, move both, glob search, grep grep. Remote backends, mounts, chmod and chown are switches of their own (`403` where off). Access rules on the kit apply on top (`401`, or `403` for a path outside your rules).
+- On the WebDAV-style `/{path}` route, replacing existing bytes needs delete enabled too; an append at the end does not.
+- History over the API is two switches: `403` when API access to it is off, `404 Journal is not enabled` when recording is off.
+- A kit that was idle may be asleep: the first request can answer `502` with an HTML body. Try again 2-3 times, a few seconds apart.
 
 ## Capability URL
 
@@ -50,57 +32,144 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 ## Common workflows
 
-### 1. Read, search, write
+Paths are absolute paths inside the computer. `client` is the computer client: `const client = await hoody.withComputer(computerId)`.
 
-1. `files.readText` / `files.readJson` / `files.readBytes` resolve to the content itself (string, parsed value, `Uint8Array`); `files.get` resolves to `{ statusCode, message, data }`, where `data` is the body exactly as the kit sent it (a stored file shaped like `{ statusCode, data }` is not unwrapped), with `{ lines: '10-50' }` for a line range; `files.stat` gives the metadata.
-2. `files.glob` with `{ pattern: '**/*.ts' }`; `files.grep` with `{ pattern: 'TODO', context: 2 }` (local only).
-3. `files.upload` with `{ append: '' }`; `files.delete`. (An append is never sent twice once it may have reached the kit: see Example 3, step 3.)
+### 1. Read, write, list
 
-### 2. Download, extract, FUSE-mount
+An upload **replaces** a file that is there, and creates missing parent folders.
 
-1. `downloads.create(dir, { download: url })` resolves when the download has finished; `downloads.listByDirectory`, called meanwhile, shows its progress.
-2. `archives.preview`; `archives.extract(archive, { extract: 'src/', dest: 'work-src' })` (`extract` is an exact entry name, or a directory prefix ending in `/`; no globs. `dest` MUST be relative).
-3. `backends.createS3` (one `create*` method per backend type, e.g. `createSftp`) -> `files.get('/remote/path', { backend: id })` for one-shot reads OR `mounts.create` -> `files.list('/hoody/mounts/permanent/...')` for a regular FS view -> `mounts.delete`/`backends.delete`. (`files.list` itself has no `backend` option; `files.get`/`files.upload`/`files.delete` do.)
+```typescript
+const dir = await client.files.list('/home/user/docs');                                  // dir.data.paths (files.get on a folder: data.entries)
+const st = await client.files.stat('/home/user/docs/a.txt');                             // st.data!.size, .permissions, .owner
+const part = await client.files.readText('/home/user/docs/a.txt', { lines: '10-50' });   // '-20' = the last 20 lines
+const bytes = await client.files.readBytes('/home/user/docs/a.txt');                     // readJson for parsed JSON
+await client.files.upload('/home/user/docs/new.txt', Buffer.from('text'), { ifNoneMatch: '*' });   // only creates: throws (412) if the file exists
+await client.files.upload('/home/user/docs/a.txt', bytes);                               // replaces
+await client.files.append('/home/user/docs/a.txt', Buffer.from('one more line\n'));      // adds to the end, creates a missing file
+```
+`readText`, `readJson` and `readBytes` resolve to the content itself, `files.exists` to `true` or `false`. `files.get` resolves to `{ statusCode, message, data }`; its valueless flags take `''` (`{ history: '' }`), not `'1'` or `true`.
 
-### 3. Journal time-travel + TUS-like upload
+### 2. Find files, search in files
 
-1. `files.get` with `{ history: '' }`, `{ revision: N }` or `{ at: '<unix-ms>' }`, `{ diff: '', from_seq: N }` (valueless flags take `''`).
-2. `journal.list({ path, after_id })` (global entry id, not `seq`; see Purpose for the last-page cursor rule); `journal.flush` first.
-3. Resumable: `files.upload` for the first chunk, then `files.append(path, bytes)` per chunk (Example 3); it takes raw bytes, no cast. `files.writeChunk(path, bytes)` also appends raw bytes, over the WebDAV route: it takes bytes directly and sets the append header itself, so do not pass `updateRange` (the call throws if you do). Do not override its content type with `application/json`: the WebDAV route would read the chunk as a metadata request (a `Blob` typed `application/json` is sent as `application/octet-stream`).
+```typescript
+const g = await client.files.glob('/home/user', { pattern: '**/*.md' });   // g.data!.entries, g.data!.truncated
+const m = await client.files.grep('/home/user', { pattern: 'TODO', ignore_case: true, glob: '*.md', context: 2 });   // m.data!.matches
+```
+
+`*.md` in glob finds only the top folder's files, `**/*.md` those at any depth. The grep pattern is a regular expression unless `fixed_string: true` is set. Both skip hidden names and what `.gitignore` excludes: add `hidden: true` and `no_ignore: true` to look there too. Glob gives the newest change first; the time is in `modified` (Unix seconds, may be null). Glob returns 1000 entries unless you raise `max_results` (at most 10000); `truncated: true` means files can be missing: this limit, the one of 100000 files looked at, or the time of 30 s was reached; then search a smaller folder. Grep gives at most 50 matches per file and 500 in all; `max_count` and `max_matches` raise that to 1000 and 10000. It skips files over 10 MiB.
+
+### 3. Copy, move, make a folder, delete
+
+**There is no trash, and deleting a folder deletes everything under it: delete only what you made or what the person asked to delete.** (Deleted by mistake? Workflow 4 can bring back a text file that was written through `files`.) Copy refuses an existing destination (409 `DESTINATION_EXISTS`) unless overwrite is on; move always refuses it and has no overwrite. A failed step stops the rest.
+
+```typescript
+await client.files.mkdir('/home/user/archive');      // fine when it is there already
+await client.files.copy('/home/user/app.toml', { copy_to: '/etc/myapp/app.toml' });
+await client.files.chmod('/etc/myapp/app.toml', { chmod: '600' });
+await client.files.move('/home/user/app.toml', { move_to: '/home/user/archive/app.toml' });
+// Only when the person wants the old destination gone: overwrite: true on copy, or, before a move:
+// await client.files.delete('/home/user/archive/app.toml');
+```
+
+If the destination of a move is the source itself, a folder holding it or a path inside it, stop and ask. A folder delete that fails partway leaves the rest in place: check with `files.stat` afterwards (404: not found through this API; any other error is a failed check).
+
+### 4. Bring an old version of a file back
+
+```typescript
+const path = '/home/user/notes/plan.txt';
+await client.files.journal.flush();      // writes the newest entries to disk first
+const h = await client.files.get(path, { history: '' });      // revisions: seq, op, ts, size_after; has_more, next_after_id
+const old = await client.files.readBytes(path, { revision: 3 });      // the last good one from that list, or at: '2026-12-24T20:00:00Z'
+const diff = await client.files.get(path, { diff: '', from_seq: 3 });      // what changed from there to now
+// Restoring replaces the current file: only when the person asked for it, and after a look at `old`
+// await client.files.copy(path, { copy_to: `${path}.before-restore` });
+// await client.files.upload(path, old);
+```
+
+The list is oldest first, 100 revisions a page (`limit` up to 1000): while `has_more` is true, ask again with `after_id` set to `next_after_id`. **A text file that was deleted** comes back the same way: its history stays readable under its old path. Take the last good revision and only upload it; leave out the copy before that, because there is no file to copy. No history means the file was not written through `files`, lies in an excluded folder (`.git`, `node_modules`, `/ramdisk`, …) or is too old. Of a binary version, or one over 2 MiB, the list has the entry but not the content (`422`). In both cases a snapshot of the computer is the other way back.
+
+### 5. Download a URL, unpack, zip
+
+```typescript
+await client.files.mkdir('/home/user/inbox');      // the folder must exist
+const d = await client.files.downloads.create('/home/user/inbox', { download: 'https://example.com/pack.zip', filename: 'pack.zip' });      // resolves when done, with the name it saved
+const archive = `/home/user/inbox/${d.data.filename}`;
+const list = await client.files.archives.preview(archive);
+await client.files.archives.extract(archive, { extract: '', dest: 'pack-new' });      // all; one file or folder: extract: 'src/'
+const zip = await client.files.zip('/home/user/project');      // a folder as one zip
+```
+
+- A download never replaces a file: a taken name is saved as `pack-1.zip`, so use the name in the answer. It runs on when you stop waiting (up to 12 hours): do not start it again, look at `client.files.downloads.listByDirectory(dir, { downloads: '' })` and `client.files.downloads.listHistory({ download_history: '' })`.
+- **Unpacking into a folder that exists replaces files of the same name, and history does not record it:** use a new folder. The destination is relative to the archive's folder; an absolute one is a 400. A folder name in the archive ends in `/`; there are no wildcards.
+
+### 6. Give someone else a file or a folder
+
+**Never send a link to the files kit** (`…-files-1.…`): whoever has it can read, change and delete every file of the computer, also with `?zip` or a short address on it. For the computer's owner such a link is fine. For anyone else: copy what they may have into a new folder that holds nothing else, set a password first, then serve only that folder on a port of its own (`daemon`). The password closes the computer's other `http` ports too, a public site as well: look what is served, tell the person and wait for their yes. The calls stand in `SKILL-SDK.md § Proxy URLs` ("How to gate") and `SKILL-SDK.md § User-hosted services` ("Give a checked link").
+
+A folder as one zip, by a link for the computer's owner only (local folders; the owner needs no file on disk for it):
+
+```typescript
+const { data: c } = await client.api.computers.get(computerId);
+const link = `https://${c!.project_id}-${computerId}-files-1.${c!.server_name}.computers.hoody.com/api/v1/files/home/user/project?zip`;   // for the computer's owner only
+```
+
+### 7. A big file in parts
+
+For a way that limits one request body: the first part creates, the others append.
+
+```typescript
+import { readFile } from 'node:fs/promises';
+const data = await readFile('./big.bin'), step = 8 * 1024 * 1024;
+await client.files.upload('/home/user/big.bin', data.subarray(0, step), { ifNoneMatch: '*' });      // 412: the name is taken, stop
+for (let i = step; i < data.length; i += step) await client.files.append('/home/user/big.bin', data.subarray(i, i + step));
+const size = (await client.files.stat('/home/user/big.bin')).data!.size;      // must equal data.length
+```
+
+**After a broken append, do not send the part again:** read the size with `files.stat` and append only the bytes after it. The same size does not prove the same content: compare the SHA-256 of both files, here `client.files.get('/home/user/big.bin', { hash: '' })` (`.data.hash`).
+
+### 8. Remote storage and folders of another machine
+
+```typescript
+const conn = await client.files.backends.createSftp({ host: 'sftp.example.com', user: 'deploy', pass: process.env.SFTP_PASS!, description: 'my-sftp' });
+const bid = conn.data.data!.id!;      // the kit's own body is { success, message, data }
+await client.files.backends.test(bid);
+await client.files.get('/reports', { backend: bid });      // read it directly
+const mnt = await client.files.mounts.create({ backend_id: bid, label: 'my-sftp', mount_path: '/hoody/mounts/permanent/my-sftp' });      // or as a folder
+// To end it: await client.files.mounts.delete(mnt.data.data!.id!); await client.files.backends.delete(bid);
+```
+
+Each of the 49 types has its own create call with its own settings (s3, drive, dropbox, …). **Google Drive, Dropbox, OneDrive and Box** need a token, and nothing here opens a sign-in page: the person runs `rclone authorize "drive"` (or `"dropbox"`, `"onedrive"`, `"box"`) on a machine with a browser, signs in there, and gives you the JSON it prints. Send all of it, as one string, as `token`; it is a secret, so do not repeat it. OneDrive needs `drive_id` and `drive_type` too. Never ask for the password of such an account. **A mounted folder is open only to `files` and to root:** a program or terminal of `user` gets `Permission denied`, so copy what it needs to a normal folder with `files` first, or run it as root.
 
 ## Quirks & gotchas
 
-- Reserved sub-prefixes (stat, chmod, chown, realpath, glob, grep, copy, move, append) dispatch by URL prefix, each scoped to a specific HTTP method (stat/grep/glob/realpath→GET, chmod/chown→PATCH, copy/move→POST, append→PUT) to prevent method bleeding -- so `DELETE /api/v1/files/stat/foo` does NOT trigger the stat dispatcher; it removes the literal path `/stat/foo`. `/api/v1/files/health` is a route of its own and never reaches the dispatcher.
-- `files.glob`/`files.grep`/`files.realpath`/`lines` local-only; `backend` -> 400.
-- `files.glob` matches its pattern against paths relative to the searched folder: `*` stays within one folder and `**` crosses folders, so `*.ts` finds only the top folder's `.ts` files and `**/*.ts` matches them at any depth the search reaches.
-- `?backend=` (on `/api/v1/files`) and the legacy `?type=` (on the `/{path}` front only) need remote backends enabled deployment-side.
-- `backend` on `/api/v1/files/{path}` is served only for GET, DELETE, PUT without `append`, and POST that creates a directory; on any other method or operation it returns `400` ("only supported for reading, uploading and deleting files and for creating directories").
-- `files.chmod`/`files.chown` Unix-only, and only where the deployment enabled them.
-- WebDAV verbs on `/{path}`: PROPFIND, PROPPATCH, MKCOL, COPY, MOVE, LOCK, UNLOCK, CHECKAUTH, LOGOUT.
-- `files.realpath` resolves symlinks whether or not symlink following is enabled, but still returns `403` when the resolved target is outside the serve root or outside your access rules.
-- **Resumable upload PATCH must use the WebDAV root route (`PATCH /{path}`), NOT `PATCH /api/v1/files/{path}`** — the api/v1 PATCH reads a small JSON body as a metadata operation (at most 64 KiB, else `413 Request body too large`; malformed JSON is `400 Invalid JSON body`), so a raw chunk is refused unless it happens to be valid JSON, which can be taken as a move or rename. The WebDAV form takes `X-Update-Range: append` — or an HTTP-Range offset `bytes=<start>-<end>` (a Content-Range-style `/<size>` suffix is REJECTED with `400 Invalid X-Update-Range Header`) — plus the raw body, and returns `204 No Content` on success. Send the chunk with a non-JSON `Content-Type`, such as `application/octet-stream`: on the WebDAV route too, a content type starting with `application/json` selects a metadata request instead (chmod, chown or rename), and `X-Update-Range` is ignored. The path must already exist (`404` otherwise). An explicit range's start must fall INSIDE the current file, but only that start is used: the whole body is written from it, the range end does not bound the write, and a body longer than the rest of the file extends it. A start at or past EOF is refused, so use `append` to continue at the end.
-- **Archive `?dest=` MUST be relative** (e.g. `?dest=extracted`), not absolute — sending `?dest=/abs/path` returns `400 Absolute destination path not allowed`. The directory is created relative to the archive's containing dir.
-- **`?preview` query value matters** — pass `?preview` empty (no `=…`) for a full archive listing; `?preview=true` is parsed as the entry name `true` and returns `404 Entry not found in archive: true`. Same trap on `?contents`.
-- **Bare `?extract_file=` is unhandled by the kit's GET dispatcher** — the request falls through to "send the raw archive file" and you get the **whole archive's bytes**, not the selected entry. The generated SDK and CLI work around this by ALSO sending `?extract=` — when both query params are present, the `archives.extract` branch runs (writes to disk under `?dest=`). The OpenAPI-only `?extract_file=` form is effectively dead.
-- **The journal retains body bytes only for text files up to 2 MiB by default; a binary file, or a larger one, still produces a journal entry with its hash and size, but its contents are not kept**.
-- **Exclusions decide which paths are journalled.** Built-in dev-dir excludes (`node_modules`, `target`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `__pycache__`, `.venv`, `venv`, `env`, `__pypackages__`, `.tox`, `.nox`, `bower_components`, …) skip journaling unless the deployment turned the dev-dir exclusions off. `.git` is always excluded regardless of that setting, and so is everything under `/ramdisk` (it is kept in memory only, and the journal is on disk). The deployment can add further excludes of its own. This is why "I wrote to `node_modules/x` and saw no journal entry" is expected, on `/home/user/...` paths too.
-- **Journal does NOT cover everything by default.** Live behaviour observed: a fresh `PUT` (create) and an overwriting `PUT` (write) on `/home/user/...` produce entries; URL downloads (`downloads.create`) and archive extraction are NOT journaled — those write through paths with no journal hook. `files.chmod`, `files.chown`, `files.touch`, appends (`files.append`, or `files.upload` with `{ append: '' }`) and copy/move ARE recorded. Always call `journal.flush` then `journal.list` (or `files.get` with `{ history: '' }`) to inspect what was actually recorded — don't assume coverage.
-- **`HEAD` returns no body** on both routes. `HEAD /api/v1/files/{path}` ignores `Range`, so its status and headers need not match a ranged `GET`. It carries no metadata body; for a JSON metadata envelope use `files.stat`.
-- **`files.chown` to root is rejected** with `400 Cannot change ownership to root (UID 0)` (owner) or `400 Cannot change group to root (GID 0)` (group) — even where the deployment enabled chown. Use a non-root user (`nobody`, `user`, …).
-- **FUSE mount paths live under a configured mount directory** (`/hoody/mounts/permanent` by default, fixed by the deployment at kit start). An absolute `mount_path` must be under it (`400 Mount path must be under the configured mount directory` otherwise); a relative `mount_path` is resolved under it; an omitted one becomes `<mount dir>/<mount id>` (ids look like `mount_<32 hex>`). If the path already exists and is not a symlink, the create fails with `409 Mount path already exists and is not a symlink`.
-- **Listing-style query params (`?downloads`, `?download_history`, `?extractions`, `?extraction_history`) are honoured on the WebDAV root route, NOT on `/api/v1/files/...`** — calling `GET /api/v1/files/<dir>?downloads` is refused with `400 RESERVED_API_PATH`. Use `GET /<dir>?downloads` (or `GET /?download_history` for the global feed).
-- **Mount the whole FS as a local drive on the USER's machine (client-side WebDAV).** Because the kit serves a WebDAV API at its URL root, the OS's built-in WebDAV client can mount the computer's files as a drive/folder: on **Windows** *Map network drive* to `https://{P}-{C}-files-1.{N}.computers.hoody.com/`, on **macOS** Finder → *Connect to Server* to the same URL. Deleting something in that drive deletes it on the computer. This is the inverse of the server-side FUSE mounts (which mount remote backends INTO the computer); a **server-side** WebDAV mount whose remote is a Hoody Files kit gets the same safe save (the remote keeps a version the mount never received as a conflict copy beside the file); the safe save needs the mount-session header that `hoody mount` and the server-side mount send, so the built-in Windows and macOS WebDAV clients above get no safe-save guarantee; on every other backend type the upload that reaches the backend last wins, so keep one writer per file there.
+- **What history leaves out.** Binary files and versions over 2 MiB keep only hash and size. URL downloads and archive extraction are not recorded; chmod, chown, touch, append, copy and move are. Never recorded: `.git`, everything under `/ramdisk`, dev folders (`node_modules`, `target`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `__pycache__`, `.venv`, `venv`, `env`, `__pypackages__`, `.tox`, `.nox`, `bower_components`, …) unless the deployment changed that, and what it excludes itself. Recording never blocks a write: when the journal is full or unhealthy the write succeeds and a `gap` entry can show up, so look at the file's history before you promise a restore.
+- **Is history behind the disk?** `head_matches_disk` in the history answer (the header `X-Journal-Head-Matches-Disk` on reads of an old version and on diffs) is `false` when the file on disk is not the newest recorded version, for example after a program changed it. No flag means unknown. A diff compares with the file as it is on disk now; add `to_seq` or `to_ts` to compare two recorded versions.
+- **Revision numbers (`seq`) count per path**, and history follows renames. `revisions` in `files.stat` is the latest number, not how many are still kept.
+- **grep finds nothing after a NUL byte:** it stops there and skips the whole read block (about 64 KiB) that holds it, so a small file with a NUL gives no match.
+- **Which operations work on a remote backend.** Read, stat, upload (not append), delete and make a folder. Lines, glob, grep, realpath, history, append, copy, move, extract and URL download are for local files only (`400`). Only `files.get`, `files.stat`, `files.upload`, `files.delete` and `files.mkdir` have the `backend` option (`files.list` has not). Do not force it onto another call with a cast: `archives.extract` with `owner`, and `downloads.create` with `owner` or `id`, then throw a `ValidationError`, and any other call drops it and works on the local files. History records local files only.
+- **An append takes the whole body before it touches the file**, so a body that broke off changes nothing; a failure in the write after that can still leave part of it. The SDK never sends an append twice once it may have reached the kit: any answer or a lost connection is final. `files.writeChunk(path, bytes)` appends over the WebDAV route instead, to a file that exists; do not pass `updateRange` (it throws) or the type `application/json`.
+- **Extract writes to disk, it does not return the file.** Without a destination it makes a folder named after the archive beside it (`hello.zip` → `hello/`, `x.tar.gz` → `x/`). An entry keeps its path inside the archive: read it afterwards from `<dest>/<entry>`.
+- **A folder zip has limits:** local folders only (`501` for a backend), at most 1000000 files and 50 levels (`422 ARCHIVE_TOO_LARGE` before anything is sent). A file that could not be read is named in `__hoody-files_zip_errors__.txt` at the end of the zip, so look for that entry. Paths outside your access rules are left out. Where archive downloads are off, `GET /api/v1/files/<dir>?zip` answers `403 Archive download not allowed` and `files.zip` `404`.
+- `files.chmod` and `files.chown` are Unix-only. Ownership to root is refused (`400 Cannot change ownership to root (UID 0)`, `400 Cannot change group to root (GID 0)`).
+- `files.realpath` resolves symlinks, and answers `403` when the target lies outside the served root or your access rules.
+- **A mount path lies under the mount directory** (`/hoody/mounts/permanent` by default; `400 Mount path must be under the configured mount directory` otherwise). A relative one is taken from there; without one the folder is named after the mount id. A path that exists already is `409 Mount path already exists and is not a symlink`.
+- **The computer's files as a drive on the person's machine.** Windows *Map network drive* and macOS Finder *Connect to Server* open `https://{P}-{C}-files-1.{N}.computers.hoody.com/`. Deleting something in that drive deletes it on the computer. The built-in Windows and macOS clients keep no conflict copies, nor do mounts of other storage types: the last upload wins, so keep one writer per file.
 
 ## Common errors
 
-- 400 not supported with remote backends -- drop the `backend` option.
-- 400 Cannot combine realpath with other ops.
-- 400 Cannot preview a directory as archive.
-- 400 Unknown operation -- POST needs one query op.
-- 400 Missing query parameter or request body -- PATCH needs op or body.
-- 409 `DESTINATION_EXISTS` (`{success: false, error, code: "DESTINATION_EXISTS"}`): the destination already exists, and nothing was moved or copied. `files.move` has no overwrite option, so never retry it with one. If the destination is the source, a folder holding it or a path inside it, stop and ask. Else, if the person named that destination as unwanted, delete it with `files.delete` (a directory is deleted with everything under it) and move again; otherwise ask. `files.copy` overwrites only with overwrite on (only when asked); a folder it copies onto keeps its other files.
-- Refusals on the WebDAV path route (`/{path}`) answer JSON `{success: false, error, code}`: `ACCESS_FORBIDDEN` 403, `RESOURCE_NOT_FOUND` 404, `INVALID_PATH` 400, `PATH_CONFLICT` 409, `OVERWRITE_REFUSED` 412 (a WebDAV `COPY`/`MOVE` with `Overwrite: F` onto an existing target), `DIRECTORY_EXISTS` 405 (creating a directory that exists), `PAYLOAD_TOO_LARGE` 413, `UPLOAD_INCOMPLETE` 400 and `REMOTE_UPLOAD_FAILED` 502 (an upload to a remote backend), and `MOUNT_PATH_RESERVED` 409 for a change to a path a mount holds. `INVALID_PARAMETER` means the request itself is wrong. The shared concurrent download/extraction limit answers 429 with `code: "JOB_COUNT_LIMIT"`: retry after a running job ends. Some OS errors and backend failures carry no `code` (others do: a refused write is `ACCESS_FORBIDDEN` 403, a failed remote upload `REMOTE_UPLOAD_FAILED` 502), so branch on the status when it is absent. On `/api/v1/files/{path}` many refusals carry no `code` (`DESTINATION_EXISTS` 409 has its own entry above). REST codes include `INVALID_PATH` 400 (`{success: false, error: "Invalid path", code: "INVALID_PATH"}`), `ACCESS_FORBIDDEN` 403 (a path rule), `CONTAINS_SERVICE_STORAGE` 409, `FILE_MOVE_CROSSES_DEVICES` 409, `INVALID_PARAMETER` 400 on some parameter checks, and `FILE_PATH_BUSY`, `FILE_PATH_CHANGED` and `MOUNT_PATH_RESERVED` 409 for a change to a path that is in use or held for a mount. `PERMISSIONS_NOT_APPLIED` and `OWNER_NOT_APPLIED` 409 mean the filesystem does not retain the requested permission bits or owner, as on a mount of remote storage: use storage that retains them when you need them. A chmod, or an upload whose requested permissions are narrower than the file's fixed ones, changes nothing; an upload requesting broader permissions writes its whole body under the fixed ones and still answers `PERMISSIONS_NOT_APPLIED`, so read the message before deciding whether to resend the body. When `code` is absent, branch on the HTTP status.
-- A URL download streams into a hidden part file, `.hoody-download-<id>.part`, in the destination folder, and the file gets its final name only once it is complete. Cancelling the download (or a failure or timeout) removes that part file on a local filesystem (ext4, xfs, btrfs, tmpfs) only if its inode is still the one the download created. On FUSE mounts and network filesystems cleanup removes the part file by its unique name while it is still a regular file; cleanup can still fail, so check the destination for leftovers.
+- 400 `not supported with remote backends` -- drop the `backend` option.
+- 400 `Cannot combine realpath with other operations`.
+- 400 `Cannot preview a directory as archive`.
+- 400 `Unknown operation` -- POST needs one query op.
+- 400 `Missing query parameter or request body` -- PATCH needs an op or a body.
+- 404 `Entry not found in archive` -- the entry name must be exact, a folder ends in `/`.
+- 404 for a path in `/etc/supervisor/conf.d` does not mean that the program is missing: `files` never shows program configurations. Read and change programs with the `daemon` namespace; a configuration somebody put there by hand only in a terminal.
+- 409 `DESTINATION_EXISTS`: nothing was moved or copied. Workflow 3 says what to do; never retry a move with an overwrite option. A folder copied onto another with overwrite on keeps the other's extra files.
+- Other codes in `{success: false, error, code}`: `ACCESS_FORBIDDEN` 403 (a path rule, or the system refused the write), `RESOURCE_NOT_FOUND` 404, `INVALID_PATH` 400, `INVALID_PARAMETER` 400, `PATH_CONFLICT` 409, `OVERWRITE_REFUSED` 412 (WebDAV `Overwrite: F`), `DIRECTORY_EXISTS` 405, `PAYLOAD_TOO_LARGE` 413, `UPLOAD_INCOMPLETE` 400, `REMOTE_UPLOAD_FAILED` 502, `CONTAINS_SERVICE_STORAGE` 409, `FILE_MOVE_CROSSES_DEVICES` 409, and 409 `FILE_PATH_BUSY`, `FILE_PATH_CHANGED` and `MOUNT_PATH_RESERVED` for a path in use or held by a mount. Many refusals carry no `code`: then go by the status.
+- **An upload to a remote backend that answers `202` with `stored: false` is not on the storage yet;** it is still being sent (`201` = the storage has it). The call does not throw on a 202: look at `statusCode` of what `files.upload` returns (the flag itself is `up.data.data.stored`, one level deeper than you expect). After a 202, or a 502 `REMOTE_UPLOAD_FAILED` (kept on the computer and tried again), delete the source only when `unsent_files` of `client.files.backends.get(id)` is there and no longer names the file; a missing `unsent_files` means unknown. Reading the file back through the backend does not prove it. Removing such a backend answers 409 `UPLOADS_NOT_SENT` with the names in `unsent_files`, and nothing is removed: wait and try again. `uploads: 'discard'` deletes these files, which can be the only copy: only when the person says so.
+- 429 `JOB_COUNT_LIMIT`: too many downloads or extractions at once; try again after one ends.
+- 409 `PERMISSIONS_NOT_APPLIED` or `OWNER_NOT_APPLIED`: the storage keeps no permissions or owner, as on a mount of remote storage. A chmod, or an upload that asked for narrower permissions, changed nothing; an upload that asked for broader ones did write its body, so read the message before you send it again.
+- A file `.hoody-download-<id>.part` in a folder is a URL download that is running or was cut off; the real name appears only when it is complete. A cancelled or failed one is normally cleaned up, but look for leftovers.
 
 ## Related namespaces
 
@@ -112,289 +181,20 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 ## Examples
 
-Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first. Examples that need history use `/home/user/...`. The kit has no fixed rule for `/tmp` or `/home/user`: coverage depends on the exclude lists, so check `{ history: '' }` rather than assuming it. An idle kit may be asleep: the first request can return `502` from the proxy with an HTML error body, so retry 2-3 times with a few seconds of backoff.
+### 1. Every change `files` recorded, since the last look
 
-### 1. Read a file — full bytes, stat envelope, and a slice of lines
-
-**Goal:** inspect an unknown text file three ways: get its metadata, peek the raw bytes, and slice an arbitrary line range without pulling the whole thing.
-
-**Step 1 — stat first.** `files.stat` returns size, owner/group, octal permissions, mtime, and, when the journal has recorded the path, `revisions`: the path's latest per-path revision number. The field is absent for a path the journal has not recorded, and it is not a count of the entries still retained after pruning. Use this BEFORE downloading a file you don't know the size of.
+**Goal:** an audit feed or a mirror. Flush first, then page with a cursor. The cursor is the global entry `id`, not `seq`. `next_after_id` is set only while `has_more` is true; on the last page keep the last entry's `id`, and on an empty page the old cursor: storing `null` would start again from the beginning.
 
 ```typescript
-const s = await client.files.stat('/etc/hostname');
-console.log(s.data!.size, s.data!.permissions);
-```
-
-**Step 2 — line slice.** `lines: '2-3'` returns just lines 2 through 3 inclusive. Local-FS only (rejected with `400` when combined with `backend`).
-
-```typescript
-const slice = await client.files.readText('/etc/passwd', { lines: '2-3' });   // the two lines as a string
-```
-
-**Step 3 — full body.** No query params, raw bytes. The `Content-Type` of a later download is inferred from the filename, with `application/octet-stream` when it has no known extension.
-
-```typescript
-const body = await client.files.readText('/etc/hostname');   // readBytes for a binary file
-```
-
-### 2. Find files then grep them — TODO scan across a tree
-
-**Goal:** find the `.md` files under a directory (visible and not ignored by default), then grep them for `TODO` with surrounding context. Both ops are local-FS only.
-
-**Step 1 — glob.** `pattern` matches relative to `path`; obeys `.gitignore` unless `no_ignore=true` (`.gitignore` rules apply only inside a git repository). Names starting with `.` are skipped unless `hidden=true` (CLI `--hidden`) or an ignore-file `!name` rule re-includes them. Results are capped by `max_results` (default 1000, maximum 10000); check `truncated` in the response and search a smaller subtree when you need every match.
-
-```typescript
-const r = await client.files.glob('/home/user', { pattern: '**/*.md' });
-const paths = r.data!.entries.map(e => e.name);
-```
-
-**Step 2 — grep with context.** `?glob=` filters which files grep looks at; `?context=2` mirrors `grep -C 2`.
-
-```typescript
-const m = await client.files.grep('/home/user', { pattern: 'TODO', ignore_case: true, glob: '**/*.md', context: 2 });
-console.log(m.data!.total_matches, m.data!.matches.length);
-```
-
-### 3. Resumable upload — split a payload into a first upload and appended chunks
-
-**Goal:** push a 16 MiB payload as 8 MiB chunks. Many CDN/proxy combos cap a single body at 10 MiB; chunked upload sidesteps that.
-
-**Step 1 — first chunk via PUT.** Creates the file with the first slab, and only creates: on `412` the file exists already, so stop and take another name (step 2 would append to somebody else's file).
-
-```typescript
-import { randomBytes } from 'node:crypto';
-await client.files.upload('/home/user/upload-test.bin', randomBytes(8 * 1024 * 1024), { ifNoneMatch: '*' });
-```
-
-**Step 2 — append remaining chunks.** Each chunk is one `files.append`: it sends `PUT /api/v1/files/append/{path}`, stages the whole body before the file changes, creates the file when it does not exist, and answers `200` with `{ success, path, new_size }`. 
-
-```typescript
-import { randomBytes } from 'node:crypto';
-// files.append sends raw bytes to PUT /api/v1/files/append/{path}; no cast needed.
-await client.files.append('/home/user/upload-test.bin', randomBytes(8 * 1024 * 1024)); // never resent once it may have reached the kit, see step 3
-const s = await client.files.stat('/home/user/upload-test.bin');
-```
-
-**Step 3 — resume after a network drop.** A WebDAV append (`PATCH /{path}` with `X-Update-Range: append`) writes bytes as they arrive, so a request that broke off may already have added part of its chunk. A REST append (`PUT /api/v1/files/append/{path}`, or an upload with `append`) stages the whole body first, so a body that broke off leaves the file unchanged, although a failure during the write that follows can still leave part of the chunk appended. For a REST append sent without `Content-Length` (streamed, chunked or HTTP/2), send `X-Expected-Length` with the chunk's byte count: an HTTP/2 client that is aborted mid-body can otherwise hand over a body that looks complete, so the append ends short with no error, whereas with the header the kit refuses a body of any other length with `400` before the file changes. A WebDAV append does not check that header, so after a break stat the file before resuming. Either way, do not resend the whole chunk blindly: stat the remote file, compare its size with how many bytes of the payload you have sent, and append only the bytes after that size. An explicit `bytes=<start>-<end>` range (no `/<total>` suffix — that is rejected) must start inside the existing file and writes the whole body from that start, so it can rewrite a tail you know is wrong, but a start at EOF is refused; appending is the way to continue. The generated SDK sends only appends (`files.append`); explicit byte ranges need raw HTTP. The SDK never sends an append twice once it may have reached the kit: for `files.append`, and for `files.upload` with `append: ''`, any answer or a lost connection is final, and a retry covers only a request that never reached a server. A failed append can therefore still have added the chunk; after a failed call, stat the file before deciding which bytes to send next.
-
-### 4. Time-travel a single file — history → revision N → diff
-
-**Goal:** roll back a config file by reading an earlier revision, comparing it to current, then writing the chosen revision back. Use a path the journal covers: not under an excluded directory (`.git`, `/ramdisk`, dev dirs such as `node_modules`, or excludes the deployment added — see Quirks), and confirm with `{ history: '' }`.
-
-**Step 1 — write two revisions.** Use a path with no journal history yet: revisions count on per path, so the `revision=1` below is this example's first write only on a fresh path. On a path with history, take the revision numbers from step 2.
-
-```typescript
-const path = '/home/user/config.toml';
-await client.files.upload(path, Buffer.from('verbose = false'), { ifNoneMatch: '*' });   // only creates; throws if the file exists
-await new Promise(r => setTimeout(r, 1000));
-await client.files.upload(path, Buffer.from('verbose = true'));
+let cursor = 0;      // kept by you between runs
 await client.files.journal.flush();
-```
-
-**Step 2 — list history.** `{ history: '' }` returns one page of the per-revision log (page size and paging: see Purpose): each entry has `seq`, `op` (`"create"` / `"write"` / `"delete"` / `"moved_from"`/`"moved_to"` / etc. — see Example 5 for the full enum), `ts`, hashes, and size deltas.
-
-```typescript
-// Empty-string sentinel for valueless query flags — generated SDK rejects '1'.
-const h = await client.files.get(path, { history: '' });
-```
-
-**Step 3 — fetch revision N.** `revision: 1` returns the bytes of that point-in-time. (Use `at: '<unix-ms>'` for an instant.)
-
-```typescript
-const old = await client.files.get(path, { revision: 1 });
-const diff = await client.files.get(path, { diff: '', from_seq: 1 });
-```
-
-**Step 4 — restore by writing rev1 bytes back.** Write the bytes returned by `revision: 1` back to the path. Save them first and look at them: a failed read written straight back would empty the file.
-```typescript
-const rev1 = await client.files.readBytes(path, { revision: 1 });
-// Restoring replaces the current file: only when the person asked for it, and after a look at `rev1`
-// await client.files.copy(path, { copy_to: `${path}.before-restore` });
-// await client.files.upload(path, rev1);
-```
-
-### 5. Audit — stream recorded Hoody Files mutations since a cursor via the journal
-
-**Goal:** wire a SIEM / alerting pipeline. Get the recorded FS mutations since the last cursor, including hashes for tamper detection. Don't forget `journal.flush` first. The journal records only changes made through Hoody Files: a change made by a terminal, a script, a program or the agent's tools is not in it.
-
-**Step 1 — flush so buffered journal writes are on disk.**
-
-```typescript
-await client.files.journal.flush();
-```
-
-**Step 2 — query since cursor.** `after_id` is the last `id` you've seen. `op` enum is `"create"` / `"write"` / `"append"` / `"delete"` / `"touch"` / `"moved_from"` / `"moved_to"` / `"copied_from"` / `"copied_to"` / `"dir_moved_from"` / `"dir_moved_to"` / `"dir_copied_from"` / `"dir_copied_to"` / `"dir_deleted"` / `"mkdir"` / `"chmod"` / `"chown"` / `"gap"` (no bare `"move"`/`"copy"` — use the directional `"moved_from"`/`"moved_to"` etc. pair).
-
-The response carries `has_more`. `next_after_id` is set only while `has_more` is true; on the last page it is `null`. Advance the cursor to `next_after_id` when it is set, otherwise to the last entry's `id`, and keep the old cursor when the page is empty. Storing `null` would restart the next poll from the beginning of the journal.
-
-```typescript
-let cursor = 0;   // persist client-side
-const r = await client.files.journal.list({ limit: 200, after_id: cursor });
+const r = await client.files.journal.list({ limit: 200, after_id: cursor });      // path: '<p>' for one path
 const { entries, has_more, next_after_id } = r.data!;
 cursor = next_after_id ?? entries.at(-1)?.id ?? cursor;
-// has_more === true means another page is waiting: query again right away.
-```
-
-**Step 3 — health check.** Watch `journal.getStats` for `writer_healthy:false`, `parse_failures`, or `skipped_overflow > 0` — any of those means the audit trail is degraded.
-
-```typescript
 const s = await client.files.journal.getStats();
 ```
 
-### 6. Download a URL straight into the FS (no curl, no wget needed)
-
-**Goal:** pull an asset from the public internet into a computer path. The kit handles the actual HTTP fetch — useful for sandboxed computers without outbound HTTP libs.
-
-**Step 1 — download.** `GET /<directory>?download=<url>&filename=<name>` (URL-encode the URL). The directory must already exist (a missing one is `404`), so create it first. The request waits until the download has finished, then answers `201` with a `download_id`; to watch progress, list active downloads from a separate request while this one is still running. A download never replaces a file: if the name is taken it is saved as `robots-1.txt`, so use the name in the answer. It goes on when you stop waiting (the SDK waits at least 12 hours, or `timeoutMs` when you pass it), so do not start it again: look at the list and the history (step 2).
-
-```typescript
-await client.files.mkdir('/home/user/inbox');   // the target directory must exist
-const r = await client.files.downloads.create('/home/user/inbox', {
-  download: 'https://httpbin.org/robots.txt',
-  filename: 'robots.txt',
-  timeout: 15,
-});
-```
-
-**Step 2 — list active** (from a second request while a download runs; a finished one moves to the history).
-
-```typescript
-await client.files.downloads.listByDirectory('/home/user/inbox', { downloads: '' });
-await client.files.downloads.listHistory({ download_history: '' });
-```
-
-### 7. Archive workflow — preview, then selective extract
-
-**Goal:** extract just one subpath of a zip without unpacking the whole archive.
-
-**Step 1 — preview** to see what's inside.
-
-```typescript
-const p = await client.files.archives.preview('/home/user/inbox/hello.zip');
-```
-
-**Step 2 — extract a subset.** `?extract=<entry>` selects entries: an exact archive entry name extracts that one file, a directory prefix ending in `/` (`src/`) extracts that subtree, and an empty value extracts everything. There is no glob matching (`src/**` matches nothing). `?dest=` MUST be relative — absolute paths return `400 Absolute destination path not allowed`. Destination is created relative to the archive's parent dir. **Extracting into a folder that exists replaces files of the same name, and history does not record it: only a version that history already had can be read back.** Use a new folder, or one you made here.
-
-```typescript
-await client.files.archives.extract('/home/user/inbox/hello.zip', { extract: 'Hello-World-master/', dest: 'extracted' });
-```
-
-**Step 3 — extract a single file to disk.** Pass `?extract=<entry>` with the exact entry name (a bare `?extract_file=` does nothing useful: it falls through to "send whole archive"). The kit writes the matched entry under `?dest=`; without `dest` it creates a directory named after the archive beside it (`hello.zip` → `hello/`, `x.tar.gz` → `x/`) and extracts there.
-
-```typescript
-// extract-file writes the chosen entry under `dest` (relative to the archive's folder,
-// here /home/user/inbox/extracted) and returns an extraction response; to get the bytes
-// back, follow up with client.files.readBytes('/home/user/inbox/extracted/Hello-World-master/README').
-const extracted = await client.files.archives.extractMember('/home/user/inbox/hello.zip', { extract: 'Hello-World-master/README', dest: 'extracted' });
-```
-
-### 8. Cross-directory copy + move + chmod (a one-shot deploy)
-
-**Goal:** stage a config in a working dir, copy to the target, set permissions, move the staging file to a backup folder. Uses POST against the copy/move reserved-prefix routes (`/api/v1/files/copy/...`, `/move/...`) and PATCH for chmod/chown (`/api/v1/files/chmod/...`, `/chown/...`).
-
-**Step 1 — copy.** The destination is the `copy_to` option. Add `overwrite: true` only when the person asked to replace an existing destination; move has no such option (step 3).
-
-```typescript
-await client.files.copy('/home/user/staging/app.toml', { copy_to: '/etc/myapp/app.toml' });
-// Only if the person asked to replace an existing /etc/myapp/app.toml: also pass overwrite: true
-```
-
-**Step 2 — chmod.** Steps 2 and 3 run only after the copy succeeded: a 409 `DESTINATION_EXISTS` copied nothing, so stop there. Octal as a query param (`?chmod=600`). Requires chmod enabled by the deployment; Unix-only.
-
-```typescript
-await client.files.chmod('/etc/myapp/app.toml', { chmod: '600' });
-```
-
-**Step 3 — move staging → archive.** Same pattern as copy, but move never replaces an existing destination (409 `DESTINATION_EXISTS`) and takes no `overwrite`. If the destination is the source, a folder holding it or a path inside it, stop and ask. A directory is deleted with everything under it, so if the person has not asked for that destination to go, ask; if they have, delete the destination first. `move_to` is required.
-
-```typescript
-await client.files.move('/home/user/staging/app.toml', { move_to: '/home/user/archive/app.toml' });
-```
-
-### 9. Connect a remote backend, mount it as a path, list through both surfaces
-
-**Goal:** attach a remote backend (here `sftp`, with a placeholder host, user and password; `s3`, `drive` and the other types take the same steps with their own config) and surface it as a regular FS path via FUSE. Requires remote backends enabled by the deployment.
-
-**Step 1 — connect.** Each backend type has its own route (for example `POST /api/v1/backends/s3` or `POST /api/v1/backends/dropbox`) with type-specific config. Returns `201` with `{success, message, data: {id, type, vfs_backend_type, config, mount_paths}}`; the backend id is `data.id` (`config` has credentials stripped).
-
-```typescript
-const conn = await client.files.backends.createSftp({
-  host: 'sftp.example.com',
-  user: 'deploy',
-  pass: process.env.SFTP_PASS!,
-  description: 'sftp-example',
-});
-const bid = conn.data.data!.id!;   // SDK envelope .data wraps the kit body {success, message, data}
-await client.files.backends.test(bid);
-```
-
-**Step 2 — mount.** `mount_path` must lie under the kit's mount directory (default `/hoody/mounts/permanent`); a relative path is joined under it. The `400` and `409` refusals are in Quirks.
-
-```typescript
-const m = await client.files.mounts.create({
-  backend_id: bid,
-  label: 'sftp-mount',
-  mount_path: '/hoody/mounts/permanent/sftp-test',
-});
-const mid = m.data.data!.id!;
-```
-
-**Step 3 — read through the mount as a regular path.**
-
-```typescript
-await client.files.list('/hoody/mounts/permanent/sftp-test');
-```
-
-**Step 4 — tear down** (in order: unmount, then disconnect).
-
-```typescript
-await client.files.mounts.delete(mid);
-await client.files.backends.delete(bid);
-```
-
-### 10. Bulk delete a tree — and verify nothing is left
-
-**Goal:** wipe a working directory and every file under it, then confirm via journal + listing that nothing remains. The recursive delete is not atomic: if it fails partway, the entries already removed stay removed and the rest remain, so always verify.
-
-**Step 1 — DELETE on the directory.** `DELETE /api/v1/files/<dir>` removes recursively, and there is no trash: delete only what you made yourself or what the person asked to delete.
-
-```typescript
-await client.files.delete('/home/user/files-examples-cleanup');
-```
-
-**Step 2 — verify.** A `404` from `files.stat` is what you want. It means the path is not found through this API; it does not by itself prove that no entry remains on disk (a refused symlink also answers `404`).
-
-```typescript
-try { await client.files.stat('/home/user/files-examples-cleanup'); }
-catch (e: any) { if (e.status === 404) console.log('not found through this API'); else throw e; }
-```
-
-**Step 3 — confirm via journal.** Where the journal covers the path, a successful directory delete normally records one `op: "dir_deleted"` entry for the directory itself (no per-path `seq`), not an entry per child; deleting a single file records `op: "delete"`. Recording is best-effort: a delete still succeeds when its entry cannot be written, so an absent entry does not prove the delete failed. Flush first. The journal lists oldest first, so one `limit=10` call returns only the ten oldest matching records and can miss the new `dir_deleted` one: page on with `after_id` (continue from `next_after_id`) until the entry shows up or `has_more` is false.
-
-```typescript
-await client.files.journal.flush();
-const r = await client.files.journal.list({ path: '/home/user/files-examples-cleanup', limit: 10 });
-```
-
-### 11. Share a folder as a zip — one link, no archive on disk
-
-**Goal:** give the computer's owner a folder as one download, without writing a `.zip` into the computer first. The files kit streams a folder as a zip when the bare flag `?zip` follows the folder's path on the REST route: `GET /api/v1/files/<abs dir>?zip`. **The link is for the computer's owner only:** it is the kit's capability URL, so whoever has it can change the path and, unless access rules forbid it, read, change and delete every file of the computer. A short address for `files` does not help: even when it is fixed to one path it passes `DELETE` and `PUT` on. For anyone else, hand over the downloaded zip file itself, or serve a folder that holds nothing but the zip on a port of its own, with a password set first (`SKILL-SDK.md § Proxy URLs`; that password closes every other `http` port of the computer too, so ask the person).
-
-Limits: local folders only (a folder of a remote backend, named with `backend`, answers `501`), and only where the deployment enabled archive downloads (the standard `hoody_kit: true` computer image enables them). Where they are off, this route answers `403` with `Archive download not allowed`; any other `403` is an access refusal, not this switch. The WebDAV-style route `GET /<abs dir>?zip` (`files.zip`) streams the same zip but answers `404` where archive downloads are off, so check and use the REST route. A folder one archive cannot hold whole (more than 1000000 files, more than 10000000 files and folders in all, or folders nested deeper than 50 levels) is refused with `422 ARCHIVE_TOO_LARGE` before anything is sent. A file that cannot be read, or that changes while it is added, is named in a `__hoody-files_zip_errors__.txt` entry at the end of the archive. The archive holds only what the requesting account may read: with per-account path rules, paths outside its rules, and symlinks that lead there, are left out.
-
-**Step 1 — build the link.** Read `project_id`, `id` and `server_name` from the computer, then append the folder's absolute path and `?zip` (no value) to the files kit URL's `/api/v1/files` route.
-
-```typescript
-const { data: c } = await client.api.computers.get(C);
-const link = `https://${c!.project_id}-${C}-files-1.${c!.server_name}.computers.hoody.com/api/v1/files/home/user/project?zip`;   // for the computer's owner only
-```
-
-**Step 2 — check it, or download it yourself, on the same route.** A `200` with `Content-Type: application/zip` means the link works. A `403` saying `Archive download not allowed` means archive downloads are off for this kit; a `422` means the folder is too large for one archive (zip a subfolder instead).
-
-```typescript
-// files.zip downloads the same zip; where archive downloads are off it answers 404, not 403
-const zip = await client.files.zip('/home/user/project');
-```
+`op` is one of `create`, `write`, `append`, `delete`, `touch`, `moved_from`, `moved_to`, `copied_from`, `copied_to`, `dir_moved_from`, `dir_moved_to`, `dir_copied_from`, `dir_copied_to`, `dir_deleted` (one entry for the folder, none per child), `mkdir`, `chmod`, `chown`, `gap`. In the stats, `writer_healthy: false`, `parse_failures` or `skipped_overflow` above 0 mean that entries are missing.
 
 ## Reference
 
@@ -407,10 +207,10 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 **Services** (the ones the notes and examples above call most come first):
 
 - `client.files`: append, chmod, chown, copy, delete, exists, get, glob, grep, logout, mkdir, move, realpath, search, stat, touch, update, upload, whoami, writeChunk, zip, classify, getUrl, getZipUrl, list, readText, readJson, readBytes
-- `client.files.journal`: flush, getStats, list, listAll, listIterator
-- `client.files.archives`: extract, extractMember, preview, readMember
-- `client.files.downloads`: cancel, create, get, list, listByDirectory, listHistory
 - `client.files.backends`: createAzureblob, createAzurefiles, createB2, createBox, createCloudinary, createDrive, createDropbox, createFichier, createFilefabric, createFilescom, createFtp, createGofile, createGoogleCloudStorage, createGooglePhotos, createHdfs, createHidrive, createHttp, createIclouddrive, createImagekit, createInternetarchive, createJottacloud, createKoofr, createLinkbox, createMailru, createMega, createNetstorage, createOnedrive, createOpendrive, createOracleobjectstorage, createPcloud, createPikpak, createPixeldrain, createPremiumizeme, createProtondrive, createPutio, createQingstor, createQuatrix, createS3, createSeafile, createSftp, createSharefile, createSia, createSmb, createSugarsync, createSwift, createUlozto, createWebdav, createYandex, createZoho, delete, get, list, test, update
+- `client.files.journal`: flush, getStats, list, listAll, listIterator
+- `client.files.downloads`: cancel, create, get, list, listByDirectory, listHistory
+- `client.files.archives`: extract, extractMember, preview, readMember
 - `client.files.mounts`: create, delete, get, list, update
 - `client.files.backends.providers`: getSchema, list
 - `client.files.extractions`: cancel, list, listByDirectory, listHistory
@@ -875,236 +675,6 @@ client.files.readBytes(path: string, options?: FilesReadOptions, templateVars?: 
 ```
 
 **Returns:** `Promise<Uint8Array>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
-
----
-
-### `client.files.journal` (5) — Change journal - which files were changed through Hoody Files and when, its statistics, and flushing it to disk
-
-#### `flush` — Flush journal to disk
-
-```typescript
-client.files.journal.flush()
-```
-
-**HTTP:** `POST /api/v1/journal/flush`
-**CLI:** `hoody files journal flush`
-
----
-
-#### `getStats` — Get journal statistics
-
-```typescript
-client.files.journal.getStats()
-```
-
-**HTTP:** `GET /api/v1/journal/stats`
-**CLI:** `hoody files journal stats`
-
----
-
-#### `list` — Query journal entries
-
-```typescript
-client.files.journal.list(options?: { path?: string; op?: string; since?: string; limit?: number; after_id?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `path` | query | Filter entries by path prefix |
-| `op` | query | Filter by operation type(s), comma-separated (e.g. 'write,delete') |
-| `since` | query | Return entries at or after this time: an RFC3339 timestamp (Z or an offset, any fractional precision), or a Unix timestamp in seconds or milliseconds. A number below 100000000000 is read as seconds. Omitted or empty, no time filter applies; any other value is refused with 400. |
-| `limit` | query | Maximum entries to return, from `1` to `1000`. Default `100`. A whole number from `1001` up to `18446744073709551615` is lowered to `1000` and `0` is raised to `1`; any other value (a negative number, a fraction, a larger number, or not a number) uses the default. |
-| `after_id` | query | Cursor: return entries with id > after_id |
-
-**HTTP:** `GET /api/v1/journal`
-**CLI:** `hoody files journal list`
-
----
-
-#### `listAll` — Query journal entries (collect all pages)
-
-```typescript
-client.files.journal.listAll(/* the arguments of list */)
-```
-
-**Returns:** `Promise<Item<FilesJournalListResponse>[]>` — every item of `data.entries`, pages collected from the cursor you pass, or from where `list()` starts without one (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/journal`
-**CLI:** `hoody files journal list`
-
----
-
-#### `listIterator` — Query journal entries (async iterator)
-
-```typescript
-client.files.journal.listIterator(/* the arguments of list */)
-```
-
-**Returns:** `AsyncGenerator<Item<FilesJournalListResponse>, void, unknown>` — one item of `data.entries` per step, the next page fetched on demand from the cursor you pass, or from where `list()` starts without one (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/journal`
-**CLI:** `hoody files journal list`
-
----
-
-### `client.files.archives` (4) — Archive operations - extract, preview, download directories as ZIP
-
-#### `extract` — Extract archive
-
-```typescript
-client.files.archives.extract(path: string, options: { extract?: string; dest?: string; owner: string })  // → Promise<FilesArchivesExtractResponse>
-client.files.archives.extract(archive: string, options?: { dest?: string; extract?: string })  // → Promise<{ statusCode: number; message: string; data: { destination?: string; error?: string | null; extracted_bytes?: number; extracted_files?: number; extraction_id?: string; message?: string; replaced?: string[]; replaced_count?: number; selective?: boolean; selective_path?: string | null; skipped?: { path: string; reason: string }[]; skipped_count?: number; success?: boolean } }>
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `extract` | query | Empty for full extraction; path for selective (e.g. "src/" or "lib/") |
-| `dest` | query | Destination folder, relative to the folder holding the archive. By default, the archive's name is used with its last extension removed, and then a `.tar` left at its end removed too: `release` for `release.zip`, `release.tar.gz` or `release.tar.zip`. Absolute paths and `..` components are refused with 400. |
-| `owner` | query | Required: form 1: Yes; form 2: —. Create-time owner for newly-created inodes as user[:group] or uid[:gid]. Requires the deployment to have enabled chown, and must resolve to one of the owners it permits; refuses root (uid/gid 0). Absent → the server default create owner. Applies to mkdir/extract/download_from/copy_to. |
-
-**Returns:** see each form above  |  **HTTP:** `GET /{archive}?extract` (with `owner`: `POST /api/v1/files/{path}?extract&owner=<owner>`)
-**CLI:** `hoody files archives extract <archive> --member <member>`
-
----
-
-#### `extractMember` — Extract file from archive
-
-```typescript
-client.files.archives.extractMember(archive: string, options: { extract: string; dest?: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `archive` | path | Path to archive file |
-| `extract` | query | Path of the file or directory inside the archive to extract (e.g. "src/" or "lib/") |
-
-**Parameters described under `extract`:** `dest`.
-
-**HTTP:** `GET /{archive}?extract_file`
-**CLI:** `hoody files archives members extract <archive> <member>`
-
----
-
-#### `preview` — Preview archive contents or read file
-
-```typescript
-client.files.archives.preview(archive: string, options?: { preview?: string; contents?: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `archive` | path | Path to archive file |
-| `preview` | query | Empty value lists archive contents; non-empty value reads a specific file from the archive (alias: ?contents) |
-| `contents` | query | Alias for ?preview |
-
-**HTTP:** `GET /{archive}?preview`
-**CLI:** `hoody files archives preview <archive>`
-
----
-
-#### `readMember` — View file from archive
-
-```typescript
-client.files.archives.readMember(archive: string, options: { preview: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `archive` | path | Path to archive file |
-| `preview` | query | Path of the file inside the archive to view (e.g. "src/" or "README.md") |
-
-**Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /{archive}?view_file`
-**CLI:** `hoody files archives members read <archive> <member>`
-
----
-
-### `client.files.downloads` (6) — Download from a URL
-
-#### `cancel` — Cancel a running download
-
-```typescript
-client.files.downloads.cancel(id: string)
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | The id listed by GET /api/v1/downloads |
-
-**HTTP:** `DELETE /api/v1/downloads/{id}`
-**CLI:** `hoody files downloads cancel <id>`
-
----
-
-#### `create` — Download file from remote URL
-
-```typescript
-client.files.downloads.create(path: string, options: { id?: string; filename?: string; timeout?: number; owner: string; download?: string })  // → Promise<FilesDownloadsCreateResponse>
-client.files.downloads.create(path: string, options: { id: string; filename?: string; timeout?: number; owner?: string; download?: string })  // → Promise<FilesDownloadsCreateResponse>
-client.files.downloads.create(directory: string, options: { download: string; filename?: string; timeout?: number })  // → Promise<{ statusCode: number; message: string; data: { download_id: string; filename: string; message: string; path: string; sha256?: string | null; size?: number; success: true } }>
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `path` | path | Destination directory |
-| `download` | query | Required: form 1: No; form 2: No; form 3: Yes. URL to download from |
-| `filename` | query | Custom filename for downloaded file |
-| `timeout` | query | Download timeout in seconds. Default and maximum: 43200 (12 hours) |
-| `id` | query | Required: form 1: No; form 2: Yes; form 3: —. With download_from: the download's id, chosen by the client, so that a request sent again after a lost answer never starts it twice. A random (version 4) UUID, hyphenated; anything else is refused with 400 INVALID_PARAMETER. The request answers 202 once the download is accepted. An id a download already had, running or ended within the last 7 days, is refused with 409 DOWNLOAD_ID_EXISTS and nothing changes; GET /api/v1/downloads/{id} finds that download. When a record of the id exists but cannot be read, the request is refused with 500 and nothing starts: an id is free only when no record of it is certain. The 202 is sent once the download's record is on stable storage, so a download accepted keeps its id across a crash. The id is checked after the limit of running jobs (a 429 records nothing) and before the path is reserved (a busy path records nothing). Servers that take id list `download_client_id` in the `features` of GET /api/v1/version. |
-| `owner` | query | Required: form 1: Yes; form 2: No; form 3: —. Create-time owner for newly-created inodes as user[:group] or uid[:gid]. Requires the deployment to have enabled chown, and must resolve to one of the owners it permits; refuses root (uid/gid 0). Absent → the server default create owner. Applies to mkdir/extract/download_from/copy_to. |
-
-**Returns:** see each form above  |  **HTTP:** `GET /{directory}?download` (with `owner`: `POST /api/v1/files/{path}?download_from=<download>&owner=<owner>`; with `id`: `POST /api/v1/files/{path}?download_from=<download>&id=<id>`)
-**CLI:** `hoody files downloads create <directory> --download <download>`
-
----
-
-#### `get` — Get one download by id
-
-```typescript
-client.files.downloads.get(id: string)
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | The download's id |
-
-**HTTP:** `GET /api/v1/downloads/{id}`
-
----
-
-#### `list` — List active downloads
-
-```typescript
-client.files.downloads.list()
-```
-
-**HTTP:** `GET /api/v1/downloads`
-**CLI:** `hoody files downloads list`
-
----
-
-#### `listByDirectory` — List the downloads running into one directory.
-
-```typescript
-client.files.downloads.listByDirectory(directory: string, options?: { downloads?: (boolean | "") })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `downloads` | query | Selects this operation: send downloads with no value. It is part of the route, not an option. |
-
-**HTTP:** `GET /{directory}?downloads`
-**CLI:** `hoody files downloads list <directory>`
-
----
-
-#### `listHistory` — Download history
-
-```typescript
-client.files.downloads.listHistory(options?: { download_history?: (boolean | "") })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `download_history` | query | Selects this operation: send download_history with no value. It is part of the route, not an option. |
-
-**HTTP:** `GET /?download_history`
-**CLI:** `hoody files downloads history list`
 
 ---
 
@@ -1960,6 +1530,236 @@ client.files.backends.update(id: string, data: FilesBackendsUpdateRequest)
 
 ---
 
+### `client.files.journal` (5) — Change journal - which files were changed through Hoody Files and when, its statistics, and flushing it to disk
+
+#### `flush` — Flush journal to disk
+
+```typescript
+client.files.journal.flush()
+```
+
+**HTTP:** `POST /api/v1/journal/flush`
+**CLI:** `hoody files journal flush`
+
+---
+
+#### `getStats` — Get journal statistics
+
+```typescript
+client.files.journal.getStats()
+```
+
+**HTTP:** `GET /api/v1/journal/stats`
+**CLI:** `hoody files journal stats`
+
+---
+
+#### `list` — Query journal entries
+
+```typescript
+client.files.journal.list(options?: { path?: string; op?: string; since?: string; limit?: number; after_id?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `path` | query | Filter entries by path prefix |
+| `op` | query | Filter by operation type(s), comma-separated (e.g. 'write,delete') |
+| `since` | query | Return entries at or after this time: an RFC3339 timestamp (Z or an offset, any fractional precision), or a Unix timestamp in seconds or milliseconds. A number below 100000000000 is read as seconds. Omitted or empty, no time filter applies; any other value is refused with 400. |
+| `limit` | query | Maximum entries to return, from `1` to `1000`. Default `100`. A whole number from `1001` up to `18446744073709551615` is lowered to `1000` and `0` is raised to `1`; any other value (a negative number, a fraction, a larger number, or not a number) uses the default. |
+| `after_id` | query | Cursor: return entries with id > after_id |
+
+**HTTP:** `GET /api/v1/journal`
+**CLI:** `hoody files journal list`
+
+---
+
+#### `listAll` — Query journal entries (collect all pages)
+
+```typescript
+client.files.journal.listAll(/* the arguments of list */)
+```
+
+**Returns:** `Promise<Item<FilesJournalListResponse>[]>` — every item of `data.entries`, pages collected from the cursor you pass, or from where `list()` starts without one (`list()` fetches one page). `listIterator()` streams the same items instead of collecting them.  |  **HTTP:** `GET /api/v1/journal`
+**CLI:** `hoody files journal list`
+
+---
+
+#### `listIterator` — Query journal entries (async iterator)
+
+```typescript
+client.files.journal.listIterator(/* the arguments of list */)
+```
+
+**Returns:** `AsyncGenerator<Item<FilesJournalListResponse>, void, unknown>` — one item of `data.entries` per step, the next page fetched on demand from the cursor you pass, or from where `list()` starts without one (`list()` fetches one page).  |  **HTTP:** `GET /api/v1/journal`
+**CLI:** `hoody files journal list`
+
+---
+
+### `client.files.downloads` (6) — Download from a URL
+
+#### `cancel` — Cancel a running download
+
+```typescript
+client.files.downloads.cancel(id: string)
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The id listed by GET /api/v1/downloads |
+
+**HTTP:** `DELETE /api/v1/downloads/{id}`
+**CLI:** `hoody files downloads cancel <id>`
+
+---
+
+#### `create` — Download file from remote URL
+
+```typescript
+client.files.downloads.create(path: string, options: { id?: string; filename?: string; timeout?: number; owner: string; download?: string })  // → Promise<FilesDownloadsCreateResponse>
+client.files.downloads.create(path: string, options: { id: string; filename?: string; timeout?: number; owner?: string; download?: string })  // → Promise<FilesDownloadsCreateResponse>
+client.files.downloads.create(directory: string, options: { download: string; filename?: string; timeout?: number })  // → Promise<{ statusCode: number; message: string; data: { download_id: string; filename: string; message: string; path: string; sha256?: string | null; size?: number; success: true } }>
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `path` | path | Destination directory |
+| `download` | query | Required: form 1: No; form 2: No; form 3: Yes. URL to download from |
+| `filename` | query | Custom filename for downloaded file |
+| `timeout` | query | Download timeout in seconds. Default and maximum: 43200 (12 hours) |
+| `id` | query | Required: form 1: No; form 2: Yes; form 3: —. With download_from: the download's id, chosen by the client, so that a request sent again after a lost answer never starts it twice. A random (version 4) UUID, hyphenated; anything else is refused with 400 INVALID_PARAMETER. The request answers 202 once the download is accepted. An id a download already had, running or ended within the last 7 days, is refused with 409 DOWNLOAD_ID_EXISTS and nothing changes; GET /api/v1/downloads/{id} finds that download. When a record of the id exists but cannot be read, the request is refused with 500 and nothing starts: an id is free only when no record of it is certain. The 202 is sent once the download's record is on stable storage, so a download accepted keeps its id across a crash. The id is checked after the limit of running jobs (a 429 records nothing) and before the path is reserved (a busy path records nothing). Servers that take id list `download_client_id` in the `features` of GET /api/v1/version. |
+| `owner` | query | Required: form 1: Yes; form 2: No; form 3: —. Create-time owner for newly-created inodes as user[:group] or uid[:gid]. Requires the deployment to have enabled chown, and must resolve to one of the owners it permits; refuses root (uid/gid 0). Absent → the server default create owner. Applies to mkdir/extract/download_from/copy_to. |
+
+**Returns:** see each form above  |  **HTTP:** `GET /{directory}?download` (with `owner`: `POST /api/v1/files/{path}?download_from=<download>&owner=<owner>`; with `id`: `POST /api/v1/files/{path}?download_from=<download>&id=<id>`)
+**CLI:** `hoody files downloads create <directory> --download <download>`
+
+---
+
+#### `get` — Get one download by id
+
+```typescript
+client.files.downloads.get(id: string)
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | The download's id |
+
+**HTTP:** `GET /api/v1/downloads/{id}`
+
+---
+
+#### `list` — List active downloads
+
+```typescript
+client.files.downloads.list()
+```
+
+**HTTP:** `GET /api/v1/downloads`
+**CLI:** `hoody files downloads list`
+
+---
+
+#### `listByDirectory` — List the downloads running into one directory.
+
+```typescript
+client.files.downloads.listByDirectory(directory: string, options?: { downloads?: (boolean | "") })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `downloads` | query | Selects this operation: send downloads with no value. It is part of the route, not an option. |
+
+**HTTP:** `GET /{directory}?downloads`
+**CLI:** `hoody files downloads list <directory>`
+
+---
+
+#### `listHistory` — Download history
+
+```typescript
+client.files.downloads.listHistory(options?: { download_history?: (boolean | "") })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `download_history` | query | Selects this operation: send download_history with no value. It is part of the route, not an option. |
+
+**HTTP:** `GET /?download_history`
+**CLI:** `hoody files downloads history list`
+
+---
+
+### `client.files.archives` (4) — Archive operations - extract, preview, download directories as ZIP
+
+#### `extract` — Extract archive
+
+```typescript
+client.files.archives.extract(path: string, options: { extract?: string; dest?: string; owner: string })  // → Promise<FilesArchivesExtractResponse>
+client.files.archives.extract(archive: string, options?: { dest?: string; extract?: string })  // → Promise<{ statusCode: number; message: string; data: { destination?: string; error?: string | null; extracted_bytes?: number; extracted_files?: number; extraction_id?: string; message?: string; replaced?: string[]; replaced_count?: number; selective?: boolean; selective_path?: string | null; skipped?: { path: string; reason: string }[]; skipped_count?: number; success?: boolean } }>
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `extract` | query | Empty for full extraction; path for selective (e.g. "src/" or "lib/") |
+| `dest` | query | Destination folder, relative to the folder holding the archive. By default, the archive's name is used with its last extension removed, and then a `.tar` left at its end removed too: `release` for `release.zip`, `release.tar.gz` or `release.tar.zip`. Absolute paths and `..` components are refused with 400. |
+| `owner` | query | Required: form 1: Yes; form 2: —. Create-time owner for newly-created inodes as user[:group] or uid[:gid]. Requires the deployment to have enabled chown, and must resolve to one of the owners it permits; refuses root (uid/gid 0). Absent → the server default create owner. Applies to mkdir/extract/download_from/copy_to. |
+
+**Returns:** see each form above  |  **HTTP:** `GET /{archive}?extract` (with `owner`: `POST /api/v1/files/{path}?extract&owner=<owner>`)
+**CLI:** `hoody files archives extract <archive> --member <member>`
+
+---
+
+#### `extractMember` — Extract file from archive
+
+```typescript
+client.files.archives.extractMember(archive: string, options: { extract: string; dest?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `archive` | path | Path to archive file |
+| `extract` | query | Path of the file or directory inside the archive to extract (e.g. "src/" or "lib/") |
+
+**Parameters described under `extract`:** `dest`.
+
+**HTTP:** `GET /{archive}?extract_file`
+**CLI:** `hoody files archives members extract <archive> <member>`
+
+---
+
+#### `preview` — Preview archive contents or read file
+
+```typescript
+client.files.archives.preview(archive: string, options?: { preview?: string; contents?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `archive` | path | Path to archive file |
+| `preview` | query | Empty value lists archive contents; non-empty value reads a specific file from the archive (alias: ?contents) |
+| `contents` | query | Alias for ?preview |
+
+**HTTP:** `GET /{archive}?preview`
+**CLI:** `hoody files archives preview <archive>`
+
+---
+
+#### `readMember` — View file from archive
+
+```typescript
+client.files.archives.readMember(archive: string, options: { preview: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `archive` | path | Path to archive file |
+| `preview` | query | Path of the file inside the archive to view (e.g. "src/" or "README.md") |
+
+**Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /{archive}?view_file`
+**CLI:** `hoody files archives members read <archive> <member>`
+
+---
+
 ### `client.files.mounts` (5) — Mount management - create, list, and remove FUSE filesystem mounts for remote backends
 
 #### `create` — Create persistent FUSE mount
@@ -2544,5 +2344,5 @@ client.files.webdav.updateProperties(path: string, data?: string)
   - `poll_interval` — How often the backend is checked for changes, on backends that support it; 0 turns checking off. Seconds as a whole number, or a string such as "30s", "5m" or "1h30m" (units h, m and s; a number without a unit is seconds). Between 0 and 2592000 seconds (30 days). Default for new mounts: 1m.
   - `read_only` — Refuse writes through the mount path. The backend file API can still write. Default for new mounts: false.
   - `timeout` — How long a transfer with the backend may stay idle before it fails. … Between 1 and 600 seconds (10m).
-  - `write_back` — Upload delay: how long a file written and closed waits before it is uploaded. Seconds as a whole number, or a string such as "30s", "5m" or "1h30m" (units h, m and s; a number without a unit is seconds). Between 0 and 3600 seconds (1h). Default for new mounts: 5s.
+  - `write_back` — Upload delay: how long a file written and closed waits before it is uploaded. Seconds as a whole number, or a string such as "30s", "5m" or "1h30m" (units h, m and s; a number without a unit is seconds). Between 0 and 3600 seconds (1h). Default for new mounts: 1s.
 

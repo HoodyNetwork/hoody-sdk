@@ -1,4 +1,4 @@
-> _**SDK skill · `proxyLogs` namespace** · ~8,934 tokens · hoody-sdk v1.0.8_
+> _**SDK skill · `proxyLogs` namespace** · ~9,025 tokens · hoody-sdk v1.0.9_
 
 # `proxyLogs` — Per-computer request/response/event log query, stats, and SSE tail
 
@@ -31,27 +31,34 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 ### 1. List recent
 
-- `proxyLogs.list` with `last: N` or `limit`+`offset` (SNI-bound).
-- Sweep: `proxyLogs.listAll` / `proxyLogs.listIterator`.
+```typescript
+const r = await client.proxyLogs.list({ last: 50 });     // the newest 50, the oldest of them first
+for (const e of r.data.entries ?? []) console.log(e.tsIso, e.status, e.method, e.url);
+```
 
-### 2. Drill into 5xx
+Older ones: `limit` with `offset`. All: `proxyLogs.listAll` / `proxyLogs.listIterator`. Who opened the person's own website on port 3000: add `path: '-http-3000.'` and print `e.clientIp` too. Visitors who came through an alias, a hoody.link name or an own domain are not in it: read once more for each, with `path: '<host name>'`. A certain day: `sinceMs` and `untilMs`, in Unix milliseconds.
 
-- `proxyLogs.list` `level: "error"` (5xx entries auto-promote to `error`), `includeResponseBody: true`; add `serviceName` to keep one kit's entries (applied before paging).
-- Paginate from a cursor with `afterId`: it reads the full retained history, oldest first, and `total` counts every entry after the cursor.
+### 2. Failed requests, with what the server answered
+
+```typescript
+const bad = await client.proxyLogs.list({ minStatus: 500, maxStatus: 599, last: 20, includeResponseBody: true });
+```
+
+Only the person's own website on port 3000: add `path: '-http-3000.'`. Only one kit: `serviceName`. What was sent: `includeRequestBody: true`. The bodies are in `requestBody` and `responseBody` of each entry.
+
+- An answer the proxy gave itself stands in `data`. The filters apply before paging. 5xx entries also carry the level `error`, 4xx entries `warn`.
+- Known secrets are blanked by field name and pattern; any other one, such as a password typed into a free text field, is stored as sent. So look before you pass a body on.
+- **How far back:** `retention` in the answer (normally 7 days, at most 50,000 entries or 100 MB; the oldest go first). For a time before `retained.oldestTsMs`, say that the log no longer has it, not that nobody came.
 
 ### 3. Live-tail with resume
 
 - `proxyLogs.stream` — SSE; live frames carry an `id:` line holding an opaque increasing integer cursor (a fresh connection first gets a data-only array of recent matching entries with no `id:` line, only when there are some; otherwise its first frame is a live one).
-- Reconnect with `Last-Event-ID`; the server replays the buffered frames after it. `event: gap` (no `id:`) means it no longer reaches back that far: backfill the missing entries from `proxyLogs.list`.
+- Reconnect with `lastEventId` (last `id` seen); the server replays the buffered frames after it. `event: gap` (no `id:`) means it no longer reaches back that far: backfill the missing entries from `proxyLogs.list`.
 - `event: reset` → drop cursor, reconnect. `event: scope-destroyed` → close.
 
 ### 4. Stats snapshot
 
 - `proxyLogs.getStats` — with no filter: `total` plus `byLevel`, `byProject`, `byComputer`, `byService` and `timeRange`. With a read filter (`serviceName`, `level`, `status`/`minStatus`/`maxStatus`, `path`, `sinceMs`/`untilMs`, …) it counts the matching rows (with `incomplete: true` the counts cover the newest entries only) and adds `byStatusClass` (`1xx` through `5xx`, `none`). To get a `buckets[]` time series of `byLevel` and `byStatusClass`, pass `sinceMs` and `bucketMs` (at least 60000); `untilMs` defaults to now, and the window may contain at most 240 buckets. It refuses `afterId`, `beforeId`, `last`, `offset` and `limit`.
-
-### 5. Bodies for a slice
-
-- `proxyLogs.list` + `includeRequestBody`/`includeResponseBody: true` (off by default).
 
 ## Quirks & gotchas
 
@@ -88,18 +95,11 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first.
 
-`proxyLogs` is read-only (no destructive writes — clear/reset/repair are not exposed via the kit URL), so the surface is small. The 7 recipes below cover both paging modes, the stats endpoint, and SSE resume. The list endpoint filters on the server by `serviceName`, `traceId`, `level` (comma list), `excludeService` (comma list, up to 8), `kind`, `method`, `source`, `status` or a `minStatus`/`maxStatus` range (100-599, not both), `path` (a substring of the entry's URL), `botUrl` (a Bot URL id, `bu_…`) and a `sinceMs`/`untilMs` window; all apply before `last`, `limit` and `offset`. It does not filter by program, source IP (`clientIp`) or alias hostname.
+`proxyLogs` is read-only (no destructive writes — clear/reset/repair are not exposed via the kit URL). The list endpoint filters on the server by `serviceName`, `traceId`, `level` (comma list), `excludeService` (comma list, up to 8), `kind`, `method`, `source`, `status` or a `minStatus`/`maxStatus` range (100-599, not both), `path` (a substring of the entry's URL), `botUrl` (a Bot URL id, `bu_…`) and a `sinceMs`/`untilMs` window; all apply before `last`, `limit` and `offset`. It does not filter by program or source IP (`clientIp`); a host name, an alias too, goes into `path`.
 
 ### 1. Tail the last N requests across every kit
 
-**Goal:** glance at the most recent ~50 requests handled by the computer's edge proxy. Uses `last=N`, which returns the newest N entries in the usual `{entries,total,…}` envelope, ordered **oldest-first within the returned slice**. Each entry carries its row `id`: pass the last one as `afterId` (§3) to read what came after. It is the cheapest call you can make.
-
-```typescript
-const r = await client.proxyLogs.list({ last: 50 });
-for (const e of r.data.entries ?? []) {
-  console.log(e.tsIso, e.kind, e.level, e.serviceName, e.method, e.url, e.status ?? '—');
-}
-```
+The command is in workflow 1; to read on from there: §3. `kind`, `level` and `serviceName` say what sort of entry it is and which kit it belongs to.
 
 ### 2. Triage 4xx/5xx with a server-side status range
 
@@ -113,7 +113,7 @@ console.log(`${failed.length} of ${(r.data as any).total} 4xx/5xx entries`);
 
 ### 3. Walk the full window with an `afterId` cursor (oldest → newest)
 
-**Goal:** sweep every entry without skipping or double-reading rows. Page by row id: `afterId` always reads the full retained history, returns entries **oldest first**, and `total` counts every entry after the cursor. Start at `afterId=0`, then pass the last `id` of each page as the next `afterId`; new traffic lands after your cursor, so nothing shifts under you. Plain `limit`/`offset` without `afterId` counts from the **newest** entry, so arriving entries move every page during a walk. To start from the present instead of the oldest entry, take the cursor from the last entry of a `last=N` read. Walk until `entries` is empty.
+**Goal:** sweep every entry without skipping or double-reading rows. Page by row id: start at `afterId=0`, then pass the last `id` of each page as the next `afterId`; new traffic lands after your cursor, so nothing shifts under you. Plain `limit`/`offset` without `afterId` counts from the **newest** entry, so arriving entries move every page during a walk. To start from the present instead of the oldest entry, take the cursor from the last entry of a `last=N` read. Walk until `entries` is empty.
 
 **Rate limit:** kit-URL reads are limited per scope: by default a burst of 10, then 30 per minute (one every 2 s), and some deployments differ (see Common errors). A rapid walk longer than about 10 pages can therefore get `429 {"error":"rate_limited"}`. That reply has no `entries`, so a loop that reads it as an empty page stops early and looks finished. A read the kit could not complete answers `503` with `errorCode: "LOGS_SCOPE_UNAVAILABLE"` and has no `entries` either: it is not an empty log. The loops below treat any failed call, any reply without an `entries` array and any reply with `failed: true` as a failure. After each failure they wait (2 s, then 4, 8, 16 and 32 s) and retry. The walk stops with an error and exit status 1 on the 6th failed call in a row, after 5 retries and about 62 s of waiting, so an `audit_quota_exceeded` refusal (`Retry-After: 60`) can stop it early: wait, then resume from the `afterId` it reports.
 
@@ -173,7 +173,7 @@ console.log(`${chain.length} hops in trace ${tid}`);
 
 ### 6. Live-tail with SSE and resume after disconnect
 
-**Goal:** stream new log entries as they happen, and resume after a network blip. Live frames carry an `id:` line holding an increasing integer cursor; the initial replay frame may be `data: [...]` with no `id:` line, so seed your cursor only after you see the first `id:` line. Resume by sending `Last-Event-ID: <last>` on reconnect. The resume is complete only while your cursor is still in the server's replay buffer: when it is not, the first frame is `event: gap` (no `id:`, data `{"after","resumedFrom"}`), and the entries in between are NOT replayed. Treat `gap` as a control event, not a log entry: backfill with `proxyLogs.list` (`afterId` = the greatest entry row `id` you already processed, with the stream's filters kept; read every page and deduplicate by row `id`, because producer timestamps can arrive out of order, so a `sinceMs` window can miss rows), then carry on with the stream. `event: purged` carries an `id:` and `data: {}`: advance the cursor past it, but it is not an entry. On `event: reset` clear your cursor and reconnect fresh; on `event: scope-destroyed` exit cleanly — this log scope was destroyed (the computer may still exist).
+**Goal:** stream new log entries as they happen, and resume after a network blip. Live frames carry an `id:` line holding an increasing integer cursor; the initial replay frame may be `data: [...]` with no `id:` line, so seed your cursor only after you see the first `id:` line. Resume with `lastEventId: <last id>` on reconnect. The resume is complete only while your cursor is still in the server's replay buffer: when it is not, the first frame is `event: gap` (no `id:`, data `{"after","resumedFrom"}`), and the entries in between are NOT replayed. Treat `gap` as a control event, not a log entry: backfill with `proxyLogs.list` (`afterId` = the greatest entry row `id` you already processed, with the stream's filters kept; read every page and deduplicate by row `id`, because producer timestamps can arrive out of order, so a `sinceMs` window can miss rows), then carry on with the stream. `event: purged` carries an `id:` and `data: {}`: advance the cursor past it, but it is not an entry. On `event: reset` clear your cursor and reconnect fresh; on `event: scope-destroyed` exit cleanly — this log scope was destroyed (the computer may still exist).
 
 A live or replayed frame (one entry) larger than 256 KiB is replaced by a stub that keeps the entry's row `id` and carries `truncated: true` and `originalFrameBytes`. The initial replay array has its own byte budget instead, so it can exceed 256 KiB as a whole. To get the full entry, read that row with the list call, `proxyLogs.list({ afterId: id - 1, limit: 1 })` (`afterId` is exclusive, so passing `id` itself skips the row) (add `includeRequestBody` / `includeResponseBody` for its stored bodies, which the list leaves out by default) and check that the returned entry's `id` matches; the SSE `id:` line is a different cursor from this row id. If the row cannot be read, report the missing entry instead of treating the stub as complete.
 
@@ -380,7 +380,7 @@ client.proxyLogs.listIterator(/* the arguments of list */)
 #### `stream` — Live-tail logs over Server-Sent Events
 
 ```typescript
-client.proxyLogs.stream(options?: { projectId?: string; computerId?: string; serviceName?: string; kind?: "request" | "response" | "event"; level?: string; excludeService?: string; source?: "backend" | "edge"; afterId?: number; lastEventId?: string })
+client.proxyLogs.stream(options?: { projectId?: string; computerId?: string; serviceName?: string; kind?: "request" | "response" | "event"; level?: string; excludeService?: string; source?: "backend" | "edge"; afterId?: number; lastEventId?: string; idleTimeoutMs?: number })
 ```
 
 | Parameter | In | Description |

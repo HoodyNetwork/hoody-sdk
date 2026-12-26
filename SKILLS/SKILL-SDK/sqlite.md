@@ -1,16 +1,16 @@
-> _**SDK skill · `sqlite` namespace** · ~19,107 tokens · hoody-sdk v1.0.8_
+> _**SDK skill · `sqlite` namespace** · ~14,046 tokens · hoody-sdk v1.0.9_
 
 # `sqlite` — SQLite HTTP API
 
 ## Purpose
 
-hoody-sqlite: SQL tx, JSON KV, history, time-travel. Keyed by `db` query param.
+Small databases on a computer, used over HTTP: SQL in transactions, and a key-value store (JSON values, expiry, counters, history with undo). Every call names its database file.
 
 ## When to use
 
 - Durable structured state without Postgres.
-- KV: TTL, CAS, atomic incr/decr/push/pop, JSON-path, per-key history.
-- Multi-statement SQL tx over HTTP; time-travel rollback by N ops or timestamp.
+- Key-value data: expiry, counters safe for many writers, compare-and-swap, one field inside a JSON value.
+- Taking back wrong writes to a key, or setting a whole key table back to a time.
 
 ## When NOT to use
 
@@ -28,341 +28,156 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 ## Common workflows
 
-### DB + SQL tx
+`client` is the computer client: `const client = await hoody.withComputer(computerId)`. In all blocks `const db = '/hoody/databases/shop.db'`.
 
-`databases.create({ path, init_kv: true })` (`path`: bare name, `./name`, or an absolute path; `init_kv` creates the KV table) → `sql.runTransaction({ transaction: [{ statement, values?|valuesBatch? }] }, { db, create_db_if_missing: true })` (`create_db_if_missing` makes the create step optional) → `history.list({ db })`.
+The blocks below overwrite and delete keys and rows: try them in a new database of your own, never in one already in use.
 
-One statement: `sql.query({ db, sql, params? })` resolves to `{ rows, columns, truncated }` (it sends a `query` item, so a write with `RETURNING` answers its rows too) and `sql.run({ db, sql, params? })` to `{ rowsUpdated }` (a `statement` item; for SQL that produces rows, such as a write with `RETURNING`, to `{ rowsUpdated, rows, truncated? }`, where `rowsUpdated` counts the returned rows and `truncated: true` means rows and count stop at the kit's row cap), both without the envelope. `params` is an array for `?` or an object for `:name`, each value a string, finite number, signed 64-bit `bigint`, boolean or null (anything else throws before sending); `create_db_if_missing` and supported request options pass through; `rawResponse`, `responseType` and `cache` are not accepted by these helpers.
+### 1. SQL: create, write, read
 
-### KV CRUD + CAS + counters
+**The database is for an app that runs as `user`?** Let the app create the file itself, then use its full path here: a database created here belongs to root, and that app cannot open it.
 
-- `kv.set` — `ttl`, `if_match` (CAS on the value, the `ifValue` option; `ifMatch` is the ETag header), `path`, `history`. A set without `ttl` removes the expiry the key had; setting one field with `path` keeps it.
-- `kv.get` — `path`, `at_timestamp`. Its `data` is the kit's answer as sent, so a stored value shaped like `{ statusCode, message, data }` stays whole; `kv.read` returns the value itself. `kv.exists` takes `db`, plus optional `table` and `timeout`; `kv.delete` takes `db`/`table`/`history` (`history`, default true, records the deleted value; `false` records only that a delete happened) plus `create_db_if_missing` (the SDK takes only `create_db_if_missing`) and `timeout`.
-- `kv.increment` / `kv.decrement` / `kv.arrays.push` / `kv.arrays.pop` / `kv.arrays.remove` — atomic, `path`-aware (`path` is a JSON path inside the value, such as `.user.tags`). The push body is any JSON value, appended as one element; the remove body is `{"value": <any>}` (matches by value), or pass the `index` query parameter instead. The generated push type accepts any JSON value; pass a string or number directly.
-
-### Time-travel (needs recorded history, the default)
-
-- `kv.listHistory` (default 50, max 1000); `kv.getSnapshot` at `op_number`.
-- `kv.table.getSnapshot` / `kv.table.compareSnapshots` — Unix `timestamp` in seconds (milliseconds are rejected as "in the future") / diff.
-- `kv.rollback` last N: the undone writes also leave the history, with no way back. It is guarded by what the history read showed: pass the newest `op_number` of `kv.listHistory` as `expected_head`, or its `preview_token` when that is not null; both may be sent. Without either the rollback is refused with 428 (`PRECONDITION_REQUIRED`) and nothing changes, unless `force: true`. A 412 means the guard is stale: the key was written, or its history changed (a database restore or history reset included), after that read, or, for `expected_head`, the key has no history left (`current_head` null): read the history again. `expected_head` alone compares only the newest number, and numbers are reused after a rollback, so a history rolled back and rewritten up to the same number passes it; `preview_token` catches that. A key that never had history answers 404. `kv.table.rollback` sets a whole KV table back to a time (all its keys, or only the ones you name): every later write to them is undone and leaves the history, with no way back. `dry_run: true` first; its answer carries `preview_token`. Then the real run: `confirm: 'yes'` (query — NOT body field) with that `preview_token` in the body and the same `to_timestamp`, `keys` and `exclude_keys`. Without the token the run is refused with 428 unless `force: true`. The body is the first positional argument: pass `undefined` or the filter object to the dry run, and `{ preview_token }` (plus the same filter) to the real run (`kv.table.rollback({ preview_token }, { db, to_timestamp, confirm: 'yes' })`). A 412 means the run would now differ from the preview (a covered key was written since, another `to_timestamp`, `keys` or `exclude_keys`, or a value expired): preview again.
-
-### Bulk + read-only SQL
-
-- `kv.setMany`/`kv.deleteMany` — one SQLite transaction each. `kv.getMany` — one HTTP request that reads every key in one read-only SQLite transaction, with one expiry check time, so the result is one consistent snapshot.
-- `sql.queryReadOnly` — GET, `sql` as plain text or URL-safe base64, read-only. `kit.getHealth`/`kit.getCacheStats`.
-
-## Quirks & gotchas
-
-- **Bare-URL auth.** The `sqlite` kit checks no credential of its own; access through the kit URL is governed by the computer proxy's permission policy. Under the default policy (no rules configured) the bare kit URL works with no extra headers and is itself the bearer; where the owner has configured auth groups, send the credential the group expects, or the proxy answers 401 or 403. → See `SKILL-SDK.md § Kit URLs as credentials`.
-- **Tx item keys: `"query"` and `statement`.** Each `transaction[i]` MUST carry exactly one of `"query"` or `statement`. A `statement` returns rows (`resultHeaders`/`resultSet`) when its SQL produces columns (a SELECT, or a write with `RETURNING`), and `rowsUpdated` otherwise. Use `"query"` for reads anyway; `valuesBatch` keeps its own restrictions. The `sql` alias maps to `statement`.
-- Path resolution: bare names auto-resolve under `/hoody/databases/` (with `.db` appended if no extension). Leading `./` and `.\` prefixes are stripped, so `./app` and `.\app` are the same bare name (`/hoody/databases/app.db`). A leading `~` is expanded to `/root` (the kit runs as root), not `/home/user`, before the path checks. Any relative path that still contains `/` or `\` after that (e.g. `data/app.db`, `./dir/app.db`) is **rejected**, NOT auto-absoluted; absolute paths (e.g. `/hoody/databases/app.db`, an expanded `~/...` included) are treated as absolute. Absolute paths outside `/hoody/databases` are accepted on a standard computer; only a computer that allows that folder alone refuses them. A database filename must be a regular file: a symlink at the filename itself is rejected. Symlinked parent directories are resolved to their real path. `:memory:` databases are rejected.
-- Directory mode takes an absolute directory path, a `~/...` path expanded to `/root/...` included. Any other relative path (`sub/dir`) is refused with `directory-mode: invalid path input: path must be absolute`; a bare database name (`app`) is not treated as a directory and is opened as a database instead.
-- Tx items: `statement` or alias `sql`. `sql.runTransaction` caps: 10k items, 100k rows/`valuesBatch`, 1M total rows. `values` and `valuesBatch` are mutually exclusive on a single item; `"query"` items cannot use `valuesBatch`.
-- **GET `/query` rejects mutations**: INSERT/UPDATE/DELETE, `RETURNING` on writes, any PRAGMA, VACUUM, ATTACH/DETACH, and any SQL that contains a `;` (a trailing one, or one inside a string literal, included: send `SELECT 1`, not `SELECT 1;`) — only a single statement leading with SELECT, or a WITH that contains no write keyword, is accepted. Use `sql.runTransaction` with `statement:` items for writes.
-- **SELECT result-row cap is 10 000** (responses set `truncated: true` when more than 10 000 rows matched) on both transaction `"query"` items and GET `/query`; the rows past the cap are not returned. Paginate explicitly (`LIMIT`/`OFFSET`) for larger result sets.
-- **`kv.set` body is any JSON value** (object, array, string, number, boolean, null), stored verbatim. The value type is `unknown`. Pass the JavaScript value itself (object, array, number, boolean, null, string): `box.sqlite.kv.set` stores every value as JSON, a string included, so `set(key, 'light', { db })` stores `"light"` under `application/json`, reads back as `light`, can be written at a `path` inside a JSON document, and `'123'` stays a string. Do not `JSON.stringify` first: that stores a JSON string holding escaped JSON text, not the object. For raw text pass `contentType: 'text/plain'` (any media type string; `'application/octet-stream'` for bytes) or a `Content-Type` in `headers`; at a `path` the bytes must parse as JSON (raw `light` is refused with 400 `Invalid JSON value`; raw `123` becomes a JSON number), and an existing non-JSON value under the key is refused first with 400 `Nested SET requires JSON content-type`. This is what `HoodyClient` / `withComputer` give you: the `hoody-sdk` entry point installs this `set` over the generated method. The Reference signature below is the generated one (`contentType?: 'application/octet-stream'`); the raw-text call above, a string value with any `contentType`, is the overload the entry point adds. Only a `KvService` built from the generated sources alone, without the `hoody-sdk` entry point, labels a string body `text/plain`. **`kv.setMany` differs:** each item's `value` is a string, so JSON-encode objects yourself.
-- Time-travel **history is opt-out, not opt-in**: write handlers default `history: true`. Pass `history: false` to record only that the write happened, not what it wrote — but later reads show the gap: `kv.listHistory` lists an `UNRECORDED` entry, `kv.getSnapshot` at it and timestamp reads that need it answer `409 TIME_TRAVEL_CHAIN_GAP`, and the table reads (`kv.table.getSnapshot`, `kv.table.compareSnapshots`, `kv.list` with `at_timestamp`) leave such keys out and list them in `gap_keys` (`has_gaps: true`). `candidate_truncated: true` means the key scan stopped at its cap, so keys may be missing without a gap. Per-key history reconstruction is capped at 50 000 ops.
-- Over HTTP, `auto_create` is an alias of `create_db_if_missing`; sending both with different values is refused with `conflicting flags`. The CLI has only `--create-db-if-missing`.
-- `kv.list` w/ `at_timestamp` → time-travel handler (different envelope; `offset` and `limit` still apply, ordered by key as in the regular listing). The history `limit`: 0→50, >1000→1000 (the SDK itself rejects a limit above 1000 with `ValidationError` before sending). Where a parameter row says the kit ignores or clamps a bad value (a fractional `timeout`, a history `limit` above 1000), the SDK validates first and throws `ValidationError` before sending.
-- `sql.queryReadOnly` `sql` accepts URL-safe base64 (`+`→`-`, `/`→`_`); both padded and unpadded forms are accepted. Inputs that do not decode to a SELECT/WITH query are treated as raw SQL. Under the default proxy policy the kit URL alone is the credential, and a `/query` URL carries it: never give one to a person.
-- `databases.delete({ db })` removes a database file and its `-wal`, `-shm` and `-journal` companions, companions first. A missing file is `404 DATABASE_NOT_FOUND`; a directory or a non-SQLite file is `400` and stays untouched; a database other requests still hold past the deadline is `503 DATABASE_BUSY` with nothing removed (when the message says that side files were removed, the database file is still there: repeat the delete). `500 DELETE_INCOMPLETE` lists `files_removed` and leaves the database file in place; retrying finishes it once the cause is gone, but a `-wal`, `-shm` or `-journal` companion that is not a regular file (a directory, say) or cannot be examined makes every retry fail the same way until you remove or fix it. A delete and a create of the same path wait for each other.
-- A directory-mode KV store keeps a `.hoody_sqlite/cache.db` in each directory it uses and holds it open, so that file and its `-wal`, `-shm` and `-journal` companions can be neither created nor deleted as a database (`400 INVALID_DB_PATH`). Any other database inside a `.hoody_sqlite` directory is an ordinary database.
-
-## Common errors
-
-- `412 Value mismatch for CAS` (`if_match` mismatch) / `412 Key does not exist for CAS` (both CAS failures are 412).
-- `400 directory-mode: invalid path input: path must be absolute` (directory mode given a relative path).
-- `400 absolute database paths outside /hoody/databases are disallowed`.
-- `:memory:` is refused on every route, with a different `400` by route. With otherwise valid request parameters, the KV routes that serve directory-mode stores or check for one first (`kv.get`, `kv.set`, `kv.delete`, `kv.exists`, `kv.list`, `kv.getEntry`, `kv.setTtl`, `kv.clearTtl`, `kv.listChanges`, `kv.streamChanges`) refuse a bare `:memory:` as a relative path, with `400 directory-mode: invalid path input: path must be absolute` (`kv.exists` with a bare `400`: a HEAD answer has no body). Historical `kv.get` and `kv.list` requests with a valid, nonzero `at_timestamp`, and the other routes, answer a different `400`, usually `invalid database name; allowed: letters, numbers, dot, dash, underscore` (also for any other bare name with characters outside that set). An absolute path containing `:memory:` that passes the earlier path checks gets `400 in-memory databases are not supported` instead.
-- `400 conflicting flags: create_db_if_missing and auto_create must match`.
-- `400 GET /query only accepts read-only SELECT/WITH queries; use POST /db for mutating SQL` (returned for non-SELECT input; a non-base64 `sql` value is not an error — it is interpreted as raw SQL).
-- `400 Invalid JSON body` on `kv.setMany` — wire shape requires each `value` to be a JSON-encoded string, not an object.
-- `409` with `"error": "TIME_TRAVEL_CHAIN_GAP"` (message `time-travel: chain gap straddles target timestamp`) when the history needed for the answer has an unrecorded (`history: false`) or pruned gap. Per-key timestamp reads (`kv.get` with `at_timestamp`), `kv.getSnapshot` at an `op_number`, and the rollbacks (`kv.rollback`, `kv.table.rollback`) all return it; the table reads (`kv.table.getSnapshot`, `kv.table.compareSnapshots`, `kv.list` with `at_timestamp`) answer 200 and list the affected keys in `gap_keys`. Per-key rollback puts the detail in `error` after the code (`"TIME_TRAVEL_CHAIN_GAP: ..."`); table rollback returns `error: "TIME_TRAVEL_CHAIN_GAP"` and puts the detail in `message`.
-- A failing transaction item aborts and rolls back the whole transaction by default: the response is that item's HTTP status (4xx or 5xx) with `{ "reqIdx": <index>, "error": "...", "code": "..." }`. A failure of your own SQL is classified: `400 SQL_ERROR` (syntax, unknown table or column) or `400 SQL_BIND_ERROR` (parameters that do not fit the statement), `409 SQL_CONSTRAINT` or `409 DATABASE_READONLY`, which carry SQLite's message, and `503 DATABASE_BUSY` or `503 REQUEST_TIMEOUT`, which carry the generic `internal database error` (a deadline that passes before any item runs says `request timeout` with `reqIdx: -1`; no 5xx body carries SQLite's text). A result past the response size limit is `413 RESPONSE_TOO_LARGE` (nothing is committed: narrow the query or page through it with `LIMIT`/`OFFSET`), and a change to the server's own KV bookkeeping tables (history, op counters, change capture, idempotency receipts) is `400 INVALID_PARAMETERS`. A KV change-capture refusal, such as an unsupported table shape or a database using a newer capture format, is `409 CONFLICT`. Anything else is `500 DATABASE_ERROR` with the same generic message, so do not retry it blindly. Set `"noFail": true` on an item to keep going after a failure that leaves the transaction active: the call returns `200`, and that item's result is `{ "success": false, "error": "...", "code": "..." }` (no `reqIdx`). A conflict that rolls back the transaction itself (`INSERT OR ROLLBACK`, or `RAISE(ROLLBACK)` in a trigger) still ends the request with `409 SQL_CONSTRAINT` even under `noFail`, and nothing is committed. A `valuesBatch` item under `noFail` can instead succeed in part: rows with bad parameters are skipped and listed in `rowErrors` while `success` is `true` (`false`, with no `code`, when every row is refused), so inspect `rowErrors` too.
-
-## Related namespaces
-
-`files` `.db` in `/hoody/databases/` · `exec` in-computer · `notes` notebooks · `cron` schedule maintenance.
-
-## Examples
-
-Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first. All examples work in one new database that Example 1 makes and Example 10 deletes: they overwrite keys and roll back, so never run them on a database already in use. If the create fails, stop there. Bare names (`./mydb`) auto-resolve under `/hoody/databases/`; an absolute path outside that tree is accepted on a standard computer.
-
-**Two SQL field names:** in a transaction item, use the `"query":"..."` key for SELECT (returns `resultSet`/`resultHeaders`) and the `"statement":"..."` key for DDL/DML (returns `rowsUpdated`, or rows when the SQL produces columns, such as a write with `RETURNING`). The `"sql"` alias maps to `"statement"`, not `"query"`.
-
-### 1. Schema setup with idempotent multi-statement transaction
-
-**Goal:** create a fresh database under `/hoody/databases/`, install a 3-statement schema (table + index + seed row) atomically, then read it back. Every statement is `IF NOT EXISTS` / parameterised so the whole step is replay-safe.
-
-**Step 1 — create the db file** with the kv table pre-seeded so KV ops on the same db don't have to bootstrap separately.
+A bare name (`shop`) means `/hoody/databases/shop.db`. The items of one call are one transaction: one fails, none is kept. Use `query` for reads and `statement` for everything else, and give values apart from the SQL (`?`), never pasted into it.
 
 ```typescript
-const db = `/hoody/databases/sqlite-examples-${Math.random().toString(36).slice(2)}.db`;
-await client.sqlite.databases.create({ path: db, init_kv: true });
+await client.sqlite.sql.runTransaction({ transaction: [
+  { statement: 'CREATE TABLE IF NOT EXISTS customers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, phone TEXT)' },
+  { statement: 'INSERT INTO customers (name, phone) VALUES (?, ?)', values: ['Ada', '0171 000'] },
+] }, { db, create_db_if_missing: true });
+// One statement each, without the envelope:
+const { rows, truncated } = await client.sqlite.sql.query({ db, sql: 'SELECT * FROM customers WHERE name = ?', params: ['Ada'] });
+const { rowsUpdated } = await client.sqlite.sql.run({ db, sql: 'UPDATE customers SET phone = :p WHERE name = :n', params: { p: '0171 001', n: 'Ada' } });
+```
+`params` is an array for `?` or an object for `:name`; each value is a string, finite number, signed 64-bit `bigint`, boolean or null (anything else throws before sending). In `runTransaction` the rows stand in `(r.data as any).results[0].resultSet`.
+
+**A read returns at most 10 000 rows** (`truncated: true` when there were more): page with `LIMIT` and `OFFSET`. Many rows with one statement: an item with `"valuesBatch":[["Bob","1"],["Eve","2"]]` instead of `values`.
+
+### 2. Keep a value under a key
+
+An app that runs as `user` cannot open a database created here (workflow 1, first line).
+
+```typescript
+await client.sqlite.kv.set('profile', { name: 'Ada', prefs: { theme: 'dark' } }, { db, create_db_if_missing: true });      // the value itself, no JSON.stringify
+const profile = await client.sqlite.kv.read('profile', { db });      // the value; kv.get gives it in .data
+const { data: theme } = await client.sqlite.kv.get('profile', { db, path: 'prefs.theme' });      // one field
+await client.sqlite.kv.set('profile', 'light', { db, path: 'prefs.theme' });      // changes only that field
+await client.sqlite.kv.set('session:alex', { user: 'alex' }, { db, ttl: 60 });      // gone after 60 seconds
+const live = await client.sqlite.kv.exists('session:alex', { db });      // boolean
+await client.sqlite.kv.delete('session:alex', { db });      // a missing key throws (404)
 ```
 
-**Step 2 — install schema** in a single transaction. Returns `{results:[...]}` with one entry per statement; `rowsUpdated:1` on the final INSERT confirms the seed landed.
+A set without a `ttl` removes the expiry the key had; setting one field keeps it.
+
+### 3. Counters and lists that many writers change
+
+One call reads and writes in one step, so no count is lost. Never read, add and set.
 
 ```typescript
-await client.sqlite.sql.runTransaction(
-  { transaction: [
-    { statement: 'CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE, created_at INTEGER)' },
-    { statement: 'CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)' },
-    { statement: 'INSERT OR IGNORE INTO users (name, email, created_at) VALUES (?, ?, ?)', values: ['Ada', 'ada@example.com', 1778191500] },
-  ]},
-  { db },
-);
+const { data: r } = await client.sqlite.kv.increment('visits', { db, create_db_if_missing: true, delta: 1 });      // r.value; kv.decrement goes down
+await client.sqlite.kv.arrays.push('queue', { job: 7 }, { db });
+const job = await client.sqlite.kv.arrays.pop('queue', { db });      // takes the last element, the newest one
 ```
 
-**Step 3 — read back using a SELECT under a transaction item with the `"query":"..."` key (the read key; a `statement` that produces columns also returns them).** The response carries `resultHeaders` + `resultSet` of column→value objects.
+The delta is a positive integer (else `400`). A call you repeat after a lost answer counts twice, unless both carry the same `idempotencyKey` option. To let a key that exists vanish after a day: `client.sqlite.kv.setTtl('visits', { db, ttl: 86400 })`.
+
+### 4. Change a value only if nobody else did
+
+The expected value goes along; if the key holds another one by then, the answer is `412` and nothing changes: read again.
 
 ```typescript
-const r = await client.sqlite.sql.runTransaction(
-  { transaction: [{ query: 'SELECT id, name, email FROM users' }] },
-  { db },
-);
-const rows = (r.data as any).results[0].resultSet;
-// One statement, no envelope:
-const { rows: same } = await client.sqlite.sql.query({ db, sql: 'SELECT id, name, email FROM users' });
-```
-
-### 2. KV CRUD with TTL — short-lived session token
-
-**Goal:** store a per-user session blob with a 60-second TTL, check it with `kv.exists` (200 while live; 404 once the TTL has passed), then delete it explicitly before it expires. Deleting an already expired key answers 404 like any missing key.
-
-**Step 1 — set with TTL.** The PUT body is the value; the kit records the request's `Content-Type` as the key's `content_type` (default `application/octet-stream`), so send JSON with `Content-Type: application/json`. Query params carry `ttl` in seconds.
-
-```typescript
-await client.sqlite.kv.set('session:alex', { user_id: 'd6ec...', scopes: ['read', 'write'] }, { db, ttl: 60 });
-```
-
-**Step 2 — `HEAD` for existence** (zero-body, cheap). Returns `200` while live, `404` once TTL elapses. A HEAD answer has no body, so the 404 names its reason in the `X-Hoody-Error-Code` header: `KEY_NOT_FOUND` or `KEY_EXPIRED`.
-
-```typescript
-// exists() resolves to a boolean: true while the key is live, false on any 404 from the kit (missing or
-// expired key). Any other failure throws. (The hoody-sdk entry point installs this exists() over the generated
-// HEAD call, which on its own resolves false only for a 404 marked KEY_NOT_FOUND / KEY_EXPIRED and throws on any
-// other 404.)
-const present = await client.sqlite.kv.exists('session:alex', { db });
-```
-
-**Step 3 — explicit delete** (don't wait for TTL). `kv.delete` is NOT idempotent: deleting a missing key returns `404 Key not found`; on a hit it returns `{success:true,deleted:true}`. Wrap with try/catch or pre-check via `kv.get`.
-
-```typescript
-await client.sqlite.kv.delete('session:alex', { db });
-```
-
-### 3. Compare-and-swap on a versioned config blob
-
-**Goal:** roll a config doc forward only when the current value matches what we last read. CAS uses `if_match` carrying the expected value (URL-encoded), not a hash — wrong value → `412 Value mismatch for CAS`.
-
-**Step 1 — initial set** (no `if_match` needed; CAS only protects subsequent updates).
-
-```typescript
-await client.sqlite.kv.set('config', { version: 1, feature_x: false }, { db });
-```
-
-**Step 2 — read current**, then send the next version with `if_match` set to the value you just read. For a JSON value, `if_match` is compared as a decoded JSON value, ignoring whitespace and object key order; numbers compare as written (`1` and `1.0` differ). Text and binary values compare byte for byte. Mismatched expected → `412`, request body is rejected.
-
-```typescript
-// A JSON value is compared as a value (key order and whitespace do not matter), so the
-// SDK's parsed `cur.data` re-serialized is a valid ifValue. Numbers compare as written, and
-// parsing drops a spelling such as 1.0 (it re-serializes as 1), which is then refused with 412.
 const cur = await client.sqlite.kv.get('config', { db });
-await client.sqlite.kv.set('config', { version: 2, feature_x: true }, { db, ifValue: JSON.stringify(cur.data) });
+await client.sqlite.kv.set('config', { version: 2 }, { db, ifValue: JSON.stringify(cur.data) });
+await client.sqlite.kv.set('config', { version: 1 }, { db, ifNoneMatch: '*' });      // only if the key does not exist yet
 ```
+`ifValue` compares the value, `ifMatch` the ETag.
 
-**Step 3 — observe a conflict** by sending stale `if_match`. Expect `HTTP 412 {"error":"Value mismatch for CAS"}` — the write is rejected without modifying the stored value.
+JSON is compared as a value (spacing and key order do not matter), but numbers as written: a stored `1.0` that comes back as `1` is refused.
+
+### 5. Undo the last changes of a key
+
+**The undone writes leave the history too, with no way back.** Look first, then send along what you saw: if the key was written meanwhile, the answer is `412` and nothing changes; look again.
 
 ```typescript
-try {
-  await client.sqlite.kv.set('config', { version: 99 }, { db, ifValue: 'stale' });
-} catch (e: any) { if (e?.status !== 412) throw e; /* CAS rejected */ }
+const { data: h } = await client.sqlite.kv.listHistory('config', { db, limit: 10 });      // newest first; operation.raw_new_value is base64
+// Only when the person asked for it, and after a look at the list. Here the last 2 changes:
+// await client.sqlite.kv.rollback('config', { db, steps: 2, expected_head: h.operations[0]?.op_number, preview_token: h.preview_token ?? undefined });
 ```
 
-### 4. Atomic counter for per-user rate limiting
+The list shows 50 changes unless you ask for more (at most 1000). Without a guard the rollback is refused with `428`. The head compares only the newest number, and numbers are used again after a rollback; the token catches that too.
 
-**Goal:** hot-path increment/decrement without a transaction round-trip. `kv.increment` / `kv.decrement` are server-side atomic and create the key on first hit; `delta` must be a POSITIVE integer (`delta <= 0` → `400 delta must be a positive integer`; the SDK throws `ValidationError` (`delta must be >= 1`) before sending) — use `kv.decrement` for the negative direction. Useful for request quotas, login-attempt counters, work-queue depth.
+### 6. Set all keys back to a time, or see the past
 
-**Step 1 — increment by 1** on each request. First call materialises the key as `text/plain` integer.
+**Every later write to these keys is undone and leaves the history, with no way back.** Preview first; times are Unix seconds.
 
 ```typescript
-const { data: r } = await client.sqlite.kv.increment('rate:alex:hour', { db, delta: 1 });
-const count = r.value;
+const t = Math.floor(Date.parse('2026-12-24T18:00:00Z') / 1000);
+const { data: was } = await client.sqlite.kv.get('config', { db, at_timestamp: t });      // one key at that time
+const { data: diff } = await client.sqlite.kv.table.compareSnapshots({ db, from: t, to: Math.floor(Date.now() / 1000) });      // what changed since
+const { data: pv } = await client.sqlite.kv.table.rollback(undefined, { db, to_timestamp: t, dry_run: true });      // { keys: [...] } or { exclude_keys: [...] } for a part
+// Only when the person asked for it, with the same time and keys as the preview:
+// await client.sqlite.kv.table.rollback({ preview_token: pv.preview_token }, { db, to_timestamp: t, confirm: 'yes' });
 ```
 
-**Step 2 — bulk-add 10** in one shot (e.g. credit refund). `delta` must be a positive integer; use `kv.decrement` to go the other way — a negative `delta` is rejected with `400` (the SDK throws `ValidationError` before sending).
+A `412` means the run would now differ from the preview: preview again. Without the token it is refused with `428`.
 
-```typescript
-await client.sqlite.kv.increment('rate:alex:hour', { db, delta: 10 });
-```
+### 7. Many keys in one call
 
-**Step 3 — burn down by 3** (e.g. consume 3 quota units). The HTTP body of the final read is the plain integer. The SDK still wraps it: read it from `.data`, or pass `rawResponse: true` to get the body alone. Either way it is the string `"8"`: use `Number(...)` before doing arithmetic.
-
-```typescript
-await client.sqlite.kv.decrement('rate:alex:hour', { db, delta: 3 });
-const { data: final } = await client.sqlite.kv.get('rate:alex:hour', { db }); // "8" (a string)
-```
-
-### 5. JSON-path read & partial update on a nested doc
-
-**Goal:** stash a user-prefs document, read **one** field with `path=`, then mutate **only** that field by sending just its new value, not the whole document again. The path applies to both reads and writes.
-
-**Step 1 — seed full document.**
-
-```typescript
-await client.sqlite.kv.set('profile', { name: 'Ada', prefs: { theme: 'dark', lang: 'en' } }, { db });
-```
-
-**Step 2 — read just `prefs.theme`**: returns the leaf value (`"dark"`), not the parent object.
-
-```typescript
-const { data: theme } = await client.sqlite.kv.get('profile', { db, path: 'prefs.theme' });
-```
-
-**Step 3 — patch one leaf**. The PUT body is the **new leaf value** (here `"light"`), not the full document. `lang` and `name` are untouched.
-
-```typescript
-await client.sqlite.kv.set('profile', 'light', { db, path: 'prefs.theme', headers: { 'Content-Type': 'application/json' } }); // sent as the JSON string "light"
-```
-
-### 6. Time-travel — record three states of a feature flag, roll back two
-
-**Goal:** undo the last two writes on a key without losing earlier history. The two undone writes also leave the history, with no way back. Every write you want to be reversible must record history, which is the default (`history=true`); the steps below spell it out.
-
-**Step 1 — three sequential states** with history recording.
-
-```typescript
-for (const v of [{chat:false,voice:false},{chat:true,voice:false},{chat:true,voice:true}]) {
-  await client.sqlite.kv.set('feature-flags', v, { db, history: true });
-}
-```
-
-**Step 2 — inspect history** (`kv.listHistory` returns newest first; each entry has `op_number` and `operation` — `operation.raw_old_value` / `operation.raw_new_value` carry the value bytes in base64 for every content type, JSON included).
-
-```typescript
-const { data: h } = await client.sqlite.kv.listHistory('feature-flags', { db, limit: 10 });
-```
-
-**Step 3 — roll back the last two ops** so `feature-flags` returns to `{chat:false,voice:false}`. Only the chosen key is affected. The rollback carries what the Step 2 read showed: its newest `op_number` as `expected_head`, and its `preview_token` when that is not null. If the key was written after that read, the rollback is refused with 412 and nothing changes: read and inspect the history again. `expected_head` alone compares only the newest number: a history rolled back and rewritten up to the same number passes it. The `preview_token` also catches that; when the read showed it as null, read a key in the table, then read and inspect the history again to get one. A rollback with neither guard is refused with 428.
-
-```typescript
-await client.sqlite.kv.rollback('feature-flags', {
-  db, steps: 2, expected_head: h.operations[0]?.op_number, preview_token: h.preview_token ?? undefined,
-});
-const { data: now } = await client.sqlite.kv.get('feature-flags', { db });
-```
-
-### 7. Snapshot at op-number, then diff against current
-
-**Goal:** prove what a key looked like right after creation, then summarise keys whose reconstructed states differ at the two timestamps; inspect `gap_keys` and `candidate_truncated` for potentially omitted keys. Uses `kv.getSnapshot` (per-key, by `op_number`) and `kv.table.compareSnapshots` (whole table, by Unix timestamps).
-
-**Step 1 — fetch the per-key snapshot at `op_number=1`** (= the first state).
-
-```typescript
-const { data: s1 } = await client.sqlite.kv.getSnapshot('feature-flags', { db, op_number: 1 });
-```
-
-**Step 2 — record `from` and `to` timestamps** around a write window, then mutate so there is something to diff.
-
-```typescript
-const from = Math.floor(Date.now() / 1000); await new Promise(r => setTimeout(r, 1000));
-await client.sqlite.kv.set('cmp-test', { v: 1 }, { db, history: true });
-await new Promise(r => setTimeout(r, 1000));
-const to = Math.floor(Date.now() / 1000);
-```
-
-**Step 3 — diff the table** between the two timestamps. `stats.created/modified/deleted` summarises; `changes[]` enumerates per-key.
-
-```typescript
-const { data: diff } = await client.sqlite.kv.table.compareSnapshots({ db, from, to });
-```
-
-### 8. Bulk batch — set / get / delete in single round-trips
-
-**Goal:** seed three KV pairs, fetch them in one request (with one missing key to see the null payload), then drop them all. `kv.setMany` and `kv.deleteMany` each run in one SQLite transaction; `kv.getMany` reads every key in one read transaction, so the result is one consistent snapshot. Cap is 100 items per batch.
-
-**Important wire-format detail:** in `kv.setMany`, every `value` must be a **string** (a JSON-encoded scalar/object). Sending a raw object → `400 Invalid JSON body`.
-
-**Step 1 — bulk set with TTL on one item.**
+At most 100 per call, each call one transaction. **Every `value` is a string:** write an object as JSON text and give its `content_type`, or it comes back as bytes.
 
 ```typescript
 await client.sqlite.kv.setMany({ items: [
   { key: 'u:1', value: JSON.stringify({ name: 'alice' }), content_type: 'application/json' },
-  { key: 'u:2', value: JSON.stringify({ name: 'bob' }),   content_type: 'application/json' },
-  { key: 'u:3', value: JSON.stringify({ name: 'carol' }), content_type: 'application/json', ttl: 3600 },
+  { key: 'u:2', value: JSON.stringify({ name: 'bob' }), content_type: 'application/json', ttl: 3600 },
 ] }, { db });
+const { data: got } = await client.sqlite.kv.getMany({ keys: ['u:1', 'u:2'] }, { db });
+await client.sqlite.kv.deleteMany({ keys: ['u:1', 'u:2'] }, { db });      // missing keys are no error
 ```
 
-**Step 2 — bulk get** (the answer is `{ success, results }`; `results` has an entry for each distinct requested key: `null` for a missing or expired key, otherwise `{content_type, value}` when `content_type` is JSON and the stored bytes parse as JSON, or `{content_type, value_base64}` otherwise. Present entries also include `etag` when the server could verify the table's versions; a key that could not be read is `{error}`). A `kv.setMany` item written without `content_type` is stored as `application/octet-stream` and so comes back base64-encoded; set `content_type: application/json`, as step 1 does, to get parsed JSON back; `kv.setMany` does not check that the bytes are JSON, so an item typed `application/json` whose bytes are not valid JSON still comes back as `value_base64`.
+In the answer of the read, `results` holds `null` for a missing key, `{content_type, value}` for JSON, else `{content_type, value_base64}`; a key that could not be read is `{error}`.
+
+### 8. Back up, check, restore or delete a database
 
 ```typescript
-const { data: got } = await client.sqlite.kv.getMany({ keys: ['u:1','u:2','u:3','u:404'] }, { db });
+await client.sqlite.databases.runMaintenance({ op: 'vacuum_into', dest_path: '/hoody/databases/shop-backup.db' }, { db });      // a copy; 409: that file exists already, take another name
+const check = await client.sqlite.databases.runMaintenance({ op: 'quick_check' }, { db });      // check.data.result 'ok': not damaged
+// Only when the person asked for it, back up first. Replaces ALL that is in the database with the copy:
+// await client.sqlite.databases.runMaintenance({ op: 'restore', src_path: '/hoody/databases/shop-backup.db' }, { db });
+// No undo:
+// await client.sqlite.databases.delete({ db });
 ```
 
-**Step 3 — bulk delete.** Returns `{deleted: <count>, success: true}`. Missing keys silently no-op.
+- **The delete has no undo.** It removes the file and its `-wal`, `-shm` and `-journal` files: only a database you made or the person named.
+- **A restore loses everything written since the copy was made.** Do not copy a file over a database in use instead: it is not read consistently.
+- Check with `quick_check` as above, not with a `PRAGMA` sent as SQL: on a database with a full-text index that one can report damage where there is none.
 
-```typescript
-await client.sqlite.kv.deleteMany({ keys: ['u:1','u:2','u:3'] }, { db });
-```
+## Quirks & gotchas
 
-### 9. Read-only SQL via base64-encoded GET
+- **Never give a person a URL of this kit, also not a `/query` one:** whoever has it can read and change every database on the computer. Write the rows into your reply or hand over a file. The kit checks no credential of its own; the computer's proxy rules do (401 or 403 without the credential they ask for, see `SKILL-SDK.md § Kit URLs as credentials`).
+- **Paths.** A bare name (also `./app`) is `/hoody/databases/app.db`. Any other relative path (`data/app.db`) is refused. `~` means `/root`, not `/home/user`. `:memory:` and a symlink as the file itself are refused.
+- **An absolute folder instead of a file** makes the key-value calls keep each key as a file in it (directory mode); expiry and compare-and-swap on the value are not available there. Its own `.hoody_sqlite/cache.db` can be neither created nor deleted as a database (`400 INVALID_DB_PATH`).
+- **Transaction items carry exactly one of `"query"` or `statement`** (`sql` is another name for `statement`). A `statement` answers `rowsUpdated`, or rows when its SQL produces them (`RETURNING`); with `valuesBatch` only `rowsUpdatedBatch`, one count per row. `values` and `valuesBatch` exclude each other, and a `"query"` takes no `valuesBatch`. Limits: 10k items, 100k rows per `valuesBatch`, 1M rows in all.
+- **`"noFail": true` on an item goes on after it fails:** the call answers `200` and that item `{ "success": false, "error", "code" }`. With `valuesBatch`, rows whose values do not fit are left out and listed in `rowErrors` while `success` stays `true`, so look at it. A conflict that rolls back the transaction itself (`INSERT OR ROLLBACK`, `RAISE(ROLLBACK)`) still ends the call with `409` and nothing kept.
+- **The read-only query takes one SELECT, or a WITH without a write word.** Any PRAGMA, VACUUM, ATTACH and any `;` are refused, a trailing one or one inside a text included. The SQL may also be URL-safe base64. It stops at 10 000 rows, like a `"query"` item.
+- **`sql.query` and `sql.run`** resolve without the envelope. `run` with SQL that gives rows answers `{ rowsUpdated, rows, truncated? }`, where `rowsUpdated` counts the returned rows. They take `create_db_if_missing` and the usual request options, not `rawResponse`, `responseType` or `cache`.
+- **`kv.set` stores the JavaScript value as JSON**, a string included, so `'123'` stays a string. Do not `JSON.stringify` first: that stores text, not the object. For raw text pass `contentType: 'text/plain'` (`'application/octet-stream'` for bytes); at a `path` the raw text must itself be JSON (`400 Invalid JSON value`), and a key that holds something other than JSON is refused (`400 Nested SET requires JSON content-type`).
+- The SDK checks values before it sends: a fractional `timeout`, a history `limit` above 1000 or a `delta` below 1 throws `ValidationError`.
+- **History is on by default.** A write with `history: false` records only that it happened: it shows as `UNRECORDED`, and reads of the past or rollbacks that need it answer `409 TIME_TRAVEL_CHAIN_GAP`; the reads of a whole table leave such keys out and name them in `gap_keys`. `candidate_truncated: true` means the scan stopped at its cap, so keys may be missing. At most 50 000 changes per key can be replayed.
+- **A failed delete of a database.** `503 DATABASE_BUSY`: others still use it, repeat it. `500 DELETE_INCOMPLETE` lists `files_removed` and leaves the database file: repeat it once the cause is gone (a companion file that is not a regular file has to be removed first). `404 DATABASE_NOT_FOUND`: no such file. A folder or another kind of file is `400` and stays.
 
-**Goal:** build a reusable GET URL that runs a SELECT. The `/query` route itself rejects writes, but the URL is not a restricted credential: it carries the kit URL, which also reaches every other route of this kit (including mutating `POST /api/v1/sqlite/db`) and has no expiry of its own. Never give this URL to a person as a link. `sql` is plain SQL or **URL-safe base64** (`+`→`-`, `/`→`_`); padding is optional — both padded and unpadded forms are accepted.
+## Common errors
 
-**Step 1 — encode** the query.
+- `412 Value mismatch for CAS` / `412 Key does not exist for CAS`: the key holds another value, or none.
+- `428 PRECONDITION_REQUIRED` on a rollback: send the guard you read before (workflows 5 and 6). `force` skips it and undoes whatever is newest by then.
+- `400 directory-mode: invalid path input: path must be absolute`: a relative path, or `:memory:`, on a key-value call.
+- `400 absolute database paths outside /hoody/databases are disallowed`: this computer allows only that folder.
+- `400 invalid database name; allowed: letters, numbers, dot, dash, underscore`; `400 in-memory databases are not supported`.
+- `400 GET /query only accepts read-only SELECT/WITH queries; use POST /db for mutating SQL`: also for text that is no SELECT at all.
+- `400 items[0].value must be a string`: workflow 7.
+- `409 TIME_TRAVEL_CHAIN_GAP`: a change that was not recorded, or was pruned, lies in between.
+- A failed transaction item answers `{ "reqIdx": <index>, "error", "code" }` and nothing is kept: `400 SQL_ERROR` (syntax, unknown table or column), `400 SQL_BIND_ERROR` (values that do not fit), `409 SQL_CONSTRAINT`, `409 DATABASE_READONLY`, `409 CONFLICT` (a key table this server cannot record), `413 RESPONSE_TOO_LARGE` (read less with `LIMIT`), `400 INVALID_PARAMETERS` (a change to the kit's own tables), `503 DATABASE_BUSY` or `REQUEST_TIMEOUT` (try again). `500 DATABASE_ERROR`: do not repeat it blindly.
 
-```typescript
-const sql = 'SELECT id, name, email FROM users LIMIT 10';
-// Kit accepts URL-safe base64, padded or unpadded. Node's 'base64url' works as-is.
-const sqlB64 = Buffer.from(sql).toString('base64url');
-```
+## Related namespaces
 
-**Step 2 — issue the GET.** Response includes `columns`, `resultSet`, `rowCount`, `truncated`. A non-base64 `sql` value is not an error — it is interpreted as raw SQL; a non-SELECT query → `400 GET /query only accepts read-only SELECT/WITH queries; use POST /db for mutating SQL`.
-
-```typescript
-const { data: r } = await client.sqlite.sql.queryReadOnly({ db, sql: sqlB64 });
-```
-
-**Step 3 — the URL itself** (not a link to hand out). Under the default proxy policy the kit URL itself is the auth grant: whoever has this URL can read and change every database on the computer. To give a person the data, write the rows into your reply or hand over a file (`files`). Where the owner has configured auth groups, the link also needs the credential the proxy expects, and the query URL grants nothing beyond that policy.
-
-```typescript
-// for your own calls only: whoever has it can read and change every database on the computer
-// const kitUrl = `https://${P}-${C}-sqlite-1.${N}.computers.hoody.com`; // P, C, N from computers.get
-// const url = `${kitUrl}/api/v1/sqlite/query?db=${encodeURIComponent(db)}&sql=${sqlB64}`;
-```
-
-### 10. Bulk insert via `valuesBatch` — one statement, many rows
-
-**Goal:** load 3 rows (or 100k) with one transaction item that repeats a single SQL statement once per parameter row, instead of one tx item per row. Without `noFail: true` the rows of an item commit or fail together. With `noFail: true`, a row whose parameters do not parse or do not fit the placeholders is skipped and the valid rows still commit: the item answers `success: true` with a `rowErrors` list, so check it (if every row is refused, the item is `success: false`, `error: "batch parse failed for all N rows"`, with the same `rowErrors`; a row that fails when it runs, such as a constraint, still fails the whole item). `valuesBatch` is an array of parameter sets: use value arrays aligned with positional placeholders, as in this example, or objects keyed by name for named placeholders. Caps: 100k rows per `valuesBatch`, 1M rows per tx.
-
-**Step 1 — bulk insert.** Response carries `rowsUpdatedBatch:[1,1,1]` — one entry per row.
-
-```typescript
-await client.sqlite.sql.runTransaction({ transaction: [{
-  statement: 'INSERT INTO users (name, email, created_at) VALUES (?, ?, ?)',
-  valuesBatch: [
-    ['Bob','bob@example.com',1778000000],
-    ['Carol','carol@example.com',1778000100],
-    ['Dan','dan@example.com',1778000200],
-  ],
-}] }, { db });
-```
-
-**Step 2 — verify count** by sending a SELECT inside a transaction item with the `"query":"..."` key (a `"statement":"..."` item that produces columns returns rows too).
-
-```typescript
-const r = await client.sqlite.sql.runTransaction(
-  { transaction: [{ query: 'SELECT COUNT(*) AS n FROM users' }] }, { db });
-const n = (r.data as any).results[0].resultSet[0].n;
-```
-
-**Step 3 — clean up** (delete the throwaway database through the kit, which also removes its `-wal`, `-shm` and `-journal` files, or leave it in place). It has no undo, so the line stops unless `DB` is the database of these examples.
-
-```typescript
-if (!db.startsWith('/hoody/databases/sqlite-examples-')) throw new Error(`not an example database: ${db}`);
-await client.sqlite.databases.delete({ db });
-```
+`files` `.db` in `/hoody/databases/` · `exec` in-computer · `notes` notebooks · `cron` schedule maintenance.
 
 ## Reference
 
@@ -375,12 +190,12 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 **Services** (the ones the notes and examples above call most come first):
 
 - `client.sqlite.kv`: clearTtl, decrement, delete, deleteMany, exists, get, getEntry, getMany, getSnapshot, increment, list, listAll, listChanges, listChangesAll, listChangesIterator, listHistory, listIterator, rollback, set, setMany, setTtl, streamChanges, read
-- `client.sqlite.sql`: queryReadOnly, runTransaction, query, run
 - `client.sqlite.databases`: create, delete, list, runMaintenance
 - `client.sqlite.kv.table`: compareSnapshots, getSnapshot, rollback
+- `client.sqlite.sql`: queryReadOnly, runTransaction, query, run
+- `client.sqlite.kv.arrays`: pop, push, remove
 - `client.sqlite.history`: clear, delete, getStats, list, listAll, listIterator
 - `client.sqlite.kit`: getCacheStats, getHealth
-- `client.sqlite.kv.arrays`: pop, push, remove
 
 **Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter with a row that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section when the name is there, else in the table below: same wire location and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
 
@@ -731,7 +546,7 @@ client.sqlite.kv.setTtl(key: string, options: { db: string; ttl: number; table?:
 #### `streamChanges` — Stream the changes of a KV table
 
 ```typescript
-client.sqlite.kv.streamChanges(options: { db: string; table?: string; since?: string; prefix?: string; include_values?: boolean })
+client.sqlite.kv.streamChanges(options: { db: string; table?: string; since?: string; prefix?: string; include_values?: boolean; idleTimeoutMs?: number })
 ```
 
 | Parameter | In | Description |
@@ -764,61 +579,6 @@ client.sqlite.kv.read<T = unknown>(args: KvReadArgs, templateVars?: { projectId?
 ```
 
 **Returns:** `Promise<T>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
-
----
-
-### `client.sqlite.sql` (4) — Shareable read-only queries executed from a GET URL
-
-#### `queryReadOnly` — Execute shareable SQL query
-
-```typescript
-client.sqlite.sql.queryReadOnly(options: { db: string; sql: string; timeout?: number; queryHistory?: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `sql` | query | The SQL query, base64url-encoded (with or without = padding). Plain SQL text is also accepted |
-| `queryHistory` | header `X-Hoody-History` | skip: leave this query out of the query history. |
-
-**HTTP:** `GET /api/v1/sqlite/query`
-**CLI:** `hoody db readonly query --db <db> --sql <sql>`
-
----
-
-#### `runTransaction` — Execute SQL transaction
-
-```typescript
-client.sqlite.sql.runTransaction(data: SqliteSqlRunTransactionRequest, options: { db: string; create_db_if_missing?: boolean; timeout?: number; queryHistory?: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `db` | query | Database path (absolute path, bare name, or ./name shorthand resolved to /hoody/databases/*.db) |
-| `queryHistory` | header `X-Hoody-History` | skip: leave this transaction out of the query history when every item is a single read (SELECT, WITH, VALUES or EXPLAIN without a write keyword, or a pragma read with no value). Any other transaction is recorded. |
-| `data` | body | Shape: `request` under Body schemas. |
-
-**HTTP:** `POST /api/v1/sqlite/db`
-**CLI:** `hoody db transactions run --db <db> --transaction <transaction>`
-
----
-
-#### `query` — Run one SQL statement that answers rows (a SELECT, or a write with RETURNING) and resolve to `{ rows, columns, truncated }`, no envelope.
-
-```typescript
-client.sqlite.sql.query<Row = Record<string, unknown>>(request: SqliteSqlRequest, templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string })
-```
-
-**Returns:** `Promise<SqliteQueryResult<Row>>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
-
----
-
-#### `run` — Run one SQL statement for its effect (CREATE, INSERT, UPDATE, DELETE) and resolve to `{ rowsUpdated }`, no envelope.
-
-```typescript
-client.sqlite.sql.run<Row = Record<string, unknown>>(request: SqliteSqlRequest, templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string })
-```
-
-**Returns:** `Promise<SqliteRunResult<Row>>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
 
 ---
 
@@ -942,6 +702,114 @@ client.sqlite.kv.table.rollback(data: SqliteKvTableRollbackRequest | undefined, 
 
 ---
 
+### `client.sqlite.sql` (4) — Shareable read-only queries executed from a GET URL
+
+#### `queryReadOnly` — Execute shareable SQL query
+
+```typescript
+client.sqlite.sql.queryReadOnly(options: { db: string; sql: string; timeout?: number; queryHistory?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `sql` | query | The SQL query, base64url-encoded (with or without = padding). Plain SQL text is also accepted |
+| `queryHistory` | header `X-Hoody-History` | skip: leave this query out of the query history. |
+
+**HTTP:** `GET /api/v1/sqlite/query`
+**CLI:** `hoody db readonly query --db <db> --sql <sql>`
+
+---
+
+#### `runTransaction` — Execute SQL transaction
+
+```typescript
+client.sqlite.sql.runTransaction(data: SqliteSqlRunTransactionRequest, options: { db: string; create_db_if_missing?: boolean; timeout?: number; queryHistory?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `db` | query | Database path (absolute path, bare name, or ./name shorthand resolved to /hoody/databases/*.db) |
+| `queryHistory` | header `X-Hoody-History` | skip: leave this transaction out of the query history when every item is a single read (SELECT, WITH, VALUES or EXPLAIN without a write keyword, or a pragma read with no value). Any other transaction is recorded. |
+| `data` | body | Shape: `request` under Body schemas. |
+
+**HTTP:** `POST /api/v1/sqlite/db`
+**CLI:** `hoody db transactions run --db <db> --transaction <transaction>`
+
+---
+
+#### `query` — Run one SQL statement that answers rows (a SELECT, or a write with RETURNING) and resolve to `{ rows, columns, truncated }`, no envelope.
+
+```typescript
+client.sqlite.sql.query<Row = Record<string, unknown>>(request: SqliteSqlRequest, templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string })
+```
+
+**Returns:** `Promise<SqliteQueryResult<Row>>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
+
+---
+
+#### `run` — Run one SQL statement for its effect (CREATE, INSERT, UPDATE, DELETE) and resolve to `{ rowsUpdated }`, no envelope.
+
+```typescript
+client.sqlite.sql.run<Row = Record<string, unknown>>(request: SqliteSqlRequest, templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string })
+```
+
+**Returns:** `Promise<SqliteRunResult<Row>>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
+
+---
+
+### `client.sqlite.kv.arrays` (3) — Array value operations
+
+**Shared parameters of `client.sqlite.kv.arrays`:**
+
+| Parameter | In | Description |
+|---|---|---|
+| `history` | query | Store this write's value in history; false records only that the write happened, not what it wrote |
+| `ifMatch` | header `If-Match` | Applies the write only if the key's current ETag matches. |
+| `key` | path | Key name |
+| `path` | query | JSON path to nested array |
+
+#### `pop` — Remove from array end
+
+```typescript
+client.sqlite.kv.arrays.pop(key: string, options: { db: string; table?: string; path?: string; history?: boolean; create_db_if_missing?: boolean; timeout?: number; ifMatch?: string; idempotencyKey?: string })
+```
+
+**HTTP:** `POST /api/v1/sqlite/kv/{key}/pop`
+**CLI:** `hoody kv arrays pop <key> --db <db>`
+
+---
+
+#### `push` — Append to array
+
+```typescript
+client.sqlite.kv.arrays.push(key: string, data: SqliteKvArraysPushRequest, options: { db: string; table?: string; path?: string; history?: boolean; create_db_if_missing?: boolean; timeout?: number; ifMatch?: string; idempotencyKey?: string })
+```
+
+**Body:** `any`
+
+- The value to append: one JSON value of any type (object, array, string, number, boolean or null). An array is appended as a single element, not spread. A body that is not valid JSON is refused with 400.
+
+**HTTP:** `POST /api/v1/sqlite/kv/{key}/push`
+**CLI:** `hoody kv arrays push <key> --db <db> --value <value>`
+
+---
+
+#### `remove` — Remove array element
+
+```typescript
+client.sqlite.kv.arrays.remove(key: string, data: SqliteKvArraysRemoveRequest | undefined, options: { db: string; table?: string; path?: string; index?: number; history?: boolean; create_db_if_missing?: boolean; timeout?: number; ifMatch?: string; idempotencyKey?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `index` | query | Array index to remove. Send this or a body value; with neither the request is a 400 |
+| `data` | body | Required: No (pass `undefined`). Shape: `kvRemoveRequest` under Body schemas. |
+
+**HTTP:** `POST /api/v1/sqlite/kv/{key}/remove`
+**CLI:** `hoody kv arrays remove <key> --db <db> --index <index>` (or `--value <value>` instead of `--index`: one of them is required)
+
+---
+
 ### `client.sqlite.history` (6) — Query execution history and statistics
 
 #### `clear` — Clear query history
@@ -1044,59 +912,6 @@ client.sqlite.kit.getHealth(options?: { verbose?: boolean })
 
 **HTTP:** `GET /api/v1/sqlite/health`
 **CLI:** `hoody db health`
-
----
-
-### `client.sqlite.kv.arrays` (3) — Array value operations
-
-**Shared parameters of `client.sqlite.kv.arrays`:**
-
-| Parameter | In | Description |
-|---|---|---|
-| `history` | query | Store this write's value in history; false records only that the write happened, not what it wrote |
-| `ifMatch` | header `If-Match` | Applies the write only if the key's current ETag matches. |
-| `key` | path | Key name |
-| `path` | query | JSON path to nested array |
-
-#### `pop` — Remove from array end
-
-```typescript
-client.sqlite.kv.arrays.pop(key: string, options: { db: string; table?: string; path?: string; history?: boolean; create_db_if_missing?: boolean; timeout?: number; ifMatch?: string; idempotencyKey?: string })
-```
-
-**HTTP:** `POST /api/v1/sqlite/kv/{key}/pop`
-**CLI:** `hoody kv arrays pop <key> --db <db>`
-
----
-
-#### `push` — Append to array
-
-```typescript
-client.sqlite.kv.arrays.push(key: string, data: SqliteKvArraysPushRequest, options: { db: string; table?: string; path?: string; history?: boolean; create_db_if_missing?: boolean; timeout?: number; ifMatch?: string; idempotencyKey?: string })
-```
-
-**Body:** `any`
-
-- The value to append: one JSON value of any type (object, array, string, number, boolean or null). An array is appended as a single element, not spread. A body that is not valid JSON is refused with 400.
-
-**HTTP:** `POST /api/v1/sqlite/kv/{key}/push`
-**CLI:** `hoody kv arrays push <key> --db <db> --value <value>`
-
----
-
-#### `remove` — Remove array element
-
-```typescript
-client.sqlite.kv.arrays.remove(key: string, data: SqliteKvArraysRemoveRequest | undefined, options: { db: string; table?: string; path?: string; index?: number; history?: boolean; create_db_if_missing?: boolean; timeout?: number; ifMatch?: string; idempotencyKey?: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `index` | query | Array index to remove. Send this or a body value; with neither the request is a 400 |
-| `data` | body | Required: No (pass `undefined`). Shape: `kvRemoveRequest` under Body schemas. |
-
-**HTTP:** `POST /api/v1/sqlite/kv/{key}/remove`
-**CLI:** `hoody kv arrays remove <key> --db <db> --index <index>` (or `--value <value>` instead of `--index`: one of them is required)
 
 
 ### Body schemas
