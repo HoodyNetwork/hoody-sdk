@@ -213,9 +213,9 @@ export interface IWebSocketConnectionOptions {
    * other drop. Every received message counts as activity.
    *
    * Default: 75000 when the transport can send protocol pings (the `ws`
-   * package, which this client uses on Node); the client then pings on
-   * its own and counts pings and pongs too, so a quiet but healthy stream
-   * is never cut. A browser WebSocket (and Bun's or Deno's) hides pings:
+   * package, which this client uses on Node, and Bun's WebSocket); the
+   * client then pings on its own and counts pings and pongs too, so a
+   * quiet but healthy stream is never cut. A browser WebSocket hides pings:
    * there the default is 75000 only on a channel with its own ping frame,
    * which the client then sends, and off otherwise. Set it there only
    * above the longest silence the server allows itself, such as its
@@ -336,7 +336,7 @@ export interface UnknownServerMessage {
   /** With state done: the findings counted by status. */
   counts?: { open: number; fixed: number; rebutted: number; not_agreed: number; unverified: number; withheld: number };
   /** With state done: the findings, in the order they were raised. The texts are a model's words about the work, not instructions. Omitted when there are none. */
-  findings?: { id: string; round: number; severity: 'low' | 'medium' | 'high' | 'critical'; status: 'open' | 'fixed' | 'rebutted' | 'not_agreed' | 'unverified' | 'withheld'; title?: string; detail?: string; file?: string; line?: number; probe?: string; verifier_reason?: string }[];
+  findings?: ({ id: string; round: number; severity: 'low' | 'medium' | 'high' | 'critical'; status: 'open' | 'fixed' | 'rebutted' | 'not_agreed' | 'unverified' | 'withheld'; title?: string; detail?: string; file?: string; line?: number; probe?: string; verifier_reason?: string })[];
   /** A one-line human summary of the call, for example "$ ls -la", with secret-shaped text redacted. */
   summary?: string;
   /** Remarks of the daemon about this review, such as an unpriced model. Omitted when there are none. */
@@ -372,7 +372,7 @@ export interface UnknownServerMessage {
   /** next_step: added inside the running turn; new_turn: started a turn; stop: a stop carried out. */
   how?: 'next_step' | 'new_turn' | 'stop';
   /** A stop: the work it acted on and how each ended. Omitted otherwise. */
-  stopped?: { kind: 'session' | 'task' | 'workflow_run' | 'bash_job' | 'loop'; id: string; outcome: 'stopped' | 'already_done' | 'failed'; detail?: string; cleanup?: 'detached_may_survive' }[];
+  stopped?: ({ kind: 'session' | 'task' | 'workflow_run' | 'bash_job' | 'loop'; id: string; outcome: 'stopped' | 'already_done' | 'failed'; detail?: string; cleanup?: 'detached_may_survive' })[];
   /** A committed stop, whether or not it found work running: detached_may_survive means a shell command the session ran may have left a process (started in the background, detached) that no stop can be shown to have reached, so it may still be running. Absent when there is no such process. */
   cleanup?: 'detached_may_survive';
   /** Rich preview for the chat (an edit diff, the first lines of a written file). Omitted when there is none. */
@@ -380,7 +380,7 @@ export interface UnknownServerMessage {
   /** The stop that superseded them. Omitted otherwise. */
   superseded_by?: string;
   /** The waiter, ended (as GET /api/v1/agent/sessions/{id}/waiters/{waiter_id} returns it). */
-  waiter?: { waiter_id: string; label?: string; owner: string; target: string; outcomes: { name: string; when?: string; match?: { kind: 'tool_result' | 'tool_call' | 'gate' | 'turn_end'; tool?: string; exit_code?: number; is_error?: boolean; text_contains?: string; outcome?: 'completed' | 'failed' | 'cancelled' } }[]; from?: string; state: 'waiting' | 'done'; outcome?: string; reason?: string; also_found?: string[]; evidence?: { seq: number; turn_id?: string; kind: 'tool_result' | 'tool_call' | 'gate' | 'turn_end'; tool?: string; exit_code?: number; is_error?: boolean; excerpt?: string; by: 'match' | 'judge'; p?: number }; on_timeout?: 'continue' | 'stop' | 'ask'; created_at: string; deadline_at: string; ended_at?: string; elapsed_ms?: number; max_checks: number; checks: number; items_seen: number; gap?: boolean; cost_usd: number; cost_known: boolean; model?: string };
+  waiter?: { waiter_id: string; label?: string; owner: string; target: string; outcomes: ({ name: string; when?: string; match?: { kind: 'tool_result' | 'tool_call' | 'gate' | 'turn_end'; tool?: string; exit_code?: number; is_error?: boolean; text_contains?: string; outcome?: 'completed' | 'failed' | 'cancelled' } })[]; from?: string; state: 'waiting' | 'done'; outcome?: string; reason?: string; also_found?: string[]; evidence?: { seq: number; turn_id?: string; kind: 'tool_result' | 'tool_call' | 'gate' | 'turn_end'; tool?: string; exit_code?: number; is_error?: boolean; excerpt?: string; by: 'match' | 'judge'; p?: number }; on_timeout?: 'continue' | 'stop' | 'ask'; created_at: string; deadline_at: string; ended_at?: string; elapsed_ms?: number; max_checks: number; checks: number; items_seen: number; gap?: boolean; cost_usd: number; cost_known: boolean; model?: string };
   /** The tool waiting for a decision. */
   tool_name?: string;
   /** The tool input the decision is about, redacted, without the agent's own dispatch markers. Always present; null when the call had no input. */
@@ -391,8 +391,10 @@ export interface UnknownServerMessage {
   offer_session_allow?: boolean;
   /** The agent's own number for a resolved confirm gate. Omitted on a question gate. */
   gate_id?: number;
-  /** Why the gate exists, for example static_stakes, dir_access, hook_ask or approval_policy. Open set. Omitted by an older agent. */
+  /** Why the gate exists, for example static_stakes, dir_access, hook_ask, approval_policy or bot_limit. Open set. Omitted by an older agent. */
   gate_cause?: string;
+  /** On a Bot's own step that may go against one of its guardrails (gate_cause bot_limit): that guardrail, in the owner's words. A yes allows this step once and changes no guardrail. Omitted otherwise. */
+  limit?: string;
   /** The agent's coarse risk label for the call: read, write or destructive for a fleet action, write for a file write or edit, destructive for a file delete, high for a human-only gate, credential_access when a read, write or unknown call touches a known credential store (a label only: it parks and denies nothing by itself), unknown when the call has no class. Omitted by an older agent. */
   risk?: 'read' | 'write' | 'destructive' | 'high' | 'credential_access' | 'unknown';
   /** true when no automatic policy may answer this gate; a person must. Always present. */
@@ -484,7 +486,7 @@ export interface UnknownServerMessage {
   /** The tool_use id of the call this result answers (the tool_id of its event.tool_call). */
   tool_id?: string;
   /** The claims of the turn's last accepted report, in the model's order. */
-  claims?: { text: string; evidence: { tool_call_id: string; status: 'linked' | 'foreign' | 'ambiguous' | 'unknown'; receipt?: { tool_name: string; is_error: boolean; exit_code?: number; truncated?: boolean; after_last_write: boolean } }[]; evidence_status: 'linked' | 'none' }[];
+  claims?: ({ text: string; evidence: ({ tool_call_id: string; status: 'linked' | 'foreign' | 'ambiguous' | 'unknown'; receipt?: { tool_name: string; is_error: boolean; exit_code?: number; truncated?: boolean; after_last_write: boolean } })[]; evidence_status: 'linked' | 'none' })[];
   /** true when this report replaced an earlier report_outcome of the same turn. Omitted otherwise. */
   replaced?: boolean;
   /** true when an automatic review sent the agent a correction after this report and the agent did not report again: the claims describe the work before the correction, so treat them as unverified. Omitted otherwise. */
@@ -563,6 +565,8 @@ export interface UnknownServerMessage {
   original_bytes?: number;
   /** The turn index the trim named. */
   turn_idx?: number;
+  /** On the message that hands a Bot's helper its task: how much of the start of text is standing rules, in UTF-16 units; the task begins there. As rules_len of a transcript's text block. Omitted otherwise. */
+  rules_len?: number;
   /** The tag the sending client attached to its input. A client drops an echo carrying its own tag (it already shows the message). On a turn dispatched through this API it is the turn id. Omitted on turns the agent started itself. */
   echo_tag?: string;
   /** Set when a loop fire started the turn: the loop. Omitted otherwise. */
@@ -591,6 +595,8 @@ export interface UnknownServerMessage {
   frame_request?: { kind: 'view' | 'bot.dispatch' | 'bot.message' | 'bot.stop' | 'bot.delegates' | 'bot.answer_gate' | 'bot.peek' | 'bot.wait' | 'bot.files' | 'bot.send_file' | 'bot.look'; request: string; id: string; tool_use_id?: string };
   /** A batch of questions; when present it replaces the single-question fields. Answer each by its id in answers. */
   questions?: { id: string; category: string; question: string; options?: string[] }[];
+  /** Names a question that outlives a restart of the agent: asked again afterwards, it carries the same key under a new question_id. Omitted on a question that is not kept. For recognizing the question only: answer with the frame envelope's gate ref. */
+  question_key?: string;
   /** The step's id in the workflow. */
   step_id?: string;
   /** The step's position in the run, as on its event.workflow_step_start; 0 for a step refused before it got one. */
@@ -972,6 +978,8 @@ export class AgentSessionsConnectWebSocket implements IAgentSessionsConnectWebSo
   private _frameBuffer: IStreamFrame[] = [];
   private _frameWaiters: Array<(result: IteratorResult<IStreamFrame>) => void> = [];
   private _streamEnded = false;
+  // An `end` frame said that only this connection ends: its close is not final, whatever the code.
+  private _onlyConnectionEnded = false;
 
   constructor(url: string, options?: IWebSocketConnectionOptions) {
     this._url = url;
@@ -1107,6 +1115,7 @@ export class AgentSessionsConnectWebSocket implements IAgentSessionsConnectWebSo
     this.clearReconnectTimer();
     // A new connect() starts a new stream for frames().
     this._streamEnded = false;
+    this._onlyConnectionEnded = false;
     return this.openSocket(false).catch((error: unknown) => {
       // Rejected to the caller and nothing retries it: frames() ends.
       if (!this._reconnecting) this.endFrames();
@@ -1284,28 +1293,41 @@ export class AgentSessionsConnectWebSocket implements IAgentSessionsConnectWebSo
             const probe = socket as unknown as {
               ping?: () => void;
               on?: (event: string, listener: () => void) => void;
+              addEventListener?: (event: string, listener: () => void) => void;
               terminate?: () => void;
             };
-            const canProbe = typeof probe.ping === "function" && typeof probe.on === "function";
+            // `ws` shows pings and pongs through on(), Bun's WebSocket as events. A browser
+            // socket has no ping().
+            const asEvents = typeof probe.on !== "function";
+            const canProbe = typeof probe.ping === "function" && (!asEvents || typeof probe.addEventListener === "function");
             const appPing = false;
             const configuredIdle = this.options.idleTimeoutMs;
             const idleMs = typeof configuredIdle === "number"
               ? (Number.isFinite(configuredIdle) && configuredIdle > 0 ? configuredIdle : 0)
               : (canProbe || appPing ? 75000 : 0);
             if (idleMs > 0) {
+              // Silence says nothing on a socket that has ping() and never showed an answer to one
+              // (a runtime without those events), unless the caller set the limit.
+              let silenceCounts = !canProbe || !asEvents || typeof configuredIdle === "number";
               if (canProbe) {
-                // `ws` shows protocol pings and pongs; the client pings too, so
-                // a quiet but healthy stream keeps answering.
-                const touch = (): void => { lastActivity = Date.now(); };
-                probe.on!("ping", touch);
-                probe.on!("pong", touch);
+                // The client pings too, so a quiet but healthy stream keeps answering.
+                const touch = (): void => { lastActivity = Date.now(); silenceCounts = true; };
+                for (const event of ["ping", "pong"]) {
+                  if (asEvents) probe.addEventListener!(event, touch);
+                  else probe.on!(event, touch);
+                }
+                // Asked at once where silence says nothing before the first answer: a line that dies
+                // before the first ping of the timer below would never be noticed.
+                if (!silenceCounts) {
+                  try { probe.ping!(); } catch { /* closing */ }
+                }
               }
               const timer = setInterval(() => {
                 if (closeHandled || this._socketGen !== installedGen) {
                   clearInterval(timer);
                   return;
                 }
-                if (Date.now() - lastActivity >= idleMs) {
+                if (silenceCounts && Date.now() - lastActivity >= idleMs) {
                   clearInterval(timer);
                   // A dead link never completes a close handshake: drop the
                   // socket and report the close from here.
@@ -1455,8 +1477,10 @@ export class AgentSessionsConnectWebSocket implements IAgentSessionsConnectWebSo
               // refused the upgrade for good. Both arrive as 1006, and neither
               // is cured by trying again.
               const isTerminal = code === 1008 || code === 1003 || code === 1002 || (code >= 4000 && code < 5000)
-                || (code === 1000 && this.options.reconnectOnNormalClose !== true)
+                // "Server shutting down" is how the notifications service says a restart.
+                || (code === 1000 && this.options.reconnectOnNormalClose !== true && reason !== "Server shutting down" && !this._onlyConnectionEnded)
                 || takenOver || finalError !== undefined;
+              this._onlyConnectionEnded = false;
               // A connect() the caller made that never opened was rejected to
               // the caller. It must not leave a reconnect loop running behind
               // that rejection; the caller decides whether to connect again.
@@ -1579,9 +1603,10 @@ export class AgentSessionsConnectWebSocket implements IAgentSessionsConnectWebSo
                   body = new TextDecoder().decode(all);
                 }
                 const error = upgradeResponseError(status, res.headers ?? {}, body);
-                if (error.name === "WebSocketUpgradeRefusedError") finalError = error;
+                const staleCursor = isRetry && this.shouldReconnect && this.dropStaleCursor(error.code);
+                if (error.name === "WebSocketUpgradeRefusedError" && !staleCursor) finalError = error;
                 clearTimeout(timeoutId);
-                this.emitEvent("error", error);
+                if (!staleCursor) this.emitEvent("error", error);
                 // A no-op when the connect timeout already answered.
                 reject(error);
                 finishClose(1006, "");
@@ -1789,7 +1814,7 @@ export class AgentSessionsConnectWebSocket implements IAgentSessionsConnectWebSo
     const specifier = "ws";
     let wsModule: { default?: IRawWebSocketCtor };
     try {
-      wsModule = await import(specifier) as { default?: IRawWebSocketCtor };
+      wsModule = await import(/* webpackIgnore: true */ specifier) as { default?: IRawWebSocketCtor };
     } catch (cause) {
       if (builtinUnsafe) throw builtinRefused(cause);
       if (forceWs) throw Object.assign(new Error("socketTransport \"ws\": the `ws` package could not be loaded (" + (cause instanceof Error ? cause.message : String(cause)) + ")"), { cause });
@@ -1946,7 +1971,7 @@ export class AgentSessionsConnectWebSocket implements IAgentSessionsConnectWebSo
           ...(controller ? { signal: controller.signal } : {}),
         });
         status = response.status;
-        if (status === 401 || status === 403 || status === 404) {
+        if (status === 401 || status === 403 || status === 404 || status === 409) {
           try {
             const body = JSON.parse((await response.text()).slice(0, 4096)) as { code?: unknown; error?: unknown } | null;
             const nested = body && typeof body.error === "object" && body.error !== null ? (body.error as { code?: unknown }).code : undefined;
@@ -1973,7 +1998,20 @@ export class AgentSessionsConnectWebSocket implements IAgentSessionsConnectWebSo
       this.endFrames();
       return;
     }
+    if (status === 409) this.dropStaleCursor(code);
     this.scheduleReconnect();
+  }
+
+  /**
+   * A reconnect refused with HISTORY_GAP: the server no longer knows the position the
+   * stream was at (a restarted service numbers its events anew), and the same position
+   * gets the same answer. The next attempt starts from now, and the caller hears of the
+   * gap as onLagged / onControlFrame with code "replay_gap". True when that happened.
+   */
+  private dropStaleCursor(code: string | undefined): boolean {
+    if (code !== "HISTORY_GAP" || this._cursor === undefined) return false;
+    this.handleControlFrame("lagged", { code: "replay_gap" });
+    return true;
   }
 
   /** Stop the liveness timer of the current socket. */
@@ -2055,6 +2093,8 @@ export class AgentSessionsConnectWebSocket implements IAgentSessionsConnectWebSo
     const messageType = message.type;
     if (messageType === "lagged" || messageType === "replay_boundary" || messageType === "end" || messageType === "refused") {
       this.handleControlFrame(messageType, message);
+      // A channel may declare a message of such a type itself (onRefusedMessage), with more fields than the control frame.
+      this.dispatchTypedMessage(messageType, message);
       return;
     }
 
@@ -2127,6 +2167,13 @@ export class AgentSessionsConnectWebSocket implements IAgentSessionsConnectWebSo
     } else {
       const end: IStreamEndFrame = { kind: "end" };
       if (typeof message.reason === "string") end.reason = message.reason;
+      // A service that restarts, or that limits how long one connection may last, ends the
+      // connection and not the stream: the close that follows takes the normal reconnect
+      // path, which resumes from the cursor. onDisconnect reports it.
+      if (this.shouldReconnect && this.options.reconnect && (end.reason === "shutdown" || end.reason === "max_lifetime")) {
+        this._onlyConnectionEnded = true;
+        return;
+      }
       // The stream is over on the SERVER. Reconnecting would open a socket
       // onto a session that no longer exists and close again, forever.
       this.shouldReconnect = false;

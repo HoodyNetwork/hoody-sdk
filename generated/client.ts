@@ -1078,8 +1078,14 @@ export class HoodyClient {
     instances: browser.InstancesService;
     kit: browser.KitService;
     logs: browser.LogsService;
+    network: browser.NetworkService & {
+      conditions: browser.NetworkConditionsService;
+      requests: browser.NetworkRequestsService;
+      rules: browser.NetworkRulesService;
+    };
     operations: browser.OperationsService;
     page: browser.PageService;
+    performance: browser.PerformanceService;
     recordings: browser.RecordingsService;
     tabs: browser.TabsService;
     viewport: browser.ViewportService;
@@ -1273,12 +1279,24 @@ export class HoodyClient {
       channels: agent.BotsChannelsService;
       files: agent.BotsFilesService;
       messages: agent.BotsMessagesService;
+      noticed: agent.BotsNoticedService;
       peers: agent.BotsPeersService;
+      watch: agent.BotsWatchService;
     };
     changes: agent.ChangesService;
     completions: agent.CompletionsService;
     computers: agent.ComputersService;
     definitions: agent.DefinitionsService;
+    feeds: agent.FeedsService & {
+      bots: agent.FeedsBotsService;
+      cards: agent.FeedsCardsService;
+      costs: agent.FeedsCostsService;
+      made: agent.FeedsMadeService;
+      map: agent.FeedsMapService;
+      models: agent.FeedsModelsService;
+      settings: agent.FeedsSettingsService;
+      wishes: agent.FeedsWishesService;
+    };
     files: agent.FilesService;
     fusions: agent.FusionsService;
     gates: agent.GatesService;
@@ -1331,7 +1349,9 @@ export class HoodyClient {
     skills: agent.SkillsService & {
       hub: agent.SkillsHubService;
     };
-    todos: agent.TodosService;
+    todos: agent.TodosService & {
+      proposals: agent.TodosProposalsService;
+    };
     tools: agent.ToolsService;
     usage: agent.UsageService;
     workflows: agent.WorkflowsService & {
@@ -1725,8 +1745,14 @@ export class HoodyClient {
       instances: new browser.InstancesService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
       kit: new browser.KitService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
       logs: new browser.LogsService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
+      network: Object.assign(new browser.NetworkService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')), {
+        conditions: new browser.NetworkConditionsService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
+        requests: new browser.NetworkRequestsService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
+        rules: new browser.NetworkRulesService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
+      }),
       operations: new browser.OperationsService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
       page: new browser.PageService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
+      performance: new browser.PerformanceService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
       recordings: new browser.RecordingsService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
       tabs: new browser.TabsService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
       viewport: new browser.ViewportService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
@@ -1920,12 +1946,24 @@ export class HoodyClient {
         channels: new agent.BotsChannelsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
         files: new agent.BotsFilesService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
         messages: new agent.BotsMessagesService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
+        noticed: new agent.BotsNoticedService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
         peers: new agent.BotsPeersService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
+        watch: new agent.BotsWatchService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
       }),
       changes: new agent.ChangesService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
       completions: new agent.CompletionsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
       computers: new agent.ComputersService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
       definitions: new agent.DefinitionsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
+      feeds: Object.assign(new agent.FeedsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')), {
+        bots: new agent.FeedsBotsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
+        cards: new agent.FeedsCardsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
+        costs: new agent.FeedsCostsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
+        made: new agent.FeedsMadeService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
+        map: new agent.FeedsMapService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
+        models: new agent.FeedsModelsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
+        settings: new agent.FeedsSettingsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
+        wishes: new agent.FeedsWishesService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
+      }),
       files: new agent.FilesService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
       fusions: new agent.FusionsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
       gates: new agent.GatesService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
@@ -1978,7 +2016,9 @@ export class HoodyClient {
       skills: Object.assign(new agent.SkillsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')), {
         hub: new agent.SkillsHubService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
       }),
-      todos: new agent.TodosService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
+      todos: Object.assign(new agent.TodosService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')), {
+        proposals: new agent.TodosProposalsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
+      }),
       tools: new agent.ToolsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
       usage: new agent.UsageService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
       workflows: Object.assign(new agent.WorkflowsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')), {
@@ -2117,11 +2157,25 @@ export class HoodyClient {
     });
   }
 
+  /**
+   * A token callback of the caller that throws gave no token: the next step is asked, and when
+   * none has one the call fails with its 401, never with the callback's own error, which may name
+   * an unrelated request. The 401's cause then says what the callback threw.
+   */
+  private async tokenFromCaller(ask: () => Promise<string | undefined>, error: any): Promise<string | undefined> {
+    try {
+      return await ask();
+    } catch (failure) {
+      if (error && typeof error === 'object' && error.cause === undefined) error.cause = failure;
+      return undefined;
+    }
+  }
+
   /** The recovery steps recoverSession() single-flights; see there. */
   private async runRecovery(error: any, generation: number): Promise<string | undefined> {
     const userHook = this.userOnTokenExpired;
     if (typeof userHook === 'function') {
-      const tokenFromUser = await userHook(error);
+      const tokenFromUser = await this.tokenFromCaller(() => userHook(error), error);
       if (!this.isCurrentSession(generation)) return undefined;
       if (tokenFromUser) {
         this.applySessionToken(tokenFromUser);
@@ -2132,7 +2186,7 @@ export class HoodyClient {
     if (refreshed || !this.isCurrentSession(generation)) return refreshed;
     const userRefresh = this.userRefreshToken;
     if (typeof userRefresh === 'function') {
-      const tokenFromRefresh = await userRefresh();
+      const tokenFromRefresh = await this.tokenFromCaller(() => userRefresh(), error);
       if (!this.isCurrentSession(generation)) return undefined;
       if (tokenFromRefresh) {
         this.applySessionToken(tokenFromRefresh);
@@ -2672,7 +2726,7 @@ export class HoodyClient {
 
     // Create new client with pre-filled templates
     // We cast to any to access private config, or we can just reconstruct it
-    const config = (this.http as any).config as IHttpClientConfig;
+    const config = (this.http as any).config as IHttpClientConfig & { defaultTimeout?: number };
     
     const newConfig: HoodyClientConfig = {
       // The caller's base, not the transport's page-resolved one: the scoped
@@ -2686,7 +2740,8 @@ export class HoodyClient {
     // default 30s because a truthy check rejects 0. Use explicit `!== undefined`
     // for numeric fields where 0 is a meaningful value.
     if (config.token) newConfig.token = config.token;
-    if (config.timeout !== undefined) newConfig.timeout = config.timeout;       // keep timeout:0
+    // A limit the caller chose, timeout:0 too; one the parent filled in stays the child's own default.
+    if (config.timeout !== undefined && config.timeout !== config.defaultTimeout) newConfig.timeout = config.timeout;
     if (config.retries !== undefined) newConfig.retries = config.retries;       // keep retries:0
     if (config.retryDelayMs !== undefined) newConfig.retryDelayMs = config.retryDelayMs;
     if (config.kitStartingWaitMs !== undefined) newConfig.kitStartingWaitMs = config.kitStartingWaitMs;  // keep 0 (off)
@@ -2936,7 +2991,7 @@ export class HoodyClient {
    *   unscoped.
    */
   withRealm(realmId?: string): HoodyClient {
-    const config = (this.http as any).config as IHttpClientConfig;
+    const config = (this.http as any).config as IHttpClientConfig & { defaultTimeout?: number };
     const selectedRealm = _normalizeRealmSelector(realmId, 'realmId');
     const newConfig: HoodyClientConfig = {
       // Always the account base URL: the constructor split any realm label off
@@ -2950,7 +3005,7 @@ export class HoodyClient {
     // drops transport/forceIpv4/clientId/kitAuth/onKitAuthExpired and coerces
     // timeout:0 to the default 30s.
     if (config.token) newConfig.token = config.token;
-    if (config.timeout !== undefined) newConfig.timeout = config.timeout;
+    if (config.timeout !== undefined && config.timeout !== config.defaultTimeout) newConfig.timeout = config.timeout; // see withComputer()
     if (config.retries !== undefined) newConfig.retries = config.retries;
     if (config.retryDelayMs !== undefined) newConfig.retryDelayMs = config.retryDelayMs;
     if (config.kitStartingWaitMs !== undefined) newConfig.kitStartingWaitMs = config.kitStartingWaitMs;  // keep 0 (off)

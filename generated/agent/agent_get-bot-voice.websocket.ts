@@ -213,9 +213,9 @@ export interface IWebSocketConnectionOptions {
    * other drop. Every received message counts as activity.
    *
    * Default: 75000 when the transport can send protocol pings (the `ws`
-   * package, which this client uses on Node); the client then pings on
-   * its own and counts pings and pongs too, so a quiet but healthy stream
-   * is never cut. A browser WebSocket (and Bun's or Deno's) hides pings:
+   * package, which this client uses on Node, and Bun's WebSocket); the
+   * client then pings on its own and counts pings and pongs too, so a
+   * quiet but healthy stream is never cut. A browser WebSocket hides pings:
    * there the default is 75000 only on a channel with its own ping frame,
    * which the client then sends, and off otherwise. Set it there only
    * above the longest silence the server allows itself, such as its
@@ -341,7 +341,7 @@ export interface OwnGateAnswerClientMessage {
   gate_id: string;
   /** The gate's generation; an answer for another generation is stale. */
   generation: number;
-  /** The answer; a blank one is refused with error bad_request. */
+  /** The answer: for one of the question's choices its title alone. A blank one is refused with error bad_request. */
   answer: string;
 }
 
@@ -575,7 +575,7 @@ export interface OwnGatePendingServerMessage {
   summary: string;
   /** With confirm: the decisions offered. */
   decisions?: unknown;
-  /** With question: the questions. */
+  /** With question: the questions. A choice in options is its title, or an object {title, description, takes_own_words} when there is more to it; answer with the title alone. */
   questions?: unknown;
 }
 
@@ -1091,6 +1091,8 @@ export class AgentBotsConnectVoiceWebSocket implements IAgentBotsConnectVoiceWeb
   private _frameBuffer: IStreamFrame[] = [];
   private _frameWaiters: Array<(result: IteratorResult<IStreamFrame>) => void> = [];
   private _streamEnded = false;
+  // An `end` frame said that only this connection ends: its close is not final, whatever the code.
+  private _onlyConnectionEnded = false;
 
   constructor(url: string, options?: IWebSocketConnectionOptions) {
     this._url = url;
@@ -1227,6 +1229,7 @@ export class AgentBotsConnectVoiceWebSocket implements IAgentBotsConnectVoiceWeb
     this.clearReconnectTimer();
     // A new connect() starts a new stream for frames().
     this._streamEnded = false;
+    this._onlyConnectionEnded = false;
     return this.openSocket(false).catch((error: unknown) => {
       // Rejected to the caller and nothing retries it: frames() ends.
       if (!this._reconnecting) this.endFrames();
@@ -1404,28 +1407,41 @@ export class AgentBotsConnectVoiceWebSocket implements IAgentBotsConnectVoiceWeb
             const probe = socket as unknown as {
               ping?: () => void;
               on?: (event: string, listener: () => void) => void;
+              addEventListener?: (event: string, listener: () => void) => void;
               terminate?: () => void;
             };
-            const canProbe = typeof probe.ping === "function" && typeof probe.on === "function";
+            // `ws` shows pings and pongs through on(), Bun's WebSocket as events. A browser
+            // socket has no ping().
+            const asEvents = typeof probe.on !== "function";
+            const canProbe = typeof probe.ping === "function" && (!asEvents || typeof probe.addEventListener === "function");
             const appPing = !canProbe;
             const configuredIdle = this.options.idleTimeoutMs;
             const idleMs = typeof configuredIdle === "number"
               ? (Number.isFinite(configuredIdle) && configuredIdle > 0 ? configuredIdle : 0)
               : (canProbe || appPing ? 75000 : 0);
             if (idleMs > 0) {
+              // Silence says nothing on a socket that has ping() and never showed an answer to one
+              // (a runtime without those events), unless the caller set the limit.
+              let silenceCounts = !canProbe || !asEvents || typeof configuredIdle === "number";
               if (canProbe) {
-                // `ws` shows protocol pings and pongs; the client pings too, so
-                // a quiet but healthy stream keeps answering.
-                const touch = (): void => { lastActivity = Date.now(); };
-                probe.on!("ping", touch);
-                probe.on!("pong", touch);
+                // The client pings too, so a quiet but healthy stream keeps answering.
+                const touch = (): void => { lastActivity = Date.now(); silenceCounts = true; };
+                for (const event of ["ping", "pong"]) {
+                  if (asEvents) probe.addEventListener!(event, touch);
+                  else probe.on!(event, touch);
+                }
+                // Asked at once where silence says nothing before the first answer: a line that dies
+                // before the first ping of the timer below would never be noticed.
+                if (!silenceCounts) {
+                  try { probe.ping!(); } catch { /* closing */ }
+                }
               }
               const timer = setInterval(() => {
                 if (closeHandled || this._socketGen !== installedGen) {
                   clearInterval(timer);
                   return;
                 }
-                if (Date.now() - lastActivity >= idleMs) {
+                if (silenceCounts && Date.now() - lastActivity >= idleMs) {
                   clearInterval(timer);
                   // A dead link never completes a close handshake: drop the
                   // socket and report the close from here.
@@ -1575,8 +1591,10 @@ export class AgentBotsConnectVoiceWebSocket implements IAgentBotsConnectVoiceWeb
               // refused the upgrade for good. Both arrive as 1006, and neither
               // is cured by trying again.
               const isTerminal = code === 1008 || code === 1003 || code === 1002 || (code >= 4000 && code < 5000)
-                || (code === 1000 && this.options.reconnectOnNormalClose !== true)
+                // "Server shutting down" is how the notifications service says a restart.
+                || (code === 1000 && this.options.reconnectOnNormalClose !== true && reason !== "Server shutting down" && !this._onlyConnectionEnded)
                 || takenOver || finalError !== undefined;
+              this._onlyConnectionEnded = false;
               // A connect() the caller made that never opened was rejected to
               // the caller. It must not leave a reconnect loop running behind
               // that rejection; the caller decides whether to connect again.
@@ -1699,9 +1717,10 @@ export class AgentBotsConnectVoiceWebSocket implements IAgentBotsConnectVoiceWeb
                   body = new TextDecoder().decode(all);
                 }
                 const error = upgradeResponseError(status, res.headers ?? {}, body);
-                if (error.name === "WebSocketUpgradeRefusedError") finalError = error;
+                const staleCursor = isRetry && this.shouldReconnect && this.dropStaleCursor(error.code);
+                if (error.name === "WebSocketUpgradeRefusedError" && !staleCursor) finalError = error;
                 clearTimeout(timeoutId);
-                this.emitEvent("error", error);
+                if (!staleCursor) this.emitEvent("error", error);
                 // A no-op when the connect timeout already answered.
                 reject(error);
                 finishClose(1006, "");
@@ -1909,7 +1928,7 @@ export class AgentBotsConnectVoiceWebSocket implements IAgentBotsConnectVoiceWeb
     const specifier = "ws";
     let wsModule: { default?: IRawWebSocketCtor };
     try {
-      wsModule = await import(specifier) as { default?: IRawWebSocketCtor };
+      wsModule = await import(/* webpackIgnore: true */ specifier) as { default?: IRawWebSocketCtor };
     } catch (cause) {
       if (builtinUnsafe) throw builtinRefused(cause);
       if (forceWs) throw Object.assign(new Error("socketTransport \"ws\": the `ws` package could not be loaded (" + (cause instanceof Error ? cause.message : String(cause)) + ")"), { cause });
@@ -2066,7 +2085,7 @@ export class AgentBotsConnectVoiceWebSocket implements IAgentBotsConnectVoiceWeb
           ...(controller ? { signal: controller.signal } : {}),
         });
         status = response.status;
-        if (status === 401 || status === 403 || status === 404) {
+        if (status === 401 || status === 403 || status === 404 || status === 409) {
           try {
             const body = JSON.parse((await response.text()).slice(0, 4096)) as { code?: unknown; error?: unknown } | null;
             const nested = body && typeof body.error === "object" && body.error !== null ? (body.error as { code?: unknown }).code : undefined;
@@ -2093,7 +2112,20 @@ export class AgentBotsConnectVoiceWebSocket implements IAgentBotsConnectVoiceWeb
       this.endFrames();
       return;
     }
+    if (status === 409) this.dropStaleCursor(code);
     this.scheduleReconnect();
+  }
+
+  /**
+   * A reconnect refused with HISTORY_GAP: the server no longer knows the position the
+   * stream was at (a restarted service numbers its events anew), and the same position
+   * gets the same answer. The next attempt starts from now, and the caller hears of the
+   * gap as onLagged / onControlFrame with code "replay_gap". True when that happened.
+   */
+  private dropStaleCursor(code: string | undefined): boolean {
+    if (code !== "HISTORY_GAP" || this._cursor === undefined) return false;
+    this.handleControlFrame("lagged", { code: "replay_gap" });
+    return true;
   }
 
   /** Stop the liveness timer of the current socket. */
@@ -2175,6 +2207,8 @@ export class AgentBotsConnectVoiceWebSocket implements IAgentBotsConnectVoiceWeb
     const messageType = message.type;
     if (messageType === "lagged" || messageType === "replay_boundary" || messageType === "end" || messageType === "refused") {
       this.handleControlFrame(messageType, message);
+      // A channel may declare a message of such a type itself (onRefusedMessage), with more fields than the control frame.
+      this.dispatchTypedMessage(messageType, message);
       return;
     }
 
@@ -2247,6 +2281,13 @@ export class AgentBotsConnectVoiceWebSocket implements IAgentBotsConnectVoiceWeb
     } else {
       const end: IStreamEndFrame = { kind: "end" };
       if (typeof message.reason === "string") end.reason = message.reason;
+      // A service that restarts, or that limits how long one connection may last, ends the
+      // connection and not the stream: the close that follows takes the normal reconnect
+      // path, which resumes from the cursor. onDisconnect reports it.
+      if (this.shouldReconnect && this.options.reconnect && (end.reason === "shutdown" || end.reason === "max_lifetime")) {
+        this._onlyConnectionEnded = true;
+        return;
+      }
       // The stream is over on the SERVER. Reconnecting would open a socket
       // onto a session that no longer exists and close again, forever.
       this.shouldReconnect = false;

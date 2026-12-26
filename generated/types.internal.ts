@@ -4,7 +4,14 @@
  * No barrel re-exports this file; a public method or type that uses one of these names its own alias.
  */
 
-import type { ArchiveContents, Base64ImageData, CaptureContext, CapturedImageData, ChmodRequest, ChownRequest, ContextEntry, CopyResponse, CurlRequest, DownloadProgress, DownloadResult, ExtractionResult, FileBase64Response, FileHashResponse, FileInfo, FileListing, FileStatResponse, GlobResults, GrepResults, HealthCacheSnapshot, JobKind, JobResultType, LastRun, MoveResponse, OverviewProgram, Program, RenameRequest, ResponseHeader, ResponseMetadata, ResponseTiming, ScreenshotInfo } from './types.js';
+import type { ArchiveContents, Base64ImageData, CaptureContext, CapturedImageData, ChmodRequest, ChownRequest, ContextEntry, CopyResponse, CurlRequest, DownloadProgress, DownloadResult, ExtractionResult, FileBase64Response, FileHashResponse, FileInfo, FileListing, FileStatResponse, GlobResults, GrepResults, HealthCacheSnapshot, JobKind, JobResultType, LastRun, MoveResponse, NetworkRule, OverviewProgram, Program, RenameRequest, ResponseHeader, ResponseMetadata, ResponseTiming, ScreenshotInfo } from './types.js';
+
+export interface AddNetworkRulesResponse2 {
+  /** The instance that answered. */
+  instanceGeneration: string;
+  /** The rules that were added, in the order given. */
+  rules: NetworkRule[];
+}
 
 export interface AddProgramResponse2 {
   success: boolean;
@@ -438,7 +445,7 @@ export interface AgentPromptStreamEvents {
   /** Context compaction started. */
   "event.compaction_started": Record<string, unknown>;
   /** Tool/plan confirmation requested (parks a gate). On a helper_gates session a helper's request carries helper_id, parent_tool_call_id and, for a background helper, task_id; it parks beside the session's own gate and is answered by its own id. */
-  "event.confirm_request": { tool_name: string; params: Record<string, unknown> | null; requested_dirs?: string[]; detail?: string; offer_session_allow?: boolean; gate_id: number; gate_cause?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only: boolean; generation?: number; lease_required: boolean; task_id?: string; exec_trust?: { computer_id: string; computer_name?: string; realm: string; label: string }; rules?: { rule_ids: string[]; outcome: "ask" | "unchecked"; reason?: string }; helper_id?: string; parent_tool_call_id?: string };
+  "event.confirm_request": { tool_name: string; params: Record<string, unknown> | null; requested_dirs?: string[]; detail?: string; offer_session_allow?: boolean; gate_id: number; gate_cause?: string; limit?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only: boolean; generation?: number; lease_required: boolean; task_id?: string; exec_trust?: { computer_id: string; computer_name?: string; realm: string; label: string }; rules?: { rule_ids: string[]; outcome: "ask" | "unchecked"; reason?: string }; helper_id?: string; parent_tool_call_id?: string };
   /** The decision requirements of the PARKED gate changed (the approver lease was acquired, taken over, renewed past expiry or released while a gate is parked): {gate_id, generation, lease_required, helper_id?}. A client that captured the gate at park time refreshes what its decision must carry. On a helper_gates session each parked helper confirm is re-announced too, with its helper_id. */
   "event.decision_requirements": { gate_id: number; generation: number; lease_required: boolean; helper_id?: string };
   /** Directory-access scope changed/locked. */
@@ -509,7 +516,7 @@ export interface AgentPromptStreamEvents {
   "event.remote_cwd": Record<string, unknown>;
   /** Full viewport snapshot after session_started. */
   "event.replay": Record<string, unknown>;
-  /** Mid-turn join with an overflowed turn journal: the active turn's earlier output is elided (connection-local frame). */
+  /** Output of the running turn is missing at this place. What follows is live. It comes when a session is opened in the middle of a turn whose output so far is too large to send again, and when a delegated agent (Claude Code, Antigravity) wrote faster than its output could be passed on. Do not put the turn's text together from the stream then: read it from GET /api/v1/agent/sessions/{id}/transcript after event.agent_done. */
   "event.replay_gap": Record<string, unknown>;
   /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
   "event.retry": Record<string, unknown>;
@@ -558,9 +565,9 @@ export interface AgentPromptStreamEvents {
   /** A prompt or workflow dispatch was accepted but discarded without running, because it was queued while another client's turn waited on a confirmation or question. It closes that dispatch only (its turn_id); the waiting turn keeps running and no event.agent_done is sent for the discarded one. */
   "event.turn_discarded": { turn_id?: string; outcome?: "cancelled"; error_code?: string };
   /** Echo of the user's input. */
-  "event.user_echo": { text?: string; echo_tag?: string; loop_id?: string; run?: number; task_ids?: string[]; auto_model?: string; auto_round?: number; attachments?: { name: string; media_type?: string; size?: number; delivered: boolean }[]; turn_id?: string; provenance?: "auto_review" };
+  "event.user_echo": { text?: string; rules_len?: number; echo_tag?: string; loop_id?: string; run?: number; task_ids?: string[]; auto_model?: string; auto_round?: number; attachments?: { name: string; media_type?: string; size?: number; delivered: boolean }[]; turn_id?: string; provenance?: "auto_review" };
   /** Question posed to the user (parks a gate). On a helper_gates session a helper's question carries helper_id, parent_tool_call_id and, for a background helper, task_id; it parks beside the session's own gate and is answered by its own id. */
-  "event.user_question": { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; task_id?: string; helper_id?: string; parent_tool_call_id?: string };
+  "event.user_question": { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; question_key?: string; task_id?: string; helper_id?: string; parent_tool_call_id?: string };
   /** Verbosity setting changed. */
   "event.verbosity": Record<string, unknown>;
   /** Workflow run complete. */
@@ -622,7 +629,7 @@ export interface AgentPromptStreamFrames {
   /** Context compaction started. */
   "compaction_started": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.compaction_started"; data: Record<string, unknown> } };
   /** Tool/plan confirmation requested (parks a gate). On a helper_gates session a helper's request carries helper_id, parent_tool_call_id and, for a background helper, task_id; it parks beside the session's own gate and is answered by its own id. */
-  "confirm_request": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.confirm_request"; data: { tool_name: string; params: Record<string, unknown> | null; requested_dirs?: string[]; detail?: string; offer_session_allow?: boolean; gate_id: number; gate_cause?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only: boolean; generation?: number; lease_required: boolean; task_id?: string; exec_trust?: { computer_id: string; computer_name?: string; realm: string; label: string }; rules?: { rule_ids: string[]; outcome: "ask" | "unchecked"; reason?: string }; helper_id?: string; parent_tool_call_id?: string } } };
+  "confirm_request": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.confirm_request"; data: { tool_name: string; params: Record<string, unknown> | null; requested_dirs?: string[]; detail?: string; offer_session_allow?: boolean; gate_id: number; gate_cause?: string; limit?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only: boolean; generation?: number; lease_required: boolean; task_id?: string; exec_trust?: { computer_id: string; computer_name?: string; realm: string; label: string }; rules?: { rule_ids: string[]; outcome: "ask" | "unchecked"; reason?: string }; helper_id?: string; parent_tool_call_id?: string } } };
   /** The decision requirements of the PARKED gate changed (the approver lease was acquired, taken over, renewed past expiry or released while a gate is parked): {gate_id, generation, lease_required, helper_id?}. A client that captured the gate at park time refreshes what its decision must carry. On a helper_gates session each parked helper confirm is re-announced too, with its helper_id. */
   "decision_requirements": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.decision_requirements"; data: { gate_id: number; generation: number; lease_required: boolean; helper_id?: string } } };
   /** Directory-access scope changed/locked. */
@@ -693,7 +700,7 @@ export interface AgentPromptStreamFrames {
   "remote_cwd": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.remote_cwd"; data: Record<string, unknown> } };
   /** Full viewport snapshot after session_started. */
   "replay": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.replay"; data: Record<string, unknown> } };
-  /** Mid-turn join with an overflowed turn journal: the active turn's earlier output is elided (connection-local frame). */
+  /** Output of the running turn is missing at this place. What follows is live. It comes when a session is opened in the middle of a turn whose output so far is too large to send again, and when a delegated agent (Claude Code, Antigravity) wrote faster than its output could be passed on. Do not put the turn's text together from the stream then: read it from GET /api/v1/agent/sessions/{id}/transcript after event.agent_done. */
   "replay_gap": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.replay_gap"; data: Record<string, unknown> } };
   /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
   "retry": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.retry"; data: Record<string, unknown> } };
@@ -742,9 +749,9 @@ export interface AgentPromptStreamFrames {
   /** A prompt or workflow dispatch was accepted but discarded without running, because it was queued while another client's turn waited on a confirmation or question. It closes that dispatch only (its turn_id); the waiting turn keeps running and no event.agent_done is sent for the discarded one. */
   "turn_discarded": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.turn_discarded"; data: { turn_id?: string; outcome?: "cancelled"; error_code?: string } } };
   /** Echo of the user's input. */
-  "user_echo": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.user_echo"; data: { text?: string; echo_tag?: string; loop_id?: string; run?: number; task_ids?: string[]; auto_model?: string; auto_round?: number; attachments?: { name: string; media_type?: string; size?: number; delivered: boolean }[]; turn_id?: string; provenance?: "auto_review" } } };
+  "user_echo": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.user_echo"; data: { text?: string; rules_len?: number; echo_tag?: string; loop_id?: string; run?: number; task_ids?: string[]; auto_model?: string; auto_round?: number; attachments?: { name: string; media_type?: string; size?: number; delivered: boolean }[]; turn_id?: string; provenance?: "auto_review" } } };
   /** Question posed to the user (parks a gate). On a helper_gates session a helper's question carries helper_id, parent_tool_call_id and, for a background helper, task_id; it parks beside the session's own gate and is answered by its own id. */
-  "user_question": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.user_question"; data: { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; task_id?: string; helper_id?: string; parent_tool_call_id?: string } } };
+  "user_question": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.user_question"; data: { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; question_key?: string; task_id?: string; helper_id?: string; parent_tool_call_id?: string } } };
   /** Verbosity setting changed. */
   "verbosity": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.verbosity"; data: Record<string, unknown> } };
   /** Workflow run complete. */
@@ -809,7 +816,7 @@ export interface AgentRunToolResponse {
 export type AgentSetACPEnabledErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "unknown_agent" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
 
 export interface AgentSetACPEnabledRequest {
-  /** True arms the backend; false disarms it. Defaults to true when omitted. */
+  /** true turns the backend on, false off. Defaults to true when omitted. */
   enabled?: boolean;
 }
 
@@ -846,7 +853,7 @@ export interface AgentSetMCPServerEnabledRequest {
 export interface AgentSetMCPServerEnabledResponse {
   statusCode: number;
   message: string;
-  data: { status?: string; sessions?: number; partial_sessions?: number; revoked?: number; deferred_sessions?: number; deferred_started?: boolean; servers?: ({ name?: string; scope?: string; transport?: "stdio" | "http" | "sse"; enabled?: boolean; require_confirmation?: boolean; command?: string; args?: string[]; url?: string; env_keys?: string[]; header_keys?: string[]; allowed_tools?: string[]; connected?: boolean; protocol_version?: string; server_name?: string; server_version?: string; tool_count?: number; pid?: number; revoked?: boolean; revoked_reason?: string; stderr_tail?: string; held?: "pending_trust" | "trust_unavailable" })[]; warnings?: string[]; path?: string; hash?: string };
+  data: { status?: string; sessions?: number; partial_sessions?: number; revoked?: number; deferred_sessions?: number; deferred_started?: boolean; servers?: ({ name?: string; scope?: string; transport?: "stdio" | "http" | "sse"; enabled?: boolean; require_confirmation?: boolean; command?: string; args?: string[]; url?: string; env_keys?: string[]; header_keys?: string[]; allowed_tools?: string[]; connected?: boolean; protocol_version?: string; server_name?: string; server_version?: string; tool_count?: number; pid?: number; revoked?: boolean; revoked_reason?: string; stderr_tail?: string; error?: string; held?: "pending_trust" | "trust_unavailable" })[]; warnings?: string[]; path?: string; hash?: string };
 }
 
 /** The error codes agent_setMemoryEnabled documents (x-error-codes); see isApiErrorCode. */
@@ -1204,6 +1211,16 @@ export interface CaptureDisplayScreenshotResponse {
   data: { info: ScreenshotInfo; image: CapturedImageData; cursor?: { x: number; y: number }; capture?: CaptureContext };
 }
 
+export interface ClearNetworkRulesResponse2 {
+  /** The instance that answered. */
+  instanceGeneration: string;
+  /**
+   * How many rules there were.
+   * @minimum 0
+   */
+  deleted: number /* min: 0 */;
+}
+
 /**
  * A new, empty browser context: its own cookies, localStorage and tabs. It has no tab yet; open one with `POST /api/v1/browser/tab/new` and `contextId`.
  */
@@ -1280,8 +1297,15 @@ export interface DeleteDatabaseResponse2 {
   success: boolean;
 }
 
+export interface DeleteNetworkRuleResponse2 {
+  /** The instance that answered. */
+  instanceGeneration: string;
+  ruleId: string;
+  deleted: true;
+}
+
 /** The error codes display_captureDisplayScreenshot documents (x-error-codes); see isApiErrorCode. */
-export type DisplayCaptureDisplayScreenshotErrorCode = "NO_DISPLAY_CONTEXT" | "VALIDATION_ERROR" | "QUEUE_FULL" | "SCREENSHOT_FAILED" | "INTERNAL_ERROR" | "DISPLAY_NOT_AVAILABLE";
+export type DisplayCaptureDisplayScreenshotErrorCode = "NO_DISPLAY_CONTEXT" | "VALIDATION_ERROR" | "QUEUE_FULL" | "SCREENSHOT_FAILED" | "INTERNAL_ERROR" | "DISPLAY_NOT_AVAILABLE" | "COMMAND_DEADLINE_EXCEEDED";
 
 /** The error codes display_captureDisplayScreenshotMetadata documents (x-error-codes); see isApiErrorCode. */
 export type DisplayCaptureDisplayScreenshotMetadataErrorCode = "NO_DISPLAY_CONTEXT" | "SCREENSHOT_FAILED" | "INTERNAL_ERROR" | "DISPLAY_NOT_AVAILABLE";
@@ -1727,6 +1751,20 @@ export interface ListContextsResponse2 {
    * @maximum 4
    */
   slotsInUse: number /* min: 0, max: 4 */;
+}
+
+export interface ListNetworkRulesResponse2 {
+  /** The instance that answered. */
+  instanceGeneration: string;
+  /** In the order they are tried. */
+  rules: NetworkRule[];
+  maxRules: number;
+  /**
+   * Bytes the bodies of all mocks take.
+   * @minimum 0
+   */
+  mockBytes: number /* min: 0 */;
+  maxMockBytes: number;
 }
 
 export interface LogResponse2 {
