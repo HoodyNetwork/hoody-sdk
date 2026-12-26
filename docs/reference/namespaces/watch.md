@@ -1,6 +1,6 @@
 # `watch` — 13 methods
 
-**Version:** 1.0.8
+**Version:** 1.0.9
 **Accessor:** `client.watch`
 
 ```typescript
@@ -110,7 +110,7 @@ client.watch.events.listIterator(id: string, options?: { since_id?: number | nul
 Stream a watcher's events over SSE
 
 ```typescript
-client.watch.events.stream(id: string, options?: { since_id?: number | null; since_timestamp?: string | null }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<WatchEventsStreamFrames>>>
+client.watch.events.stream(id: string, options?: { since_id?: number | null; since_timestamp?: string | null; idleTimeoutMs?: number }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<WatchEventsStreamFrames>>>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -118,6 +118,7 @@ client.watch.events.stream(id: string, options?: { since_id?: number | null; sin
 | `id` | `string` | Yes | path | Watcher id |
 | `since_id` | `number \| null` | No | query | Replay events strictly after this event id. |
 | `since_timestamp` | `string \| null` | No | query | Replay events strictly after this timestamp. Accepted formats: - RFC3339 (e.g. 2026-02-11T15:30:00Z) - Unix seconds (e.g. 1739287800) - Unix milliseconds (e.g. 1739287800123) |
+| `idleTimeoutMs` | `number` | No | query |  |
 
 **Returns:** `IEventStream<Record<never, string>, ITypedStreamEvent<WatchEventsStreamFrames>>`
 

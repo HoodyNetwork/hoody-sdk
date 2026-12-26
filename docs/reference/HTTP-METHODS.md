@@ -1,7 +1,7 @@
 # Hoody API — HTTP Endpoint Reference
 
-**Version:** 1.0.8
-**Total endpoints:** 1582
+**Version:** 1.0.9
+**Total endpoints:** 1623
 **Namespaces:** 21
 
 Every HTTP endpoint on the public Hoody API, paired with the typed SDK method
@@ -18,7 +18,7 @@ Grouped by SDK namespace, sorted by path.
 
 ---
 
-## `agent` — 393 endpoints
+## `agent` — 426 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
@@ -91,6 +91,10 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/agent/bots/{id}/messages/by-key/{key}` | `agent.bots.messages.getByKey` | `hoody agent bots messages keys get` | Read a Bot message by its idempotency key. |
 | GET | `/api/v1/agent/bots/{id}/messaging` | `agent.bots.getMessaging` | — | Read a Bot's messaging switch and public keys. |
 | PUT | `/api/v1/agent/bots/{id}/messaging` | `agent.bots.setMessaging` | — | Turn a Bot's messaging on or off. |
+| GET | `/api/v1/agent/bots/{id}/noticed` | `agent.bots.noticed.list` | `hoody agent bots noticed list` | List the faults a Bot noticed by itself. |
+| POST | `/api/v1/agent/bots/{id}/noticed` | `agent.bots.noticed.report` | `hoody agent bots noticed report` | Hand in a fault a script noticed. |
+| POST | `/api/v1/agent/bots/{id}/noticed/{fault}/answer` | `agent.bots.noticed.answer` | `hoody agent bots noticed answer` | Answer a fault a Bot noticed. |
+| DELETE | `/api/v1/agent/bots/{id}/noticed/silenced/{fault}` | `agent.bots.noticed.unsilence` | `hoody agent bots noticed unsilence` | Hear of a silenced matter again. |
 | GET | `/api/v1/agent/bots/{id}/peers` | `agent.bots.peers.list` | — | List a Bot's peers. |
 | DELETE | `/api/v1/agent/bots/{id}/peers/{pair_id}` | `agent.bots.peers.delete` | — | Remove one of a Bot's peers. |
 | GET | `/api/v1/agent/bots/{id}/peers/{pair_id}` | `agent.bots.peers.get` | — | Read one of a Bot's peers. |
@@ -103,6 +107,8 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/agent/bots/{id}/twilio` | `agent.bots.connectTwilio` | — | Connect a Twilio Media Stream to a Bot (WebSocket). |
 | GET | `/api/v1/agent/bots/{id}/voice` | `agent.bots.connectVoice` | — | Talk to a Bot by voice (WebSocket). |
 | GET | `/api/v1/agent/bots/{id}/voice/check` | `agent.bots.getVoiceCheck` | — | Check that a Bot can talk by voice. |
+| GET | `/api/v1/agent/bots/{id}/watch` | `agent.bots.watch.get` | `hoody agent bots watch get` | Read what a Bot looks at by itself. |
+| PUT | `/api/v1/agent/bots/{id}/watch` | `agent.bots.watch.set` | `hoody agent bots watch set` | Set what a Bot looks at by itself. |
 | DELETE | `/api/v1/agent/bots/{realm}/{bot}` | — | — | End an MCP session on a Bot URL (answers 405: the server is stateless). |
 | GET | `/api/v1/agent/bots/{realm}/{bot}` | — | — | Open a Bot URL: model list or help page. |
 | POST | `/api/v1/agent/bots/{realm}/{bot}` | — | — | Chat with a Bot through its URL (OpenAI, Anthropic or MCP). |
@@ -125,6 +131,32 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/agent/completions` | `agent.completions.create` | `hoody agent completions create` | Run one tool-free model completion. |
 | POST | `/api/v1/agent/completions/stream` | `agent.completions.create` with `stream: true` | `hoody agent completions create --stream` | Run one tool-free model completion, streamed over SSE. |
 | GET | `/api/v1/agent/computers` | `agent.computers.list` | `hoody agent computers list` | List computers in a realm (for binding). |
+| GET | `/api/v1/agent/feeds` | `agent.feeds.list` | `hoody agent feeds list` | List the Feeds. |
+| POST | `/api/v1/agent/feeds` | `agent.feeds.create` | `hoody agent feeds create` | Create a Feed. |
+| DELETE | `/api/v1/agent/feeds/{feed}` | `agent.feeds.delete` | `hoody agent feeds delete` | Delete a Feed. |
+| GET | `/api/v1/agent/feeds/{feed}` | `agent.feeds.get` | `hoody agent feeds get` | Read a Feed. |
+| PATCH | `/api/v1/agent/feeds/{feed}` | `agent.feeds.update` | `hoody agent feeds update` | Change a Feed. |
+| PATCH | `/api/v1/agent/feeds/{feed}/bots/{bot}` | `agent.feeds.bots.update` | `hoody agent feeds bots update` | Set how many questions a Bot may put in. |
+| GET | `/api/v1/agent/feeds/{feed}/cards` | `agent.feeds.cards.list` | `hoody agent feeds cards list` | Read the cards that wait. |
+| GET | `/api/v1/agent/feeds/{feed}/cards/{card}` | `agent.feeds.cards.get` | `hoody agent feeds cards get` | Read a card. |
+| POST | `/api/v1/agent/feeds/{feed}/cards/{card}/answer` | `agent.feeds.cards.answer` | `hoody agent feeds cards answer` | Answer a card. |
+| GET | `/api/v1/agent/feeds/{feed}/costs` | `agent.feeds.costs.list` | `hoody agent feeds costs list` | List the costs. |
+| GET | `/api/v1/agent/feeds/{feed}/made` | `agent.feeds.made.list` | `hoody agent feeds made list` | List the made things. |
+| GET | `/api/v1/agent/feeds/{feed}/made/{made}` | `agent.feeds.made.get` | `hoody agent feeds made get` | Read a made thing. |
+| POST | `/api/v1/agent/feeds/{feed}/made/{made}/again` | `agent.feeds.made.remake` | `hoody agent feeds made remake` | Make it again. |
+| POST | `/api/v1/agent/feeds/{feed}/made/{made}/put-in` | `agent.feeds.made.export` | `hoody agent feeds made export` | Put a made thing into the folder. |
+| POST | `/api/v1/agent/feeds/{feed}/made/{made}/take-out` | `agent.feeds.made.withdraw` | `hoody agent feeds made withdraw` | Take a made thing out of the folder. |
+| GET | `/api/v1/agent/feeds/{feed}/map` | `agent.feeds.map.get` | `hoody agent feeds map get` | Read the map. |
+| PUT | `/api/v1/agent/feeds/{feed}/map/{place}` | `agent.feeds.map.decide` | `hoody agent feeds map decide` | Decide a place on the map. |
+| POST | `/api/v1/agent/feeds/{feed}/map/{place}/take-back` | `agent.feeds.map.reopen` | `hoody agent feeds map reopen` | Take back an answer given for you. |
+| POST | `/api/v1/agent/feeds/{feed}/pause` | `agent.feeds.pause` | `hoody agent feeds pause` | Pause a Feed. |
+| POST | `/api/v1/agent/feeds/{feed}/start` | `agent.feeds.start` | `hoody agent feeds start` | Start a Feed. |
+| POST | `/api/v1/agent/feeds/{feed}/undo` | `agent.feeds.cards.undo` | `hoody agent feeds cards undo` | Undo the last answer. |
+| POST | `/api/v1/agent/feeds/{feed}/wishes` | `agent.feeds.wishes.add` | `hoody agent feeds wishes add` | Add a wish. |
+| DELETE | `/api/v1/agent/feeds/{feed}/wishes/{wish}` | `agent.feeds.wishes.remove` | `hoody agent feeds wishes remove` | Remove a wish. |
+| GET | `/api/v1/agent/feeds/model-choices` | `agent.feeds.models.list` | `hoody agent feeds models list` | List the models a Feed can use here. |
+| GET | `/api/v1/agent/feeds/settings` | `agent.feeds.settings.get` | `hoody agent feeds settings get` | Read whether Feeds are on. |
+| PUT | `/api/v1/agent/feeds/settings` | `agent.feeds.settings.set` | `hoody agent feeds settings set` | Turn Feeds on or off. |
 | GET | `/api/v1/agent/gates` | `agent.gates.list` | `hoody agent gates list` | List the gates waiting for a human. |
 | POST | `/api/v1/agent/github/auth/active` | `agent.github.useAccount` | `hoody agent github accounts use` | Switch the active GitHub account. |
 | POST | `/api/v1/agent/github/auth/login` | `agent.github.auth.login` | `hoody agent github auth login` | Sign in to GitHub with a personal access token (body token, required); the call ends signed in. |
@@ -388,6 +420,7 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/agent/todos/{id}/message` | `agent.todos.sendMessage` | `hoody agent todos messages send` | Comment + run an orchestrator turn. |
 | POST | `/api/v1/agent/todos/{id}/messages` | `agent.todos.createComment` | `hoody agent todos comments create` | Comment on a todo. |
 | POST | `/api/v1/agent/todos/{id}/proposals/{pid}/approve` | `agent.todos.approveProposal` | `hoody agent todos proposals approve` | Approve a todo proposal. |
+| POST | `/api/v1/agent/todos/{id}/proposals/{pid}/ask-again` | `agent.todos.proposals.askAgain` | `hoody agent todos proposals askagain` | Ask again for a step nobody decided. |
 | POST | `/api/v1/agent/todos/{id}/proposals/{pid}/deny` | `agent.todos.denyProposal` | `hoody agent todos proposals deny` | Deny a todo proposal. |
 | POST | `/api/v1/agent/todos/{id}/release` | `agent.todos.release` | `hoody agent todos release` | Release a todo. |
 | POST | `/api/v1/agent/todos/{id}/run` | `agent.todos.start` | `hoody agent todos start` | Run a todo's orchestrator. |
@@ -418,7 +451,7 @@ Grouped by SDK namespace, sorted by path.
 
 ---
 
-## `api` — 507 endpoints
+## `api` — 505 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
@@ -912,8 +945,6 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/wallet/balances/general` | `api.wallet.getGeneralBalance` | `hoody wallet balances general get` | Get general balance only |
 | GET | `/api/v1/wallet/billing-profile` | `api.wallet.billingProfile.get` | `hoody wallet billingprofile get` | Get your billing details |
 | PATCH | `/api/v1/wallet/billing-profile` | `api.wallet.billingProfile.update` | `hoody wallet billingprofile update` | Save or clear your billing details |
-| GET | `/api/v1/wallet/github-bonus` | `api.wallet.getGithubBonusStatus` | `hoody wallet githubbonus status` | Get GitHub connection bonus status |
-| POST | `/api/v1/wallet/github-bonus/claim` | `api.wallet.claimGithubBonus` | `hoody wallet githubbonus claim` | Claim the GitHub connection bonus |
 | GET | `/api/v1/wallet/invoices/` | `api.wallet.invoices.list` | `hoody wallet invoices list` | List billing documents |
 | GET | `/api/v1/wallet/invoices/{id}` | `api.wallet.invoices.get` | `hoody wallet invoices get` | Get a billing document |
 | GET | `/api/v1/wallet/invoices/{id}/pdf` | `api.wallet.invoices.download` | `hoody wallet invoices download` | Download a billing document as PDF |
@@ -932,7 +963,7 @@ Grouped by SDK namespace, sorted by path.
 
 ---
 
-## `browser` — 70 endpoints
+## `browser` — 80 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
@@ -979,9 +1010,19 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/browser/metrics` | `browser.kit.getStats` | `hoody browser stats` | Server metrics |
 | POST | `/api/v1/browser/navigate` | `browser.page.traverse` | `hoody browser traverse` | Navigate tab history (back, forward, reload) |
 | GET | `/api/v1/browser/network` | `browser.logs.listNetwork` | `hoody browser logs network list` | Get network logs |
+| GET | `/api/v1/browser/network/{requestId}` | `browser.network.requests.get` | `hoody browser network requests get` | Read one request: headers, timing and bodies |
+| POST | `/api/v1/browser/network/{requestId}/artifact` | `browser.network.requests.saveBody` | `hoody browser network requests save` | Keep the body of a request as an artifact |
+| GET | `/api/v1/browser/network/conditions` | `browser.network.conditions.get` | `hoody browser network conditions get` | Read network conditions |
+| POST | `/api/v1/browser/network/conditions` | `browser.network.conditions.set` | `hoody browser network conditions set` | Go offline or slow the network down |
+| GET | `/api/v1/browser/network/har` | `browser.network.exportHar` | `hoody browser network har export` | Export the requests on record as a HAR file |
+| DELETE | `/api/v1/browser/network/rules` | `browser.network.rules.clear` | `hoody browser network rules clear` | Delete all network rules |
+| GET | `/api/v1/browser/network/rules` | `browser.network.rules.list` | `hoody browser network rules list` | List network rules |
+| POST | `/api/v1/browser/network/rules` | `browser.network.rules.add` | `hoody browser network rules add` | Block, mock or change requests |
+| DELETE | `/api/v1/browser/network/rules/{ruleId}` | `browser.network.rules.delete` | `hoody browser network rules delete` | Delete a network rule |
 | GET | `/api/v1/browser/operations/{operationId}` | `browser.operations.get` | `hoody browser operations get` | Read the result of an operation sent with an operationId |
 | GET | `/api/v1/browser/pdf` | `browser.page.exportPdf` | `hoody browser pdf export` | Export page as PDF |
 | POST | `/api/v1/browser/pdf-text` | `browser.artifacts.readPdfText` | `hoody browser artifacts pdftext read` | Read the text of a PDF artifact |
+| GET | `/api/v1/browser/performance` | `browser.performance.get` | `hoody browser performance get` | Measure how fast the page in a tab loads and reacts |
 | POST | `/api/v1/browser/recordings` | `browser.recordings.start` | `hoody browser recordings start` | Start a recording (events-only timeline) |
 | DELETE | `/api/v1/browser/recordings/{recordingId}` | `browser.recordings.delete` | `hoody browser recordings delete` | Delete a recording |
 | GET | `/api/v1/browser/recordings/{recordingId}` | `browser.recordings.get` | `hoody browser recordings get` | Read a recording |
@@ -996,8 +1037,8 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/browser/start` | `browser.instances.launch` | `hoody browser launch` | Create or retrieve browser instance (options in a JSON body) |
 | GET | `/api/v1/browser/status` | — | — | Instance status (passive) |
 | GET | `/api/v1/browser/stop` | `browser.instances.stop` | `hoody browser stop` | Stop browser instance |
-| GET | `/api/v1/browser/storage-state` | — | — | Export cookies and localStorage |
-| POST | `/api/v1/browser/storage-state` | — | — | Import cookies and localStorage |
+| GET | `/api/v1/browser/storage-state` | — | — | Export cookies and site storage |
+| POST | `/api/v1/browser/storage-state` | — | — | Import cookies and site storage |
 | POST | `/api/v1/browser/tab/activate` | `browser.tabs.activate` | `hoody browser tabs activate` | Make a tab the active one |
 | POST | `/api/v1/browser/tab/close` | `browser.tabs.close` | `hoody browser tabs close` | Close a browser tab |
 | POST | `/api/v1/browser/tab/new` | `browser.tabs.open` | `hoody browser tabs open` | Open a new tab |

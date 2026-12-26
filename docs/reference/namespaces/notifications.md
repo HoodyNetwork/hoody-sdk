@@ -1,6 +1,6 @@
 # `notifications` — 16 methods
 
-**Version:** 1.0.8
+**Version:** 1.0.9
 **Accessor:** `client.notifications`
 
 ```typescript
@@ -229,12 +229,13 @@ client.notifications.send(data: NotificationsSendRequest): Promise<Notifications
 Real-time notification stream (WebSocket or SSE) (Server-Sent Events)
 
 ```typescript
-client.notifications.stream(options?: { displays?: string }): Promise<IEventStream>
+client.notifications.stream(options?: { displays?: string; idleTimeoutMs?: number }): Promise<IEventStream>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `displays` | `string` | No | query | Comma-separated display IDs (`1,:2,3`), or `all` / `*` for every display. Required for SSE (400 without it). Optional for WebSocket: without it no notification is delivered until the client sends a `subscribe` message (Ping and `heartbeat` still arrive); an invalid ID arrives as an `error` frame after the upgrade. |
+| `idleTimeoutMs` | `number` | No | query |  |
 
 **Returns:** `IEventStream`
 

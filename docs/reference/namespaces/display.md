@@ -1,6 +1,6 @@
 # `display` — 47 methods
 
-**Version:** 1.0.8
+**Version:** 1.0.9
 **Accessor:** `client.display`
 
 ```typescript
@@ -560,7 +560,7 @@ client.display.screenshots.capture(options?: { base64?: boolean; displayId?: num
 | `cursor` | `boolean` | No | query | Include the pointer position in the response. Only has an effect on the base64 JSON form, which gains a `cursor` object; a binary PNG response has nowhere to put it. Accepted values: `true`, `1`, `` (empty). Anything else is off. |
 | `maxWidth` | `number` | No | query | Fit the image inside this width, in pixels (1-16383, digits only, given once). The image keeps its aspect ratio and is never enlarged. |
 | `maxHeight` | `number` | No | query | Fit the image inside this height, in pixels (1-16383, digits only, given once). The image keeps its aspect ratio and is never enlarged. |
-| `format` | `string` | No | query | Image format of the answer: `png` (the stored format), `jpeg` or `webp`, lowercase. Transparent areas are white in a JPEG. |
+| `format` | `string` | No | query | Image format of the answer: `png` (the stored format), `jpeg` or `webp`, lowercase. Transparent areas are white in a JPEG. A very large screen needs `maxWidth` with `webp`. |
 | `quality` | `number` | No | query | Quality of a `jpeg` or `webp` image, 1-100 (default 80). Only with `format` jpeg or webp; with any other format it is a 400. |
 | `captureContext` | `boolean` | No | query | Report when the capture ran and where the pointer was (`capture`, or the `X-Hoody-Capture` header of a binary answer). Accepted values: `true`, `1`, `` (empty) for on, `false`, `0` for off; anything else, or the parameter given twice, is a 400. |
 | `metadata` | `boolean` | No | option | Answer the screenshot metadata instead of the image. |
@@ -984,12 +984,13 @@ client.display.windows.search(data: DisplayWindowsSearchRequest, options?: { dis
 Stream window changes on the current display
 
 ```typescript
-client.display.windows.stream(options?: { displayId?: number }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<DisplayWindowsStreamFrames>>>
+client.display.windows.stream(options?: { displayId?: number; idleTimeoutMs?: number }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<DisplayWindowsStreamFrames>>>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `displayId` | `number` | No | query | Display ID to use (overrides the `*-display-N.*` hostname pattern). Valid range: 1-999999 |
+| `idleTimeoutMs` | `number` | No | query |  |
 
 **Returns:** `IEventStream<Record<never, string>, ITypedStreamEvent<DisplayWindowsStreamFrames>>`
 

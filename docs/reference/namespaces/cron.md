@@ -1,6 +1,6 @@
 # `cron` — 22 methods
 
-**Version:** 1.0.8
+**Version:** 1.0.9
 **Accessor:** `client.cron`
 
 ```typescript
@@ -392,7 +392,7 @@ client.cron.events.connect(options?: { since_id?: number; user?: string; entry_i
 Stream cron events over SSE
 
 ```typescript
-client.cron.events.stream(options?: { since_id?: number; user?: string; entry_id?: string; types?: string }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<CronEventsStreamFrames>>>
+client.cron.events.stream(options?: { since_id?: number; user?: string; entry_id?: string; types?: string; idleTimeoutMs?: number }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<CronEventsStreamFrames>>>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -401,6 +401,7 @@ client.cron.events.stream(options?: { since_id?: number; user?: string; entry_id
 | `user` | `string` | No | query | Only events about this user's crontab and jobs |
 | `entry_id` | `string` | No | query | Only events about this managed entry (crontab_changed when it lists the entry) |
 | `types` | `string` | No | query | Only these event types, comma-separated: entry_created, entry_updated, entry_deleted, crontab_changed, job_started, job_finished. lag and end always arrive |
+| `idleTimeoutMs` | `number` | No | query |  |
 
 **Returns:** `IEventStream<Record<never, string>, ITypedStreamEvent<CronEventsStreamFrames>>`
 

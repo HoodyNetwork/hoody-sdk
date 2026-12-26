@@ -1,6 +1,6 @@
 # `vm` — 54 methods
 
-**Version:** 1.0.8
+**Version:** 1.0.9
 **Accessor:** `client.vm`
 
 ```typescript
@@ -62,13 +62,14 @@ client.vm.console.write(name: string, data: Blob | ArrayBuffer | Uint8Array | Re
 Stream one VM's events
 
 ```typescript
-client.vm.events.stream(name: string, options?: { events?: string }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<VmEventsStreamFrames>>>
+client.vm.events.stream(name: string, options?: { events?: string; idleTimeoutMs?: number }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<VmEventsStreamFrames>>>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `name` | `string` | Yes | path | The VM name: lowercase letters, digits and `-`, starting with a letter or digit, at most 63 characters. |
 | `events` | `string` | No | query | Comma-separated event kinds to receive: state, progress, sidecar, qmp-error, snapshot, share-quota, monitor-stalled. Omit the parameter to receive all of them; an empty value (`events=` with no kinds) is refused with 400, as is an unknown kind. `deleted` and `resync` are sent whatever this parameter says, and cannot be named here. The opening `state` snapshot is sent regardless; the filter applies to the events after it. |
+| `idleTimeoutMs` | `number` | No | query |  |
 
 **Returns:** `IEventStream<Record<never, string>, ITypedStreamEvent<VmEventsStreamFrames>>`
 
@@ -83,12 +84,13 @@ client.vm.events.stream(name: string, options?: { events?: string }): Promise<IE
 Stream every VM's events
 
 ```typescript
-client.vm.events.streamAll(options?: { events?: string }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<VmEventsStreamAllFrames>>>
+client.vm.events.streamAll(options?: { events?: string; idleTimeoutMs?: number }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<VmEventsStreamAllFrames>>>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `events` | `string` | No | query | Comma-separated event kinds to receive: state, progress, sidecar, qmp-error, snapshot, share-quota, monitor-stalled. Omit the parameter to receive all of them; an empty value (`events=` with no kinds) is refused with 400, as is an unknown kind. `deleted` and `resync` are sent whatever this parameter says, and cannot be named here. |
+| `idleTimeoutMs` | `number` | No | query |  |
 
 **Returns:** `IEventStream<Record<never, string>, ITypedStreamEvent<VmEventsStreamAllFrames>>`
 

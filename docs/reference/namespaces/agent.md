@@ -1,6 +1,6 @@
-# `agent` — 447 methods
+# `agent` — 480 methods
 
-**Version:** 1.0.8
+**Version:** 1.0.9
 **Accessor:** `client.agent`
 
 ```typescript
@@ -369,7 +369,7 @@ client.agent.whoami(): Promise<AgentWhoamiResponse>
 Turn text into speech.
 
 ```typescript
-client.agent.audio.createSpeech(data: AgentAudioCreateSpeechRequest, options: { agentRealm?: "global" | (string & {}); stream: true }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentAudioCreateSpeechFrames>>>
+client.agent.audio.createSpeech(data: AgentAudioCreateSpeechRequest, options: { agentRealm?: "global" | (string & {}); idleTimeoutMs?: number; stream: true }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentAudioCreateSpeechFrames>>>
 client.agent.audio.createSpeech(data: { model?: string; input: string; voice?: string; instructions?: string; response_format?: "mp3" | "wav" | "pcm"; speed?: number; stream_format?: "" }, options?: { agentRealm?: "global" | (string & {}); stream?: false }): Promise<ApiResponse<ArrayBuffer>>
 client.agent.audio.createSpeech(data: { model?: string; input: string; voice?: string; instructions?: string; response_format?: "mp3" | "wav" | "pcm"; speed?: number; stream_format?: "" }, options?: { agentRealm?: "global" | (string & {}); stream?: boolean }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentAudioCreateSpeechFrames>>> | Promise<ApiResponse<ArrayBuffer>>
 ```
@@ -393,7 +393,7 @@ client.agent.audio.createSpeech(data: { model?: string; input: string; voice?: s
 Turn speech into text.
 
 ```typescript
-client.agent.audio.createTranscription(data: FormData, options: { agentRealm?: "global" | (string & {}); stream: true }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentAudioCreateTranscriptionFrames>>>
+client.agent.audio.createTranscription(data: FormData, options: { agentRealm?: "global" | (string & {}); idleTimeoutMs?: number; stream: true }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentAudioCreateTranscriptionFrames>>>
 client.agent.audio.createTranscription(data: FormData, options?: { agentRealm?: "global" | (string & {}); stream?: false }): Promise<AgentAudioCreateTranscriptionResponse>
 client.agent.audio.createTranscription(data: FormData, options?: { agentRealm?: "global" | (string & {}); stream?: boolean }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentAudioCreateTranscriptionFrames>>> | Promise<AgentAudioCreateTranscriptionResponse>
 ```
@@ -1110,7 +1110,7 @@ client.agent.bots.stopDelegate(id: string, sid: string, data?: AgentBotsStopDele
 Follow a Bot's log (SSE).
 
 ```typescript
-client.agent.bots.streamLogs(id: string, options?: { since?: number; agentRealm?: "global" | (string & {}) }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentBotsStreamLogsFrames>>>
+client.agent.bots.streamLogs(id: string, options?: { since?: number; agentRealm?: "global" | (string & {}); idleTimeoutMs?: number }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentBotsStreamLogsFrames>>>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1118,6 +1118,7 @@ client.agent.bots.streamLogs(id: string, options?: { since?: number; agentRealm?
 | `id` | `string` | Yes | path | The bot id. |
 | `since` | `number` | No | query | Return only rows whose seq is greater than this. Default 0. |
 | `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+| `idleTimeoutMs` | `number` | No | query |  |
 
 **Returns:** `IEventStream<Record<never, string>, ITypedStreamEvent<AgentBotsStreamLogsFrames>>`
 
@@ -1788,6 +1789,97 @@ client.agent.bots.messages.sendAudio(id: string, data: FormData, options?: { ide
 
 ---
 
+## `client.agent.bots.noticed` (4 methods)
+
+### `answer`
+
+**POST** `/api/v1/agent/bots/{id}/noticed/{fault}/answer`
+
+Answer a fault a Bot noticed.
+
+```typescript
+client.agent.bots.noticed.answer(id: string, fault: string, data: AgentBotsNoticedAnswerRequest, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentBotsNoticedAnswerResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | The bot id. |
+| `fault` | `string` | Yes | path | The fault. |
+| `data` | `AgentBotsNoticedAnswerRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | The press (1–255 printable ASCII, no whitespace), a new one for each press. Omitted: a fresh key is sent, the same on every retry. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentBotsNoticedAnswerResponse`
+
+**CLI:** `hoody agent bots noticed answer`
+
+---
+
+### `list`
+
+**GET** `/api/v1/agent/bots/{id}/noticed`
+
+List the faults a Bot noticed by itself.
+
+```typescript
+client.agent.bots.noticed.list(id: string, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentBotsNoticedListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | The bot id. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentBotsNoticedListResponse`
+
+**CLI:** `hoody agent bots noticed list`
+
+---
+
+### `report`
+
+**POST** `/api/v1/agent/bots/{id}/noticed`
+
+Hand in a fault a script noticed.
+
+```typescript
+client.agent.bots.noticed.report(id: string, data: AgentBotsNoticedReportRequest, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentBotsNoticedReportResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | The bot id. |
+| `data` | `AgentBotsNoticedReportRequest` | Yes | body |  |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentBotsNoticedReportResponse`
+
+**CLI:** `hoody agent bots noticed report`
+
+---
+
+### `unsilence`
+
+**DELETE** `/api/v1/agent/bots/{id}/noticed/silenced/{fault}`
+
+Hear of a silenced matter again.
+
+```typescript
+client.agent.bots.noticed.unsilence(id: string, fault: string, options?: { agentRealm?: "global" | (string & {}) }): Promise<ApiResponse<unknown>>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | The bot id. |
+| `fault` | `string` | Yes | path | The fault. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `ApiResponse<unknown>`
+
+**CLI:** `hoody agent bots noticed unsilence`
+
+---
+
 ## `client.agent.bots.peers` (5 methods)
 
 ### `activate`
@@ -1897,6 +1989,52 @@ client.agent.bots.peers.set(id: string, pair_id: string, data: AgentBotsPeersSet
 
 ---
 
+## `client.agent.bots.watch` (2 methods)
+
+### `get`
+
+**GET** `/api/v1/agent/bots/{id}/watch`
+
+Read what a Bot looks at by itself.
+
+```typescript
+client.agent.bots.watch.get(id: string, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentBotsWatchGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | The bot id. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentBotsWatchGetResponse`
+
+**CLI:** `hoody agent bots watch get`
+
+---
+
+### `set`
+
+**PUT** `/api/v1/agent/bots/{id}/watch`
+
+Set what a Bot looks at by itself.
+
+```typescript
+client.agent.bots.watch.set(id: string, data: AgentBotsWatchSetRequest, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentBotsWatchSetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | The bot id. |
+| `data` | `AgentBotsWatchSetRequest` | Yes | body |  |
+| `expect_uid` | `string` | No | query | The uid of the Bot you read. When the id now names another Bot (the one you read was deleted and a new one created under the id), the request is refused 412 bot_changed and nothing changes. A Bot that is gone answers 404 not_found, as without it, and a request carrying it never creates chief. Omitted: no check. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentBotsWatchSetResponse`
+
+**CLI:** `hoody agent bots watch set`
+
+---
+
 ## `client.agent.changes` (2 methods)
 
 ### `get`
@@ -1928,7 +2066,7 @@ client.agent.changes.get(options?: { cwd?: string; configDir?: string; agentReal
 Stream the change tokens (SSE).
 
 ```typescript
-client.agent.changes.stream(options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentChangesStreamFrames>>>
+client.agent.changes.stream(options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); idleTimeoutMs?: number }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentChangesStreamFrames>>>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1936,6 +2074,7 @@ client.agent.changes.stream(options?: { cwd?: string; configDir?: string; agentR
 | `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
 | `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
 | `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+| `idleTimeoutMs` | `number` | No | query |  |
 
 **Returns:** `IEventStream<Record<never, string>, ITypedStreamEvent<AgentChangesStreamFrames>>`
 
@@ -1952,7 +2091,7 @@ client.agent.changes.stream(options?: { cwd?: string; configDir?: string; agentR
 Run one tool-free model completion.
 
 ```typescript
-client.agent.completions.create(data: AgentCompletionsCreateRequest, options: { stream: true }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentCompletionsCreateFrames>>>
+client.agent.completions.create(data: AgentCompletionsCreateRequest, options: { idleTimeoutMs?: number; stream: true }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentCompletionsCreateFrames>>>
 client.agent.completions.create(data: { model: string; system?: string; messages: ({ role: "user" | "assistant"; content: string })[]; settings?: { thinking?: { type: "enabled" | "disabled"; effort?: "low" | "medium" | "high" | "xhigh" | "max" }; temperature?: number; max_tokens?: number; response_format?: { type: "json_object" | "json_schema"; schema?: Record<string, unknown>; name?: string; strict?: boolean } }; timeout_ms?: number; max_tokens?: number }, options?: { stream?: false }): Promise<AgentCompletionsCreateResponse>
 client.agent.completions.create(data: { model: string; system?: string; messages: ({ role: "user" | "assistant"; content: string })[]; settings?: { thinking?: { type: "enabled" | "disabled"; effort?: "low" | "medium" | "high" | "xhigh" | "max" }; temperature?: number; max_tokens?: number; response_format?: { type: "json_object" | "json_schema"; schema?: Record<string, unknown>; name?: string; strict?: boolean } }; timeout_ms?: number; max_tokens?: number }, options?: { stream?: boolean }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentCompletionsCreateFrames>>> | Promise<AgentCompletionsCreateResponse>
 ```
@@ -2390,6 +2529,583 @@ client.agent.definitions.toggleTool(name: string, tool: string, data?: AgentDefi
 **Returns:** `AgentDefinitionsToggleToolResponse`
 
 **CLI:** `hoody agent definitions tools toggle`
+
+---
+
+## `client.agent.feeds` (7 methods)
+
+### `create`
+
+**POST** `/api/v1/agent/feeds`
+
+Create a Feed.
+
+```typescript
+client.agent.feeds.create(data: AgentFeedsCreateRequest, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsCreateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `AgentFeedsCreateRequest` | Yes | body |  |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsCreateResponse`
+
+**CLI:** `hoody agent feeds create`
+
+---
+
+### `delete`
+
+**DELETE** `/api/v1/agent/feeds/{feed}`
+
+Delete a Feed.
+
+```typescript
+client.agent.feeds.delete(feed: string, options?: { agentRealm?: "global" | (string & {}) }): Promise<ApiResponse<unknown>>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `ApiResponse<unknown>`
+
+**CLI:** `hoody agent feeds delete`
+
+---
+
+### `get`
+
+**GET** `/api/v1/agent/feeds/{feed}`
+
+Read a Feed.
+
+```typescript
+client.agent.feeds.get(feed: string, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsGetResponse`
+
+**CLI:** `hoody agent feeds get`
+
+---
+
+### `list`
+
+**GET** `/api/v1/agent/feeds`
+
+List the Feeds.
+
+```typescript
+client.agent.feeds.list(options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsListResponse`
+
+**CLI:** `hoody agent feeds list`
+
+---
+
+### `pause`
+
+**POST** `/api/v1/agent/feeds/{feed}/pause`
+
+Pause a Feed.
+
+```typescript
+client.agent.feeds.pause(feed: string, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsPauseResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsPauseResponse`
+
+**CLI:** `hoody agent feeds pause`
+
+---
+
+### `start`
+
+**POST** `/api/v1/agent/feeds/{feed}/start`
+
+Start a Feed.
+
+```typescript
+client.agent.feeds.start(feed: string, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsStartResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsStartResponse`
+
+**CLI:** `hoody agent feeds start`
+
+---
+
+### `update`
+
+**PATCH** `/api/v1/agent/feeds/{feed}`
+
+Change a Feed.
+
+```typescript
+client.agent.feeds.update(feed: string, data?: AgentFeedsUpdateRequest, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsUpdateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `data` | `AgentFeedsUpdateRequest` | No | body |  |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsUpdateResponse`
+
+**CLI:** `hoody agent feeds update`
+
+---
+
+## `client.agent.feeds.bots` (1 method)
+
+### `update`
+
+**PATCH** `/api/v1/agent/feeds/{feed}/bots/{bot}`
+
+Set how many questions a Bot may put in.
+
+```typescript
+client.agent.feeds.bots.update(feed: string, bot: string, data: AgentFeedsBotsUpdateRequest, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsBotsUpdateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `bot` | `string` | Yes | path | The bot. |
+| `data` | `AgentFeedsBotsUpdateRequest` | Yes | body |  |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsBotsUpdateResponse`
+
+**CLI:** `hoody agent feeds bots update`
+
+---
+
+## `client.agent.feeds.cards` (4 methods)
+
+### `answer`
+
+**POST** `/api/v1/agent/feeds/{feed}/cards/{card}/answer`
+
+Answer a card.
+
+```typescript
+client.agent.feeds.cards.answer(feed: string, card: string, data: AgentFeedsCardsAnswerRequest, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsCardsAnswerResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `card` | `string` | Yes | path | The card. |
+| `data` | `AgentFeedsCardsAnswerRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Opaque retry key (1–255 printable ASCII, no whitespace). The same key sent again gives the first result and books nothing twice. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsCardsAnswerResponse`
+
+**CLI:** `hoody agent feeds cards answer`
+
+---
+
+### `get`
+
+**GET** `/api/v1/agent/feeds/{feed}/cards/{card}`
+
+Read a card.
+
+```typescript
+client.agent.feeds.cards.get(feed: string, card: string, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsCardsGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `card` | `string` | Yes | path | The card. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsCardsGetResponse`
+
+**CLI:** `hoody agent feeds cards get`
+
+---
+
+### `list`
+
+**GET** `/api/v1/agent/feeds/{feed}/cards`
+
+Read the cards that wait.
+
+```typescript
+client.agent.feeds.cards.list(feed: string, options?: { ahead?: number; since?: number; wait_seconds?: number; agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsCardsListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `ahead` | `number` | No | query | How many cards, from 1 to 20; 5 when omitted. |
+| `since` | `number` | No | query | The revision you have, from an earlier answer. 0 or omitted: none. |
+| `wait_seconds` | `number` | No | query | How long to wait for a change after since, from 0 to 25 seconds. 0, omitted or without since: answer at once. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsCardsListResponse`
+
+**CLI:** `hoody agent feeds cards list`
+
+---
+
+### `undo`
+
+**POST** `/api/v1/agent/feeds/{feed}/undo`
+
+Undo the last answer.
+
+```typescript
+client.agent.feeds.cards.undo(feed: string, data?: AgentFeedsCardsUndoRequest, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsCardsUndoResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `data` | `AgentFeedsCardsUndoRequest` | No | body |  |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsCardsUndoResponse`
+
+**CLI:** `hoody agent feeds cards undo`
+
+---
+
+## `client.agent.feeds.costs` (1 method)
+
+### `list`
+
+**GET** `/api/v1/agent/feeds/{feed}/costs`
+
+List the costs.
+
+```typescript
+client.agent.feeds.costs.list(feed: string, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsCostsListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsCostsListResponse`
+
+**CLI:** `hoody agent feeds costs list`
+
+---
+
+## `client.agent.feeds.made` (5 methods)
+
+### `export`
+
+**POST** `/api/v1/agent/feeds/{feed}/made/{made}/put-in`
+
+Put a made thing into the folder.
+
+```typescript
+client.agent.feeds.made.export(feed: string, made: string, data?: AgentFeedsMadeExportRequest, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsMadeExportResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `made` | `string` | Yes | path | The made. |
+| `data` | `AgentFeedsMadeExportRequest` | No | body |  |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsMadeExportResponse`
+
+**CLI:** `hoody agent feeds made export`
+
+---
+
+### `get`
+
+**GET** `/api/v1/agent/feeds/{feed}/made/{made}`
+
+Read a made thing.
+
+```typescript
+client.agent.feeds.made.get(feed: string, made: string, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsMadeGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `made` | `string` | Yes | path | The made. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsMadeGetResponse`
+
+**CLI:** `hoody agent feeds made get`
+
+---
+
+### `list`
+
+**GET** `/api/v1/agent/feeds/{feed}/made`
+
+List the made things.
+
+```typescript
+client.agent.feeds.made.list(feed: string, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsMadeListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsMadeListResponse`
+
+**CLI:** `hoody agent feeds made list`
+
+---
+
+### `remake`
+
+**POST** `/api/v1/agent/feeds/{feed}/made/{made}/again`
+
+Make it again.
+
+```typescript
+client.agent.feeds.made.remake(feed: string, made: string, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsMadeRemakeResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `made` | `string` | Yes | path | The made. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsMadeRemakeResponse`
+
+**CLI:** `hoody agent feeds made remake`
+
+---
+
+### `withdraw`
+
+**POST** `/api/v1/agent/feeds/{feed}/made/{made}/take-out`
+
+Take a made thing out of the folder.
+
+```typescript
+client.agent.feeds.made.withdraw(feed: string, made: string, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsMadeWithdrawResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `made` | `string` | Yes | path | The made. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsMadeWithdrawResponse`
+
+**CLI:** `hoody agent feeds made withdraw`
+
+---
+
+## `client.agent.feeds.map` (3 methods)
+
+### `decide`
+
+**PUT** `/api/v1/agent/feeds/{feed}/map/{place}`
+
+Decide a place on the map.
+
+```typescript
+client.agent.feeds.map.decide(feed: string, place: string, data: AgentFeedsMapDecideRequest, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsMapDecideResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `place` | `string` | Yes | path | The place. |
+| `data` | `AgentFeedsMapDecideRequest` | Yes | body |  |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsMapDecideResponse`
+
+**CLI:** `hoody agent feeds map decide`
+
+---
+
+### `get`
+
+**GET** `/api/v1/agent/feeds/{feed}/map`
+
+Read the map.
+
+```typescript
+client.agent.feeds.map.get(feed: string, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsMapGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsMapGetResponse`
+
+**CLI:** `hoody agent feeds map get`
+
+---
+
+### `reopen`
+
+**POST** `/api/v1/agent/feeds/{feed}/map/{place}/take-back`
+
+Take back an answer given for you.
+
+```typescript
+client.agent.feeds.map.reopen(feed: string, place: string, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsMapReopenResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `place` | `string` | Yes | path | The place. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsMapReopenResponse`
+
+**CLI:** `hoody agent feeds map reopen`
+
+---
+
+## `client.agent.feeds.models` (1 method)
+
+### `list`
+
+**GET** `/api/v1/agent/feeds/model-choices`
+
+List the models a Feed can use here.
+
+```typescript
+client.agent.feeds.models.list(options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsModelsListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsModelsListResponse`
+
+**CLI:** `hoody agent feeds models list`
+
+---
+
+## `client.agent.feeds.settings` (2 methods)
+
+### `get`
+
+**GET** `/api/v1/agent/feeds/settings`
+
+Read whether Feeds are on.
+
+```typescript
+client.agent.feeds.settings.get(): Promise<AgentFeedsSettingsGetResponse>
+```
+
+**Returns:** `AgentFeedsSettingsGetResponse`
+
+**CLI:** `hoody agent feeds settings get`
+
+---
+
+### `set`
+
+**PUT** `/api/v1/agent/feeds/settings`
+
+Turn Feeds on or off.
+
+```typescript
+client.agent.feeds.settings.set(data: AgentFeedsSettingsSetRequest): Promise<AgentFeedsSettingsSetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `AgentFeedsSettingsSetRequest` | Yes | body |  |
+
+**Returns:** `AgentFeedsSettingsSetResponse`
+
+**CLI:** `hoody agent feeds settings set`
+
+---
+
+## `client.agent.feeds.wishes` (2 methods)
+
+### `add`
+
+**POST** `/api/v1/agent/feeds/{feed}/wishes`
+
+Add a wish.
+
+```typescript
+client.agent.feeds.wishes.add(feed: string, data: AgentFeedsWishesAddRequest, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsWishesAddResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `data` | `AgentFeedsWishesAddRequest` | Yes | body |  |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsWishesAddResponse`
+
+**CLI:** `hoody agent feeds wishes add`
+
+---
+
+### `remove`
+
+**DELETE** `/api/v1/agent/feeds/{feed}/wishes/{wish}`
+
+Remove a wish.
+
+```typescript
+client.agent.feeds.wishes.remove(feed: string, wish: string, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsWishesRemoveResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `wish` | `string` | Yes | path | The wish. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsWishesRemoveResponse`
+
+**CLI:** `hoody agent feeds wishes remove`
 
 ---
 
@@ -4394,7 +5110,7 @@ client.agent.logs.listSources(options?: { cwd?: string; configDir?: string }): P
 Stream the log tail (SSE).
 
 ```typescript
-client.agent.logs.stream(options?: { source?: string; level?: string; session_id?: string; run_id?: string; since_seq?: number; limit?: number; min_level?: string; comp?: string; text?: string; event?: string; tool?: string; model?: string; status?: string; cwd?: string; configDir?: string }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentLogsStreamFrames>>>
+client.agent.logs.stream(options?: { source?: string; level?: string; session_id?: string; run_id?: string; since_seq?: number; limit?: number; min_level?: string; comp?: string; text?: string; event?: string; tool?: string; model?: string; status?: string; cwd?: string; configDir?: string; idleTimeoutMs?: number }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentLogsStreamFrames>>>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -4414,6 +5130,7 @@ client.agent.logs.stream(options?: { source?: string; level?: string; session_id
 | `status` | `string` | No | query | Tool outcome filter: ok\|error\|cancelled (tool source). |
 | `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
 | `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
+| `idleTimeoutMs` | `number` | No | query |  |
 
 **Returns:** `IEventStream<Record<never, string>, ITypedStreamEvent<AgentLogsStreamFrames>>`
 
@@ -4935,7 +5652,7 @@ client.agent.memory.deleteProject(project: string, data: AgentMemoryDeleteProjec
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `project` | `string` | Yes | path | The project. |
+| `project` | `string` | Yes | path | The project's key, as GET /api/v1/agent/memory/projects gives it. A folder's path does not stand for its agent's project here, as it does on the memory items. |
 | `data` | `AgentMemoryDeleteProjectRequest` | Yes | body |  |
 | `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
 | `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
@@ -5262,7 +5979,7 @@ client.agent.memory.items.get(id: string, options?: { project?: string; kind?: "
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | The item id. |
-| `project` | `string` | No | query | Project key the memory belongs to. |
+| `project` | `string` | No | query | Project key the memory belongs to. Or the absolute path of the folder its agent works in: a folder of this computer, else one in which agents of exactly one other computer have worked. A path that is a project of its own already is taken as the key. Otherwise a folder that exists on this computer stands for its agent's key, also when no agent has worked in it yet. Any other path that no agent has worked in, or that agents of several other computers have worked in, is taken as the key; send the key of GET /api/v1/agent/memory/projects then. |
 | `kind` | `"memory" \| "lesson" \| "slot" \| "observation"` | No | query | The store the record lives in: memory (the default), lesson, slot or observation. |
 | `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
 | `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
@@ -5281,13 +5998,13 @@ client.agent.memory.items.get(id: string, options?: { project?: string; kind?: "
 List memory items.
 
 ```typescript
-client.agent.memory.items.list(options?: { project?: string; kind?: "memory" | "lesson" | "slot" | "observation"; type?: string; query?: string; page?: number; limit?: number; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentMemoryItemsListResponse>
+client.agent.memory.items.list(options?: { project?: string; kind?: "memory" | "lesson" | "slot" | "observation" | "forgotten"; type?: string; query?: string; page?: number; limit?: number; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentMemoryItemsListResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `project` | `string` | No | query | Project key to scope the listing to. |
-| `kind` | `"memory" \| "lesson" \| "slot" \| "observation"` | No | query | The store to list: memory (the default), lesson, slot or observation. Each answers its own row shape (see items). |
+| `project` | `string` | No | query | Project key to scope the listing to. Or the absolute path of the folder its agent works in: a folder of this computer, else one in which agents of exactly one other computer have worked. A path that is a project of its own already is taken as the key. Otherwise a folder that exists on this computer stands for its agent's key, also when no agent has worked in it yet. Any other path that no agent has worked in, or that agents of several other computers have worked in, is taken as the key; send the key of GET /api/v1/agent/memory/projects then. |
+| `kind` | `"memory" \| "lesson" \| "slot" \| "observation" \| "forgotten"` | No | query | The store to list: memory (the default), lesson, slot, observation, or forgotten: the captured messages left out of the memory because a memory that said the same was deleted. Each answers its own row shape (see items). |
 | `type` | `string` | No | query | Memory type to filter by (e.g. workflow, fact). kind=memory ONLY: rejected 400 with a lesson/slot/observation kind. |
 | `query` | `string` | No | query | Free-text filter over the records. kind=memory ONLY: rejected 400 with a lesson/slot/observation kind. |
 | `page` | `number` | No | query | 1-based page number. |
@@ -5309,13 +6026,13 @@ client.agent.memory.items.list(options?: { project?: string; kind?: "memory" | "
 List memory items. (collect all pages)
 
 ```typescript
-client.agent.memory.items.listAll(options?: { project?: string; kind?: "memory" | "lesson" | "slot" | "observation"; type?: string; query?: string; page?: number; limit?: number; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentMemoryItemsListResponse['data']['items'][number][]>
+client.agent.memory.items.listAll(options?: { project?: string; kind?: "memory" | "lesson" | "slot" | "observation" | "forgotten"; type?: string; query?: string; page?: number; limit?: number; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentMemoryItemsListResponse['data']['items'][number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `project` | `string` | No | query | Project key to scope the listing to. |
-| `kind` | `"memory" \| "lesson" \| "slot" \| "observation"` | No | query | The store to list: memory (the default), lesson, slot or observation. Each answers its own row shape (see items). |
+| `project` | `string` | No | query | Project key to scope the listing to. Or the absolute path of the folder its agent works in: a folder of this computer, else one in which agents of exactly one other computer have worked. A path that is a project of its own already is taken as the key. Otherwise a folder that exists on this computer stands for its agent's key, also when no agent has worked in it yet. Any other path that no agent has worked in, or that agents of several other computers have worked in, is taken as the key; send the key of GET /api/v1/agent/memory/projects then. |
+| `kind` | `"memory" \| "lesson" \| "slot" \| "observation" \| "forgotten"` | No | query | The store to list: memory (the default), lesson, slot, observation, or forgotten: the captured messages left out of the memory because a memory that said the same was deleted. Each answers its own row shape (see items). |
 | `type` | `string` | No | query | Memory type to filter by (e.g. workflow, fact). kind=memory ONLY: rejected 400 with a lesson/slot/observation kind. |
 | `query` | `string` | No | query | Free-text filter over the records. kind=memory ONLY: rejected 400 with a lesson/slot/observation kind. |
 | `page` | `number` | No | query | 1-based page number. |
@@ -5335,13 +6052,13 @@ client.agent.memory.items.listAll(options?: { project?: string; kind?: "memory" 
 List memory items. (async iterator)
 
 ```typescript
-client.agent.memory.items.listIterator(options?: { project?: string; kind?: "memory" | "lesson" | "slot" | "observation"; type?: string; query?: string; page?: number; limit?: number; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) }): AsyncIterableIterator<AgentMemoryItemsListResponse['data']['items'][number]>
+client.agent.memory.items.listIterator(options?: { project?: string; kind?: "memory" | "lesson" | "slot" | "observation" | "forgotten"; type?: string; query?: string; page?: number; limit?: number; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) }): AsyncIterableIterator<AgentMemoryItemsListResponse['data']['items'][number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `project` | `string` | No | query | Project key to scope the listing to. |
-| `kind` | `"memory" \| "lesson" \| "slot" \| "observation"` | No | query | The store to list: memory (the default), lesson, slot or observation. Each answers its own row shape (see items). |
+| `project` | `string` | No | query | Project key to scope the listing to. Or the absolute path of the folder its agent works in: a folder of this computer, else one in which agents of exactly one other computer have worked. A path that is a project of its own already is taken as the key. Otherwise a folder that exists on this computer stands for its agent's key, also when no agent has worked in it yet. Any other path that no agent has worked in, or that agents of several other computers have worked in, is taken as the key; send the key of GET /api/v1/agent/memory/projects then. |
+| `kind` | `"memory" \| "lesson" \| "slot" \| "observation" \| "forgotten"` | No | query | The store to list: memory (the default), lesson, slot, observation, or forgotten: the captured messages left out of the memory because a memory that said the same was deleted. Each answers its own row shape (see items). |
 | `type` | `string` | No | query | Memory type to filter by (e.g. workflow, fact). kind=memory ONLY: rejected 400 with a lesson/slot/observation kind. |
 | `query` | `string` | No | query | Free-text filter over the records. kind=memory ONLY: rejected 400 with a lesson/slot/observation kind. |
 | `page` | `number` | No | query | 1-based page number. |
@@ -7286,7 +8003,7 @@ client.agent.sessions.stopShell(id: string, job_id: string, options?: { idempote
 Attach to a session's event stream (WebSocket / SSE). (Server-Sent Events)
 
 ```typescript
-client.agent.sessions.stream(id: string, options?: { since?: number; incarnation?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentSessionsStreamFrames>>>
+client.agent.sessions.stream(id: string, options?: { since?: number; incarnation?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); idleTimeoutMs?: number }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentSessionsStreamFrames>>>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -7298,6 +8015,7 @@ client.agent.sessions.stream(id: string, options?: { since?: number; incarnation
 | `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
 | `toolComputer` | `string` | No | header | Per-request bound remote computer (omitted = local). Rejected (400) on routes with no computer dimension. |
 | `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+| `idleTimeoutMs` | `number` | No | query |  |
 
 **Returns:** `IEventStream<Record<never, string>, ITypedStreamEvent<AgentSessionsStreamFrames>>`
 
@@ -7312,7 +8030,7 @@ client.agent.sessions.stream(id: string, options?: { since?: number; incarnation
 Watch up to 32 live sessions' events on one stream (SSE).
 
 ```typescript
-client.agent.sessions.streamMany(options: { ids: string; since?: string; incarnation?: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentSessionsStreamManyFrames>>>
+client.agent.sessions.streamMany(options: { ids: string; since?: string; incarnation?: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); idleTimeoutMs?: number }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentSessionsStreamManyFrames>>>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -7323,6 +8041,7 @@ client.agent.sessions.streamMany(options: { ids: string; since?: string; incarna
 | `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
 | `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
 | `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+| `idleTimeoutMs` | `number` | No | query |  |
 
 **Returns:** `IEventStream<Record<never, string>, ITypedStreamEvent<AgentSessionsStreamManyFrames>>`
 
@@ -7337,13 +8056,13 @@ client.agent.sessions.streamMany(options: { ids: string; since?: string; incarna
 Trim session history to a turn index.
 
 ```typescript
-client.agent.sessions.trim(id: string, data?: AgentSessionsTrimRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentSessionsTrimResponse>
+client.agent.sessions.trim(id: string, data: AgentSessionsTrimRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentSessionsTrimResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | The session id. |
-| `data` | `AgentSessionsTrimRequest` | No | body |  |
+| `data` | `AgentSessionsTrimRequest` | Yes | body |  |
 | `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
 | `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
 | `toolComputer` | `string` | No | header | Per-request bound remote computer (omitted = local). Rejected (400) on routes with no computer dimension. |
@@ -8366,7 +9085,7 @@ client.agent.sessions.turns.run(id: string, data: AgentSessionsTurnsRunRequest, 
 Dispatch a turn (fire-and-observe).
 
 ```typescript
-client.agent.sessions.turns.start(id: string, data: AgentSessionsTurnsStartRequest, options: { gatePolicy?: string; idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); followSession?: boolean; stream: true }): Promise<IEventStream<{ XHoodyTurnId?: string; }, ITypedStreamEvent<AgentSessionsTurnsStartFrames>>>
+client.agent.sessions.turns.start(id: string, data: AgentSessionsTurnsStartRequest, options: { gatePolicy?: string; idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); followSession?: boolean; idleTimeoutMs?: number; stream: true }): Promise<IEventStream<{ XHoodyTurnId?: string; }, ITypedStreamEvent<AgentSessionsTurnsStartFrames>>>
 client.agent.sessions.turns.start(id: string, data: { text: string; tool_mode?: "standard" | "orchestrator"; dir_scope?: "home" | "full"; attachments?: { type: "image"; media_type: string; data: string; name?: string }[] }, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); stream?: false }): Promise<AgentSessionsTurnsStartResponse>
 client.agent.sessions.turns.start(id: string, data: { text: string; tool_mode?: "standard" | "orchestrator"; dir_scope?: "home" | "full"; attachments?: { type: "image"; media_type: string; data: string; name?: string }[] }, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); stream?: boolean }): Promise<IEventStream<{ XHoodyTurnId?: string; }, ITypedStreamEvent<AgentSessionsTurnsStartFrames>>> | Promise<AgentSessionsTurnsStartResponse>
 ```
@@ -9799,6 +10518,34 @@ client.agent.todos.update(id: string, data: AgentTodosUpdateRequest, options?: {
 **Returns:** `AgentTodosUpdateResponse`
 
 **CLI:** `hoody agent todos update`
+
+---
+
+## `client.agent.todos.proposals` (1 method)
+
+### `askAgain`
+
+**POST** `/api/v1/agent/todos/{id}/proposals/{pid}/ask-again`
+
+Ask again for a step nobody decided.
+
+```typescript
+client.agent.todos.proposals.askAgain(id: string, pid: string, data?: AgentTodosProposalsAskAgainRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentTodosProposalsAskAgainResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | The todo id. |
+| `pid` | `string` | Yes | path | The proposal id. |
+| `data` | `AgentTodosProposalsAskAgainRequest` | No | body |  |
+| `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
+| `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
+| `toolComputer` | `string` | No | header | Per-request bound remote computer (omitted = local). Rejected (400) on routes with no computer dimension. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentTodosProposalsAskAgainResponse`
+
+**CLI:** `hoody agent todos proposals askagain`
 
 ---
 

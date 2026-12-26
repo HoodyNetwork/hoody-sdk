@@ -1,6 +1,6 @@
 # `sqlite` — 42 methods
 
-**Version:** 1.0.8
+**Version:** 1.0.9
 **Accessor:** `client.sqlite`
 
 ```typescript
@@ -840,7 +840,7 @@ client.sqlite.kv.setTtl(key: string, options: { db: string; ttl: number; table?:
 Stream the changes of a KV table
 
 ```typescript
-client.sqlite.kv.streamChanges(options: { db: string; table?: string; since?: string; prefix?: string; include_values?: boolean }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<SqliteKvStreamChangesFrames>>>
+client.sqlite.kv.streamChanges(options: { db: string; table?: string; since?: string; prefix?: string; include_values?: boolean; idleTimeoutMs?: number }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<SqliteKvStreamChangesFrames>>>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -850,6 +850,7 @@ client.sqlite.kv.streamChanges(options: { db: string; table?: string; since?: st
 | `since` | `string` | No | query | Cursor to continue after; Last-Event-ID wins when both are sent |
 | `prefix` | `string` | No | query | Only keys starting with this prefix |
 | `include_values` | `boolean` | No | query | Attach small current values to set/ttl events (see GET /api/v1/sqlite/changes) |
+| `idleTimeoutMs` | `number` | No | query |  |
 
 **Returns:** `IEventStream<Record<never, string>, ITypedStreamEvent<SqliteKvStreamChangesFrames>>`
 

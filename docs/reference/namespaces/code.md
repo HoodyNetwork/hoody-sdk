@@ -1,6 +1,6 @@
 # `code` — 10 methods
 
-**Version:** 1.0.8
+**Version:** 1.0.9
 **Accessor:** `client.code`
 
 ```typescript

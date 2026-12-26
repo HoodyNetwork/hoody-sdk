@@ -1,6 +1,6 @@
 # `daemon` — 26 methods
 
-**Version:** 1.0.8
+**Version:** 1.0.9
 **Accessor:** `client.daemon`
 
 ```typescript
@@ -497,7 +497,7 @@ client.daemon.programs.stop(id: number, data: DaemonProgramsStopRequest): Promis
 Follow program logs (SSE)
 
 ```typescript
-client.daemon.programs.streamLogs(id: number, options?: { type?: "stdout" | "stderr"; lines?: number; port?: number; offset?: number }): Promise<IEventStream<{ CacheControl?: string; }>>
+client.daemon.programs.streamLogs(id: number, options?: { type?: "stdout" | "stderr"; lines?: number; port?: number; offset?: number; idleTimeoutMs?: number }): Promise<IEventStream<{ CacheControl?: string; }>>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -507,6 +507,7 @@ client.daemon.programs.streamLogs(id: number, options?: { type?: "stdout" | "std
 | `lines` | `number` | No | query | Number of complete lines replayed from the end of the file before following (default 100). `0` replays nothing and only follows; values above 10000 are clamped to 10000. The replay is found in the last 10 MiB of the file. Ignored when resuming with `offset` or `Last-Event-ID`. |
 | `port` | `number` | No | query | Port number (required for port-range programs) |
 | `offset` | `number` | No | query | Resume cursor: the `id` of the last `line` event received (a byte offset just past that line). Streaming restarts at the next line and no backlog is replayed. An offset beyond the end of the current file means it was truncated or replaced since: the stream sends a `reset` event and starts from the top of the file. The cursor is a byte position, not a file identity, so a file replaced by one at least as long is not detected across a reconnect. Takes precedence over `Last-Event-ID`. |
+| `idleTimeoutMs` | `number` | No | query |  |
 
 **Returns:** `IEventStream<{ CacheControl?: string; }>`
 

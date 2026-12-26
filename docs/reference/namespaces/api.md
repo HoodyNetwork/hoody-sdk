@@ -1,6 +1,6 @@
-# `api` — 565 methods
+# `api` — 563 methods
 
-**Version:** 1.0.8
+**Version:** 1.0.9
 **Accessor:** `client.api`
 
 ```typescript
@@ -2263,7 +2263,7 @@ client.api.computers.list(options?: { page?: number; limit?: number; sort_by?: "
 | `sort_by` | `"id" \| "name" \| "status" \| "created_at" \| "updated_at"` | No | query | Field to sort computers by |
 | `sort_order` | `"asc" \| "desc"` | No | query | Sort direction - ascending or descending |
 | `realm_id` | `string` | No | query | Filter by realm ID. Only returns computers that belong to this realm. Alternative to using realm subdomain in URL. |
-| `runtime` | `string` | No | query | Include live runtime information. Accepts "true", "false", or a URL-encoded JSON string like `{"displays":true}`. An empty JSON object `{}` fetches all info. Runtime information may be up to 2 seconds old. |
+| `runtime` | `string` | No | query | Include live runtime information. Accepts "true", "false", or a URL-encoded JSON string like `{"displays":true}`. An empty JSON object `{}` fetches all info. Runtime information may be up to 2 seconds old. The list is answered within about 25 seconds: a computer whose live information was not read by then comes without it, with `runtime_status` `unavailable`; the others have theirs. |
 | `include_proxy_domains` | `boolean` | No | query | Include proxy domains (aliases) for each computer. When true, adds a proxy_domains array to each computer object. |
 | `include_proxy_permissions` | `boolean` | No | query | Include the full proxy-permissions documents (computer-level proxy_permissions and parent-project-level project_proxy_permissions) for each computer. Returns proxy authentication group configuration including credentials. Request only when explicitly needed. Auth tokens additionally require the resources.proxy_aliases permission. |
 | `include_expired` | `boolean` | No | query | Include computers that have expired due to server termination. By default, expired computers are excluded from results. |
@@ -2292,7 +2292,7 @@ client.api.computers.listAll(options?: { page?: number; limit?: number; sort_by?
 | `sort_by` | `"id" \| "name" \| "status" \| "created_at" \| "updated_at"` | No | query | Field to sort computers by |
 | `sort_order` | `"asc" \| "desc"` | No | query | Sort direction - ascending or descending |
 | `realm_id` | `string` | No | query | Filter by realm ID. Only returns computers that belong to this realm. Alternative to using realm subdomain in URL. |
-| `runtime` | `string` | No | query | Include live runtime information. Accepts "true", "false", or a URL-encoded JSON string like `{"displays":true}`. An empty JSON object `{}` fetches all info. Runtime information may be up to 2 seconds old. |
+| `runtime` | `string` | No | query | Include live runtime information. Accepts "true", "false", or a URL-encoded JSON string like `{"displays":true}`. An empty JSON object `{}` fetches all info. Runtime information may be up to 2 seconds old. The list is answered within about 25 seconds: a computer whose live information was not read by then comes without it, with `runtime_status` `unavailable`; the others have theirs. |
 | `include_proxy_domains` | `boolean` | No | query | Include proxy domains (aliases) for each computer. When true, adds a proxy_domains array to each computer object. |
 | `include_proxy_permissions` | `boolean` | No | query | Include the full proxy-permissions documents (computer-level proxy_permissions and parent-project-level project_proxy_permissions) for each computer. Returns proxy authentication group configuration including credentials. Request only when explicitly needed. Auth tokens additionally require the resources.proxy_aliases permission. |
 | `include_expired` | `boolean` | No | query | Include computers that have expired due to server termination. By default, expired computers are excluded from results. |
@@ -2319,7 +2319,7 @@ client.api.computers.listByProject(id: string, options?: { page?: number; limit?
 | `limit` | `number` | No | query | Items per page, 1 to 100. Default 50. |
 | `sort_by` | `"id" \| "name" \| "status" \| "created_at" \| "updated_at"` | No | query |  |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
-| `runtime` | `string` | No | query | Include live runtime information. Accepts "true", "false", or a URL-encoded JSON string like `{"displays":true}`. An empty JSON object `{}` fetches all info. Runtime information may be up to 2 seconds old. |
+| `runtime` | `string` | No | query | Include live runtime information. Accepts "true", "false", or a URL-encoded JSON string like `{"displays":true}`. An empty JSON object `{}` fetches all info. Runtime information may be up to 2 seconds old. The list is answered within about 25 seconds: a computer whose live information was not read by then comes without it, with `runtime_status` `unavailable`; the others have theirs. |
 | `include_proxy_domains` | `boolean` | No | query | Include proxy domains (aliases) for each computer. When true, adds a proxy_domains array to each computer object. |
 | `include_proxy_permissions` | `boolean` | No | query | Include the full proxy-permissions documents (computer-level proxy_permissions and parent-project-level project_proxy_permissions) for each computer. Returns proxy authentication group configuration including credentials. Request only when explicitly needed. Auth tokens additionally require the resources.proxy_aliases permission. |
 | `include_expired` | `boolean` | No | query | Include computers that have expired due to server termination. By default, expired computers are excluded from results. |
@@ -2346,7 +2346,7 @@ client.api.computers.listByProjectAll(id: string, options?: { page?: number; lim
 | `limit` | `number` | No | query | Items per page, 1 to 100. Default 50. |
 | `sort_by` | `"id" \| "name" \| "status" \| "created_at" \| "updated_at"` | No | query |  |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
-| `runtime` | `string` | No | query | Include live runtime information. Accepts "true", "false", or a URL-encoded JSON string like `{"displays":true}`. An empty JSON object `{}` fetches all info. Runtime information may be up to 2 seconds old. |
+| `runtime` | `string` | No | query | Include live runtime information. Accepts "true", "false", or a URL-encoded JSON string like `{"displays":true}`. An empty JSON object `{}` fetches all info. Runtime information may be up to 2 seconds old. The list is answered within about 25 seconds: a computer whose live information was not read by then comes without it, with `runtime_status` `unavailable`; the others have theirs. |
 | `include_proxy_domains` | `boolean` | No | query | Include proxy domains (aliases) for each computer. When true, adds a proxy_domains array to each computer object. |
 | `include_proxy_permissions` | `boolean` | No | query | Include the full proxy-permissions documents (computer-level proxy_permissions and parent-project-level project_proxy_permissions) for each computer. Returns proxy authentication group configuration including credentials. Request only when explicitly needed. Auth tokens additionally require the resources.proxy_aliases permission. |
 | `include_expired` | `boolean` | No | query | Include computers that have expired due to server termination. By default, expired computers are excluded from results. |
@@ -2373,7 +2373,7 @@ client.api.computers.listByProjectIterator(id: string, options?: { page?: number
 | `limit` | `number` | No | query | Items per page, 1 to 100. Default 50. |
 | `sort_by` | `"id" \| "name" \| "status" \| "created_at" \| "updated_at"` | No | query |  |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
-| `runtime` | `string` | No | query | Include live runtime information. Accepts "true", "false", or a URL-encoded JSON string like `{"displays":true}`. An empty JSON object `{}` fetches all info. Runtime information may be up to 2 seconds old. |
+| `runtime` | `string` | No | query | Include live runtime information. Accepts "true", "false", or a URL-encoded JSON string like `{"displays":true}`. An empty JSON object `{}` fetches all info. Runtime information may be up to 2 seconds old. The list is answered within about 25 seconds: a computer whose live information was not read by then comes without it, with `runtime_status` `unavailable`; the others have theirs. |
 | `include_proxy_domains` | `boolean` | No | query | Include proxy domains (aliases) for each computer. When true, adds a proxy_domains array to each computer object. |
 | `include_proxy_permissions` | `boolean` | No | query | Include the full proxy-permissions documents (computer-level proxy_permissions and parent-project-level project_proxy_permissions) for each computer. Returns proxy authentication group configuration including credentials. Request only when explicitly needed. Auth tokens additionally require the resources.proxy_aliases permission. |
 | `include_expired` | `boolean` | No | query | Include computers that have expired due to server termination. By default, expired computers are excluded from results. |
@@ -2416,7 +2416,7 @@ client.api.computers.listIterator(options?: { page?: number; limit?: number; sor
 | `sort_by` | `"id" \| "name" \| "status" \| "created_at" \| "updated_at"` | No | query | Field to sort computers by |
 | `sort_order` | `"asc" \| "desc"` | No | query | Sort direction - ascending or descending |
 | `realm_id` | `string` | No | query | Filter by realm ID. Only returns computers that belong to this realm. Alternative to using realm subdomain in URL. |
-| `runtime` | `string` | No | query | Include live runtime information. Accepts "true", "false", or a URL-encoded JSON string like `{"displays":true}`. An empty JSON object `{}` fetches all info. Runtime information may be up to 2 seconds old. |
+| `runtime` | `string` | No | query | Include live runtime information. Accepts "true", "false", or a URL-encoded JSON string like `{"displays":true}`. An empty JSON object `{}` fetches all info. Runtime information may be up to 2 seconds old. The list is answered within about 25 seconds: a computer whose live information was not read by then comes without it, with `runtime_status` `unavailable`; the others have theirs. |
 | `include_proxy_domains` | `boolean` | No | query | Include proxy domains (aliases) for each computer. When true, adds a proxy_domains array to each computer object. |
 | `include_proxy_permissions` | `boolean` | No | query | Include the full proxy-permissions documents (computer-level proxy_permissions and parent-project-level project_proxy_permissions) for each computer. Returns proxy authentication group configuration including credentials. Request only when explicitly needed. Auth tokens additionally require the resources.proxy_aliases permission. |
 | `include_expired` | `boolean` | No | query | Include computers that have expired due to server termination. By default, expired computers are excluded from results. |
@@ -11256,23 +11256,7 @@ client.api.vault.set(key: string, data: ApiVaultSetRequest, options?: { realm_id
 
 ---
 
-## `client.api.wallet` (8 methods)
-
-### `claimGithubBonus`
-
-**POST** `/api/v1/wallet/github-bonus/claim`
-
-Claim the GitHub connection bonus
-
-```typescript
-client.api.wallet.claimGithubBonus(): Promise<ApiWalletClaimGithubBonusResponse>
-```
-
-**Returns:** `ApiWalletClaimGithubBonusResponse`
-
-**CLI:** `hoody wallet githubbonus claim`
-
----
+## `client.api.wallet` (6 methods)
 
 ### `getBalances`
 
@@ -11303,22 +11287,6 @@ client.api.wallet.getGeneralBalance(): Promise<ApiWalletGetGeneralBalanceRespons
 **Returns:** `ApiWalletGetGeneralBalanceResponse`
 
 **CLI:** `hoody wallet balances general get`
-
----
-
-### `getGithubBonusStatus`
-
-**GET** `/api/v1/wallet/github-bonus`
-
-Get GitHub connection bonus status
-
-```typescript
-client.api.wallet.getGithubBonusStatus(): Promise<ApiWalletGetGithubBonusStatusResponse>
-```
-
-**Returns:** `ApiWalletGetGithubBonusStatusResponse`
-
-**CLI:** `hoody wallet githubbonus status`
 
 ---
 

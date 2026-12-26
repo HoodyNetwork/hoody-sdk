@@ -1,6 +1,6 @@
 # `exec` — 85 methods
 
-**Version:** 1.0.8
+**Version:** 1.0.9
 **Accessor:** `client.exec`
 
 ```typescript
@@ -367,13 +367,14 @@ client.exec.logs.search(data: ExecLogsSearchRequest): Promise<ExecLogsSearchResp
 Stream Logs
 
 ```typescript
-client.exec.logs.stream(options: { file: string; follow?: boolean }): Promise<IEventStream>
+client.exec.logs.stream(options: { file: string; follow?: boolean; idleTimeoutMs?: number }): Promise<IEventStream>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `file` | `string` | Yes | query | Log file to stream, as `logs/list` names it: a file at the top of the logs directory, `access/access.log` or `cron/fires.log` (or a rotated `.…` copy), or `executions/&lt;id&gt;/&lt;file&gt;` (`execution.log`, `request.log`, `response.log`, `summary.json`, `metadata.json`). Any other non-empty name, or one longer than 256 characters, is 400 `Invalid log file name`. |
 | `follow` | `boolean` | No | query | Keep the stream open and send new lines as they are written. Default `true`. Over raw HTTP the query value may also be `1` or `0`. |
+| `idleTimeoutMs` | `number` | No | query |  |
 
 **Returns:** `IEventStream`
 

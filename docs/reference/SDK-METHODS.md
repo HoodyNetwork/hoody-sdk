@@ -1,12 +1,12 @@
 # Hoody SDK — Complete Method Reference
 
-**Version:** 1.0.8
-**Total methods:** 1718
+**Version:** 1.0.9
+**Total methods:** 1759
 **Namespaces:** 21
 
 ---
 
-## `agent` (447 methods)
+## `agent` (480 methods)
 
 ### `client.agent.acp`
 
@@ -123,6 +123,15 @@
 | `send` | POST | `/api/v1/agent/bots/{id}/messages` | Post a message to a Bot. |
 | `sendAudio` | POST | `/api/v1/agent/bots/{id}/messages/audio` | Post a spoken message to a Bot. |
 
+### `client.agent.bots.noticed`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `answer` | POST | `/api/v1/agent/bots/{id}/noticed/{fault}/answer` | Answer a fault a Bot noticed. |
+| `list` | GET | `/api/v1/agent/bots/{id}/noticed` | List the faults a Bot noticed by itself. |
+| `report` | POST | `/api/v1/agent/bots/{id}/noticed` | Hand in a fault a script noticed. |
+| `unsilence` | DELETE | `/api/v1/agent/bots/{id}/noticed/silenced/{fault}` | Hear of a silenced matter again. |
+
 ### `client.agent.bots.peers`
 
 | Method | HTTP | Path | Summary |
@@ -132,6 +141,13 @@
 | `get` | GET | `/api/v1/agent/bots/{id}/peers/{pair_id}` | Read one of a Bot's peers. |
 | `list` | GET | `/api/v1/agent/bots/{id}/peers` | List a Bot's peers. |
 | `set` | PUT | `/api/v1/agent/bots/{id}/peers/{pair_id}` | Install one of a Bot's peers. |
+
+### `client.agent.bots.watch`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `get` | GET | `/api/v1/agent/bots/{id}/watch` | Read what a Bot looks at by itself. |
+| `set` | PUT | `/api/v1/agent/bots/{id}/watch` | Set what a Bot looks at by itself. |
 
 ### `client.agent.changes`
 
@@ -173,6 +189,77 @@
 | `setTools` | PATCH | `/api/v1/agent/agents/{name}/tools` | Set an agent's tool allow-list. |
 | `setTurnLimit` | PATCH | `/api/v1/agent/agents/{name}/turns` | Set an agent's max-turns. |
 | `toggleTool` | POST | `/api/v1/agent/agents/{name}/tools/{tool}/toggle` | Toggle a single tool for an agent. |
+
+### `client.agent.feeds`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `create` | POST | `/api/v1/agent/feeds` | Create a Feed. |
+| `delete` | DELETE | `/api/v1/agent/feeds/{feed}` | Delete a Feed. |
+| `get` | GET | `/api/v1/agent/feeds/{feed}` | Read a Feed. |
+| `list` | GET | `/api/v1/agent/feeds` | List the Feeds. |
+| `pause` | POST | `/api/v1/agent/feeds/{feed}/pause` | Pause a Feed. |
+| `start` | POST | `/api/v1/agent/feeds/{feed}/start` | Start a Feed. |
+| `update` | PATCH | `/api/v1/agent/feeds/{feed}` | Change a Feed. |
+
+### `client.agent.feeds.bots`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `update` | PATCH | `/api/v1/agent/feeds/{feed}/bots/{bot}` | Set how many questions a Bot may put in. |
+
+### `client.agent.feeds.cards`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `answer` | POST | `/api/v1/agent/feeds/{feed}/cards/{card}/answer` | Answer a card. |
+| `get` | GET | `/api/v1/agent/feeds/{feed}/cards/{card}` | Read a card. |
+| `list` | GET | `/api/v1/agent/feeds/{feed}/cards` | Read the cards that wait. |
+| `undo` | POST | `/api/v1/agent/feeds/{feed}/undo` | Undo the last answer. |
+
+### `client.agent.feeds.costs`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `list` | GET | `/api/v1/agent/feeds/{feed}/costs` | List the costs. |
+
+### `client.agent.feeds.made`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `export` | POST | `/api/v1/agent/feeds/{feed}/made/{made}/put-in` | Put a made thing into the folder. |
+| `get` | GET | `/api/v1/agent/feeds/{feed}/made/{made}` | Read a made thing. |
+| `list` | GET | `/api/v1/agent/feeds/{feed}/made` | List the made things. |
+| `remake` | POST | `/api/v1/agent/feeds/{feed}/made/{made}/again` | Make it again. |
+| `withdraw` | POST | `/api/v1/agent/feeds/{feed}/made/{made}/take-out` | Take a made thing out of the folder. |
+
+### `client.agent.feeds.map`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `decide` | PUT | `/api/v1/agent/feeds/{feed}/map/{place}` | Decide a place on the map. |
+| `get` | GET | `/api/v1/agent/feeds/{feed}/map` | Read the map. |
+| `reopen` | POST | `/api/v1/agent/feeds/{feed}/map/{place}/take-back` | Take back an answer given for you. |
+
+### `client.agent.feeds.models`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `list` | GET | `/api/v1/agent/feeds/model-choices` | List the models a Feed can use here. |
+
+### `client.agent.feeds.settings`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `get` | GET | `/api/v1/agent/feeds/settings` | Read whether Feeds are on. |
+| `set` | PUT | `/api/v1/agent/feeds/settings` | Turn Feeds on or off. |
+
+### `client.agent.feeds.wishes`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `add` | POST | `/api/v1/agent/feeds/{feed}/wishes` | Add a wish. |
+| `remove` | DELETE | `/api/v1/agent/feeds/{feed}/wishes/{wish}` | Remove a wish. |
 
 ### `client.agent.files`
 
@@ -716,6 +803,12 @@
 | `triage` | POST | `/api/v1/agent/todos/triage` | Run an LLM triage pass. |
 | `update` | PATCH | `/api/v1/agent/todos/{id}` | Update a todo (CAS). |
 
+### `client.agent.todos.proposals`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `askAgain` | POST | `/api/v1/agent/todos/{id}/proposals/{pid}/ask-again` | Ask again for a step nobody decided. |
+
 ### `client.agent.tools`
 
 | Method | HTTP | Path | Summary |
@@ -765,7 +858,7 @@
 | `listIterator` | GET | `/api/v1/agent/workflows/runs` | Snapshot in-flight and recent workflow runs. (async iterator) |
 | `resume` | POST | `/api/v1/agent/workflows/runs/{run_id}/resume` | Resume a failed or cancelled workflow run. |
 
-## `api` (565 methods)
+## `api` (563 methods)
 
 ### `client.api.abuseNotices`
 
@@ -1688,10 +1781,8 @@
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
-| `claimGithubBonus` | POST | `/api/v1/wallet/github-bonus/claim` | Claim the GitHub connection bonus |
 | `getBalances` | GET | `/api/v1/wallet/balances` | Get aggregate balances (general + AI) |
 | `getGeneralBalance` | GET | `/api/v1/wallet/balances/general` | Get general balance only |
-| `getGithubBonusStatus` | GET | `/api/v1/wallet/github-bonus` | Get GitHub connection bonus status |
 | `getTransaction` | GET | `/api/v1/wallet/transactions/{id}` | Get transaction by ID |
 | `listTransactions` | GET | `/api/v1/wallet/transactions` | List transactions |
 | `listTransactionsAll` | GET | `/api/v1/wallet/transactions` | List transactions (collect all pages) |
@@ -1742,7 +1833,7 @@
 | `listCryptoIntentsAll` | GET | `/api/v1/wallet/payments/crypto/intents` | List crypto payment intents (collect all pages) |
 | `listCryptoIntentsIterator` | GET | `/api/v1/wallet/payments/crypto/intents` | List crypto payment intents (async iterator) |
 
-## `browser` (62 methods)
+## `browser` (72 methods)
 
 ### `client.browser.artifacts`
 
@@ -1841,6 +1932,35 @@
 | `listConsole` | GET | `/api/v1/browser/console` | Get console logs |
 | `listNetwork` | GET | `/api/v1/browser/network` | Get network logs |
 
+### `client.browser.network`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `exportHar` | GET | `/api/v1/browser/network/har` | Export the requests on record as a HAR file |
+
+### `client.browser.network.conditions`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `get` | GET | `/api/v1/browser/network/conditions` | Read network conditions |
+| `set` | POST | `/api/v1/browser/network/conditions` | Go offline or slow the network down |
+
+### `client.browser.network.requests`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `get` | GET | `/api/v1/browser/network/{requestId}` | Read one request: headers, timing and bodies |
+| `saveBody` | POST | `/api/v1/browser/network/{requestId}/artifact` | Keep the body of a request as an artifact |
+
+### `client.browser.network.rules`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `add` | POST | `/api/v1/browser/network/rules` | Block, mock or change requests |
+| `clear` | DELETE | `/api/v1/browser/network/rules` | Delete all network rules |
+| `delete` | DELETE | `/api/v1/browser/network/rules/{ruleId}` | Delete a network rule |
+| `list` | GET | `/api/v1/browser/network/rules` | List network rules |
+
 ### `client.browser.operations`
 
 | Method | HTTP | Path | Summary |
@@ -1865,6 +1985,12 @@
 | `navigate` | POST | `/api/v1/browser/browse` | Navigate to URL (POST) |
 | `traverse` | POST | `/api/v1/browser/navigate` | Navigate tab history (back, forward, reload) |
 | `wait` | POST | `/api/v1/browser/wait` | Wait for a condition in a tab |
+
+### `client.browser.performance`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `get` | GET | `/api/v1/browser/performance` | Measure how fast the page in a tab loads and reacts |
 
 ### `client.browser.recordings`
 

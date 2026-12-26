@@ -1,6 +1,6 @@
 # `terminal` — 41 methods
 
-**Version:** 1.0.8
+**Version:** 1.0.9
 **Accessor:** `client.terminal`
 
 ```typescript
@@ -39,12 +39,13 @@ client.terminal.commands.cancel(command_id: string, data?: TerminalCommandsCance
 Get command result
 
 ```typescript
-client.terminal.commands.get(command_id: string, options?: { include_output?: boolean }): Promise<TerminalCommandsGetResponse>
+client.terminal.commands.get(command_id: string, options?: { terminal_id?: string; include_output?: boolean }): Promise<TerminalCommandsGetResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `command_id` | `string` | Yes | path | Command ID returned from /api/v1/terminal/execute (numeric 1-65535) |
+| `terminal_id` | `string` | No | query | The terminal the command was started in (numeric; 0 for a command started with ephemeral=true). On a terminal-N service URL this is set from the hostname label and overwrites any value you send: pick the terminal via the hostname. The SDK does that from this value; without it, it asks terminal 1 |
 | `include_output` | `boolean` | No | query | Set to false (or 0; any other value keeps the default) for the state without the output: `stdout` and `stderr` are then empty strings, `output_included` is false and every other field is unchanged. Use it to poll a command that prints a lot, then read the result once more without it when the command has ended (default: true) |
 
 **Returns:** `TerminalCommandsGetResponse`
@@ -437,7 +438,7 @@ client.terminal.sessions.connect(options?: { terminal_id?: string; readonly?: bo
 | `ephemeral` | `boolean` | No | query | Throwaway session: without a terminal_id a fresh ID in 5001-7999 is allocated instead of joining shared terminal "1"; the display environment is not inherited, a cmd= command exits the shell when it finishes, and the idle session is cleaned up. Accepts true, 1 or yes (default: false) |
 | `reset` | `boolean` | No | query | Tear down the session's running process (or SSH / PID attachment) and start a fresh one before this client joins. Accepts true, 1 or a bare flag (default: false) |
 | `startup_script` | `string` | No | query | Absolute path of a script to run before the shell starts; relative paths and paths containing ".." are ignored |
-| `env_inject` | `boolean` | No | query | Inject the HOODY_* environment variables into the spawned shell (default: true; only false or 0 disables it) |
+| `env_inject` | `boolean` | No | query | Give the spawned shell the computer's environment variables: the ones set on the computer, read when the shell starts, and HOODY_* (default: true; only false or 0 disables it) |
 | `desktop` | `boolean` | No | query | Enable Hoody Display desktop mode: the viewer shows the whole display as one screen instead of each window on its own. It starts no window manager and no desktop environment; set `desktop_env` (xfce, mate, vm) for one with a window manager (default: false) |
 | `desktop_env` | `"xfce" \| "mate" \| "vm"` | No | query | Desktop environment for desktop mode; implies desktop=true. `vm` is for a hoody-vm display: openbox with hoody-vm's configuration, which binds no keys or mouse buttons so every key and click reaches the VM, and keeps QEMU's window undecorated and maximised. Other values are ignored. Not started again when a window manager already runs on the display; it keeps running after the session is deleted (POST /api/v1/system/displays/{display}/stop ends it) |
 | `debug` | `boolean` | No | query | Sets TTYD_DEBUG=true in the shell environment (default: false) |

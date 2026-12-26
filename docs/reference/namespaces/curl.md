@@ -1,6 +1,6 @@
 # `curl` — 31 methods
 
-**Version:** 1.0.8
+**Version:** 1.0.9
 **Accessor:** `client.curl`
 
 ```typescript
@@ -233,7 +233,7 @@ client.curl.jobs.listIterator(options?: { page?: number; limit?: number }): Asyn
 Subscribe to job events over Server-Sent Events
 
 ```typescript
-client.curl.jobs.stream(options?: { job_id?: string; since?: number; incarnation?: string }): Promise<IEventStream>
+client.curl.jobs.stream(options?: { job_id?: string; since?: number; incarnation?: string; idleTimeoutMs?: number }): Promise<IEventStream>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -241,6 +241,7 @@ client.curl.jobs.stream(options?: { job_id?: string; since?: number; incarnation
 | `job_id` | `string` | No | query | Optional job ID filter |
 | `since` | `number` | No | query | Resume cursor: the last `seq` (SSE `id:`) received; `0` for everything still kept. Wins over `Last-Event-ID` |
 | `incarnation` | `string` | No | query | The `incarnation` of the last `lagged` event received; a different one means the server restarted since |
+| `idleTimeoutMs` | `number` | No | query |  |
 
 **Returns:** `IEventStream`
 

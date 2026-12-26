@@ -1,6 +1,6 @@
 # `proxyLogs` — 5 methods
 
-**Version:** 1.0.8
+**Version:** 1.0.9
 **Accessor:** `client.proxyLogs`
 
 ```typescript
@@ -174,7 +174,7 @@ client.proxyLogs.listIterator(options?: { limit?: number; offset?: number; proje
 Live-tail logs over Server-Sent Events
 
 ```typescript
-client.proxyLogs.stream(options?: { projectId?: string; computerId?: string; serviceName?: string; kind?: "request" | "response" | "event"; level?: string; excludeService?: string; source?: "backend" | "edge"; afterId?: number; lastEventId?: string }): Promise<IEventStream>
+client.proxyLogs.stream(options?: { projectId?: string; computerId?: string; serviceName?: string; kind?: "request" | "response" | "event"; level?: string; excludeService?: string; source?: "backend" | "edge"; afterId?: number; lastEventId?: string; idleTimeoutMs?: number }): Promise<IEventStream>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -188,6 +188,7 @@ client.proxyLogs.stream(options?: { projectId?: string; computerId?: string; ser
 | `source` | `"backend" \| "edge"` | No | query |  |
 | `afterId` | `number` | No | query | Limits the initial batch of a fresh connection to entries whose row id (`id`) is greater than this: the same `id` that GET /_logs returns and takes as `afterId`. Live frames are unaffected. |
 | `lastEventId` | `string` | No | header | The numeric `id` of the last event received. On reconnect the server skips buffered entries whose `id` is at most this value. |
+| `idleTimeoutMs` | `number` | No | query |  |
 
 **Returns:** `IEventStream`
 

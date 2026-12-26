@@ -18,13 +18,17 @@ The package is ESM only.
 - **Browser.** The IIFE build exposes `window.HoodySDK`; the ESM build is imported directly:
 
   ```html
-  <script src="https://cdn.jsdelivr.net/npm/hoody-sdk@1.0.8/dist/hoody-sdk.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hoody-sdk@1.0.9/dist/hoody-sdk.browser.min.js"></script>
   <script type="module">
-    import { HoodyClient } from 'https://cdn.jsdelivr.net/npm/hoody-sdk@1.0.8/dist/hoody-sdk.browser.esm.js';
+    import { HoodyClient } from 'https://cdn.jsdelivr.net/npm/hoody-sdk@1.0.9/dist/hoody-sdk.browser.esm.js';
   </script>
   ```
 
   Generated methods and `box.terminal.run` work in every runtime. Hand-written helpers that need Node built-ins (`agent.importLocalConfig`, `importLocalConfigs` and `listLocalConfigTools`, the screenshot-to-disk helper, `box.shell()`, and the `tunnel*` and `mount` helpers) are left out of the browser build, where calling one throws a `TypeError`.
+
+  The browser build is one file with every service. A bundler cannot leave parts of it out: any import from `hoody-sdk` adds about 5.3 MB to the page, 605 kB with gzip (measured with 1.0.8). To keep the first load small, load it when it is needed with `await import('hoody-sdk')`, or make the calls on your server. `import type` adds nothing.
+
+  TypeScript reads the types of the Node.js build unless you ask for the browser's. `PipeBrowser` and `PipeMedia` are in both. For names that only the browser build has, set `"moduleResolution": "bundler"` and `"customConditions": ["browser"]` in the `compilerOptions` of your `tsconfig.json`.
 
 ## Clients, scopes and conventions
 
@@ -52,6 +56,7 @@ Conventions every method follows:
 - **Options object.** Most methods take a trailing options bag that mixes query parameters with per-request overrides (`retries`, `timeoutMs`, `responseType`, `signal`, ...).
 - **Pagination.** A list that pages has three forms: `list()` (one page), `listAll()` (every page) and `listIterator()` (an async iterator). They follow the page, offset or cursor parameter the operation takes, starting from the one you pass. A walk that stops advancing throws instead of returning a partial list, and so does one that needs more than 1000 requests.
   - A page or offset walk is a new query per page, so rows deleted or added meanwhile can be skipped or repeated. Where an operation takes a stable position, walk with that: `afterId` or a fixed `untilMs` on `proxyLogs.list`, `after_id` on `watch.events.list`, `after` on `sqlite.kv.list`, `cursor` on `notifications.list`.
+  - `api.activity` answers the newest 10,000 entries of a query; a walk past them ends with a 400. For more, walk one period after another with `start_date` and `end_date`. An `end_date` in the past also keeps new entries from moving the pages.
   - `notifications.list` with none of `since`, `after_id` or `cursor` returns the newest page only; `since: 0` walks the whole history.
 - **64-bit integers.** `box.sqlite` returns an integer above 2^53 - 1 as a `bigint`, and a `bigint` you pass is sent as a plain integer.
 
@@ -241,7 +246,19 @@ await box.terminal.run('libreoffice --headless --convert-to pdf --outdir /tmp /t
 const pdf = await box.files.readBytes('/tmp/in.pdf');   // Uint8Array
 ```
 
-- `box.shell({ reconnect: true })` is an interactive shell that comes back to the same session after a drop. Input typed during the drop is held and sent in order once the session is confirmed, and the latest terminal size is restored; a <kbd>Ctrl</kbd>+<kbd>C</kbd> sent while disconnected is dropped, and any other signal ends the shell. If the session is gone, the shell ends with a "session was lost" error.
+- Give a long command a terminal of its own: `box.terminal.run('npm run build', { terminalId: 7 })`, or `hoody shell <computer> --terminal-id 7 -- npm run build`. It goes on when your connection breaks. `box.terminal.commands.list('7')` (`hoody terminal commands list 7`) shows how far it is, with the `command_id` to read its output with. Without a terminal the computer stops the command as soon as the connection is lost.
+- `box.shell({ reconnect: true })` is an interactive shell that comes back to the same session after a drop. It keeps trying until the connection is back; `maxReconnectAttempts` sets a limit. Input typed during the drop is held and sent in order once the session is confirmed, and the latest terminal size is restored; a <kbd>Ctrl</kbd>+<kbd>C</kbd> sent while disconnected is dropped, and any other signal ends the shell. If the session is gone, the login is refused, or the terminal turns the shell away ten times in a row (an unknown `user`, for example), the shell ends with an error that says so. Typing `exit` ends the shell, unless it joined a session by `terminalId`. A connection that dies without being closed is noticed after 60 to 90 seconds (`livenessTimeout` on `TerminalClient`); input sent in that time is lost.
+- After a reconnect the terminal sends up to 500 lines of history and the screen again. A program that collects the output starts over at the `'redraw'` event, or it has those lines twice:
+
+  ```typescript
+  let text = '';
+  shell.setEncoding('utf8');
+  shell.on('redraw', () => { text = ''; });
+  shell.on('data', (chunk) => { text += chunk; });
+  ```
+
+  To run a command and read its result, use `box.terminal.run` instead of a shell.
+- `box.terminal.commands.run({ command, wait: false }, { terminal_id: '7' })` starts a command on terminal 7 and returns its `command_id`. A command belongs to its terminal, so read or cancel it there: `box.terminal.commands.get(id, { terminal_id: '7' })`, `cancel(id, { terminal_id: '7' })`. Without it the call asks terminal 1 and answers 404 `COMMAND_NOT_FOUND`.
 - `box.terminal.sessions.*` drives interactive programs: `wait` (for a regex or for output to settle), `getSnapshot`, `search`, `pressKeys`, `paste`, `sendMouseEvents`. `box.terminal.processes.*` and `box.terminal.system.*` (`listPorts`, `getStats`) show what those commands started.
 - `box.display.input` has `click`, `type`, `drag`, `select`, `actMany` (a sequence in one request) and `reset`; `box.display.mouse`, `box.display.keyboard`, `box.display.windows` (`search`, `focus`, `move`, `resize`, `close`) and `box.display.clipboard` cover the rest.
 - A request to the terminal page URL with `redirect=display` starts the program, waits for the display and redirects to it:
@@ -316,6 +333,8 @@ const turn = await box.agent.sessions.turns.run(
   const result = await run.done;   // { terminal, text, data }
   ```
 
+  When the connection dies without a word (a changed network, a laptop that slept), `done` rejects after 90 seconds with code `ETIMEDOUT`, and `idleTimeoutMs` sets another limit. The turn may still be running: read its result with `sessions.turns.get`. The other event streams of the SDK (`streamLogs`, `events.stream` and so on) end the same way: the loop throws `ETIMEDOUT` after 90 seconds without a sign of life. Open the stream again, with the last `id` you saw where the method takes a cursor. The services send a heartbeat, so a quiet stream stays open. `idleTimeoutMs` changes the limit. A stream of your own that you read with `client.http.streamEvents()` does not have it; pass `idleTimeoutMs` there if your server sends a heartbeat.
+
   `box.agent.sessions.turns.start(sessionId, data, { stream: true })` returns the lazy event stream without the parsing. It ends after the turn's own `agent_done` and closes the connection; pass `followSession: true` to keep reading the session.
 - **Command-line agents in a computer.** Start any agent CLI that is on the computer's `PATH` as a supervised program, then read its logs over HTTP:
 
@@ -344,9 +363,30 @@ console.log(res.reply?.text, res.turnState);
 
 // Post without waiting, and follow the Bot's log yourself
 await box.agent.bots.messages.send('chief', { text: 'Also check the backups.' });
+
+// Ask about a local file: report is a Uint8Array or a Blob
+await box.agent.bots.ask('chief', 'Summarize this report.', {
+  files: [{ name: 'report.csv', data: report }],
+});
 ```
 
-- `ask()` resolves with the reply row, or with `reply: null` and a `turnState` when the turn ended without a reply. It rejects with a `code` of `BOT_RECEIPT_UNAVAILABLE`, `BOT_MESSAGE_REQUEUED`, `BOT_STREAM_ENDED` or `BOT_REPLY_BACKLOG`; a blank `idempotencyKey` is `INVALID_IDEMPOTENCY_KEY`, and kit errors are `ApiError`. `followLogs()` follows the log and reconnects on its own.
+- `ask()` resolves with the reply row, or with `reply: null` and a `turnState` when the turn ended without a reply. It rejects with a `code` of `BOT_MESSAGE_DROPPED`, `BOT_MESSAGE_OUTCOME_UNKNOWN`, `BOT_RECEIPT_UNAVAILABLE`, `BOT_MESSAGE_REQUEUED`, `BOT_STREAM_ENDED` or `BOT_REPLY_BACKLOG`; a blank `idempotencyKey` is `INVALID_IDEMPOTENCY_KEY`, and kit errors are `ApiError`. `followLogs()` follows the log and reconnects on its own.
+- `BOT_MESSAGE_DROPPED` means the Bot gave up on the message, and `reason` says why. To send it again, use a new `idempotencyKey`. With `BOT_MESSAGE_OUTCOME_UNKNOWN` the Bot may have the message already: read the conversation before you send it again. When that error has no `receipt`, you can also ask again with the same `idempotencyKey`, text and files within 24 hours, which does not send it twice.
+- `ask()` takes up to four `files`, in order. For files without a text, pass `''`. The agent reads a file's type from its bytes; pass `mediaType` to declare one. When the Bot refuses a file, the `code` is `BOT_FILE_REFUSED`, with the size limit as `maxBytes` and the Bot Files setting that can lift the refusal as `switch` when the agent names them. More files than the Bot's own limit per message give an `ApiError` with status 400. After `BOT_FILE_OUTCOME_UNKNOWN`, ask again with the same `idempotencyKey` and the same files. An agent that does not support files gives `BOT_FILES_UNAVAILABLE`, and nothing is sent.
+- **Ready-made Bots:** `createFromTemplate()` puts a template's programs on the computer, creates the Bot and reads both back. The templates come with the package as `hoody-sdk/bot-templates`; `listBotTemplates()` shows them with their questions.
+
+  ```typescript
+  import { botTemplate } from 'hoody-sdk/bot-templates';
+
+  const site = await box.agent.bots.createFromTemplate(botTemplate('hoody/site-guard'), {
+    id: 'my-site',                                  // yours: the same call again finishes the job, it makes no second Bot in the same realm
+    answers: { address: 'https://example.com' },
+  });
+  if (!site.ready) console.log(site.missing, site.reason);
+  await box.agent.bots.ask(site.id, site.firstMessage);
+  ```
+
+  After its first message the Bot sets up its timer and asks for your approval; `templateStatus('my-site').watch` goes from `none` to `waits_for_approval` to `running`. Six of the eleven templates, those with `auto_approve: true`, create the Bot with `yolo: true`: its delegates approve their own tool calls. `hoody/backup-keeper`, `hoody/meeting-notes`, `hoody/second-brain`, `hoody/server-caretaker` and `hoody/website-builder` ask you instead. To be asked by the others too, pass `bot: { yolo: false }`. `removeFromTemplate('my-site')` takes back the Bot, its timer and the files it was made with, and keeps what came later unless you pass `files: true`. With `start: true` the first message is sent too; `messageState` says `sent`, `not_sent` or `unknown`, and the same call sends it again without the Bot getting it twice. That holds for 23 hours. After that it is not sent again: `messageState` stays `unknown`, `ready` is true when everything else is there, and `reason` has the code `FIRST_MESSAGE_UNKNOWN`. Look into the chat then, and send the message by hand if it is not there. An answer that is missing, an ID or a folder that is already in use, or an agent that is too old rejects with a `BotTemplateError`, and nothing is left behind. When the computer or its agent does not answer the first look, the call rejects with the client's own `ApiError`, and nothing was changed. A second Bot is possible in rare cases: the agent was switched to another realm before you made the call again, and the first call was cut off before the agent answered the creation, or the record in the Bot's folder is not found. `BOT_RESTING` means that the agent is signed out and hides the Bot: sign it in, then make the same call again. If you deleted the Bot yourself, `removeFromTemplate('my-site', { gone: true })` takes back the rest. `hoody-sdk/bot-templates` reads files, so it needs Node.js, Bun or Deno. In a browser, load a template from your own server and pass it. The server must send the result of `botTemplate(id)` as JSON, not the package's file: that file is not whole and is refused.
 - `box.agent.bots.*` also creates and configures Bots, their channels (Telegram, Slack, Discord), guardrails and delegates. A Bot lives in one realm, `global` or a realm ID; the `agentRealm` option chooses it.
 - On the computer's agent URL, `/api/v1/agent/bots/{realm}/{bot}` is the Bot's base URL: OpenAI-compatible clients add `/v1`, Anthropic-compatible ones use it as is, MCP clients add `/mcp`.
 - **Bot URLs** are managed on the account API, `hoody.api.botUrls.*`:
@@ -416,12 +456,16 @@ const svc = await hoody.api.computers.proxy.listHooksByService(computer.id, 'fil
 await hoody.api.computers.proxy.createHook(
   computer.id,
   'files',
-  { match: { method: 'GET', path: '/docs/spec.md' }, script: { path: 'hooks/fresh-check.ts' }, timeout: 5000 },
+  { match: { method: 'GET', path: '/docs/spec.md' }, script: { path: '/hooks/fresh-check', execId: '1' }, timeout: 5000 },
   { ifMatch: svc.data!.etag! },   // optimistic concurrency
 );
 ```
 
-First match wins, with up to 8 hooks per service and a 30-second budget each. Hooks run only on requests that go through the proxy. A hook script can read and rewrite the service's reply with `metadata.hook.fetchUpstream()`; `box.proxyLogs.*` queries the proxy's logs. The full `exec` surface is in [`exec.md`](../namespaces/exec.md).
+First match wins, with up to 8 hooks per service and a 30-second budget each. Hooks run only on requests that go through the proxy. `box.proxyLogs.*` queries the proxy's logs. The full `exec` surface is in [`exec.md`](../namespaces/exec.md).
+
+A hook script can also pass the request to your own HTTP application, here on port 3000, listening on the computer's network address (not only on `127.0.0.1`). `metadata.hook.forward(req, res, { port: 3000 })` sends the app's reply on as it is; `metadata.hook.fetchUpstream(req, { port: 3000 })` returns it for you to read and rewrite.
+
+`forward()` and `fetchUpstream()` reach your own app, not Hoody's own programs. Terminal, Files, SQLite and the other Hoody Kit programs accept requests through their URLs only and refuse the hook's connection: the client gets `403 Forbidden`, or `502` from Files. On their services, use a hook that answers the request itself, and match only the paths it answers.
 
 ## Real-time events
 
@@ -458,13 +502,16 @@ try {
 } catch (err) {
   if (isApiError(err)) {
     console.error(err.status);    // HTTP status, or 0 for a transport, timeout or parse failure
-    console.error(err.code);      // server code, or 'ABORTED', 'ETIMEDOUT', 'PARSE_ERROR' from the client
+    console.error(err.code);      // server code, or 'ABORTED', 'ETIMEDOUT', 'PARSE_ERROR' from the client, or the network's: 'ECONNREFUSED', 'ENOTFOUND'
+    console.error(err.details);   // the `details` object of the answer, such as { confirm_token }; undefined without one
     console.error(err.request);   // { method, url, headers, body, query } with recognized credentials redacted
     if (isRetryableApiError(err)) { /* 408, 425, 429, 500, 502, 503, 504, and 409 FILE_PATH_BUSY / PATH_BUSY */ }
   }
 }
 ```
 
+- An aborted call fails with status 0 and code `ABORTED`; a reason you gave the signal is in the message. `box.terminal.run()` does the same; its error keeps the name `AbortError`.
+- A method that returns JSON fails with `PARSE_ERROR` when an HTML page arrives with status 200, for example the sign-in page of a hotel network or a company proxy.
 - `ApiError` is the same class in the browser, Node.js and the CLI. On an HTTP error its `code` comes from the body, else from the `X-Hoody-Error-Code` header. `ValidationError` is client-side input validation. `VaultCryptoError` comes from the vault `decrypt` and `parseEnvelope` helpers, with a `.kind` and the backend error as `.cause`.
 - **Redaction.** `err.request` and `err.url` have `Authorization`, `Cookie`, `Proxy-Authorization`, `x-*-token`, `x-*-key`, secret query parameters, URL userinfo and secret body fields replaced by `[REDACTED]`. Redaction is pattern-based, and `err.response` and `err.message` hold the server's reply verbatim. The URL's host is kept, and an open computer can be reached with its address alone (see [Security model](#security-model)), so keep logs that hold one private.
 - **Per-request overrides:**
@@ -480,7 +527,7 @@ try {
   });
   ```
 
-  `timeoutMs` bounds the wait for response headers and each idle gap between body chunks (reset as data arrives); it is not a total download deadline. A `Retry-After` header (seconds or HTTP date, clamped to 30 s) wins over local backoff. Streaming bodies are never replayed. GET responses are cached only when you turn caching on.
+  `timeoutMs` bounds the wait for response headers and each idle gap between body chunks (reset as data arrives); it is not a total download deadline. A `Retry-After` header (seconds or HTTP date, clamped to 30 s) wins over local backoff. Streaming bodies are never replayed. After a call that got no answer within its time limit, the SDK opens new connections instead of using the ones kept from before; with the default limit, a read is then sent once more. For a read that is slow by itself, set `timeoutMs`: then it is asked once. GET responses are cached only when you turn caching on.
 - **Retry only the statuses you name.** `retryOnStatuses` replaces the default list for that call, so `retryOnStatuses: [502, 503, 504]` makes a 429 final: the call rejects with the 429 `ApiError`, whose `retryAfterMs` holds the server's Retry-After in milliseconds. A keyed write retries a 429 by default, because the server did not run it.
 - **Middleware** (`IHttpClientMiddleware`) has `onRequest`, `onResponse` and `onError`, and runs on every retry. A generated call still reaches the realm it was made for; a request a middleware sends outside the API goes without the client's credentials. `captureRawBody: true` exposes the exact response bytes for `verifyHoodySignatureFromContext`.
 - **Authorize each send, or refuse it.** `onRequest` runs before every attempt, including a retry, so a middleware can read a credential from your own store each time. If it throws, the call ends at once with an `ApiError` of status 0, code `REQUEST_REFUSED`, `outcome: 'not_sent'` and the thrown value as `cause`. The request is not sent again, the middleware is not asked a second time, and `onError` cannot replay it. An `ApiError` that the middleware throws is the answer as it is. `authRetry: false` on a call turns off the 401 replay for it.
@@ -501,7 +548,7 @@ try {
 - **Size limits.** `maxResponseBytes` (a client option and a per-call option) refuses a successful buffered response over the limit with code `RESPONSE_TOO_LARGE` (status 0, never retried). A `Content-Length` over the limit is refused before any byte is read; without one, reading stops at the limit. An error answer (not 2xx) is never refused for its size: it keeps its status, so the 401 refresh and the 429 retry still work, and its body is cut at the limit. A JSON body cut part-way does not parse, so that error has the status but no `code` or body message. `maxStreamBytes` (a client option and a `streamEvents` option) ends an event stream with code `STREAM_TOO_LARGE` once the bytes read pass the budget; the budget is checked per chunk before its frames are parsed, so frames in the chunk that crosses it are not delivered and frames in earlier chunks are. Neither is set by default. A value that is set but is not a whole number above 0 (`0`, a negative, a fraction, `NaN`, `Infinity`, a string, `null`) throws a `ValidationError` from the client constructor or the call.
 - **`fetch` modes.** `fetchCredentials` sets `credentials` on `fetch`: `'omit'`, `'same-origin'` or `'include'`, or an object to choose per namespace: one entry per kit namespace (`agent`, `terminal`, ...) or `api`, and `'*'` for every namespace not listed, for example `{ agent: 'include', '*': 'omit' }`. A request sent with `'include'` counts as credentialed and is never followed through a redirect to another origin. `fetchCache` sets `cache` (`'default'`, `'no-store'`, `'reload'`, `'no-cache'` or `'force-cache'`). The names differ on purpose: `HoodyClient`'s `credentials` is the login and its `cache` is the SDK's response cache. Neither is set by default. A mode other than `'default'` makes a browser add `Cache-Control` and `Pragma` request headers, which turns a cross-origin write into a preflighted request. Node's `fetch` acts on `fetchCache` too, and Node's `fetch` ignores the credentials mode itself, but `fetchCredentials: 'include'` makes the Node client follow redirects by hand (a credentialed request never follows one to another origin).
 - **A browser WebSocket cannot send headers.** When a call gives a socket its own credential (`middlewareContext: { kitAuth }`, or a `Cookie`, `Proxy-Authorization`, `X-Hoody-Token` or `X-Hoody-Computer-Claim` header on the call), `connect()` rejects with a `WebSocketCredentialNotSentError` (code `WS_CREDENTIAL_NOT_SENT`, `headers` names what was not sent; check with `isWebSocketCredentialNotSentError`) and no socket opens. Use a proxy token group that reads a query parameter, or a cookie on the kit host. A `kitAuth` set on the client keeps the old behaviour: one console warning, and the socket opens. Only the headers that per-call credential would use are checked, whatever their name: a `kitAuth` with `header: 'X-Access-Pass'` is refused for that header, a token with a query `param` names none and connects, and an unrelated inherited header does not cause a refusal. A custom-named credential header passed in the call's own `headers` is not recognised (only `Authorization`, `Cookie`, `Proxy-Authorization`, `X-Hoody-Token` and `X-Hoody-Computer-Claim` are). A static `webSocketImpl` takes a URL and protocols only, so it refuses the same credentials on every runtime. Outside a browser, with the default socket, the headers are sent and nothing changes.
-- **Token refresh.** With `token:` and no credentials, `onTokenExpired: async (error) => newToken` runs once per 401 and the request is replayed; concurrent 401s share one refresh. Return `undefined` to let the 401 surface.
+- **Token refresh.** With `token:` and no credentials, `onTokenExpired: async (error) => newToken` runs once per 401 and the request is replayed; concurrent 401s share one refresh. Return `undefined` to let the 401 surface. If the callback throws, that counts as no token: your `refreshToken` callback, if you set one, is asked next, and otherwise the call fails with its 401, whose `cause` is what your callback threw (on the call that started the refresh).
 - **Where the account token goes.** The account bearer is sent only to your `baseURL` origin (scheme, host and port) under its path, and to its realm hosts (exactly one 24-hex label in front of the base host, same scheme and port). Every other host, other subdomains included, gets no account token, also after a redirect. Kit requests carry only the `kitAuth` credential you configured, which may itself be an `Authorization` header (Basic or Bearer).
 
 ## Types and helpers
@@ -512,6 +559,7 @@ try {
 - `encrypt`, `decrypt`, `isEncrypted` and `parseEnvelope` are client-side crypto for `hoody.api.vault.*`.
 - `getHoodySignatureHeader` and `parseHoodySignatureHeader` read the `X-Hoody-Signature` header; `verifyHoodySignatureHeader` and `verifyHoodySignatureFromContext` check its Ed25519 signature, which signing-enabled deployments put on non-empty, non-stream API replies.
 - `box.notes.files.upload` uploads a notebook file over TUS, with `resumeUpload`, `uploads.getOffset` and `uploads.cancel`.
+- `PipeMedia` shares a camera or screen from Chrome, Edge or another Chromium browser; Firefox cannot upload a running stream, and the share calls say so before they ask for the camera. Watching a live camera or screen in Firefox works only without sound.
 - `pipeTransportFromClient(client)` sends pipe traffic through the client's own transport; `withTokenQueryParam(url, auth)` puts a Kit token in the query parameter its `param` names.
 - `TwoFactorRequiredError`, `isRealmScopeError` and the `HttpClient` transport class are package-root exports.
 

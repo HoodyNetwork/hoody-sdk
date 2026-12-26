@@ -1,7 +1,7 @@
 # Hoody CLI — Complete Command Reference
 
-**Version:** 1.0.8
-**Total commands:** 1426
+**Version:** 1.0.9
+**Total commands:** 1475
 **Command groups:** 48
 **Top-level utility commands:** 23
 
@@ -45,12 +45,17 @@ entrypoints to chat, account management, shells, and update flow.
 
 ---
 
-## Hand-written commands (92)
+## Hand-written commands (100)
 
 Commands inside a group that the CLI implements by hand rather than from the OpenAPI spec
 (streams, sessions, local state and helpers over several requests). `hoody <command> --help`
 shows their flags.
 
+- `hoody agent bots templates add` — write, computer scope
+- `hoody agent bots templates list` — read, account scope
+- `hoody agent bots templates remove` — destructive, computer scope
+- `hoody agent bots templates show` — read, account scope
+- `hoody agent bots templates status` — read, computer scope
 - `hoody agent bots voice connect` — action, computer scope
 - `hoody agent login` — write, computer scope
 - `hoody agent prompt` — action, computer scope
@@ -73,8 +78,11 @@ shows their flags.
 - `hoody boturls models list` — read, computer scope
 - `hoody boturls status` — read, computer scope
 - `hoody boturls updates list` — read, computer scope
+- `hoody browser look` — action, computer scope
 - `hoody browser open` — action, computer scope
 - `hoody browser screenshots save` — action, computer scope
+- `hoody browser share` — action, computer scope
+- `hoody browser share stop` — action, account scope
 - `hoody chat sessions delete` — destructive, account scope
 - `hoody chat sessions get` — read, account scope
 - `hoody chat sessions list` — read, account scope
@@ -185,12 +193,17 @@ Addresses: give your app or an exec script in a computer a short public address 
 | `hoody addresses suggest` |  | read | Suggest a free random name (this does not reserve it) | `api.addresses.suggest` | `hoody addresses suggest --domain hoody.link` |
 | `hoody addresses update` |  | write | Change what an address opens: another port, or an exec script | `api.addresses.update` | `hoody addresses update <id> --protocol http --port 3000` |
 
-## `hoody agent` — 342 commands
+## `hoody agent` — 380 commands
 
 AI agent — sessions, prompting, models, skills, memory, todos, workflows
 
 | Command | Aliases | Category | Summary | SDK Link | Example |
 |---------|---------|----------|---------|----------|---------|
+| `hoody agent bots templates add` |  | write | Add a ready-made Bot to the computer: puts its programs there, creates the Bot and sends the first message | `client.agent.bots.createFromTemplate` | `hoody agent bots templates add site-guard --address https://example.com` |
+| `hoody agent bots templates list` |  | read | List the ready-made Bots: what each one does and asks (needs no computer) |  | `hoody agent bots templates list` |
+| `hoody agent bots templates remove` |  | destructive | Remove a Bot made with `templates add`: the Bot with its conversation, its timer and its programs | `client.agent.bots.removeFromTemplate` | `hoody agent bots templates remove site-guard -y` |
+| `hoody agent bots templates show` |  | read | Show a ready-made Bot: its questions, what it may do, and the command that adds it (needs no computer) |  | `hoody agent bots templates show page-watch` |
+| `hoody agent bots templates status` |  | read | Whether a Bot made with `templates add`, its files and its timer are there | `client.agent.bots.templateStatus` | `hoody agent bots templates status site-guard` |
 | `hoody agent bots voice connect` |  | action | Talk to a Bot by voice from this terminal: microphone in, spoken reply out, live transcript (long-running, Ctrl+C to stop) | `client.agent.bots.connectVoice` | `hoody agent bots voice connect --id chief` |
 | `hoody agent login` |  | write | Sign the computer's agent in to Hoody with an API token read from stdin | `client.agent.login` | `hoody agent login -c COMPUTER_ID < token.txt` |
 | `hoody agent acp credentialimports apply` |  | destructive | Apply a Claude Code credential import preview by its token (an Antigravity one too) | `agent.acp.applyCredentialImport` | `hoody agent acp credentialimports apply --agent claude --preview-token <preview_token>` |
@@ -240,9 +253,15 @@ AI agent — sessions, prompting, models, skills, memory, todos, workflows
 | `hoody agent bots logs stream` |  | read | Follow a Bot's log (SSE) | `agent.bots.streamLogs` | `hoody agent bots logs stream --id abc-123 --since 0 --agent-realm global` |
 | `hoody agent bots messages keys get` |  | read | Read a Bot message by the idempotency key it was sent with | `agent.bots.messages.getByKey` | `hoody agent bots messages keys get --id abc-123 --idempotency-key <key>` |
 | `hoody agent bots messages send` |  | write | Post a message to a Bot | `agent.bots.messages.send` | `hoody agent bots messages send --id abc-123 --text Hello --files id=bf_7KQ2M9T4XW1HB3ZD --attachments 'type=image,media_type=<media_type>,name=my-resource,data=<data>'` |
+| `hoody agent bots noticed answer` |  | write | Answer a fault a Bot noticed (with --kind repair the Bot starts to work on it, which may cost) | `agent.bots.noticed.answer` | `hoody agent bots noticed answer --id abc-123 --fault-id <fault> --idempotency-key <idempotency_key> --kind repair` |
+| `hoody agent bots noticed list` |  | read | List the faults a Bot noticed by itself | `agent.bots.noticed.list` | `hoody agent bots noticed list --id abc-123` |
+| `hoody agent bots noticed report` |  | write | Hand in a fault a script noticed (the Bot is sent nothing; you are told only with --notify) | `agent.bots.noticed.report` | `hoody agent bots noticed report --id abc-123 --type <type> --key <key> --body 'Details go here' --notify` |
+| `hoody agent bots noticed unsilence` |  | write | Hear of a silenced matter again | `agent.bots.noticed.unsilence` | `hoody agent bots noticed unsilence --id abc-123 --fault-id <fault>` |
 | `hoody agent bots reset` |  | destructive | Give a Bot a new session | `agent.bots.reset` | `hoody agent bots reset --id abc-123 -y` |
 | `hoody agent bots resume` |  | write | Resume the suspended Bots of a realm | `agent.bots.resumeAll` | `hoody agent bots resume` |
 | `hoody agent bots update` |  | write | Change a Bot's settings (routing is SDK-only) | `agent.bots.update` | `hoody agent bots update --id abc-123 --expected-revision 10 --name my-resource` |
+| `hoody agent bots watch get` |  | read | Read what a Bot looks at by itself | `agent.bots.watch.get` | `hoody agent bots watch get --id abc-123` |
+| `hoody agent bots watch set` |  | write | Set what a Bot looks at by itself (replaces all settings of the watch; switching it on with nothing to look at is refused) | `agent.bots.watch.set` | `hoody agent bots watch set --id abc-123 --enabled --every-minutes 10 --backup-hours 10` |
 | `hoody agent changes get` |  | read | Change tokens for the Work lists | `agent.changes.get` | `hoody agent changes get` |
 | `hoody agent completions create` |  | write | Run one tool-free model completion; Stream the completion as it is produced | `agent.completions.create` | `hoody agent completions create --model hoody-ai/hoody-free --system linux --messages role=user,content=Hello --settings-max-tokens 10` |
 | `hoody agent computers list` |  | read | List computers in a realm (for binding) | `agent.computers.list` | `hoody agent computers list --page 1 --limit 10` |
@@ -259,6 +278,32 @@ AI agent — sessions, prompting, models, skills, memory, todos, workflows
 | `hoody agent definitions tools set` |  | write | Set an agent's tool allow-list | `agent.definitions.setTools` | `hoody agent definitions tools set --name my-resource --tools <tools>` |
 | `hoody agent definitions tools toggle` |  | write | Toggle a single tool for an agent | `agent.definitions.toggleTool` | `hoody agent definitions tools toggle --name my-resource --tool <tool>` |
 | `hoody agent definitions turnlimit set` |  | write | Set an agent's max-turns | `agent.definitions.setTurnLimit` | `hoody agent definitions turnlimit set --name my-resource --turns 10` |
+| `hoody agent feeds bots update` |  | write | Set how many questions a day a Bot may put into a Feed | `agent.feeds.bots.update` | `hoody agent feeds bots update --id <feed> --bot-id <bot> --cards-day 10` |
+| `hoody agent feeds cards answer` |  | write | Answer a card of a Feed (in a running Feed this may start new work, which may cost) | `agent.feeds.cards.answer` | `hoody agent feeds cards answer --id <feed> --card-id <card> --kind choice --text Hello --revision 10` |
+| `hoody agent feeds cards get` |  | read | Read a card of a Feed | `agent.feeds.cards.get` | `hoody agent feeds cards get --id <feed> --card-id <card>` |
+| `hoody agent feeds cards list` |  | read | List the cards that wait in a Feed | `agent.feeds.cards.list` | `hoody agent feeds cards list --id <feed> --ahead 10 --since 1750000000000` |
+| `hoody agent feeds cards undo` |  | write | Undo the last answer of a Feed; the drafts it started are gone too (in a running Feed this may cost) | `agent.feeds.cards.undo` | `hoody agent feeds cards undo --id <feed>` |
+| `hoody agent feeds costs list` |  | read | List every question a Feed put to a model and what it used | `agent.feeds.costs.list` | `hoody agent feeds costs list --id <feed>` |
+| `hoody agent feeds create` |  | write | Create a Feed (it costs nothing until it is started) | `agent.feeds.create` | `hoody agent feeds create --name my-resource --goal <goal> --tone lively --suggestions when_asked --models-setup auto --models-questions-model openai/gpt-5.4-nano --models-questions-via claude-code --models-work-model openai/gpt-5.4-nano --models-work-via claude-code` |
+| `hoody agent feeds delete` |  | destructive | Delete a Feed with its cards, map and drafts (exported files stay) | `agent.feeds.delete` | `hoody agent feeds delete --id <feed> -y` |
+| `hoody agent feeds get` |  | read | Read a Feed | `agent.feeds.get` | `hoody agent feeds get --id <feed>` |
+| `hoody agent feeds list` |  | read | List the Feeds | `agent.feeds.list` | `hoody agent feeds list` |
+| `hoody agent feeds made export` |  | write | Copy a finished draft into the Feed's folder on the computer (never over a file that is there) | `agent.feeds.made.export` | `hoody agent feeds made export --id <feed> --made-id <made>` |
+| `hoody agent feeds made get` |  | read | Read a draft of a Feed and mark it as seen | `agent.feeds.made.get` | `hoody agent feeds made get --id <feed> --made-id <made>` |
+| `hoody agent feeds made list` |  | read | List the drafts a Feed made | `agent.feeds.made.list` | `hoody agent feeds made list --id <feed>` |
+| `hoody agent feeds made remake` |  | write | Make a draft again with what is decided now (asks a model, which may cost) | `agent.feeds.made.remake` | `hoody agent feeds made remake --id <feed> --made-id <made>` |
+| `hoody agent feeds made withdraw` |  | write | Remove an exported draft from the Feed's folder, while its file is unchanged (the draft stays in the Feed) | `agent.feeds.made.withdraw` | `hoody agent feeds made withdraw --id <feed> --made-id <made>` |
+| `hoody agent feeds map decide` |  | write | Decide a question on the map of a Feed, or decide it anew (in a running Feed this may cost) | `agent.feeds.map.decide` | `hoody agent feeds map decide --id <feed> --place-id <place> --value hello` |
+| `hoody agent feeds map get` |  | read | Read what is decided in a Feed and what is open | `agent.feeds.map.get` | `hoody agent feeds map get --id <feed>` |
+| `hoody agent feeds map reopen` |  | write | Take back an answer that was given for you: its question comes again as a card (in a running Feed this may cost) | `agent.feeds.map.reopen` | `hoody agent feeds map reopen --id <feed> --place-id <place>` |
+| `hoody agent feeds models list` |  | read | List the models a Feed can use here, and who pays | `agent.feeds.models.list` | `hoody agent feeds models list` |
+| `hoody agent feeds pause` |  | write | Pause a Feed: it asks no model any more (a call under way is still finished and counted) | `agent.feeds.pause` | `hoody agent feeds pause --id <feed>` |
+| `hoody agent feeds settings get` |  | read | Read whether Feeds are on for this computer | `agent.feeds.settings.get` | `hoody agent feeds settings get` |
+| `hoody agent feeds settings set` |  | write | Turn Feeds on or off for this computer | `agent.feeds.settings.set` | `hoody agent feeds settings set --enabled` |
+| `hoody agent feeds start` |  | write | Start a Feed, or go on: from now on it asks models, which may cost | `agent.feeds.start` | `hoody agent feeds start --id <feed>` |
+| `hoody agent feeds update` |  | write | Change a Feed (this may cost when it had stopped because of its model or daily limit) | `agent.feeds.update` | `hoody agent feeds update --id <feed> --name my-resource --tone lively` |
+| `hoody agent feeds wishes add` |  | write | Say what you want different in a Feed (in a running Feed this may cost) | `agent.feeds.wishes.add` | `hoody agent feeds wishes add --id <feed> --text Hello` |
+| `hoody agent feeds wishes remove` |  | destructive | Remove a wish from a Feed | `agent.feeds.wishes.remove` | `hoody agent feeds wishes remove --id <feed> --wish-id <wish> -y` |
 | `hoody agent files list` |  | read | List the files that shape the agents (paths to open in an editor) | `agent.files.list` | `hoody agent files list --page 1 --limit 10` |
 | `hoody agent fusions delete` |  | destructive | Delete a fusion composite | `agent.fusions.delete` | `hoody agent fusions delete --slug <slug>` |
 | `hoody agent fusions list` |  | read | List fusion composites | `agent.fusions.list` | `hoody agent fusions list --include-invalid --page 1` |
@@ -348,7 +393,7 @@ AI agent — sessions, prompting, models, skills, memory, todos, workflows
 | `hoody agent memory flush` |  | write | Flush the memory store | `agent.memory.flush` | `hoody agent memory flush` |
 | `hoody agent memory graph get` |  | read | Read a project's memory relation graph | `agent.memory.getGraph` | `hoody agent memory graph get --limit 10 --offset 10` |
 | `hoody agent memory items create` |  | write | Save a memory item | `agent.memory.items.create` | `hoody agent memory items create --project proj-abc --content Hello --ttl-days 10 --strength 10` |
-| `hoody agent memory items delete` |  | destructive | Delete a memory item | `agent.memory.items.delete` | `hoody agent memory items delete --ids abc-123 --kind memory` |
+| `hoody agent memory items delete` |  | destructive | Delete a memory item for good (there is no undo) | `agent.memory.items.delete` | `hoody agent memory items delete --ids abc-123 --kind memory` |
 | `hoody agent memory items get` |  | read | Read a memory item | `agent.memory.items.get` | `hoody agent memory items get --id abc-123 --kind memory` |
 | `hoody agent memory items list` |  | read | List memory items | `agent.memory.items.list` | `hoody agent memory items list --kind memory --page 1` |
 | `hoody agent memory items update` |  | write | Edit a memory item | `agent.memory.items.update` | `hoody agent memory items update --id abc-123 --project proj-abc --kind memory --content Hello` |
@@ -502,11 +547,12 @@ AI agent — sessions, prompting, models, skills, memory, todos, workflows
 | `hoody agent todos list` |  | read | List todos | `agent.todos.list` | `hoody agent todos list --states inbox --tags tag1,tag2` |
 | `hoody agent todos messages send` |  | write | Comment + run an orchestrator turn | `agent.todos.sendMessage` | `hoody agent todos messages send --id abc-123 --text Hello` |
 | `hoody agent todos proposals approve` |  | write | Approve a todo proposal | `agent.todos.approveProposal` | `hoody agent todos proposals approve --id abc-123 --proposal-id <proposal-id>` |
+| `hoody agent todos proposals askagain` |  | write | Ask again for a step of a todo nobody decided in time | `agent.todos.proposals.askAgain` | `hoody agent todos proposals askagain --id abc-123 --proposal-id <proposal-id>` |
 | `hoody agent todos proposals deny` |  | write | Deny a todo proposal | `agent.todos.denyProposal` | `hoody agent todos proposals deny --id abc-123 --proposal-id <proposal-id>` |
 | `hoody agent todos release` |  | write | Release a todo | `agent.todos.release` | `hoody agent todos release --id abc-123 --session-id abc-123 --outcome done` |
 | `hoody agent todos revision get` |  | read | Get the todos store revision | `agent.todos.getRevision` | `hoody agent todos revision get` |
 | `hoody agent todos snooze` |  | write | Snooze a todo | `agent.todos.snooze` | `hoody agent todos snooze --id abc-123 --wake-at 2099-01-01T00:00:00Z --revision 10` |
-| `hoody agent todos start` |  | write | Run a todo's orchestrator | `agent.todos.start` | `hoody agent todos start --id abc-123` |
+| `hoody agent todos start` |  | write | Run a todo's orchestrator | `agent.todos.start` | `hoody agent todos start --id abc-123 --agent my-agent` |
 | `hoody agent todos triage` |  | write | Run an LLM triage pass | `agent.todos.triage` | `hoody agent todos triage` |
 | `hoody agent todos update` |  | write | Update a todo (CAS) | `agent.todos.update` | `hoody agent todos update --id abc-123 --revision 10 --title 'My Title' --body 'Details go here'` |
 | `hoody agent tools get` |  | read | Get one tool schema | `agent.tools.get` | `hoody agent tools get --name my-resource` |
@@ -627,24 +673,27 @@ Bot URLs: give one of your agent's Bots a public URL with named keys (manage by 
 | `hoody boturls create` |  | write | Give one of your agent's Bots a public URL (one per Bot) | `api.botUrls.create` | `hoody boturls create --computer-id <computer-id> --bot-realm <bot.realm> --bot-id <bot-id> --bot-uid 3fa85f64-5717-4562-b3fc-2c963f66afa6 --label my-label --cors` |
 | `hoody boturls delete` |  | destructive | Remove a Bot URL; its label is never given out again | `api.botUrls.delete` | `hoody boturls delete <id> -y` |
 | `hoody boturls get` |  | read | Show a Bot URL, its keys and where its last change stands on the hosts | `api.botUrls.get` | `hoody boturls get <id>` |
-| `hoody boturls keys create` |  | write | Create a named key; the secret is shown once | `api.botUrls.keys.create` | `hoody boturls keys create <id> --name my-resource --ipv4-allow 192.0.2.10 --expires-at 2026-12-31T23:59:59Z` |
+| `hoody boturls keys create` |  | write | Create a named key; the secret is shown once | `api.botUrls.keys.create` | `hoody boturls keys create <id> --name my-resource --files --ipv4-allow 192.0.2.10` |
 | `hoody boturls keys revoke` |  | destructive | Revoke a key for good; Revoke every key of a Bot URL | `api.botUrls.keys.revoke`, `api.botUrls.keys.revokeAll` | `hoody boturls keys revoke <id> <key_id> -y` |
 | `hoody boturls keys rotate` |  | write | Replace a key's secret (same id); the new secret is shown once | `api.botUrls.keys.rotate` | `hoody boturls keys rotate <id> <key_id> -y` |
-| `hoody boturls keys update` |  | write | Change a key's name, pause it, or set its IPv4 allowlist, expiry or notes | `api.botUrls.keys.update` | `hoody boturls keys update <id> <key_id> --name my-resource --ipv4-allow 192.0.2.10` |
+| `hoody boturls keys update` |  | write | Change a key's name, pause it, or set its IPv4 allowlist, expiry or notes | `api.botUrls.keys.update` | `hoody boturls keys update <id> <key_id> --name my-resource --files` |
 | `hoody boturls label suggest` |  | read | Suggest a free label for a new Bot URL (not reserved) | `api.botUrls.suggestLabel` | `hoody boturls label suggest` |
 | `hoody boturls list` |  | read | List your Bot URLs | `api.botUrls.list` | `hoody boturls list --limit 50` |
 | `hoody boturls panic` |  | destructive | Turn a Bot URL off and revoke all its keys at once | `api.botUrls.panic` | `hoody boturls panic <id> -y` |
 | `hoody boturls repoint` |  | write | Point a Bot URL at another Bot, keeping its label and keys | `api.botUrls.repoint` | `hoody boturls repoint <id> --computer-id <computer-id> --bot-realm <bot.realm> --bot-id <bot-id> --bot-uid 3fa85f64-5717-4562-b3fc-2c963f66afa6` |
 | `hoody boturls update` |  | write | Change a Bot URL's browser access, limits or on/off switch | `api.botUrls.update` | `hoody boturls update <id> --enabled --visitors-enabled` |
 
-## `hoody browser` — 62 commands
+## `hoody browser` — 75 commands
 
 Browser automation and control
 
 | Command | Aliases | Category | Summary | SDK Link | Example |
 |---------|---------|----------|---------|----------|---------|
+| `hoody browser look` |  | action | Open the app running on this machine in a cloud browser, so that a Bot can see and use it (long-running, Ctrl+C to stop) |  | `hoody browser look 3000` |
 | `hoody browser open` |  | action | Open the Browser kit service (browser automation UI) in your browser |  | `hoody browser open` |
 | `hoody browser screenshots save` |  | action | Capture a browser screenshot and save it to a file in the computer | `client.browser.page.saveScreenshot` | `hoody browser screenshots save --browser-id 1 -o json` |
+| `hoody browser share` |  | action | Let programs and Bots on a computer use a browser window on this machine, with your sign-ins (long-running, Ctrl+C to stop) |  | `hoody browser share` |
+| `hoody browser share stop` |  | action | End the browser share of this machine, from another terminal |  | `hoody browser share stop` |
 | `hoody browser act` |  | action | Perform one element action (click, fill, type, press, select, check, hover, scroll, drag) | `browser.page.act` | `hoody browser act --browser-id 1 --tab-id 1 --action hover --target-selector '#menu'` |
 | `hoody browser actions run` |  | action | Run a batch of actions and waits in one tab | `browser.page.actMany` | `hoody browser actions run --browser-id 1 --tab-id 1 --steps @steps.json` |
 | `hoody browser artifacts create` |  | write | Store a file as an artifact | `browser.artifacts.create` | `hoody browser artifacts create --instance-generation gen_4a1c9f2b7d3e5081 --timeout-ms 10000 --name my-resource --content-base64 JVBERi0xLjQK` |
@@ -681,8 +730,18 @@ Browser automation and control
 | `hoody browser logs network list` |  | read | Get network logs (use `--clear` to also clear) | `browser.logs.listNetwork` | `hoody browser logs network list --browser-id 1 --tab-id 1 --no-start` |
 | `hoody browser markdown get` |  | read | Get page as Markdown | `browser.page.getMarkdown` | `hoody browser markdown get --browser-id 1 --tab-id 1 --no-start` |
 | `hoody browser navigate` |  | action | Navigate to URL (POST) | `browser.page.navigate` | `hoody browser navigate --browser-id 1 --url https://example.com` |
+| `hoody browser network conditions get` |  | read | Read the network conditions | `browser.network.conditions.get` | `hoody browser network conditions get --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081` |
+| `hoody browser network conditions set` |  | write | Go offline or slow the network down | `browser.network.conditions.set` | `hoody browser network conditions set --browser-id 1 --timeout-ms 10000 --latency-ms 400` |
+| `hoody browser network har export` |  | read | Export the requests on record as a HAR document | `browser.network.exportHar` | `hoody browser network har export --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081` |
+| `hoody browser network requests get` |  | read | Read one request: headers, timing and bodies | `browser.network.requests.get` | `hoody browser network requests get gen_4a1c9f2b7d3e5081:42 --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081 --body response` |
+| `hoody browser network requests save` |  | action | Keep the body of a request as an artifact | `browser.network.requests.saveBody` | `hoody browser network requests save gen_4a1c9f2b7d3e5081:42 --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081` |
+| `hoody browser network rules add` |  | write | Block, mock or change requests | `browser.network.rules.add` | `hoody browser network rules add --browser-id 1 --block image,font,media` |
+| `hoody browser network rules clear` |  | destructive | Delete all network rules, or those of one tab or context | `browser.network.rules.clear` | `hoody browser network rules clear --browser-id 1 --tab-id 1 -y` |
+| `hoody browser network rules delete` |  | destructive | Delete a network rule | `browser.network.rules.delete` | `hoody browser network rules delete rule_4a1c9f2b7d3e5081_1 --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081 -y` |
+| `hoody browser network rules list` |  | read | List the network rules in the order they are tried | `browser.network.rules.list` | `hoody browser network rules list --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081` |
 | `hoody browser operations get` |  | read | Read the result of an operation sent with an operation ID | `browser.operations.get` | `hoody browser operations get abc-123 --browser-id 1 --timeout-ms 10000` |
 | `hoody browser pdf export` |  | read | Export page as PDF | `browser.page.exportPdf` | `hoody browser pdf export --browser-id 1 --tab-id 1 --no-start --out-file <out-file>` |
+| `hoody browser performance get` |  | read | Measure how fast the page in a tab loads and reacts | `browser.performance.get` | `hoody browser performance get --browser-id 1 --tab-id 1` |
 | `hoody browser recordings delete` |  | destructive | Delete a recording | `browser.recordings.delete` | `hoody browser recordings delete rec_4a1c9f2b7d3e50810123456789abcdef0123456789abcdef --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081 -y` |
 | `hoody browser recordings get` |  | read | Read a recording | `browser.recordings.get` | `hoody browser recordings get rec_4a1c9f2b7d3e50810123456789abcdef0123456789abcdef --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081` |
 | `hoody browser recordings start` |  | action | Start a recording (events-only timeline) | `browser.recordings.start` | `hoody browser recordings start --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081 --mode events` |
@@ -1486,7 +1545,7 @@ Notifications
 | `hoody notifications push test` |  | action | Send a test push alert to one subscribed device, or to all | `notifications.push.test` | `hoody notifications push test --subscription-id q3F0b2tVc2VyQWdlbnQxMg` |
 | `hoody notifications restore` |  | destructive | Clear dismissed notifications | `notifications.restore` | `hoody notifications restore --display-id 1` |
 | `hoody notifications send` |  | write | Trigger a new desktop notification | `notifications.send` | `hoody notifications send --body 'This is a test message from the API.' --category test-api --display-id 1 --summary 'Test Notification'` |
-| `hoody notifications stream` |  | read | Follow new notifications as they arrive (Server-Sent Events) | `notifications.stream` | `hoody notifications stream --display-ids all` |
+| `hoody notifications stream` |  | read | Follow new notifications as they arrive (Server-Sent Events) | `notifications.stream` | `hoody notifications stream` |
 
 ## `hoody pools` — 11 commands
 
@@ -1707,7 +1766,7 @@ Terminal sessions and execution
 | `hoody terminal sessions screenshots save` |  | action | Capture a terminal screenshot and save it to a file in the computer | `client.terminal.sessions.saveScreenshot` | `hoody terminal sessions screenshots save 1 -o json` |
 | `hoody terminal automation stats` |  | read | Get terminal automation metrics | `terminal.kit.getAutomationStats` | `hoody terminal automation stats` |
 | `hoody terminal commands cancel` |  | write | Abort a running command | `terminal.commands.cancel` | `hoody terminal commands cancel 45678 --terminal-id 1` |
-| `hoody terminal commands get` |  | read | Get command result | `terminal.commands.get` | `hoody terminal commands get 45678 --include-output --terminal-id 1` |
+| `hoody terminal commands get` |  | read | Get command result | `terminal.commands.get` | `hoody terminal commands get 45678 --terminal-id 1 --include-output` |
 | `hoody terminal commands list` |  | read | Get terminal command history | `terminal.commands.list` | `hoody terminal commands list 1` |
 | `hoody terminal commands run` |  | action | Execute command in terminal session | `terminal.commands.run` | `hoody terminal commands run --ephemeral --skip-display-wait --command 'ls -la'` |
 | `hoody terminal health` |  | read | Service health check | `terminal.kit.getHealth` | `hoody terminal health` |
@@ -1839,7 +1898,7 @@ Virtual machines: create, run and snapshot VMs inside the computer
 | `hoody vm unidentifiedruns list` |  | read | List VM runs that hold memory under no VM name | `vm.unidentifiedRuns.list` | `hoody vm unidentifiedruns list` |
 | `hoody vm update` |  | write | Reconfigure a VM that is not running (memory, CPU count, disk size, display, CD-ROMs, port forwards, autostart, disk limits) | `vm.vms.update` | `hoody vm update my-resource --memory-mib 2048 --vcpus 2` |
 
-## `hoody wallet` — 23 commands
+## `hoody wallet` — 21 commands
 
 Balances, transactions, payments, and invoices
 
@@ -1852,8 +1911,6 @@ Balances, transactions, payments, and invoices
 | `hoody wallet credits fees list` |  | read | List AI credit fee history (platform fees charged on AI transfers) | `api.wallet.credits.listFees` | `hoody wallet credits fees list --page 1 --limit 20` |
 | `hoody wallet credits get` |  | read | Get AI balance (limit, usage, remaining) | `api.wallet.credits.get` | `hoody wallet credits get` |
 | `hoody wallet credits transfer` |  | write | Transfer from general balance to AI credits | `api.wallet.credits.transfer` | `hoody wallet credits transfer --amount 10.00 --expected-fee-bps <ai_credit_fee_bps> -y` |
-| `hoody wallet githubbonus claim` |  | action | Claim the one-time GitHub connection bonus | `api.wallet.claimGithubBonus` | `hoody wallet githubbonus claim` |
-| `hoody wallet githubbonus status` |  | read | Show the status of the GitHub connection bonus | `api.wallet.getGithubBonusStatus` | `hoody wallet githubbonus status` |
 | `hoody wallet invoices create` |  | action | Generate invoice for transaction | `api.wallet.invoices.create` | `hoody wallet invoices create 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody wallet invoices download` |  | read | Download invoice PDF | `api.wallet.invoices.download` | `hoody wallet invoices download 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody wallet invoices get` |  | read | Get invoice by ID | `api.wallet.invoices.get` | `hoody wallet invoices get 64f1a2b3c4d5e6f7a8b9c0d1` |
