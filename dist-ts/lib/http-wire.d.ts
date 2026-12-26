@@ -319,6 +319,13 @@ export declare function isTextMediaType(contentType: string | null | undefined):
  */
 export declare function isBinaryMediaType(contentType: string | null | undefined): boolean;
 /**
+ * For a call that declares only JSON answers (IRequestData.answersJson): throws when the body is an
+ * HTML page, by its Content-Type, or by its first tag when it has none. Such a page comes from
+ * something between the program and Hoody (the sign-in page of a hotel network, a company proxy)
+ * and was handed out as the call's data. A SyntaxError, as JSON.parse throws: PARSE_ERROR.
+ */
+export declare function refuseHtmlPage(contentType: string | null | undefined, body: string): void;
+/**
  * JSON.parse, except that an integer literal outside the safe range becomes a bigint instead of
  * the nearest double. Fractions and exponents are numbers, as in JSON.parse. A text with no
  * 16-digit run goes straight to JSON.parse.

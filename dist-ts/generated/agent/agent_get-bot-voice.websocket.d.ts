@@ -204,9 +204,9 @@ export interface IWebSocketConnectionOptions {
      * other drop. Every received message counts as activity.
      *
      * Default: 75000 when the transport can send protocol pings (the `ws`
-     * package, which this client uses on Node); the client then pings on
-     * its own and counts pings and pongs too, so a quiet but healthy stream
-     * is never cut. A browser WebSocket (and Bun's or Deno's) hides pings:
+     * package, which this client uses on Node, and Bun's WebSocket); the
+     * client then pings on its own and counts pings and pongs too, so a
+     * quiet but healthy stream is never cut. A browser WebSocket hides pings:
      * there the default is 75000 only on a channel with its own ping frame,
      * which the client then sends, and off otherwise. Set it there only
      * above the longest silence the server allows itself, such as its
@@ -321,7 +321,7 @@ export interface OwnGateAnswerClientMessage {
     gate_id: string;
     /** The gate's generation; an answer for another generation is stale. */
     generation: number;
-    /** The answer; a blank one is refused with error bad_request. */
+    /** The answer: for one of the question's choices its title alone. A blank one is refused with error bad_request. */
     answer: string;
 }
 /** A typed message to the Bot. The whole frame, JSON envelope and escaping included, is at most 64 KiB; a longer frame closes the connection with code 1009. Its reply is spoken here, as for a spoken message; output.cancel stops that speech but leaves the turn running (cancel.result turn_continues). With key it is answered by one text.result instead of error frames. */
@@ -547,7 +547,7 @@ export interface OwnGatePendingServerMessage {
     summary: string;
     /** With confirm: the decisions offered. */
     decisions?: unknown;
-    /** With question: the questions. */
+    /** With question: the questions. A choice in options is its title, or an object {title, description, takes_own_words} when there is more to it; answer with the title alone. */
     questions?: unknown;
 }
 /** The result of your own_gate.decide or own_gate.answer; with outcome resolved, it is sent unprompted when the gate ended elsewhere. */
@@ -824,6 +824,7 @@ export declare class AgentBotsConnectVoiceWebSocket implements IAgentBotsConnect
     private _frameBuffer;
     private _frameWaiters;
     private _streamEnded;
+    private _onlyConnectionEnded;
     constructor(url: string, options?: IWebSocketConnectionOptions);
     /**
      * Turns a resume point the caller put on the URL, in `options.query` or in
@@ -878,6 +879,13 @@ export declare class AgentBotsConnectVoiceWebSocket implements IAgentBotsConnect
      * new connect() meanwhile makes the answer irrelevant.
      */
     private probeRefusal;
+    /**
+     * A reconnect refused with HISTORY_GAP: the server no longer knows the position the
+     * stream was at (a restarted service numbers its events anew), and the same position
+     * gets the same answer. The next attempt starts from now, and the caller hears of the
+     * gap as onLagged / onControlFrame with code "replay_gap". True when that happened.
+     */
+    private dropStaleCursor;
     /** Stop the liveness timer of the current socket. */
     private stopLiveness;
     /**

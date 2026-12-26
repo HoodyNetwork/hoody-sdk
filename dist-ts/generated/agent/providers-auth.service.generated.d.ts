@@ -107,7 +107,7 @@ export declare abstract class ProvidersAuthServiceBase {
     /**
      * Set a provider&#x27;s default credential method.
      *
-     * Sets the effective default credential method for a provider: api_key | oauth. The daemon validates the method against the provider's capabilities AND that a credential of that kind is actually stored (else 422). Access is decided by the computer's proxy permission policy. 422 oauth_unsupported / auth_method_unsupported / credential_not_stored.
+     * Sets the effective default credential method for a provider: api_key | oauth. The daemon validates the method against the provider's capabilities AND that a credential of that kind is actually stored (else 422). With a plan sign-in as the default, an API key is not used in its place while the sign-in is stored: when it cannot be used, a chat stops with no_credentials and a message that names both. After a sign-out the API key is used. Access is decided by the computer's proxy permission policy. 422 oauth_unsupported / auth_method_unsupported / credential_not_stored.
      */
     setDefault(id: string, data: AgentProvidersAuthSetDefaultRequest, _templateVars?: {
         projectId?: string;

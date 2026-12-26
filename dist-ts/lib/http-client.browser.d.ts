@@ -401,6 +401,11 @@ export interface IRequestData {
     rawResponse?: boolean;
     responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
     /**
+     * The operation declares only JSON answers: with `responseType` `auto`, an HTML page is refused
+     * with code PARSE_ERROR instead of being handed out as the data. Set by generated methods.
+     */
+    answersJson?: boolean;
+    /**
      * Opaque tag a HoodyClient generated service attaches to its own request.
      * The transport hands it to the finalizers and to nothing else: request
      * middleware does not see it, so a middleware cannot copy it onto another

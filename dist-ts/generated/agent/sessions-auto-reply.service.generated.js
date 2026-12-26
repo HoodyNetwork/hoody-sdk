@@ -426,6 +426,7 @@ export class SessionsAutoReplyServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.patch(requestUrl, requestData);
@@ -550,6 +551,7 @@ export class SessionsAutoReplyServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.patch(requestUrl, requestData);

@@ -415,6 +415,7 @@ export class ToolsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -780,6 +781,7 @@ export class ToolsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -1139,6 +1141,7 @@ export class ToolsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -1289,6 +1292,7 @@ export class ToolsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -1603,6 +1607,7 @@ export class ToolsServiceBase {
         if (requestData.timeoutMs === undefined) {
             requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 660000);
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);

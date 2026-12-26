@@ -86,6 +86,7 @@ export declare abstract class TabsServiceBase {
         start?: boolean;
         instanceGeneration?: string;
         allowedOrigins?: string[];
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -117,6 +118,7 @@ export declare abstract class TabsServiceBase {
         browser_id?: string;
         start?: boolean;
         allowedOrigins?: string[];
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -148,6 +150,7 @@ export declare abstract class TabsServiceBase {
         browser_id?: string;
         start?: boolean;
         allowedOrigins?: string[];
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -179,6 +182,7 @@ export declare abstract class TabsServiceBase {
         browser_id?: string;
         start?: boolean;
         allowedOrigins?: string[];
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

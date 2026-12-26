@@ -399,6 +399,7 @@ export class FilesServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);

@@ -3,7 +3,13 @@
  * names (use the `<Ns><Schema>` alias), and shapes of removed operations that another type still uses.
  * No barrel re-exports this file; a public method or type that uses one of these names its own alias.
  */
-import type { ArchiveContents, Base64ImageData, CaptureContext, CapturedImageData, ChmodRequest, ChownRequest, ContextEntry, CopyResponse, CurlRequest, DownloadProgress, DownloadResult, ExtractionResult, FileBase64Response, FileHashResponse, FileInfo, FileListing, FileStatResponse, GlobResults, GrepResults, HealthCacheSnapshot, JobKind, JobResultType, LastRun, MoveResponse, OverviewProgram, Program, RenameRequest, ResponseHeader, ResponseMetadata, ResponseTiming, ScreenshotInfo } from './types.js';
+import type { ArchiveContents, Base64ImageData, CaptureContext, CapturedImageData, ChmodRequest, ChownRequest, ContextEntry, CopyResponse, CurlRequest, DownloadProgress, DownloadResult, ExtractionResult, FileBase64Response, FileHashResponse, FileInfo, FileListing, FileStatResponse, GlobResults, GrepResults, HealthCacheSnapshot, JobKind, JobResultType, LastRun, MoveResponse, NetworkRule, OverviewProgram, Program, RenameRequest, ResponseHeader, ResponseMetadata, ResponseTiming, ScreenshotInfo } from './types.js';
+export interface AddNetworkRulesResponse2 {
+    /** The instance that answered. */
+    instanceGeneration: string;
+    /** The rules that were added, in the order given. */
+    rules: NetworkRule[];
+}
 export interface AddProgramResponse2 {
     success: boolean;
     /** Not sent by this endpoint. `id` is omitted from the add response (the field is skipped when absent), so read the new id from `program.id`. It is carried by the responses that have no `program` to put it in, such as remove. */
@@ -652,6 +658,7 @@ export interface AgentPromptStreamEvents {
         offer_session_allow?: boolean;
         gate_id: number;
         gate_cause?: string;
+        limit?: string;
         risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown";
         human_only: boolean;
         generation?: number;
@@ -861,7 +868,7 @@ export interface AgentPromptStreamEvents {
     "event.remote_cwd": Record<string, unknown>;
     /** Full viewport snapshot after session_started. */
     "event.replay": Record<string, unknown>;
-    /** Mid-turn join with an overflowed turn journal: the active turn's earlier output is elided (connection-local frame). */
+    /** Output of the running turn is missing at this place. What follows is live. It comes when a session is opened in the middle of a turn whose output so far is too large to send again, and when a delegated agent (Claude Code, Antigravity) wrote faster than its output could be passed on. Do not put the turn's text together from the stream then: read it from GET /api/v1/agent/sessions/{id}/transcript after event.agent_done. */
     "event.replay_gap": Record<string, unknown>;
     /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
     "event.retry": Record<string, unknown>;
@@ -1002,6 +1009,7 @@ export interface AgentPromptStreamEvents {
     /** Echo of the user's input. */
     "event.user_echo": {
         text?: string;
+        rules_len?: number;
         echo_tag?: string;
         loop_id?: string;
         run?: number;
@@ -1041,6 +1049,7 @@ export interface AgentPromptStreamEvents {
             options?: string[];
         }[];
         question_id?: number;
+        question_key?: string;
         task_id?: string;
         helper_id?: string;
         parent_tool_call_id?: string;
@@ -1536,6 +1545,7 @@ export interface AgentPromptStreamFrames {
                 offer_session_allow?: boolean;
                 gate_id: number;
                 gate_cause?: string;
+                limit?: string;
                 risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown";
                 human_only: boolean;
                 generation?: number;
@@ -2237,7 +2247,7 @@ export interface AgentPromptStreamFrames {
             data: Record<string, unknown>;
         };
     };
-    /** Mid-turn join with an overflowed turn journal: the active turn's earlier output is elided (connection-local frame). */
+    /** Output of the running turn is missing at this place. What follows is live. It comes when a session is opened in the middle of a turn whose output so far is too large to send again, and when a delegated agent (Claude Code, Antigravity) wrote faster than its output could be passed on. Do not put the turn's text together from the stream then: read it from GET /api/v1/agent/sessions/{id}/transcript after event.agent_done. */
     "replay_gap": {
         seq: number;
         incarnation: string;
@@ -2726,6 +2736,7 @@ export interface AgentPromptStreamFrames {
             type: "event.user_echo";
             data: {
                 text?: string;
+                rules_len?: number;
                 echo_tag?: string;
                 loop_id?: string;
                 run?: number;
@@ -2779,6 +2790,7 @@ export interface AgentPromptStreamFrames {
                     options?: string[];
                 }[];
                 question_id?: number;
+                question_key?: string;
                 task_id?: string;
                 helper_id?: string;
                 parent_tool_call_id?: string;
@@ -3021,7 +3033,7 @@ export interface AgentRunToolResponse {
 /** The error codes agent_setACPEnabled documents (x-error-codes); see isApiErrorCode. */
 export type AgentSetACPEnabledErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "unknown_agent" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
 export interface AgentSetACPEnabledRequest {
-    /** True arms the backend; false disarms it. Defaults to true when omitted. */
+    /** true turns the backend on, false off. Defaults to true when omitted. */
     enabled?: boolean;
 }
 /**
@@ -3085,6 +3097,7 @@ export interface AgentSetMCPServerEnabledResponse {
             revoked?: boolean;
             revoked_reason?: string;
             stderr_tail?: string;
+            error?: string;
             held?: "pending_trust" | "trust_unavailable";
         })[];
         warnings?: string[];
@@ -3440,6 +3453,15 @@ export interface CaptureDisplayScreenshotResponse {
         capture?: CaptureContext;
     };
 }
+export interface ClearNetworkRulesResponse2 {
+    /** The instance that answered. */
+    instanceGeneration: string;
+    /**
+     * How many rules there were.
+     * @minimum 0
+     */
+    deleted: number;
+}
 /**
  * A new, empty browser context: its own cookies, localStorage and tabs. It has no tab yet; open one with `POST /api/v1/browser/tab/new` and `contextId`.
  */
@@ -3508,8 +3530,14 @@ export interface DeleteDatabaseResponse2 {
     /** Always true on a 200. */
     success: boolean;
 }
+export interface DeleteNetworkRuleResponse2 {
+    /** The instance that answered. */
+    instanceGeneration: string;
+    ruleId: string;
+    deleted: true;
+}
 /** The error codes display_captureDisplayScreenshot documents (x-error-codes); see isApiErrorCode. */
-export type DisplayCaptureDisplayScreenshotErrorCode = "NO_DISPLAY_CONTEXT" | "VALIDATION_ERROR" | "QUEUE_FULL" | "SCREENSHOT_FAILED" | "INTERNAL_ERROR" | "DISPLAY_NOT_AVAILABLE";
+export type DisplayCaptureDisplayScreenshotErrorCode = "NO_DISPLAY_CONTEXT" | "VALIDATION_ERROR" | "QUEUE_FULL" | "SCREENSHOT_FAILED" | "INTERNAL_ERROR" | "DISPLAY_NOT_AVAILABLE" | "COMMAND_DEADLINE_EXCEEDED";
 /** The error codes display_captureDisplayScreenshotMetadata documents (x-error-codes); see isApiErrorCode. */
 export type DisplayCaptureDisplayScreenshotMetadataErrorCode = "NO_DISPLAY_CONTEXT" | "SCREENSHOT_FAILED" | "INTERNAL_ERROR" | "DISPLAY_NOT_AVAILABLE";
 /** The error codes display_getDisplayLatestScreenshot documents (x-error-codes); see isApiErrorCode. */
@@ -3996,6 +4024,19 @@ export interface ListContextsResponse2 {
      * @maximum 4
      */
     slotsInUse: number;
+}
+export interface ListNetworkRulesResponse2 {
+    /** The instance that answered. */
+    instanceGeneration: string;
+    /** In the order they are tried. */
+    rules: NetworkRule[];
+    maxRules: number;
+    /**
+     * Bytes the bodies of all mocks take.
+     * @minimum 0
+     */
+    mockBytes: number;
+    maxMockBytes: number;
 }
 export interface LogResponse2 {
     name: string;

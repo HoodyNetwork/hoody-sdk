@@ -18,9 +18,11 @@
  * progress, no-JavaScript send) with every page setting pre-filled.
  *
  * Browser-only: uses MediaRecorder, getDisplayMedia, getUserMedia.
- * Not exported from the Node.js entry point (lib/index.ts).
+ * Both entries export it (see lib/index.ts), so loading it touches no browser
+ * global, and what it exports names browser types through dom-types.ts.
  */
 import { type PipeTransport } from './pipe-transport.js';
+import type { DomDisplayMediaStreamOptions, DomMediaRecorder, DomMediaStream, DomMediaTrackConstraints, DomMediaTrackSettings, DomVideoElement, DomWindow } from './dom-types.js';
 export interface PipeMediaConfig {
     /** Full pipe kit base URL (e.g. https://{projectId}-{computerId}-pipe-1.{server}.computers.hoody.com) */
     pipeBaseUrl: string;
@@ -57,7 +59,7 @@ export interface ShareScreenOptions {
     /** Max height in pixels. */
     height?: number;
     /** Full DisplayMediaStreamOptions passthrough. Overrides all above when provided. */
-    displayMediaOptions?: DisplayMediaStreamOptions;
+    displayMediaOptions?: DomDisplayMediaStreamOptions;
     /** MediaRecorder timeslice in ms */
     timeslice?: number;
     /** MediaRecorder MIME type. Auto-detected if omitted. */
@@ -81,9 +83,9 @@ export interface ShareWebcamOptions {
     /** Custom pipe path. Auto-generated if omitted. */
     path?: string;
     /** Video constraints (default: true) */
-    video?: boolean | MediaTrackConstraints;
+    video?: boolean | DomMediaTrackConstraints;
     /** Audio constraints (default: true) */
-    audio?: boolean | MediaTrackConstraints;
+    audio?: boolean | DomMediaTrackConstraints;
     /** MediaRecorder timeslice in ms */
     timeslice?: number;
     /** MediaRecorder MIME type. Auto-detected if omitted. */
@@ -110,7 +112,7 @@ export interface ShareAudioOptions {
      * Microphone: `true` (default), constraints, or `false` to send only the
      * tab or system audio.
      */
-    microphone?: boolean | MediaTrackConstraints;
+    microphone?: boolean | DomMediaTrackConstraints;
     /**
      * Also capture tab or system audio through the browser's screen picker
      * (getDisplayMedia). Chromium offers it for a tab, and for the whole screen
@@ -153,9 +155,9 @@ export interface MediaSession {
     /** The pipe path used */
     readonly path: string;
     /** The underlying MediaStream */
-    readonly mediaStream: MediaStream;
+    readonly mediaStream: DomMediaStream;
     /** The MediaRecorder instance */
-    readonly recorder: MediaRecorder;
+    readonly recorder: DomMediaRecorder;
     /** Actual MIME type used by the recorder */
     readonly mimeType: string;
     /** Whether the session is still active (not stopped) */
@@ -182,9 +184,9 @@ export interface MediaSession {
     /** Mute/unmute the video track (audio keeps streaming). */
     muteVideo(muted: boolean): void;
     /** Get live track settings (resolution, frameRate, deviceId, displaySurface, cursor, etc.) */
-    getVideoSettings(): MediaTrackSettings | null;
+    getVideoSettings(): DomMediaTrackSettings | null;
     /** Get audio track settings */
-    getAudioSettings(): MediaTrackSettings | null;
+    getAudioSettings(): DomMediaTrackSettings | null;
     /** Register a callback for when the session ends (browser revoke, a failed or finished transfer, or manual stop). */
     onEnded(callback: () => void): void;
 }
@@ -278,7 +280,7 @@ export interface PipeOpenPageOptions {
 }
 export interface MediaStreamConversion {
     stream: ReadableStream<Uint8Array>;
-    recorder: MediaRecorder;
+    recorder: DomMediaRecorder;
     mimeType: string;
     /**
      * Pause (true) or resume (false) the recording for the caller. Use this
@@ -301,7 +303,7 @@ export interface MediaStreamConversion {
  * than 16 MiB waiting fails the stream with an error that says so and stops
  * the recording.
  */
-export declare function mediaStreamToReadableStream(mediaStream: MediaStream, timeslice?: number, mimeType?: string, keyFrameIntervalMs?: number): MediaStreamConversion;
+export declare function mediaStreamToReadableStream(mediaStream: DomMediaStream, timeslice?: number, mimeType?: string, keyFrameIntervalMs?: number): MediaStreamConversion;
 /**
  * Streams live media through a computer's pipe from a browser page: `shareScreen()`, `shareWebcam()` and
  * `shareAudio()` record and upload, `receiveMedia()` plays a stream in a `<video>` element, and `sendStream()` /
@@ -317,6 +319,8 @@ export declare class PipeMedia {
     private readonly transport;
     /** A given transport may not honour `cache`, so its receive URLs get a unique `_=`. */
     private readonly bustCache;
+    /** Requests go through the page's own fetch, so an upload can only do what the browser can. */
+    private browserUploads;
     /**
      * Build a PipeMedia on an explicit pipe base URL. Without `config.transport` requests go through the global
      * `fetch` with no credential; prefer `PipeMedia.fromClient()`.
@@ -346,11 +350,10 @@ export declare class PipeMedia {
      * An audio-only stream gets an audio type (audio/webm;codecs=opus first),
      * for the same reason: a video type declares a track the data lacks.
      */
-    static pickMimeType(mediaStream?: MediaStream): string;
+    static pickMimeType(mediaStream?: DomMediaStream): string;
     /**
-     * Check if the current browser supports pipe media streaming.
-     * Requires: MediaRecorder, ReadableStream, fetch with streaming body (duplex: 'half'),
-     * a secure context, and navigator.mediaDevices.
+     * Check if the current browser can share: MediaRecorder, navigator.mediaDevices (a secure context) and
+     * uploading a running stream, which Firefox cannot. Watching a stream does not need the upload.
      */
     static isSupported(): boolean;
     /**
@@ -407,14 +410,15 @@ export declare class PipeMedia {
      * features ask for `noopener`. Call it from a click handler: popup blockers
      * allow window.open only during a user gesture.
      */
-    openPage<P extends PipePage>(page: P, name?: string, options?: PipePageOptionsMap[P], open?: PipeOpenPageOptions): Window | null;
+    openPage<P extends PipePage>(page: P, name?: string, options?: PipePageOptionsMap[P], open?: PipeOpenPageOptions): DomWindow | null;
     /**
      * Ask the user for a screen, window or tab, record it and upload the recording to a pipe. Resolves with the
      * session once the capture is granted: `session.url` is the link viewers open, `session.stop()` ends the share
      * and releases the capture. The link opens the pipe's video player unless `viewer` is false.
      *
      * Rejects when the user dismisses the picker or the browser refuses the capture. A bad `path`, `live` with `n`
-     * above 1, or `live` with a non-WebM `mimeType` throws before the picker is shown. Call it from a user gesture.
+     * above 1, `live` with a non-WebM `mimeType`, or a browser that cannot upload a running stream (Firefox; see
+     * `PipeMedia.isSupported()`) throws before the picker is shown. Call it from a user gesture.
      */
     shareScreen(opts?: ShareScreenOptions): Promise<MediaSession>;
     /**
@@ -437,7 +441,8 @@ export declare class PipeMedia {
      * with `n` above 1: RangeError).
      *
      * The response arrives as soon as the upload is accepted, so a later failure shows only in its body of status
-     * lines, not in the HTTP status. A streamed request body needs a transport that supports one.
+     * lines, not in the HTTP status. Rejects before the request in a browser that cannot upload a running stream
+     * (Firefox), unless you gave the constructor a transport of your own.
      */
     sendStream(path: string, stream: ReadableStream, contentType?: string, opts?: {
         signal?: AbortSignal;
@@ -464,8 +469,11 @@ export declare class PipeMedia {
      * Play the media stream of pipe `path` in `videoElement`. `mode: 'mse'` (the default) feeds the stream through
      * Media Source Extensions; `'direct'` sets the pipe URL as the element's source. Returns a session whose `done`
      * settles when the stream ends and whose `stop()` ends playback and releases what it holds.
+     *
+     * Firefox plays a live camera or screen only without sound: with sound and picture its playback stops after a
+     * moment, without an error. Use Chrome, Edge or another Chromium browser for both.
      */
-    receiveMedia(path: string, videoElement: HTMLVideoElement, opts?: ReceiveMediaOptions): Promise<ReceiveSession>;
+    receiveMedia(path: string, videoElement: DomVideoElement, opts?: ReceiveMediaOptions): Promise<ReceiveSession>;
     /**
      * Throw for a bad `path` (reserved, dot segment, control character, backslash or
      * over the length cap: what the kit refuses only after the upload starts), or
@@ -473,6 +481,8 @@ export declare class PipeMedia {
      * so a refused share never turns a camera on.
      */
     private checkSharePath;
+    /** Throw where a recording cannot be uploaded while it runs: Firefox would send the stream's name instead, without an error. */
+    private checkUpload;
     private streamMediaToPipe;
     private uploadMediaSession;
     /**
@@ -532,4 +542,4 @@ export declare function refuseReservedPipeName(name: string): string;
  */
 export declare function buildPipePageUrl<P extends PipePage>(root: string, page: P, name?: string, options?: PipePageOptionsMap[P]): string;
 /** `window.open(url)` for a page URL; see PipeMedia.openPage. */
-export declare function openPipePage(url: string, open?: PipeOpenPageOptions): Window | null;
+export declare function openPipePage(url: string, open?: PipeOpenPageOptions): DomWindow | null;

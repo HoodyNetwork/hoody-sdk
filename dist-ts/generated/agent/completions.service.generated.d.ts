@@ -93,6 +93,10 @@ export declare abstract class CompletionsServiceBase {
      * Run one tool-free model completion, streamed over SSE.
      *
      * The same call as POST /api/v1/agent/completions, streamed as Server-Sent Events: `start`, then `delta` (text) and `thinking` frames as they arrive, then exactly one `result` (the POST /api/v1/agent/completions body) or `error`, then `end`. Nothing is written before the model call starts: a failure before `start` (validation, unsupported_setting, model_unavailable, timeout, the stream cap) is an ordinary JSON error with its HTTP status. After `start` a failure is an `error` frame {code, message, details?} carrying the same codes (upstream_error, timeout, internal_error). A `: ping` comment is sent every 25 s while the stream is open. There is no `retry:` hint and the stream must not be replayed automatically: every call is billed. Read it with fetch and an AbortController; aborting cancels the model call. Each open stream holds one of the client IP's stream slots (shared with session streams, default 16); over the cap is 503 service_unavailable with Retry-After. Fan-out clients should use POST /api/v1/agent/completions. Every X-Hoody-Realm / ?realm= (including global), X-Hoody-Cwd, X-Hoody-Computer and X-Hoody-Config-Dir is refused with 400 realm_scope_unsupported: a completion has no scope. Per-IP limits key on the direct peer unless the gateway's trusted proxies are configured (deploy configuration); without that, every browser behind the proxy shares one per-IP bucket.
+     *
+     * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+     * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+     * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
      */
     protected __streamCompletion(data: AgentStreamCompletionRequest, _templateVars?: {
         projectId?: string;
@@ -116,6 +120,7 @@ export declare abstract class CompletionsServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
+        idleTimeoutMs?: number;
     }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentStreamCompletionFrames>>>;
     /**
      * Run one tool-free model completion.

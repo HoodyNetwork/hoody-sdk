@@ -47,9 +47,20 @@ function upgradeRefusedError(status, code, via) {
 }
 function asLivenessSocket(socket) {
     const s = socket;
-    return s && typeof s.ping === 'function' && typeof s.terminate === 'function'
-        && typeof s.on === 'function' && typeof s.off === 'function'
-        ? s : null;
+    if (!s || typeof s.ping !== 'function' || typeof s.terminate !== 'function')
+        return null;
+    if (typeof s.on === 'function' && typeof s.off === 'function')
+        return s;
+    // Bun's own WebSocket: ping() and terminate() as in `ws`, pings and pongs as events.
+    if (typeof s.addEventListener !== 'function' || typeof s.removeEventListener !== 'function')
+        return null;
+    return {
+        ping: () => s.ping(),
+        terminate: () => s.terminate(),
+        on: (event, listener) => s.addEventListener(event, listener),
+        off: (event, listener) => s.removeEventListener(event, listener),
+        answersUnproven: true,
+    };
 }
 /** The refusal for the removed terminal agent mode (`agent`, `onboarding`), in options or on the base URL. */
 const AGENT_MODE_REMOVED = 'TerminalClient: the terminal no longer has an agent mode, so the agent and onboarding options were removed. '
@@ -122,6 +133,16 @@ function bytesPerReadableUnit(encoding) {
             return 3;
     }
 }
+/**
+ * How every redraw of the terminal kit begins: parser and mode reset, normal
+ * screen, history and screen cleared, cursor home. The kit sends a redraw to a
+ * client that joins a running session, again when output arrived while it was
+ * being sent, and to a client that fell far behind. Each begins its own frame.
+ */
+const REDRAW_START = Buffer.from('\x18\x1b[!p\x1b[0m\x1b[?6l\x1b[?7l\x1b[?1049l\x1b[3J\x1b[2J\x1b[H', 'latin1');
+function startsWithRedraw(chunk) {
+    return chunk.length >= REDRAW_START.length && REDRAW_START.equals(chunk.subarray(0, REDRAW_START.length));
+}
 /** Default `maxBufferedOutputBytes`: the same 8 MiB as the events stream. */
 const DEFAULT_MAX_BUFFERED_OUTPUT_BYTES = 8 * 1024 * 1024;
 /**
@@ -159,6 +180,8 @@ export class TerminalClient extends Duplex {
     _readPending = false;
     /** The chunk now being delivered to 'output' listeners (a read() then takes all queued output). */
     _deliveringOutput = false;
+    /** Output arrived on some connection of this client (see 'redraw'). */
+    _everHadOutput = false;
     /** Stops the liveness check of the current socket; null when none runs. */
     _stopLiveness = null;
     /** Set when the liveness check tore the socket down, until its close is reported. */
@@ -1115,6 +1138,10 @@ export class TerminalClient extends Duplex {
         // rejection drives.
         let opened = false;
         let openedAt = 0;
+        // Whether this socket delivered output yet. The first output of a
+        // reconnect never continues the earlier output: the kit sends the
+        // session's history and screen again.
+        let hadOutput = false;
         subs.push(client.onConnect(() => {
             if (isStale())
                 return;
@@ -1221,6 +1248,15 @@ export class TerminalClient extends Duplex {
             // sharing memory via Buffer.from(buf.buffer, ...) is safe and
             // zero-copy.
             const out = Buffer.from(buf.buffer, buf.byteOffset, buf.byteLength);
+            if (out.length > 0) {
+                const startsOver = (!hadOutput && this._everHadOutput) || startsWithRedraw(out);
+                hadOutput = true;
+                this._everHadOutput = true;
+                if (startsOver) {
+                    const unread = this._outputQueueBytes + this.readableLength * bytesPerReadableUnit(this.readableEncoding);
+                    this.emit('redraw', unread);
+                }
+            }
             this.queueOutput(out);
         }));
         subs.push(client.onSetWindowTitle((title) => {
@@ -1313,8 +1349,10 @@ export class TerminalClient extends Duplex {
         let lastInboundAt = Date.now();
         let stopped = false;
         let timer = null;
+        let silenceCounts = socket.answersUnproven !== true;
         const inbound = () => { lastInboundAt = Date.now(); this._lastActivityAt = lastInboundAt; };
-        const silent = () => Date.now() - lastInboundAt >= timeout;
+        const answered = () => { silenceCounts = true; inbound(); };
+        const silent = () => silenceCounts && Date.now() - lastInboundAt >= timeout;
         const schedule = (fn, ms) => {
             timer = setTimeout(fn, ms);
             timer.unref?.();
@@ -1326,8 +1364,8 @@ export class TerminalClient extends Duplex {
             if (timer)
                 clearTimeout(timer);
             try {
-                socket.off('ping', inbound);
-                socket.off('pong', inbound);
+                socket.off('ping', answered);
+                socket.off('pong', answered);
                 socket.off('message', inbound);
             }
             catch { /* ignore */ }
@@ -1366,13 +1404,15 @@ export class TerminalClient extends Duplex {
             catch { /* the close path reports a dead socket */ }
             schedule(check, interval);
         };
-        socket.on('ping', inbound);
-        socket.on('pong', inbound);
+        socket.on('ping', answered);
+        socket.on('pong', answered);
         socket.on('message', inbound);
         this._stopLiveness = stop;
         // First probe at open + interval; nothing inbound by open + timeout
-        // (the open itself does not count again) is the verdict.
-        schedule(check, interval);
+        // (the open itself does not count again) is the verdict. Where silence
+        // counts only after an answer, ask at once: a link that died before the
+        // first answer would never be noticed.
+        schedule(check, silenceCounts ? interval : 0);
     }
     stopLiveness() {
         this._stopLiveness?.();

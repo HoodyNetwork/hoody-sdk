@@ -234,6 +234,10 @@ export declare abstract class JobsServiceBase {
   **Resuming after a disconnect:** `jobstarted` and `jobcompleted` frames carry their `seq` as the SSE `id:` (other events have no `id:`), so an EventSource reconnect sends it back as `Last-Event-ID`; `?since=` does the same and wins over the header (`since=0`: everything the server still keeps). The lifecycle events after it are sent first, then live events; progress events are not replayed. The replay log keeps up to the last 4096 lifecycle events, fewer when job names are long. When the ones after the cursor are no longer all kept, or the server restarted, a `lagged` event with `code: "replay_gap"` comes first (`missed` is then a lower bound, 1 when the number is unknown), then everything still kept: re-read the jobs you wait on with `GET /api/v1/curl/jobs/{id}`. A live connection that falls behind gets the missed lifecycle events from the same store, or a `lagged` event with `code: "lagged"` if they are gone. A `lagged` event carries as `id:` the `seq` just before the first event still kept (`max_seq` when none is), so the next reconnect resumes after what is lost. On `Last-Event-ID`, `0` is read as an id from an older server that numbered frames per connection, so it gets the notice; use `since=0` for everything kept. Without a cursor the stream is live only, as before.
   
   **Capacity:** the connection counts against the global SSE concurrency cap. When exhausted the server returns 503.
+     *
+     * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+     * network, a laptop that slept). After 360 s without any data the stream ends with an `ApiError` of code
+     * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
      */
     stream(options?: {
         job_id?: string;
@@ -254,6 +258,7 @@ export declare abstract class JobsServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
+        idleTimeoutMs?: number;
     }, _templateVars?: {
         projectId?: string;
         computerId?: string;

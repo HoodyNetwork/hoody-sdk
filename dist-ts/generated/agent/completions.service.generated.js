@@ -8,7 +8,7 @@
  */
 import { ValidationError } from '../errors.js';
 import { findRequestServiceIndex, serviceIndexConflict } from '../../lib/service-index-params.js';
-import { facadeOptions } from '../facade-types.js';
+import { facadeNeeds, facadeOptions } from '../facade-types.js';
 export class CompletionsServiceBase {
     defaultUrlTemplateVariables;
     http;
@@ -310,6 +310,10 @@ export class CompletionsServiceBase {
      * Run one tool-free model completion, streamed over SSE.
      *
      * The same call as POST /api/v1/agent/completions, streamed as Server-Sent Events: `start`, then `delta` (text) and `thinking` frames as they arrive, then exactly one `result` (the POST /api/v1/agent/completions body) or `error`, then `end`. Nothing is written before the model call starts: a failure before `start` (validation, unsupported_setting, model_unavailable, timeout, the stream cap) is an ordinary JSON error with its HTTP status. After `start` a failure is an `error` frame {code, message, details?} carrying the same codes (upstream_error, timeout, internal_error). A `: ping` comment is sent every 25 s while the stream is open. There is no `retry:` hint and the stream must not be replayed automatically: every call is billed. Read it with fetch and an AbortController; aborting cancels the model call. Each open stream holds one of the client IP's stream slots (shared with session streams, default 16); over the cap is 503 service_unavailable with Retry-After. Fan-out clients should use POST /api/v1/agent/completions. Every X-Hoody-Realm / ?realm= (including global), X-Hoody-Cwd, X-Hoody-Computer and X-Hoody-Config-Dir is refused with 400 realm_scope_unsupported: a completion has no scope. Per-IP limits key on the direct peer unless the gateway's trusted proxies are configured (deploy configuration); without that, every browser behind the proxy shares one per-IP bucket.
+     *
+     * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+     * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+     * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
      */
     async __streamCompletion(data, _templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', (this._facadeLabel ?? 'agent.completions.create'));
@@ -388,7 +392,7 @@ export class CompletionsServiceBase {
         // lazy, so nothing is sent until the caller starts iterating.
         //
         // Cancel with requestOptions.signal. This route takes no resume cursor.
-        return this.http.streamEvents('post', requestUrl, requestData, { declaredEvents: ['start', 'delta', 'thinking', 'result', 'error', 'end'] });
+        return this.http.streamEvents('post', requestUrl, requestData, { declaredEvents: ['start', 'delta', 'thinking', 'result', 'error', 'end'], idleTimeoutMs: requestOptions?.idleTimeoutMs ?? 90000 });
     }
     /**
      * Run one tool-free model completion.
@@ -472,6 +476,7 @@ export class CompletionsServiceBase {
         if (requestData.timeoutMs === undefined) {
             requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 125000);
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -486,6 +491,7 @@ export class CompletionsServiceBase {
             return this._asFacade(__label, () => this.__streamCompletion(...[__args[0], __args[2], __rest]));
         }
         {
+            facadeNeeds(__label, __given, [["idleTimeoutMs", "stream: true", null]]);
             const __rest = facadeOptions(__given, ["stream"]);
             return this._asFacade(__label, () => this.__createCompletion(...[__args[0], __args[2], __rest]));
         }

@@ -99,6 +99,7 @@ export declare abstract class ArtifactsServiceBase {
      */
     readPdfText(data: BrowserArtifactsReadPdfTextRequest, options?: {
         browser_id?: string;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -124,13 +125,14 @@ export declare abstract class ArtifactsServiceBase {
     /**
      * List the stored artifacts
      *
-     * Lists the artifacts the instance stores: uploads, collected downloads and recordings, with `kind` only those of that kind. An expired artifact is not listed. Changes nothing. Never creates an instance.
+     * Lists the artifacts the instance stores: uploads, collected downloads, recordings and kept request bodies, with `kind` only those of that kind. An expired artifact is not listed. Changes nothing. Never creates an instance.
      */
     list(options?: {
         browser_id?: string;
         instanceGeneration?: string;
         operationTimeoutMs?: number;
-        kind?: "upload" | "download" | "recording";
+        kind?: "upload" | "download" | "recording" | "network";
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -162,6 +164,7 @@ export declare abstract class ArtifactsServiceBase {
         browser_id?: string;
         instanceGeneration?: string;
         operationTimeoutMs?: number;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -193,6 +196,7 @@ export declare abstract class ArtifactsServiceBase {
         browser_id?: string;
         instanceGeneration?: string;
         operationTimeoutMs?: number;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -224,6 +228,7 @@ export declare abstract class ArtifactsServiceBase {
         browser_id?: string;
         instanceGeneration?: string;
         operationTimeoutMs?: number;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -255,6 +260,7 @@ export declare abstract class ArtifactsServiceBase {
         browser_id?: string;
         instanceGeneration?: string;
         operationTimeoutMs?: number;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

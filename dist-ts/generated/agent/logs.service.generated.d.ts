@@ -294,6 +294,10 @@ export declare abstract class LogsServiceBase {
      * Stream the log tail (SSE).
      *
      * Tails the active log stream over Server-Sent Events. Paginates with a cursor it advances each round (since_seq = the previous reply's next_seq), so no row is skipped under load. The tail rides the SAME seq/replay convention the session stream uses: an `entry` frame per redacted row CARRYING `id: <seq>` (so a reconnecting client resumes via the Last-Event-ID header, which overrides ?since_seq), a `lagged` frame such as {"code":"replay_gap","min_seq":981,"max_seq":1042} when the caller's cursor fell behind the ring (reconcile a replay gap from min_seq), periodic `:` heartbeat comments, and an `end` frame with a `reason` when the tail fails. A client disconnect ends the stream without a frame. Filters ride query params (source, level, min_level, comp, text, event, tool, model, status, session_id, run_id, since_seq); ?limit caps each poll batch. Local sources only: a platform source is rejected 400. Each filter names the sources it applies to; a filter the selected source cannot apply (with no source, a filter for a platform source) is rejected 400 bad_request instead of being ignored. Active-only: a realm header returns 400 realm_scope_unsupported. Entries are ALWAYS redacted.
+     *
+     * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+     * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+     * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
      */
     stream(options?: {
         source?: string;
@@ -326,6 +330,7 @@ export declare abstract class LogsServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
+        idleTimeoutMs?: number;
     }, _templateVars?: {
         projectId?: string;
         computerId?: string;

@@ -89,6 +89,7 @@ export declare abstract class ViewportServiceBase {
     get(options?: {
         browser_host?: string;
         browser_port?: number;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -130,6 +131,7 @@ export declare abstract class ViewportServiceBase {
     set(data: BrowserViewportSetRequest, options?: {
         browser_host?: string;
         browser_port?: number;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

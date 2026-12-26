@@ -85,6 +85,7 @@ export declare abstract class HandoffServiceBase {
         browser_id?: string;
         instanceGeneration?: string;
         operationTimeoutMs?: number;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -110,10 +111,11 @@ export declare abstract class HandoffServiceBase {
     /**
      * Hand a visible browser to a person
      *
-     * One handoff per running instance. Before it answers `ready`, the start waits, within `timeoutMs`, for the requests already running on the instance to finish. It does not wait for an operation that holds a tab: that is `409 TAB_BUSY` at once. Running `/wait` calls, event long polls (`GET /events` with `waitMs`) and PDF text reads (`POST /pdf-text`) end at once with `409 HANDOFF_ACTIVE`, and so do requests to the instance that arrive during the wait (stopping, restarting and shutting down still work). If the running requests do not finish in time, the start answers `504 TIMEOUT` (`details.phase` `before`, `details.outcome` `not-started`); until they finish, a new start answers `409 HANDOFF_ACTIVE` with `details.reason` `barrier-busy` and `details.op` naming the one still running. While the handoff is ready, mutations and screenshots answer `409 HANDOFF_ACTIVE`. Private mode also refuses agent reads and suppresses collection for the selected and newly discovered pages. CDP and the live display remain available. `reason`, `private` and `expiresInMs` are body-only.
+     * One handoff per running instance. Before it answers `ready`, the start waits, within `timeoutMs`, for the requests already running on the instance to finish. It does not wait for an operation that holds a tab: that is `409 TAB_BUSY` at once. Running `/wait` calls, event long polls (`GET /events` with `waitMs`), PDF text reads (`POST /pdf-text`), reads of a request or a HAR (`GET /network/{requestId}`, `GET /network/har`) and `GET /challenges` end at once with `409 HANDOFF_ACTIVE`, and so do requests to the instance that arrive during the wait (stopping, restarting and shutting down still work). If the running requests do not finish in time, the start answers `504 TIMEOUT` (`details.phase` `before`, `details.outcome` `not-started`); until they finish, a new start answers `409 HANDOFF_ACTIVE` with `details.reason` `barrier-busy` and `details.op` naming the one still running. While the handoff is ready, mutations and screenshots answer `409 HANDOFF_ACTIVE`. Private mode also refuses agent reads and suppresses collection for the selected and newly discovered pages. CDP and the live display remain available. `reason`, `private` and `expiresInMs` are body-only.
      */
     start(data?: BrowserHandoffStartRequest, options?: {
         browser_id?: string;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -143,6 +145,7 @@ export declare abstract class HandoffServiceBase {
      */
     complete(data: BrowserHandoffCompleteRequest, options?: {
         browser_id?: string;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

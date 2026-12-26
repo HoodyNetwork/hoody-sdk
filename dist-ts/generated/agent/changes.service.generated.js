@@ -365,6 +365,7 @@ export class ChangesServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -373,6 +374,10 @@ export class ChangesServiceBase {
      * Stream the change tokens (SSE).
      *
      * Server-Sent Events over GET /api/v1/agent/changes. The first frame is `snapshot` {scope, tokens}; after it a `changed` {topic, token} frame for each topic whose token moved, and a new `snapshot` when `scope` changes. A moved token reaches the stream within a few seconds. There are no `id:` lines: after a reconnect, start again from the new snapshot and re-list the topics that differ from what you hold. Heartbeat comments every 25 s; `end` {reason} when the tokens cannot be read. The stream counts toward the per-IP stream cap (--http-max-streams-per-ip, default 16): a Frame tab holds this stream, the focused session's /stream and a prompt:stream while sending. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A computer header is 400 realm_scope_unsupported. The X-Hoody-Cwd / X-Hoody-Config-Dir headers scope `sessions` and `todos` as they scope GET /api/v1/agent/sessions and GET /api/v1/agent/todos, and with them `tasks`, `gates` and `rules`, which are read over those visible sessions; `rules` also covers the files GET /api/v1/agent/hooks/rules reads for the same headers. `memory` reads the store GET /api/v1/agent/memory/status reads for the same realm and X-Hoody-Config-Dir. Every token is computed from what the caller can see, so work in another realm or of another account never moves one. An answer can be up to about 1 s old: after the active realm or account switches, the new `scope` arrives within about a second. Tokens are hints; the lists are authoritative.
+     *
+     * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+     * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+     * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
      */
     async stream(options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -459,6 +464,6 @@ export class ChangesServiceBase {
         // lazy, so nothing is sent until the caller starts iterating.
         //
         // Cancel with requestOptions.signal. This route takes no resume cursor.
-        return this.http.streamEvents('get', requestUrl, requestData, { declaredEvents: ['snapshot', 'changed', 'end'] });
+        return this.http.streamEvents('get', requestUrl, requestData, { declaredEvents: ['snapshot', 'changed', 'end'], idleTimeoutMs: options?.idleTimeoutMs ?? 90000 });
     }
 }

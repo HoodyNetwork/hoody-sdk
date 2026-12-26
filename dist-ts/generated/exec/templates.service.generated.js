@@ -363,6 +363,7 @@ export class TemplatesServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -444,6 +445,7 @@ export class TemplatesServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -538,6 +540,7 @@ export class TemplatesServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -607,6 +610,7 @@ export class TemplatesServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -700,6 +704,7 @@ export class TemplatesServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.put(requestUrl, requestData);
@@ -788,6 +793,7 @@ export class TemplatesServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.delete(requestUrl, requestData);

@@ -286,6 +286,7 @@ export class AuthDeviceServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.post(requestUrl, requestData);
     }
     /**
@@ -359,6 +360,7 @@ export class AuthDeviceServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.post(requestUrl, requestData);
     }
     /**
@@ -432,6 +434,7 @@ export class AuthDeviceServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.post(requestUrl, requestData);
     }
     /**
@@ -505,6 +508,7 @@ export class AuthDeviceServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.post(requestUrl, requestData);
     }
     /**
@@ -578,6 +582,7 @@ export class AuthDeviceServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.post(requestUrl, requestData);
     }
 }

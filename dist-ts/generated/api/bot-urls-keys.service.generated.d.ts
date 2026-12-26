@@ -55,7 +55,7 @@ export declare abstract class BotUrlsKeysServiceBase {
     /**
      * Create a key
      *
-     * Creates a named caller key. The secret is in this response only and cannot be read again. At most 40 keys can be created per Bot URL and 200 per account in any 24 hours, revoked keys included; past that, 429 BOT_KEY_CREATE_THROTTLED with Retry-After, checked before your code is used. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
+     * Creates a named caller key. Its holder cannot send files unless you send `files: true`. The secret is in this response only and cannot be read again. At most 40 keys can be created per Bot URL and 200 per account in any 24 hours, revoked keys included; past that, 429 BOT_KEY_CREATE_THROTTLED with Retry-After, checked before your code is used. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     create(id: string, data: ApiBotUrlsKeysCreateRequest, options?: {
@@ -103,7 +103,7 @@ export declare abstract class BotUrlsKeysServiceBase {
     /**
      * Change a key
      *
-     * Rename, pause (enabled false) or resume, change the IPv4 allowlist, expiry, notes or the holder note. Resuming, or changing the allowlist or expiry, needs `otp_code` when your account requires 2FA for API keys; renaming, pausing and notes do not. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
+     * Rename, pause (enabled false) or resume, change the IPv4 allowlist, expiry, notes or the holder note. Resuming, or changing the allowlist or expiry, needs `otp_code` when your account requires 2FA for API keys; renaming, pausing and notes do not. Letting the key's holder send files (`files: true`) needs that code too; `files: false` never does. It stops new files once the change is applied and does not take back files already sent. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     update(id: string, keyId: string, data: ApiBotUrlsKeysUpdateRequest, options?: {

@@ -194,7 +194,7 @@ export declare abstract class DefinitionsServiceBase {
     /**
      * Copy a chat agent.
      *
-     * Copies a chat-agent definition to a new name. A copy of the product-owned bot agent takes the definition it runs with; copying onto its name is refused with 400 bad_request. So is a definition with effort xhigh beside a catalogued model that does not take it, and nothing is written. An agent that does not exist is 404 not_found "agent not found", and so is a realm this login does not serve. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Copies a chat-agent definition to a new name. A copy of a product-owned agent (such as bot) takes the definition it runs with, or your own text when the list marks it own_file_unused; copying onto such a name is refused with 400 bad_request. So is a definition with effort xhigh beside a catalogued model that does not take it, and nothing is written. An agent that does not exist is 404 not_found "agent not found", and so is a realm this login does not serve. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     copy(name: string, data: AgentDefinitionsCopyRequest, options?: {
         cwd?: string;

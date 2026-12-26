@@ -298,9 +298,9 @@ export class EventsServiceBase {
   `context.created` reports an extra browser context that `POST /contexts` created, and `context.closed` one that closed (by `DELETE /contexts/{contextId}` or outside the API). Neither belongs to a tab: their `tabId` is null, so a `tabId` filter never returns them.
      */
     async list(options, _templateVars) {
-        const { browser_id, instanceGeneration, after, tabId, type, limit, operationTimeoutMs, waitMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, instanceGeneration, after, tabId, type, limit, operationTimeoutMs, waitMs, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         // Retired option names are refused by name, never dropped.
-        refuseRetiredOptions(options, 'browser.events.list', [['paramTimeoutMs', 'operationTimeoutMs']]);
+        refuseRetiredOptions(options, 'browser.events.list', [['paramTimeoutMs', 'operationTimeoutMs'], ['XHoodyShareKey', 'shareKey']]);
         this._refuseTemplateVarsIn(options, 'options', 'browser.events.list');
         // Runtime constraint validation for browser_id
         if (browser_id !== undefined && browser_id !== null) {
@@ -384,6 +384,9 @@ export class EventsServiceBase {
                 }
             }
         }
+        // Runtime constraint validation for shareKey
+        if (shareKey !== undefined && shareKey !== null) {
+        }
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
         requestData.query = {};
@@ -415,6 +418,11 @@ export class EventsServiceBase {
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
         // the query or the body, picks the host.
         let requestUrl = this.buildTemplateUrl(`/api/v1/browser/events`, _templateVars || {}, requestData.query);
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (shareKey !== undefined) {
+            requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+        }
         // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
         this._mergeCallHeaders(requestData, __callHeaders);
         if (signal) {
@@ -461,6 +469,7 @@ export class EventsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);

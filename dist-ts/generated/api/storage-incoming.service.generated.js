@@ -330,6 +330,7 @@ export class StorageIncomingServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -405,6 +406,7 @@ export class StorageIncomingServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -657,6 +659,10 @@ export class StorageIncomingServiceBase {
      * Toggle incoming share mount
      *
      * Enable or disable mounting of an incoming share. Allows target computer owner to accept/reject incoming shares. Both creator's enabled flag and receiver's mount flag must be true for the share to be mounted. After many changes in a short time, opting in (`mount: true`) answers 429 SHARE_CHANGE_COOLDOWN with the wait in Retry-After; opting out is never held.
+     *
+     * By default this call waits up to 6 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+     *
+     * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async __toggleIncomingShareMount(id, shareId, data, options) {
@@ -785,6 +791,12 @@ export class StorageIncomingServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        // This operation's own deadline (x-request-timeout): the least the call waits, unless the
+        // caller passes timeoutMs. A longer client timeout, or none (0), stands.
+        if (requestData.timeoutMs === undefined) {
+            requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 360000);
+        }
+        requestData.answersJson = true;
         return this.http.patch(requestUrl, requestData);
     }
     async mount(...__args) {

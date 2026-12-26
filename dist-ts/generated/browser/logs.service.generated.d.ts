@@ -92,6 +92,7 @@ export declare abstract class LogsServiceBase {
         allowedOrigins?: string[];
         after?: string;
         limit?: number;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -117,7 +118,7 @@ export declare abstract class LogsServiceBase {
     /**
      * Get network logs
      *
-     * Returns buffered network request/response entries from every tab, including the first document request of a tab the page or a CDP client opened. Keeps the last 500 entries. `clear=true` also drops a new tab's first requests that are not listed yet. Without after, rows are in arrival order and dropped counts losses since the last clear. With after, rows follow latest revision order. Replace overlapping rows by requestId. An update keeps that identity and receives a fresh cursor. Interval losses count only discarded rows by last revision. Beyond 1024 losses a partly overlapping older range counts in full. Clear resets the cumulative loss counter and preserves cursors. A cursor or generation disables autostart.
+     * Returns buffered network request/response entries from every tab, including the first document request of a tab the page or a CDP client opened. Keeps the last 500 entries. `clear=true` also drops a new tab's first requests that are not listed yet. Without after, rows are in arrival order and dropped counts losses since the last clear. With after, rows follow latest revision order. Replace overlapping rows by requestId. An update keeps that identity and receives a fresh cursor. Interval losses count only discarded rows by last revision. Beyond 1024 losses a partly overlapping older range counts in full. Clear resets the cumulative loss counter and preserves cursors. A cursor or generation disables autostart. `urlPrefix`, `method`, `resourceType`, `status` and `state` choose rows before `limit` counts them; `dropped` still counts every lost row. A row comes back in a read with `after` when it changes, so `state=finished` with `after` lists each request once it is complete. Read one request with its headers and body with GET /network/{requestId}.
      */
     listNetwork(options?: {
         browser_id?: string;
@@ -129,6 +130,12 @@ export declare abstract class LogsServiceBase {
         allowedOrigins?: string[];
         after?: string;
         limit?: number;
+        urlPrefix?: string;
+        method?: string;
+        resourceType?: string;
+        status?: string;
+        state?: "request" | "response" | "finished" | "failed";
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

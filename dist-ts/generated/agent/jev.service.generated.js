@@ -376,6 +376,7 @@ export class JevServiceBase {
                 requestData.timeoutFloorMs = bodyDeadline + 5000;
             }
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -455,6 +456,7 @@ export class JevServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -540,6 +542,7 @@ export class JevServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -638,6 +641,7 @@ export class JevServiceBase {
                 requestData.timeoutFloorMs = bodyDeadline + 5000;
             }
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.put(requestUrl, requestData);
@@ -722,6 +726,7 @@ export class JevServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -840,6 +845,7 @@ export class JevServiceBase {
                 requestData.timeoutFloorMs = bodyDeadline + 5000;
             }
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);

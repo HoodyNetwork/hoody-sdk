@@ -434,6 +434,7 @@ export class GatesServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -693,7 +694,7 @@ export class GatesServiceBase {
     /**
      * Answer a parked question gate.
      *
-     * Answers a parked ask-the-user question. 409 no_pending_gate / stale_gate / gate_already_answered / gate_type_mismatch on mismatch. A retry naming a question that already resolved gets the original acknowledgement back (replayed) only when it carries the same answer; another answer is 409 gate_already_answered and was not applied. 409 gate_cancelled when the question was resolved without consuming this answer (the turn was cancelled while it was in flight): the answer did not apply and must not be retried. A workflow question with options (event.user_question rich_options) takes only an option: answer is the option's title (case-insensitive) and text is the input of an option that takes one (has_user_input); any other answer is 400 bad_request naming the titles, and the question stays parked.
+     * Answers a parked ask-the-user question. 409 no_pending_gate / stale_gate / gate_already_answered / gate_type_mismatch on mismatch. A retry naming a question that already resolved gets the original acknowledgement back (replayed) only when it carries the same answer; another answer is 409 gate_already_answered and was not applied. 409 gate_cancelled when the question was resolved without consuming this answer (the turn was cancelled while it was in flight): the answer did not apply and must not be retried. A workflow question with options (event.user_question rich_options) takes only an option: answer is the option's title (case-insensitive) and text is the input of an option that takes one (has_user_input); any other answer is 400 bad_request naming the titles, with details {cause: not_a_choice, choices: the titles}, and the question stays parked.
      */
     async answer(id, data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -810,6 +811,7 @@ export class GatesServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -934,6 +936,7 @@ export class GatesServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -1068,6 +1071,7 @@ export class GatesServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);

@@ -17,8 +17,9 @@
  * client's kitAuth or injected fetch; its progress then comes from the
  * server's ?progress events (bytes forwarded to the receivers).
  *
- * Browser-only (XMLHttpRequest, document) and free of Node imports. Not
- * exported from the Node.js entry point (lib/index.ts).
+ * For a web page (XMLHttpRequest, document) and free of Node imports. Both
+ * entries export it (see lib/index.ts), so loading it touches no browser
+ * global, and what it exports names browser types through dom-types.ts.
  */
 import { globalFetchPipeTransport, pipeTransportFromClient } from './pipe-transport.js';
 import { parseSseStream } from './sse-stream.js';
@@ -248,9 +249,12 @@ export class PipeBrowser {
     /**
      * Receive from pipe `path` as a stream. Resolves when the sender arrives
      * (the response headers wait for it). Throws PipeTransferError on a refused
-     * receive (with the client transport, its ApiError).
+     * receive (with the client transport, its ApiError). `wait` and `sha256` are
+     * options of PipeStream only: given here, they are refused (TypeError) and
+     * nothing is sent.
      */
     async receive(path, opts = {}) {
+        refuseStreamOnlyOptions(opts);
         const n = checkedN(opts.n);
         if (opts.live === true && n > 1)
             throw new RangeError('pipe receive: live cannot be combined with n above 1');
@@ -420,6 +424,17 @@ async function responseError(what, res) {
     lines.feed(text, true);
     const error = lines.messages.find((m) => m.level === 'error');
     return new PipeTransferError(error ? error.message : `${what} failed: HTTP ${res.status}`, res.status, lines.messages);
+}
+/**
+ * PipeStream's receive has these too, and its options type is the one the main
+ * entry exports: a caller who passes them must not believe they took effect.
+ */
+function refuseStreamOnlyOptions(opts) {
+    const given = opts;
+    if (given.wait !== undefined)
+        throw new TypeError('pipe receive: PipeBrowser has no wait option; to stop waiting for the sender, abort the signal');
+    if (given.sha256 !== undefined && given.sha256 !== false)
+        throw new TypeError('pipe receive: PipeBrowser does not check sha256; PipeStream does, in Node.js');
 }
 function checkedN(n) {
     if (n === undefined)

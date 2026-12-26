@@ -285,6 +285,7 @@ export class RealmsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
 }

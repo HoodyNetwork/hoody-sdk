@@ -141,6 +141,10 @@ export declare abstract class KvServiceBase {
      * Server-Sent Events stream of the changes made to a KV table (see GET /api/v1/sqlite/changes for the events and cursors). Frames: `retry: 1000`, then `event: ready` (`id:` = the cursor the stream continues from, data `{"cursor","oldest_cursor"}`); `event: change` for each matching change (`id:` = its cursor, data = the event); `event: checkpoint` (`id:` = the position scanned, data `{"cursor"}`) every 15 s and after 1000 skipped changes, so a reconnect skips them; and, before the server closes the stream, `event: reset` (data `{"reason"}`: cursor_expired, database_replaced, table_changed, future_cursor. Re-read the state and start again) or `event: end` (data `{"reason"}`: database_deleted, shutdown, max_lifetime. Reconnect with the last id for shutdown and max_lifetime).
   
   Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Without either, the stream starts at the current position. An invalid cursor at the start is a JSON 410 instead of a stream. A stream lasts at most one hour (server setting); the request timeout does not apply. The number of open streams is capped server-wide: over the cap the answer is 503 with Retry-After. Not available in directory mode.
+     *
+     * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+     * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+     * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
      */
     streamChanges(options: {
         db: string;
@@ -163,6 +167,7 @@ export declare abstract class KvServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
+        idleTimeoutMs?: number;
     }, _templateVars?: {
         projectId?: string;
         computerId?: string;
@@ -379,7 +384,7 @@ export declare abstract class KvServiceBase {
     /**
      * Atomic decrement
      *
-     * Atomically decrement an integer value; a JSON path reaches a nested one. The value must be an integer in the signed 64-bit range. A value stored with a JSON content type may use any JSON spelling of an integer, such as 1.0; a value with any other content type must be a plain decimal integer. A nested value may also be a JSON string that holds a decimal integer. A fractional or non-numeric value, or a result that overflows, is rejected with 400.
+     * Atomically decrement an integer value; a JSON path reaches a nested one. A missing key starts from 0 and is stored as a JSON number; an existing one keeps its content type. The value must be an integer in the signed 64-bit range. A value stored with a JSON content type may use any JSON spelling of an integer, such as 1.0; a value with any other content type must be a plain decimal integer. A nested value may also be a JSON string that holds a decimal integer. A fractional or non-numeric value, or a result that overflows, is rejected with 400.
      */
     decrement(key: string, options: {
         db: string;
@@ -518,7 +523,7 @@ export declare abstract class KvServiceBase {
     /**
      * Atomic increment
      *
-     * Atomically increment an integer value; a JSON path reaches a nested one. The value must be an integer in the signed 64-bit range. A value stored with a JSON content type may use any JSON spelling of an integer, such as 1.0; a value with any other content type must be a plain decimal integer. A nested value may also be a JSON string that holds a decimal integer. A fractional or non-numeric value, or a result that overflows, is rejected with 400.
+     * Atomically increment an integer value; a JSON path reaches a nested one. A missing key starts from 0 and is stored as a JSON number; an existing one keeps its content type. The value must be an integer in the signed 64-bit range. A value stored with a JSON content type may use any JSON spelling of an integer, such as 1.0; a value with any other content type must be a plain decimal integer. A nested value may also be a JSON string that holds a decimal integer. A fractional or non-numeric value, or a result that overflows, is rejected with 400.
      */
     increment(key: string, options: {
         db: string;

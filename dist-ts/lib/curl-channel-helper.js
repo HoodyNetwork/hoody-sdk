@@ -6,7 +6,7 @@
  *
  *   const scoped = await client.withComputer({ project, computer });
  *   const ch = await scoped.curl.channel.connect();
- *   const fetch = createCurlFetch({ url: ch.url, channel: ch });
+ *   const fetch = createCurlFetch({ url: '', channel: ch });   // the open channel is used, not the url
  *   const res = await fetch('https://api.example.com/x');
  *
  * The helper:

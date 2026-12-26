@@ -327,7 +327,7 @@ export class PipeServiceBase {
   
   **Multipart uploads:** When Content-Type matches `multipart/form-data` (case-insensitive), the server extracts the first *file* part (non-file form fields are drained and skipped) and streams its contents. The part's Content-Type and Content-Disposition are forwarded to receivers, each only up to 8192 characters (a longer value is dropped; a part whose headers total more than 16 KiB fails the transfer). The transfer ends when that part ends: anything after it in the body is ignored, and the server stops reading the body once the transfer finishes. A body cut off or dropped before the chosen part ends fails the transfer: the sender gets `[ERROR] Transfer failed`, receivers still waiting get 500, and a receiver already streaming sees its body end with an error. The server works through an upload only as fast as the receivers take it. A cut or early end it has already worked through fails the transfer at once, even while a receiver is not reading. While a receiver reads nothing and a larger upload is still on its way, the cut is still behind data the server has not worked through and is noticed later: a dropped connection at the next `[INFO] Waiting for receivers to read.` notice (within about 20 s; `reason` `Sender disconnected`), a body that ends without its closing boundary at the 5-minute idle timeout (`reason` `Idle timeout`). **Content-Length is NOT forwarded for multipart inputs** (the response uses chunked transfer encoding): the part's declared byte count is unreliable as a receiver-side length and forwarding it re-introduces response-smuggling/desync risks. If the body has no file part, the first form field named `input_text` (the noscript page's text mode, capped at 1 MiB) is sent instead, as `text/plain; charset=utf-8`; a file part anywhere in the body always wins over it. A multipart body with neither, or whose `input_text` exceeds 1 MiB with no file part, is rejected with a `[ERROR] Transfer failed` status and receivers receive 500. Slow-loris bound: parsing aborts if no part arrives within 30 s, and the upload times out if the body stops making progress for 5 minutes.
   
-  **Custom headers:** Set `X-Hoody-Pipe` or `X-Piping` request headers to forward arbitrary metadata to receivers. Each header is capped at 8 KiB (over-cap headers are dropped) and CRLF/control chars are stripped. The receiver response carries `Access-Control-Expose-Headers: X-Piping, X-Hoody-Pipe` only when at least one was supplied.
+  **Custom headers:** Set `X-Hoody-Pipe` or `X-Piping` request headers to forward arbitrary metadata to receivers. Each header is capped at 8 KiB (over-cap headers are dropped) and CRLF/control chars are stripped. The receiver response names `X-Piping, X-Hoody-Pipe` in `Access-Control-Expose-Headers` only when at least one was supplied.
   
   **Content-Type safety:** Dangerous MIME types that execute scripts in browsers (text/html, image/svg+xml, application/javascript, the full WHATWG JS-essence list, XHTML/XML) are rewritten to `text/plain`. Parameters are stripped except for a single safe charset (`utf-8`/`us-ascii`/`iso-8859-1`). Embedded CR/LF and control chars are dropped.
   
@@ -486,7 +486,7 @@ export class PipeServiceBase {
         // A byte body has no media type of its own: send the declared one. A Blob keeps its own type
         // only when the operation declares it: an untyped Blob would go out with none (hoody-notes' TUS
         // PATCH answers 415 to that), and a File's type names its content, not the form the route reads.
-        if (data instanceof Blob || data instanceof ArrayBuffer || data instanceof Uint8Array || (typeof ReadableStream !== 'undefined' && data instanceof ReadableStream)) {
+        if (data instanceof Blob || data instanceof ArrayBuffer || ArrayBuffer.isView(data) || (typeof ReadableStream !== 'undefined' && data instanceof ReadableStream)) {
             const __blobType = data instanceof Blob ? (data.type.split(';')[0] ?? '').trim() : '';
             const __blobDeclared = __blobType !== '' && ['application/octet-stream', '*/*'].some((range) => range === __blobType || range === '*/*' || (range.endsWith('/*') && __blobType.startsWith(range.slice(0, -1))));
             const __contentType = options?.contentType ?? (__blobDeclared ? data.type : 'application/octet-stream');
@@ -897,6 +897,9 @@ export class PipeServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
+        // server, any answer or a lost connection is final; retries cover only a request that never did.
+        requestData.responseIsFinal = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -1381,6 +1384,9 @@ export class PipeServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
+        // server, any answer or a lost connection is final; retries cover only a request that never did.
+        requestData.responseIsFinal = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);

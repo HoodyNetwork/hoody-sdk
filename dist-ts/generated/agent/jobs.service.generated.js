@@ -368,6 +368,7 @@ export class JobsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -459,6 +460,7 @@ export class JobsServiceBase {
         // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
         // server, any answer or a lost connection is final; retries cover only a request that never did.
         requestData.responseIsFinal = true;
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.delete(requestUrl, requestData);
@@ -547,6 +549,7 @@ export class JobsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);

@@ -246,7 +246,7 @@ export declare abstract class NodesServiceBase {
     /**
      * Update a node
      *
-     * Updates node attributes (name, description, etc.). Type and parentId cannot be changed.
+     * Updates node attributes (name, description, etc.). Type and parentId cannot be changed. Attributes that are not sent stay as they are. `fields` (the columns of a table, the values of a table entry, or the column settings of a table view) is merged by key: a sent column replaces that column, `null` removes it, the others stay. `collaborators` is replaced as a whole: send every member who should keep access.
      */
     update(notebookId: string, nodeId: string, data: NotesNodesUpdateRequest, _templateVars?: {
         projectId?: string;

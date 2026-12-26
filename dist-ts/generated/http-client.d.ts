@@ -70,6 +70,13 @@ export interface IHttpClientConfig {
      * streaming request without monkey-patching the global.
      */
     fetch?: HoodyFetch;
+    /**
+     * How long a request waits for its answer, in milliseconds. Default 30000; 0 waits without a
+     * limit. A call's own `timeoutMs` goes first. When the limit passes without any answer, the
+     * connections kept open from earlier requests are not used again: after a change of network they
+     * may all be dead. With the default limit, a read (GET, HEAD) that waited on such a connection is
+     * then sent once more, on a new one, unless `retries` is 0. A limit you set is never exceeded this way.
+     */
     timeout?: number;
     /**
      * How many more times a failed request may be sent. Absent (here and on the
@@ -385,6 +392,11 @@ export interface IRequestData {
      */
     bodyAsData?: boolean;
     responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+    /**
+     * The operation declares only JSON answers: with `responseType` `auto`, an HTML page is
+     * refused with code PARSE_ERROR instead of being handed out as the data. Set by generated methods.
+     */
+    answersJson?: boolean;
     /**
      * Opaque tag a HoodyClient generated service attaches to its own request.
      * The transport hands it to the finalizers and to nothing else: request

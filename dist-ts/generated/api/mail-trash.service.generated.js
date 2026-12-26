@@ -308,6 +308,7 @@ export class MailTrashServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.post(requestUrl, requestData);
     }
 }

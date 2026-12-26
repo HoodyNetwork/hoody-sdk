@@ -204,9 +204,9 @@ export interface IWebSocketConnectionOptions {
      * other drop. Every received message counts as activity.
      *
      * Default: 75000 when the transport can send protocol pings (the `ws`
-     * package, which this client uses on Node); the client then pings on
-     * its own and counts pings and pongs too, so a quiet but healthy stream
-     * is never cut. A browser WebSocket (and Bun's or Deno's) hides pings:
+     * package, which this client uses on Node, and Bun's WebSocket); the
+     * client then pings on its own and counts pings and pongs too, so a
+     * quiet but healthy stream is never cut. A browser WebSocket hides pings:
      * there the default is 75000 only on a channel with its own ping frame,
      * which the client then sends, and off otherwise. Set it there only
      * above the longest silence the server allows itself, such as its
@@ -290,7 +290,7 @@ export interface EntryCreatedServerMessage {
 }
 export interface EntryUpdatedServerMessage {
     /** The fields that changed */
-    changed: 'schedule' | 'command' | 'name' | 'comment' | 'expires_at' | 'enabled' | 'updated_at'[];
+    changed: ('schedule' | 'command' | 'name' | 'comment' | 'expires_at' | 'enabled' | 'updated_at')[];
     /** The entry's own fields, as GET /api/v1/cron/users/{user}/entries/{id} returns them without its run times and last run */
     entry: {
         command: string;
@@ -548,6 +548,7 @@ export declare class CronEventsConnectWebSocket implements ICronEventsConnectWeb
     private _frameBuffer;
     private _frameWaiters;
     private _streamEnded;
+    private _onlyConnectionEnded;
     constructor(url: string, options?: IWebSocketConnectionOptions);
     /**
      * Turns a resume point the caller put on the URL, in `options.query` or in
@@ -602,6 +603,13 @@ export declare class CronEventsConnectWebSocket implements ICronEventsConnectWeb
      * new connect() meanwhile makes the answer irrelevant.
      */
     private probeRefusal;
+    /**
+     * A reconnect refused with HISTORY_GAP: the server no longer knows the position the
+     * stream was at (a restarted service numbers its events anew), and the same position
+     * gets the same answer. The next attempt starts from now, and the caller hears of the
+     * gap as onLagged / onControlFrame with code "replay_gap". True when that happened.
+     */
+    private dropStaleCursor;
     /** Stop the liveness timer of the current socket. */
     private stopLiveness;
     /**

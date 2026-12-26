@@ -79,12 +79,13 @@ export declare abstract class ContextsServiceBase {
     /**
      * List browser contexts
      *
-     * The instance's browser contexts: `ctx_default` first, then the extra contexts in creation order, each with its state (`open`, or `closing` while a delete runs), its open tabs and its creation time. A context being created is not listed. `slotsInUse` counts every extra-context slot taken, creations in flight and closes not yet confirmed included. Read-only, answered from memory; never starts an instance.
+     * The instance's browser contexts: `ctx_default` first, then the extra contexts in creation order, each with its state (`open`, or `closing` while a delete runs), its open tabs, its creation time and the proxy it was created with, if any (never the user name or password). A context being created is not listed. `slotsInUse` counts every extra-context slot taken, creations in flight and closes not yet confirmed included. Read-only, answered from memory; never starts an instance.
      */
     list(options?: {
         browser_id?: string;
         instanceGeneration?: string;
         operationTimeoutMs?: number;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -110,12 +111,13 @@ export declare abstract class ContextsServiceBase {
     /**
      * Create a browser context
      *
-     * Creates an empty, isolated browser context in the running instance and answers its id. An extra context is a separate identity in the same browser: its own cookies, localStorage, HTTP credentials and client certificates, and its own tabs. It copies the instance's emulation (user agent, locale, timezone, viewport, extra headers) and uses the same proxy route. It starts empty (no profile storage state, no HTTP credentials) and ends with the instance: it is never saved or recreated, and checkpoints never include it. It is not private from the rest of the kit: CDP clients, the live view, `/history`, `/network`, `/console` and the dashboard see its tabs. Extensions stay in the default context. An instance holds at most 4 extra contexts beside `ctx_default` (`GET /contexts` reports `slotsInUse`). The new context has no tab: open one with `POST /api/v1/browser/tab/new` and `contextId`. Never starts an instance.
+     * Creates an empty, isolated browser context in the running instance and answers its id. An extra context is a separate identity in the same browser: its own cookies, localStorage, HTTP credentials and client certificates, and its own tabs. It copies the instance's emulation (user agent, locale, timezone, viewport, extra headers) and uses the same proxy route, unless it is created with a `proxy` of its own. It starts empty (no profile storage state, no HTTP credentials) and ends with the instance: it is never saved or recreated, and checkpoints never include it. It is not private from the rest of the kit: CDP clients, the live view, `/history`, `/network`, `/console` and the dashboard see its tabs. Extensions stay in the default context. An instance holds at most 4 extra contexts beside `ctx_default` (`GET /contexts` reports `slotsInUse`). The new context has no tab: open one with `POST /api/v1/browser/tab/new` and `contextId`. Never starts an instance.
   
   The whole creation runs within `timeoutMs`. A `504 TIMEOUT` says how far it got: `details.outcome` is `not-started` (with `phase: validate`) when nothing was dispatched, and `unknown` (with `phase: action`) once the browser was asked: a context that arrives late is closed and never listed, and keeps its slot until that close is confirmed. A context is listed only together with the `200`, and only then does `GET /events` report it as a `context.created` event (`tabId` null, `data.contextId`). A creation that fails or times out reports no event.
      */
     create(data?: BrowserContextsCreateRequest, options?: {
         browser_id?: string;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -147,6 +149,7 @@ export declare abstract class ContextsServiceBase {
         browser_id?: string;
         instanceGeneration?: string;
         operationTimeoutMs?: number;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

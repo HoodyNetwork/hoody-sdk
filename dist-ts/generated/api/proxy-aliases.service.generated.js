@@ -342,6 +342,7 @@ export class ProxyAliasesServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -663,6 +664,7 @@ export class ProxyAliasesServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.post(requestUrl, requestData);
     }
     /**
@@ -758,6 +760,7 @@ export class ProxyAliasesServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -862,6 +865,7 @@ export class ProxyAliasesServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.patch(requestUrl, requestData);
     }
     /**
@@ -957,6 +961,7 @@ export class ProxyAliasesServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.delete(requestUrl, requestData);
     }
     /**
@@ -1061,6 +1066,7 @@ export class ProxyAliasesServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.patch(requestUrl, requestData);
     }
     async enable(...__args) {

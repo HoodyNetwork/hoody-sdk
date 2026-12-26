@@ -39,6 +39,15 @@ export class ApiError extends Error {
             this.cause = params.cause;
         }
     }
+    /**
+     * The `details` object of the server's answer (`response`), when it has one: what the caller needs to go on,
+     * for example the `confirm_token` of a `tool_needs_confirmation`. Undefined when there is none.
+     */
+    get details() {
+        const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value) ? value : undefined;
+        const answer = record(this.response);
+        return record(answer?.details) ?? record(record(answer?.error)?.details);
+    }
 }
 export function isApiError(error) {
     if (error instanceof ApiError) {

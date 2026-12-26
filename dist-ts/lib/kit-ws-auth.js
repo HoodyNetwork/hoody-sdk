@@ -209,7 +209,7 @@ export async function openWebSocketWithHeaders(url, protocols, headers, label, o
     const specifier = 'ws';
     let mod;
     try {
-        mod = (await import(/* @vite-ignore */ specifier));
+        mod = (await import(/* webpackIgnore: true */ /* @vite-ignore */ specifier));
     }
     catch (err) {
         if (prohibited)

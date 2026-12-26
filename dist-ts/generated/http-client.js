@@ -132,6 +132,26 @@ function _undiciTimeoutOf(error) {
     }
     return undefined;
 }
+/** What the runtimes call a lost or refused connection: Node's system codes, undici's, and Bun's two own words. */
+const _NETWORK_CODE = /^(?:E(?!RR_)[A-Z_]+|UND_ERR_[A-Z_]+|ConnectionRefused|FailedToOpenSocket)$/;
+/**
+ * Why the network failed, for an error that says it only in its cause: Node's fetch throws "fetch failed" (or
+ * "terminated") and keeps the ECONNREFUSED, ENOTFOUND or ECONNRESET one or two causes down. Undefined for any other error.
+ */
+function _networkReasonOf(error) {
+    let current = error;
+    for (let depth = 0; depth < 6 && current && typeof current === 'object'; depth++) {
+        const { code, message, errors, cause } = current;
+        if (typeof code === 'string' && _NETWORK_CODE.test(code)) {
+            // A host with several addresses fails as one AggregateError without a message of its own.
+            const first = Array.isArray(errors) ? errors[0]?.message : undefined;
+            const said = [message, first].find((text) => typeof text === 'string' && text !== '');
+            return { code: code === 'ConnectionRefused' ? 'ECONNREFUSED' : code, message: said ?? code };
+        }
+        current = cause;
+    }
+    return undefined;
+}
 /** Methods shouldRetry() may send again after a lost connection. */
 const _IDEMPOTENT_METHODS = ['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'];
 /**
@@ -294,6 +314,8 @@ function _keyedReplayOf(headers, declared, wire, encode, contentType) {
         return replay(new Uint8Array(wire));
     if (wire instanceof ArrayBuffer)
         return replay(wire.slice(0));
+    if (wire instanceof URLSearchParams)
+        return replay(new URLSearchParams(wire));
     try {
         const text = encode(wire);
         return typeof text === 'string' ? replay(text) : undefined;
@@ -327,6 +349,8 @@ function _pinnedWireOf(wire, encode, field) {
         body = new Uint8Array(wire);
     else if (wire instanceof ArrayBuffer)
         body = wire.slice(0);
+    else if (wire instanceof URLSearchParams)
+        body = new URLSearchParams(wire);
     else {
         try {
             body = encode(wire);
@@ -559,7 +583,8 @@ function _neverDispatched(error) {
 }
 /**
  * The cause of an ETIMEDOUT that is this client's own deadline: the AbortError its timer raised,
- * or undici's headers timeout (the same wait, answered by the transport). Neither is retried.
+ * or undici's headers timeout (the same wait, answered by the transport). Neither is retried, but
+ * for the one repeat of a read whose connection was at fault (_KEPT_CONNECTION_DEAD).
  */
 function _isDeadline(cause) {
     if (cause instanceof Error && cause.name === 'AbortError')
@@ -578,6 +603,18 @@ function _deadlineReason() {
     _DEADLINE_REASONS.add(reason);
     return reason;
 }
+/** The reason of this client's deadline when that is what aborted `signal`. */
+function _deadlineOf(signal) {
+    const reason = signal?.aborted === true ? signal.reason : undefined;
+    return typeof reason === 'object' && reason !== null && _DEADLINE_REASONS.has(reason) ? reason : undefined;
+}
+/**
+ * The deadlines that passed without any answer while connections from earlier requests were kept
+ * open. After a change of network (a laptop that slept, another Wi-Fi) such connections never
+ * answer again and new ones work at once. The default transport stops using them, and request()
+ * sends a read once more.
+ */
+const _KEPT_CONNECTION_DEAD = new WeakSet();
 /** The message of a request the caller's signal aborted, with the reason it gave (if any). */
 function _callerAbortMessage(reason) {
     const detail = typeof reason === 'string' ? reason
@@ -623,6 +660,18 @@ export function isBinaryMediaType(contentType) {
         return false;
     const type = (contentType ?? '').split(';')[0].trim().toLowerCase();
     return _BYTE_FAMILIES.some((family) => type.startsWith(family) && type.length > family.length);
+}
+/**
+ * For a call that declares only JSON answers (IRequestData.answersJson): throws
+ * when the body is an HTML page, by its Content-Type, or by its first tag when
+ * it has none. A SyntaxError, as JSON.parse throws: PARSE_ERROR. The same rule
+ * and text as lib/http-wire.ts refuseHtmlPage.
+ */
+function _refuseHtmlPage(contentType, body) {
+    const type = (contentType ?? '').split(';')[0].trim().toLowerCase();
+    const html = type === '' ? /^\s*<(?:!doctype\s+html|html)\b/i.test(body) : type === 'text/html' && body.trim() !== '';
+    if (html)
+        throw new SyntaxError('The answer is an HTML page instead of JSON: a proxy or the sign-in page of a network may have answered');
 }
 /** An integer literal JSON.parse cannot hold exactly needs at least 16 digits. */
 const _LONG_DIGIT_RUN = /\d{16}/;
@@ -820,8 +869,8 @@ async function _createNodeTransport() {
     const undici = candidate;
     // HTTP/1.1 only. The timeouts are set per request (below); 0 here means a
     // request sent with no budget has none.
-    const newAgent = () => new undici.Agent({ allowH2: false });
-    let agent = newAgent();
+    const newPool = () => ({ agent: new undici.Agent({ allowH2: false }), answered: false });
+    let pool = newPool();
     const withTimeouts = (dispatcher, timeoutMs) => {
         if (timeoutMs === undefined)
             return dispatcher;
@@ -845,8 +894,8 @@ async function _createNodeTransport() {
         return form;
     };
     const reset = () => {
-        const stale = agent;
-        agent = newAgent();
+        const stale = pool.agent;
+        pool = newPool();
         void stale.close().catch(() => undefined);
     };
     return {
@@ -855,17 +904,33 @@ async function _createNodeTransport() {
         fetch: async (input, init, timeoutMs) => {
             const own = init;
             const options = { ...(own ?? {}) };
-            options.dispatcher = withTimeouts(own?.dispatcher ?? agent, timeoutMs);
+            const used = pool;
+            const hadKept = used.answered;
+            options.dispatcher = withTimeouts(own?.dispatcher ?? used.agent, timeoutMs);
             if (own?.body !== undefined && own.body !== null)
                 options.body = toUndiciBody(own.body);
             try {
-                return _asRuntimeResponse(await undici.fetch(input, options));
+                const response = _asRuntimeResponse(await undici.fetch(input, options));
+                if (own?.dispatcher === undefined)
+                    used.answered = true;
+                return response;
             }
             catch (error) {
-                // A broken HTTP/2 session is reused for every later request to its
-                // host: stop using the pool that holds it.
-                if (own?.dispatcher === undefined && _isHttp2Failure(error))
-                    reset();
+                if (own?.dispatcher === undefined) {
+                    // The deadline passed without any answer: the kept connections may all be dead (see _KEPT_CONNECTION_DEAD).
+                    const unanswered = _deadlineOf(own?.signal);
+                    if (unanswered !== undefined) {
+                        if (used === pool)
+                            reset();
+                        if (hadKept)
+                            _KEPT_CONNECTION_DEAD.add(unanswered);
+                    }
+                    else if (_isHttp2Failure(error)) {
+                        // A broken HTTP/2 session is reused for every later request to its
+                        // host: stop using the pool that holds it.
+                        reset();
+                    }
+                }
                 throw error;
             }
         },
@@ -903,6 +968,55 @@ function _nodeDefaultFetch(builtin) {
     _BUDGETED_FETCH.set(defaultFetch, send);
     return defaultFetch;
 }
+/** How long Bun keeps a connection nobody uses. */
+const _BUN_KEPT_CONNECTION_MS = 5 * 60_000;
+/** Per host, on Bun: whether a connection may be kept, and until when requests open their own (_bunDefaultFetch). */
+const _BUN_HOSTS = new Map();
+/**
+ * The default transport on Bun: the built-in fetch. Its kept connections cannot be dropped, only
+ * passed by: once a deadline has passed without any answer (see _KEPT_CONNECTION_DEAD), requests to
+ * the hosts used before open a connection of their own (what fetch's `keepalive` off means on Bun)
+ * until Bun has closed the unused ones.
+ */
+function _bunDefaultFetch(builtin) {
+    return async (input, init) => {
+        let origin;
+        try {
+            origin = new URL(input instanceof Request ? input.url : String(input)).origin;
+        }
+        catch {
+            return builtin(input, init);
+        }
+        const host = _BUN_HOSTS.get(origin) ?? { answered: false, newUntil: 0 };
+        _BUN_HOSTS.set(origin, host);
+        const own = Date.now() < host.newUntil;
+        const hadKept = !own && host.answered;
+        try {
+            const response = await builtin(input, own ? { ...init, keepalive: false } : init);
+            if (!own)
+                host.answered = true;
+            return response;
+        }
+        catch (error) {
+            const unanswered = _deadlineOf(init?.signal);
+            if (unanswered !== undefined && !own) {
+                host.answered = false;
+                host.newUntil = Date.now() + _BUN_KEPT_CONNECTION_MS;
+                if (hadKept) {
+                    _KEPT_CONNECTION_DEAD.add(unanswered);
+                    // Each kit has a host of its own, and a change of network takes the connections to all of them.
+                    for (const other of _BUN_HOSTS.values()) {
+                        if (other.answered) {
+                            other.answered = false;
+                            other.newUntil = host.newUntil;
+                        }
+                    }
+                }
+            }
+            throw error;
+        }
+    };
+}
 /**
  * Resolve the default transport once, at construction time.
  *
@@ -921,7 +1035,12 @@ function resolveDefaultFetch(useGlobalDispatcher = false) {
         // On Node the SDK sends through its own transport (NodeTransport), unless
         // the global fetch was replaced after this module loaded: that replacement
         // is the transport the caller chose.
-        return globalFetch === _FETCH_AT_LOAD && nodeTransportSupported() ? _nodeDefaultFetch(builtin) : builtin;
+        if (globalFetch !== _FETCH_AT_LOAD)
+            return builtin;
+        if (nodeTransportSupported())
+            return _nodeDefaultFetch(builtin);
+        const versions = globalThis.process?.versions;
+        return versions?.bun !== undefined ? _bunDefaultFetch(builtin) : builtin;
     }
     return () => {
         // FETCH_UNAVAILABLE: the same answer on every attempt, so shouldRetry treats it as final.
@@ -987,7 +1106,7 @@ function _isNonReplayableBody(body) {
  * which the browser client reads). A literal here, not an import, so this file stays self-contained.
  */
 const _CLIENT_VERSION_HEADER = 'X-Hoody-Client-Version';
-const SDK_VERSION = "1.0.8";
+const SDK_VERSION = "1.0.9";
 /**
  * Redaction helpers — keep in sync with lib/redact.ts.
  * Inlined here because generated/http-client.ts is self-contained.
@@ -1007,13 +1126,13 @@ function _isCredentialHeader(name) {
 /**
  * The body sendConfined sends on every hop of a redirect chain. A value executeRequest would
  * encode as JSON becomes that text once, so every hop that keeps the body carries the same text
- * (a toJSON() or a getter runs once). Any other body (text, bytes, a Blob, a FormData, a stream)
+ * (a toJSON() or a getter runs once). Any other body (text, bytes, a Blob, a form, a stream)
  * is returned as given and handed to fetch as before. Same rule as the browser client's
  * _bodyForHops.
  */
 function _bodyForHops(body) {
     if (body === undefined || body === null || typeof body === 'string' || body instanceof Blob
-        || body instanceof FormData || body instanceof ArrayBuffer || body instanceof Uint8Array
+        || body instanceof FormData || body instanceof URLSearchParams || body instanceof ArrayBuffer || body instanceof Uint8Array
         || (typeof ReadableStream !== 'undefined' && body instanceof ReadableStream)) {
         return body;
     }
@@ -1039,7 +1158,8 @@ function _queryString(value) {
  * The machine code of an error body: an explicit string code wins, then the
  * computers edge's errorCode (BACKEND_GATEWAY_ERROR), then a code-shaped error
  * field (the API puts its code there: TOKEN_CEILING_EXCEEDED,
- * SIGNING_NOT_CONFIGURED), then a nested error object's code. Prose in error
+ * SIGNING_NOT_CONFIGURED), then a nested error object's code, then the one word
+ * of data.error (a waiting device sign-in: authorization_pending). Prose in error
  * ("Bad Request", "key not found") is never promoted to a code.
  */
 function _apiErrorCode(record) {
@@ -1055,7 +1175,13 @@ function _apiErrorCode(record) {
         if (typeof nested === 'string' && nested.length > 0)
             return nested;
     }
-    return undefined;
+    const word = _dataErrorText(record);
+    return word !== undefined && error === undefined && /^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/.test(word) ? word : undefined;
+}
+/** The text of an error body that carries it in data.error only: {"statusCode":400,"data":{"error":"slow_down"}}. */
+function _dataErrorText(record) {
+    const text = record.data?.error;
+    return typeof text === 'string' && text.length > 0 ? text : undefined;
 }
 /**
  * Response headers as a plain record, lower-cased names: what a HEAD request
@@ -1194,13 +1320,43 @@ function _deleteDefaultJsonContentType(headers) {
     }
 }
 /**
+ * Refuses a body that JSON would write as {} or as the inside of a stream object, so the server
+ * would act on something the caller did not send: a stream that is no ReadableStream (Node's
+ * createReadStream, an async generator), a Map, a Set, a class instance without fields or a
+ * toJSON(), a function. Same rule as the browser client's.
+ */
+function _refuseUnsendableBody(body) {
+    if (typeof body === 'function' || typeof body === 'symbol') {
+        throw new ValidationError('The request body is a ' + typeof body + ', which cannot be sent.', 'body');
+    }
+    if (typeof body !== 'object' || body === null || Array.isArray(body) || ArrayBuffer.isView(body)
+        || body instanceof Blob || body instanceof FormData || body instanceof URLSearchParams || body instanceof ArrayBuffer
+        || (typeof ReadableStream !== 'undefined' && body instanceof ReadableStream)
+        || typeof body.toJSON === 'function')
+        return;
+    if (typeof body[Symbol.asyncIterator] === 'function') {
+        throw new ValidationError('The request body is a stream of another kind than ReadableStream. Convert it first, in Node with Readable.toWeb(stream) or ReadableStream.from(iterable).', 'body');
+    }
+    const proto = Object.getPrototypeOf(body);
+    // A plain object, of this realm or another one, may be empty.
+    if (proto === null || Object.getPrototypeOf(proto) === null || Object.keys(body).length > 0)
+        return;
+    const name = body.constructor?.name;
+    throw new ValidationError('The request body is a ' + (typeof name === 'string' && name !== '' ? name : 'class instance')
+        + ' that has no fields to send as JSON. Pass a plain object, text, bytes, a Blob, a FormData or a ReadableStream.', 'body');
+}
+/**
  * The body as it goes on the wire. A string the generated method marked as a
  * JSON value is JSON-encoded here, exactly once, and only when the
  * Content-Type actually being sent (after request middleware) is JSON. A
  * string sent as text (evalPost's text/plain script) or raw goes verbatim:
- * quoting it changed the program.
+ * quoting it changed the program. Any view of bytes (a DataView, a Float32Array) goes out as
+ * its bytes; JSON would write it as {"0":1,...}.
  */
 function _wireBody(body, headers, jsonString) {
+    _refuseUnsendableBody(body);
+    if (ArrayBuffer.isView(body) && !(body instanceof Uint8Array))
+        return new Uint8Array(body.buffer, body.byteOffset, body.byteLength);
     if (jsonString !== true || typeof body !== 'string')
         return body;
     const name = Object.keys(headers).find((key) => key.toLowerCase() === 'content-type');
@@ -2152,6 +2308,7 @@ export class HttpClient {
             // Use ?? so explicit timeout: 0 (caller opt-out) survives the
             // constructor instead of being clobbered into 30s.
             timeout: config.timeout ?? 30000,
+            ...(config.timeout === undefined ? { defaultTimeout: 30000 } : {}),
             ...(config.retries !== undefined ? { retries: config.retries } : {}),
             ...(config.retryDelayMs ? { retryDelayMs: config.retryDelayMs } : {}),
             kitStartingWaitMs: resolveKitStartingWaitMs(config.kitStartingWaitMs),
@@ -2246,6 +2403,8 @@ export class HttpClient {
         if (data.idempotencyKeyHeader !== undefined) {
             data = { ...data, headers: withIdempotencyKey(data.headers, this.config.headers, data.idempotencyKeyHeader) };
         }
+        // A body that cannot be sent as given is the caller's mistake: said before anything else runs.
+        _refuseUnsendableBody(data.body);
         // An invalid byte limit is an error whether or not a cached answer would have been returned.
         _byteLimit('maxResponseBytes', data.maxResponseBytes, this.config.maxResponseBytes);
         const upperMethod = method.toUpperCase();
@@ -2315,6 +2474,10 @@ export class HttpClient {
         const authRetryEnabled = data.authRetry ?? this.config.autoRetryAuth;
         const rawResponse = data.rawResponse === true;
         const responseType = data.responseType || 'auto';
+        // A read whose deadline passed on a kept connection goes once more (_KEPT_CONNECTION_DEAD), but
+        // never past a deadline the caller chose, for the call or for the client, or a long one of the operation.
+        let mayRepeatOnNewConnection = this.config.timeout === this.config.defaultTimeout && data.timeoutMs === undefined && data.timeoutFloorMs === undefined
+            && retries > 0 && data.responseIsFinal !== true;
         let authRetried = false;
         let kitAuthRetried = false;
         // The step-up resend (onStepUp) is spent at most once per call.
@@ -2434,6 +2597,8 @@ export class HttpClient {
                 // with the credentials mode this attempt is sent with.
                 const fetchExtras = this.fetchExtrasFor(data, middlewareRequest.method, middlewareRequest.middlewareContext);
                 data = _finalWhenSent(data, middlewareRequest.url);
+                if (middlewareRequest.timeoutMs !== timeoutMs)
+                    mayRepeatOnNewConnection = false; // a middleware chose the limit
                 // A final call (a GET with an effect, x-non-idempotent) is never answered from the cache, nor stored in it.
                 const cacheKey = isGet && sentMethod === 'GET' && requestCache && data.responseIsFinal !== true && this.credentialScope(middlewareRequest.url) === 'api'
                     // The fetch credentials mode too: an answer fetched with the browser's cookies is not one
@@ -2510,7 +2675,7 @@ export class HttpClient {
                 // body parser can only say null.
                 const parsedResult = upperMethod === 'HEAD' && responseType === 'auto'
                     ? _headerRecord(response.headers)
-                    : await this.parseResponseBody(response, responseType, upperMethod, data.losslessIntegers === true);
+                    : await this.parseResponseBody(response, responseType, upperMethod, data.losslessIntegers === true, data.answersJson === true);
                 const normalized = rawResponse
                     ? parsedResult
                     : this.normalizeResponseEnvelope(parsedResult, response.status, response.statusText, data.bodyAsData === true);
@@ -2709,6 +2874,12 @@ export class HttpClient {
                 }
                 // Match browser http-client: both status-retry and onError-retry
                 // skip replay when the body is a single-consumption stream.
+                if (mayRepeatOnNewConnection && !noReplay && data.responseIsFinal !== true && ['GET', 'HEAD'].includes(sentMethod) && _KEPT_CONNECTION_DEAD.has(apiError.cause)) {
+                    mayRepeatOnNewConnection = false;
+                    // Does not consume the retry budget, and needs no wait: the connection was at fault.
+                    attempt -= 1;
+                    continue;
+                }
                 // A kit still starting gets the longer default budget (kitStartingWaitMs).
                 const kitStarting = retryByDefault && kitStartingWaitMs > 0 && data.responseIsFinal !== true && !noReplay && isKitStarting(apiError);
                 if (!noReplay && attempt <= (kitStarting ? attemptBudget : retries) && !sentNonReplayable && this.shouldRetry(apiError, sentMethod, retryOnStatuses, data.responseIsFinal === true, retryByDefault, sentKeyed, answered, answeredOk)) {
@@ -2850,6 +3021,7 @@ export class HttpClient {
      * a parsed body, and a stream has none to give it.
      */
     async stream(method, path, data = {}) {
+        _refuseUnsendableBody(data.body);
         const upperMethod = method.toUpperCase();
         const isFullUrl = _isFullUrl(path);
         const url = isFullUrl
@@ -3527,7 +3699,8 @@ export class HttpClient {
             response: { maxStreamBytes, streamedBytes },
             ..._STREAM_ANSWERED,
         });
-        const idleMs = typeof options.idleTimeoutMs === 'number' && Number.isFinite(options.idleTimeoutMs) && options.idleTimeoutMs > 0
+        // A timer holds 2^31 - 1 ms; a longer wait (or Infinity) means no limit, not one that is over at once.
+        const idleMs = typeof options.idleTimeoutMs === 'number' && options.idleTimeoutMs < 2 ** 31 && options.idleTimeoutMs > 0
             ? options.idleTimeoutMs
             : undefined;
         let idled = false;
@@ -3874,17 +4047,21 @@ export class HttpClient {
     async logout(path, data = {}) {
         return this.request('LOGOUT', path, data);
     }
-    async parseResponseBody(response, responseType = 'auto', method, losslessIntegers = false) {
+    async parseResponseBody(response, responseType = 'auto', method, losslessIntegers = false, answersJson = false) {
         // Parity with the browser http-client: HEAD / 204 / 205 / 304 /
         // Content-Length:0 have no body; calling response.json() on them
         // throws SyntaxError: Unexpected end of JSON input and surfaces as a
         // failure to the caller instead of a successful empty response.
         const upperMethod = method ? method.toUpperCase() : undefined;
+        const contentType = response.headers.get('content-type');
+        // A value of length 0 (an empty file, an empty KV value) is that value, not null: its type says which,
+        // and the branches below read it as '' or as no bytes.
+        const isEmptyValue = responseType === 'auto' && contentType !== null && !isJsonContentType(contentType);
         const hasNoBody = upperMethod === 'HEAD' ||
             response.status === 204 ||
             response.status === 205 ||
             response.status === 304 ||
-            response.headers.get('content-length') === '0';
+            (response.headers.get('content-length') === '0' && !isEmptyValue);
         if (hasNoBody) {
             if (responseType === 'text')
                 return '';
@@ -3906,7 +4083,6 @@ export class HttpClient {
         if (responseType === 'blob') {
             return response.blob();
         }
-        const contentType = response.headers.get('content-type');
         if (isJsonContentType(contentType)) {
             // An empty body under a JSON type reads as null, as in the CLI client.
             const text = await response.text();
@@ -3917,7 +4093,10 @@ export class HttpClient {
         if (this.isBinaryResponse(response, contentType)) {
             return response.arrayBuffer();
         }
-        return response.text();
+        const text = await response.text();
+        if (answersJson)
+            _refuseHtmlPage(contentType, text);
+        return text;
     }
     isBinaryResponse(response, contentType) {
         // A text type is text however it is served: hoody-agent's log export is NDJSON
@@ -4138,7 +4317,7 @@ export class HttpClient {
                 }
             }
             const bodyValue = body !== undefined
-                ? (body instanceof Blob || body instanceof FormData || typeof body === 'string' || body instanceof ArrayBuffer || body instanceof Uint8Array || (typeof ReadableStream !== 'undefined' && body instanceof ReadableStream)
+                ? (body instanceof Blob || body instanceof FormData || body instanceof URLSearchParams || typeof body === 'string' || body instanceof ArrayBuffer || body instanceof Uint8Array || (typeof ReadableStream !== 'undefined' && body instanceof ReadableStream)
                     ? body
                     : _stringifyBody(body))
                 : undefined;
@@ -4152,8 +4331,9 @@ export class HttpClient {
             else if ((typeof ReadableStream !== 'undefined' && body instanceof ReadableStream)
                 || body instanceof Blob
                 || body instanceof ArrayBuffer
-                || body instanceof Uint8Array) {
-                // Only strip the DEFAULT application/json for a raw byte body (an
+                || body instanceof Uint8Array
+                || body instanceof URLSearchParams) {
+                // Only strip the DEFAULT application/json for a raw byte body or a form given as URLSearchParams (an
                 // application/json in any spelling counts as that default); any other
                 // Content-Type is preserved, the generated method's declared one
                 // included. A Blob with no header goes out with the Blob's own type
@@ -4271,6 +4451,9 @@ export class HttpClient {
                     // { error: { code, message } }: the message is one level down.
                     message = nested.message;
                 }
+                else {
+                    message = _dataErrorText(record) ?? message;
+                }
                 code = _apiErrorCode(record);
             }
             else if (typeof parsed === 'string' && parsed.trim().length > 0) {
@@ -4383,13 +4566,16 @@ export class HttpClient {
         // undici's own timeouts arrive as "fetch failed" (or "terminated") with
         // the reason two causes down: name them, with the client's timeout codes.
         const transportTimeout = isAbortError || callerAbort ? undefined : _undiciTimeoutOf(error);
+        const network = isAbortError || callerAbort || transportTimeout !== undefined ? undefined : _networkReasonOf(error);
+        const own = error instanceof Error ? error.message : 'Request failed';
         const message = callerAbort
             ? _callerAbortMessage(callerSignal.reason)
             : deadline ? `Request timed out after ${request.timeoutMs}ms`
                 : transportTimeout === 'headers' ? 'Request timed out: the server sent no response headers in time'
                     : transportTimeout === 'body' ? 'Request timed out: the response body stalled'
                         : transportTimeout === 'connect' ? 'Request timed out: the connection could not be opened in time'
-                            : (error instanceof Error ? error.message : 'Request failed');
+                            : network !== undefined && !own.includes(network.message) ? `${own}: ${network.message}`
+                                : own;
         // Redact URL/body/query; attach PARSE_ERROR code for SyntaxError
         // (parity with the browser http-client).
         const isParseError = error instanceof SyntaxError;
@@ -4419,7 +4605,8 @@ export class HttpClient {
                 : isParseError ? { code: 'PARSE_ERROR' }
                     : isTooLarge ? { code: _RESPONSE_TOO_LARGE }
                         : deadline || isBodyStall || transportTimeout !== undefined ? { code: 'ETIMEDOUT' }
-                            : {}),
+                            : network !== undefined ? { code: network.code }
+                                : {}),
             url: redactedUrl,
             method: request.method,
             request: apiRequest,

@@ -277,6 +277,7 @@ export class WalletServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -341,6 +342,7 @@ export class WalletServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -487,6 +489,7 @@ export class WalletServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -830,120 +833,7 @@ export class WalletServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
-    }
-    /**
-     * Get GitHub connection bonus status
-     *
-     * Status of the one-time GitHub connection bonus for the authenticated user. When the offer is disabled the response carries only { enabled: false } (plus the caller's own historical claim, if any).
-     */
-    async getGithubBonusStatus(options) {
-        const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        const requestData = {};
-        let requestUrl = `/api/v1/wallet/github-bonus`;
-        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
-        this._mergeCallHeaders(requestData, __callHeaders);
-        if (signal) {
-            requestData.signal = signal;
-        }
-        if (timeoutMs !== undefined) {
-            requestData.timeoutMs = timeoutMs;
-        }
-        if (retries !== undefined) {
-            requestData.retries = retries;
-        }
-        if (retryDelayMs !== undefined) {
-            requestData.retryDelayMs = retryDelayMs;
-        }
-        if (retryOnStatuses !== undefined) {
-            requestData.retryOnStatuses = retryOnStatuses;
-        }
-        if (middlewareContext !== undefined) {
-            requestData.middlewareContext = middlewareContext;
-        }
-        if (authRetry !== undefined) {
-            requestData.authRetry = authRetry;
-        }
-        if (cache !== undefined) {
-            requestData.cache = cache;
-        }
-        if (rawResponse !== undefined) {
-            requestData.rawResponse = rawResponse;
-        }
-        if (responseType !== undefined) {
-            requestData.responseType = responseType;
-        }
-        // A caller may make any call final (never sent again once it may have arrived); an
-        // x-non-idempotent operation is final whatever the caller passes.
-        if (responseIsFinal === true) {
-            requestData.responseIsFinal = true;
-        }
-        if (keyedInProgressWait !== undefined) {
-            requestData.keyedInProgressWait = keyedInProgressWait;
-        }
-        if (redactBodyKeys !== undefined) {
-            requestData.redactBodyKeys = redactBodyKeys;
-        }
-        if (maxResponseBytes !== undefined) {
-            requestData.maxResponseBytes = maxResponseBytes;
-        }
-        return this.http.get(requestUrl, requestData);
-    }
-    /**
-     * Claim the GitHub connection bonus
-     *
-     * Grants the one-time GitHub connection bonus to the authenticated user when eligible. Idempotent: a second call returns already_claimed and credits nothing. Always 200: the outcome is in data.result.
-     */
-    async claimGithubBonus(options) {
-        const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        const requestData = {};
-        let requestUrl = `/api/v1/wallet/github-bonus/claim`;
-        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
-        this._mergeCallHeaders(requestData, __callHeaders);
-        if (signal) {
-            requestData.signal = signal;
-        }
-        if (timeoutMs !== undefined) {
-            requestData.timeoutMs = timeoutMs;
-        }
-        if (retries !== undefined) {
-            requestData.retries = retries;
-        }
-        if (retryDelayMs !== undefined) {
-            requestData.retryDelayMs = retryDelayMs;
-        }
-        if (retryOnStatuses !== undefined) {
-            requestData.retryOnStatuses = retryOnStatuses;
-        }
-        if (middlewareContext !== undefined) {
-            requestData.middlewareContext = middlewareContext;
-        }
-        if (authRetry !== undefined) {
-            requestData.authRetry = authRetry;
-        }
-        if (cache !== undefined) {
-            requestData.cache = cache;
-        }
-        if (rawResponse !== undefined) {
-            requestData.rawResponse = rawResponse;
-        }
-        if (responseType !== undefined) {
-            requestData.responseType = responseType;
-        }
-        // A caller may make any call final (never sent again once it may have arrived); an
-        // x-non-idempotent operation is final whatever the caller passes.
-        if (responseIsFinal === true) {
-            requestData.responseIsFinal = true;
-        }
-        if (keyedInProgressWait !== undefined) {
-            requestData.keyedInProgressWait = keyedInProgressWait;
-        }
-        if (redactBodyKeys !== undefined) {
-            requestData.redactBodyKeys = redactBodyKeys;
-        }
-        if (maxResponseBytes !== undefined) {
-            requestData.maxResponseBytes = maxResponseBytes;
-        }
-        return this.http.post(requestUrl, requestData);
     }
 }

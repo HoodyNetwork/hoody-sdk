@@ -340,6 +340,7 @@ export class SessionsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -449,6 +450,7 @@ export class SessionsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.delete(requestUrl, requestData);

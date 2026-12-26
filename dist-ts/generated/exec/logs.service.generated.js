@@ -360,6 +360,7 @@ export class LogsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -429,6 +430,7 @@ export class LogsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -437,6 +439,10 @@ export class LogsServiceBase {
      * Stream Logs
      *
      * GET /api/v1/exec/logs/stream
+     *
+     * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+     * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+     * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
      */
     async stream(options, _templateVars) {
         const { file, follow, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -519,7 +525,7 @@ export class LogsServiceBase {
         // lazy, so nothing is sent until the caller starts iterating.
         //
         // Cancel with requestOptions.signal. This route takes no resume cursor.
-        return this.http.streamEvents('get', requestUrl, requestData, { documentedErrorCodes: { ERROR_400: 'Bad request', ERROR_404: 'Not found', ERROR_429: 'Too many requests', ERROR_500: 'Internal server error' } });
+        return this.http.streamEvents('get', requestUrl, requestData, { documentedErrorCodes: { ERROR_400: 'Bad request', ERROR_404: 'Not found', ERROR_429: 'Too many requests', ERROR_500: 'Internal server error' }, idleTimeoutMs: options?.idleTimeoutMs ?? 90000 });
     }
     /**
      * Search Logs
@@ -586,6 +592,7 @@ export class LogsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -733,6 +740,7 @@ export class LogsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -1085,6 +1093,7 @@ export class LogsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.delete(requestUrl, requestData);

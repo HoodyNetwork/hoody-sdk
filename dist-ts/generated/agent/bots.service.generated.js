@@ -395,6 +395,7 @@ export class BotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -725,6 +726,7 @@ export class BotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -805,6 +807,7 @@ export class BotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -906,6 +909,7 @@ export class BotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -1036,6 +1040,7 @@ export class BotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.patch(requestUrl, requestData);
@@ -1302,6 +1307,7 @@ export class BotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -1662,6 +1668,7 @@ export class BotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -1806,6 +1813,7 @@ export class BotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -2203,6 +2211,7 @@ export class BotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -2312,6 +2321,7 @@ export class BotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -2422,6 +2432,7 @@ export class BotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -2556,6 +2567,7 @@ export class BotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.put(requestUrl, requestData);
@@ -2713,6 +2725,7 @@ export class BotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -3072,6 +3085,7 @@ export class BotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -3190,6 +3204,7 @@ export class BotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.put(requestUrl, requestData);
@@ -3197,7 +3212,7 @@ export class BotsServiceBase {
     /**
      * Delete a Bot&#x27;s archive.
      *
-     * Deletes archived conversation rows and archived files. Files that are still active stay available. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     * Deletes archived conversation rows and archived files, and what was kept about the delegates closed before the conversation was last cleared (POST /api/v1/agent/bots/{id}/forget or a reset). Files that are still active and open delegates stay available. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
      */
     async clearArchive(id, options, _templateVars) {
         const { expect_uid, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -3299,6 +3314,7 @@ export class BotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -3617,6 +3633,7 @@ export class BotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -3625,6 +3642,10 @@ export class BotsServiceBase {
      * Follow a Bot&#x27;s log (SSE).
      *
      * Server-Sent Events of the Bot's log: first a `state` frame (the Bot as GET /api/v1/agent/bots/{id} returns it), then the rows after since, then each new row as it is written, and a new `state` frame whenever the Bot changes. Each `row` frame's id is the row's seq: to resume, reconnect with the Last-Event-ID header (an EventSource sends it by itself) or ?since=<last id>. A resume cursor whose rows were moved to the archive in the meantime (POST /api/v1/agent/bots/{id}/forget or /api/v1/agent/bots/{id}/reset), or one ahead of the log (the Bot was deleted and created again), is answered with a `lagged` frame (code replay_gap) before the rows the log still holds. A forget or reset while the stream is open sends an `archived` frame: the rows shown so far are now in the archive. A client that reads too slowly is caught up from the stored log, not dropped. This stream carries finished rows only: the Bot's reply is one `bot` row written when its turn ends, and a turn that ends without reply text writes no row. For a chat view that shows the reply as it is written, the Bot's thinking, its tool calls and when a turn starts and ends, also follow the Bot's own session: GET /api/v1/agent/sessions/{id}/stream, with id the session_id from the `state` frame (it changes after POST /api/v1/agent/bots/{id}/reset). Do not answer the questions on that session whose frame_request kind starts with bot.: the Bot runtime answers them. An `end` frame is sent when the Bot is deleted or the server ends the stream. Heartbeat comments every 15 s. The stream counts toward the per-IP stream cap (--http-max-streams-per-ip). A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     *
+     * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+     * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+     * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
      */
     async streamLogs(id, options, _templateVars) {
         const { since, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -3745,7 +3766,7 @@ export class BotsServiceBase {
         // lazy, so nothing is sent until the caller starts iterating.
         //
         // Cancel with requestOptions.signal. This route takes no resume cursor.
-        return this.http.streamEvents('get', requestUrl, requestData, { declaredEvents: ['state', 'row', 'lagged', 'archived', 'end'] });
+        return this.http.streamEvents('get', requestUrl, requestData, { declaredEvents: ['state', 'row', 'lagged', 'archived', 'end'], idleTimeoutMs: options?.idleTimeoutMs ?? 90000 });
     }
     /**
      * Connect a Twilio Media Stream to a Bot (WebSocket).
@@ -4427,6 +4448,7 @@ export class BotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);

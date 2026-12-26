@@ -81,6 +81,8 @@ export function keyedReplayOf(headers, declared, wire, encode, contentType) {
         return replay(new Uint8Array(wire));
     if (wire instanceof ArrayBuffer)
         return replay(wire.slice(0));
+    if (wire instanceof URLSearchParams)
+        return replay(new URLSearchParams(wire));
     try {
         const text = encode(wire);
         return typeof text === 'string' ? replay(text) : undefined;
@@ -114,6 +116,8 @@ export function pinnedWireOf(wire, encode, field) {
         body = new Uint8Array(wire);
     else if (wire instanceof ArrayBuffer)
         body = wire.slice(0);
+    else if (wire instanceof URLSearchParams)
+        body = new URLSearchParams(wire);
     else {
         try {
             body = encode(wire);
@@ -576,6 +580,18 @@ export function isBinaryMediaType(contentType) {
         return false;
     const type = (contentType ?? '').split(';')[0].trim().toLowerCase();
     return BYTE_FAMILIES.some((family) => type.startsWith(family) && type.length > family.length);
+}
+/**
+ * For a call that declares only JSON answers (IRequestData.answersJson): throws when the body is an
+ * HTML page, by its Content-Type, or by its first tag when it has none. Such a page comes from
+ * something between the program and Hoody (the sign-in page of a hotel network, a company proxy)
+ * and was handed out as the call's data. A SyntaxError, as JSON.parse throws: PARSE_ERROR.
+ */
+export function refuseHtmlPage(contentType, body) {
+    const type = (contentType ?? '').split(';')[0].trim().toLowerCase();
+    const html = type === '' ? /^\s*<(?:!doctype\s+html|html)\b/i.test(body) : type === 'text/html' && body.trim() !== '';
+    if (html)
+        throw new SyntaxError('The answer is an HTML page instead of JSON: a proxy or the sign-in page of a network may have answered');
 }
 /** An integer literal JSON.parse cannot hold exactly needs at least 16 digits. */
 const LONG_DIGIT_RUN = /\d{16}/;

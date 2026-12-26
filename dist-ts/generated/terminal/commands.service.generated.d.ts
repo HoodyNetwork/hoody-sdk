@@ -136,6 +136,7 @@ export declare abstract class CommandsServiceBase {
      * Retrieve the current or final results of a command execution. Can be called while command is running or after completion. On a terminal-N service URL the command must belong to terminal N (the request's terminal_id is set from the hostname label): a command of another terminal is answered 404 COMMAND_NOT_FOUND, the same as an id that does not exist. The terminal-0 hostname reaches the commands of ephemeral sessions (the ones started with ephemeral=true) and no others, so a command started there is read and aborted there. A direct request without a terminal_id reaches any command.
      */
     get(command_id: string, options?: {
+        terminal_id?: string;
         include_output?: boolean;
         signal?: AbortSignal;
         timeoutMs?: number;

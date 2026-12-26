@@ -290,9 +290,9 @@ export class OperationsServiceBase {
      * What is known about a POST /action or POST /actions request sent with this `operationId`: running, or settled with its status, code, outcome and a stored copy of its answer (`result`, without dialog messages, option lists, candidate lists or anything you sent). Read-only: it never acts, never creates an instance and does not take the tab gate. Results are kept 15 minutes after they settle (the newest 256); a stored answer over 1 MiB, or past 16 MiB in total, is dropped first (`result: null`), the record is kept. A record belongs to one instance generation: after the instance was stopped, restarted or exited, pass the generation that ran it as `instanceGeneration` and the server answers what it kept itself (`source` `server`, no `result`; an operation that was still running reads `uncertain` with `outcome` `unknown`). The server keeps that only while it runs; a server restart loses it. A disconnected caller does not cancel an operation: read its result here.
      */
     async get(operationId, options, _templateVars) {
-        const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, instanceGeneration, operationTimeoutMs, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         // Retired option names are refused by name, never dropped.
-        refuseRetiredOptions(options, 'browser.operations.get', [['paramTimeoutMs', 'operationTimeoutMs']]);
+        refuseRetiredOptions(options, 'browser.operations.get', [['paramTimeoutMs', 'operationTimeoutMs'], ['XHoodyShareKey', 'shareKey']]);
         this._refuseTemplateVarsIn(options, 'options', 'browser.operations.get');
         // Validate required parameter: operationId
         if (operationId === undefined || operationId === null) {
@@ -333,6 +333,9 @@ export class OperationsServiceBase {
                 }
             }
         }
+        // Runtime constraint validation for shareKey
+        if (shareKey !== undefined && shareKey !== null) {
+        }
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
         requestData.query = {};
@@ -366,6 +369,11 @@ export class OperationsServiceBase {
             }
             return encodeURIComponent(v);
         });
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (shareKey !== undefined) {
+            requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+        }
         // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
         this._mergeCallHeaders(requestData, __callHeaders);
         if (signal) {
@@ -412,6 +420,7 @@ export class OperationsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);

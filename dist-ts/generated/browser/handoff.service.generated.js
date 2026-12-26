@@ -290,9 +290,9 @@ export class HandoffServiceBase {
      * Never starts a browser. The latest record remains available until a new handoff commits or the instance exits; its `state` says whether the person still has control (`ready`) or how the handoff ended (`completed`, `expired`, `closed`, `crashed`). While a start is still preparing, this answers `409 HANDOFF_ACTIVE`.
      */
     async get(options, _templateVars) {
-        const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, instanceGeneration, operationTimeoutMs, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         // Retired option names are refused by name, never dropped.
-        refuseRetiredOptions(options, 'browser.handoff.get', [['paramTimeoutMs', 'operationTimeoutMs']]);
+        refuseRetiredOptions(options, 'browser.handoff.get', [['paramTimeoutMs', 'operationTimeoutMs'], ['XHoodyShareKey', 'shareKey']]);
         this._refuseTemplateVarsIn(options, 'options', 'browser.handoff.get');
         // Runtime constraint validation for browser_id
         if (browser_id !== undefined && browser_id !== null) {
@@ -319,6 +319,9 @@ export class HandoffServiceBase {
                 }
             }
         }
+        // Runtime constraint validation for shareKey
+        if (shareKey !== undefined && shareKey !== null) {
+        }
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
         requestData.query = {};
@@ -335,6 +338,11 @@ export class HandoffServiceBase {
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
         // the query or the body, picks the host.
         let requestUrl = this.buildTemplateUrl(`/api/v1/browser/handoff`, _templateVars || {}, requestData.query);
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (shareKey !== undefined) {
+            requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+        }
         // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
         this._mergeCallHeaders(requestData, __callHeaders);
         if (signal) {
@@ -381,6 +389,7 @@ export class HandoffServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -388,13 +397,18 @@ export class HandoffServiceBase {
     /**
      * Hand a visible browser to a person
      *
-     * One handoff per running instance. Before it answers `ready`, the start waits, within `timeoutMs`, for the requests already running on the instance to finish. It does not wait for an operation that holds a tab: that is `409 TAB_BUSY` at once. Running `/wait` calls, event long polls (`GET /events` with `waitMs`) and PDF text reads (`POST /pdf-text`) end at once with `409 HANDOFF_ACTIVE`, and so do requests to the instance that arrive during the wait (stopping, restarting and shutting down still work). If the running requests do not finish in time, the start answers `504 TIMEOUT` (`details.phase` `before`, `details.outcome` `not-started`); until they finish, a new start answers `409 HANDOFF_ACTIVE` with `details.reason` `barrier-busy` and `details.op` naming the one still running. While the handoff is ready, mutations and screenshots answer `409 HANDOFF_ACTIVE`. Private mode also refuses agent reads and suppresses collection for the selected and newly discovered pages. CDP and the live display remain available. `reason`, `private` and `expiresInMs` are body-only.
+     * One handoff per running instance. Before it answers `ready`, the start waits, within `timeoutMs`, for the requests already running on the instance to finish. It does not wait for an operation that holds a tab: that is `409 TAB_BUSY` at once. Running `/wait` calls, event long polls (`GET /events` with `waitMs`), PDF text reads (`POST /pdf-text`), reads of a request or a HAR (`GET /network/{requestId}`, `GET /network/har`) and `GET /challenges` end at once with `409 HANDOFF_ACTIVE`, and so do requests to the instance that arrive during the wait (stopping, restarting and shutting down still work). If the running requests do not finish in time, the start answers `504 TIMEOUT` (`details.phase` `before`, `details.outcome` `not-started`); until they finish, a new start answers `409 HANDOFF_ACTIVE` with `details.reason` `barrier-busy` and `details.op` naming the one still running. While the handoff is ready, mutations and screenshots answer `409 HANDOFF_ACTIVE`. Private mode also refuses agent reads and suppresses collection for the selected and newly discovered pages. CDP and the live display remain available. `reason`, `private` and `expiresInMs` are body-only.
      */
     async start(data, options, _templateVars) {
-        const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Retired option names are refused by name, never dropped.
+        refuseRetiredOptions(options, 'browser.handoff.start', [['XHoodyShareKey', 'shareKey']]);
         this._refuseTemplateVarsIn(options, 'options', 'browser.handoff.start');
         // Runtime constraint validation for browser_id
         if (browser_id !== undefined && browser_id !== null) {
+        }
+        // Runtime constraint validation for shareKey
+        if (shareKey !== undefined && shareKey !== null) {
         }
         const requestData = {};
         requestData.body = data;
@@ -411,6 +425,11 @@ export class HandoffServiceBase {
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
         // the query or the body, picks the host.
         let requestUrl = this.buildTemplateUrl(`/api/v1/browser/handoff`, _templateVars || {}, requestData.query, undefined, requestData.body);
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (shareKey !== undefined) {
+            requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+        }
         // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
         this._mergeCallHeaders(requestData, __callHeaders);
         if (signal) {
@@ -457,6 +476,7 @@ export class HandoffServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -467,7 +487,9 @@ export class HandoffServiceBase {
      * Send the exact handoffId in the body. Repeating completion returns the same terminal state. Take a fresh filtered snapshot before mutating. Protected pages can remain protected across reloads and history traversal.
      */
     async complete(data, options, _templateVars) {
-        const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Retired option names are refused by name, never dropped.
+        refuseRetiredOptions(options, 'browser.handoff.complete', [['XHoodyShareKey', 'shareKey']]);
         this._refuseTemplateVarsIn(options, 'options', 'browser.handoff.complete');
         // Validate required parameter: data
         if (data === undefined || data === null) {
@@ -475,6 +497,9 @@ export class HandoffServiceBase {
         }
         // Runtime constraint validation for browser_id
         if (browser_id !== undefined && browser_id !== null) {
+        }
+        // Runtime constraint validation for shareKey
+        if (shareKey !== undefined && shareKey !== null) {
         }
         const requestData = {};
         requestData.body = data;
@@ -491,6 +516,11 @@ export class HandoffServiceBase {
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
         // the query or the body, picks the host.
         let requestUrl = this.buildTemplateUrl(`/api/v1/browser/handoff/complete`, _templateVars || {}, requestData.query, undefined, requestData.body);
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (shareKey !== undefined) {
+            requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+        }
         // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
         this._mergeCallHeaders(requestData, __callHeaders);
         if (signal) {
@@ -537,6 +567,7 @@ export class HandoffServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);

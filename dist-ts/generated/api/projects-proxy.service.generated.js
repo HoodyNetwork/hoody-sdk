@@ -358,6 +358,7 @@ export class ProjectsProxyServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -453,6 +454,7 @@ export class ProjectsProxyServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -569,6 +571,7 @@ export class ProjectsProxyServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.put(requestUrl, requestData);
     }
     /**
@@ -676,6 +679,7 @@ export class ProjectsProxyServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.delete(requestUrl, requestData);
     }
     /**
@@ -792,6 +796,7 @@ export class ProjectsProxyServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.patch(requestUrl, requestData);
     }
     /**
@@ -929,6 +934,7 @@ export class ProjectsProxyServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.delete(requestUrl, requestData);
     }
     /**
@@ -1072,6 +1078,7 @@ export class ProjectsProxyServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.put(requestUrl, requestData);
     }
     /**
@@ -1215,6 +1222,7 @@ export class ProjectsProxyServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.put(requestUrl, requestData);
     }
     /**
@@ -1358,6 +1366,7 @@ export class ProjectsProxyServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.put(requestUrl, requestData);
     }
     /**
@@ -1501,6 +1510,7 @@ export class ProjectsProxyServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.put(requestUrl, requestData);
     }
     /**
@@ -1644,6 +1654,7 @@ export class ProjectsProxyServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.put(requestUrl, requestData);
     }
     /**
@@ -1781,6 +1792,7 @@ export class ProjectsProxyServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.delete(requestUrl, requestData);
     }
     /**
@@ -1945,6 +1957,7 @@ export class ProjectsProxyServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.delete(requestUrl, requestData);
     }
     /**
@@ -2061,6 +2074,7 @@ export class ProjectsProxyServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.patch(requestUrl, requestData);
     }
     async enable(...__args) {

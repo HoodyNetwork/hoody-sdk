@@ -43,6 +43,13 @@ export declare function maskChallengeLinks(text: string): string;
  */
 export declare function scrubDiagnosticText(text: string): string;
 /**
+ * The words of a network failure for a person at a terminal. The runtime the CLI is built with writes its own for
+ * programmers ("pass `verbose: true` in the second argument to fetch()", "Is the computer able to access the url?"):
+ * they name a function the reader never called and a computer that is not the one meant. A system code in front
+ * (`ECONNRESET: `) stays, because messages are searched for it.
+ */
+export declare function plainNetworkWords(text: string): string;
+/**
  * True for a header name in the secret set above. Exported so the browser
  * HttpClient's credential-scope check uses the same set the redactor does.
  */

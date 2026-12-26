@@ -340,6 +340,7 @@ export class PushServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -405,6 +406,7 @@ export class PushServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);

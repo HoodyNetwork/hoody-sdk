@@ -87,9 +87,9 @@ export declare abstract class PageServiceBase {
   
   **Key features**:
   - With `url`, navigates the tab named by `tabId`, else the active tab (no new tab is opened)
-  - Multiple output formats: PNG, JPEG, or Base64-encoded
+  - Multiple output formats: PNG, JPEG, WebP, or Base64-encoded
   - Full page capture with `fullPage=true`
-  - Quality control for JPEG compression
+  - Quality control for JPEG and WebP compression
   - One element with `selector`, or one area with `clip`
   - Elements covered with `mask` (for private data) or left out with `hide` (for cookie banners and ads)
   - `scale=css` for one image pixel per CSS pixel
@@ -104,7 +104,7 @@ export declare abstract class PageServiceBase {
         url?: string;
         tabId?: number;
         instanceGeneration?: string;
-        format?: "png" | "jpeg" | "base64";
+        format?: "png" | "jpeg" | "webp" | "base64";
         quality?: number;
         fullPage?: boolean;
         selector?: string;
@@ -117,6 +117,7 @@ export declare abstract class PageServiceBase {
         annotate?: boolean;
         operationTimeoutMs?: number;
         allowedOrigins?: string[];
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -148,6 +149,7 @@ export declare abstract class PageServiceBase {
         browser_id?: string;
         start?: boolean;
         allowedOrigins?: string[];
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -180,6 +182,7 @@ export declare abstract class PageServiceBase {
         start?: boolean;
         instanceGeneration?: string;
         allowedOrigins?: string[];
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -218,6 +221,7 @@ export declare abstract class PageServiceBase {
         maxDepth?: number;
         cursor?: string;
         sinceSnapshotId?: string;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -256,6 +260,7 @@ export declare abstract class PageServiceBase {
         maxDepth?: number;
         cursor?: string;
         sinceSnapshotId?: string;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -281,10 +286,11 @@ export declare abstract class PageServiceBase {
     /**
      * Navigate tab history (back, forward, reload)
      *
-     * Single-step session-history traversal (`back`, `forward`) or page `reload` on an existing tab. Returns a `/browse`-style result plus `direction`, `navigated`, `reason` and `dialog`. When there is no history entry in the requested direction, answers `200` with `navigated: false` and `reason: "no-history-entry"` without invalidating snapshot refs. A same-document traversal (`pushState` or hash change) answers `200` with `navigated: true`, `reason: null`, `httpStatus: null`, and invalidates snapshot refs. Never creates an instance and takes the per-tab mutation gate (`409 TAB_BUSY`). An unauthorized `beforeunload` or load-time dialog is dismissed and answers `409 UNEXPECTED_DIALOG`; pass `dialog` (`DialogPolicy`) to authorize handling one dialog raised after dispatch (dismissing a `beforeunload` dialog under policy answers `200` with `navigated: false` and `reason: "beforeunload-dismissed"` without invalidating snapshot refs). History can change concurrently. On Firefox, a simultaneous page history change can make an absent entry look like a traversal.
+     * Single-step session-history traversal (`back`, `forward`) or page `reload` on an existing tab. Returns a `/browse`-style result plus `direction`, `navigated`, `reason` and `dialog`. When there is no history entry in the requested direction, answers `200` with `navigated: false` and `reason: "no-history-entry"` without invalidating snapshot refs. A same-document traversal (`pushState` or hash change) answers `200` with `navigated: true`, `reason: null`, `httpStatus: null`, and invalidates snapshot refs. Never creates an instance and takes the per-tab mutation gate (`409 TAB_BUSY`). An unauthorized `beforeunload` or load-time dialog is dismissed and answers `409 UNEXPECTED_DIALOG`; pass `dialog` (`DialogPolicy`) to authorize handling one dialog raised after dispatch (dismissing a `beforeunload` dialog under policy answers `200` with `navigated: false` and `reason: "beforeunload-dismissed"` without invalidating snapshot refs). After `504 TIMEOUT` a load the site had not answered is stopped and the tab keeps its page; a page that had arrived goes on loading its files. History can change concurrently. On Firefox, a simultaneous page history change can make an absent entry look like a traversal.
      */
     traverse(data: BrowserPageTraverseRequest, options?: {
         browser_id?: string;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -310,10 +316,11 @@ export declare abstract class PageServiceBase {
     /**
      * Perform a native element action
      *
-     * click | fill | type | press | select | check | hover | scroll | drag | upload on a Target with Playwright's actionability checks. `press` without a `target` sends the key to the element that has focus. `scroll` sends native mouse-wheel input (`deltaX`, `deltaY`, CSS pixels): over the visible centre of the `target` (scrolled into view first; a target with no visible area is 422 INVALID_ACTION_TARGET), or over the centre of the viewport without one; a `target` without deltas only scrolls it into view. `drag` presses the mouse on `target`, moves to `to` and releases it there; a mouse button the drag pressed is always released, also when it fails. `upload` puts the files of 1 to 10 stored artifacts (`files`, from `POST /artifacts` or a collected download, at most 16 MiB each) into a file input: an `<input type=file>` (a hidden one too) or its `<label>` directly, any other target (a styled button, a drop zone) through the file chooser a real click on it opens. Directories cannot be uploaded (`422 INVALID_ACTION_TARGET`). The 200 reports `upload: {fileCount, mode, acceptMismatch}`; a file the input's `accept` list does not name is a warning there, never a refusal. An uploaded file stays held (and counts against the instance's artifact store) until its tab closes, crashes or loads a new document, also when the artifact is deleted or expires earlier, so a form submitted later still sends it. A file chooser the page opens with no `upload` waiting for it is cancelled and never shown. The phases run in this order: validate, before (only with `before`), expect (only with `expect`: the expectations are armed), resolve, actionability, action, dialog; a TIMEOUT names the phase it stopped in. With `expect`, the expectations are then collected: the action has already succeeded, so one still unmet when the budget ends is reported in `expected`, never as an error. The dialog policy ends with the dialog phase: a dialog the page raises afterwards takes the default handling and does not change the answer. With an optional `operationId`, a repeat while its record is kept is answered from the stored result instead of running again, unless the first settled `not-started` (see the `operationId` field and `GET /operations/{operationId}`). 200 means the browser operation completed, not that the website's transaction succeeded (observe with /wait and /snapshot). Never creates an instance; takes the per-tab mutation gate. An optional DialogPolicy authorizes handling one dialog raised by the action. Values (`value`, `promptText`, `values`) are never echoed in responses or logs. Timeouts report details.phase and details.outcome (not-started only when the final call was never invoked: click/hover/check run a trial pass first). An optional `before` lists 1 to 8 preconditions (WaitConditions; at most 16 non-compound conditions in all; no stableForMs) that are checked once, in order and without waiting, before the target is resolved: the first one that does not hold answers 409 PRECONDITION_FAILED (details.phase before, details.outcome not-started, details.index, details.kind and details.reason) and nothing is done; a precondition the page cannot answer within the budget is 504 TIMEOUT (phase before, outcome not-started). A target with `frameId` acts in that frame: a frameId the tab does not know is 404 FRAME_NOT_FOUND, one whose frame was removed is 409 FRAME_DETACHED, both with nothing done. A ref target (the target's ref, or the ref of its `within`) goes stale only through a main-frame navigation, or for a ref inside an iframe a new document in that frame (details.reason frame-navigated) or its removal (frame-gone), that lands BEFORE the input is dispatched (409 STALE_SNAPSHOT, details.reason navigated, details.outcome not-started when nothing was dispatched); a navigation the action itself causes (a link, a form submit, a script changing the URL) is its effect: the action answers 200 and the NEXT use of that snapshot's refs is stale. A navigation while the action is still resolving its target or waiting for actionability answers the same 409 (not-started) at once. A dialog that appears before the input is dispatched stops the action, even one the policy matches (a policy covers dialogs from dispatch on): 409 UNEXPECTED_DIALOG with details.outcome not-started. A popup expectation waits through the remaining budget. Only the first post-dispatch dialog can use the policy. During collection the browser accepts beforeunload and dismisses other dialogs. Confirmed dismissals appear in /events.
+     * click | fill | type | press | select | check | hover | scroll | drag | upload | drop on a Target with Playwright's actionability checks. `press` without a `target` sends the key to the element that has focus. `scroll` sends native mouse-wheel input (`deltaX`, `deltaY`, CSS pixels): over the visible centre of the `target` (scrolled into view first; a target with no visible area is 422 INVALID_ACTION_TARGET), or over the centre of the viewport without one; a `target` without deltas only scrolls it into view. `drag` presses the mouse on `target`, moves to `to` and releases it there; a mouse button the drag pressed is always released, also when it fails. `upload` puts the files of 1 to 10 stored artifacts (`files`, from `POST /artifacts` or a collected download, at most 16 MiB each) into a file input: an `<input type=file>` (a hidden one too) or its `<label>` directly, any other target (a styled button, a drop zone) through the file chooser a real click on it opens. Directories cannot be uploaded (`422 INVALID_ACTION_TARGET`). The 200 reports `upload: {fileCount, mode, acceptMismatch}`; a file the input's `accept` list does not name is a warning there, never a refusal. An uploaded file stays held (and counts against the instance's artifact store) until its tab closes, crashes or loads a new document, also when the artifact is deleted or expires earlier, so a form submitted later still sends it. `drop` drops files (`files`: 1 to 10 stored artifacts, together at most 16 MiB) or `data` (text, HTML or a link) on a `target`, as if they were dragged in from another window: the page sees `dragenter`, `dragover` and `drop` with the files in `DataTransfer.files`. Nothing is dropped unless the same element of the page accepts it twice while it is dragged over (for 0.3 seconds at least, about one second at most): a page that does not accept it is `422 INVALID_ACTION_TARGET` with `details.reason` `not-accepted`. On Chromium the events are trusted, and a file input or a text field takes a drop too. On Firefox and on a shared browser the events are made by script (`isTrusted` is false) and only a drop area of the page takes them: use `upload` for a file input there. On Chromium that is also done for an artifact whose `mimeType` is not the one its file name says, so that the page sees the right type. Dropped files are held for the page as uploaded ones are. The 200 reports `drop: {fileCount, dataTypes, takenBy}`. A file chooser the page opens with no `upload` waiting for it is cancelled and never shown. The phases run in this order: validate, before (only with `before`), expect (only with `expect`: the expectations are armed), resolve, actionability, action, dialog; a TIMEOUT names the phase it stopped in. With `expect`, the expectations are then collected: the action has already succeeded, so one still unmet when the budget ends is reported in `expected`, never as an error. The dialog policy ends with the dialog phase: a dialog the page raises afterwards takes the default handling and does not change the answer. With an optional `operationId`, a repeat while its record is kept is answered from the stored result instead of running again, unless the first settled `not-started` (see the `operationId` field and `GET /operations/{operationId}`). 200 means the browser operation completed, not that the website's transaction succeeded (observe with /wait and /snapshot). Never creates an instance; takes the per-tab mutation gate. An optional DialogPolicy authorizes handling one dialog raised by the action. Values (`value`, `promptText`, `values`) are never echoed in responses or logs. Timeouts report details.phase and details.outcome (not-started only when the final call was never invoked: click/hover/check run a trial pass first). An optional `before` lists 1 to 8 preconditions (WaitConditions; at most 16 non-compound conditions in all; no stableForMs) that are checked once, in order and without waiting, before the target is resolved: the first one that does not hold answers 409 PRECONDITION_FAILED (details.phase before, details.outcome not-started, details.index, details.kind and details.reason) and nothing is done; a precondition the page cannot answer within the budget is 504 TIMEOUT (phase before, outcome not-started). A target with `frameId` acts in that frame: a frameId the tab does not know is 404 FRAME_NOT_FOUND, one whose frame was removed is 409 FRAME_DETACHED, both with nothing done. A ref target (the target's ref, or the ref of its `within`) goes stale only through a main-frame navigation, or for a ref inside an iframe a new document in that frame (details.reason frame-navigated) or its removal (frame-gone), that lands BEFORE the input is dispatched (409 STALE_SNAPSHOT, details.reason navigated, details.outcome not-started when nothing was dispatched); a navigation the action itself causes (a link, a form submit, a script changing the URL) is its effect: the action answers 200 and the NEXT use of that snapshot's refs is stale. A navigation while the action is still resolving its target or waiting for actionability answers the same 409 (not-started) at once. A dialog that appears before the input is dispatched stops the action, even one the policy matches (a policy covers dialogs from dispatch on): 409 UNEXPECTED_DIALOG with details.outcome not-started. A popup expectation waits through the remaining budget. Only the first post-dispatch dialog can use the policy. During collection the browser accepts beforeunload and dismisses other dialogs. Confirmed dismissals appear in /events.
      */
     act(data: BrowserPageActRequest, options?: {
         browser_id?: string;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -343,6 +350,7 @@ export declare abstract class PageServiceBase {
      */
     extract(data: BrowserPageExtractRequest, options?: {
         browser_id?: string;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -372,6 +380,7 @@ export declare abstract class PageServiceBase {
      */
     wait(data: BrowserPageWaitRequest, options?: {
         browser_id?: string;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -401,6 +410,7 @@ export declare abstract class PageServiceBase {
      */
     actMany(data: BrowserPageActManyRequest, options?: {
         browser_id?: string;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -434,6 +444,7 @@ export declare abstract class PageServiceBase {
         start?: boolean;
         instanceGeneration?: string;
         allowedOrigins?: string[];
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -467,6 +478,7 @@ export declare abstract class PageServiceBase {
         start?: boolean;
         instanceGeneration?: string;
         allowedOrigins?: string[];
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -498,7 +510,7 @@ export declare abstract class PageServiceBase {
   
   **Links and images**: every link and image target is published the way `/snapshot` publishes link targets. Relative references are resolved against the page (and its `<base>`); a target carrying a secret-named query parameter (a `token`, `code`, `sig` and the like) keeps its path and loses its query and fragment (`https://example.org/cb?***`); a target with credentials in it is removed. Inline `data:` images become their alt text. CSS and SVG attributes that can carry a URL (`style`, `url(...)` presentation attributes, SVG references other than a plain element id such as `#icon`) and `title` tooltips are removed; inside an inline SVG only drawing attributes (geometry, paint, text layout, `id`, `class`, accessibility labels) are kept. Visible text is never changed. Use `/html` for the page's raw HTML with the original URLs.
   
-  **Size**: conversion cost grows with the number of elements and their nesting, so a page is refused with `422 PAGE_TOO_LARGE` when its HTML is longer than 4 MiB (4194304 characters), has more than 25000 elements, nests elements more than 256 deep, resolves its link and image references to more than 16777216 characters, or has tables that would pad out to more than 500000 cells (`details` names the limit). A long article such as a large Wikipedia page fits; such a page takes several seconds to convert. Other tabs of the same instance keep answering while a page converts and its link and image targets are published: both run off the instance's main thread. An instance converts two pages at a time; further calls wait their turn. A conversion that runs longer than 60 seconds, publishing the link and image targets included, is stopped (`504 TIMEOUT`, `details.phase` `conversion`). `maxChars` cuts the Markdown body at its last line break before the limit, or at exactly `maxChars` characters when the first line is longer.
+  **Size**: conversion cost grows with the number of elements and their nesting, so a page is refused with `422 PAGE_TOO_LARGE` when its HTML is longer than 4 MiB (4194304 characters), has more than 25000 elements, nests elements more than 256 deep, resolves its link and image references to more than 16777216 characters, has tables that would pad out to more than 500000 cells, or adds more than 8388608 characters to its text on conversion, as deeply nested quotes and lists do (`details` names the limit). A long article such as a large Wikipedia page fits; such a page takes several seconds to convert. Other tabs of the same instance keep answering while a page converts and its link and image targets are published: both run off the instance's main thread. An instance converts two pages at a time; further calls wait their turn. A conversion that runs longer than 60 seconds, publishing the link and image targets included, is stopped (`504 TIMEOUT`, `details.phase` `conversion`). `maxChars` cuts the Markdown body at its last line break before the limit, or at exactly `maxChars` characters when the first line is longer.
   
   **Timeout**: the call can include starting the browser instance, so clients wait up to 740 000 ms by default. When the client stops waiting, a `url` is still navigated to on the server, but the conversion is skipped or stopped.
      *
@@ -518,6 +530,7 @@ export declare abstract class PageServiceBase {
         frontmatter?: boolean;
         maxChars?: number;
         allowedOrigins?: string[];
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -545,7 +558,7 @@ export declare abstract class PageServiceBase {
      *
      * Generates a PDF of the current page. Supports format, landscape, margins, and background options.
   
-  Headless Chromium only: Firefox instances and headful instances (`showBrowser=true`) return `501 NOT_SUPPORTED`. Create the instance with `showBrowser=false` to export PDFs.
+  Chromium only, headless and visible (`showBrowser=true`) alike: a Firefox instance returns `501 NOT_SUPPORTED`. A visible browser prints one PDF of a tab at a time, so a second request for the same tab waits for the first; while the print dialog of the page itself is open in the window, the answer can be `409 TAB_BUSY`.
   
   A print that does not finish within 60 seconds (for example a page stuck in its own script) is `504 TIMEOUT` with `details.phase` `engine`; with `url`, the tab is free for other requests again from that answer on.
      */
@@ -560,6 +573,7 @@ export declare abstract class PageServiceBase {
         printBackground?: boolean;
         margin?: string;
         allowedOrigins?: string[];
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

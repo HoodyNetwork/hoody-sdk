@@ -228,6 +228,10 @@ export declare abstract class ProxyLogsServiceBase {
   **Server restart**: a restart ends every open stream without an event and the replay buffer starts empty, so reconnecting with an id from before the restart gets a `gap` event followed by new frames.
   
   A `: keepalive\n\n` comment heartbeat every 5 s keeps the connection alive. The server also sends one `: open\n\n` comment as soon as the stream is set up, after any initial batch, replay or `gap` event, so a stream with nothing to deliver yet still starts at once. Both are SSE comments, not frames: ignore them.
+     *
+     * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+     * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+     * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
      */
     stream(options?: {
         projectId?: string;
@@ -254,6 +258,7 @@ export declare abstract class ProxyLogsServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
+        idleTimeoutMs?: number;
     }, _templateVars?: {
         projectId?: string;
         computerId?: string;

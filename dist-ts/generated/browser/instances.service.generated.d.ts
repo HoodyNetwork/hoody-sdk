@@ -147,6 +147,7 @@ export declare abstract class InstancesServiceBase {
         allowedOrigins?: string[];
         checkpointId?: string;
         defaultMotion?: "instant" | "smooth";
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -194,9 +195,12 @@ export declare abstract class InstancesServiceBase {
   
   
   **Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
+  
+  **Attach**: with `attach` the number becomes a browser window that a person shares from their own computer, instead of a browser started here (see "Attached browsers"). It is taken from the body only and alone: a launch option beside it is `400 VALIDATION_ERROR` naming the field. The answer is the usual one with `attached: true`. The same share at another port (the same key) moves there and keeps its tabs. Where another browser runs at the number: `409 REQUIRES_RESTART` with `details.field` `attach`. One that arrives while a `/stop` of the same share is still running: `410 SHARE_ENDED`, because the stop counts.
      */
     launch(data?: BrowserInstancesLaunchRequest, options?: {
         browser_id?: string;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -229,6 +233,7 @@ export declare abstract class InstancesServiceBase {
     stop(options?: {
         browser_id?: string;
         expectedGeneration?: string;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -311,6 +316,7 @@ export declare abstract class InstancesServiceBase {
         allowedOrigins?: string[];
         checkpointId?: string;
         defaultMotion?: "instant" | "smooth";
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -349,6 +355,7 @@ export declare abstract class InstancesServiceBase {
     relaunch(data?: BrowserInstancesRelaunchRequest, options?: {
         browser_id?: string;
         start?: boolean;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -390,6 +397,7 @@ export declare abstract class InstancesServiceBase {
         start?: boolean;
         instanceGeneration?: string;
         allowedOrigins?: string[];
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -419,6 +427,7 @@ export declare abstract class InstancesServiceBase {
      */
     shutdown(options?: {
         browser_id?: string;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -465,6 +474,7 @@ export declare abstract class InstancesServiceBase {
     getDevtoolsUrls(options?: {
         browser_id?: string;
         start?: boolean;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

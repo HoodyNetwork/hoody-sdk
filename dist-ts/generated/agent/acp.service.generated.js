@@ -393,6 +393,7 @@ export class AcpServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -503,6 +504,7 @@ export class AcpServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -613,6 +615,7 @@ export class AcpServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -723,6 +726,7 @@ export class AcpServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -833,6 +837,7 @@ export class AcpServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -939,6 +944,7 @@ export class AcpServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.put(requestUrl, requestData);
@@ -1059,6 +1065,7 @@ export class AcpServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.put(requestUrl, requestData);
@@ -1066,7 +1073,7 @@ export class AcpServiceBase {
     /**
      * Get the realm&#x27;s default delegated agent.
      *
-     * Reads which agent new sessions created with follow_realm_backend:true run on in this realm: claude (Claude Code), antigravity (Antigravity) or empty (Hoody models). Sessions created without follow_realm_backend never read it. Whether the agent can start is GET /api/v1/agent/acp/agents. 500 store_failed when the realm's settings file cannot be read or parsed: the default is then unknown, and follow_realm_backend creates are refused 409 delegated_agent_unavailable (details.reason settings_unreadable) until the file is fixed. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins). A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. Omitted, an agent pinned to one realm uses that realm's settings and any other agent the Global realm's.
+     * Reads which agent new sessions created with follow_realm_backend:true run on in this realm: claude (Claude Code), antigravity (Antigravity) or empty (Hoody models). Sessions created without follow_realm_backend never read it. model and effort are what is stored for that agent in the same realm. Whether the agent can start is GET /api/v1/agent/acp/agents. 500 store_failed when the realm's settings file cannot be read or parsed: the default is then unknown, and follow_realm_backend creates are refused 409 delegated_agent_unavailable (details.reason settings_unreadable) until the file is fixed. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins). A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. Omitted, an agent pinned to one realm uses that realm's settings and any other agent the Global realm's.
      */
     async getDefault(options, _templateVars) {
         const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1132,6 +1139,7 @@ export class AcpServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -1214,6 +1222,7 @@ export class AcpServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.put(requestUrl, requestData);
@@ -1221,7 +1230,7 @@ export class AcpServiceBase {
     /**
      * Enable or disable a BYOA ACP backend.
      *
-     * Arms (or disarms) a BYOA ACP backend for delegated sessions. A delegated session (POST /api/v1/agent/sessions with backend:"acp") is refused by the daemon while its backend is disabled, so this is the prerequisite for the whole delegated-session capability on a host configured over HTTP. Writes tools.acp_agents.<agent>.enabled in settings.json. 404 unknown_agent for anything that is not a known BYOA backend (claude or antigravity). Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins). A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. Omitted, the settings of the realm a session created without a realm runs in are written: on an agent pinned to one realm that realm; otherwise, under a login limited to realms, its first realm, and else the active realm.
+     * Turns a BYOA ACP backend (Claude Code or Antigravity) off or on. Not needed before the first use: a session or Bot that names the agent runs on it when the switch was never set. false refuses the agent everywhere (its sessions answer `delegated_not_enabled`). true turns it on again, and also lets Hoody pick the agent where nobody named it: automatic reviews, the ready models, and Claude Code or Antigravity members of combined models. Writes tools.acp_agents.<agent>.enabled in settings.json. 404 unknown_agent for anything that is not a known BYOA backend (claude or antigravity). Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins). A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. Omitted, the settings of the realm a session created without a realm runs in are written: on an agent pinned to one realm that realm; otherwise, under a login limited to realms, its first realm, and else the active realm.
      */
     async __setACPEnabled(agent, data, options, _templateVars) {
         const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1320,6 +1329,7 @@ export class AcpServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.put(requestUrl, requestData);

@@ -113,7 +113,7 @@ export interface TerminalClientOptions extends DuplexOptions {
      * A network path that dies without a FIN or RST (laptop sleep, Wi-Fi or
      * mobile handover, NAT expiry) leaves the socket open with nothing on it.
      * The client sends a WebSocket ping every `livenessTimeout / 2`, the
-     * first one that long after the socket opens, and counts everything
+     * first one that long after the socket opens (on Bun at once), and counts everything
      * inbound as life: frames, pongs, the kit's own pings. When nothing at
      * all has arrived for `livenessTimeout`, counted from the open, the
      * socket is torn down and 'disconnect' fires with code 1006 and reason
@@ -122,8 +122,9 @@ export interface TerminalClientOptions extends DuplexOptions {
      *
      * The check needs a transport that exposes pings and pongs, which is the
      * `ws` package (the one in use whenever the connection carries headers, as
-     * with every `kitAuth` header form). A browser WebSocket and Node's
-     * built-in one expose neither, and there the check is inactive.
+     * with every `kitAuth` header form), or Bun's own WebSocket. A browser
+     * WebSocket and Node's built-in one expose neither, and there the check
+     * is inactive.
      */
     livenessTimeout?: number;
     /**
@@ -257,6 +258,8 @@ export declare class TerminalClient extends Duplex {
     private _readPending;
     /** The chunk now being delivered to 'output' listeners (a read() then takes all queued output). */
     private _deliveringOutput;
+    /** Output arrived on some connection of this client (see 'redraw'). */
+    private _everHadOutput;
     /** Stops the liveness check of the current socket; null when none runs. */
     private _stopLiveness;
     /** Set when the liveness check tore the socket down, until its close is reported. */
@@ -540,6 +543,15 @@ export declare class TerminalClient extends Duplex {
  *   in the stream's buffer is extra and kept, so a reader can get that
  *   prefix, then the gap, then the newest output, possibly resuming inside
  *   an escape sequence. The 'output' event had every byte
+ * - 'redraw' (unreadBytes: number): the output from here on does not continue
+ *   the earlier output, it starts over: the terminal sends the session's
+ *   recent history (up to 500 lines) and its screen again, then goes on live.
+ *   Comes before the 'output' event of its first bytes: after a reconnect, on
+ *   joining a session that already runs, and each time the kit repeats it
+ *   because the program wrote meanwhile. A program that collects the text
+ *   drops what it has; a terminal needs nothing, the bytes clear the screen
+ *   themselves. `unreadBytes` of earlier output are still to be read first
+ *   (0 when the stream is read as it comes)
  * - 'title' (string): window title changed
  * - 'preferences' (TerminalPreferences): server-pushed preferences
  * - 'terminal-id' (string): terminal session ID assigned

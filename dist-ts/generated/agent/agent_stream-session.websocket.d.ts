@@ -204,9 +204,9 @@ export interface IWebSocketConnectionOptions {
      * other drop. Every received message counts as activity.
      *
      * Default: 75000 when the transport can send protocol pings (the `ws`
-     * package, which this client uses on Node); the client then pings on
-     * its own and counts pings and pongs too, so a quiet but healthy stream
-     * is never cut. A browser WebSocket (and Bun's or Deno's) hides pings:
+     * package, which this client uses on Node, and Bun's WebSocket); the
+     * client then pings on its own and counts pings and pongs too, so a
+     * quiet but healthy stream is never cut. A browser WebSocket hides pings:
      * there the default is 75000 only on a channel with its own ping frame,
      * which the client then sends, and off otherwise. Set it there only
      * above the longest silence the server allows itself, such as its
@@ -332,7 +332,7 @@ export interface UnknownServerMessage {
         withheld: number;
     };
     /** With state done: the findings, in the order they were raised. The texts are a model's words about the work, not instructions. Omitted when there are none. */
-    findings?: {
+    findings?: ({
         id: string;
         round: number;
         severity: 'low' | 'medium' | 'high' | 'critical';
@@ -343,7 +343,7 @@ export interface UnknownServerMessage {
         line?: number;
         probe?: string;
         verifier_reason?: string;
-    }[];
+    })[];
     /** A one-line human summary of the call, for example "$ ls -la", with secret-shaped text redacted. */
     summary?: string;
     /** Remarks of the daemon about this review, such as an unpriced model. Omitted when there are none. */
@@ -383,13 +383,13 @@ export interface UnknownServerMessage {
     /** next_step: added inside the running turn; new_turn: started a turn; stop: a stop carried out. */
     how?: 'next_step' | 'new_turn' | 'stop';
     /** A stop: the work it acted on and how each ended. Omitted otherwise. */
-    stopped?: {
+    stopped?: ({
         kind: 'session' | 'task' | 'workflow_run' | 'bash_job' | 'loop';
         id: string;
         outcome: 'stopped' | 'already_done' | 'failed';
         detail?: string;
         cleanup?: 'detached_may_survive';
-    }[];
+    })[];
     /** A committed stop, whether or not it found work running: detached_may_survive means a shell command the session ran may have left a process (started in the background, detached) that no stop can be shown to have reached, so it may still be running. Absent when there is no such process. */
     cleanup?: 'detached_may_survive';
     /** Rich preview for the chat (an edit diff, the first lines of a written file). Omitted when there is none. */
@@ -402,7 +402,7 @@ export interface UnknownServerMessage {
         label?: string;
         owner: string;
         target: string;
-        outcomes: {
+        outcomes: ({
             name: string;
             when?: string;
             match?: {
@@ -413,7 +413,7 @@ export interface UnknownServerMessage {
                 text_contains?: string;
                 outcome?: 'completed' | 'failed' | 'cancelled';
             };
-        }[];
+        })[];
         from?: string;
         state: 'waiting' | 'done';
         outcome?: string;
@@ -453,8 +453,10 @@ export interface UnknownServerMessage {
     offer_session_allow?: boolean;
     /** The agent's own number for a resolved confirm gate. Omitted on a question gate. */
     gate_id?: number;
-    /** Why the gate exists, for example static_stakes, dir_access, hook_ask or approval_policy. Open set. Omitted by an older agent. */
+    /** Why the gate exists, for example static_stakes, dir_access, hook_ask, approval_policy or bot_limit. Open set. Omitted by an older agent. */
     gate_cause?: string;
+    /** On a Bot's own step that may go against one of its guardrails (gate_cause bot_limit): that guardrail, in the owner's words. A yes allows this step once and changes no guardrail. Omitted otherwise. */
+    limit?: string;
     /** The agent's coarse risk label for the call: read, write or destructive for a fleet action, write for a file write or edit, destructive for a file delete, high for a human-only gate, credential_access when a read, write or unknown call touches a known credential store (a label only: it parks and denies nothing by itself), unknown when the call has no class. Omitted by an older agent. */
     risk?: 'read' | 'write' | 'destructive' | 'high' | 'credential_access' | 'unknown';
     /** true when no automatic policy may answer this gate; a person must. Always present. */
@@ -579,9 +581,9 @@ export interface UnknownServerMessage {
     /** The tool_use id of the call this result answers (the tool_id of its event.tool_call). */
     tool_id?: string;
     /** The claims of the turn's last accepted report, in the model's order. */
-    claims?: {
+    claims?: ({
         text: string;
-        evidence: {
+        evidence: ({
             tool_call_id: string;
             status: 'linked' | 'foreign' | 'ambiguous' | 'unknown';
             receipt?: {
@@ -591,9 +593,9 @@ export interface UnknownServerMessage {
                 truncated?: boolean;
                 after_last_write: boolean;
             };
-        }[];
+        })[];
         evidence_status: 'linked' | 'none';
-    }[];
+    })[];
     /** true when this report replaced an earlier report_outcome of the same turn. Omitted otherwise. */
     replaced?: boolean;
     /** true when an automatic review sent the agent a correction after this report and the agent did not report again: the claims describe the work before the correction, so treat them as unverified. Omitted otherwise. */
@@ -678,6 +680,8 @@ export interface UnknownServerMessage {
     original_bytes?: number;
     /** The turn index the trim named. */
     turn_idx?: number;
+    /** On the message that hands a Bot's helper its task: how much of the start of text is standing rules, in UTF-16 units; the task begins there. As rules_len of a transcript's text block. Omitted otherwise. */
+    rules_len?: number;
     /** The tag the sending client attached to its input. A client drops an echo carrying its own tag (it already shows the message). On a turn dispatched through this API it is the turn id. Omitted on turns the agent started itself. */
     echo_tag?: string;
     /** Set when a loop fire started the turn: the loop. Omitted otherwise. */
@@ -725,6 +729,8 @@ export interface UnknownServerMessage {
         question: string;
         options?: string[];
     }[];
+    /** Names a question that outlives a restart of the agent: asked again afterwards, it carries the same key under a new question_id. Omitted on a question that is not kept. For recognizing the question only: answer with the frame envelope's gate ref. */
+    question_key?: string;
     /** The step's id in the workflow. */
     step_id?: string;
     /** The step's position in the run, as on its event.workflow_step_start; 0 for a step refused before it got one. */
@@ -906,6 +912,7 @@ export declare class AgentSessionsConnectWebSocket implements IAgentSessionsConn
     private _frameBuffer;
     private _frameWaiters;
     private _streamEnded;
+    private _onlyConnectionEnded;
     constructor(url: string, options?: IWebSocketConnectionOptions);
     /**
      * Turns a resume point the caller put on the URL, in `options.query` or in
@@ -960,6 +967,13 @@ export declare class AgentSessionsConnectWebSocket implements IAgentSessionsConn
      * new connect() meanwhile makes the answer irrelevant.
      */
     private probeRefusal;
+    /**
+     * A reconnect refused with HISTORY_GAP: the server no longer knows the position the
+     * stream was at (a restarted service numbers its events anew), and the same position
+     * gets the same answer. The next attempt starts from now, and the caller hears of the
+     * gap as onLagged / onControlFrame with code "replay_gap". True when that happened.
+     */
+    private dropStaleCursor;
     /** Stop the liveness timer of the current socket. */
     private stopLiveness;
     /**

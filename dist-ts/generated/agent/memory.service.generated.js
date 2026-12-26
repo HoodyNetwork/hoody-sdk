@@ -396,6 +396,7 @@ export class MemoryServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -403,7 +404,7 @@ export class MemoryServiceBase {
     /**
      * Read the realm&#x27;s memory data host.
      *
-     * Classifies which computer serves this realm's memory, and why it might not be served. `state` is one of leader (this computer serves it), follower (a healthy peer does), electing (no computer serves it yet because a host is being chosen; retry shortly), unavailable (a host is named but unreachable from here), stuck (no host can be chosen right now; `reason` says why, for example a permission refusal), not_realm_member (this computer is not tagged into the realm), fleet_disabled (this install has no Hoody computer identity, so it cannot serve realm memory), realm_blocked (the active realm selection is unavailable) or local (memory is kept on this computer itself, so no data host is involved). Every one of those is a 200: a realm with no serving host is an answer, not a failure. `hosts` lists the computers currently offering to serve the realm and the current host; `can_use_self` says whether PUT /api/v1/agent/memory/datahost would be offered. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Classifies which computer serves this realm's memory, and why it might not be served. `state` is one of leader (this computer serves it), follower (a healthy peer does), electing (no computer serves it yet because a host is being chosen; retry shortly), unavailable (a host is named but unreachable from here), stuck (no host can be chosen right now; `reason` says why, for example a permission refusal), not_realm_member (this computer is not tagged into the realm), fleet_disabled (this install has no Hoody computer identity, so it cannot serve realm memory), realm_blocked (the active realm selection is unavailable) or local (memory is kept on this computer itself, so no data host is involved). Every one of those is a 200: a realm with no serving host is an answer, not a failure. `hosts` lists the computers currently offering to serve the realm and the current host; `can_use_self` says whether PUT /api/v1/agent/memory/datahost would be offered. `only_copy` true: the memory is kept on that computer alone (`host`, or this one in the state local), so deleting that computer deletes it for good; read this before you delete a computer. null: no computer is named, so it is not known where the memory is; do not delete a computer then. `sync_problem` is there only while this computer's skills, agents and settings do not reach the realm's other computers: `code` is file_too_large (with `file`, `size_bytes`, `limit_bytes` and, for further files, `more_files`; it goes on once the file is smaller or gone) or not_syncing (every attempt has failed since `since`; it keeps trying), and `message` says it in words. `went_back` is there for 30 days after the memory was found in an older state than before, most likely because a snapshot of its computer was restored: `computer` and `computer_name` name that computer, `noticed_at` is when it was found, `last_change_at` when the last change that may be missing was seen, and `newest_memory_at` the time of the newest saved memory that is left. `moved` is there for 30 days after the memory began to be kept on another computer (the one before was deleted, or a person chose another): `from` and `from_name` name the one before, `at` is when it was noticed, `last_change_at` when the last change there was seen, and `copy` says whether the memory here is a copy of the one there. In both, `message` says it in one sentence with the days. They are noted by the realm's leading computer within about a minute. A restored state to which more was added before that than was lost is not noticed. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async getDataHost(options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -481,6 +482,7 @@ export class MemoryServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -488,7 +490,7 @@ export class MemoryServiceBase {
     /**
      * Assign this computer as the memory data host.
      *
-     * Elects THIS computer as the realm's memory data host: the recovery action when a realm's memory has no reachable host. Only self-assignment is implemented; naming a peer is refused 400 unsupported. The realm the assignment is for is named by `expect_realm` in the body, or by the request's realm (below); one of them is MANDATORY ("global" or a 24-hex id): naming neither is refused 400, never read as the global realm. When both are given and name different realms the request is refused 400 bad_request. Only the agent's active realm can be assigned: a realm switch between the data-host read and this call, or another realm, is refused 409 refused_realm_changed. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir does not change what is assigned. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins). A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Elects THIS computer as the realm's memory data host: the recovery action when a realm's memory has no reachable host. When this computer keeps the memory already, it goes on with it. When it has an older file of this realm's memory, that one is used, with what it held then. Otherwise a new, empty one starts. What another computer kept stays there and is not read any more. If that computer is only off, start it instead. While it answers, or another computer leads the realm and answers, nothing changes and the request is refused 409 refused_healthy_host. Only self-assignment is implemented; naming a peer is refused 400 unsupported. The realm the assignment is for is named by `expect_realm` in the body, or by the request's realm (below); one of them is MANDATORY ("global" or a 24-hex id): naming neither is refused 400, never read as the global realm. When both are given and name different realms the request is refused 400 bad_request. Only the agent's active realm can be assigned: a realm switch between the data-host read and this call, or another realm, is refused 409 refused_realm_changed. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir does not change what is assigned. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins). A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async claimDataHost(data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -575,6 +577,7 @@ export class MemoryServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.put(requestUrl, requestData);
@@ -665,6 +668,7 @@ export class MemoryServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -796,6 +800,7 @@ export class MemoryServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -915,6 +920,7 @@ export class MemoryServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -1174,7 +1180,7 @@ export class MemoryServiceBase {
     /**
      * Erase a memory project.
      *
-     * Erases everything a project owns: its observations, memories, summaries, sessions, lessons, slots, documents, search index and relation graph, and everything derived from them. IRREVERSIBLE, and NOT the same as deleting every item the listing returns: summaries and the relation graph cannot be deleted item by item, so an item-by-item delete leaves a project that still shapes future recall. Requires the single-use intent from POST /api/v1/agent/memory/write-intents (op "wipe_project", same project) in the body as `nonce`; every request that passes the request checks spends the intent, whether the wipe then succeeds or is refused (a realm that no longer matches, a missing project), so a retry needs a fresh one. A request refused by the request checks does not spend the intent (for example a malformed or unsupported realm, a computer header, an X-Hoody-Cwd or X-Hoody-Config-Dir header that is not valid UTF-8, a body that cannot be read, a failed admin authorization, a 403, or a rate limit (429)); the intent stays valid until it expires. Memory captured before the erasure is erased with it, and no session re-injects erased content, whether the wipe succeeds or fails. An audit entry survives by design: it records counts, never content. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install; the project comes from the path. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Erases everything a project owns: its observations, memories, summaries, sessions, lessons, slots, documents, search index and relation graph, and everything derived from them. IRREVERSIBLE, and NOT the same as deleting every item the listing returns: the listing does not show summaries, and the relation graph cannot be deleted item by item, so an item-by-item delete leaves a project that still shapes future recall. Requires the single-use intent from POST /api/v1/agent/memory/write-intents (op "wipe_project", same project) in the body as `nonce`; every request that passes the request checks spends the intent, whether the wipe then succeeds or is refused (a realm that no longer matches, a missing project), so a retry needs a fresh one. A request refused by the request checks does not spend the intent (for example a malformed or unsupported realm, a computer header, an X-Hoody-Cwd or X-Hoody-Config-Dir header that is not valid UTF-8, a body that cannot be read, a failed admin authorization, a 403, or a rate limit (429)); the intent stays valid until it expires. Memory captured before the erasure is erased with it, and no session re-injects erased content, whether the wipe succeeds or fails. A key under which nothing is stored (a folder path instead of the key GET /api/v1/agent/memory/projects gives, or a project erased before) is answered with 404 not_found. An audit entry survives by design: it records counts, never content. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install; the project comes from the path. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async deleteProject(project, data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1289,6 +1295,7 @@ export class MemoryServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.delete(requestUrl, requestData);
@@ -1296,7 +1303,7 @@ export class MemoryServiceBase {
     /**
      * Search memory (hybrid recall).
      *
-     * Hybrid recall across a project: BM25 + vector + graph fusion. The query is privacy-Strip'd before any tokenize/embed; the read is no-touch (it never strengthens future ranking). Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. 503 store_unavailable when the memory store is not available yet; retry shortly. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Hybrid recall across a project: BM25 + vector + graph fusion. The query is privacy-Strip'd before any tokenize/embed; the read is no-touch (it never strengthens future ranking). Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. 503 store_unavailable when the memory store is not available yet, or its computer did not answer in time: nothing was read then, which is not the same as no hits; retry shortly. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async search(data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1379,6 +1386,7 @@ export class MemoryServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -1472,6 +1480,7 @@ export class MemoryServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -1479,7 +1488,7 @@ export class MemoryServiceBase {
     /**
      * Erase the whole local memory store.
      *
-     * Deletes a realm's local memory store, every project in it, and lets the agent start an empty one. IRREVERSIBLE. It is also the repair of a store that is damaged and no longer opens (GET /api/v1/agent/memory/status: `recoverable` true), so it does not need a readable store. Requires the single-use intent from POST /api/v1/agent/memory/write-intents (op "wipe_store") in the body as `nonce`; every request that passes the request checks spends the intent, whether the erasure then succeeds or is refused, so a retry needs a fresh one. An intent for a project never erases the store, nor the reverse. Running sessions continue with an empty store, and none re-injects erased content; what they capture from then on is kept, unless memory is off. While another agent process has the store open, nothing is deleted: 409 memory_store_in_use. A failure is 500 memory_wipe_failed, and details.partly_deleted says whether some of the store is gone. `wiped` true is answered only when all of it is. Only a local store can be erased. Memory kept on a realm's data host is refused, 409 memory_wipe_unsupported: erase it per project with DELETE /api/v1/agent/memory/projects/{project}. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Deletes a realm's local memory store, every project in it, and lets the agent start an empty one. Older stores that were put aside when this computer began to use the realm's memory go with it (`scope.put_aside` of POST /api/v1/agent/memory/write-intents). IRREVERSIBLE. It is also the repair of a store that is damaged and no longer opens (GET /api/v1/agent/memory/status: `recoverable` true), so it does not need a readable store. Requires the single-use intent from POST /api/v1/agent/memory/write-intents (op "wipe_store") in the body as `nonce`; every request that passes the request checks spends the intent, whether the erasure then succeeds or is refused, so a retry needs a fresh one. An intent for a project never erases the store, nor the reverse. Running sessions continue with an empty store, and none re-injects erased content; what they capture from then on is kept, unless memory is off. While another agent process has the store open, nothing is deleted: 409 memory_store_in_use. A failure is 500 memory_wipe_failed, and details.partly_deleted says whether some of the store is gone. `wiped` true is answered only when all of it is. Only a local store can be erased. Memory kept on a realm's data host is refused, 409 memory_wipe_unsupported: erase it per project with DELETE /api/v1/agent/memory/projects/{project}. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async deleteStore(data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1566,6 +1575,7 @@ export class MemoryServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.delete(requestUrl, requestData);
@@ -1660,6 +1670,7 @@ export class MemoryServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -1754,6 +1765,7 @@ export class MemoryServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.put(requestUrl, requestData);

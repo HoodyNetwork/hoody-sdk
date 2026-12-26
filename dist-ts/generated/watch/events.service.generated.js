@@ -404,6 +404,7 @@ export class EventsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -660,6 +661,10 @@ export class EventsServiceBase {
      * Stream a watcher&#x27;s events over SSE
      *
      * Streams the watcher's file events over Server-Sent Events.
+     *
+     * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+     * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+     * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
      */
     async stream(id, options, _templateVars) {
         const { since_id, since_timestamp, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -767,7 +772,7 @@ export class EventsServiceBase {
         //
         // Cancel with requestOptions.signal; resume by passing the last seq you
         // saw back through the client's streamEvents(..., { since }).
-        return this.http.streamEvents('get', requestUrl, requestData, { sinceParam: 'since_id', documentedErrorCodes: { INVALID_REQUEST: 'Invalid request', INVALID_CURSOR: 'Invalid cursor', WATCHER_NOT_FOUND: 'Watcher not found', HISTORY_GAP: 'Replay history gap', MAX_CLIENTS_REACHED: 'Too many clients', SHUTTING_DOWN: 'Service shutting down' }, declaredEvents: ['file_event', 'lag', 'end'] });
+        return this.http.streamEvents('get', requestUrl, requestData, { sinceParam: 'since_id', documentedErrorCodes: { INVALID_REQUEST: 'Invalid request', INVALID_CURSOR: 'Invalid cursor', WATCHER_NOT_FOUND: 'Watcher not found', HISTORY_GAP: 'Replay history gap', MAX_CLIENTS_REACHED: 'Too many clients', SHUTTING_DOWN: 'Service shutting down' }, declaredEvents: ['file_event', 'lag', 'end'], idleTimeoutMs: options?.idleTimeoutMs ?? 90000 });
     }
     /**
      * Stream a watcher&#x27;s events over WebSocket

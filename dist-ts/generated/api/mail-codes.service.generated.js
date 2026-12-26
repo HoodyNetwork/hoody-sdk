@@ -370,6 +370,7 @@ export class MailCodesServiceBase {
         if (requestData.timeoutMs === undefined) {
             requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 45000);
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
 }

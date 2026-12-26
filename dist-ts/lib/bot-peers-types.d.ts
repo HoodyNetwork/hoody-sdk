@@ -82,6 +82,11 @@ export interface BotPeerPropagation {
     pending_count?: number;
     target_count?: number;
     deny_targets?: BotPeerDenyTarget[];
+    /** Whether the answering Bot URL's address works yet; `ready_at` is null unless `state` is "ready". */
+    address?: {
+        state: 'pending' | 'ready' | 'failed' | 'none' | 'unknown';
+        ready_at: string | null;
+    };
 }
 /** An agent's acknowledgement of its contact entry. (generated: AgentBotsPeersSetResponse['data']['ack']) */
 export interface BotPeerAck {

@@ -327,6 +327,7 @@ export class ServersServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -580,6 +581,7 @@ export class ServersServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -930,6 +932,7 @@ export class ServersServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.post(requestUrl, requestData);
     }
     /**
@@ -994,6 +997,7 @@ export class ServersServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -1335,6 +1339,7 @@ export class ServersServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -1439,6 +1444,7 @@ export class ServersServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.post(requestUrl, requestData);
     }
     /**
@@ -1527,12 +1533,13 @@ export class ServersServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
      * Rename your server
      *
-     * Requires a direct owner login session (Bearer JWT). No Basic, delegated tokens or impersonation. Returns 404 when renaming is disabled. Read GET /servers/{id} first. Supply its current display_name_version, even for an unchanged name. Use 1–48 Unicode code points before and after NFC and trimming and collapsing ASCII spaces. Include a letter or digit. No symbols, emoji, reserved identities or technical IDs. Names are unique per account across realms and plans after NFKC and lowercase. Addresses and technical names stay unchanged. After a conflict read again before choosing another name. Ten attempts per account per minute. Respect Retry-After and data.retry_after_seconds.
+     * Requires a direct owner login session (Bearer JWT). Auth tokens and HTTP Basic are not accepted. Returns 404 when renaming is disabled. Read GET /servers/{id} first. Supply its current display_name_version, even for an unchanged name. Use 1–48 Unicode code points before and after NFC and trimming and collapsing ASCII spaces. Include a letter or digit. No symbols, emoji, reserved identities or technical IDs. Names are unique per account across realms and plans after NFKC and lowercase. Addresses and technical names stay unchanged. After a conflict read again before choosing another name. Ten attempts per account per minute. Respect Retry-After and data.retry_after_seconds.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async rename(id, data, options) {
@@ -1631,6 +1638,7 @@ export class ServersServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.patch(requestUrl, requestData);
     }
     /**
@@ -1744,6 +1752,7 @@ export class ServersServiceBase {
         if (requestData.timeoutMs === undefined) {
             requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 90000);
         }
+        requestData.answersJson = true;
         return this.http.post(requestUrl, requestData);
     }
     /**
@@ -1856,6 +1865,7 @@ export class ServersServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -2206,6 +2216,7 @@ export class ServersServiceBase {
         if (requestData.timeoutMs === undefined) {
             requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 90000);
         }
+        requestData.answersJson = true;
         return this.http.post(requestUrl, requestData);
     }
     /**
@@ -2310,6 +2321,7 @@ export class ServersServiceBase {
         if (requestData.timeoutMs === undefined) {
             requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 90000);
         }
+        requestData.answersJson = true;
         return this.http.post(requestUrl, requestData);
     }
     /**
@@ -2374,6 +2386,7 @@ export class ServersServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -2455,6 +2468,7 @@ export class ServersServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -2558,6 +2572,7 @@ export class ServersServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.post(requestUrl, requestData);
     }
     /**
@@ -2662,6 +2677,7 @@ export class ServersServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -3002,6 +3018,7 @@ export class ServersServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -3106,6 +3123,7 @@ export class ServersServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         return this.http.put(requestUrl, requestData);
     }
     async enableAutoRenew(...__args) {

@@ -85,6 +85,7 @@ export declare abstract class OperationsServiceBase {
         browser_id?: string;
         instanceGeneration?: string;
         operationTimeoutMs?: number;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in WalletService.
  */
 import { HttpClient } from '../http-client.js';
-import type { ApiWalletGetBalancesResponse, ApiWalletGetGeneralBalanceResponse, ApiWalletListTransactionsResponse, ApiWalletGetTransactionResponse, ApiWalletGetGithubBonusStatusResponse, ApiWalletClaimGithubBonusResponse } from '../types.js';
+import type { ApiWalletGetBalancesResponse, ApiWalletGetGeneralBalanceResponse, ApiWalletListTransactionsResponse, ApiWalletGetTransactionResponse } from '../types.js';
 export declare abstract class WalletServiceBase {
     protected readonly http: HttpClient;
     protected readonly _kitNamespace: string | undefined;
@@ -175,48 +175,4 @@ export declare abstract class WalletServiceBase {
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
     }): Promise<ApiWalletGetTransactionResponse>;
-    /**
-     * Get GitHub connection bonus status
-     *
-     * Status of the one-time GitHub connection bonus for the authenticated user. When the offer is disabled the response carries only { enabled: false } (plus the caller's own historical claim, if any).
-     */
-    getGithubBonusStatus(options?: {
-        signal?: AbortSignal;
-        timeoutMs?: number;
-        retries?: number;
-        retryDelayMs?: number;
-        retryOnStatuses?: number[];
-        middlewareContext?: Record<string, unknown>;
-        authRetry?: boolean;
-        cache?: boolean | number;
-        rawResponse?: boolean;
-        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
-        headers?: Record<string, string>;
-        responseIsFinal?: boolean;
-        keyedInProgressWait?: boolean;
-        redactBodyKeys?: string[];
-        maxResponseBytes?: number;
-    }): Promise<ApiWalletGetGithubBonusStatusResponse>;
-    /**
-     * Claim the GitHub connection bonus
-     *
-     * Grants the one-time GitHub connection bonus to the authenticated user when eligible. Idempotent: a second call returns already_claimed and credits nothing. Always 200: the outcome is in data.result.
-     */
-    claimGithubBonus(options?: {
-        signal?: AbortSignal;
-        timeoutMs?: number;
-        retries?: number;
-        retryDelayMs?: number;
-        retryOnStatuses?: number[];
-        middlewareContext?: Record<string, unknown>;
-        authRetry?: boolean;
-        cache?: boolean | number;
-        rawResponse?: boolean;
-        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
-        headers?: Record<string, string>;
-        responseIsFinal?: boolean;
-        keyedInProgressWait?: boolean;
-        redactBodyKeys?: string[];
-        maxResponseBytes?: number;
-    }): Promise<ApiWalletClaimGithubBonusResponse>;
 }

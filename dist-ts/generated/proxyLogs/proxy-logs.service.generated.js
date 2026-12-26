@@ -631,6 +631,7 @@ export class ProxyLogsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -1188,6 +1189,7 @@ export class ProxyLogsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -1223,6 +1225,10 @@ export class ProxyLogsServiceBase {
   **Server restart**: a restart ends every open stream without an event and the replay buffer starts empty, so reconnecting with an id from before the restart gets a `gap` event followed by new frames.
   
   A `: keepalive\n\n` comment heartbeat every 5 s keeps the connection alive. The server also sends one `: open\n\n` comment as soon as the stream is set up, after any initial batch, replay or `gap` event, so a stream with nothing to deliver yet still starts at once. Both are SSE comments, not frames: ignore them.
+     *
+     * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+     * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+     * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
      */
     async stream(options, _templateVars) {
         const { projectId, computerId, serviceName, kind, level, excludeService, source, afterId, lastEventId, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1367,6 +1373,6 @@ export class ProxyLogsServiceBase {
         //
         // Cancel with requestOptions.signal; resume by passing the id of the last
         // frame you received as lastEventId.
-        return this.http.streamEvents('get', requestUrl, requestData, { documentedErrorCodes: { INVALID_QUERY_PARAMETER: 'Invalid query parameter', LOGS_SCOPE_UNAVAILABLE: 'Log cannot be read' } });
+        return this.http.streamEvents('get', requestUrl, requestData, { documentedErrorCodes: { INVALID_QUERY_PARAMETER: 'Invalid query parameter', LOGS_SCOPE_UNAVAILABLE: 'Log cannot be read' }, idleTimeoutMs: options?.idleTimeoutMs ?? 90000 });
     }
 }

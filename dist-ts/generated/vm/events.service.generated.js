@@ -294,6 +294,10 @@ export class EventsServiceBase {
   `monitor-stalled` is easy to miss: it carries `{run, stalled}` and is sent when QEMU stops responding to control commands and again when it recovers. The VM stays `Running` throughout, so no `state` event marks either change. While `stalled` is true, pause and resume are refused; `GET /api/v1/vm/vms/{name}` shows the same fact as `monitor_stalled`.
   
   The stream follows the VM its snapshot described, identified by `vm_id`, not by name. If the VM is deleted and a new VM is created with the same name, the new VM's events are not sent here; a `resync` that finds the name held by a different VM ends the stream with a `deleted` for the original one.
+     *
+     * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+     * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+     * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
      */
     async stream(name, options, _templateVars) {
         const { events, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -397,7 +401,7 @@ export class EventsServiceBase {
         // lazy, so nothing is sent until the caller starts iterating.
         //
         // Cancel with requestOptions.signal. This route takes no resume cursor.
-        return this.http.streamEvents('get', requestUrl, requestData, { declaredEvents: ['state', 'progress', 'sidecar', 'qmp-error', 'snapshot', 'share-quota', 'monitor-stalled', 'deleted', 'resync'] });
+        return this.http.streamEvents('get', requestUrl, requestData, { declaredEvents: ['state', 'progress', 'sidecar', 'qmp-error', 'snapshot', 'share-quota', 'monitor-stalled', 'deleted', 'resync'], idleTimeoutMs: options?.idleTimeoutMs ?? 90000 });
     }
     /**
      * Stream every VM&#x27;s events
@@ -407,6 +411,10 @@ export class EventsServiceBase {
   There is no opening snapshot: read `GET /api/v1/vm/vms` for the current set. `?events=` decides which kinds are sent; `deleted` and `resync` cannot be excluded. Here `deleted` does not end the stream. Events wait in a bounded buffer. If this client reads too slowly and the oldest are dropped, the server sends one `resync` with no `name`, `scope: "stream"`, and the number lost in `data.lost`. It does not say which events or VMs were lost, so a deletion may be among them: re-read `GET /api/v1/vm/vms` after every `resync`. Frames carry no `id:` and nothing is replayed.
   
   The event kinds are the same as on the per-VM stream, `GET /api/v1/vm/vms/{name}/events`. Every event carries `name` and `vm_id` except `resync`, which is about the connection rather than a VM: detect it by `scope` or by the absence of `name`, never by a particular name (`all`, for example, is a valid VM name).
+     *
+     * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+     * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+     * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
      */
     async streamAll(options, _templateVars) {
         const { events, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -479,6 +487,6 @@ export class EventsServiceBase {
         // lazy, so nothing is sent until the caller starts iterating.
         //
         // Cancel with requestOptions.signal. This route takes no resume cursor.
-        return this.http.streamEvents('get', requestUrl, requestData, { declaredEvents: ['state', 'progress', 'sidecar', 'qmp-error', 'snapshot', 'share-quota', 'monitor-stalled', 'deleted', 'resync'] });
+        return this.http.streamEvents('get', requestUrl, requestData, { declaredEvents: ['state', 'progress', 'sidecar', 'qmp-error', 'snapshot', 'share-quota', 'monitor-stalled', 'deleted', 'resync'], idleTimeoutMs: options?.idleTimeoutMs ?? 90000 });
     }
 }

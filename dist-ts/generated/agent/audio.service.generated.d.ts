@@ -154,6 +154,10 @@ export declare abstract class AudioServiceBase {
      * Turn text into speech, streamed over SSE.
      *
      * The same request as POST /api/v1/agent/audio/speech, answered as Server-Sent Events while the audio is made: speech.audio.delta frames (pcm or mp3), then speech.audio.done. Only for models that stream speech. Nothing is written before the first frame: a failure before it is an ordinary JSON error with its status; after it, an error frame. A `: ping` comment is sent every 25 s. Every call is billed: do not replay a stream automatically. Each open stream holds one of the client IP's stream slots. The call is billed to the realm it acts in. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins). A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. Omitted, an agent pinned to one realm uses that realm and any other agent its active realm. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     *
+     * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+     * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+     * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
      */
     protected __createSpeechStream(data: AgentCreateSpeechStreamRequest, options?: {
         agentRealm?: "global" | (string & {});
@@ -172,6 +176,7 @@ export declare abstract class AudioServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
+        idleTimeoutMs?: number;
     }, _templateVars?: {
         projectId?: string;
         computerId?: string;
@@ -212,6 +217,10 @@ export declare abstract class AudioServiceBase {
      * Turn speech into text, streamed over SSE.
      *
      * The same request as POST /api/v1/agent/audio/transcriptions for wav and mp3, answered as Server-Sent Events: transcript.text.delta frames as the model hears more, then transcript.text.done with the whole transcript. Only for a model whose GET /api/v1/agent/audio/models row has partials true (another model is 400 bad_request before any paid call); response_format is json. Nothing is written before the first frame: a failure before it is an ordinary JSON error with its status; after it, an error frame. A `: ping` comment is sent every 25 s. Every call is billed: do not replay a stream automatically. Each open stream holds one of the client IP's stream slots. The call is billed to the realm it acts in. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins). A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. Omitted, an agent pinned to one realm uses that realm and any other agent its active realm. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     *
+     * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+     * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+     * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
      */
     protected __createTranscriptionStream(data: FormData, options?: {
         agentRealm?: "global" | (string & {});
@@ -230,6 +239,7 @@ export declare abstract class AudioServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
+        idleTimeoutMs?: number;
     }, _templateVars?: {
         projectId?: string;
         computerId?: string;

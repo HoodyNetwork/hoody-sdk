@@ -478,6 +478,7 @@ export class ProgramsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -540,6 +541,7 @@ export class ProgramsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -638,6 +640,7 @@ export class ProgramsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -698,6 +701,7 @@ export class ProgramsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -774,6 +778,7 @@ export class ProgramsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -887,6 +892,7 @@ export class ProgramsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -985,6 +991,7 @@ export class ProgramsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -1083,6 +1090,7 @@ export class ProgramsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -1181,6 +1189,7 @@ export class ProgramsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -1296,6 +1305,7 @@ export class ProgramsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -1407,6 +1417,7 @@ export class ProgramsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -1526,6 +1537,7 @@ export class ProgramsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -1660,6 +1672,7 @@ export class ProgramsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -1758,6 +1771,7 @@ export class ProgramsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -1765,7 +1779,7 @@ export class ProgramsServiceBase {
     /**
      * Get all program statuses
      *
-     * Retrieves the current runtime status of all configured programs. Returns information about whether each program is running, stopped, or in another state, along with process details for running programs. A port-range program gets one status from its non-stopped instances: the state they all share (so a range whose only instance is `fatal` is `fatal`), `running` when every one is starting or running, `partial` when some are and some are not, `stopped` when none is listed or none is up, and `unknown` when its instances could not be read. A standard program's status read that cannot query program states can report `stopped`, which is not proof the process ended.
+     * Retrieves the current runtime status of all configured programs. Returns information about whether each program is running, stopped, or in another state, along with process details for running programs. A port-range program gets one status from its non-stopped instances: the state they all share (so a range whose only instance is `fatal` is `fatal`), `running` when every one is starting or running, `partial` when some are and some are in another state, such as `fatal` (a stopped instance does not make a range partial), `stopped` when none is listed or none is up, and `unknown` when its instances could not be read. A standard program's status read that cannot query program states can report `stopped`, which is not proof the process ended.
      */
     async listStatuses(_templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'daemon.programs.listStatuses');
@@ -1818,6 +1832,7 @@ export class ProgramsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -1825,7 +1840,7 @@ export class ProgramsServiceBase {
     /**
      * Get specific program status
      *
-     * Retrieves the runtime status of one program. A standard program returns `status` (with PID and uptime when running). A port-range program returns `instance` when `port` is given, otherwise `instances` with `running_count` and `total_count`. That list omits `stopped` instances and includes every other state; `running_count` counts only the `starting` and `running` ones, and `summary` gives one status for the range (`partial` when some instances are up and some are not). When the instances could not be read at all, the whole-range answer is a 500 rather than an empty list. A standard program or a single port whose status read cannot query program states can report `stopped`, which is not proof the process ended.
+     * Retrieves the runtime status of one program. A standard program returns `status` (with PID and uptime when running). A port-range program returns `instance` when `port` is given, otherwise `instances` with `running_count` and `total_count`. That list omits `stopped` instances and includes every other state; `running_count` counts only the `starting` and `running` ones, and `summary` gives one status for the range (`partial` when some listed instances are up and some are not; a stopped one is not listed). When the instances could not be read at all, the whole-range answer is a 500 rather than an empty list. A standard program or a single port whose status read cannot query program states can report `stopped`, which is not proof the process ended.
      */
     async getStatus(id, options, _templateVars) {
         const { port, include_stats, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1949,6 +1964,7 @@ export class ProgramsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -2099,6 +2115,7 @@ export class ProgramsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -2116,6 +2133,10 @@ export class ProgramsServiceBase {
   - `: keepalive` comment lines while the log is quiet (every 15 s).
   
   At most 32 log streams are open across the daemon at once; the next is a 429.
+     *
+     * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+     * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+     * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
      */
     async streamLogs(id, options, _templateVars) {
         const { type, lines, port, offset, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -2285,7 +2306,7 @@ export class ProgramsServiceBase {
         // lazy, so nothing is sent until the caller starts iterating.
         //
         // Cancel with requestOptions.signal. This route takes no resume cursor.
-        return this.http.streamEvents('get', requestUrl, requestData, { documentedHeaders: { CacheControl: 'Cache-Control' } });
+        return this.http.streamEvents('get', requestUrl, requestData, { documentedHeaders: { CacheControl: 'Cache-Control' }, idleTimeoutMs: options?.idleTimeoutMs ?? 90000 });
     }
     /**
      * Choose whether a program starts with the computer
@@ -2390,6 +2411,7 @@ export class ProgramsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);

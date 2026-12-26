@@ -290,9 +290,9 @@ export class FramesServiceBase {
      * Returns up to 200 live frames of a tab in breadth-first tree order (main frame first; truncated reports when more frames exist). Each frame carries an opaque frameId scoped to the instance generation, `fr_gen_<16 hex digits>:<n>` (the instance generation after `fr_`, for example `fr_gen_4a1c9f2b7d3e5081:2`), that stays stable across same-origin, cross-origin, and out-of-process navigations of that frame and ends when the frame detaches (a current-generation frameId seen on this tab that has detached answers 409 FRAME_DETACHED within the 4096-entry tombstone cap; an unknown, other-tab, or evicted current-generation ID answers 404 FRAME_NOT_FOUND; a foreign-generation ID answers 409 INSTANCE_CHANGED). Pass frameId inside Target on /action, /actions, or /wait. Never creates an instance and does not take the per-tab mutation gate. URLs are redacted and capped at 8192 characters; frame names are filtered and capped at 256 characters.
      */
     async list(options, _templateVars) {
-        const { browser_id, instanceGeneration, tabId, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, instanceGeneration, tabId, operationTimeoutMs, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         // Retired option names are refused by name, never dropped.
-        refuseRetiredOptions(options, 'browser.frames.list', [['paramTimeoutMs', 'operationTimeoutMs']]);
+        refuseRetiredOptions(options, 'browser.frames.list', [['paramTimeoutMs', 'operationTimeoutMs'], ['XHoodyShareKey', 'shareKey']]);
         this._refuseTemplateVarsIn(options, 'options', 'browser.frames.list');
         // Runtime constraint validation for browser_id
         if (browser_id !== undefined && browser_id !== null) {
@@ -335,6 +335,9 @@ export class FramesServiceBase {
                 }
             }
         }
+        // Runtime constraint validation for shareKey
+        if (shareKey !== undefined && shareKey !== null) {
+        }
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
         requestData.query = {};
@@ -354,6 +357,11 @@ export class FramesServiceBase {
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
         // the query or the body, picks the host.
         let requestUrl = this.buildTemplateUrl(`/api/v1/browser/frames`, _templateVars || {}, requestData.query);
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (shareKey !== undefined) {
+            requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+        }
         // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
         this._mergeCallHeaders(requestData, __callHeaders);
         if (signal) {
@@ -400,6 +408,7 @@ export class FramesServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);

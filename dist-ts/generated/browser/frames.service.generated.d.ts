@@ -86,6 +86,7 @@ export declare abstract class FramesServiceBase {
         instanceGeneration?: string;
         tabId?: number;
         operationTimeoutMs?: number;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

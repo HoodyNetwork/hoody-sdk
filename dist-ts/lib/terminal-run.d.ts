@@ -19,7 +19,10 @@ export interface TerminalExecOptions {
     timeout?: number;
     /** Environment variables */
     env?: Record<string, string>;
-    /** AbortSignal for cancellation */
+    /**
+     * Cancels the run and stops the command. The run then rejects as every aborted call does: an
+     * ApiError with status 0 and code 'ABORTED' (its name is 'AbortError').
+     */
     signal?: AbortSignal;
     /** Polling interval in ms (default: 250, min: 100). Only a named terminal (terminalId N) is polled. */
     pollIntervalMs?: number;
@@ -29,7 +32,10 @@ export interface TerminalExecOptions {
      * N >= 1 runs it in terminal N itself (created when it does not exist yet), as a plain
      * execute: its display and environment stay, and the output is terminal text (stderr merged
      * into stdout, CRLF line endings, escape sequences removed, leading and trailing whitespace
-     * trimmed).
+     * trimmed). Such a command does not need the connection: when the line is lost, run() goes on
+     * asking and returns the result once the line is back. After ten minutes without any answer it
+     * rejects; the error's `commandId` is what `terminal.commands.get` takes. The default run is one
+     * open request, and losing it stops the command: use a terminal number for a long one.
      *
      * `terminal_id` (the API's spelling) is read the same way; both set to different terminals is
      * refused. `serviceIndex` is a retired spelling and is refused: pass the same number as

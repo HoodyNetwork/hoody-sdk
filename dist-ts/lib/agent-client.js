@@ -74,6 +74,40 @@ function abortError(signal) {
     err.name = 'AbortError';
     return err;
 }
+/** The default of `idleTimeoutMs`: more than three of the agent's heartbeats. */
+const AGENT_STREAM_IDLE_MS = 90_000;
+/** `body` read as it comes, failing with `failure(null)` after `idleMs` without a byte and with `failure(e)` when a read fails. */
+function watchedBody(body, idleMs, failure) {
+    const reader = body.getReader();
+    return new ReadableStream({
+        async pull(controller) {
+            let timer;
+            const silence = new Promise((resolve) => {
+                // A timer holds 2^31 - 1 ms: a longer wait (or Infinity) means no limit, not one that is over at once.
+                if (idleMs > 0 && idleMs < 2 ** 31)
+                    timer = setTimeout(() => resolve('silent'), idleMs);
+            });
+            try {
+                const read = await Promise.race([reader.read(), silence]);
+                if (read === 'silent')
+                    controller.error(failure(null));
+                else if (read.done)
+                    controller.close();
+                else
+                    controller.enqueue(read.value);
+            }
+            catch (error) {
+                controller.error(failure(error));
+            }
+            finally {
+                clearTimeout(timer);
+            }
+        },
+        cancel(reason) {
+            return reader.cancel(reason);
+        },
+    }, { highWaterMark: 0 });
+}
 /**
  * Dispatch a streaming prompt turn against an existing agent session and return
  * a handle over the SSE event stream. Create the session first via
@@ -100,6 +134,7 @@ export async function streamAgentPrompt(client, args) {
     const base = scoped.getKitUrl('agent', computer, args.serviceIndex ?? 1);
     // The gate policy travels as the X-Hoody-Gate-Policy header only (below), never as the `?policy=` query.
     const url = `${base}/api/v1/agent/sessions/${encodeSegment(sessionId, 'sessionId')}/prompt:stream`;
+    const idleMs = args.idleTimeoutMs ?? AGENT_STREAM_IDLE_MS;
     // A signal already aborted: nothing has been sent, so nothing runs.
     if (args.signal?.aborted)
         throw abortError(args.signal);
@@ -278,9 +313,28 @@ export async function streamAgentPrompt(client, args) {
     // `event.error` would truncate a still-running turn — or return before a
     // confirm gate the error preceded is parked.
     let lastError = null;
+    /** Why the agent closed the stream, from its `end` frame. */
+    let endReason = null;
     (async () => {
         try {
-            for await (const sse of parseSseStream(res.body)) {
+            const lineFailure = (error) => {
+                // An abort (the turn's stop, or its end) is not a broken line.
+                if (ac.signal.aborted || error instanceof ApiError || error?.name === 'AbortError')
+                    return error;
+                const what = error === null
+                    ? `The agent's stream sent nothing for ${idleMs / 1000} s, not even a heartbeat`
+                    : `The agent's stream broke off (${error instanceof Error ? error.message : String(error)})`;
+                return new ApiError({
+                    message: `${what}; the turn may still be running${turnId !== null ? ` (${turnId})` : ''}: read its result with sessions.turns.get`,
+                    status: res.status,
+                    code: error === null ? 'ETIMEDOUT' : 'STREAM_READ_FAILED',
+                    method: 'POST',
+                    url,
+                    request: { method: 'POST', url, headers: {} },
+                    ...(error !== null ? { cause: error } : {}),
+                });
+            };
+            for await (const sse of parseSseStream(watchedBody(res.body, idleMs, lineFailure))) {
                 // Skip data-less frames — e.g. the gateway's leading `retry: 5000`
                 // reconnect directive, which the SSE parser surfaces with empty data.
                 if (typeof sse.data === 'string' && sse.data.trim() === '')
@@ -330,8 +384,11 @@ export async function streamAgentPrompt(client, args) {
                     });
                 }
                 if (bare === 'end') {
-                    finishOk('end', inner?.data ?? null);
-                    return;
+                    // The agent closes the stream, not the turn: a stopped or restarted agent says "session closed" in the
+                    // middle of an answer. Without the turn's own end before it, the text is not a whole reply.
+                    const reason = inner?.data && typeof inner.data === 'object' ? inner.data.reason : undefined;
+                    endReason = typeof reason === 'string' && reason !== '' ? reason : null;
+                    break;
                 }
                 const promptEvent = { type, data: inner?.data ?? null, seq };
                 if (envelope && typeof envelope.incarnation === 'string')
@@ -409,7 +466,7 @@ export async function streamAgentPrompt(client, args) {
                 firstDoneInReplay();
                 return;
             }
-            // Stream closed without an explicit terminal event (agent_done/quit/end) =
+            // Stream closed without an explicit terminal event (agent_done/quit) =
             // a dropped/truncated turn — surface it rather than resolving as success
             // with a partial `text`. Prefer a recorded error notice if present.
             const truncated = () => {
@@ -418,8 +475,9 @@ export async function streamAgentPrompt(client, args) {
                     return;
                 }
                 finishErr(new ApiError({
-                    message: 'agent stream closed before the turn completed (no agent_done/quit) — the reply may be truncated',
+                    message: `agent stream closed before the turn completed (${endReason ?? 'no agent_done/quit'}) — the reply may be truncated`,
                     status: 0,
+                    code: 'TURN_INCOMPLETE',
                     request: { method: 'POST', url, headers: {} },
                     response: null,
                 }));

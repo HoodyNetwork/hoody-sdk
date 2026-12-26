@@ -61,6 +61,11 @@ export declare class ApiError extends Error {
         outcome?: ApiErrorOutcome;
         attempts?: number;
     });
+    /**
+     * The `details` object of the server's answer (`response`), when it has one: what the caller needs to go on,
+     * for example the `confirm_token` of a `tool_needs_confirmation`. Undefined when there is none.
+     */
+    get details(): Record<string, unknown> | undefined;
 }
 export declare function isApiError(error: unknown): error is ApiError;
 /**

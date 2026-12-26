@@ -1,5 +1,7 @@
 import type { BotsServiceBase } from '../generated/agent/bots.service.generated.js';
+import { type BotAskFile } from './bot-message-files.js';
 import type { AgentBotsMessagesSendResponse } from '../generated/types.js';
+export type { BotAskFile } from './bot-message-files.js';
 /** The URL template variables: the LAST parameter of a Bot method (its options come before them on a kit whose Bot routes take a realm). */
 type LastParameter<F extends (...args: never[]) => unknown> = Required<Parameters<F>> extends [...unknown[], infer L] ? L | undefined : never;
 type TemplateVars = LastParameter<BotsServiceBase['get']>;
@@ -51,11 +53,13 @@ export interface BotAskOptions {
     agentRealm?: string;
     /**
      * The message's Idempotency-Key. Default: a new random key, returned as
-     * `idempotencyKey`. Asking again with the same key and text (after a crash,
+     * `idempotencyKey`. Asking again with the same key, text and files (after a crash,
      * say) does not send the message twice; it waits for the same reply. A
      * blank key is refused (INVALID_IDEMPOTENCY_KEY).
      */
     idempotencyKey?: string;
+    /** Up to four local files, in order. For a message of files alone, pass '' as the text. */
+    files?: readonly BotAskFile[];
     /**
      * Follow the log from this seq. Default: the whole log, skipping to the
      * message's own row. Pass the seq you already followed to.
@@ -85,7 +89,7 @@ export interface BotAskResult {
     idempotencyKey: string;
     /**
      * True when the message went under `idempotencyKey`: asking again with that
-     * key and text does not send it twice. False on a kit that does not keep
+     * key, text and files does not send it twice. False on a kit that does not keep
      * keys (one that lists neither `bots` nor `bot_message_idempotency`): the message went once,
      * without a key, and asking again sends it again.
      */
@@ -112,7 +116,7 @@ export interface BotAskResult {
 declare module '../generated/agent/bots.service.js' {
     interface BotsService {
         /**
-         * Send `text` to the Bot under an Idempotency-Key and wait for its reply.
+         * Send `text`, and `files` when given, to the Bot under an Idempotency-Key and wait for its reply.
          * Resolves with the `bot` row of the turn that took the message, or with
          * `reply: null` once that turn has ended without one or was cut short
          * (`turnState` says how: `interrupted` when the agent restarted under it).
@@ -121,12 +125,26 @@ declare module '../generated/agent/bots.service.js' {
          * that waits on a gate (`pending_gate` on bots.get) keeps this waiting
          * until the gate is answered.
          *
-         * Rejects with an Error carrying `code`, `idempotencyKey` and `receipt`:
-         * BOT_RECEIPT_UNAVAILABLE (the message is queued and the kit lists neither
-         * `bots` nor `bot_message_idempotency`, so the turn that takes it cannot be read: follow
-         * the log), BOT_MESSAGE_REQUEUED (the kit dropped the message and the
-         * re-send queued it again under a new message_id, `requeuedMessageId`),
-         * BOT_STREAM_ENDED (the Bot was deleted). Kit errors surface as ApiError.
+         * Rejects with an Error carrying `code`, `idempotencyKey` and, once there is one, `receipt`:
+         * - BOT_MESSAGE_DROPPED: the Bot gave up on the message and does not deliver it. `reason` says why
+         *   (`access_revoked`, `key_conflict`, `file_unavailable`, `file_busy`, `file_too_large`). To send it again, use a new key.
+         * - BOT_MESSAGE_OUTCOME_UNKNOWN: whether the Bot got the message could not be confirmed. With a `receipt`, read the
+         *   conversation before sending it again. Without one (the answer to a message with files was lost), ask again with the
+         *   same idempotencyKey, text and files within 24 hours: that does not send it twice.
+         * - BOT_RECEIPT_UNAVAILABLE: the message is queued and the kit lists neither `bots` nor
+         *   `bot_message_idempotency`, so the turn that takes it cannot be read: follow the log.
+         * - BOT_MESSAGE_REQUEUED: the kit forgot the message and the re-send queued it again under a new
+         *   message_id, `requeuedMessageId`.
+         * - BOT_STREAM_ENDED: the Bot was deleted.
+         *
+         * With `files` also:
+         * - BOT_FILES_UNAVAILABLE: the agent does not list `bot_files`; nothing was sent.
+         * - BOT_FILE_REFUSED: the Bot refused a file, and the message was not sent. `apiCode` is the agent's code; `maxBytes`,
+         *   `switch` (the Bot Files setting that can lift it) and `fileName` are set when known.
+         * - BOT_FILE_OUTCOME_UNKNOWN: the upload of `fileName` could not be confirmed, and the message was not sent. Ask
+         *   again with the same idempotencyKey: a file that was stored is used, never stored twice.
+         *
+         * Other kit errors surface as ApiError.
          */
         ask(id: string, text: string, options?: BotAskOptions, templateVars?: TemplateVars): Promise<BotAskResult>;
         /**
@@ -147,4 +165,3 @@ declare module '../generated/agent/bots.service.js' {
  * that is not an options object. Runs once when this module loads; calling it again does nothing.
  */
 export declare function patchBotChatExtensions(): void;
-export {};

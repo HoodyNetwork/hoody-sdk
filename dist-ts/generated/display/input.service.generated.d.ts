@@ -237,9 +237,10 @@ export declare abstract class InputServiceBase {
   screenshot. The action runs first, so if the screenshot or its crop then fails, the input
   was delivered all the same: the answer is an error that says so in `details.message` and
   carries the action's own answer in `action`, as a success would. Its code is the failure's
-  own (`SCREENSHOT_FAILED` with a 500; `DISPLAY_NOT_AVAILABLE` with a 503; a 400
-  `VALIDATION_ERROR` for a crop outside the image), never `INPUT_ACTION_FAILED`, which
-  means the action itself failed, and its `details.help` says "Do not repeat the action: it
+  own (`SCREENSHOT_FAILED` with a 500; `DISPLAY_NOT_AVAILABLE` or `COMMAND_DEADLINE_EXCEEDED`
+  with a 503; a 400 `VALIDATION_ERROR` for a crop outside the image or a `webp` image that
+  would be too large), never `INPUT_ACTION_FAILED`, which
+  means the action itself failed, and its `details.help` begins "Do not repeat the action: it
   already ran. Take a fresh screenshot with GET /screenshot instead." whatever the status.
   Do not retry the action for such an answer: take a screenshot instead. A caller that disconnects before the screenshot gets none taken.
   

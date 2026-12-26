@@ -6,7 +6,7 @@
  */
 import { ApiError, isApiError, refuseRetiredOptions, ValidationError, } from '../generated/errors.js';
 import { SDK_VERSION } from '../generated/version.js';
-import { isBinaryMediaType, DEFAULT_RETRIES, DEFAULT_RETRY_DELAY_MS, DEFAULT_RETRY_WAIT_CAP_MS, retryDelay, IDEMPOTENT_METHODS, KIT_NOT_READY, KIT_STARTING_MAX_DELAY_MS, REQUEST_REFUSED, RESPONSE_TOO_LARGE, STREAM_TOO_LARGE as _STREAM_TOO_LARGE, byteLimit, fetchCacheMode, resolveFetchCredentials, answeredWriteIsFinal, callerAbortMessage, deadlineReason, inWebBrowser, isDeadlineReason, resolveKitStartingWaitMs, isKitStarting, kitNotReadyMessage, kitStartingRetries, isTextMediaType, mergeQueryPairs, parseJsonLossless, encodedFormOf, keyedReplayOf, pinnedWireOf, keyedInProgressWaitMs, keyedInProgressLimitMs, keyedAttemptTimeoutMs, keyedDeadlinePassed, neverDispatched, RETRY_FINAL_CODES, sleepUnlessAborted, sendsIdempotencyKey, bodyCarriesIdempotencyKey, shouldRetryFailure, stringifyBody, withKeyedReplayHeader, withIdempotencyKey, } from './http-wire.js';
+import { isBinaryMediaType, DEFAULT_RETRIES, DEFAULT_RETRY_DELAY_MS, DEFAULT_RETRY_WAIT_CAP_MS, retryDelay, IDEMPOTENT_METHODS, KIT_NOT_READY, KIT_STARTING_MAX_DELAY_MS, REQUEST_REFUSED, RESPONSE_TOO_LARGE, STREAM_TOO_LARGE as _STREAM_TOO_LARGE, byteLimit, fetchCacheMode, resolveFetchCredentials, answeredWriteIsFinal, callerAbortMessage, deadlineReason, inWebBrowser, isDeadlineReason, resolveKitStartingWaitMs, isKitStarting, kitNotReadyMessage, kitStartingRetries, isTextMediaType, mergeQueryPairs, parseJsonLossless, encodedFormOf, keyedReplayOf, pinnedWireOf, keyedInProgressWaitMs, keyedInProgressLimitMs, keyedAttemptTimeoutMs, keyedDeadlinePassed, neverDispatched, refuseHtmlPage, RETRY_FINAL_CODES, sleepUnlessAborted, sendsIdempotencyKey, bodyCarriesIdempotencyKey, shouldRetryFailure, stringifyBody, withKeyedReplayHeader, withIdempotencyKey, } from './http-wire.js';
 // The Node client module exports these wire helpers; the browser client re-exports the shared copies.
 export { isBinaryMediaType, isKitStarting, isTextMediaType, kitNotReadyMessage, kitStartingRetries, newIdempotencyKey, parseJsonLossless, resolveKitStartingWaitMs, stringifyJsonLossless, withIdempotencyKey, } from './http-wire.js';
 /** Client config keys an earlier release took, each with the key that replaced it (refused by the constructor). */
@@ -84,13 +84,13 @@ function _isCredentialHeader(name) {
 /**
  * The body sendConfined sends on every hop of a redirect chain. A value executeRequest would
  * encode as JSON becomes that text once, so every hop that keeps the body carries the same text
- * (a toJSON() or a getter runs once). Any other body (text, bytes, a Blob, a FormData, a stream)
+ * (a toJSON() or a getter runs once). Any other body (text, bytes, a Blob, a form, a stream)
  * is returned as given and handed to fetch as before. Same rule as the Node client's
  * _bodyForHops.
  */
 function _bodyForHops(body) {
     if (body === undefined || body === null || typeof body === 'string' || body instanceof Blob
-        || body instanceof FormData || body instanceof ArrayBuffer || body instanceof Uint8Array
+        || body instanceof FormData || body instanceof URLSearchParams || body instanceof ArrayBuffer || body instanceof Uint8Array
         || (typeof ReadableStream !== 'undefined' && body instanceof ReadableStream)) {
         return body;
     }
@@ -116,7 +116,8 @@ function _queryString(value) {
  * The machine code of an error body: an explicit string code wins, then the
  * computers edge's errorCode (BACKEND_GATEWAY_ERROR), then a code-shaped error
  * field (the API puts its code there: TOKEN_CEILING_EXCEEDED,
- * SIGNING_NOT_CONFIGURED), then a nested error object's code. Prose in error
+ * SIGNING_NOT_CONFIGURED), then a nested error object's code, then the one word
+ * of data.error (a waiting device sign-in: authorization_pending). Prose in error
  * ("Bad Request", "key not found") is never promoted to a code.
  */
 function _apiErrorCode(record) {
@@ -132,7 +133,13 @@ function _apiErrorCode(record) {
         if (typeof nested === 'string' && nested.length > 0)
             return nested;
     }
-    return undefined;
+    const word = _dataErrorText(record);
+    return word !== undefined && error === undefined && /^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/.test(word) ? word : undefined;
+}
+/** The text of an error body that carries it in data.error only: {"statusCode":400,"data":{"error":"slow_down"}}. */
+function _dataErrorText(record) {
+    const text = record.data?.error;
+    return typeof text === 'string' && text.length > 0 ? text : undefined;
 }
 /**
  * Response headers as a plain record, lower-cased names: what a HEAD request
@@ -271,13 +278,43 @@ function _deleteDefaultJsonContentType(headers) {
     }
 }
 /**
+ * Refuses a body that JSON would write as {} or as the inside of a stream object, so the server
+ * would act on something the caller did not send: a stream that is no ReadableStream (Node's
+ * createReadStream, an async generator), a Map, a Set, a class instance without fields or a
+ * toJSON(), a function. Same rule as the browser client's.
+ */
+function _refuseUnsendableBody(body) {
+    if (typeof body === 'function' || typeof body === 'symbol') {
+        throw new ValidationError('The request body is a ' + typeof body + ', which cannot be sent.', 'body');
+    }
+    if (typeof body !== 'object' || body === null || Array.isArray(body) || ArrayBuffer.isView(body)
+        || body instanceof Blob || body instanceof FormData || body instanceof URLSearchParams || body instanceof ArrayBuffer
+        || (typeof ReadableStream !== 'undefined' && body instanceof ReadableStream)
+        || typeof body.toJSON === 'function')
+        return;
+    if (typeof body[Symbol.asyncIterator] === 'function') {
+        throw new ValidationError('The request body is a stream of another kind than ReadableStream. Convert it first, in Node with Readable.toWeb(stream) or ReadableStream.from(iterable).', 'body');
+    }
+    const proto = Object.getPrototypeOf(body);
+    // A plain object, of this realm or another one, may be empty.
+    if (proto === null || Object.getPrototypeOf(proto) === null || Object.keys(body).length > 0)
+        return;
+    const name = body.constructor?.name;
+    throw new ValidationError('The request body is a ' + (typeof name === 'string' && name !== '' ? name : 'class instance')
+        + ' that has no fields to send as JSON. Pass a plain object, text, bytes, a Blob, a FormData or a ReadableStream.', 'body');
+}
+/**
  * The body as it goes on the wire. A string the generated method marked as a
  * JSON value is JSON-encoded here, exactly once, and only when the
  * Content-Type actually being sent (after request middleware) is JSON. A
  * string sent as text (evalPost's text/plain script) or raw goes verbatim:
- * quoting it changed the program.
+ * quoting it changed the program. Any view of bytes (a DataView, a Float32Array) goes out as
+ * its bytes; JSON would write it as {"0":1,...}.
  */
 function _wireBody(body, headers, jsonString) {
+    _refuseUnsendableBody(body);
+    if (ArrayBuffer.isView(body) && !(body instanceof Uint8Array))
+        return new Uint8Array(body.buffer, body.byteOffset, body.byteLength);
     if (jsonString !== true || typeof body !== 'string')
         return body;
     const name = Object.keys(headers).find((key) => key.toLowerCase() === 'content-type');
@@ -1024,6 +1061,8 @@ export class HttpClient {
         if (data.idempotencyKeyHeader !== undefined) {
             data = { ...data, headers: withIdempotencyKey(data.headers, this.config.headers, data.idempotencyKeyHeader) };
         }
+        // A body that cannot be sent as given is the caller's mistake: said before anything else runs.
+        _refuseUnsendableBody(data.body);
         // An invalid byte limit is an error whether or not a cached answer would have been returned.
         _byteLimit('maxResponseBytes', data.maxResponseBytes, this.config.maxResponseBytes);
         const upperMethod = method.toUpperCase();
@@ -1292,7 +1331,7 @@ export class HttpClient {
                 // body parser can only say null.
                 const parsedResult = upperMethod === 'HEAD' && responseType === 'auto'
                     ? _headerRecord(response.headers)
-                    : await this.parseResponseBody(response, responseType, upperMethod, data.losslessIntegers === true);
+                    : await this.parseResponseBody(response, responseType, upperMethod, data.losslessIntegers === true, data.answersJson === true);
                 const normalized = rawResponse
                     ? parsedResult
                     : this.normalizeResponseEnvelope(parsedResult, response.status, response.statusText, data.bodyAsData === true);
@@ -1643,6 +1682,7 @@ export class HttpClient {
      * a parsed body, and a stream has none to give it.
      */
     async stream(method, path, data = {}) {
+        _refuseUnsendableBody(data.body);
         const upperMethod = method.toUpperCase();
         const isFullUrl = _isFullUrl(path);
         const url = isFullUrl
@@ -2320,7 +2360,8 @@ export class HttpClient {
             response: { maxStreamBytes, streamedBytes },
             ..._STREAM_ANSWERED,
         });
-        const idleMs = typeof options.idleTimeoutMs === 'number' && Number.isFinite(options.idleTimeoutMs) && options.idleTimeoutMs > 0
+        // A timer holds 2^31 - 1 ms; a longer wait (or Infinity) means no limit, not one that is over at once.
+        const idleMs = typeof options.idleTimeoutMs === 'number' && options.idleTimeoutMs < 2 ** 31 && options.idleTimeoutMs > 0
             ? options.idleTimeoutMs
             : undefined;
         let idled = false;
@@ -2668,7 +2709,7 @@ export class HttpClient {
     async logout(path, data = {}) {
         return this.request('LOGOUT', path, data);
     }
-    async parseResponseBody(response, responseType = 'auto', method, losslessIntegers = false) {
+    async parseResponseBody(response, responseType = 'auto', method, losslessIntegers = false, answersJson = false) {
         // HEAD and 204/205/304 responses have no body by spec; `response.json()`
         // on an empty body throws SyntaxError. Short-circuit to null so typed
         // callers can check for emptiness without try/catch. Also respects
@@ -2707,7 +2748,10 @@ export class HttpClient {
         if (this.isBinaryResponse(response, contentType)) {
             return response.arrayBuffer();
         }
-        return response.text();
+        const text = await response.text();
+        if (answersJson)
+            refuseHtmlPage(contentType, text);
+        return text;
     }
     isBinaryResponse(response, contentType) {
         // A text type is text however it is served: hoody-agent's log export is NDJSON
@@ -2879,7 +2923,7 @@ export class HttpClient {
                 }
             }
             const bodyValue = body !== undefined
-                ? (body instanceof Blob || body instanceof FormData || typeof body === 'string' || body instanceof ArrayBuffer || body instanceof Uint8Array || (typeof ReadableStream !== 'undefined' && body instanceof ReadableStream)
+                ? (body instanceof Blob || body instanceof FormData || body instanceof URLSearchParams || typeof body === 'string' || body instanceof ArrayBuffer || body instanceof Uint8Array || (typeof ReadableStream !== 'undefined' && body instanceof ReadableStream)
                     ? body
                     : stringifyBody(body))
                 : undefined;
@@ -2893,8 +2937,9 @@ export class HttpClient {
             else if ((typeof ReadableStream !== 'undefined' && body instanceof ReadableStream)
                 || body instanceof Blob
                 || body instanceof ArrayBuffer
-                || body instanceof Uint8Array) {
-                // Only strip the DEFAULT application/json for a raw byte body (an application/json in any
+                || body instanceof Uint8Array
+                || body instanceof URLSearchParams) {
+                // Only strip the DEFAULT application/json for a raw byte body or a form given as URLSearchParams (an application/json in any
                 // spelling counts as that default); any other type is kept, as in
                 // generated/http-client.ts: an ArrayBuffer or Uint8Array body is never labelled
                 // application/json, and a Blob keeps its type.
@@ -2947,6 +2992,9 @@ export class HttpClient {
                 }
                 else if (typeof record.error === 'string') {
                     message = record.error;
+                }
+                else {
+                    message = _dataErrorText(record) ?? message;
                 }
                 code = _apiErrorCode(record);
             }

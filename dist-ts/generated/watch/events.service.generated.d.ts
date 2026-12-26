@@ -133,6 +133,10 @@ export declare abstract class EventsServiceBase {
      * Stream a watcher&#x27;s events over SSE
      *
      * Streams the watcher's file events over Server-Sent Events.
+     *
+     * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+     * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+     * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
      */
     stream(id: string, options?: {
         since_id?: number | null;
@@ -152,6 +156,7 @@ export declare abstract class EventsServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
+        idleTimeoutMs?: number;
     }, _templateVars?: {
         projectId?: string;
         computerId?: string;

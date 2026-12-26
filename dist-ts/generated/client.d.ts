@@ -367,8 +367,14 @@ export declare class HoodyClient {
         instances: browser.InstancesService;
         kit: browser.KitService;
         logs: browser.LogsService;
+        network: browser.NetworkService & {
+            conditions: browser.NetworkConditionsService;
+            requests: browser.NetworkRequestsService;
+            rules: browser.NetworkRulesService;
+        };
         operations: browser.OperationsService;
         page: browser.PageService;
+        performance: browser.PerformanceService;
         recordings: browser.RecordingsService;
         tabs: browser.TabsService;
         viewport: browser.ViewportService;
@@ -543,12 +549,24 @@ export declare class HoodyClient {
             channels: agent.BotsChannelsService;
             files: agent.BotsFilesService;
             messages: agent.BotsMessagesService;
+            noticed: agent.BotsNoticedService;
             peers: agent.BotsPeersService;
+            watch: agent.BotsWatchService;
         };
         changes: agent.ChangesService;
         completions: agent.CompletionsService;
         computers: agent.ComputersService;
         definitions: agent.DefinitionsService;
+        feeds: agent.FeedsService & {
+            bots: agent.FeedsBotsService;
+            cards: agent.FeedsCardsService;
+            costs: agent.FeedsCostsService;
+            made: agent.FeedsMadeService;
+            map: agent.FeedsMapService;
+            models: agent.FeedsModelsService;
+            settings: agent.FeedsSettingsService;
+            wishes: agent.FeedsWishesService;
+        };
         files: agent.FilesService;
         fusions: agent.FusionsService;
         gates: agent.GatesService;
@@ -601,7 +619,9 @@ export declare class HoodyClient {
         skills: agent.SkillsService & {
             hub: agent.SkillsHubService;
         };
-        todos: agent.TodosService;
+        todos: agent.TodosService & {
+            proposals: agent.TodosProposalsService;
+        };
         tools: agent.ToolsService;
         usage: agent.UsageService;
         workflows: agent.WorkflowsService & {
@@ -672,6 +692,12 @@ export declare class HoodyClient {
      * a session it is not in.
      */
     private recoverSession;
+    /**
+     * A token callback of the caller that throws gave no token: the next step is asked, and when
+     * none has one the call fails with its 401, never with the callback's own error, which may name
+     * an unrelated request. The 401's cause then says what the callback threw.
+     */
+    private tokenFromCaller;
     /** The recovery steps recoverSession() single-flights; see there. */
     private runRecovery;
     /**

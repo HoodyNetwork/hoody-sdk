@@ -173,6 +173,34 @@ export interface BotUrlChatMessage {
     role: 'system' | 'user' | 'assistant';
     content: string;
 }
+/** A part of a BotUrlChatFileMessage. The bytes go in a base64 data: URL; a web address or a file id is refused. */
+export type BotUrlChatPart = {
+    type: 'text';
+    text: string;
+}
+/** A picture: `data:image/png;base64,…`. */
+ | {
+    type: 'image_url';
+    image_url: {
+        url: string;
+    };
+}
+/** Text, Markdown, CSV or JSON: `data:text/csv;base64,…`. */
+ | {
+    type: 'file';
+    file: {
+        filename: string;
+        file_data: string;
+    };
+};
+/**
+ * A message with pictures or files, up to 4. The Bot takes them only from a key whose files its owner
+ * turned on (any other key gets `forbidden`), and only in the last message.
+ */
+export interface BotUrlChatFileMessage {
+    role: 'user';
+    content: BotUrlChatPart[];
+}
 export interface BotUrlChatOptions {
     /**
      * Stream the answer (default true). onText gets each piece as it arrives; an exception
@@ -359,9 +387,9 @@ export declare class BotUrlClient {
      * Bot's reply. One Bot is one shared conversation: the Bot answers your last message.
      * An earlier reply it still owes this key can stand in front of the reply. Other news
      * (a finished task, a notice) is not in the answer: read it with the MCP `updates`
-     * tool or the live events.
+     * tool or the live events. Pictures and files go in the last message (BotUrlChatFileMessage).
      */
-    chat(input: string | BotUrlChatMessage[], options?: BotUrlChatOptions): Promise<BotUrlChatResult>;
+    chat(input: string | Array<BotUrlChatMessage | BotUrlChatFileMessage>, options?: BotUrlChatOptions): Promise<BotUrlChatResult>;
     /**
      * Ask through the MCP door and wait for the reply. A `working` answer is followed by
      * asks with its ref (they send nothing new) until the Bot answers, a gate stops it, or

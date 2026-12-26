@@ -76,11 +76,12 @@ export { HttpClient } from '../generated/http-client.js';
 export { nodeTransportInUse } from '../generated/http-client.js';
 export type { HoodyFetch, IEventStream, IStreamEvent, ITypedStreamEvent, IStreamEventsOptions, IStreamResponse, IStreamTurnEnd } from '../generated/http-client.js';
 export type * from '../generated/types.js';
+export type * from './websocket-types.js';
 export type { IHttpClientConfig, IRequestData, IHttpClientMiddleware, IHttpClientMiddlewareRequestContext, IHttpClientMiddlewareResponseContext, IHttpClientMiddlewareErrorContext, IHttpClientTransportConfig, IForceIpv4CacheConfig, } from '../generated/http-client.js';
 export { listKits, } from './kit-catalog.js';
 export type { KitCatalogEntry, KitCatalogKind, KitCatalogOptions, } from './kit-catalog.js';
 export { normalizeComputerStatsResponse, normalizeProjectStatsResponse, } from './metrics.js';
-export type { ExecDeleteFileOptions, ExecListFilesOptions, ExecReadJsonFileResponse, ExecReadFileOptions, ExecScriptsRequestOptions, ExecScriptsTemplateVars, ExecWriteJsonFileOptions, ExecWriteFileOptions, } from './exec-scripts.js';
+export type { ExecDeleteFileOptions, ExecListFilesOptions, ExecReadJsonFileResponse, ExecReadFileOptions, ExecScriptFileKind, ExecScriptJsonKind, ExecScriptsRequestOptions, ExecScriptsTemplateVars, ExecWriteJsonFileOptions, ExecWriteFileOptions, } from './exec-scripts.js';
 export type { ExecExecutionRequestOptions, ExecExecutionTemplateVars, } from './exec-script-execution.js';
 export type { TerminalExecOptions, TerminalExecResult, TerminalShellOptions, TerminalShell, } from './terminal-exec.js';
 import type { TerminalShellOptions as _ShellOptions, TerminalShell as _Shell } from './terminal-exec.js';
@@ -102,6 +103,20 @@ declare module './hoody-client.js' {
          * await sh.ready;
          * sh.write('echo hello\n');
          * sh.pipe(process.stdout);
+         * ```
+         *
+         * With `reconnect: true` the shell comes back to its session after a drop,
+         * and the terminal then sends its recent history and screen again. A
+         * program that collects the output starts over at `'redraw'`, or it has
+         * those lines twice:
+         *
+         * @example
+         * ```ts
+         * const sh = scoped.shell({ reconnect: true });
+         * let text = '';
+         * sh.setEncoding('utf8');
+         * sh.on('redraw', () => { text = ''; });
+         * sh.on('data', (chunk) => { text += chunk; });
          * ```
          */
         shell(options?: _ShellOptions): _Shell;
@@ -146,6 +161,10 @@ export { PipeStream, PipeReceiveEmptyBodyError, PipeIntegrityError, PipeTransfer
 export type { PipeStreamConfig, PipeSource, PipeSendOptions, PipeSendResult, PipeStatusMessage, PipeReceiveOptions, PipeReceiveResult, PipeStatus, PipeProgressEvent, PipeForwardTcpOptions, PipeForwardTcpResult, SseEvent, } from './pipe-stream.js';
 export { PipeWsError, PIPE_WS_MAX_MESSAGE_BYTES } from './pipe-ws.js';
 export type { PipeDuplex, PipeConnectOptions } from './pipe-ws.js';
+export { PipeBrowser } from './pipe-browser.js';
+export type { PipeBrowserConfig, PipeSendData, PipeSendFileOptions, PipeSendFileResult, PipeUploadProgress, PipeDownloadOptions, PipeDownload, } from './pipe-browser.js';
+export { PipeMedia, mediaStreamToReadableStream } from './pipe-media.js';
+export type { PipeMediaConfig, MediaSession, ReceiveSession, ShareScreenOptions, ShareWebcamOptions, ShareAudioOptions, ReceiveMediaOptions, PipePage, PipePageOptionsMap, PipeOpenPageOptions, PipeSendPageOptions, PipeSharePageOptions, PipeReceivePageOptions, PipeVideoPageOptions, PipeNoscriptPageOptions, } from './pipe-media.js';
 export { parseLocalTarget as parseTunnelTarget, parseComputerPort as parseTunnelPort, } from './tunnel-parse-target.js';
 export { expose as exposeTunnel, pull as pullTunnel, serve as serveTunnel, tunnelConnectUrl, TunnelSession, } from './tunnel-client.js';
 export { keepTunnelAlive, resumeExpose as resumeTunnelExpose, resumePull as resumeTunnelPull, TunnelSessionError, TunnelResumeAbortedError, } from './tunnel-client.js';
@@ -173,13 +192,17 @@ export type { NotesUploadData, NotesUploadProgress, NotesChunkOptions, NotesUplo
 export { exportStream as notesExportStream } from './notes-export.js';
 export type { NotesExportQuery, NotesExportOptions } from './notes-export.js';
 export { BOT_MESSAGE_IDEMPOTENCY_CAPABILITY } from './bot-chat.js';
-export type { BotAskOptions, BotAskResult, BotFollowLogsOptions, BotLogRow, BotMessageReceipt, BotStreamFrame, } from './bot-chat.js';
+export type { BotAskFile, BotAskOptions, BotAskResult, BotFollowLogsOptions, BotLogRow, BotMessageReceipt, BotStreamFrame, } from './bot-chat.js';
+export { BotTemplateError } from './bot-templates-core.js';
+export type { BotFromTemplateOptions, BotTemplateBotFields } from './bot-templates.js';
+export type { BotFromTemplateResult, BotTemplate, BotTemplateCallOptions, BotTemplateErrorCode, BotTemplateMessageState, BotTemplateProgress, BotTemplateQuestion, BotTemplateRemoval, BotTemplateRemovalOptions, BotTemplateStatus, BotTemplateStep, BotTemplateWatch, } from './bot-templates-core.js';
+import './bot-templates.js';
 export { runOpenCore } from './run-open.js';
 export type { RunOpenCanOpenResult, RunOpenCatalogEntry, RunOpenCloseOptions, RunOpenFailure, RunOpenFindOptions, RunOpenFindResult, RunOpenHandle, RunOpenOptions, RunOpenRequest, RunOpenResult, RunOpenState, RunOpenGetStatusOptions, RunOpenWaitOptions, RunOpenWaitResult, RunOpenWhere, } from './run-open.js';
 export { BotUrlClient, BotUrlError, isBotUrlError, isGateHandle, BOT_URL_ERRORS } from './bot-url-client.js';
 export { isValidBotLabel, isValidBotZone, botLabelOfHost, botLabelOfUrl, botZoneFor, botUrlZones, BOT_URL_ZONE } from './bot-label.js';
 export type { BotLabelOfUrlOptions } from './bot-label.js';
-export type { BotUrlAnswer, BotUrlAskOptions, BotUrlChatMessage, BotUrlChatOptions, BotUrlChatResult, BotUrlErrorInfo, BotUrlEvent, BotUrlStreamEventsOptions, BotUrlEventStream, BotUrlGateAnswer, BotUrlLocalCode, BotUrlModel, BotUrlClientOptions, BotUrlRetryOptions, BotUrlStatus, BotUrlUpdate, BotUrlUpdates, } from './bot-url-client.js';
+export type { BotUrlAnswer, BotUrlAskOptions, BotUrlChatFileMessage, BotUrlChatMessage, BotUrlChatOptions, BotUrlChatPart, BotUrlChatResult, BotUrlErrorInfo, BotUrlEvent, BotUrlStreamEventsOptions, BotUrlEventStream, BotUrlGateAnswer, BotUrlLocalCode, BotUrlModel, BotUrlClientOptions, BotUrlRetryOptions, BotUrlStatus, BotUrlUpdate, BotUrlUpdates, } from './bot-url-client.js';
 export { allowBotPeer, botMessagingSupported, botPeerTransport, BotPeerError, BOT_MESSAGING_CAPABILITY, BOT_PEER_ERROR_TEXT, BOT_PEER_REASON_TEXT, BOT_PEER_STEP_NUMBER, BOT_PEER_KEY_SETTLE_MS, cleanupBotPeerContacts, finishBotPeer, formatBotFingerprint, getBotMessaging, getBotPeer, isBotPeerError, listBotPeers, pauseBotPeer, removeBotPeer, resumeBotPeer, setBotMessaging, } from './bot-peers.js';
 export type { AgentBotMessaging, AgentBotMessagingKeys, AgentBotMessagingSet, AgentBotMessagingUnavailable, AgentBotPeerContact, AgentBotPeerContactIn, AgentBotPeerContactList, AgentBotPeerContactWithAck, AgentBotPeerIn, AgentBotPeerUnusableCode, AllowBotPeerOptions, BotDetachReason, BotMessagingChange, BotMessagingState, BotPeerAck, BotPeerAction, BotPeerActivateRequest, BotPeerAnswererSide, BotPeerCallOptions, BotPeerChange, BotPeerCleanupReceipt, BotPeerCleanupResult, BotPeerCleanupSide, BotPeerConfirmed, BotPeerConfirmedBot, BotPeerContactState, BotPeerCreateRequest, BotPeerDenyTarget, BotPeerEffect, BotPeerErrorCode, BotPeerHalfStep, BotPeerHostsState, BotPeerHttp, BotPeerHttpCall, BotPeerKeyInfo, BotPeerMethod, BotPeerNextAction, BotPeerOtpProvider, BotPeerPair, BotPeerPairingResult, BotPeerPairList, BotPeerPausedReason, BotPeerProgress, BotPeerPropagation, BotPeerRemoveReason, BotPeerRemoveResult, BotPeerSide, BotPeerSideCleanup, BotPeerSideView, BotPeerStatus, BotPeerStep, BotPeerStoppedStep, BotPeerTransport, BotPeerClock, BotPeerVerificationOptions, BotPeerVerificationRequest, BotPeerVerificationStep, BotPeerView, BotRef, ListBotPeersOptions, ResumeBotPeerOptions, SetBotMessagingOptions, } from './bot-peers.js';
 export { pipeTransportFromClient } from './pipe-transport.js';

@@ -85,6 +85,7 @@ export declare abstract class RecordingsServiceBase {
         browser_id?: string;
         instanceGeneration?: string;
         operationTimeoutMs?: number;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -116,6 +117,7 @@ export declare abstract class RecordingsServiceBase {
         browser_id?: string;
         instanceGeneration?: string;
         operationTimeoutMs?: number;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -147,6 +149,7 @@ export declare abstract class RecordingsServiceBase {
         browser_id?: string;
         instanceGeneration?: string;
         operationTimeoutMs?: number;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -178,6 +181,7 @@ export declare abstract class RecordingsServiceBase {
         browser_id?: string;
         instanceGeneration?: string;
         operationTimeoutMs?: number;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

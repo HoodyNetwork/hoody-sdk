@@ -257,7 +257,7 @@ export declare abstract class ComputersServiceBase {
     /**
      * Delete a computer
      *
-     * Delete a computer. When this call answers, the computer's service URLs (files, terminal, `http-<port>` and the rest) already answer `404` with error code `MAPPING_NOT_FOUND`, unless the computer's server could not be reached or did not confirm in time; then they stop answering a little later. A `GET` of the computer can answer `404` before its URLs do, usually by under a second, and longer when its server is slow or cannot be reached. The computer and its data are then removed from its server. Your default computer cannot be deleted while it is live: 403 `COMPUTER_IS_DEFAULT` (make another computer your default first with POST /api/v1/computers/{id}/make-default); an expired default can be deleted. Your free server must keep one working computer: deleting the last running, stopped or paused computer on it answers 409 `LAST_COMPUTER_ON_FREE_SERVER` (computers still being created, failed or expired do not count). While a copy from this computer is still being made, it cannot be deleted: 409 `COMPUTER_OPERATION_IN_PROGRESS` with a `Retry-After` header; try again once the copy is finished, or delete the copy first. A copy that has not finished after two hours no longer prevents it. A quarantined computer answers 403, one being set up 409 `computer_finalizing`.
+     * Delete a computer. When this call answers, the computer's service URLs (files, terminal, `http-<port>` and the rest) already answer `404` with error code `MAPPING_NOT_FOUND`, unless the computer's server could not be reached or did not confirm in time; then they stop answering a little later. A `GET` of the computer can answer `404` before its URLs do, usually by under a second, and longer when its server is slow or cannot be reached. The computer and its data are then removed from its server. Your default computer cannot be deleted while it is live: 403 `COMPUTER_IS_DEFAULT` (make another computer your default first with POST /api/v1/computers/{id}/make-default); an expired default can be deleted. Your free server must keep one working computer: deleting the last running, stopped or paused computer on it answers 409 `LAST_COMPUTER_ON_FREE_SERVER` (computers still being created, failed or expired do not count). While a copy from this computer is still being made, it cannot be deleted: 409 `COMPUTER_OPERATION_IN_PROGRESS` with a `Retry-After` header; try again once the copy is finished, or delete the copy first. A copy that has not finished after two hours no longer prevents it. A computer whose creation or copy failed can be deleted. If something may be left of it, its server is asked first, so the answer can take up to half a minute. If the creation or copy is still at work there, the answer is 409 `COMPUTER_OPERATION_IN_PROGRESS`; if the server does not answer, 503 `COMPUTER_DELETE_NO_ANSWER`; both carry a `Retry-After` header. If it is not stopped on its server, the answer is 403 `computer_quarantined` and our team looks at it. A computer held for review for another reason answers 403, one being set up 409 `computer_finalizing`.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     delete(id: string, options?: {
@@ -429,7 +429,7 @@ export declare abstract class ComputersServiceBase {
     /**
      * Make a computer your default
      *
-     * Make a computer your default computer. Your default computer is the one `hoody login` selects for you. Any computer you own can be your default, on any server you own (your free server, an extra free server, a paid subserver or a server you rent), as long as it is in your First project and is running, stopped or paused. Your previous default stays as it is, under its own name; it is only no longer the default. Calling this on your current default changes nothing and answers `changed: false`. Only from a sign-in session on the base host: an auth token, a realm host or an impersonated session is refused (403). Nothing on any server is changed. A refusal answers 409 with a code naming the reason; `GET /api/v1/computers/default-candidates` lists each computer with the same reason before you try.
+     * Make a computer your default computer. Your default computer is the one `hoody login` selects for you. Any computer you own can be your default, on any server you own (your free server, an extra free server, a paid subserver or a server you rent), as long as it is in your First project and is running, stopped or paused. Your previous default stays as it is, under its own name; it is only no longer the default. Calling this on your current default changes nothing and answers `changed: false`. Only from a sign-in session on the base host: an auth token, HTTP Basic or a realm host is refused (403). Nothing on any server is changed. A refusal answers 409 with a code naming the reason; `GET /api/v1/computers/default-candidates` lists each computer with the same reason before you try.
      */
     setDefault(id: string, options?: {
         signal?: AbortSignal;
@@ -451,7 +451,7 @@ export declare abstract class ComputersServiceBase {
     /**
      * List the computers that can be your default
      *
-     * Lists every computer you own and can see, in all your projects, and says for each whether it can become your default computer (`eligible`) and, if not, why (`reason`: the same code `POST /api/v1/computers/{id}/make-default` would answer). `delete_blocked` says what a delete of that computer would still be refused for, leaving out the default refusal itself: `LAST_COMPUTER_ON_FREE_SERVER` (409), `SUBSERVER_DORMANT` (409), `COMPUTER_SERVER_MISSING` (409), `COMPUTER_QUARANTINED` (the delete answers 403) or `COMPUTER_FINALIZING` (the delete answers 409 `computer_finalizing`). An operation that is still running, such as a copy from that computer, is not reported there; the delete then answers 409 `COMPUTER_OPERATION_IN_PROGRESS`. `current_default` is your First project's default (`valid: false` when it no longer works, for example expired; null when there is none, and also when you cannot see it), and `switch_blocked` is set when no switch is possible right now. Order: your First project first, then your free server, extra free servers, paid subservers and rented servers, running computers first, then the oldest. Not cached. Only from a sign-in session on the base host.
+     * Lists every computer you own and can see, in all your projects, and says for each whether it can become your default computer (`eligible`) and, if not, why (`reason`: the same code `POST /api/v1/computers/{id}/make-default` would answer). `delete_blocked` says what a delete of that computer would still be refused for, leaving out the default refusal itself: `LAST_COMPUTER_ON_FREE_SERVER` (409), `SUBSERVER_DORMANT` (409), `COMPUTER_SERVER_MISSING` (409), `COMPUTER_QUARANTINED` (the delete answers 403) or `COMPUTER_FINALIZING` (the delete answers 409 `computer_finalizing`). An operation that is still running, such as a copy from that computer, is not reported there; the delete then answers 409 `COMPUTER_OPERATION_IN_PROGRESS`. Neither is a computer whose creation or copy failed: its server is asked when you delete it. `current_default` is your First project's default (`valid: false` when it no longer works, for example expired; null when there is none, and also when you cannot see it), and `switch_blocked` is set when no switch is possible right now. Order: your First project first, then your free server, extra free servers, paid subservers and rented servers, running computers first, then the oldest. Not cached. Only from a sign-in session on the base host.
      */
     listDefaultCandidates(options?: {
         signal?: AbortSignal;
@@ -522,6 +522,10 @@ export declare abstract class ComputersServiceBase {
      * Manage computer
      *
      * Perform operations on a computer (start, stop, force-stop, restart, pause, resume). Starts are paced per computer: after several starts, restarts or resumes in a short time, the next one answers 429 COMPUTER_START_COOLDOWN with Retry-After; stop, force-stop and pause always work right away.
+     *
+     * By default this call waits up to 9 min 50 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+     *
+     * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     protected __manageComputer(id: string, operation: "start" | "stop" | "force-stop" | "restart" | "pause" | "resume", data?: ManageComputerRequest, options?: {
@@ -558,24 +562,32 @@ export declare abstract class ComputersServiceBase {
      * Manage computer
      *
      * Sends operation="start" on every call; the caller cannot override it.
+     * By default this call waits up to 9 min 50 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+     * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
      */
     start(id: Parameters<ComputersServiceBase['__manageComputer']>[0], data?: NonNullable<Parameters<ComputersServiceBase['__manageComputer']>[2]>, options?: NonNullable<Parameters<ComputersServiceBase['__manageComputer']>[3]>): ReturnType<ComputersServiceBase['__manageComputer']>;
     /**
      * Manage computer
      *
      * Sends operation="restart" on every call; the caller cannot override it.
+     * By default this call waits up to 9 min 50 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+     * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
      */
     restart(id: Parameters<ComputersServiceBase['__manageComputer']>[0], data?: NonNullable<Parameters<ComputersServiceBase['__manageComputer']>[2]>, options?: NonNullable<Parameters<ComputersServiceBase['__manageComputer']>[3]>): ReturnType<ComputersServiceBase['__manageComputer']>;
     /**
      * Manage computer
      *
      * Sends operation="pause" on every call; the caller cannot override it.
+     * By default this call waits up to 9 min 50 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+     * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
      */
     pause(id: Parameters<ComputersServiceBase['__manageComputer']>[0], data?: NonNullable<Parameters<ComputersServiceBase['__manageComputer']>[2]>, options?: NonNullable<Parameters<ComputersServiceBase['__manageComputer']>[3]>): ReturnType<ComputersServiceBase['__manageComputer']>;
     /**
      * Manage computer
      *
      * Sends operation="resume" on every call; the caller cannot override it.
+     * By default this call waits up to 9 min 50 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+     * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
      */
     resume(id: Parameters<ComputersServiceBase['__manageComputer']>[0], data?: NonNullable<Parameters<ComputersServiceBase['__manageComputer']>[2]>, options?: NonNullable<Parameters<ComputersServiceBase['__manageComputer']>[3]>): ReturnType<ComputersServiceBase['__manageComputer']>;
     /**
@@ -583,6 +595,8 @@ export declare abstract class ComputersServiceBase {
      *
      * When `force` is true: sends operation="force-stop" on every call; the caller cannot override it.
      * Otherwise: sends operation="stop" on every call; the caller cannot override it.
+     * By default this call waits up to 9 min 50 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+     * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
      *
      * @param options.force - Kill the computer without a graceful shutdown (the force-stop operation).
      */

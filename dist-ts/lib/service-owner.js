@@ -20,6 +20,7 @@ export const OWNED_SERVICE_PATHS = [
     ['browser', 'page'],
     ['curl', 'channel'],
     ['agent'],
+    ['agent', 'bots'],
     ['files'],
     ['files', 'images'],
     ['notes', 'files'],

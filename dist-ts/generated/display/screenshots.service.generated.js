@@ -523,6 +523,7 @@ export class ScreenshotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -613,6 +614,7 @@ export class ScreenshotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -643,7 +645,8 @@ export class ScreenshotsServiceBase {
     position as `cursor`.
   
   **Known Failure Mode:**
-  Returns `SCREENSHOT_FAILED` when no image could be captured (for example, the display's windows could not be read in time).
+  Returns `SCREENSHOT_FAILED` when no image could be captured (for example, the display's windows could not be read in time),
+  or when the captured image could not be made smaller, cropped or converted; `details.message` and `details.help` say which.
   
   With `cursor`, the pointer is read in the display's input queue: a full queue is a 429
   `QUEUE_FULL`.
@@ -651,6 +654,13 @@ export class ScreenshotsServiceBase {
   Starts a display that is waiting for its first use (the first start can take up to about 10
   seconds), after the request has been checked: a request refused with a 400 leaves the display
   waiting, except a `region` outside the screen, which only the capture can tell.
+  
+  **Screen size:** a display that nobody has opened in a browser yet is 8192x4096 pixels; it
+  takes the size of the browser window once somebody opens it. Ask for a smaller image
+  (`maxWidth`) or a `region` there. Images of so large a screen are converted one after the
+  other: one that has waited 30 seconds for the others is a 503 `COMMAND_DEADLINE_EXCEEDED`
+  (try again). A `webp` image larger than 7680x2160 pixels in all (`quality=100`: 5120x2880)
+  is a 400: ask for `png` or `jpeg`, or add `maxWidth`.
   
   **Smaller images (`maxWidth`, `maxHeight`, `format`, `quality`):** any one of them (even
   `format=png` alone) sends the image this way. The region is cropped first; the image then
@@ -945,6 +955,7 @@ export class ScreenshotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);

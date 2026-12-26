@@ -103,6 +103,14 @@ export { EVENT_TYPES, EVENT_CATALOG, isEventType, isEventPattern, isEphemeralEve
 export { PipeStream, PipeReceiveEmptyBodyError, PipeIntegrityError, PipeTransferError, encodePipePath, validatePipePath, coerceToReadableStream, parseStatusLine, parseStatusStream, parseSseEvent, parseSseStream, boolQuery as pipeBoolQuery, } from './pipe-stream.js';
 // -- Pipe WebSocket relay (?ws): connect() duplex --
 export { PipeWsError, PIPE_WS_MAX_MESSAGE_BYTES } from './pipe-ws.js';
+// -- Pipe helpers for a web page --
+// The browser entry exports them too. They are here because TypeScript reads the types of THIS entry in a web project,
+// unless its tsconfig sets `customConditions: ["browser"]`, and because a server-side render loads this entry: without
+// them `import { PipeBrowser } from 'hoody-sdk'` was an error in both. Loading them touches no browser global; a call
+// that needs one fails when it is made. PipeStatusMessage, PipeReceiveOptions, PipeReceiveResult and PipeProgressEvent
+// name PipeStream's types here and PipeBrowser's in the browser entry.
+export { PipeBrowser } from './pipe-browser.js';
+export { PipeMedia, mediaStreamToReadableStream } from './pipe-media.js';
 // -- Tunnel target parsing --
 export { parseLocalTarget as parseTunnelTarget, parseComputerPort as parseTunnelPort, } from './tunnel-parse-target.js';
 // -- Tunnel client (WebSocket binary protocol + high-level expose/pull API) --
@@ -134,6 +142,9 @@ export { generateNotesFileId, encodeTusMetadata, NOTES_UPLOAD_CHUNK_BYTES, } fro
 export { exportStream as notesExportStream } from './notes-export.js';
 // -- Bot chat (box.agent.bots.ask / followLogs) --
 export { BOT_MESSAGE_IDEMPOTENCY_CAPABILITY } from './bot-chat.js';
+// -- Ready-made Bots (box.agent.bots.createFromTemplate / templateStatus / removeFromTemplate); the templates: hoody-sdk/bot-templates --
+export { BotTemplateError } from './bot-templates-core.js';
+import './bot-templates.js';
 // -- Open an app (box.run.open / status / watch / findOpen / canOpen / close): the shared core is lib/run-open-core.js --
 export { runOpenCore } from './run-open.js';
 // -- Bot URLs, caller side (`new BotUrlClient({ url, key })`): a Bot's public doors, by named key --

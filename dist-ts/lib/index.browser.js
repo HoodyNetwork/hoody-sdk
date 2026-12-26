@@ -63,6 +63,9 @@ export { generateNotesFileId, encodeTusMetadata, NOTES_UPLOAD_CHUNK_BYTES, } fro
 export { exportStream as notesExportStream } from './notes-export.js';
 // -- Bot chat (box.agent.bots.ask / followLogs) --
 export { BOT_MESSAGE_IDEMPOTENCY_CAPABILITY } from './bot-chat.js';
+// -- Ready-made Bots (box.agent.bots.createFromTemplate / templateStatus / removeFromTemplate); load a template yourself and pass it --
+export { BotTemplateError } from './bot-templates-core.js';
+import './bot-templates.js';
 // -- Open an app (box.run.open / status / watch / findOpen / canOpen / close): the shared core is lib/run-open-core.js --
 export { runOpenCore } from './run-open.js';
 // -- Bot URLs, caller side (`new BotUrlClient({ url, key })`): a Bot's public doors, by named key --

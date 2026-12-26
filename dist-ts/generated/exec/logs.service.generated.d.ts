@@ -139,6 +139,10 @@ export declare abstract class LogsServiceBase {
      * Stream Logs
      *
      * GET /api/v1/exec/logs/stream
+     *
+     * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+     * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+     * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
      */
     stream(options: {
         file: string;
@@ -158,6 +162,7 @@ export declare abstract class LogsServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
+        idleTimeoutMs?: number;
     }, _templateVars?: {
         projectId?: string;
         computerId?: string;

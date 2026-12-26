@@ -102,6 +102,13 @@ export interface StreamAgentPromptArgs {
      * that is already aborted sends nothing and rejects with an `AbortError`.
      */
     signal?: AbortSignal;
+    /**
+     * Fail when nothing arrives for this many milliseconds (default 90000; 0 waits for ever). The agent sends a
+     * heartbeat every 25 s, so a longer silence is a connection that died without a word (a changed network, a laptop
+     * that slept). `done` then rejects with an `ApiError` of code `ETIMEDOUT`; the turn may still be running:
+     * read its result with `sessions.turns.get`.
+     */
+    idleTimeoutMs?: number;
 }
 export interface AgentPromptHandle {
     /** Every turn event, in order. */

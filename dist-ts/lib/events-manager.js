@@ -29,6 +29,20 @@ import { EventsAuthError, EventsClosedError, EventsError, EventsGapError, Events
 import { EventIdLru, EventsRecovery, HISTORY_BACKOFF_FLOOR_MS } from './events-replay.js';
 import { localWebSocketCapCode } from './kit-ws-auth.js';
 import { retireAccessors, retireMethods } from './retired-accessor.js';
+/**
+ * Call a listener so that nothing it does reaches the stream: an error it throws goes to `failed`, and so does the rejection of
+ * the promise an `async` listener returns. Unhandled, that rejection would end a Node.js program.
+ */
+function callListener(call, failed) {
+    try {
+        const out = call();
+        if (typeof out?.then === 'function')
+            Promise.resolve(out).catch(failed);
+    }
+    catch (error) {
+        failed(error);
+    }
+}
 function deferred() {
     let resolve;
     let reject;
@@ -1052,10 +1066,7 @@ export class EventsManager {
                 return;
             case 'scope_changed':
                 this.emitState({ kind: 'scope_changed', projectId: frame.project_id, reason: frame.reason });
-                try {
-                    this.opts.onScopeChanged?.(frame.project_id);
-                }
-                catch { /* the hook must not break the stream */ }
+                callListener(() => this.opts.onScopeChanged?.(frame.project_id), () => { });
                 return;
             case 'activity_subscribed':
             case 'pong':
@@ -1396,20 +1407,14 @@ export class EventsManager {
             }
             if (!wants)
                 continue;
-            try {
-                sub.deliver(event);
-            }
-            catch (error) {
+            callListener(() => sub.deliver(event), (error) => {
                 if (this.opts.onListenerError) {
-                    try {
-                        this.opts.onListenerError(error, event);
-                    }
-                    catch { /* ignore */ }
+                    callListener(() => this.opts.onListenerError(error, event), () => { });
                 }
                 else if (this.debug) {
-                    console.error(`[EventsManager] listener for ${event.type} threw:`, error);
+                    console.error(`[EventsManager] listener for ${event.type} failed:`, error);
                 }
-            }
+            });
         }
     }
     setState(state, error, retryInMs) {
@@ -1421,10 +1426,7 @@ export class EventsManager {
     }
     emitState(event) {
         for (const listener of [...this.stateListeners]) {
-            try {
-                listener(event);
-            }
-            catch { /* isolation */ }
+            callListener(() => listener(event), () => { });
         }
     }
     emitConnection(event, ...args) {
@@ -1432,10 +1434,7 @@ export class EventsManager {
         if (!set)
             return;
         for (const callback of [...set]) {
-            try {
-                callback(...args);
-            }
-            catch { /* isolation */ }
+            callListener(() => callback(...args), () => { });
         }
     }
     // ─── Teardown ────────────────────────────────────────────────────────────

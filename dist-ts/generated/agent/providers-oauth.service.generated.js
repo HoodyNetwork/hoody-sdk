@@ -287,7 +287,7 @@ export class ProvidersOauthServiceBase {
     /**
      * Start a provider OAuth login.
      *
-     * Begins an interactive OAuth login for a provider and returns {success, job_id, verification_uri, user_code?}. Drive the flow with GET /api/v1/agent/providers/{id}/auth/oauth/{job} (poll) and, for a manual/PKCE code, POST /api/v1/agent/providers/{id}/auth/oauth/{job}/code (submit): the same poll shape as POST /api/v1/agent/github/auth/login/poll, NOT a generic /api/v1/agent/jobs/{id}/result fetch. Stop it with DELETE /api/v1/agent/providers/{id}/auth/oauth/{job}. One sign-in per provider may be pending at a time: another start (here or on POST /api/v1/agent/providers/{id}/auth/accounts) answers 409 oauth_in_progress with details.job_id naming the pending job, to continue or cancel. Send an Idempotency-Key so a retried start answers the same job. Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. SECURITY: the job carries only the non-secret verification URL / user code: never a token. 422 oauth_unsupported when the provider has no OAuth flow.
+     * Begins an interactive OAuth login for a provider and returns {success, job_id, verification_uri, user_code?}. Drive the flow with GET /api/v1/agent/providers/{id}/auth/oauth/{job} (poll) and, for a manual/PKCE code, POST /api/v1/agent/providers/{id}/auth/oauth/{job}/code (submit): the same poll shape as POST /api/v1/agent/github/auth/login/poll, NOT a generic /api/v1/agent/jobs/{id}/result fetch. Stop it with DELETE /api/v1/agent/providers/{id}/auth/oauth/{job}. One sign-in per provider may be pending at a time: another start (here or on POST /api/v1/agent/providers/{id}/auth/accounts) answers 409 oauth_in_progress with details.job_id naming the pending job, to continue or cancel. Send an Idempotency-Key so a retried start answers the same job. Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. SECURITY: the job carries only the non-secret verification URL / user code: never a token. A sign-in with a plan (such as ChatGPT's) becomes the provider's default when none is chosen yet, also with an API key stored; PUT /api/v1/agent/providers/{id}/auth/default changes it. 422 oauth_unsupported when the provider has no OAuth flow.
      */
     async start(id, data, options, _templateVars) {
         const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -388,6 +388,7 @@ export class ProvidersOauthServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -476,6 +477,7 @@ export class ProvidersOauthServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.delete(requestUrl, requestData);
@@ -591,6 +593,7 @@ export class ProvidersOauthServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -706,6 +709,7 @@ export class ProvidersOauthServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.delete(requestUrl, requestData);
@@ -830,6 +834,7 @@ export class ProvidersOauthServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);

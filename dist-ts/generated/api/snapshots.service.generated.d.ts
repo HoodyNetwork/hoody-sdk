@@ -98,6 +98,10 @@ export declare abstract class SnapshotsServiceBase {
      * Create computer snapshot
      *
      * Create a new snapshot for a computer
+     *
+     * By default this call waits up to 9 min 50 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+     *
+     * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     create(id: string, data: ApiSnapshotsCreateRequest, options?: {
@@ -121,7 +125,11 @@ export declare abstract class SnapshotsServiceBase {
     /**
      * Restore computer from snapshot
      *
-     * Restore a computer from a snapshot. Send `request_id` to make a retry safe (from the same account: a repeat gets the first answer, and never starts a second restore while one for it may still be running). Send `expected_created_at` (the snapshot's `created_at` from the list) to make sure the snapshot restored is the one you chose and not a newer one with the same name. A restore the server confirmed is recorded on the computer as `last_restored_snapshot` and `last_restored_at` (computer reads and this answer); a copy made from a snapshot never changes them, so they tell your restore apart from another use of the snapshot. While the computer gives a storage share, or one is still being switched off, a restore is refused with 409 COMPUTER_SHARES_FOLDERS: it replaces the whole disk, so what the other computers write to the folder would be lost. The answer names the two ways on: open the snapshot as a new computer, or switch the shares off, take a new snapshot, restore, and switch them on again.
+     * Restore a computer from a snapshot: the whole computer is put back to it. The call takes no body; one that sends a field of the snapshot, such as `alias`, is refused with 400 SNAPSHOT_RESTORE_TAKES_NO_FIELDS and restores nothing (rename a snapshot with `PUT /api/v1/computers/{id}/snapshots/{name}/alias`). Send `request_id` to make a retry safe (from the same account: a repeat gets the first answer, and never starts a second restore while one for it may still be running). Send `expected_created_at` (the snapshot's `created_at` from the list) to make sure the snapshot restored is the one you chose and not a newer one with the same name. A restore the server confirmed is recorded on the computer as `last_restored_snapshot` and `last_restored_at` (computer reads and this answer); a copy made from a snapshot never changes them, so they tell your restore apart from another use of the snapshot. While the computer gives a storage share, or one is still being switched off, a restore is refused with 409 COMPUTER_SHARES_FOLDERS: it replaces the whole disk, so what the other computers write to the folder would be lost. The answer names the two ways on: open the snapshot as a new computer, or switch the shares off, take a new snapshot, restore, and switch them on again.
+     *
+     * By default this call waits up to 9 min 50 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+     *
+     * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     restore(id: string, name: string, options?: {
@@ -148,6 +156,10 @@ export declare abstract class SnapshotsServiceBase {
      * Delete computer snapshot
      *
      * Delete a snapshot
+     *
+     * By default this call waits up to 9 min 50 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+     *
+     * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     delete(id: string, name: string, options?: {

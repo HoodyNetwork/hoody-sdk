@@ -137,7 +137,7 @@ export interface EventsManagerOptions {
     };
     /** Called for `scope_changed` ("evict the project cache"). */
     onScopeChanged?: (projectId: string) => void;
-    /** Where a throwing listener's error goes. Nothing is logged by default. */
+    /** Where the error of a listener goes that throws, or whose promise rejects. Nothing is logged by default. */
     onListenerError?: (error: unknown, event: HoodyEvent) => void;
     /** A cursor to resume from on the first welcome of the session, instead of its boundary. */
     after?: string;

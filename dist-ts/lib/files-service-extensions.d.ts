@@ -59,7 +59,9 @@ declare module '../generated/files/files.service.js' {
          * Read a file as text (UTF-8). Resolves to the string itself, no
          * `{ statusCode, message, data }` envelope. A missing file rejects with
          * the `ApiError` of `get` (`err.status === 404`). `path` names a file:
-         * a directory path answers its listing.
+         * a directory path answers its listing. A byte order mark at the start
+         * (EF BB BF) is not part of the string: use `readBytes` to write a file
+         * back exactly as it was.
          */
         readText(path: string, options?: FilesReadOptions, templateVars?: FilesReadTarget): Promise<string>;
         /**

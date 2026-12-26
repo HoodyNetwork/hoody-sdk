@@ -61,14 +61,49 @@ export interface TerminalShellOptions {
      * confirmed to be the same one. If it is gone (the kit removes an idle
      * fresh session about a minute after its last client leaves), the shell
      * ends with an error and the held input is dropped; it is never sent to
-     * another session.
+     * another session, nor to a new shell process in the same one.
+     *
+     * When the shell process of a fresh session ends (`exit`), the shell ends
+     * too, without an error, as it does without `reconnect`. A shell that joined
+     * a named session comes back to it, and gets a new process there.
+     *
+     * After a reconnect the terminal sends the session's recent history and its
+     * screen again, so that the display is complete. The shell emits `'redraw'`
+     * right before it (see TerminalShell).
      */
     reconnect?: boolean;
+    /**
+     * With `reconnect`: give up after this many failed tries in a row (default:
+     * never; the pause between two tries grows to 30 s). The shell then ends
+     * with an error. A connection that held for 10 s starts the count again.
+     * Also without a limit the shell ends with an error when the login is
+     * refused, when the session is deleted, and when ten connections in a row
+     * open but end within 10 s (an unknown `user` or `shell`, for example).
+     */
+    maxReconnectAttempts?: number;
 }
 /**
  * Interactive PTY shell session — a Node.js Duplex stream wrapping TerminalClient.
  *
  * Supports `.pipe()`, `.write()`, `.on('data')`, etc.
+ *
+ * `'redraw'` (offset: number): the output from here on does not continue the
+ * earlier output, it starts over. The terminal sends the session's recent
+ * history (up to 500 lines) and its screen again, then goes on live. It comes
+ * after a reconnect, on joining a session that already runs, and again when
+ * the program wrote while the terminal was sending. A person's terminal needs
+ * nothing: the bytes clear the screen themselves. A program that collects the
+ * output drops what it has:
+ *
+ * ```ts
+ * let text = '';
+ * shell.setEncoding('utf8');
+ * shell.on('redraw', () => { text = ''; });
+ * shell.on('data', (chunk) => { text += chunk; });
+ * ```
+ *
+ * `offset` is the number of bytes the shell delivers before the redraw, for a
+ * reader that does not take the output as it comes.
  *
  * Note: PTY sessions do NOT report exit codes. The shell stays alive until
  * you call `.destroy()` or the connection drops.

@@ -340,6 +340,7 @@ export class ImportsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -431,6 +432,7 @@ export class ImportsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -535,6 +537,7 @@ export class ImportsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -728,7 +731,7 @@ export class ImportsServiceBase {
         // A byte body has no media type of its own: send the declared one. A Blob keeps its own type
         // only when the operation declares it: an untyped Blob would go out with none (hoody-notes' TUS
         // PATCH answers 415 to that), and a File's type names its content, not the form the route reads.
-        if (typeof data === 'string' || data instanceof Blob || data instanceof ArrayBuffer || data instanceof Uint8Array || (typeof ReadableStream !== 'undefined' && data instanceof ReadableStream)) {
+        if (typeof data === 'string' || data instanceof Blob || data instanceof ArrayBuffer || ArrayBuffer.isView(data) || (typeof ReadableStream !== 'undefined' && data instanceof ReadableStream)) {
             const __blobType = data instanceof Blob ? (data.type.split(';')[0] ?? '').trim() : '';
             const __blobDeclared = __blobType !== '' && ['application/octet-stream'].some((range) => range === __blobType || range === '*/*' || (range.endsWith('/*') && __blobType.startsWith(range.slice(0, -1))));
             const __contentType = requestOptions?.contentType ?? (__blobDeclared ? data.type : 'application/octet-stream');
@@ -782,6 +785,7 @@ export class ImportsServiceBase {
         if (requestData.timeoutMs === undefined) {
             requestData.timeoutMs = 0;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.put(requestUrl, requestData);
@@ -881,6 +885,7 @@ export class ImportsServiceBase {
         if (requestData.timeoutMs === undefined) {
             requestData.timeoutMs = 0;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);

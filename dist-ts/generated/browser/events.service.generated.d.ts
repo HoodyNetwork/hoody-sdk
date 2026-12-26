@@ -98,6 +98,7 @@ export declare abstract class EventsServiceBase {
         limit?: number;
         operationTimeoutMs?: number;
         waitMs?: number;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

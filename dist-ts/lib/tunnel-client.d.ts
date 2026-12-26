@@ -37,7 +37,7 @@ export interface PullOptions {
     computerPort: number;
     /** Local target to forward traffic to. */
     to: LocalTarget;
-    /** Loopback host (default 127.0.0.1). */
+    /** Loopback host (default 127.0.0.1). Only programs in the computer reach it; for a web link use `expose`. */
     host?: string;
 }
 export interface ServeOptions {

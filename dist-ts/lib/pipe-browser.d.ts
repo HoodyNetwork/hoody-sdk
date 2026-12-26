@@ -17,12 +17,14 @@
  * client's kitAuth or injected fetch; its progress then comes from the
  * server's ?progress events (bytes forwarded to the receivers).
  *
- * Browser-only (XMLHttpRequest, document) and free of Node imports. Not
- * exported from the Node.js entry point (lib/index.ts).
+ * For a web page (XMLHttpRequest, document) and free of Node imports. Both
+ * entries export it (see lib/index.ts), so loading it touches no browser
+ * global, and what it exports names browser types through dom-types.ts.
  */
 import { type PipeTransport } from './pipe-transport.js';
 import { type SseEvent } from './sse-stream.js';
 import type { ProxyAuth, ProxyAuthPolicy } from './proxy-auth.js';
+import type { DomIFrameElement, DomWindow } from './dom-types.js';
 import { type PipeConnectOptions, type PipeDuplex } from './pipe-ws.js';
 import { PipeTransferError, type PipeStatusMessage } from './pipe-status.js';
 import type { PipeStatus } from './pipe-stream.js';
@@ -104,7 +106,7 @@ export interface PipeDownload {
     /** The `?download` URL the browser receives from. */
     readonly url: string;
     /** The hidden iframe that started it. */
-    readonly frame: HTMLIFrameElement;
+    readonly frame: DomIFrameElement;
     /**
      * Remove the iframe. Before the sender arrives this cancels the receive;
      * once the download manager has the file it keeps downloading.
@@ -188,7 +190,7 @@ export declare class PipeBrowser {
     /** URL of one of the kit's browser pages, settings pre-filled. See PipeMedia.getPageUrl. */
     getPageUrl<P extends PipePage>(page: P, name?: string, options?: PipePageOptionsMap[P]): string;
     /** Open a page with window.open. See PipeMedia.openPage. */
-    openPage<P extends PipePage>(page: P, name?: string, options?: PipePageOptionsMap[P], open?: PipeOpenPageOptions): Window | null;
+    openPage<P extends PipePage>(page: P, name?: string, options?: PipePageOptionsMap[P], open?: PipeOpenPageOptions): DomWindow | null;
     /**
      * Send a File, Blob, string or bytes to pipe `path`. Resolves when the
      * server reports `Transfer complete.` (every receiver has the data).
@@ -203,7 +205,9 @@ export declare class PipeBrowser {
     /**
      * Receive from pipe `path` as a stream. Resolves when the sender arrives
      * (the response headers wait for it). Throws PipeTransferError on a refused
-     * receive (with the client transport, its ApiError).
+     * receive (with the client transport, its ApiError). `wait` and `sha256` are
+     * options of PipeStream only: given here, they are refused (TypeError) and
+     * nothing is sent.
      */
     receive(path: string, opts?: PipeReceiveOptions): Promise<PipeReceiveResult>;
     /**

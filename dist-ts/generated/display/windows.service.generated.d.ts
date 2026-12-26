@@ -141,6 +141,10 @@ export declare abstract class WindowsServiceBase {
   Errors before the stream starts are ordinary JSON answers. 8 streams per display and
   32 in all can be open at once. This operation is only at this path (there is no
   `/events` alias at the root).
+     *
+     * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+     * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+     * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
      */
     stream(options?: {
         displayId?: number;
@@ -159,6 +163,7 @@ export declare abstract class WindowsServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
+        idleTimeoutMs?: number;
     }, _templateVars?: {
         projectId?: string;
         computerId?: string;

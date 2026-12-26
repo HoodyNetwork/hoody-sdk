@@ -86,6 +86,7 @@ export declare abstract class ChallengesServiceBase {
         instanceGeneration?: string;
         tabId?: number;
         operationTimeoutMs?: number;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -115,6 +116,7 @@ export declare abstract class ChallengesServiceBase {
      */
     setPolicy(data: BrowserChallengesSetPolicyRequest, options?: {
         browser_id?: string;
+        shareKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

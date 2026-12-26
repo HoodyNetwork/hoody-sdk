@@ -287,12 +287,12 @@ export class ContextsServiceBase {
     /**
      * List browser contexts
      *
-     * The instance's browser contexts: `ctx_default` first, then the extra contexts in creation order, each with its state (`open`, or `closing` while a delete runs), its open tabs and its creation time. A context being created is not listed. `slotsInUse` counts every extra-context slot taken, creations in flight and closes not yet confirmed included. Read-only, answered from memory; never starts an instance.
+     * The instance's browser contexts: `ctx_default` first, then the extra contexts in creation order, each with its state (`open`, or `closing` while a delete runs), its open tabs, its creation time and the proxy it was created with, if any (never the user name or password). A context being created is not listed. `slotsInUse` counts every extra-context slot taken, creations in flight and closes not yet confirmed included. Read-only, answered from memory; never starts an instance.
      */
     async list(options, _templateVars) {
-        const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, instanceGeneration, operationTimeoutMs, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         // Retired option names are refused by name, never dropped.
-        refuseRetiredOptions(options, 'browser.contexts.list', [['paramTimeoutMs', 'operationTimeoutMs']]);
+        refuseRetiredOptions(options, 'browser.contexts.list', [['paramTimeoutMs', 'operationTimeoutMs'], ['XHoodyShareKey', 'shareKey']]);
         this._refuseTemplateVarsIn(options, 'options', 'browser.contexts.list');
         // Runtime constraint validation for browser_id
         if (browser_id !== undefined && browser_id !== null) {
@@ -319,6 +319,9 @@ export class ContextsServiceBase {
                 }
             }
         }
+        // Runtime constraint validation for shareKey
+        if (shareKey !== undefined && shareKey !== null) {
+        }
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
         requestData.query = {};
@@ -335,6 +338,11 @@ export class ContextsServiceBase {
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
         // the query or the body, picks the host.
         let requestUrl = this.buildTemplateUrl(`/api/v1/browser/contexts`, _templateVars || {}, requestData.query);
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (shareKey !== undefined) {
+            requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+        }
         // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
         this._mergeCallHeaders(requestData, __callHeaders);
         if (signal) {
@@ -381,6 +389,7 @@ export class ContextsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -388,15 +397,20 @@ export class ContextsServiceBase {
     /**
      * Create a browser context
      *
-     * Creates an empty, isolated browser context in the running instance and answers its id. An extra context is a separate identity in the same browser: its own cookies, localStorage, HTTP credentials and client certificates, and its own tabs. It copies the instance's emulation (user agent, locale, timezone, viewport, extra headers) and uses the same proxy route. It starts empty (no profile storage state, no HTTP credentials) and ends with the instance: it is never saved or recreated, and checkpoints never include it. It is not private from the rest of the kit: CDP clients, the live view, `/history`, `/network`, `/console` and the dashboard see its tabs. Extensions stay in the default context. An instance holds at most 4 extra contexts beside `ctx_default` (`GET /contexts` reports `slotsInUse`). The new context has no tab: open one with `POST /api/v1/browser/tab/new` and `contextId`. Never starts an instance.
+     * Creates an empty, isolated browser context in the running instance and answers its id. An extra context is a separate identity in the same browser: its own cookies, localStorage, HTTP credentials and client certificates, and its own tabs. It copies the instance's emulation (user agent, locale, timezone, viewport, extra headers) and uses the same proxy route, unless it is created with a `proxy` of its own. It starts empty (no profile storage state, no HTTP credentials) and ends with the instance: it is never saved or recreated, and checkpoints never include it. It is not private from the rest of the kit: CDP clients, the live view, `/history`, `/network`, `/console` and the dashboard see its tabs. Extensions stay in the default context. An instance holds at most 4 extra contexts beside `ctx_default` (`GET /contexts` reports `slotsInUse`). The new context has no tab: open one with `POST /api/v1/browser/tab/new` and `contextId`. Never starts an instance.
   
   The whole creation runs within `timeoutMs`. A `504 TIMEOUT` says how far it got: `details.outcome` is `not-started` (with `phase: validate`) when nothing was dispatched, and `unknown` (with `phase: action`) once the browser was asked: a context that arrives late is closed and never listed, and keeps its slot until that close is confirmed. A context is listed only together with the `200`, and only then does `GET /events` report it as a `context.created` event (`tabId` null, `data.contextId`). A creation that fails or times out reports no event.
      */
     async create(data, options, _templateVars) {
-        const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Retired option names are refused by name, never dropped.
+        refuseRetiredOptions(options, 'browser.contexts.create', [['XHoodyShareKey', 'shareKey']]);
         this._refuseTemplateVarsIn(options, 'options', 'browser.contexts.create');
         // Runtime constraint validation for browser_id
         if (browser_id !== undefined && browser_id !== null) {
+        }
+        // Runtime constraint validation for shareKey
+        if (shareKey !== undefined && shareKey !== null) {
         }
         const requestData = {};
         requestData.body = data;
@@ -413,6 +427,11 @@ export class ContextsServiceBase {
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
         // the query or the body, picks the host.
         let requestUrl = this.buildTemplateUrl(`/api/v1/browser/contexts`, _templateVars || {}, requestData.query, undefined, requestData.body);
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (shareKey !== undefined) {
+            requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+        }
         // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
         this._mergeCallHeaders(requestData, __callHeaders);
         if (signal) {
@@ -459,6 +478,7 @@ export class ContextsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
@@ -469,9 +489,9 @@ export class ContextsServiceBase {
      * Closes an extra browser context with all its tabs and forgets its cookies and storage. `ctx_default` cannot be deleted. The close is shared: a delete that arrives while one runs joins it (no busy check) and gets the same `closedTabIds`. The first delete refuses with `409 TAB_BUSY` while another operation holds one of the context's tabs, and changes nothing then. Afterwards the id answers `404 CONTEXT_NOT_FOUND`, and the context's console, network and history rows stay until they are evicted or cleared. `GET /events` reports the close once, as a `context.closed` event (`tabId` null, `data.contextId`, `data.reason: deleted`), however many deletes joined it. Never starts an instance: with no instance at the address, a guarded delete is `409 INSTANCE_CHANGED` (`details.expected: null`); an unguarded one is `400 VALIDATION_ERROR` for `ctx_default` and `404 NOT_FOUND` for an extra id. With a running instance, the `instanceGeneration` guard is checked first, so a stale guard is `409 INSTANCE_CHANGED` even for `ctx_default`.
      */
     async delete(contextId, data, options, _templateVars) {
-        const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, instanceGeneration, operationTimeoutMs, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         // Retired option names are refused by name, never dropped.
-        refuseRetiredOptions(options, 'browser.contexts.delete', [['paramTimeoutMs', 'operationTimeoutMs']]);
+        refuseRetiredOptions(options, 'browser.contexts.delete', [['paramTimeoutMs', 'operationTimeoutMs'], ['XHoodyShareKey', 'shareKey']]);
         this._refuseTemplateVarsIn(options, 'options', 'browser.contexts.delete');
         // Validate required parameter: contextId
         if (contextId === undefined || contextId === null) {
@@ -512,6 +532,9 @@ export class ContextsServiceBase {
                 }
             }
         }
+        // Runtime constraint validation for shareKey
+        if (shareKey !== undefined && shareKey !== null) {
+        }
         const requestData = {};
         requestData.body = data;
         // A string is a JSON value here ('123' is the string "123"): the client encodes it once
@@ -550,6 +573,11 @@ export class ContextsServiceBase {
             }
             return encodeURIComponent(v);
         });
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (shareKey !== undefined) {
+            requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+        }
         // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
         this._mergeCallHeaders(requestData, __callHeaders);
         if (signal) {
@@ -596,6 +624,7 @@ export class ContextsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.delete(requestUrl, requestData);
