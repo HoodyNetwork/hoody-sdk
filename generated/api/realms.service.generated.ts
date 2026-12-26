@@ -321,6 +321,7 @@ export abstract class RealmsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiRealmsListResponse>(requestUrl, requestData);
     
   }

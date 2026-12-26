@@ -441,6 +441,7 @@ export abstract class ProvidersAccountsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentProvidersAccountsListResponse>(requestUrl, requestData);
@@ -802,6 +803,7 @@ export abstract class ProvidersAccountsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentProvidersAccountsAddResponse>(requestUrl, requestData);
@@ -899,6 +901,7 @@ export abstract class ProvidersAccountsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.put<AgentProvidersAccountsSetOrderResponse>(requestUrl, requestData);
@@ -1012,6 +1015,7 @@ export abstract class ProvidersAccountsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<AgentProvidersAccountsRemoveResponse>(requestUrl, requestData);
@@ -1129,6 +1133,7 @@ export abstract class ProvidersAccountsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.put<AgentProvidersAccountsUseResponse>(requestUrl, requestData);

@@ -407,6 +407,7 @@ export abstract class UsageServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentUsageGetStatsResponse>(requestUrl, requestData);
@@ -508,6 +509,7 @@ export abstract class UsageServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentUsageListByAccountResponse>(requestUrl, requestData);
@@ -609,6 +611,7 @@ export abstract class UsageServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentUsageListByModelResponse>(requestUrl, requestData);

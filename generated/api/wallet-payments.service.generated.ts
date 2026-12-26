@@ -321,6 +321,7 @@ export abstract class WalletPaymentsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiWalletPaymentsGetAvailabilityResponse>(requestUrl, requestData);
     
   }
@@ -399,6 +400,7 @@ export abstract class WalletPaymentsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiWalletPaymentsCreateCardCheckoutResponse>(requestUrl, requestData);
     
   }
@@ -510,6 +512,7 @@ export abstract class WalletPaymentsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiWalletPaymentsListCardIntentsResponse>(requestUrl, requestData);
     
   }
@@ -857,6 +860,7 @@ export abstract class WalletPaymentsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiWalletPaymentsGetCardIntentResponse>(requestUrl, requestData);
     
   }
@@ -935,6 +939,7 @@ export abstract class WalletPaymentsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiWalletPaymentsCreateCryptoInvoiceResponse>(requestUrl, requestData);
     
   }
@@ -1046,6 +1051,7 @@ export abstract class WalletPaymentsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiWalletPaymentsListCryptoIntentsResponse>(requestUrl, requestData);
     
   }
@@ -1393,6 +1399,7 @@ export abstract class WalletPaymentsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiWalletPaymentsGetCryptoIntentResponse>(requestUrl, requestData);
     
   }

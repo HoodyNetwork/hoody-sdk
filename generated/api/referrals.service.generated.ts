@@ -314,6 +314,7 @@ export abstract class ReferralsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiReferralsGetResponse>(requestUrl, requestData);
     
   }
@@ -382,6 +383,7 @@ export abstract class ReferralsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiReferralsJoinResponse>(requestUrl, requestData);
     
   }

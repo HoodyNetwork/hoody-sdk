@@ -330,6 +330,7 @@ export abstract class AuthDeviceServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthDeviceStartResponse>(requestUrl, requestData);
     
   }
@@ -406,6 +407,7 @@ export abstract class AuthDeviceServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthDeviceVerifyCodeResponse>(requestUrl, requestData);
     
   }
@@ -482,6 +484,7 @@ export abstract class AuthDeviceServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthDeviceLoginResponse>(requestUrl, requestData);
     
   }
@@ -558,6 +561,7 @@ export abstract class AuthDeviceServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthDeviceDenyResponse>(requestUrl, requestData);
     
   }
@@ -634,6 +638,7 @@ export abstract class AuthDeviceServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthDevicePollResponse>(requestUrl, requestData);
     
   }

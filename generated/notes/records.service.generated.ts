@@ -490,6 +490,7 @@ export abstract class RecordsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<NotesRecordsListResponse>(requestUrl, requestData);
@@ -882,6 +883,7 @@ export abstract class RecordsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<NotesRecordsCreateResponse>(requestUrl, requestData);
@@ -1012,6 +1014,7 @@ export abstract class RecordsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<NotesRecordsSearchResponse>(requestUrl, requestData);
@@ -1149,6 +1152,7 @@ export abstract class RecordsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<NotesRecordsGetResponse>(requestUrl, requestData);
@@ -1290,6 +1294,7 @@ export abstract class RecordsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<NotesRecordsUpdateResponse>(requestUrl, requestData);
@@ -1427,6 +1432,7 @@ export abstract class RecordsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<NotesRecordsDeleteResponse>(requestUrl, requestData);

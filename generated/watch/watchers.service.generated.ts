@@ -387,6 +387,7 @@ export abstract class WatchersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<WatchWatchersListResponse>(requestUrl, requestData);
@@ -731,6 +732,7 @@ export abstract class WatchersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<WatchWatchersCreateResponse>(requestUrl, requestData);
@@ -820,6 +822,7 @@ export abstract class WatchersServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<WatchWatchersGetResponse>(requestUrl, requestData);
@@ -917,6 +920,7 @@ export abstract class WatchersServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<WatchWatchersUpdateResponse>(requestUrl, requestData);
@@ -1006,6 +1010,7 @@ export abstract class WatchersServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<WatchWatchersDeleteResponse>(requestUrl, requestData);

@@ -385,6 +385,7 @@ export abstract class StoreServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ExecStoreGetResponse>(requestUrl, requestData);
@@ -457,6 +458,7 @@ export abstract class StoreServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ExecStoreSetResponse>(requestUrl, requestData);
@@ -529,6 +531,7 @@ export abstract class StoreServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ExecStoreClearResponse>(requestUrl, requestData);

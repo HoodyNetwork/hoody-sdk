@@ -376,6 +376,7 @@ export abstract class ProxyAliasesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiProxyAliasesListResponse>(requestUrl, requestData);
     
   }
@@ -703,6 +704,7 @@ export abstract class ProxyAliasesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiProxyAliasesCreateResponse>(requestUrl, requestData);
     
   }
@@ -799,6 +801,7 @@ export abstract class ProxyAliasesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiProxyAliasesGetResponse>(requestUrl, requestData);
     
   }
@@ -903,6 +906,7 @@ export abstract class ProxyAliasesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.patch<ApiProxyAliasesUpdateResponse>(requestUrl, requestData);
     
   }
@@ -999,6 +1003,7 @@ export abstract class ProxyAliasesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiProxyAliasesDeleteResponse>(requestUrl, requestData);
     
   }
@@ -1103,6 +1108,7 @@ export abstract class ProxyAliasesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.patch<SetProxyAliasStateResponse>(requestUrl, requestData);
     
   }

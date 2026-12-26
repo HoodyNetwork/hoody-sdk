@@ -486,6 +486,7 @@ The `extract_file` flag in this operation's path only names it and is ignored: t
     // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
     // server, any answer or a lost connection is final; retries cover only a request that never did.
     requestData.responseIsFinal = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<FilesArchivesExtractMemberResponse>(requestUrl, requestData);
@@ -625,6 +626,7 @@ The `extract_file` flag in this operation's path only names it and is ignored: t
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<FilesArchivesPreviewResponse>(requestUrl, requestData);
@@ -998,6 +1000,7 @@ The `view_file` flag in this operation's path only names it and is ignored: the 
     if (requestData.timeoutMs === undefined) {
       requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 43260000);
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<PostFileOperationResponse>(requestUrl, requestData);
@@ -1153,6 +1156,7 @@ The `view_file` flag in this operation's path only names it and is ignored: the 
     // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
     // server, any answer or a lost connection is final; retries cover only a request that never did.
     requestData.responseIsFinal = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<ExtractArchiveResponse>(requestUrl, requestData);

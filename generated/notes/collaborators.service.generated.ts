@@ -427,6 +427,7 @@ export abstract class CollaboratorsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<NotesCollaboratorsListResponse>(requestUrl, requestData);
@@ -570,6 +571,7 @@ export abstract class CollaboratorsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<NotesCollaboratorsAddResponse>(requestUrl, requestData);
@@ -715,6 +717,7 @@ export abstract class CollaboratorsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<NotesCollaboratorsSetRoleResponse>(requestUrl, requestData);
@@ -852,6 +855,7 @@ export abstract class CollaboratorsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<NotesCollaboratorsRemoveResponse>(requestUrl, requestData);

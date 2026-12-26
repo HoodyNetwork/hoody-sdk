@@ -403,6 +403,7 @@ export abstract class DatabasesServiceBase {
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<SqliteDatabasesDeleteResponse>(requestUrl, requestData);
@@ -512,6 +513,7 @@ export abstract class DatabasesServiceBase {
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<SqliteDatabasesCreateResponse>(requestUrl, requestData);
@@ -605,6 +607,7 @@ export abstract class DatabasesServiceBase {
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<SqliteDatabasesListResponse>(requestUrl, requestData);
@@ -710,6 +713,7 @@ export abstract class DatabasesServiceBase {
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<SqliteDatabasesRunMaintenanceResponse>(requestUrl, requestData);

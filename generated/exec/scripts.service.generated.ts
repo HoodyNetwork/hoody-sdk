@@ -378,6 +378,7 @@ export abstract class ScriptsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ExecScriptsValidateTypesResponse>(requestUrl, requestData);
@@ -450,6 +451,7 @@ export abstract class ScriptsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ExecScriptsValidateSyntaxResponse>(requestUrl, requestData);
@@ -522,6 +524,7 @@ export abstract class ScriptsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ExecScriptsValidateDependenciesResponse>(requestUrl, requestData);
@@ -594,6 +597,7 @@ export abstract class ScriptsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ExecScriptsValidateReturnTypeResponse>(requestUrl, requestData);
@@ -666,6 +670,7 @@ export abstract class ScriptsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ExecScriptsValidateResponse>(requestUrl, requestData);
@@ -765,6 +770,7 @@ export abstract class ScriptsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<ExecScriptsReadResponse>(requestUrl, requestData);
@@ -862,6 +868,7 @@ export abstract class ScriptsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ExecScriptsWriteResponse>(requestUrl, requestData);
@@ -1013,6 +1020,7 @@ export abstract class ScriptsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<ExecScriptsDeleteResponse>(requestUrl, requestData);
@@ -1177,6 +1185,7 @@ export abstract class ScriptsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<ExecScriptsListResponse>(requestUrl, requestData);
@@ -1270,6 +1279,7 @@ export abstract class ScriptsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ExecScriptsGetTreeResponse>(requestUrl, requestData);
@@ -1367,6 +1377,7 @@ export abstract class ScriptsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ExecScriptsMoveResponse>(requestUrl, requestData);
@@ -1464,6 +1475,7 @@ export abstract class ScriptsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ExecScriptsRestoreResponse>(requestUrl, requestData);
@@ -1591,6 +1603,7 @@ export abstract class ScriptsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<ExecScriptsListHistoryResponse>(requestUrl, requestData);
@@ -1703,6 +1716,7 @@ export abstract class ScriptsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<ExecScriptsReadVersionResponse>(requestUrl, requestData);
@@ -1792,6 +1806,7 @@ export abstract class ScriptsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<ExecScriptsListDeletedResponse>(requestUrl, requestData);
@@ -1883,6 +1898,7 @@ export abstract class ScriptsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<ExecScriptsListStatsResponse>(requestUrl, requestData);
@@ -1951,6 +1967,7 @@ export abstract class ScriptsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ExecScriptsGetStatsResponse>(requestUrl, requestData);
@@ -2053,6 +2070,7 @@ export abstract class ScriptsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<ExecScriptsGetUsageResponse>(requestUrl, requestData);
@@ -2142,6 +2160,7 @@ export abstract class ScriptsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<ExecScriptsGetSummaryResponse>(requestUrl, requestData);

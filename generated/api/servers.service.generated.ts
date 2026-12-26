@@ -358,6 +358,7 @@ export abstract class ServersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiServersGetJobResponse>(requestUrl, requestData);
     
   }
@@ -615,6 +616,7 @@ export abstract class ServersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiServersListMarketplaceResponse>(requestUrl, requestData);
     
   }
@@ -968,6 +970,7 @@ export abstract class ServersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiServersRentResponse>(requestUrl, requestData);
     
   }
@@ -1036,6 +1039,7 @@ export abstract class ServersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiServersListResponse>(requestUrl, requestData);
     
   }
@@ -1381,6 +1385,7 @@ export abstract class ServersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiServersGetResponse>(requestUrl, requestData);
     
   }
@@ -1485,6 +1490,7 @@ export abstract class ServersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiServersExtendResponse>(requestUrl, requestData);
     
   }
@@ -1574,6 +1580,7 @@ export abstract class ServersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiServersGetStatsResponse>(requestUrl, requestData);
     
   }
@@ -1582,7 +1589,7 @@ export abstract class ServersServiceBase {
   /**
    * Rename your server
    *
-   * Requires a direct owner login session (Bearer JWT). No Basic, delegated tokens or impersonation. Returns 404 when renaming is disabled. Read GET /servers/{id} first. Supply its current display_name_version, even for an unchanged name. Use 1–48 Unicode code points before and after NFC and trimming and collapsing ASCII spaces. Include a letter or digit. No symbols, emoji, reserved identities or technical IDs. Names are unique per account across realms and plans after NFKC and lowercase. Addresses and technical names stay unchanged. After a conflict read again before choosing another name. Ten attempts per account per minute. Respect Retry-After and data.retry_after_seconds.
+   * Requires a direct owner login session (Bearer JWT). Auth tokens and HTTP Basic are not accepted. Returns 404 when renaming is disabled. Read GET /servers/{id} first. Supply its current display_name_version, even for an unchanged name. Use 1–48 Unicode code points before and after NFC and trimming and collapsing ASCII spaces. Include a letter or digit. No symbols, emoji, reserved identities or technical IDs. Names are unique per account across realms and plans after NFKC and lowercase. Addresses and technical names stay unchanged. After a conflict read again before choosing another name. Ten attempts per account per minute. Respect Retry-After and data.retry_after_seconds.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async rename(id: string, data: ApiServersRenameRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiServersRenameResponse> {
@@ -1678,6 +1685,7 @@ export abstract class ServersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.patch<ApiServersRenameResponse>(requestUrl, requestData);
     
   }
@@ -1791,6 +1799,7 @@ export abstract class ServersServiceBase {
     if (requestData.timeoutMs === undefined) {
       requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 90000);
     }
+    requestData.answersJson = true;
     return this.http.post<ApiServersRunCommandResponse>(requestUrl, requestData);
     
   }
@@ -1904,6 +1913,7 @@ export abstract class ServersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiServersListCommandsResponse>(requestUrl, requestData);
     
   }
@@ -2258,6 +2268,7 @@ export abstract class ServersServiceBase {
     if (requestData.timeoutMs === undefined) {
       requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 90000);
     }
+    requestData.answersJson = true;
     return this.http.post<ApiServersRebootGracefulResponse>(requestUrl, requestData);
     
   }
@@ -2363,6 +2374,7 @@ export abstract class ServersServiceBase {
     if (requestData.timeoutMs === undefined) {
       requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 90000);
     }
+    requestData.answersJson = true;
     return this.http.post<ApiServersRebootForcedResponse>(requestUrl, requestData);
     
   }
@@ -2431,6 +2443,7 @@ export abstract class ServersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiServersListRegionsResponse>(requestUrl, requestData);
     
   }
@@ -2516,6 +2529,7 @@ export abstract class ServersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiServersListOffersResponse>(requestUrl, requestData);
     
   }
@@ -2619,6 +2633,7 @@ export abstract class ServersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiServersReserveOfferResponse>(requestUrl, requestData);
     
   }
@@ -2727,6 +2742,7 @@ export abstract class ServersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiServersListReservationsResponse>(requestUrl, requestData);
     
   }
@@ -3071,6 +3087,7 @@ export abstract class ServersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiServersGetReservationResponse>(requestUrl, requestData);
     
   }
@@ -3175,6 +3192,7 @@ export abstract class ServersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<SetUserRentalAutoRenewResponse>(requestUrl, requestData);
     
   }

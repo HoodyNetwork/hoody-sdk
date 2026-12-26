@@ -333,6 +333,7 @@ export abstract class MailPgpKeysServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailPgpKeysListResponse>(requestUrl, requestData);
     
   }
@@ -409,6 +410,7 @@ export abstract class MailPgpKeysServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailPgpKeysAddResponse>(requestUrl, requestData);
     
   }
@@ -513,6 +515,7 @@ export abstract class MailPgpKeysServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.patch<ApiMailPgpKeysUpdateResponse>(requestUrl, requestData);
     
   }
@@ -609,6 +612,7 @@ export abstract class MailPgpKeysServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiMailPgpKeysRemoveResponse>(requestUrl, requestData);
     
   }

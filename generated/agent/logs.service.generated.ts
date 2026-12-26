@@ -598,6 +598,7 @@ export abstract class LogsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentLogsListResponse>(requestUrl, requestData);
@@ -706,6 +707,7 @@ export abstract class LogsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentLogsGetResponse>(requestUrl, requestData);
@@ -1058,6 +1060,7 @@ export abstract class LogsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentLogsListSourcesResponse>(requestUrl, requestData);
@@ -1227,6 +1230,7 @@ export abstract class LogsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentLogsGetStatsResponse>(requestUrl, requestData);
@@ -1238,8 +1242,12 @@ export abstract class LogsServiceBase {
    * Stream the log tail (SSE).
    *
    * Tails the active log stream over Server-Sent Events. Paginates with a cursor it advances each round (since_seq = the previous reply's next_seq), so no row is skipped under load. The tail rides the SAME seq/replay convention the session stream uses: an `entry` frame per redacted row CARRYING `id: <seq>` (so a reconnecting client resumes via the Last-Event-ID header, which overrides ?since_seq), a `lagged` frame such as {"code":"replay_gap","min_seq":981,"max_seq":1042} when the caller's cursor fell behind the ring (reconcile a replay gap from min_seq), periodic `:` heartbeat comments, and an `end` frame with a `reason` when the tail fails. A client disconnect ends the stream without a frame. Filters ride query params (source, level, min_level, comp, text, event, tool, model, status, session_id, run_id, since_seq); ?limit caps each poll batch. Local sources only: a platform source is rejected 400. Each filter names the sources it applies to; a filter the selected source cannot apply (with no source, a filter for a platform source) is rejected 400 bad_request instead of being ignored. Active-only: a realm header returns 400 realm_scope_unsupported. Entries are ALWAYS redacted.
+   *
+   * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+   * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+   * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
    */
-  async stream(options?: { source?: string; level?: string; session_id?: string; run_id?: string; since_seq?: number; limit?: number; min_level?: string; comp?: string; text?: string; event?: string; tool?: string; model?: string; status?: string; cwd?: string; configDir?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentLogsStreamFrames>>> {
+  async stream(options?: { source?: string; level?: string; session_id?: string; run_id?: string; since_seq?: number; limit?: number; min_level?: string; comp?: string; text?: string; event?: string; tool?: string; model?: string; status?: string; cwd?: string; configDir?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; idleTimeoutMs?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentLogsStreamFrames>>> {
    const { source, level, session_id, run_id, since_seq, limit, min_level, comp, text, event, tool, model, status, cwd, configDir, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.logs.stream', [['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['LastEventID', 'since_seq'], ['lastEventId', 'since_seq']]);
@@ -1419,7 +1427,7 @@ export abstract class LogsServiceBase {
     // lazy, so nothing is sent until the caller starts iterating.
     //
     // Cancel with requestOptions.signal. This route takes no resume cursor.
-        return this.http.streamEvents('get', requestUrl, requestData, { declaredEvents: ['entry', 'lagged', 'end'] });
+        return this.http.streamEvents('get', requestUrl, requestData, { declaredEvents: ['entry', 'lagged', 'end'], idleTimeoutMs: options?.idleTimeoutMs ?? 90000 });
 
   }
 

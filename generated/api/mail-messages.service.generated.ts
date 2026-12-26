@@ -468,6 +468,7 @@ export abstract class MailMessagesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailMessagesListResponse>(requestUrl, requestData);
     
   }
@@ -851,6 +852,7 @@ export abstract class MailMessagesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailMessagesGetResponse>(requestUrl, requestData);
     
   }
@@ -982,6 +984,7 @@ export abstract class MailMessagesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.patch<ApiMailMessagesUpdateResponse>(requestUrl, requestData);
     
   }
@@ -1113,6 +1116,7 @@ export abstract class MailMessagesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiMailMessagesDeleteResponse>(requestUrl, requestData);
     
   }
@@ -1244,6 +1248,7 @@ export abstract class MailMessagesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailMessagesCreateViewLinkResponse>(requestUrl, requestData);
     
   }
@@ -1447,6 +1452,7 @@ export abstract class MailMessagesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailMessagesUpdateManyResponse>(requestUrl, requestData);
     
   }
@@ -1570,6 +1576,7 @@ export abstract class MailMessagesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailMessagesRestoreResponse>(requestUrl, requestData);
     
   }
@@ -1701,6 +1708,7 @@ export abstract class MailMessagesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailMessagesReportResponse>(requestUrl, requestData);
     
   }
@@ -1852,6 +1860,7 @@ export abstract class MailMessagesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailMessagesReplyResponse>(requestUrl, requestData);
     
   }
@@ -2003,6 +2012,7 @@ export abstract class MailMessagesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailMessagesForwardResponse>(requestUrl, requestData);
     
   }

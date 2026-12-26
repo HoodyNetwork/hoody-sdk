@@ -370,6 +370,7 @@ export abstract class PushSubscriptionsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<NotificationsPushSubscriptionsListResponse>(requestUrl, requestData);
@@ -463,6 +464,7 @@ Only endpoints of the browsers' push services are accepted.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<NotificationsPushSubscriptionsCreateResponse>(requestUrl, requestData);

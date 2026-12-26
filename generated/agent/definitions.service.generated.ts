@@ -452,6 +452,7 @@ export abstract class DefinitionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentDefinitionsListResponse>(requestUrl, requestData);
@@ -804,6 +805,7 @@ export abstract class DefinitionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentDefinitionsCreateResponse>(requestUrl, requestData);
@@ -918,6 +920,7 @@ export abstract class DefinitionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<AgentDefinitionsDeleteResponse>(requestUrl, requestData);
@@ -928,7 +931,7 @@ export abstract class DefinitionsServiceBase {
   /**
    * Copy a chat agent.
    *
-   * Copies a chat-agent definition to a new name. A copy of the product-owned bot agent takes the definition it runs with; copying onto its name is refused with 400 bad_request. So is a definition with effort xhigh beside a catalogued model that does not take it, and nothing is written. An agent that does not exist is 404 not_found "agent not found", and so is a realm this login does not serve. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+   * Copies a chat-agent definition to a new name. A copy of a product-owned agent (such as bot) takes the definition it runs with, or your own text when the list marks it own_file_unused; copying onto such a name is refused with 400 bad_request. So is a definition with effort xhigh beside a catalogued model that does not take it, and nothing is written. An agent that does not exist is 404 not_found "agent not found", and so is a realm this login does not serve. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
    */
   async copy(name: string, data: AgentDefinitionsCopyRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentDefinitionsCopyResponse> {
    const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1040,6 +1043,7 @@ export abstract class DefinitionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentDefinitionsCopyResponse>(requestUrl, requestData);
@@ -1162,6 +1166,7 @@ export abstract class DefinitionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<AgentDefinitionsSetEffortResponse>(requestUrl, requestData);
@@ -1284,6 +1289,7 @@ export abstract class DefinitionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<AgentDefinitionsSetModelResponse>(requestUrl, requestData);
@@ -1406,6 +1412,7 @@ export abstract class DefinitionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentDefinitionsRenameResponse>(requestUrl, requestData);
@@ -1520,6 +1527,7 @@ export abstract class DefinitionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentDefinitionsResetResponse>(requestUrl, requestData);
@@ -1634,6 +1642,7 @@ export abstract class DefinitionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentDefinitionsGetSourceResponse>(requestUrl, requestData);
@@ -1756,6 +1765,7 @@ export abstract class DefinitionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.put<AgentDefinitionsSetSourceResponse>(requestUrl, requestData);
@@ -1878,6 +1888,7 @@ export abstract class DefinitionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<AgentDefinitionsSetToolsResponse>(requestUrl, requestData);
@@ -2020,6 +2031,7 @@ export abstract class DefinitionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentDefinitionsToggleToolResponse>(requestUrl, requestData);
@@ -2142,6 +2154,7 @@ export abstract class DefinitionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<AgentDefinitionsSetTurnLimitResponse>(requestUrl, requestData);

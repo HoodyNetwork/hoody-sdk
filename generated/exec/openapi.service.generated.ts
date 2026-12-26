@@ -385,6 +385,7 @@ export abstract class OpenapiServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ExecOpenapiGenerateResponse>(requestUrl, requestData);
@@ -478,6 +479,7 @@ export abstract class OpenapiServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<ExecOpenapiListScriptsResponse>(requestUrl, requestData);
@@ -550,6 +552,7 @@ export abstract class OpenapiServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ExecOpenapiValidateSchemaResponse>(requestUrl, requestData);
@@ -643,6 +646,7 @@ export abstract class OpenapiServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<ExecOpenapiGetSchemaResponse>(requestUrl, requestData);
@@ -745,6 +749,7 @@ export abstract class OpenapiServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<ExecOpenapiGetResponse>(requestUrl, requestData);
@@ -813,6 +818,7 @@ export abstract class OpenapiServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ExecOpenapiMergeResponse>(requestUrl, requestData);

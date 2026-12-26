@@ -410,6 +410,7 @@ seconds. A display that is not running at all answers 503 `DISPLAY_NOT_AVAILABLE
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<DisplayGetResponse>(requestUrl, requestData);
@@ -502,6 +503,7 @@ seconds. A display that is not running at all answers 503 `DISPLAY_NOT_AVAILABLE
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<DisplayGetGeometryResponse>(requestUrl, requestData);

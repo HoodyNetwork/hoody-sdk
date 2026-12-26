@@ -419,6 +419,7 @@ export abstract class GithubReposServiceBase {
     if (requestData.timeoutMs === undefined) {
       requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 1140000);
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentGithubReposCloneResponse>(requestUrl, requestData);
@@ -514,6 +515,7 @@ export abstract class GithubReposServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentGithubReposResolveResponse>(requestUrl, requestData);
@@ -613,6 +615,7 @@ export abstract class GithubReposServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentGithubReposSetCredentialsResponse>(requestUrl, requestData);
@@ -708,6 +711,7 @@ export abstract class GithubReposServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentGithubReposListResponse>(requestUrl, requestData);

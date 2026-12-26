@@ -464,6 +464,7 @@ Cursors are opaque. 410 means the cursor cannot be continued: CHANGE_CURSOR_EXPI
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<SqliteKvListChangesResponse>(requestUrl, requestData);
@@ -728,8 +729,12 @@ Cursors are opaque. 410 means the cursor cannot be continued: CHANGE_CURSOR_EXPI
    * Server-Sent Events stream of the changes made to a KV table (see GET /api/v1/sqlite/changes for the events and cursors). Frames: `retry: 1000`, then `event: ready` (`id:` = the cursor the stream continues from, data `{"cursor","oldest_cursor"}`); `event: change` for each matching change (`id:` = its cursor, data = the event); `event: checkpoint` (`id:` = the position scanned, data `{"cursor"}`) every 15 s and after 1000 skipped changes, so a reconnect skips them; and, before the server closes the stream, `event: reset` (data `{"reason"}`: cursor_expired, database_replaced, table_changed, future_cursor. Re-read the state and start again) or `event: end` (data `{"reason"}`: database_deleted, shutdown, max_lifetime. Reconnect with the last id for shutdown and max_lifetime).
 
 Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Without either, the stream starts at the current position. An invalid cursor at the start is a JSON 410 instead of a stream. A stream lasts at most one hour (server setting); the request timeout does not apply. The number of open streams is capped server-wide: over the cap the answer is 503 with Retry-After. Not available in directory mode.
+   *
+   * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+   * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+   * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
    */
-  async streamChanges(options: { db: string; table?: string; since?: string; prefix?: string; include_values?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<SqliteKvStreamChangesFrames>>> {
+  async streamChanges(options: { db: string; table?: string; since?: string; prefix?: string; include_values?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; idleTimeoutMs?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<SqliteKvStreamChangesFrames>>> {
    const { db, table, since, prefix, include_values, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'sqlite.kv.streamChanges', [['LastEventID', 'since'], ['lastEventId', 'since']]);
@@ -833,7 +838,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     // lazy, so nothing is sent until the caller starts iterating.
     //
     // Cancel with requestOptions.signal. This route takes no resume cursor.
-        return this.http.streamEvents('get', requestUrl, requestData, { documentedErrorCodes: { INVALID_PARAMETERS: 'Invalid request parameters', INVALID_DB_PATH: 'Invalid database path', DATABASE_NOT_FOUND: 'Database file does not exist', INVALID_SQLITE_HEADER: 'Not a valid SQLite database', PATH_IS_DIRECTORY: 'Path is a directory', CONFLICT: 'Conflict', CHANGE_CURSOR_EXPIRED: 'Change cursor expired', CHANGE_CURSOR_INVALID: 'Change cursor no longer valid', INTERNAL_ERROR: 'Internal server error', DATABASE_ERROR: 'Database fault', SERVICE_UNAVAILABLE: 'Service unavailable', DATABASE_BUSY: 'Database busy' }, declaredEvents: ['ready', 'change', 'checkpoint', 'reset', 'end'] });
+        return this.http.streamEvents('get', requestUrl, requestData, { documentedErrorCodes: { INVALID_PARAMETERS: 'Invalid request parameters', INVALID_DB_PATH: 'Invalid database path', DATABASE_NOT_FOUND: 'Database file does not exist', INVALID_SQLITE_HEADER: 'Not a valid SQLite database', PATH_IS_DIRECTORY: 'Path is a directory', CONFLICT: 'Conflict', CHANGE_CURSOR_EXPIRED: 'Change cursor expired', CHANGE_CURSOR_INVALID: 'Change cursor no longer valid', INTERNAL_ERROR: 'Internal server error', DATABASE_ERROR: 'Database fault', SERVICE_UNAVAILABLE: 'Service unavailable', DATABASE_BUSY: 'Database busy' }, declaredEvents: ['ready', 'change', 'checkpoint', 'reset', 'end'], idleTimeoutMs: options?.idleTimeoutMs ?? 90000 });
 
   }
 
@@ -1006,6 +1011,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<SqliteKvListResponse>(requestUrl, requestData);
@@ -1602,7 +1608,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     // A byte body has no media type of its own: send the declared one. A Blob keeps its own type
     // only when the operation declares it: an untyped Blob would go out with none (hoody-notes' TUS
     // PATCH answers 415 to that), and a File's type names its content, not the form the route reads.
-    if (data instanceof Blob || data instanceof ArrayBuffer || data instanceof Uint8Array || (typeof ReadableStream !== 'undefined' && data instanceof ReadableStream)) {
+    if (data instanceof Blob || data instanceof ArrayBuffer || ArrayBuffer.isView(data) || (typeof ReadableStream !== 'undefined' && data instanceof ReadableStream)) {
       const __blobType = data instanceof Blob ? (data.type.split(';')[0] ?? '').trim() : '';
       const __blobDeclared = __blobType !== '' && ['application/octet-stream'].some((range: string) => range === __blobType || range === '*/*' || (range.endsWith('/*') && __blobType.startsWith(range.slice(0, -1))));
       const __contentType = (options as { contentType?: string } | undefined)?.contentType ?? (__blobDeclared ? (data as Blob).type : 'application/octet-stream');
@@ -1655,6 +1661,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.put<SqliteKvSetResponse>(requestUrl, requestData);
@@ -1813,6 +1820,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<SqliteKvDeleteResponse>(requestUrl, requestData);
@@ -1975,7 +1983,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
   /**
    * Atomic decrement
    *
-   * Atomically decrement an integer value; a JSON path reaches a nested one. The value must be an integer in the signed 64-bit range. A value stored with a JSON content type may use any JSON spelling of an integer, such as 1.0; a value with any other content type must be a plain decimal integer. A nested value may also be a JSON string that holds a decimal integer. A fractional or non-numeric value, or a result that overflows, is rejected with 400.
+   * Atomically decrement an integer value; a JSON path reaches a nested one. A missing key starts from 0 and is stored as a JSON number; an existing one keeps its content type. The value must be an integer in the signed 64-bit range. A value stored with a JSON content type may use any JSON spelling of an integer, such as 1.0; a value with any other content type must be a plain decimal integer. A nested value may also be a JSON string that holds a decimal integer. A fractional or non-numeric value, or a result that overflows, is rejected with 400.
    */
   async decrement(key: string, options: { db: string; table?: string; delta?: number; path?: string; history?: boolean; create_db_if_missing?: boolean; timeout?: number; ifMatch?: string; idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvDecrementResponse> {
    const { db, table, delta, path, history, create_db_if_missing, timeout, ifMatch, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -2148,6 +2156,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<SqliteKvDecrementResponse>(requestUrl, requestData);
@@ -2294,6 +2303,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<SqliteKvGetEntryResponse>(requestUrl, requestData);
@@ -2475,6 +2485,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<SqliteKvSetTtlResponse>(requestUrl, requestData);
@@ -2622,6 +2633,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<SqliteKvListHistoryResponse>(requestUrl, requestData);
@@ -2632,7 +2644,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
   /**
    * Atomic increment
    *
-   * Atomically increment an integer value; a JSON path reaches a nested one. The value must be an integer in the signed 64-bit range. A value stored with a JSON content type may use any JSON spelling of an integer, such as 1.0; a value with any other content type must be a plain decimal integer. A nested value may also be a JSON string that holds a decimal integer. A fractional or non-numeric value, or a result that overflows, is rejected with 400.
+   * Atomically increment an integer value; a JSON path reaches a nested one. A missing key starts from 0 and is stored as a JSON number; an existing one keeps its content type. The value must be an integer in the signed 64-bit range. A value stored with a JSON content type may use any JSON spelling of an integer, such as 1.0; a value with any other content type must be a plain decimal integer. A nested value may also be a JSON string that holds a decimal integer. A fractional or non-numeric value, or a result that overflows, is rejected with 400.
    */
   async increment(key: string, options: { db: string; table?: string; delta?: number; path?: string; history?: boolean; create_db_if_missing?: boolean; timeout?: number; ifMatch?: string; idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteKvIncrementResponse> {
    const { db, table, delta, path, history, create_db_if_missing, timeout, ifMatch, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -2805,6 +2817,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<SqliteKvIncrementResponse>(requestUrl, requestData);
@@ -2963,6 +2976,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<SqliteKvClearTtlResponse>(requestUrl, requestData);
@@ -3178,6 +3192,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<SqliteKvRollbackResponse>(requestUrl, requestData);
@@ -3329,6 +3344,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<SqliteKvGetSnapshotResponse>(requestUrl, requestData);
@@ -3464,6 +3480,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<SqliteKvDeleteManyResponse>(requestUrl, requestData);
@@ -3575,6 +3592,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<SqliteKvGetManyResponse>(requestUrl, requestData);
@@ -3710,6 +3728,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<SqliteKvSetManyResponse>(requestUrl, requestData);

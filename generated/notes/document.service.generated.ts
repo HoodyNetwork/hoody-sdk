@@ -450,6 +450,7 @@ export abstract class DocumentServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<NotesDocumentCreateExportTicketResponse>(requestUrl, requestData);
@@ -584,6 +585,7 @@ export abstract class DocumentServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.put<NotesDocumentSetResponse>(requestUrl, requestData);
@@ -718,6 +720,7 @@ export abstract class DocumentServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<NotesDocumentUpdateResponse>(requestUrl, requestData);
@@ -863,6 +866,7 @@ export abstract class DocumentServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<NotesDocumentAppendResponse>(requestUrl, requestData);
@@ -1369,6 +1373,7 @@ export abstract class DocumentServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<NotesGetDocumentResponse>(requestUrl, requestData);

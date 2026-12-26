@@ -438,6 +438,7 @@ export abstract class NodesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<NotesNodesListRecentResponse>(requestUrl, requestData);
@@ -591,6 +592,7 @@ export abstract class NodesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<NotesNodesListResponse>(requestUrl, requestData);
@@ -963,6 +965,7 @@ export abstract class NodesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<NotesNodesCreateResponse>(requestUrl, requestData);
@@ -1076,6 +1079,7 @@ export abstract class NodesServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<NotesNodesResolveResponse>(requestUrl, requestData);
@@ -1189,6 +1193,7 @@ export abstract class NodesServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<NotesNodesGetResponse>(requestUrl, requestData);
@@ -1199,7 +1204,7 @@ export abstract class NodesServiceBase {
   /**
    * Update a node
    *
-   * Updates node attributes (name, description, etc.). Type and parentId cannot be changed.
+   * Updates node attributes (name, description, etc.). Type and parentId cannot be changed. Attributes that are not sent stay as they are. `fields` (the columns of a table, the values of a table entry, or the column settings of a table view) is merged by key: a sent column replaces that column, `null` removes it, the others stay. `collaborators` is replaced as a whole: send every member who should keep access.
    */
   async update(notebookId: string, nodeId: string, data: NotesNodesUpdateRequest, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<NotesNodesUpdateResponse> {
    this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'notes.nodes.update');
@@ -1310,6 +1315,7 @@ export abstract class NodesServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<NotesNodesUpdateResponse>(requestUrl, requestData);
@@ -1423,6 +1429,7 @@ export abstract class NodesServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<NotesNodesDeleteResponse>(requestUrl, requestData);
@@ -1582,6 +1589,7 @@ export abstract class NodesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<NotesNodesListChildrenResponse>(requestUrl, requestData);
@@ -1974,6 +1982,7 @@ export abstract class NodesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<NotesNodesMarkSeenResponse>(requestUrl, requestData);
@@ -2113,6 +2122,7 @@ export abstract class NodesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<NotesNodesMarkOpenedResponse>(requestUrl, requestData);

@@ -370,6 +370,7 @@ export abstract class SourcesServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<RunSourcesListResponse>(requestUrl, requestData);
@@ -442,6 +443,7 @@ export abstract class SourcesServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<RunSourcesCreateResponse>(requestUrl, requestData);
@@ -539,6 +541,7 @@ export abstract class SourcesServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<RunSourcesUpdateResponse>(requestUrl, requestData);
@@ -717,6 +720,7 @@ export abstract class SourcesServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<RunSourcesSyncResponse>(requestUrl, requestData);
@@ -782,6 +786,7 @@ Use GET /api/v1/run/jobs/{job_id}?wait=done&timeout_ms=30000 to poll for complet
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<RunSourcesSyncAllResponse>(requestUrl, requestData);
@@ -871,6 +876,7 @@ Use GET /api/v1/run/jobs/{job_id}?wait=done&timeout_ms=30000 to poll for complet
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<RunSourcesGetDiagnosticsResponse>(requestUrl, requestData);

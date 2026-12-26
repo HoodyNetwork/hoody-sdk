@@ -335,6 +335,7 @@ export abstract class AuthServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthLoginResponse>(requestUrl, requestData);
     
   }
@@ -411,6 +412,7 @@ export abstract class AuthServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthRefreshResponse>(requestUrl, requestData);
     
   }
@@ -479,6 +481,7 @@ export abstract class AuthServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiAuthWhoamiResponse>(requestUrl, requestData);
     
   }
@@ -547,6 +550,7 @@ export abstract class AuthServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthLogoutAllResponse>(requestUrl, requestData);
     
   }
@@ -623,6 +627,7 @@ export abstract class AuthServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthCreateIdentityClaimResponse>(requestUrl, requestData);
     
   }
@@ -699,6 +704,7 @@ export abstract class AuthServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthSignupResponse>(requestUrl, requestData);
     
   }
@@ -775,6 +781,7 @@ export abstract class AuthServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthRecoverPasswordResponse>(requestUrl, requestData);
     
   }
@@ -851,6 +858,7 @@ export abstract class AuthServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthResetPasswordResponse>(requestUrl, requestData);
     
   }
@@ -919,6 +927,7 @@ export abstract class AuthServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiAuthGetConfigResponse>(requestUrl, requestData);
     
   }

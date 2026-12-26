@@ -313,6 +313,7 @@ export abstract class DomainsContactsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiDomainsContactsListResponse>(requestUrl, requestData);
     
   }
@@ -396,6 +397,7 @@ export abstract class DomainsContactsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiDomainsContactsCreateResponse>(requestUrl, requestData);
     
   }
@@ -485,6 +487,7 @@ export abstract class DomainsContactsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiDomainsContactsGetResponse>(requestUrl, requestData);
     
   }
@@ -582,6 +585,7 @@ export abstract class DomainsContactsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.patch<ApiDomainsContactsUpdateResponse>(requestUrl, requestData);
     
   }
@@ -671,6 +675,7 @@ export abstract class DomainsContactsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiDomainsContactsDeleteResponse>(requestUrl, requestData);
     
   }
@@ -760,6 +765,7 @@ export abstract class DomainsContactsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiDomainsContactsSetDefaultResponse>(requestUrl, requestData);
     
   }

@@ -324,6 +324,7 @@ export abstract class ServersPlansServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiServersPlansListPublicResponse>(requestUrl, requestData);
     
   }
@@ -400,6 +401,7 @@ export abstract class ServersPlansServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiServersPlansListResponse>(requestUrl, requestData);
     
   }
@@ -517,6 +519,7 @@ export abstract class ServersPlansServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiServersPlansQuoteResponse>(requestUrl, requestData);
     
   }
@@ -597,6 +600,7 @@ export abstract class ServersPlansServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiServersPlansListRegionsResponse>(requestUrl, requestData);
     
   }

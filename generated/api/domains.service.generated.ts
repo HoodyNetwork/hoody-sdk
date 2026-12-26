@@ -344,6 +344,7 @@ export abstract class DomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiDomainsCheckResponse>(requestUrl, requestData);
     
   }
@@ -463,6 +464,7 @@ export abstract class DomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiDomainsQuoteResponse>(requestUrl, requestData);
     
   }
@@ -524,6 +526,7 @@ export abstract class DomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiDomainsGetLimitsResponse>(requestUrl, requestData);
     
   }
@@ -624,6 +627,7 @@ export abstract class DomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiDomainsPointResponse>(requestUrl, requestData);
     
   }
@@ -716,6 +720,7 @@ export abstract class DomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiDomainsUnpointResponse>(requestUrl, requestData);
     
   }
@@ -819,6 +824,7 @@ export abstract class DomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiDomainsListResponse>(requestUrl, requestData);
     
   }
@@ -1148,6 +1154,7 @@ export abstract class DomainsServiceBase {
     if (requestData.timeoutMs === undefined) {
       requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 45000);
     }
+    requestData.answersJson = true;
     return this.http.post<ApiDomainsRegisterResponse>(requestUrl, requestData);
     
   }
@@ -1259,6 +1266,7 @@ export abstract class DomainsServiceBase {
     if (requestData.timeoutMs === undefined) {
       requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 35000);
     }
+    requestData.answersJson = true;
     return this.http.post<ApiDomainsRenewResponse>(requestUrl, requestData);
     
   }
@@ -1351,6 +1359,7 @@ export abstract class DomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiDomainsGetNameserversResponse>(requestUrl, requestData);
     
   }
@@ -1463,6 +1472,7 @@ export abstract class DomainsServiceBase {
     // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
     // server, any answer or a lost connection is final; retries cover only a request that never did.
     requestData.responseIsFinal = true;
+    requestData.answersJson = true;
     return this.http.put<ApiDomainsSetNameserversResponse>(requestUrl, requestData);
     
   }
@@ -1471,7 +1481,7 @@ export abstract class DomainsServiceBase {
   /**
    * Get the transfer code of a domain
    *
-   * Returns the transfer code (auth code) that moves the domain to another registrar. It is shown once and never stored: keep it private, anyone with it can move the domain. Hoody charges nothing for leaving. With Hoody nameservers, DNS hosted by Hoody stops when the transfer completes: export the records and move your nameservers first. Proof: signed in, send `current_password` when your account has one, and `otp_code` when two-factor login is on; an account with neither cannot read the code (DOMAIN_TWO_FACTOR_REQUIRED). An auth token needs domains.transfer and sends neither. HTTP Basic and impersonation are refused. Refused under an abuse hold (DOMAIN_HOLD_ACTIVE; a payment dispute never withholds the code), within 60 days after an owner change that kept the lock, for a domain registered through Hoody, or when the registry refuses it (DOMAIN_TRANSFER_PROHIBITED with `reason`). At most 3 codes a day per domain and 10 per account (DOMAIN_LIMIT_REACHED), and at most 10 tries an hour per domain and 30 per account, answered or not (429 RATE_LIMIT_EXCEEDED with Retry-After). For a domain whose code is sent on request (`transfer_out.method: by_request`): 409 DOMAIN_ACTION_NOT_OFFERED, `reason: transfer_code_by_request`: use POST …/transfer-code-request. Reading it sends you a security email.
+   * Returns the transfer code (auth code) that moves the domain to another registrar. It is shown once and never stored: keep it private, anyone with it can move the domain. Hoody charges nothing for leaving. With Hoody nameservers, DNS hosted by Hoody stops when the transfer completes: export the records and move your nameservers first. Proof: signed in, send `current_password` when your account has one, and `otp_code` when two-factor login is on; an account with neither cannot read the code (DOMAIN_TWO_FACTOR_REQUIRED). An auth token needs domains.transfer and sends neither. HTTP Basic is not accepted. Refused under an abuse hold (DOMAIN_HOLD_ACTIVE; a payment dispute never withholds the code), within 60 days after an owner change that kept the lock, for a domain registered through Hoody, or when the registry refuses it (DOMAIN_TRANSFER_PROHIBITED with `reason`). At most 3 codes a day per domain and 10 per account (DOMAIN_LIMIT_REACHED), and at most 10 tries an hour per domain and 30 per account, answered or not (429 RATE_LIMIT_EXCEEDED with Retry-After). For a domain whose code is sent on request (`transfer_out.method: by_request`): 409 DOMAIN_ACTION_NOT_OFFERED, `reason: transfer_code_by_request`: use POST …/transfer-code-request. Reading it sends you a security email.
    *
    * By default this call waits up to 50 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
    */
@@ -1568,6 +1578,7 @@ export abstract class DomainsServiceBase {
     if (requestData.timeoutMs === undefined) {
       requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 50000);
     }
+    requestData.answersJson = true;
     return this.http.post<ApiDomainsGetAuthCodeResponse>(requestUrl, requestData);
     
   }
@@ -1576,7 +1587,7 @@ export abstract class DomainsServiceBase {
   /**
    * Request the transfer code of a domain
    *
-   * For a domain whose transfer code is sent on request (`transfer_out.method: by_request`): we get the code for you and email it to the owner's address on record. It usually arrives within 1-2 business days, and always within 5 days. The answer (and the domain's `transfer_out.request`) shows the request: when it was made, by when the code is sent, and the masked address it goes to. With a request already open, the answer is that request (200), so asking again after a lost reply is safe. Proof and refusals as for the auth code: signed in, send `current_password` when your account has one, and `otp_code` when two-factor login is on; an auth token needs domains.transfer and sends neither. HTTP Basic and impersonation are refused. Refused under an abuse hold (DOMAIN_HOLD_ACTIVE), within 60 days after an owner change that kept the lock, or for a domain registered through Hoody (DOMAIN_TRANSFER_PROHIBITED with `reason`). 409 DOMAIN_OPERATION_IN_PROGRESS with `reason: registration_checking` while we cannot confirm the registration of the domain: contact Support. At most 3 a day per domain and 10 per account, counted with the codes read (DOMAIN_LIMIT_REACHED). A domain whose code is read right away answers 409 DOMAIN_ACTION_NOT_OFFERED, `reason: transfer_code_request` (use POST …/auth-code). Requesting it sends you a security email.
+   * For a domain whose transfer code is sent on request (`transfer_out.method: by_request`): we get the code for you and email it to the owner's address on record. It usually arrives within 1-2 business days, and always within 5 days. The answer (and the domain's `transfer_out.request`) shows the request: when it was made, by when the code is sent, and the masked address it goes to. With a request already open, the answer is that request (200), so asking again after a lost reply is safe. Proof and refusals as for the auth code: signed in, send `current_password` when your account has one, and `otp_code` when two-factor login is on; an auth token needs domains.transfer and sends neither. HTTP Basic is not accepted. Refused under an abuse hold (DOMAIN_HOLD_ACTIVE), within 60 days after an owner change that kept the lock, or for a domain registered through Hoody (DOMAIN_TRANSFER_PROHIBITED with `reason`). 409 DOMAIN_OPERATION_IN_PROGRESS with `reason: registration_checking` while we cannot confirm the registration of the domain: contact Support. At most 3 a day per domain and 10 per account, counted with the codes read (DOMAIN_LIMIT_REACHED). A domain whose code is read right away answers 409 DOMAIN_ACTION_NOT_OFFERED, `reason: transfer_code_request` (use POST …/auth-code). Requesting it sends you a security email.
    *
    * By default this call waits up to 50 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
    */
@@ -1673,6 +1684,7 @@ export abstract class DomainsServiceBase {
     if (requestData.timeoutMs === undefined) {
       requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 50000);
     }
+    requestData.answersJson = true;
     return this.http.post<ApiDomainsRequestTransferCodeResponse>(requestUrl, requestData);
     
   }
@@ -1681,7 +1693,7 @@ export abstract class DomainsServiceBase {
   /**
    * Cancel a transfer code request
    *
-   * Cancels the open transfer code request of a domain while it can still be cancelled (`transfer_out.request.can_cancel`). Once the domain was unlocked for the transfer it cannot be cancelled here (409 DOMAIN_OPERATION_IN_PROGRESS): contact Support. 404 DOMAIN_NOT_FOUND with no open request. With `request_id` (the id the client shows), a newer request is never cancelled by mistake: 409 DOMAIN_OPERATION_IN_PROGRESS with `reason: request_changed` when the open request is another one (nothing cancelled). A request whose code was already emailed (`transfer_out.request.can_withdraw`) is withdrawn with its `request_id` and `withdraw_sent=true`: we stop working on it and lock the domain again if it was unlocked for it, but the emailed code may still work, so keep it private. 409 with `reason: registration_checking` while we cannot confirm the registration of the domain. An auth token needs domains.transfer. HTTP Basic and impersonation are refused.
+   * Cancels the open transfer code request of a domain while it can still be cancelled (`transfer_out.request.can_cancel`). Once the domain was unlocked for the transfer it cannot be cancelled here (409 DOMAIN_OPERATION_IN_PROGRESS): contact Support. 404 DOMAIN_NOT_FOUND with no open request. With `request_id` (the id the client shows), a newer request is never cancelled by mistake: 409 DOMAIN_OPERATION_IN_PROGRESS with `reason: request_changed` when the open request is another one (nothing cancelled). A request whose code was already emailed (`transfer_out.request.can_withdraw`) is withdrawn with its `request_id` and `withdraw_sent=true`: we stop working on it and lock the domain again if it was unlocked for it, but the emailed code may still work, so keep it private. 409 with `reason: registration_checking` while we cannot confirm the registration of the domain. An auth token needs domains.transfer. HTTP Basic is not accepted.
    */
   async cancelTransferCodeRequest(domain: string, options?: { request_id?: string; withdraw_sent?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiDomainsCancelTransferCodeRequestResponse> {
    const { request_id, withdraw_sent, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1785,6 +1797,7 @@ export abstract class DomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiDomainsCancelTransferCodeRequestResponse>(requestUrl, requestData);
     
   }
@@ -1877,6 +1890,7 @@ export abstract class DomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiDomainsGetRegistrantResponse>(requestUrl, requestData);
     
   }
@@ -1885,7 +1899,7 @@ export abstract class DomainsServiceBase {
   /**
    * Change the address and phone of a domain&#x27;s owner
    *
-   * Changes the owner (registrant) of one of your domains: a saved contact (`contact_id`), or the fields to change (`contact`). A new first or last name, organization or email is a change of the LEGAL owner: it needs `accept_registration_agreement: true`, at most 3 happen per domain in 30 days, the new owner email must be confirmed again, and unless `opt_out_transfer_lock` is true the domain cannot move to another registrar for 60 days. An organization, if set, becomes the owner. Changes of the legal owner are not available yet (REGISTRANT_CHANGE_UNAVAILABLE); the address and phone can be changed. Answers `change_status: applied`, or `confirming` while Hoody confirms the change with the registry: never send it again, read the registrant later. Permissions: an auth token needs domains.transfer when the body carries `contact_id`, `registration_mode` or a first or last name, organization or email; otherwise domains.manage; either way it also needs resources.read_account. Signed in, a change of the legal owner needs your password (`current_password`) when the account has one and the two-factor code (`otp_code`) when two-factor login is on; HTTP Basic and impersonation are refused. Every change sends a security email to the account.
+   * Changes the owner (registrant) of one of your domains: a saved contact (`contact_id`), or the fields to change (`contact`). A new first or last name, organization or email is a change of the LEGAL owner: it needs `accept_registration_agreement: true`, at most 3 happen per domain in 30 days, the new owner email must be confirmed again, and unless `opt_out_transfer_lock` is true the domain cannot move to another registrar for 60 days. An organization, if set, becomes the owner. Changes of the legal owner are not available yet (REGISTRANT_CHANGE_UNAVAILABLE); the address and phone can be changed. Answers `change_status: applied`, or `confirming` while Hoody confirms the change with the registry: never send it again, read the registrant later. Permissions: an auth token needs domains.transfer when the body carries `contact_id`, `registration_mode` or a first or last name, organization or email; otherwise domains.manage; either way it also needs resources.read_account. Signed in, a change of the legal owner needs your password (`current_password`) when the account has one and the two-factor code (`otp_code`) when two-factor login is on. HTTP Basic is not accepted for the changes that need domains.transfer. Every change sends a security email to the account.
    *
    * By default this call waits up to 50 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
    *
@@ -1988,6 +2002,7 @@ export abstract class DomainsServiceBase {
     if (requestData.timeoutMs === undefined) {
       requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 50000);
     }
+    requestData.answersJson = true;
     return this.http.patch<ApiDomainsUpdateRegistrantResponse>(requestUrl, requestData);
     
   }
@@ -2080,6 +2095,7 @@ export abstract class DomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiDomainsGetVerificationResponse>(requestUrl, requestData);
     
   }
@@ -2181,6 +2197,7 @@ export abstract class DomainsServiceBase {
     if (requestData.timeoutMs === undefined) {
       requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 50000);
     }
+    requestData.answersJson = true;
     return this.http.post<ApiDomainsSendVerificationResponse>(requestUrl, requestData);
     
   }
@@ -2273,6 +2290,7 @@ export abstract class DomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiDomainsGetResponse>(requestUrl, requestData);
     
   }
@@ -2373,6 +2391,7 @@ export abstract class DomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<SetDomainAutoRenewResponse>(requestUrl, requestData);
     
   }
@@ -2485,6 +2504,7 @@ export abstract class DomainsServiceBase {
     // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
     // server, any answer or a lost connection is final; retries cover only a request that never did.
     requestData.responseIsFinal = true;
+    requestData.answersJson = true;
     return this.http.put<SetDomainTransferLockResponse>(requestUrl, requestData);
     
   }
@@ -2597,6 +2617,7 @@ export abstract class DomainsServiceBase {
     // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
     // server, any answer or a lost connection is final; retries cover only a request that never did.
     requestData.responseIsFinal = true;
+    requestData.answersJson = true;
     return this.http.put<SetDomainWhoisPrivacyResponse>(requestUrl, requestData);
     
   }

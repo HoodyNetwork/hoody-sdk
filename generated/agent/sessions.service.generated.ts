@@ -451,6 +451,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentSessionsGetCreateKeyResponse>(requestUrl, requestData);
@@ -571,6 +572,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentSessionsRetireCreateKeyResponse>(requestUrl, requestData);
@@ -715,6 +717,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentSessionsListResponse>(requestUrl, requestData);
@@ -1081,6 +1084,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentSessionsCreateResponse>(requestUrl, requestData);
@@ -1170,6 +1174,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentSessionsListDirectoriesResponse>(requestUrl, requestData);
@@ -1284,6 +1289,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentSessionsGetResponse>(requestUrl, requestData);
@@ -1406,6 +1412,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<AgentSessionsRenameResponse>(requestUrl, requestData);
@@ -1534,6 +1541,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.put<AgentSessionsSetAfterCompactionResponse>(requestUrl, requestData);
@@ -1544,7 +1552,7 @@ export abstract class SessionsServiceBase {
   /**
    * Switch the chat agent.
    *
-   * Live chat-agent switch (echoed as an event). On a native session, an agent that pins a model moves the session onto that model, replacing a model chosen at create or with PATCH /api/v1/agent/sessions/{id}/model (scope session); switching back does not restore it, so set the model again after the switch if it must stay. An agent that pins none keeps the current model. The model in force is in the event.init_state the switch sends and in GET /api/v1/agent/sessions/{id}. On a Claude Code (delegated) session the agent's instructions, tools and skills apply from the next turn (a switch sent during a turn applies when it ends); its pinned model does not (the session keeps its Claude model); an installed Claude Code bridge too old to switch it mid-session is refused 409 delegated_session and the agent does not change; while the session is still connecting the change is accepted and then refused with an error event (code delegated_session), the agent stays unchanged, so read the session state back. An agent that does not exist in the session's realm (or whose definition cannot be parsed) is refused 422 unknown_chat_agent (details.field agent) and the agent does not change. An agent whose pinned model is a speech model (or a fusion composite naming one) is refused 422 model_unavailable (details.reason speech_model) and the agent does not change. A switch to a tool-ceiling agent (script-writer, github-installer), or away from a session running one, is refused 400 bad_request (details.field agent): its tools are fixed at start. The orchestrator persona is refused 400 bad_request (details.field agent): orchestrator mode selects it. The reply waits for the daemon to admit or refuse the switch (an empty agent included); with no answer within the wait it is 503 admission_unconfirmed, and the switch may still apply, so read the session back before sending it again.
+   * Live chat-agent switch (echoed as an event). On a native session, an agent that pins a model moves the session onto that model, replacing a model chosen at create or with PATCH /api/v1/agent/sessions/{id}/model (scope session); switching back does not restore it, so set the model again after the switch if it must stay. An agent that pins none keeps the current model. The model in force is in the event.init_state the switch sends and in GET /api/v1/agent/sessions/{id}. On a Claude Code (delegated) session the agent's instructions, tools and skills apply from the next turn (a switch sent during a turn applies when it ends); its pinned model does not (the session keeps its Claude model); an installed Claude Code bridge too old to switch it mid-session is refused 409 delegated_session and the agent does not change; while the session is still connecting the change is accepted and then refused with an error event (code delegated_session), the agent stays unchanged, so read the session state back. An agent that does not exist in the session's realm (or whose definition cannot be parsed) is refused 422 unknown_chat_agent (details.field agent) and the agent does not change. An agent whose pinned model is a speech model (or a fusion composite naming one) is refused 422 model_unavailable (details.reason speech_model) and the agent does not change. A switch to a tool-ceiling agent (script-writer, github-installer, hub-designer), or away from a session running one, is refused 400 bad_request (details.field agent): its tools are fixed at start. The orchestrator persona is refused 400 bad_request (details.field agent): orchestrator mode selects it. The reply waits for the daemon to admit or refuse the switch (an empty agent included); with no answer within the wait it is 503 admission_unconfirmed, and the switch may still apply, so read the session back before sending it again.
    */
   async setAgent(id: string, data?: AgentSessionsSetAgentRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentSessionsSetAgentResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1658,6 +1666,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<AgentSessionsSetAgentResponse>(requestUrl, requestData);
@@ -1778,6 +1787,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentSessionsListShellsResponse>(requestUrl, requestData);
@@ -1940,6 +1950,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentSessionsGetShellOutputResponse>(requestUrl, requestData);
@@ -2096,6 +2107,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentSessionsStopShellResponse>(requestUrl, requestData);
@@ -2216,6 +2228,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentSessionsCloseResponse>(requestUrl, requestData);
@@ -2340,6 +2353,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<AgentSessionsSetEffortResponse>(requestUrl, requestData);
@@ -2630,6 +2644,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentSessionsListLoopsResponse>(requestUrl, requestData);
@@ -3013,6 +3028,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<AgentSessionsSetModelResponse>(requestUrl, requestData);
@@ -3133,6 +3149,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentSessionsReplayResponse>(requestUrl, requestData);
@@ -3273,6 +3290,7 @@ The answer is the task that records the review; the task's transcript ends with 
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentSessionsReviewResponse>(requestUrl, requestData);
@@ -3407,6 +3425,7 @@ The answer is the task that records the review; the task's transcript ends with 
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentSessionsListApplicableRulesResponse>(requestUrl, requestData);
@@ -3547,6 +3566,7 @@ The script can be made while its address is not: read public_address.state. A re
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentSessionsCreateScriptInstanceResponse>(requestUrl, requestData);
@@ -3701,6 +3721,7 @@ The script can be made while its address is not: read public_address.state. A re
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentSessionsListSlashCommandsResponse>(requestUrl, requestData);
@@ -4076,6 +4097,7 @@ The script can be made while its address is not: read public_address.state. A re
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentSessionsGetSnapshotResponse>(requestUrl, requestData);
@@ -4333,8 +4355,12 @@ The script can be made while its address is not: read public_address.state. A re
    * Attach to a session&#x27;s event stream (WebSocket / SSE). Server-sent events form.
    *
    * WebSocket (primary) or SSE attach to a live session's full event.* taxonomy. Each frame is {seq, incarnation, turn_id?, gate?, event}: a gateway-stamped monotonic int64 seq and the incarnation that stamped it; turn_id, at the envelope level, is the ID supplied by the producer for turn output, including output from turns started by other clients. Live and replayed events carry the same ID. Background workflow events use their run ID in the event payload when applicable. Session state, background work and direct operations that have no owning turn omit turn_id. Auxiliary notices, including rate-limit, memory, job, waiter and task lifecycle notifications, omit it too. Jev usage and task activity or transcript events carry turn_id only when their own request belongs to a turn. Use ?since=<seq> / Last-Event-ID resume from the 1024-event replay ring (a gap past eviction emits event: lagged {code:replay_gap} then streams from min_seq). A session that is re-attached by the same id starts a new incarnation whose seq restarts at 1, so pass ?incarnation=<the one you last saw> with a resume cursor: a mismatch is answered with replay_gap and the full retained ring instead of a silent resume into a different history. A frame that parks a confirm/question gate also carries gate {id, generation, type} at the ENVELOPE level, beside seq/incarnation/event: the identity to echo on /api/v1/agent/sessions/{id}/confirm, /api/v1/agent/sessions/{id}/answer or a WS confirm/answer frame. Read it from the frame, not from the event payload: the payload of event.confirm_request carries the DAEMON's numeric gate_id, which is a different id space and is never what you echo. A WS client needs nothing but this frame to answer the gate. SSE NAMES DROP THE PREFIX: an SSE frame's `event:` line carries the taxonomy name with the leading "event." removed, while the JSON on the `data:` line keeps the full name, so `event.agent_done` arrives as `event: agent_done` wrapping `{"event":{"type":"event.agent_done", ...}}`. Match on the data payload's type, or add the prefix back, rather than comparing the SSE name to the taxonomy. The WS transport does no such rewriting: it delivers the frame verbatim. The gateway's own control frames (lagged, end, replay_boundary) are NOT taxonomy events and carry no prefix in either place. RE-JOINING AFTER A RELOAD: a page that kept the last seq it applied resumes with ?since=<that seq>&incarnation=<its incarnation>. A page that kept nothing reads GET /api/v1/agent/sessions/{id}/replay and applies its events, then attaches with ?since=<replay max_seq>&incarnation=<replay incarnation> and drops any frame whose seq it already applied: the cursor is never past the last frame the page holds, so a turn that ends between two reads is still delivered once. GET /api/v1/agent/sessions/{id}/state turn_since only locates the running turn's first frame among the replayed ones (below min_seq - 1: its start was evicted, so show that earlier output is unavailable). Turns older than the ring come from the transcript. The replay_boundary frame carries turn_id and turn_since too. Match a turn by its turn_id, never by taking the first agent_done as yours: a turn can end between two reads. A slow client is dropped lagged and never backpressures the daemon. WS clients may post inline answer frames (confirm/answer/cancel/workflow_message); a confirm frame is settled as POST /api/v1/agent/sessions/{id}/confirm is, so a gate that already ended or a decision still in flight gets a refused frame (gate_already_resolved, gate_decision_pending); a workflow_message frame the daemon refuses (no_active_workflow when no workflow is running, or a realm code) or does not answer in time (admission_unconfirmed) gets a refused frame on that connection. Any other client frame type is ignored.
+   *
+   * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+   * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+   * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
    */
-  async stream(id: string, options?: { since?: number; incarnation?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentSessionsStreamFrames>>> {
+  async stream(id: string, options?: { since?: number; incarnation?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; idleTimeoutMs?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentSessionsStreamFrames>>> {
    const { since, incarnation, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.sessions.stream', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['LastEventID', 'since'], ['lastEventId', 'since'], ['XHoodyContainer', 'toolComputer']]);
@@ -4475,7 +4501,7 @@ The script can be made while its address is not: read public_address.state. A re
     // lazy, so nothing is sent until the caller starts iterating.
     //
     // Cancel with requestOptions.signal. This route takes no resume cursor.
-        return this.http.streamEvents('get', requestUrl, requestData, { declaredEvents: ['account_rotated', 'agent_done', 'auto_review', 'approval_policy_changed', 'auth_changed', 'auto_reply', 'auto_reply_progress', 'bash_job_list', 'bash_job_output', 'clear', 'command_committed', 'command_settled', 'waiter_done', 'compacted', 'context_reset', 'compaction_started', 'confirm_request', 'decision_requirements', 'dir_scope', 'client_left', 'delegated_idle', 'error', 'gate_resolved', 'files_import_progress', 'fusion_changed', 'jev_usage', 'late_usage', 'fusion_progress', 'hoody_mode', 'hook_run', 'hooks_summary', 'init_state', 'loops_available', 'master_todo_filed', 'memory_notice', 'orchestrator_delegate_done', 'orchestrator_delegate_start', 'orchestrator_done', 'orchestrator_narration', 'orchestrator_start', 'orchestrator_step', 'outcome_claims', 'pause_state', 'permission_auto', 'permission_rules', 'plan_complete', 'question_suggestion', 'quit', 'rate_limit', 'realm_changed', 'remote_cwd', 'replay', 'replay_gap', 'retry', 'session_closed', 'sessions_changed', 'session_renamed', 'session_started', 'skills_available', 'skills_changed', 'stream_chunk', 'stream_done', 'sync_status', 'task_activity', 'task_done', 'task_started', 'task_transcript', 'tasks_snapshot', 'thinking_chunk', 'thinking_stall', 'todo_list_updated', 'tool_call', 'tool_mode', 'tool_result', 'trim_result', 'turn_discarded', 'user_echo', 'user_question', 'verbosity', 'workflow_complete', 'workflow_start', 'workflow_step_done', 'workflow_step_output', 'workflow_step_start', 'workflow_tools', 'workflows_available', 'yolo_mode', 'lagged', 'replay_boundary', 'end', 'refused', 'gate_resolved_ack'] });
+        return this.http.streamEvents('get', requestUrl, requestData, { declaredEvents: ['account_rotated', 'agent_done', 'auto_review', 'approval_policy_changed', 'auth_changed', 'auto_reply', 'auto_reply_progress', 'bash_job_list', 'bash_job_output', 'clear', 'command_committed', 'command_settled', 'waiter_done', 'compacted', 'context_reset', 'compaction_started', 'confirm_request', 'decision_requirements', 'dir_scope', 'client_left', 'delegated_idle', 'error', 'gate_resolved', 'files_import_progress', 'fusion_changed', 'jev_usage', 'late_usage', 'fusion_progress', 'hoody_mode', 'hook_run', 'hooks_summary', 'init_state', 'loops_available', 'master_todo_filed', 'memory_notice', 'orchestrator_delegate_done', 'orchestrator_delegate_start', 'orchestrator_done', 'orchestrator_narration', 'orchestrator_start', 'orchestrator_step', 'outcome_claims', 'pause_state', 'permission_auto', 'permission_rules', 'plan_complete', 'question_suggestion', 'quit', 'rate_limit', 'realm_changed', 'remote_cwd', 'replay', 'replay_gap', 'retry', 'session_closed', 'sessions_changed', 'session_renamed', 'session_started', 'skills_available', 'skills_changed', 'stream_chunk', 'stream_done', 'sync_status', 'task_activity', 'task_done', 'task_started', 'task_transcript', 'tasks_snapshot', 'thinking_chunk', 'thinking_stall', 'todo_list_updated', 'tool_call', 'tool_mode', 'tool_result', 'trim_result', 'turn_discarded', 'user_echo', 'user_question', 'verbosity', 'workflow_complete', 'workflow_start', 'workflow_step_done', 'workflow_step_output', 'workflow_step_start', 'workflow_tools', 'workflows_available', 'yolo_mode', 'lagged', 'replay_boundary', 'end', 'refused', 'gate_resolved_ack'], idleTimeoutMs: options?.idleTimeoutMs ?? 90000 });
 
   }
 
@@ -4605,6 +4631,7 @@ The script can be made while its address is not: read public_address.state. A re
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentSessionsGetTranscriptResponse>(requestUrl, requestData);
@@ -4617,7 +4644,7 @@ The script can be made while its address is not: read public_address.state. A re
    *
    * Truncates the session's conversation history to (and including) the given turn index, between turns only (409 turn_in_flight while one runs), and answers once the daemon has applied it. On a Claude Code session Claude's own conversation is rebuilt to match: it continues from the kept turn when it can branch there, otherwise the next message starts a new Claude conversation with the kept history passed in as text. A Claude Code install that cannot rebuild its conversation refuses (409 delegated_session). 500 trim_failed: the trim could not be saved and nothing was trimmed. 202 pending: the result is not known yet, or the trim may have been saved without being confirmed; re-read the session before trimming again.
    */
-  async trim(id: string, data?: AgentSessionsTrimRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentSessionsTrimResponse> {
+  async trim(id: string, data: AgentSessionsTrimRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentSessionsTrimResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.sessions.trim', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
@@ -4632,6 +4659,10 @@ The script can be made while its address is not: read public_address.state. A re
    }
    // Runtime constraint validation for id
    if (id !== undefined && id !== null) {
+   }
+   // Validate required parameter: data
+   if (data === undefined || data === null) {
+     throw new ValidationError('data is required', 'data');
    }
    // Runtime constraint validation for cwd
    if (cwd !== undefined && cwd !== null) {
@@ -4729,6 +4760,7 @@ The script can be made while its address is not: read public_address.state. A re
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentSessionsTrimResponse>(requestUrl, requestData);
@@ -4877,6 +4909,7 @@ The script can be made while its address is not: read public_address.state. A re
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentSessionsGetUsageResponse>(requestUrl, requestData);
@@ -5254,6 +5287,7 @@ The script can be made while its address is not: read public_address.state. A re
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<AgentSessionsSetVerbosityResponse>(requestUrl, requestData);
@@ -5402,6 +5436,7 @@ The script can be made while its address is not: read public_address.state. A re
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentSessionsStartWorkflowResponse>(requestUrl, requestData);
@@ -5413,8 +5448,12 @@ The script can be made while its address is not: read public_address.state. A re
    * Watch up to 32 live sessions&#x27; events on one stream (SSE).
    *
    * One SSE stream for up to 32 live sessions, so a page watching many sessions spends one stream slot instead of one each. Each session keeps exactly what GET /api/v1/agent/sessions/{id}/stream gives it over SSE: its own seq and incarnation, the replay ring from its own cursor, its own replay_gap, replay_boundary ({session_id, max_seq, incarnation}) and lagged drop, and the same event names (the `event:` line drops the "event." prefix; the data keeps the full type). Every session frame's data is {session_id, seq, incarnation, turn_id?, gate?, event}. The per-session control frames carry session_id: replay_boundary; session_lagged {session_id, code: replay_gap|lagged, …} (the lagged frame of the single-session stream); session_end {session_id, reason} (its end frame). They are named session_lagged and session_end because only the last frame, end {reason: "no sessions left"}, ends the stream. A gap or a drop in one session never resets another: a session dropped for slowness gets session_lagged {session_id, code: lagged} and leaves the stream while the others go on; reconnect it with its own cursor. Frames carry no SSE id line (one id cannot hold every session's cursor): keep the last seq applied per session and resume with ?since=<id>:<seq>,…&incarnation=<id>:<incarnation>,…, the per-session cursor and incarnation of GET /api/v1/agent/sessions/{id}/stream, with the same rules (a cursor past the ring, an invalid cursor or another incarnation is answered with that session's replay_gap and its full retained ring). Sessions start in the order of ids. An id that is not live, or that the caller may not see, gets session_end {session_id, reason: "session not found"}; a session that closes gets session_end {session_id, reason: "session closed"}, and one whose owner is no longer the active account session_end {session_id, reason: "session not authorized"}. It reads only: answer gates on POST /api/v1/agent/sessions/{id}/confirm and /answer, with the gate id from the frame's envelope.
+   *
+   * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+   * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+   * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
    */
-  async streamMany(options: { ids: string; since?: string; incarnation?: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentSessionsStreamManyFrames>>> {
+  async streamMany(options: { ids: string; since?: string; incarnation?: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; idleTimeoutMs?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<AgentSessionsStreamManyFrames>>> {
    const { ids, since, incarnation, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.sessions.streamMany', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
@@ -5525,7 +5564,7 @@ The script can be made while its address is not: read public_address.state. A re
     //
     // Cancel with requestOptions.signal; resume by passing the last seq you
     // saw back through the client's streamEvents(..., { since }).
-    return this.http.streamEvents('get', requestUrl, requestData, { sinceParam: 'since', declaredEvents: ['account_rotated', 'agent_done', 'auto_review', 'approval_policy_changed', 'auth_changed', 'auto_reply', 'auto_reply_progress', 'bash_job_list', 'bash_job_output', 'clear', 'command_committed', 'command_settled', 'waiter_done', 'compacted', 'context_reset', 'compaction_started', 'confirm_request', 'decision_requirements', 'dir_scope', 'client_left', 'delegated_idle', 'error', 'gate_resolved', 'files_import_progress', 'fusion_changed', 'jev_usage', 'late_usage', 'fusion_progress', 'hoody_mode', 'hook_run', 'hooks_summary', 'init_state', 'loops_available', 'master_todo_filed', 'memory_notice', 'orchestrator_delegate_done', 'orchestrator_delegate_start', 'orchestrator_done', 'orchestrator_narration', 'orchestrator_start', 'orchestrator_step', 'outcome_claims', 'pause_state', 'permission_auto', 'permission_rules', 'plan_complete', 'question_suggestion', 'quit', 'rate_limit', 'realm_changed', 'remote_cwd', 'replay', 'replay_gap', 'retry', 'session_closed', 'sessions_changed', 'session_renamed', 'session_started', 'skills_available', 'skills_changed', 'stream_chunk', 'stream_done', 'sync_status', 'task_activity', 'task_done', 'task_started', 'task_transcript', 'tasks_snapshot', 'thinking_chunk', 'thinking_stall', 'todo_list_updated', 'tool_call', 'tool_mode', 'tool_result', 'trim_result', 'turn_discarded', 'user_echo', 'user_question', 'verbosity', 'workflow_complete', 'workflow_start', 'workflow_step_done', 'workflow_step_output', 'workflow_step_start', 'workflow_tools', 'workflows_available', 'yolo_mode', 'replay_boundary', 'session_lagged', 'session_end', 'end'] });
+    return this.http.streamEvents('get', requestUrl, requestData, { sinceParam: 'since', declaredEvents: ['account_rotated', 'agent_done', 'auto_review', 'approval_policy_changed', 'auth_changed', 'auto_reply', 'auto_reply_progress', 'bash_job_list', 'bash_job_output', 'clear', 'command_committed', 'command_settled', 'waiter_done', 'compacted', 'context_reset', 'compaction_started', 'confirm_request', 'decision_requirements', 'dir_scope', 'client_left', 'delegated_idle', 'error', 'gate_resolved', 'files_import_progress', 'fusion_changed', 'jev_usage', 'late_usage', 'fusion_progress', 'hoody_mode', 'hook_run', 'hooks_summary', 'init_state', 'loops_available', 'master_todo_filed', 'memory_notice', 'orchestrator_delegate_done', 'orchestrator_delegate_start', 'orchestrator_done', 'orchestrator_narration', 'orchestrator_start', 'orchestrator_step', 'outcome_claims', 'pause_state', 'permission_auto', 'permission_rules', 'plan_complete', 'question_suggestion', 'quit', 'rate_limit', 'realm_changed', 'remote_cwd', 'replay', 'replay_gap', 'retry', 'session_closed', 'sessions_changed', 'session_renamed', 'session_started', 'skills_available', 'skills_changed', 'stream_chunk', 'stream_done', 'sync_status', 'task_activity', 'task_done', 'task_started', 'task_transcript', 'tasks_snapshot', 'thinking_chunk', 'thinking_stall', 'todo_list_updated', 'tool_call', 'tool_mode', 'tool_result', 'trim_result', 'turn_discarded', 'user_echo', 'user_question', 'verbosity', 'workflow_complete', 'workflow_start', 'workflow_step_done', 'workflow_step_output', 'workflow_step_start', 'workflow_tools', 'workflows_available', 'yolo_mode', 'replay_boundary', 'session_lagged', 'session_end', 'end'], idleTimeoutMs: options?.idleTimeoutMs ?? 90000 });
 
   }
 
@@ -5533,7 +5572,7 @@ The script can be made while its address is not: read public_address.state. A re
   /**
    * Close (and optionally hard-delete) a session.
    *
-   * Closes the live session connection (the daemon cancels the session). ?hard=true also removes the persisted record; a live session that was never prompted has no record, so closing it removes it and the hard delete answers 200 (when the request resolves the store the session was opened in: the same X-Hoody-Config-Dir as its create config_dir). Without ?hard, only the live connection is torn down. CONFIG-DIR: a hard delete resolves the persisted record under the request's X-Hoody-Config-Dir header (NOT a body field). A session CREATED with a body config_dir override (POST /api/v1/agent/sessions config_dir) is persisted under THAT override's sessions dir, so to hard-delete it you MUST send the SAME directory as X-Hoody-Config-Dir; otherwise the delete resolves the home sessions dir, finds nothing, and returns 404 (the record is undeletable via the bare call).
+   * Closes the live session connection (the daemon cancels the session). A question that waits for the user ends with it and is not asked again. ?hard=true also removes the persisted record; a live session that was never prompted has no record, so closing it removes it and the hard delete answers 200 (when the request resolves the store the session was opened in: the same X-Hoody-Config-Dir as its create config_dir). Without ?hard, only the live connection is torn down. CONFIG-DIR: a hard delete resolves the persisted record under the request's X-Hoody-Config-Dir header (NOT a body field). A session CREATED with a body config_dir override (POST /api/v1/agent/sessions config_dir) is persisted under THAT override's sessions dir, so to hard-delete it you MUST send the SAME directory as X-Hoody-Config-Dir; otherwise the delete resolves the home sessions dir, finds nothing, and returns 404 (the record is undeletable via the bare call).
    */
   protected async __deleteSession(id: string, options?: { hard?: boolean; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentDeleteSessionResponse> {
    const { hard, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -5651,6 +5690,7 @@ The script can be made while its address is not: read public_address.state. A re
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<AgentDeleteSessionResponse>(requestUrl, requestData);
@@ -5775,6 +5815,7 @@ The script can be made while its address is not: read public_address.state. A re
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<AgentSetSessionHoodyEnvResponse>(requestUrl, requestData);
@@ -5903,6 +5944,7 @@ The script can be made while its address is not: read public_address.state. A re
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<AgentSetSessionYoloResponse>(requestUrl, requestData);

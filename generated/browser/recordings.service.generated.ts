@@ -329,10 +329,10 @@ export abstract class RecordingsServiceBase {
    *
    * Starts recording what the automation API does on this instance: the operations and their outcomes, the events, and the filtered observations, as one timeline. Nothing is read from or written into a page for it. The timeline is stored as a JSON artifact when the recording stops (POST /recordings/{recordingId}/stop); read it with GET /artifacts/{artifactId}/content. One active recording per instance; at most 10 minutes (an absolute clock: a pause does not stop it) and 50 MiB; at most 50000 entries. `maxBytes` and one artifact are reserved in the instance's artifact store (256 MiB, 200 artifacts) until the recording stops (the charge then shrinks to the file's size) or is deleted. Only `mode: "events"` is supported: `trace`, `video` and `includeScreenshots: true` answer 501 NOT_SUPPORTED before anything happens. A private handoff pauses the recording and nothing from it is kept. Never creates an instance. `mode`, `includeScreenshots`, `maxDurationMs`, `maxBytes` and `name` are JSON body fields only.
    */
-  async start(data: BrowserRecordingsStartRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserRecordingsStartResponse> {
-   const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async start(data: BrowserRecordingsStartRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserRecordingsStartResponse> {
+   const { browser_id, instanceGeneration, operationTimeoutMs, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
-   refuseRetiredOptions(options, 'browser.recordings.start', [['paramTimeoutMs', 'operationTimeoutMs']]);
+   refuseRetiredOptions(options, 'browser.recordings.start', [['paramTimeoutMs', 'operationTimeoutMs'], ['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.recordings.start');
    // Validate required parameter: data
    if (data === undefined || data === null) {
@@ -363,6 +363,9 @@ export abstract class RecordingsServiceBase {
      }
      }
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     requestData.body = data;
     // A string is a JSON value here ('123' is the string "123"): the client encodes it once
@@ -384,6 +387,11 @@ export abstract class RecordingsServiceBase {
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/recordings`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -430,6 +438,7 @@ export abstract class RecordingsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<BrowserRecordingsStartResponse>(requestUrl, requestData);
@@ -442,10 +451,10 @@ export abstract class RecordingsServiceBase {
    *
    * Returns one recording's metadata: its state, counters, size so far and, once stopped, its timeline `artifactId`. Allowed during a handoff that is not private and after any handoff ends; refused with 409 HANDOFF_ACTIVE while a handoff is being prepared (`POST /handoff` has not answered yet) or a private one is active. Never creates an instance.
    */
-  async get(recordingId: string, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserRecordingsGetResponse> {
-   const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async get(recordingId: string, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserRecordingsGetResponse> {
+   const { browser_id, instanceGeneration, operationTimeoutMs, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
-   refuseRetiredOptions(options, 'browser.recordings.get', [['paramTimeoutMs', 'operationTimeoutMs']]);
+   refuseRetiredOptions(options, 'browser.recordings.get', [['paramTimeoutMs', 'operationTimeoutMs'], ['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.recordings.get');
    // Validate required parameter: recordingId
    if (recordingId === undefined || recordingId === null) {
@@ -486,6 +495,9 @@ export abstract class RecordingsServiceBase {
      }
      }
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -517,6 +529,11 @@ export abstract class RecordingsServiceBase {
       }
       return encodeURIComponent(v);
     });
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -563,6 +580,7 @@ export abstract class RecordingsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserRecordingsGetResponse>(requestUrl, requestData);
@@ -575,10 +593,10 @@ export abstract class RecordingsServiceBase {
    *
    * Deletes a recording. An active one is stopped without keeping anything (its reservation is released); a stopped one is removed together with its timeline artifact (`artifactDeleted`: false when the artifact had already been deleted or had expired; an artifact being read is removed once the read ends). Waits for a start or stop in progress first, so nothing is left behind. If the artifact store cannot delete the artifact, the answer is 500 and the recording stays stopped with its `artifactId`, so the DELETE can be retried. Never creates an instance.
    */
-  async delete(recordingId: string, data?: BrowserRecordingsDeleteRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserRecordingsDeleteResponse> {
-   const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async delete(recordingId: string, data?: BrowserRecordingsDeleteRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserRecordingsDeleteResponse> {
+   const { browser_id, instanceGeneration, operationTimeoutMs, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
-   refuseRetiredOptions(options, 'browser.recordings.delete', [['paramTimeoutMs', 'operationTimeoutMs']]);
+   refuseRetiredOptions(options, 'browser.recordings.delete', [['paramTimeoutMs', 'operationTimeoutMs'], ['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.recordings.delete');
    // Validate required parameter: recordingId
    if (recordingId === undefined || recordingId === null) {
@@ -619,6 +637,9 @@ export abstract class RecordingsServiceBase {
      }
      }
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     requestData.body = data;
     // A string is a JSON value here ('123' is the string "123"): the client encodes it once
@@ -654,6 +675,11 @@ export abstract class RecordingsServiceBase {
       }
       return encodeURIComponent(v);
     });
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -700,6 +726,7 @@ export abstract class RecordingsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<BrowserRecordingsDeleteResponse>(requestUrl, requestData);
@@ -712,10 +739,10 @@ export abstract class RecordingsServiceBase {
    *
    * Stops the recording, writes the closing summary and stores the timeline as one JSON artifact (`artifactId`; read it with GET /artifacts/{artifactId}/content, schema `RecordingTimeline`). The reservation shrinks to the file's size. Stopping a stopped recording answers it again (also one that stopped on a limit). A stop that times out keeps running: read the recording to see it end. Never creates an instance.
    */
-  async stop(recordingId: string, data?: BrowserRecordingsStopRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserRecordingsStopResponse> {
-   const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async stop(recordingId: string, data?: BrowserRecordingsStopRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserRecordingsStopResponse> {
+   const { browser_id, instanceGeneration, operationTimeoutMs, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
-   refuseRetiredOptions(options, 'browser.recordings.stop', [['paramTimeoutMs', 'operationTimeoutMs']]);
+   refuseRetiredOptions(options, 'browser.recordings.stop', [['paramTimeoutMs', 'operationTimeoutMs'], ['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.recordings.stop');
    // Validate required parameter: recordingId
    if (recordingId === undefined || recordingId === null) {
@@ -756,6 +783,9 @@ export abstract class RecordingsServiceBase {
      }
      }
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     requestData.body = data;
     // A string is a JSON value here ('123' is the string "123"): the client encodes it once
@@ -791,6 +821,11 @@ export abstract class RecordingsServiceBase {
       }
       return encodeURIComponent(v);
     });
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -837,6 +872,7 @@ export abstract class RecordingsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<BrowserRecordingsStopResponse>(requestUrl, requestData);

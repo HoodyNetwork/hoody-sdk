@@ -430,6 +430,7 @@ export abstract class HooksServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentHooksListResponse>(requestUrl, requestData);
@@ -533,6 +534,7 @@ export abstract class HooksServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.put<AgentHooksUpsertResponse>(requestUrl, requestData);
@@ -636,6 +638,7 @@ export abstract class HooksServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<AgentHooksDeleteResponse>(requestUrl, requestData);
@@ -739,6 +742,7 @@ export abstract class HooksServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentHooksCreateWriteIntentResponse>(requestUrl, requestData);
@@ -838,6 +842,7 @@ export abstract class HooksServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentHooksReloadResponse>(requestUrl, requestData);
@@ -927,6 +932,7 @@ export abstract class HooksServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentHooksGetRulesResponse>(requestUrl, requestData);
@@ -1038,6 +1044,7 @@ export abstract class HooksServiceBase {
         requestData.timeoutFloorMs = bodyDeadline + 5000;
       }
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentHooksSetRulesResponse>(requestUrl, requestData);
@@ -1141,6 +1148,7 @@ export abstract class HooksServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentHooksTrustResponse>(requestUrl, requestData);
@@ -1244,6 +1252,7 @@ export abstract class HooksServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentDisableAllHooksResponse>(requestUrl, requestData);
@@ -1347,6 +1356,7 @@ export abstract class HooksServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentToggleHookResponse>(requestUrl, requestData);
@@ -1450,6 +1460,7 @@ export abstract class HooksServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentTestHookResponse>(requestUrl, requestData);

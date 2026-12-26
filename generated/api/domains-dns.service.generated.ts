@@ -346,6 +346,7 @@ export abstract class DomainsDnsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiDomainsDnsGetStatusResponse>(requestUrl, requestData);
     
   }
@@ -438,6 +439,7 @@ export abstract class DomainsDnsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiDomainsDnsListResponse>(requestUrl, requestData);
     
   }
@@ -546,6 +548,7 @@ export abstract class DomainsDnsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiDomainsDnsCreateResponse>(requestUrl, requestData);
     
   }
@@ -658,6 +661,7 @@ export abstract class DomainsDnsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiDomainsDnsSetResponse>(requestUrl, requestData);
     
   }
@@ -777,6 +781,7 @@ export abstract class DomainsDnsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiDomainsDnsGetResponse>(requestUrl, requestData);
     
   }
@@ -912,6 +917,7 @@ export abstract class DomainsDnsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.patch<ApiDomainsDnsUpdateResponse>(requestUrl, requestData);
     
   }
@@ -1039,6 +1045,7 @@ export abstract class DomainsDnsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiDomainsDnsDeleteResponse>(requestUrl, requestData);
     
   }

@@ -421,6 +421,7 @@ export abstract class CheckpointsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserCheckpointsListResponse>(requestUrl, requestData);
@@ -552,6 +553,7 @@ export abstract class CheckpointsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<BrowserCheckpointsDeleteResponse>(requestUrl, requestData);

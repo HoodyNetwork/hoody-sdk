@@ -368,6 +368,7 @@ export abstract class MailSenderRulesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailSenderRulesListResponse>(requestUrl, requestData);
     
   }
@@ -693,6 +694,7 @@ export abstract class MailSenderRulesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailSenderRulesAddResponse>(requestUrl, requestData);
     
   }
@@ -793,6 +795,7 @@ export abstract class MailSenderRulesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiMailSenderRulesRemoveResponse>(requestUrl, requestData);
     
   }

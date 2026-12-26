@@ -434,7 +434,7 @@ export abstract class FilesServiceBase {
     // A byte body has no media type of its own: send the declared one. A Blob keeps its own type
     // only when the operation declares it: an untyped Blob would go out with none (hoody-notes' TUS
     // PATCH answers 415 to that), and a File's type names its content, not the form the route reads.
-    if (typeof data === 'string' || data instanceof Blob || data instanceof ArrayBuffer || data instanceof Uint8Array || (typeof ReadableStream !== 'undefined' && data instanceof ReadableStream)) {
+    if (typeof data === 'string' || data instanceof Blob || data instanceof ArrayBuffer || ArrayBuffer.isView(data) || (typeof ReadableStream !== 'undefined' && data instanceof ReadableStream)) {
       const __blobType = data instanceof Blob ? (data.type.split(';')[0] ?? '').trim() : '';
       const __blobDeclared = __blobType !== '' && ['application/octet-stream'].some((range: string) => range === __blobType || range === '*/*' || (range.endsWith('/*') && __blobType.startsWith(range.slice(0, -1))));
       const __contentType = (options as { contentType?: string } | undefined)?.contentType ?? (__blobDeclared ? (data as Blob).type : 'application/octet-stream');
@@ -488,6 +488,7 @@ export abstract class FilesServiceBase {
     // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
     // server, any answer or a lost connection is final; retries cover only a request that never did.
     requestData.responseIsFinal = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.put<FilesAppendResponse>(requestUrl, requestData);
@@ -596,6 +597,7 @@ export abstract class FilesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<FilesChmodResponse>(requestUrl, requestData);
@@ -704,6 +706,7 @@ export abstract class FilesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<FilesChownResponse>(requestUrl, requestData);
@@ -824,6 +827,7 @@ export abstract class FilesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesCopyResponse>(requestUrl, requestData);
@@ -1038,6 +1042,7 @@ export abstract class FilesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<FilesGlobResponse>(requestUrl, requestData);
@@ -1293,6 +1298,7 @@ export abstract class FilesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<FilesGrepResponse>(requestUrl, requestData);
@@ -1407,6 +1413,7 @@ export abstract class FilesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesMoveResponse>(requestUrl, requestData);
@@ -1500,6 +1507,7 @@ export abstract class FilesServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<FilesRealpathResponse>(requestUrl, requestData);
@@ -1604,6 +1612,7 @@ export abstract class FilesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<FilesStatResponse>(requestUrl, requestData);
@@ -1767,7 +1776,7 @@ export abstract class FilesServiceBase {
     // A byte body has no media type of its own: send the declared one. A Blob keeps its own type
     // only when the operation declares it: an untyped Blob would go out with none (hoody-notes' TUS
     // PATCH answers 415 to that), and a File's type names its content, not the form the route reads.
-    if (typeof data === 'string' || data instanceof Blob || data instanceof ArrayBuffer || data instanceof Uint8Array || (typeof ReadableStream !== 'undefined' && data instanceof ReadableStream)) {
+    if (typeof data === 'string' || data instanceof Blob || data instanceof ArrayBuffer || ArrayBuffer.isView(data) || (typeof ReadableStream !== 'undefined' && data instanceof ReadableStream)) {
       const __blobType = data instanceof Blob ? (data.type.split(';')[0] ?? '').trim() : '';
       const __blobDeclared = __blobType !== '' && ['application/octet-stream'].some((range: string) => range === __blobType || range === '*/*' || (range.endsWith('/*') && __blobType.startsWith(range.slice(0, -1))));
       const __contentType = (options as { contentType?: string } | undefined)?.contentType ?? (__blobDeclared ? (data as Blob).type : 'application/octet-stream');
@@ -1821,6 +1830,7 @@ export abstract class FilesServiceBase {
     // Sent with one of these query parameters, a repeat of this call applies it again
     // (x-non-idempotent): the client then treats any answer, or a lost connection, as final.
     requestData.nonIdempotentQuery = ["append"];
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.put<FilesUploadResponse>(requestUrl, requestData);
@@ -1972,6 +1982,7 @@ export abstract class FilesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<FilesUpdateResponse>(requestUrl, requestData);
@@ -3083,6 +3094,7 @@ export abstract class FilesServiceBase {
     if (requestData.timeoutMs === undefined) {
       requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 43260000);
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<PostFileOperationResponse>(requestUrl, requestData);
@@ -3892,7 +3904,7 @@ export abstract class FilesServiceBase {
     // A byte body has no media type of its own: send the declared one. A Blob keeps its own type
     // only when the operation declares it: an untyped Blob would go out with none (hoody-notes' TUS
     // PATCH answers 415 to that), and a File's type names its content, not the form the route reads.
-    if (data instanceof Blob || data instanceof ArrayBuffer || data instanceof Uint8Array || (typeof ReadableStream !== 'undefined' && data instanceof ReadableStream)) {
+    if (data instanceof Blob || data instanceof ArrayBuffer || ArrayBuffer.isView(data) || (typeof ReadableStream !== 'undefined' && data instanceof ReadableStream)) {
       const __blobType = data instanceof Blob ? (data.type.split(';')[0] ?? '').trim() : '';
       const __blobDeclared = __blobType !== '' && ['application/octet-stream'].some((range: string) => range === __blobType || range === '*/*' || (range.endsWith('/*') && __blobType.startsWith(range.slice(0, -1))));
       const __contentType = (options as { contentType?: string } | undefined)?.contentType ?? (__blobDeclared ? (data as Blob).type : 'application/octet-stream');
@@ -4089,6 +4101,7 @@ export abstract class FilesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.put<ApiResponse<unknown>>(requestUrl, requestData);

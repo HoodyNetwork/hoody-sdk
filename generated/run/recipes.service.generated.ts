@@ -387,6 +387,7 @@ export abstract class RecipesServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<RunRecipesListResponse>(requestUrl, requestData);
@@ -459,6 +460,7 @@ export abstract class RecipesServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<RunRecipesCreateResponse>(requestUrl, requestData);
@@ -548,6 +550,7 @@ export abstract class RecipesServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<RunRecipesGetResponse>(requestUrl, requestData);
@@ -646,6 +649,7 @@ The merged recipe is validated before it is stored: an invalid value, an unknown
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<RunRecipesUpdateResponse>(requestUrl, requestData);
@@ -832,6 +836,7 @@ The merged recipe is validated before it is stored: an invalid value, an unknown
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<RunRecipesSearchResponse>(requestUrl, requestData);

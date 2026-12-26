@@ -334,8 +334,10 @@ export abstract class ArtifactsServiceBase {
 
 Not read: metadata, the outline, annotations, form fields, attachments, document JavaScript, images and layout.
    */
-  async readPdfText(data: BrowserArtifactsReadPdfTextRequest, options?: { browser_id?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserArtifactsReadPdfTextResponse> {
-   const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async readPdfText(data: BrowserArtifactsReadPdfTextRequest, options?: { browser_id?: string; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserArtifactsReadPdfTextResponse> {
+   const { browser_id, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.artifacts.readPdfText', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.artifacts.readPdfText');
    // Validate required parameter: data
    if (data === undefined || data === null) {
@@ -343,6 +345,9 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
    }
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
+   }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
    }
     const requestData: any = {};
     requestData.body = data;
@@ -359,6 +364,11 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/pdf-text`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -405,6 +415,7 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<BrowserArtifactsReadPdfTextResponse>(requestUrl, requestData);
@@ -415,12 +426,12 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
   /**
    * List the stored artifacts
    *
-   * Lists the artifacts the instance stores: uploads, collected downloads and recordings, with `kind` only those of that kind. An expired artifact is not listed. Changes nothing. Never creates an instance.
+   * Lists the artifacts the instance stores: uploads, collected downloads, recordings and kept request bodies, with `kind` only those of that kind. An expired artifact is not listed. Changes nothing. Never creates an instance.
    */
-  async list(options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; kind?: "upload" | "download" | "recording"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserArtifactsListResponse> {
-   const { browser_id, instanceGeneration, operationTimeoutMs, kind, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async list(options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; kind?: "upload" | "download" | "recording" | "network"; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserArtifactsListResponse> {
+   const { browser_id, instanceGeneration, operationTimeoutMs, kind, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
-   refuseRetiredOptions(options, 'browser.artifacts.list', [['paramTimeoutMs', 'operationTimeoutMs']]);
+   refuseRetiredOptions(options, 'browser.artifacts.list', [['paramTimeoutMs', 'operationTimeoutMs'], ['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.artifacts.list');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -449,9 +460,12 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
    }
    // Runtime constraint validation for kind
    if (kind !== undefined && kind !== null) {
-     if (!['upload', 'download', 'recording'].includes(kind)) {
-       throw new ValidationError('kind must be one of: upload, download, recording', 'kind');
+     if (!['upload', 'download', 'recording', 'network'].includes(kind)) {
+       throw new ValidationError('kind must be one of: upload, download, recording, network', 'kind');
      }
+   }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
@@ -473,6 +487,11 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/artifacts`, _templateVars || {}, requestData.query);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -519,6 +538,7 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserArtifactsListResponse>(requestUrl, requestData);
@@ -531,10 +551,10 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
    *
    * Stores a file in the instance's artifact store, for an `/action` `upload` (`files: [{artifactId}]`). The content is sent as base64 in a JSON body (no multipart). The whole request body may be at most 25165824 bytes (24 MiB) by default, which holds a little less than 18 MiB of decoded content: enough for any file an `upload` takes (at most 16777216 bytes, 16 MiB, each). The decoded file may be at most 67108864 bytes (64 MiB). The store holds at most 200 artifacts and 268435456 bytes (256 MiB) per instance; each artifact is removed one hour after it was stored, and the whole store when the instance stops or restarts. `instanceGeneration` and `timeoutMs` may come in the query or in the JSON body (the body wins). The answer comes once the file is stored completely; its id is valid only in this instance. Never creates an instance.
    */
-  async create(data: BrowserArtifactsCreateRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserArtifactsCreateResponse> {
-   const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async create(data: BrowserArtifactsCreateRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserArtifactsCreateResponse> {
+   const { browser_id, instanceGeneration, operationTimeoutMs, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
-   refuseRetiredOptions(options, 'browser.artifacts.create', [['paramTimeoutMs', 'operationTimeoutMs']]);
+   refuseRetiredOptions(options, 'browser.artifacts.create', [['paramTimeoutMs', 'operationTimeoutMs'], ['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.artifacts.create');
    // Validate required parameter: data
    if (data === undefined || data === null) {
@@ -565,6 +585,9 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
      }
      }
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     requestData.body = data;
     // A string is a JSON value here ('123' is the string "123"): the client encodes it once
@@ -586,6 +609,11 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/artifacts`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -632,6 +660,7 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<BrowserArtifactsCreateResponse>(requestUrl, requestData);
@@ -644,10 +673,10 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
    *
    * Returns one stored artifact's record (not its bytes: see `GET /artifacts/{artifactId}/content`). Changes nothing. Never creates an instance.
    */
-  async get(artifactId: string, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserArtifactsGetResponse> {
-   const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async get(artifactId: string, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserArtifactsGetResponse> {
+   const { browser_id, instanceGeneration, operationTimeoutMs, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
-   refuseRetiredOptions(options, 'browser.artifacts.get', [['paramTimeoutMs', 'operationTimeoutMs']]);
+   refuseRetiredOptions(options, 'browser.artifacts.get', [['paramTimeoutMs', 'operationTimeoutMs'], ['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.artifacts.get');
    // Validate required parameter: artifactId
    if (artifactId === undefined || artifactId === null) {
@@ -688,6 +717,9 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
      }
      }
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -719,6 +751,11 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
       }
       return encodeURIComponent(v);
     });
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -765,6 +802,7 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserArtifactsGetResponse>(requestUrl, requestData);
@@ -777,10 +815,10 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
    *
    * Deletes a stored artifact. `instanceGeneration` and `timeoutMs` may come in the query or in an optional JSON body (the body wins). A file an `/action` `upload` delivered stays held until its tab closes, crashes or loads a new document, so the page can still send it; until then it keeps counting against the store's limits. Never creates an instance.
    */
-  async delete(artifactId: string, data?: BrowserArtifactsDeleteRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserArtifactsDeleteResponse> {
-   const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async delete(artifactId: string, data?: BrowserArtifactsDeleteRequest, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserArtifactsDeleteResponse> {
+   const { browser_id, instanceGeneration, operationTimeoutMs, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
-   refuseRetiredOptions(options, 'browser.artifacts.delete', [['paramTimeoutMs', 'operationTimeoutMs']]);
+   refuseRetiredOptions(options, 'browser.artifacts.delete', [['paramTimeoutMs', 'operationTimeoutMs'], ['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.artifacts.delete');
    // Validate required parameter: artifactId
    if (artifactId === undefined || artifactId === null) {
@@ -821,6 +859,9 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
      }
      }
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     requestData.body = data;
     // A string is a JSON value here ('123' is the string "123"): the client encodes it once
@@ -856,6 +897,11 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
       }
       return encodeURIComponent(v);
     });
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -902,6 +948,7 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<BrowserArtifactsDeleteResponse>(requestUrl, requestData);
@@ -914,10 +961,10 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
    *
    * Returns the artifact's bytes exactly as stored, never rewritten, whatever their type (JSON included), as an attachment that a browser does not render: `Content-Type` is the artifact's `mimeType`, with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox; default-src 'none'` and `Cache-Control: no-store`. Errors are JSON. Changes nothing. Never creates an instance.
    */
-  async download(artifactId: string, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<unknown>> {
-   const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async download(artifactId: string, options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<unknown>> {
+   const { browser_id, instanceGeneration, operationTimeoutMs, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
-   refuseRetiredOptions(options, 'browser.artifacts.download', [['paramTimeoutMs', 'operationTimeoutMs']]);
+   refuseRetiredOptions(options, 'browser.artifacts.download', [['paramTimeoutMs', 'operationTimeoutMs'], ['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.artifacts.download');
    // Validate required parameter: artifactId
    if (artifactId === undefined || artifactId === null) {
@@ -958,6 +1005,9 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
      }
      }
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -989,6 +1039,11 @@ Not read: metadata, the outline, annotations, form fields, attachments, document
       }
       return encodeURIComponent(v);
     });
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {

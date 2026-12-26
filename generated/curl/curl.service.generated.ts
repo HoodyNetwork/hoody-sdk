@@ -418,6 +418,7 @@ Recurring requests are created with `POST /api/v1/curl/schedule`; this endpoint 
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ApiResponse<AsyncJobAccepted>>(requestUrl, requestData);
@@ -507,6 +508,7 @@ Recurring requests are created with `POST /api/v1/curl/schedule`; this endpoint 
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ApiResponse<JsonResponse>>(requestUrl, requestData);

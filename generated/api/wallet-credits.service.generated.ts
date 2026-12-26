@@ -316,6 +316,7 @@ export abstract class WalletCreditsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiWalletCreditsGetResponse>(requestUrl, requestData);
     
   }
@@ -394,6 +395,7 @@ export abstract class WalletCreditsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiWalletCreditsTransferResponse>(requestUrl, requestData);
     
   }
@@ -523,6 +525,7 @@ export abstract class WalletCreditsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiWalletCreditsListFeesResponse>(requestUrl, requestData);
     
   }

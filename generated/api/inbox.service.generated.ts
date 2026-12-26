@@ -332,6 +332,7 @@ export abstract class InboxServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiInboxListAnnouncementsResponse>(requestUrl, requestData);
     
   }
@@ -649,6 +650,7 @@ export abstract class InboxServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiInboxGetSummaryResponse>(requestUrl, requestData);
     
   }
@@ -781,6 +783,7 @@ export abstract class InboxServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiInboxListResponse>(requestUrl, requestData);
     
   }
@@ -1121,6 +1124,7 @@ export abstract class InboxServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiInboxMarkReadResponse>(requestUrl, requestData);
     
   }
@@ -1182,6 +1186,7 @@ export abstract class InboxServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiInboxMarkAllReadResponse>(requestUrl, requestData);
     
   }
@@ -1275,6 +1280,7 @@ export abstract class InboxServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiInboxDismissBarResponse>(requestUrl, requestData);
     
   }
@@ -1368,6 +1374,7 @@ export abstract class InboxServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiInboxMarkBarSeenResponse>(requestUrl, requestData);
     
   }

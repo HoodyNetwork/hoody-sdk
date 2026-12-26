@@ -305,6 +305,7 @@ export abstract class SupportServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiSupportGetLimitsResponse>(requestUrl, requestData);
     
   }

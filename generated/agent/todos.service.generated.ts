@@ -506,6 +506,7 @@ export abstract class TodosServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentTodosListResponse>(requestUrl, requestData);
@@ -771,7 +772,7 @@ export abstract class TodosServiceBase {
   /**
    * File a todo.
    *
-   * Files a new master todo. Deterministic triage (normalize, fingerprint-dedupe, defaults) runs server-side. A filing is deduped (deduped true, the open todo returned) only when an open todo of the same owner has the same normalized title, cwd, computer and realm AND the same body (whitespace runs compared as one space; the body it was first filed with matches too, after an edit); a different body files a new todo. With title_auto the todo can be sent without a title: it is filed at once under its body's first line, and an LLM triage pass names it; tags_auto has that pass choose the labels. The pass starts right away unless one is already running (a later pass takes the todo then), covers untriaged inbox todos of the todo's realm, and spends model budget. As for any inbox todo, it can also set the priority, the state and the suggested agent, and ask for a person; with full automation a todo it makes ready may then run. When triage is turned off, the title stays the body's first line and the labels stay as sent. A todo sent with title_auto is always filed, never deduped. To file a todo with your own title and have it triaged now, call POST /api/v1/agent/todos/triage next; it takes the first 10 inbox todos in list order. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A realm's view holds its own todos and the global ones; a todo it cannot see is 404 not_found.
+   * Files a new master todo. Deterministic triage (normalize, fingerprint-dedupe, defaults) runs server-side. A filing is deduped (deduped true, the open todo returned) only when an open todo of the same owner has the same normalized title, cwd, computer and realm AND the same body (whitespace runs compared as one space; the body it was first filed with matches too, after an edit); a different body files a new todo. With title_auto the todo can be sent without a title: it is filed at once under its body's first line, and an LLM triage pass names it; tags_auto has that pass choose the labels. The pass starts right away unless one is already running (a later pass takes the todo then), covers untriaged inbox todos of the todo's realm that are not set to manual, and spends model budget. As for any inbox todo, it can also set the priority, the state and the suggested agent, and ask for a person; with full automation a todo it makes ready may then run. When triage is turned off, the title stays the body's first line and the labels stay as sent. A todo sent with title_auto is always filed, never deduped. To file a todo with your own title and have it triaged now, call POST /api/v1/agent/todos/triage next; it takes the first 10 inbox todos in list order. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A realm's view holds its own todos and the global ones; a todo it cannot see is 404 not_found.
    */
   async create(data?: AgentTodosCreateRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentTodosCreateResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -860,6 +861,7 @@ export abstract class TodosServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentTodosCreateResponse>(requestUrl, requestData);
@@ -959,6 +961,7 @@ export abstract class TodosServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentTodosPurgeArchivedResponse>(requestUrl, requestData);
@@ -1048,6 +1051,7 @@ export abstract class TodosServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentTodosGetRevisionResponse>(requestUrl, requestData);
@@ -1147,6 +1151,7 @@ export abstract class TodosServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentTodosTriageResponse>(requestUrl, requestData);
@@ -1267,6 +1272,7 @@ export abstract class TodosServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentTodosGetResponse>(requestUrl, requestData);
@@ -1395,6 +1401,7 @@ export abstract class TodosServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<AgentTodosUpdateResponse>(requestUrl, requestData);
@@ -1523,6 +1530,7 @@ export abstract class TodosServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentTodosArchiveResponse>(requestUrl, requestData);
@@ -1647,6 +1655,7 @@ export abstract class TodosServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentTodosCancelResponse>(requestUrl, requestData);
@@ -1775,6 +1784,7 @@ export abstract class TodosServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentTodosClaimResponse>(requestUrl, requestData);
@@ -1785,7 +1795,7 @@ export abstract class TodosServiceBase {
   /**
    * Comment + run an orchestrator turn.
    *
-   * Posts a comment AND kicks an orchestrator turn on the todo. Returns {job_id}, but the job completes at DISPATCH: the job does NOT follow the orchestrator's turn. Poll the todo itself (GET /api/v1/agent/todos/{id}) for the orchestrator's reply/proposal on the timeline; a `succeeded` job means the turn was dispatched, not finished. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A realm's view holds its own todos and the global ones; a todo it cannot see is 404 not_found.
+   * Posts a comment AND kicks an orchestrator turn on the todo. The comment answers a standing question as the POST /api/v1/agent/todos/{id}/messages does. Returns {job_id}, but the job completes at DISPATCH: the job does NOT follow the orchestrator's turn. Poll the todo itself (GET /api/v1/agent/todos/{id}) for the orchestrator's reply/proposal on the timeline; a `succeeded` job means the turn was dispatched, not finished. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A realm's view holds its own todos and the global ones; a todo it cannot see is 404 not_found.
    */
   async sendMessage(id: string, data: AgentTodosSendMessageRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentTodosSendMessageResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1903,6 +1913,7 @@ export abstract class TodosServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentTodosSendMessageResponse>(requestUrl, requestData);
@@ -1913,7 +1924,7 @@ export abstract class TodosServiceBase {
   /**
    * Comment on a todo.
    *
-   * Posts a comment onto a todo's timeline WITHOUT triggering an orchestrator turn. Use /message (singular) to also kick an orchestrator turn. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A realm's view holds its own todos and the global ones; a todo it cannot see is 404 not_found.
+   * Posts a comment onto a todo's timeline WITHOUT triggering an orchestrator turn. Use /message (singular) to also kick an orchestrator turn. On a todo that waits for a person, the comment is the answer: the question no longer stands but stays with the comment (`meta.question` of the timeline entry), a blocked todo becomes ready, and the next run is told both. With full automation that run can start at once, so to ask something back use /message: there the orchestrator reads your text before a run can start. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A realm's view holds its own todos and the global ones; a todo it cannot see is 404 not_found.
    */
   async createComment(id: string, data: AgentTodosCreateCommentRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentTodosCreateCommentResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -2031,6 +2042,7 @@ export abstract class TodosServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentTodosCreateCommentResponse>(requestUrl, requestData);
@@ -2041,7 +2053,7 @@ export abstract class TodosServiceBase {
   /**
    * Approve a todo proposal.
    *
-   * Approves a run proposal on a todo. Approval is NOT inert: the daemon starts the approved proposal as a background worker session equivalent to POST /api/v1/agent/todos/{id}/run: an autonomous run that spends model budget and asks for no human confirmation. Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. (The paired POST /api/v1/agent/todos/{id}/proposals/{pid}/deny spawns no worker.) Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A realm's view holds its own todos and the global ones; a todo it cannot see is 404 not_found.
+   * Approves a run proposal on a todo. Approval is NOT inert: the daemon starts the approved proposal as a background worker session equivalent to POST /api/v1/agent/todos/{id}/run: an autonomous run that spends model budget and asks for no human confirmation, except for steps it may not take without a person (action run_step). Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. (The paired POST /api/v1/agent/todos/{id}/proposals/{pid}/deny spawns no worker.) With action run_step the agent runs exactly the stored step, once, in the background: read the todo for its `outcome`. A yes that comes too late runs nothing and is refused with the reason. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A realm's view holds its own todos and the global ones; a todo it cannot see is 404 not_found.
    */
   async approveProposal(id: string, pid: string, data?: AgentTodosApproveProposalRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentTodosApproveProposalResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -2179,6 +2191,7 @@ export abstract class TodosServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentTodosApproveProposalResponse>(requestUrl, requestData);
@@ -2189,7 +2202,7 @@ export abstract class TodosServiceBase {
   /**
    * Deny a todo proposal.
    *
-   * Denies a run proposal on a todo. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A realm's view holds its own todos and the global ones; a todo it cannot see is 404 not_found.
+   * Denies a run proposal on a todo. A denied step (action run_step) is not asked for again while the task stays the same, and the work goes on without it when the run's other steps are decided. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A realm's view holds its own todos and the global ones; a todo it cannot see is 404 not_found.
    */
   async denyProposal(id: string, pid: string, data?: AgentTodosDenyProposalRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentTodosDenyProposalResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -2327,6 +2340,7 @@ export abstract class TodosServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentTodosDenyProposalResponse>(requestUrl, requestData);
@@ -2455,6 +2469,7 @@ export abstract class TodosServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentTodosReleaseResponse>(requestUrl, requestData);
@@ -2465,7 +2480,7 @@ export abstract class TodosServiceBase {
   /**
    * Run a todo&#x27;s orchestrator.
    *
-   * Dispatches a background worker to autonomously work a todo and returns {job_id, session_id}. The request itself counts as the human approval and no further confirmation is asked (the model-facing run_todo tool takes an ordinary approval). Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. The minted job completes at DISPATCH (it carries the worker session_id for correlation, but the job does NOT follow the worker's run): a `succeeded` job means the run was STARTED, not that the TODO is finished. Poll the TODO itself (GET /api/v1/agent/todos/{id}): it lands in `review` when the worker is done. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A realm's view holds its own todos and the global ones; a todo it cannot see is 404 not_found.
+   * Dispatches a background worker to autonomously work a todo and returns {job_id, session_id}. The request itself counts as the human approval and no further confirmation is asked (the model-facing run_todo tool takes an ordinary approval). Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. The minted job completes at DISPATCH (it carries the worker session_id for correlation, but the job does NOT follow the worker's run): a `succeeded` job means the run was STARTED, not that the TODO is finished. Poll the TODO itself (GET /api/v1/agent/todos/{id}): it lands in `review` when the worker is done, or in `blocked` with a `question_for_human` when it needs an answer. A todo that takes no run is refused, with the reason in the message and as a word in `details.reason` (waits_for_answer, blocked, in_review, in_work or not_ready). One that waits for an answer: answer it first (POST /api/v1/agent/todos/{id}/messages makes it ready), or send the `answer` here to answer and go on in one request. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A realm's view holds its own todos and the global ones; a todo it cannot see is 404 not_found.
    */
   async start(id: string, data?: AgentTodosStartRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentTodosStartResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -2579,6 +2594,7 @@ export abstract class TodosServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentTodosStartResponse>(requestUrl, requestData);
@@ -2707,6 +2723,7 @@ export abstract class TodosServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentTodosSnoozeResponse>(requestUrl, requestData);

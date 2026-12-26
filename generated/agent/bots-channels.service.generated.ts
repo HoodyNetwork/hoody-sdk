@@ -433,6 +433,7 @@ export abstract class BotsChannelsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentBotsChannelsGetSettingsResponse>(requestUrl, requestData);
@@ -539,6 +540,7 @@ export abstract class BotsChannelsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<AgentBotsChannelsUpdateSettingsResponse>(requestUrl, requestData);
@@ -675,6 +677,7 @@ export abstract class BotsChannelsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentBotsChannelsListResponse>(requestUrl, requestData);
@@ -1052,6 +1055,7 @@ export abstract class BotsChannelsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentBotsChannelsCreateResponse>(requestUrl, requestData);
@@ -1175,6 +1179,7 @@ export abstract class BotsChannelsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentBotsChannelsGetSetupResponse>(requestUrl, requestData);
@@ -1301,6 +1306,7 @@ export abstract class BotsChannelsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentBotsChannelsGetResponse>(requestUrl, requestData);
@@ -1431,6 +1437,7 @@ export abstract class BotsChannelsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<AgentBotsChannelsUpdateResponse>(requestUrl, requestData);
@@ -1557,6 +1564,7 @@ export abstract class BotsChannelsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<AgentBotsChannelsDeleteResponse>(requestUrl, requestData);
@@ -1711,6 +1719,7 @@ export abstract class BotsChannelsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<AgentBotsChannelsUpdateChatResponse>(requestUrl, requestData);
@@ -1861,6 +1870,7 @@ export abstract class BotsChannelsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<AgentBotsChannelsDeleteChatResponse>(requestUrl, requestData);
@@ -1995,6 +2005,7 @@ export abstract class BotsChannelsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.put<AgentBotsChannelsSetCredentialsResponse>(requestUrl, requestData);
@@ -2125,6 +2136,7 @@ export abstract class BotsChannelsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentBotsChannelsCreatePairingResponse>(requestUrl, requestData);
@@ -2251,6 +2263,7 @@ export abstract class BotsChannelsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<AgentBotsChannelsCancelPairingResponse>(requestUrl, requestData);
@@ -2385,6 +2398,7 @@ export abstract class BotsChannelsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentBotsChannelsAddPrincipalResponse>(requestUrl, requestData);
@@ -2539,6 +2553,7 @@ export abstract class BotsChannelsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<AgentBotsChannelsUpdatePrincipalResponse>(requestUrl, requestData);
@@ -2689,6 +2704,7 @@ export abstract class BotsChannelsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<AgentBotsChannelsRemovePrincipalResponse>(requestUrl, requestData);

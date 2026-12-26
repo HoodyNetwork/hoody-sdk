@@ -409,6 +409,7 @@ it; a full queue answers 429.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<DisplayClipboardGetResponse>(requestUrl, requestData);
@@ -511,6 +512,7 @@ it; a full queue answers 429.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayClipboardSetResponse>(requestUrl, requestData);

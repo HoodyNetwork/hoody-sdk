@@ -477,6 +477,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<FilesBackendsListResponse>(requestUrl, requestData);
@@ -549,6 +550,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateAzureblobResponse>(requestUrl, requestData);
@@ -621,6 +623,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateAzurefilesResponse>(requestUrl, requestData);
@@ -693,6 +696,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateB2Response>(requestUrl, requestData);
@@ -765,6 +769,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateBoxResponse>(requestUrl, requestData);
@@ -837,6 +842,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateCloudinaryResponse>(requestUrl, requestData);
@@ -909,6 +915,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateDriveResponse>(requestUrl, requestData);
@@ -981,6 +988,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateDropboxResponse>(requestUrl, requestData);
@@ -1053,6 +1061,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateFichierResponse>(requestUrl, requestData);
@@ -1125,6 +1134,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateFilefabricResponse>(requestUrl, requestData);
@@ -1197,6 +1207,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateFilescomResponse>(requestUrl, requestData);
@@ -1269,6 +1280,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateFtpResponse>(requestUrl, requestData);
@@ -1341,6 +1353,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateGofileResponse>(requestUrl, requestData);
@@ -1413,6 +1426,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateGoogleCloudStorageResponse>(requestUrl, requestData);
@@ -1485,6 +1499,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateGooglePhotosResponse>(requestUrl, requestData);
@@ -1557,6 +1572,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateHdfsResponse>(requestUrl, requestData);
@@ -1629,6 +1645,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateHidriveResponse>(requestUrl, requestData);
@@ -1701,6 +1718,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateHttpResponse>(requestUrl, requestData);
@@ -1773,6 +1791,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateIclouddriveResponse>(requestUrl, requestData);
@@ -1845,6 +1864,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateImagekitResponse>(requestUrl, requestData);
@@ -1917,6 +1937,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateInternetarchiveResponse>(requestUrl, requestData);
@@ -1989,6 +2010,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateJottacloudResponse>(requestUrl, requestData);
@@ -2061,6 +2083,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateKoofrResponse>(requestUrl, requestData);
@@ -2133,6 +2156,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateLinkboxResponse>(requestUrl, requestData);
@@ -2205,6 +2229,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateMailruResponse>(requestUrl, requestData);
@@ -2277,6 +2302,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateMegaResponse>(requestUrl, requestData);
@@ -2349,6 +2375,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateNetstorageResponse>(requestUrl, requestData);
@@ -2421,6 +2448,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateOnedriveResponse>(requestUrl, requestData);
@@ -2493,6 +2521,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateOpendriveResponse>(requestUrl, requestData);
@@ -2565,6 +2594,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateOracleobjectstorageResponse>(requestUrl, requestData);
@@ -2637,6 +2667,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreatePcloudResponse>(requestUrl, requestData);
@@ -2709,6 +2740,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreatePikpakResponse>(requestUrl, requestData);
@@ -2781,6 +2813,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreatePixeldrainResponse>(requestUrl, requestData);
@@ -2853,6 +2886,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreatePremiumizemeResponse>(requestUrl, requestData);
@@ -2925,6 +2959,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateProtondriveResponse>(requestUrl, requestData);
@@ -2997,6 +3032,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreatePutioResponse>(requestUrl, requestData);
@@ -3069,6 +3105,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateQingstorResponse>(requestUrl, requestData);
@@ -3141,6 +3178,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateQuatrixResponse>(requestUrl, requestData);
@@ -3213,6 +3251,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateS3Response>(requestUrl, requestData);
@@ -3285,6 +3324,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateSeafileResponse>(requestUrl, requestData);
@@ -3357,6 +3397,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateSftpResponse>(requestUrl, requestData);
@@ -3429,6 +3470,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateSharefileResponse>(requestUrl, requestData);
@@ -3501,6 +3543,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateSiaResponse>(requestUrl, requestData);
@@ -3573,6 +3616,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateSmbResponse>(requestUrl, requestData);
@@ -3645,6 +3689,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateSugarsyncResponse>(requestUrl, requestData);
@@ -3717,6 +3762,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateSwiftResponse>(requestUrl, requestData);
@@ -3789,6 +3835,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateUloztoResponse>(requestUrl, requestData);
@@ -3861,6 +3908,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateWebdavResponse>(requestUrl, requestData);
@@ -3933,6 +3981,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateYandexResponse>(requestUrl, requestData);
@@ -4005,6 +4054,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<FilesBackendsCreateZohoResponse>(requestUrl, requestData);
@@ -4094,6 +4144,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<FilesBackendsGetResponse>(requestUrl, requestData);
@@ -4191,6 +4242,7 @@ export abstract class BackendsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.put<FilesBackendsUpdateResponse>(requestUrl, requestData);
@@ -4203,8 +4255,9 @@ export abstract class BackendsServiceBase {
    *
    * Remove a backend connection, and its mounts first. `uploads` says what becomes of what was written on its mounts and is not uploaded yet, the mounts removed earlier included:
 
-- `keep` (the default): as a mount DELETE with `uploads=keep` leaves it; the answer is 204 with no body.
-- `discard`: what is not uploaded yet is deleted now and is never uploaded, and so are the backend's uploads kept on the server; files still open on its mounts stop working. Files uploaded or changed through the backend's file API (`?backend=`) that are not uploaded yet are deleted too, and the backend's connection is closed; while another backend with the same connection settings, or a mount, uses that connection, they are not this backend's to delete, and `uploads.discarded` is null. The answer is 200 with `uploads.discarded`, how many files that was. When that could not all be deleted, `uploads.discarded` is null and the backend is kept (its mounts are removed). A repeat of the DELETE with `uploads=discard` finishes what a failed step left (a stop that was not confirmed, a file that could not be deleted): it deletes what is left and then removes the backend. A repeat does not help while the connection holds unsent writes that may be another backend's: when another backend used that connection (even one removed since), or another backend with the same connection settings exists. Every repeat then answers the same until those writes are uploaded, or the pending upload they are kept as is delivered or discarded (`/api/v1/pending-uploads`), or, when the other backend only has the same settings and never used the connection, until it is removed or its connection settings are changed (PUT /api/v1/backends/{id}). A DELETE without `uploads` removes the backend and keeps them. `uploads=discard` of a backend that is already removed (by a DELETE without it, or an earlier one) is not refused: it deletes what that backend's mounts and its uploads kept on the server left, and answers 200 with `removed: true`. Refused for a backend with a mount served by its shared connection (409 `UPLOADS_DISCARD_SHARED`): remove those mounts first.
+- not given: as `keep`, but only when the storage has every file written through the backend's file API (`?backend=`) or on its mounts with default settings. Otherwise nothing is removed and the answer is 409 `UPLOADS_NOT_SENT`, with the files in `unsent_files`.
+- `keep`: as a mount DELETE with `uploads=keep` leaves it; the answer is 204 with no body.
+- `discard`: what is not uploaded yet is deleted now and is never uploaded, and so are the backend's uploads kept on the server; files still open on its mounts stop working. Files uploaded or changed through the backend's file API (`?backend=`) that are not uploaded yet are deleted too, and the backend's connection is closed; while another backend with the same connection settings, or a mount, uses that connection, they are not this backend's to delete, and `uploads.discarded` is null. The answer is 200 with `uploads.discarded`, how many files that was. When that could not all be deleted, `uploads.discarded` is null and the backend is kept (its mounts are removed). A repeat of the DELETE with `uploads=discard` finishes what a failed step left (a stop that was not confirmed, a file that could not be deleted): it deletes what is left and then removes the backend. A repeat does not help while the connection holds unsent writes that may be another backend's: when another backend used that connection (even one removed since), or another backend with the same connection settings exists. Every repeat then answers the same until those writes are uploaded, or the pending upload they are kept as is delivered or discarded (`/api/v1/pending-uploads`), or, when the other backend only has the same settings and never used the connection, until it is removed or its connection settings are changed (PUT /api/v1/backends/{id}). A DELETE with `uploads=keep` removes the backend and keeps them. `uploads=discard` of a backend that is already removed (by a DELETE without it, or an earlier one) is not refused: it deletes what that backend's mounts and its uploads kept on the server left, and answers 200 with `removed: true`. Refused for a backend with a mount served by its shared connection (409 `UPLOADS_DISCARD_SHARED`): remove those mounts first.
 
 There is no `wait` here: remove the mounts with `uploads=wait` first. Servers that take `uploads` list `mount_delete_uploads` in the `features` of GET /api/v1/version; an older server ignores it and keeps.
    */
@@ -4299,6 +4352,7 @@ There is no `wait` here: remove the mounts with `uploads=wait` first. Servers th
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<FilesBackendsDeleteResponse>(requestUrl, requestData);
@@ -4388,6 +4442,7 @@ There is no `wait` here: remove the mounts with `uploads=wait` first. Servers th
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<FilesBackendsTestResponse>(requestUrl, requestData);

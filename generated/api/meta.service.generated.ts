@@ -326,6 +326,7 @@ No authentication required. This endpoint is intentionally public.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMetaGetPublicKeyResponse>(requestUrl, requestData);
     
   }

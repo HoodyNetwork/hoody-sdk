@@ -344,6 +344,7 @@ export abstract class MailAutoReplyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailAutoReplyGetResponse>(requestUrl, requestData);
     
   }
@@ -448,6 +449,7 @@ export abstract class MailAutoReplyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiMailAutoReplySetResponse>(requestUrl, requestData);
     
   }
@@ -544,6 +546,7 @@ export abstract class MailAutoReplyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiMailAutoReplyDisableResponse>(requestUrl, requestData);
     
   }

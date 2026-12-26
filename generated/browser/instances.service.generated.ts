@@ -8,7 +8,7 @@
  */
 
 import { HttpClient } from '../http-client.js';
-import { ValidationError } from '../errors.js';
+import { ValidationError, refuseRetiredOptions } from '../errors.js';
 import { findRequestServiceIndex, serviceIndexConflict } from '../../lib/service-index-params.js';
 import type {
   ApiResponse,
@@ -350,8 +350,10 @@ WebSocket endpoint for remote debugging (when available with `useRemoteDebugging
 
 **Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
    */
-  async start(options?: { browser_id?: string; chromiumVersion?: string; fingerprintId?: string; useRemoteDebuggingPort?: boolean; remoteDebuggingPort?: number; remoteDebuggingAddress?: string; extensions?: string; extensionsDir?: string; extensionsStoreIds?: string; proxyServer?: string; proxyUsername?: string; proxyPassword?: string; proxyBypass?: string; enableQuic?: boolean; enableDnsOverHttps?: boolean; dnsOverHttpsUrl?: string; display?: number | string; showBrowser?: boolean; sessionName?: string; timezoneId?: string; locale?: string; userAgent?: string; viewport?: string; noViewport?: boolean; geolocation?: string; launchArguments?: string[]; browser?: "chromium" | "firefox"; firefoxVersion?: string; firefoxExecutablePath?: string; showDevtools?: boolean; userProfile?: Record<string, unknown>; isMobile?: boolean; hasTouch?: boolean; colorScheme?: "light" | "dark" | "no-preference"; reducedMotion?: "reduce" | "no-preference"; forcedColors?: "active" | "none"; permissions?: string[]; webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp"; expectedGeneration?: string; stealth?: boolean; iframe?: boolean; iframe_url?: string; maximize_new_windows?: boolean; allowedOrigins?: string[]; checkpointId?: string; defaultMotion?: "instant" | "smooth"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesStartResponse> {
-   const { browser_id, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, stealth, iframe, iframe_url, maximize_new_windows, allowedOrigins, checkpointId, defaultMotion, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async start(options?: { browser_id?: string; chromiumVersion?: string; fingerprintId?: string; useRemoteDebuggingPort?: boolean; remoteDebuggingPort?: number; remoteDebuggingAddress?: string; extensions?: string; extensionsDir?: string; extensionsStoreIds?: string; proxyServer?: string; proxyUsername?: string; proxyPassword?: string; proxyBypass?: string; enableQuic?: boolean; enableDnsOverHttps?: boolean; dnsOverHttpsUrl?: string; display?: number | string; showBrowser?: boolean; sessionName?: string; timezoneId?: string; locale?: string; userAgent?: string; viewport?: string; noViewport?: boolean; geolocation?: string; launchArguments?: string[]; browser?: "chromium" | "firefox"; firefoxVersion?: string; firefoxExecutablePath?: string; showDevtools?: boolean; userProfile?: Record<string, unknown>; isMobile?: boolean; hasTouch?: boolean; colorScheme?: "light" | "dark" | "no-preference"; reducedMotion?: "reduce" | "no-preference"; forcedColors?: "active" | "none"; permissions?: string[]; webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp"; expectedGeneration?: string; stealth?: boolean; iframe?: boolean; iframe_url?: string; maximize_new_windows?: boolean; allowedOrigins?: string[]; checkpointId?: string; defaultMotion?: "instant" | "smooth"; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesStartResponse> {
+   const { browser_id, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, stealth, iframe, iframe_url, maximize_new_windows, allowedOrigins, checkpointId, defaultMotion, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.instances.start', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.instances.start');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -522,6 +524,9 @@ WebSocket endpoint for remote debugging (when available with `useRemoteDebugging
        throw new ValidationError('defaultMotion must be one of: instant, smooth', 'defaultMotion');
      }
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -669,6 +674,11 @@ WebSocket endpoint for remote debugging (when available with `useRemoteDebugging
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/start`, _templateVars || {}, requestData.query);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -718,6 +728,7 @@ WebSocket endpoint for remote debugging (when available with `useRemoteDebugging
     // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
     // server, any answer or a lost connection is final; retries cover only a request that never did.
     requestData.responseIsFinal = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserInstancesStartResponse>(requestUrl, requestData);
@@ -750,12 +761,19 @@ WebSocket endpoint for remote debugging (when available with `useRemoteDebugging
 
 
 **Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
+
+**Attach**: with `attach` the number becomes a browser window that a person shares from their own computer, instead of a browser started here (see "Attached browsers"). It is taken from the body only and alone: a launch option beside it is `400 VALIDATION_ERROR` naming the field. The answer is the usual one with `attached: true`. The same share at another port (the same key) moves there and keeps its tabs. Where another browser runs at the number: `409 REQUIRES_RESTART` with `details.field` `attach`. One that arrives while a `/stop` of the same share is still running: `410 SHARE_ENDED`, because the stop counts.
    */
-  async launch(data?: BrowserInstancesLaunchRequest, options?: { browser_id?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesLaunchResponse> {
-   const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async launch(data?: BrowserInstancesLaunchRequest, options?: { browser_id?: string; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesLaunchResponse> {
+   const { browser_id, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.instances.launch', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.instances.launch');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
+   }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
    }
     const requestData: any = {};
     requestData.body = data;
@@ -772,6 +790,11 @@ WebSocket endpoint for remote debugging (when available with `useRemoteDebugging
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/start`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -818,6 +841,7 @@ WebSocket endpoint for remote debugging (when available with `useRemoteDebugging
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<BrowserInstancesLaunchResponse>(requestUrl, requestData);
@@ -832,14 +856,19 @@ WebSocket endpoint for remote debugging (when available with `useRemoteDebugging
 A success does not guarantee that its process has already exited: while that is unconfirmed, a start at the same address is refused with `502 INSTANCE_QUARANTINED`.
 With `expectedGeneration`, only the instance with that `instanceGeneration` is stopped: another instance, one still starting, or none answers `409 INSTANCE_CHANGED` and nothing stops.
    */
-  async stop(options?: { browser_id?: string; expectedGeneration?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesStopResponse> {
-   const { browser_id, expectedGeneration, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async stop(options?: { browser_id?: string; expectedGeneration?: string; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesStopResponse> {
+   const { browser_id, expectedGeneration, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.instances.stop', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.instances.stop');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
    }
    // Runtime constraint validation for expectedGeneration
    if (expectedGeneration !== undefined && expectedGeneration !== null) {
+   }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
@@ -855,6 +884,11 @@ With `expectedGeneration`, only the instance with that `instanceGeneration` is s
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/stop`, _templateVars || {}, requestData.query);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -904,6 +938,7 @@ With `expectedGeneration`, only the instance with that `instanceGeneration` is s
     // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
     // server, any answer or a lost connection is final; retries cover only a request that never did.
     requestData.responseIsFinal = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserInstancesStopResponse>(requestUrl, requestData);
@@ -922,8 +957,10 @@ Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/bro
 
 **Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
    */
-  async restart(options?: { browser_id?: string; start?: boolean; chromiumVersion?: string; fingerprintId?: string; useRemoteDebuggingPort?: boolean; remoteDebuggingPort?: number; remoteDebuggingAddress?: string; extensions?: string; extensionsDir?: string; extensionsStoreIds?: string; proxyServer?: string; proxyUsername?: string; proxyPassword?: string; proxyBypass?: string; enableQuic?: boolean; enableDnsOverHttps?: boolean; dnsOverHttpsUrl?: string; display?: number | string; showBrowser?: boolean; sessionName?: string; timezoneId?: string; locale?: string; userAgent?: string; viewport?: string; noViewport?: boolean; geolocation?: string; launchArguments?: string[]; browser?: "chromium" | "firefox"; firefoxVersion?: string; firefoxExecutablePath?: string; showDevtools?: boolean; userProfile?: Record<string, unknown>; isMobile?: boolean; hasTouch?: boolean; colorScheme?: "light" | "dark" | "no-preference"; reducedMotion?: "reduce" | "no-preference"; forcedColors?: "active" | "none"; permissions?: string[]; webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp"; expectedGeneration?: string; unset?: string; stealth?: boolean; iframe?: boolean; iframe_url?: string; maximize_new_windows?: boolean; allowedOrigins?: string[]; checkpointId?: string; defaultMotion?: "instant" | "smooth"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesRestartResponse> {
-   const { browser_id, start, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, unset, stealth, iframe, iframe_url, maximize_new_windows, allowedOrigins, checkpointId, defaultMotion, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async restart(options?: { browser_id?: string; start?: boolean; chromiumVersion?: string; fingerprintId?: string; useRemoteDebuggingPort?: boolean; remoteDebuggingPort?: number; remoteDebuggingAddress?: string; extensions?: string; extensionsDir?: string; extensionsStoreIds?: string; proxyServer?: string; proxyUsername?: string; proxyPassword?: string; proxyBypass?: string; enableQuic?: boolean; enableDnsOverHttps?: boolean; dnsOverHttpsUrl?: string; display?: number | string; showBrowser?: boolean; sessionName?: string; timezoneId?: string; locale?: string; userAgent?: string; viewport?: string; noViewport?: boolean; geolocation?: string; launchArguments?: string[]; browser?: "chromium" | "firefox"; firefoxVersion?: string; firefoxExecutablePath?: string; showDevtools?: boolean; userProfile?: Record<string, unknown>; isMobile?: boolean; hasTouch?: boolean; colorScheme?: "light" | "dark" | "no-preference"; reducedMotion?: "reduce" | "no-preference"; forcedColors?: "active" | "none"; permissions?: string[]; webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp"; expectedGeneration?: string; unset?: string; stealth?: boolean; iframe?: boolean; iframe_url?: string; maximize_new_windows?: boolean; allowedOrigins?: string[]; checkpointId?: string; defaultMotion?: "instant" | "smooth"; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesRestartResponse> {
+   const { browser_id, start, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, unset, stealth, iframe, iframe_url, maximize_new_windows, allowedOrigins, checkpointId, defaultMotion, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.instances.restart', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.instances.restart');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -1100,6 +1137,9 @@ Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/bro
        throw new ValidationError('defaultMotion must be one of: instant, smooth', 'defaultMotion');
      }
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -1253,6 +1293,11 @@ Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/bro
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/restart`, _templateVars || {}, requestData.query);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -1302,6 +1347,7 @@ Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/bro
     // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
     // server, any answer or a lost connection is final; retries cover only a request that never did.
     requestData.responseIsFinal = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserInstancesRestartResponse>(requestUrl, requestData);
@@ -1322,14 +1368,19 @@ Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/bro
 
 **Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
    */
-  async relaunch(data?: BrowserInstancesRelaunchRequest, options?: { browser_id?: string; start?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesRelaunchResponse> {
-   const { browser_id, start, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async relaunch(data?: BrowserInstancesRelaunchRequest, options?: { browser_id?: string; start?: boolean; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesRelaunchResponse> {
+   const { browser_id, start, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.instances.relaunch', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.instances.relaunch');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
    }
    // Runtime constraint validation for start
    if (start !== undefined && start !== null) {
+   }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
    }
     const requestData: any = {};
     requestData.body = data;
@@ -1349,6 +1400,11 @@ Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/bro
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/restart`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -1395,6 +1451,7 @@ Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/bro
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<BrowserInstancesRelaunchResponse>(requestUrl, requestData);
@@ -1416,8 +1473,10 @@ Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/bro
 The `webSocketDebuggerUrl` field provides the WebSocket endpoint for remote debugging.
 Use this URL to connect Chrome DevTools, Puppeteer, or Playwright to the browser instance.
    */
-  async get(options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[]; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesGetResponse> {
-   const { browser_id, start, instanceGeneration, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async get(options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[]; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesGetResponse> {
+   const { browser_id, start, instanceGeneration, allowedOrigins, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.instances.get', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.instances.get');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -1430,6 +1489,9 @@ Use this URL to connect Chrome DevTools, Puppeteer, or Playwright to the browser
    }
    // Runtime constraint validation for allowedOrigins
    if (allowedOrigins !== undefined && allowedOrigins !== null) {
+   }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
@@ -1451,6 +1513,11 @@ Use this URL to connect Chrome DevTools, Puppeteer, or Playwright to the browser
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/metadata`, _templateVars || {}, requestData.query);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -1497,6 +1564,7 @@ Use this URL to connect Chrome DevTools, Puppeteer, or Playwright to the browser
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserInstancesGetResponse>(requestUrl, requestData);
@@ -1509,11 +1577,16 @@ Use this URL to connect Chrome DevTools, Puppeteer, or Playwright to the browser
    *
    * Gracefully shuts down a specific browser instance. Responds `200` as soon as shutdown is initiated, before teardown completes. From the reply on, the instance takes no more requests (`/metadata?…&start=false` already answers `404`) and its CDP sessions are closed with `1001 instance stopped`; its browser then gets 10 s to close before it is killed. A `404` therefore does not mean the browser process has exited: call `/stop` instead when you need to wait for the teardown to finish.
    */
-  async shutdown(options?: { browser_id?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesShutdownResponse> {
-   const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async shutdown(options?: { browser_id?: string; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesShutdownResponse> {
+   const { browser_id, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.instances.shutdown', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.instances.shutdown');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
+   }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
@@ -1526,6 +1599,11 @@ Use this URL to connect Chrome DevTools, Puppeteer, or Playwright to the browser
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/shutdown`, _templateVars || {}, requestData.query);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -1575,6 +1653,7 @@ Use this URL to connect Chrome DevTools, Puppeteer, or Playwright to the browser
     // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
     // server, any answer or a lost connection is final; retries cover only a request that never did.
     requestData.responseIsFinal = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserInstancesShutdownResponse>(requestUrl, requestData);
@@ -1603,14 +1682,19 @@ sessions (`/devtools/browser/<id>`, `/devtools/page/<id>`) are relayed. Mutation
 **Availability**: These URLs are populated when the instance is launched with
 `useRemoteDebuggingPort=true` and `browser=chromium`. Otherwise it will be `null`.
    */
-  async getDevtoolsUrls(options?: { browser_id?: string; start?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesGetDevtoolsUrlsResponse> {
-   const { browser_id, start, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async getDevtoolsUrls(options?: { browser_id?: string; start?: boolean; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesGetDevtoolsUrlsResponse> {
+   const { browser_id, start, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.instances.getDevtoolsUrls', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.instances.getDevtoolsUrls');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
    }
    // Runtime constraint validation for start
    if (start !== undefined && start !== null) {
+   }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
@@ -1626,6 +1710,11 @@ sessions (`/devtools/browser/<id>`, `/devtools/page/<id>`) are relayed. Mutation
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/devtools-url`, _templateVars || {}, requestData.query);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -1672,6 +1761,7 @@ sessions (`/devtools/browser/<id>`, `/devtools/page/<id>`) are relayed. Mutation
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserInstancesGetDevtoolsUrlsResponse>(requestUrl, requestData);

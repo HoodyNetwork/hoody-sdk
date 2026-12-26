@@ -1,4 +1,4 @@
-import type { AddProgramResponse2, AgentBootstrapHoodyTokenErrorCode, AgentBootstrapHoodyTokenRequest, AgentBootstrapHoodyTokenResponse, AgentConfirmGateErrorCode, AgentConfirmGateRequest, AgentConfirmGateResponse, AgentCreateCompletionResponse, AgentCreateHeadlessRunErrorCode, AgentCreateHeadlessRunEvents, AgentCreateHeadlessRunFrames, AgentCreateHeadlessRunRequest, AgentCreateSpeechStreamErrorCode, AgentCreateSpeechStreamEvents, AgentCreateSpeechStreamFrames, AgentCreateSpeechStreamRequest, AgentCreateTranscriptionResponse, AgentCreateTranscriptionStreamErrorCode, AgentCreateTranscriptionStreamEvents, AgentCreateTranscriptionStreamFrames, AgentDeleteSessionErrorCode, AgentDeleteSessionResponse, AgentDisableAllHooksErrorCode, AgentDisableAllHooksRequest, AgentDisableAllHooksResponse, AgentGithubCommitPushErrorCode, AgentGithubCommitPushRequest, AgentGithubCommitPushResponse, AgentGithubLoginErrorCode, AgentGithubLoginRequest, AgentGithubLoginResponse, AgentHideWorkflowErrorCode, AgentHideWorkflowRequest, AgentHideWorkflowResponse, AgentPostSessionMessageResponse, AgentPromptStreamErrorCode, AgentPromptStreamEvents, AgentPromptStreamFrames, AgentPromptStreamRequest, AgentRunToolResponse, AgentSetACPEnabledErrorCode, AgentSetACPEnabledRequest, AgentSetACPEnabledResponse, AgentSetMCPServerEnabledErrorCode, AgentSetMCPServerEnabledRequest, AgentSetMCPServerEnabledResponse, AgentSetMemoryEnabledErrorCode, AgentSetMemoryEnabledRequest, AgentSetMemoryEnabledResponse, AgentSetPauseStateErrorCode, AgentSetPauseStateRequest, AgentSetPauseStateResponse, AgentSetSessionAutoReplyWritesErrorCode, AgentSetSessionAutoReplyWritesRequest, AgentSetSessionAutoReplyWritesResponse, AgentSetSessionHoodyEnvErrorCode, AgentSetSessionHoodyEnvRequest, AgentSetSessionHoodyEnvResponse, AgentSetSessionYoloErrorCode, AgentSetSessionYoloRequest, AgentSetSessionYoloResponse, AgentStreamCompletionErrorCode, AgentStreamCompletionEvents, AgentStreamCompletionFrames, AgentStreamCompletionRequest, AgentStreamToolErrorCode, AgentStreamToolEvents, AgentStreamToolFrames, AgentStreamToolRequest, AgentTestHookErrorCode, AgentTestHookRequest, AgentTestHookResponse, AgentToggleHookErrorCode, AgentToggleHookRequest, AgentToggleHookResponse, AgentToggleSkillErrorCode, AgentToggleSkillRequest, AgentToggleSkillResponse, AgentTrustSkillErrorCode, AgentTrustSkillRequest, AgentTrustSkillResponse, ApiManageComputerErrorCode, ApiSetComputerKvmErrorCode, ApiSetDomainAutoRenewErrorCode, ApiSetDomainTransferLockErrorCode, ApiSetDomainWhoisPrivacyErrorCode, ApiSetProxyAliasStateErrorCode, ApiSetSubserverSubscriptionAutoRenewErrorCode, ApiSetTokenGateErrorCode, ApiSetUserRentalAutoRenewErrorCode, ApiToggleEgressRuleErrorCode, ApiToggleIncomingShareMountErrorCode, ApiToggleIngressRuleErrorCode, ApiUpdateAddressErrorCode, ApiUpdateComputerProxyStateErrorCode, ApiUpdateProjectProxyStateErrorCode, CancelJobResponse, CaptureDisplayScreenshotMetadataResponse, CreateContextResponse2, CreateDatabaseResponse2, CreateScheduleRequest2, CurlCancelJobErrorCode, CurlExecuteCurlRequestErrorCode, DeleteArtifactResponse2, DeleteContextResponse2, DeleteDatabaseResponse2, DisplayCaptureDisplayScreenshotMetadataErrorCode, DisplayGetDisplayLatestScreenshotMetadataErrorCode, Error2, Error3, Error4, Error5, Error6, Error7, ErrorResponse2, ErrorResponse3, ErrorResponse4, ExecuteCurlRequestRequest, ExecuteCurlRequestResponse, ExecutionMode2, FilesDownloadDirectoryAsZipErrorCode, FilesGetDownloadHistoryErrorCode, FilesGetExtractionHistoryErrorCode, FilesGetFileErrorCode, FilesListActiveDownloadsErrorCode, FilesPatchFileErrorCode, FilesPostFileOperationErrorCode, FilesProcessImageErrorCode, FilesTouchFileErrorCode, GetDisplayLatestScreenshotMetadataResponse, GetDownloadHistoryResponse, GetExtractionHistoryResponse, GetFileResponse, HealthMemory10, HealthMemory2, HealthMemory3, HealthMemory4, HealthMemory5, HealthMemory6, HealthMemory7, HealthMemory8, HealthMemory9, HealthResponse10, HealthResponse2, HealthResponse3, HealthResponse4, HealthResponse5, HealthResponse6, HealthResponse7, HealthResponse8, HealthResponse9, Job2, JobStatus2, ListActiveDownloadsResponse, ListContextsResponse2, LogResponse2, ManageComputerRequest, ManageComputerResponse, NotesGetDocumentErrorCode, NotesGetDocumentResponse, PatchFileRequest, PipeReceiveDataResponse, PostFileOperationResponse, QuickStartResponse2, RemoveProgramResponse2, SetComputerKvmRequest, SetComputerKvmResponse, SetDomainAutoRenewRequest, SetDomainAutoRenewResponse, SetDomainTransferLockRequest, SetDomainTransferLockResponse, SetDomainWhoisPrivacyRequest, SetDomainWhoisPrivacyResponse, SetProgramBootRequest, SetProgramBootResponse, SetProxyAliasStateRequest, SetProxyAliasStateResponse, SetSubserverSubscriptionAutoRenewRequest, SetSubserverSubscriptionAutoRenewResponse, SetTokenGateRequest, SetTokenGateResponse, SetUserRentalAutoRenewRequest, SetUserRentalAutoRenewResponse, ToggleEgressRuleRequest, ToggleEgressRuleResponse, ToggleIncomingShareMountRequest, ToggleIncomingShareMountResponse, ToggleIngressRuleRequest, ToggleIngressRuleResponse, UpdateAddressRequest, UpdateAddressResponse, UpdateComputerProxyStateRequest, UpdateComputerProxyStateResponse, UpdateProjectProxyStateRequest, UpdateProjectProxyStateResponse, UpdateScheduleRequest2, VmGetVmDisplayErrorCode, VmGetVmDisplayResponse } from './types.internal.js';
+import type { AddNetworkRulesResponse2, AddProgramResponse2, AgentBootstrapHoodyTokenErrorCode, AgentBootstrapHoodyTokenRequest, AgentBootstrapHoodyTokenResponse, AgentConfirmGateErrorCode, AgentConfirmGateRequest, AgentConfirmGateResponse, AgentCreateCompletionResponse, AgentCreateHeadlessRunErrorCode, AgentCreateHeadlessRunEvents, AgentCreateHeadlessRunFrames, AgentCreateHeadlessRunRequest, AgentCreateSpeechStreamErrorCode, AgentCreateSpeechStreamEvents, AgentCreateSpeechStreamFrames, AgentCreateSpeechStreamRequest, AgentCreateTranscriptionResponse, AgentCreateTranscriptionStreamErrorCode, AgentCreateTranscriptionStreamEvents, AgentCreateTranscriptionStreamFrames, AgentDeleteSessionErrorCode, AgentDeleteSessionResponse, AgentDisableAllHooksErrorCode, AgentDisableAllHooksRequest, AgentDisableAllHooksResponse, AgentGithubCommitPushErrorCode, AgentGithubCommitPushRequest, AgentGithubCommitPushResponse, AgentGithubLoginErrorCode, AgentGithubLoginRequest, AgentGithubLoginResponse, AgentHideWorkflowErrorCode, AgentHideWorkflowRequest, AgentHideWorkflowResponse, AgentPostSessionMessageResponse, AgentPromptStreamErrorCode, AgentPromptStreamEvents, AgentPromptStreamFrames, AgentPromptStreamRequest, AgentRunToolResponse, AgentSetACPEnabledErrorCode, AgentSetACPEnabledRequest, AgentSetACPEnabledResponse, AgentSetMCPServerEnabledErrorCode, AgentSetMCPServerEnabledRequest, AgentSetMCPServerEnabledResponse, AgentSetMemoryEnabledErrorCode, AgentSetMemoryEnabledRequest, AgentSetMemoryEnabledResponse, AgentSetPauseStateErrorCode, AgentSetPauseStateRequest, AgentSetPauseStateResponse, AgentSetSessionAutoReplyWritesErrorCode, AgentSetSessionAutoReplyWritesRequest, AgentSetSessionAutoReplyWritesResponse, AgentSetSessionHoodyEnvErrorCode, AgentSetSessionHoodyEnvRequest, AgentSetSessionHoodyEnvResponse, AgentSetSessionYoloErrorCode, AgentSetSessionYoloRequest, AgentSetSessionYoloResponse, AgentStreamCompletionErrorCode, AgentStreamCompletionEvents, AgentStreamCompletionFrames, AgentStreamCompletionRequest, AgentStreamToolErrorCode, AgentStreamToolEvents, AgentStreamToolFrames, AgentStreamToolRequest, AgentTestHookErrorCode, AgentTestHookRequest, AgentTestHookResponse, AgentToggleHookErrorCode, AgentToggleHookRequest, AgentToggleHookResponse, AgentToggleSkillErrorCode, AgentToggleSkillRequest, AgentToggleSkillResponse, AgentTrustSkillErrorCode, AgentTrustSkillRequest, AgentTrustSkillResponse, ApiManageComputerErrorCode, ApiSetComputerKvmErrorCode, ApiSetDomainAutoRenewErrorCode, ApiSetDomainTransferLockErrorCode, ApiSetDomainWhoisPrivacyErrorCode, ApiSetProxyAliasStateErrorCode, ApiSetSubserverSubscriptionAutoRenewErrorCode, ApiSetTokenGateErrorCode, ApiSetUserRentalAutoRenewErrorCode, ApiToggleEgressRuleErrorCode, ApiToggleIncomingShareMountErrorCode, ApiToggleIngressRuleErrorCode, ApiUpdateAddressErrorCode, ApiUpdateComputerProxyStateErrorCode, ApiUpdateProjectProxyStateErrorCode, CancelJobResponse, CaptureDisplayScreenshotMetadataResponse, ClearNetworkRulesResponse2, CreateContextResponse2, CreateDatabaseResponse2, CreateScheduleRequest2, CurlCancelJobErrorCode, CurlExecuteCurlRequestErrorCode, DeleteArtifactResponse2, DeleteContextResponse2, DeleteDatabaseResponse2, DeleteNetworkRuleResponse2, DisplayCaptureDisplayScreenshotMetadataErrorCode, DisplayGetDisplayLatestScreenshotMetadataErrorCode, Error2, Error3, Error4, Error5, Error6, Error7, ErrorResponse2, ErrorResponse3, ErrorResponse4, ExecuteCurlRequestRequest, ExecuteCurlRequestResponse, ExecutionMode2, FilesDownloadDirectoryAsZipErrorCode, FilesGetDownloadHistoryErrorCode, FilesGetExtractionHistoryErrorCode, FilesGetFileErrorCode, FilesListActiveDownloadsErrorCode, FilesPatchFileErrorCode, FilesPostFileOperationErrorCode, FilesProcessImageErrorCode, FilesTouchFileErrorCode, GetDisplayLatestScreenshotMetadataResponse, GetDownloadHistoryResponse, GetExtractionHistoryResponse, GetFileResponse, HealthMemory10, HealthMemory2, HealthMemory3, HealthMemory4, HealthMemory5, HealthMemory6, HealthMemory7, HealthMemory8, HealthMemory9, HealthResponse10, HealthResponse2, HealthResponse3, HealthResponse4, HealthResponse5, HealthResponse6, HealthResponse7, HealthResponse8, HealthResponse9, Job2, JobStatus2, ListActiveDownloadsResponse, ListContextsResponse2, ListNetworkRulesResponse2, LogResponse2, ManageComputerRequest, ManageComputerResponse, NotesGetDocumentErrorCode, NotesGetDocumentResponse, PatchFileRequest, PipeReceiveDataResponse, PostFileOperationResponse, QuickStartResponse2, RemoveProgramResponse2, SetComputerKvmRequest, SetComputerKvmResponse, SetDomainAutoRenewRequest, SetDomainAutoRenewResponse, SetDomainTransferLockRequest, SetDomainTransferLockResponse, SetDomainWhoisPrivacyRequest, SetDomainWhoisPrivacyResponse, SetProgramBootRequest, SetProgramBootResponse, SetProxyAliasStateRequest, SetProxyAliasStateResponse, SetSubserverSubscriptionAutoRenewRequest, SetSubserverSubscriptionAutoRenewResponse, SetTokenGateRequest, SetTokenGateResponse, SetUserRentalAutoRenewRequest, SetUserRentalAutoRenewResponse, ToggleEgressRuleRequest, ToggleEgressRuleResponse, ToggleIncomingShareMountRequest, ToggleIncomingShareMountResponse, ToggleIngressRuleRequest, ToggleIngressRuleResponse, UpdateAddressRequest, UpdateAddressResponse, UpdateComputerProxyStateRequest, UpdateComputerProxyStateResponse, UpdateProjectProxyStateRequest, UpdateProjectProxyStateResponse, UpdateScheduleRequest2, VmGetVmDisplayErrorCode, VmGetVmDisplayResponse } from './types.internal.js';
 
 /**
  * TypeScript Type Definitions
@@ -51,7 +51,7 @@ export interface ApiAuthTokensCreateRequest {
    * @maxItems 500
    */
   realm_ids?: string[];
-  /** Whether this token can be used without a realm scope (e.g. on base domain). Defaults to true for a token created from the account; a token created by another auth token inherits its parent's value. Set to false to create a strict sub-account token that ONLY works on specific realms. A token limited to realms (this false, or any realm_ids) cannot read account money data: wallet balances, transactions and invoices are refused (403); it can still spend, without seeing balances. */
+  /** Only matters when realm_ids is empty: true lets the token work on the base domain, false makes it work on realm addresses only. A token with any realm_ids always needs the address of one of its realms, also when this is true. Defaults to true for a token created from the account; a token created by another auth token inherits its parent's value. A token limited to realms (this false, or any realm_ids) cannot read account money data: wallet balances, transactions and invoices are refused (403); it can still spend, without seeing balances. */
   allow_no_realm?: boolean;
   /** Whether this token can access user vault endpoints. Defaults to false for a token created from the account; a token created by another auth token inherits its parent's value. */
   vault_access?: boolean;
@@ -171,7 +171,7 @@ export interface ApiAuthTokensUpdateRequest {
    * @maxItems 500
    */
   realm_ids?: string[];
-  /** Whether this token can be used without a realm scope */
+  /** Only matters when realm_ids is empty: true lets the token work on the base domain, false makes it work on realm addresses only. A token with any realm_ids always needs the address of one of its realms, also when this is true. */
   allow_no_realm?: boolean;
   /** Whether this token can access user vault endpoints */
   vault_access?: boolean;
@@ -763,7 +763,7 @@ export interface ApiProjectsPermissionsRemoveResponse {
 export interface ApiComputersListByProjectResponse {
   statusCode: number;
   message: string;
-  data: { computers?: ({ id: string; project_id?: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string; server?: { display_name?: string | null; name?: string; country?: string; country_name?: string; city?: string; region?: string; datacenter?: string; is_free?: boolean; paid_subserver?: boolean; specs?: { cpu_cores?: number | null; ram_gb?: number | null; disk_gb?: number | null; shared_compute?: boolean } | null; expires_at?: string | null; kvm_supported?: boolean | null; kvm_nested?: boolean | null; kvm_checked_at?: string | null } | null; ssh_hostname?: string | null; env_sync?: { pending?: boolean; revision?: number; applied_revision?: number; verified_at?: string | null; attempted_at?: string | null; last_error?: string | null; exhausted?: boolean }; name?: string; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; autostart?: boolean; is_default?: boolean; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; failure_reason?: { code?: "CREATE_NOT_STARTED" | "CREATE_FAILED" | "COPY_FAILED"; message?: string } | null; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_installed_at?: string | null; comment?: string | null; server_expired?: boolean; server_expired_at?: string | null; server_expired_reason?: string | null; created_at?: string; owned_since?: string | null; updated_at?: string; realm_ids?: string[]; last_restored_snapshot?: string | null; last_restored_at?: string | null; last_restore_operation_id?: string | null; last_restore_request_id?: string | null; source_computer_id?: string | null; source_snapshot?: string | null; source_snapshot_created_at?: string | null; copy_dispatched_at?: string | null; runtime_info?: { displays?: ({ display?: number; pid?: number | null; state?: "live" | "x-live" | "parked"; session_name?: string; user?: string; project_id?: string; computer_id?: string; start_time?: string; connected_clients?: number; last_activity_timestamp?: string; latency?: Record<string, unknown> | null | number; windows?: { id?: number; title?: string; pid?: number; size?: { width?: number; height?: number }; position?: { x?: number; y?: number }; state?: string[]; focused?: boolean; fullscreen?: boolean; "class-instance"?: string[]; role?: string; group_leader_xid?: string; command?: string }[]; screenshots?: Record<string, unknown>[] })[]; services?: ({ name?: string; status?: string; pid?: number; unit?: string; load?: string; active?: string; sub?: string; description?: string; since?: string; memory?: string | null; cpu_usage?: string | null; tasks?: number | null; restart_count?: number | null; last_restart?: string | null; enabled?: boolean | null; vendor_preset?: string | null; main_pid?: number | null; control_group?: string | null; drop_in?: string | null; loaded?: string | null; docs?: string | null; fragment_path?: string | null })[]; network_services?: { protocol?: string; port?: number; ip?: string; pid?: number; user?: string; program?: string; path?: string; args?: string }[]; terminals?: { id?: string; display?: number; username?: string; created_at?: number; created_at_formatted?: string; last_activity?: number; last_activity_formatted?: string; command_history?: string[] }[] } | null; pool_id?: string | null; proxy_domains?: ({ id?: string; alias?: string; program?: string; index?: number; target_path?: string | null; allow_path_override?: boolean; expires_at?: string | null; enabled?: boolean; created_at?: string; updated_at?: string; url?: string | null })[]; has_proxy_permissions?: boolean | null; proxy_permissions_scope?: "none" | "computer" | "project" | "both" | "unknown"; proxy_permissions_computer_state?: "missing" | "default" | "applied" | "invalid" | "unknown"; has_proxy_domains?: boolean; proxy_domains_count?: number /* min: 0 */; proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string }; project_proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string } })[]; pagination?: { total?: number; page?: number; limit?: number; totalPages?: number } };
+  data: { computers?: ({ id: string; project_id?: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string; server?: { display_name?: string | null; name?: string; country?: string; country_name?: string; city?: string; region?: string; datacenter?: string; is_free?: boolean; paid_subserver?: boolean; specs?: { cpu_cores?: number | null; ram_gb?: number | null; disk_gb?: number | null; shared_compute?: boolean } | null; expires_at?: string | null; kvm_supported?: boolean | null; kvm_nested?: boolean | null; kvm_checked_at?: string | null } | null; ssh_hostname?: string | null; env_sync?: { pending?: boolean; revision?: number; applied_revision?: number; verified_at?: string | null; attempted_at?: string | null; last_error?: string | null; exhausted?: boolean }; name?: string; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; autostart?: boolean; is_default?: boolean; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; failure_reason?: { code?: "CREATE_NOT_STARTED" | "CREATE_FAILED" | "SERVER_NETWORK_LIMITS_PENDING" | "COPY_FAILED"; message?: string } | null; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_status?: "installing" | "installed" | null; ssh_key_installed_at?: string | null; ssh_key_removal_pending?: boolean | null; comment?: string | null; server_expired?: boolean; server_expired_at?: string | null; server_expired_reason?: string | null; created_at?: string; owned_since?: string | null; updated_at?: string; realm_ids?: string[]; last_restored_snapshot?: string | null; last_restored_at?: string | null; last_restore_operation_id?: string | null; last_restore_request_id?: string | null; source_computer_id?: string | null; source_snapshot?: string | null; source_snapshot_created_at?: string | null; copy_dispatched_at?: string | null; status_reason?: { code?: "BUILDING" | "COPYING"; message?: string } | null; runtime_status?: "ok" | "unavailable" | "unknown" | "not_applicable"; runtime_info?: { displays?: ({ display?: number; pid?: number | null; state?: "live" | "x-live" | "parked"; session_name?: string; user?: string; project_id?: string; computer_id?: string; start_time?: string; connected_clients?: number; last_activity_timestamp?: string; latency?: Record<string, unknown> | null | number; windows?: { id?: number; title?: string; pid?: number; size?: { width?: number; height?: number }; position?: { x?: number; y?: number }; state?: string[]; focused?: boolean; fullscreen?: boolean; "class-instance"?: string[]; role?: string; group_leader_xid?: string; command?: string }[]; screenshots?: Record<string, unknown>[] })[]; services?: ({ name?: string; status?: string; pid?: number; unit?: string; load?: string; active?: string; sub?: string; description?: string; since?: string; memory?: string | null; cpu_usage?: string | null; tasks?: number | null; restart_count?: number | null; last_restart?: string | null; enabled?: boolean | null; vendor_preset?: string | null; main_pid?: number | null; control_group?: string | null; drop_in?: string | null; loaded?: string | null; docs?: string | null; fragment_path?: string | null })[]; network_services?: { protocol?: string; port?: number; ip?: string; pid?: number; user?: string; program?: string; path?: string; args?: string }[]; terminals?: { id?: string; display?: number; username?: string; created_at?: number; created_at_formatted?: string; last_activity?: number; last_activity_formatted?: string; command_history?: string[] }[] } | null; pool_id?: string | null; proxy_domains?: ({ id?: string; alias?: string; program?: string; index?: number; target_path?: string | null; allow_path_override?: boolean; expires_at?: string | null; enabled?: boolean; created_at?: string; updated_at?: string; url?: string | null })[]; has_proxy_permissions?: boolean | null; proxy_permissions_scope?: "none" | "computer" | "project" | "both" | "unknown"; proxy_permissions_computer_state?: "missing" | "default" | "applied" | "invalid" | "unknown"; has_proxy_domains?: boolean; proxy_domains_count?: number /* min: 0 */; proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string }; project_proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string } })[]; pagination?: { total?: number; page?: number; limit?: number; totalPages?: number } };
 }
 
 export interface ApiComputersCreateRequest {
@@ -815,19 +815,19 @@ export interface ApiComputersCreateRequest {
 export interface ApiComputersCreateResponse {
   statusCode: number;
   message: string;
-  data: { id: string; project_id: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name: string | null; subserver_name?: string; ssh_hostname?: string | null; env_sync?: { pending?: boolean; revision?: number; applied_revision?: number; verified_at?: string | null; attempted_at?: string | null; last_error?: string | null; exhausted?: boolean }; name?: string; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; kvm_note?: string; autostart?: boolean; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; failure_reason?: { code?: "CREATE_NOT_STARTED" | "CREATE_FAILED" | "COPY_FAILED"; message?: string } | null; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_installed_at?: string | null; comment?: string | null; created_at?: string; owned_since?: string | null; updated_at?: string; realm_ids?: string[] };
+  data: { id: string; project_id: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name: string | null; subserver_name?: string; ssh_hostname?: string | null; env_sync?: { pending?: boolean; revision?: number; applied_revision?: number; verified_at?: string | null; attempted_at?: string | null; last_error?: string | null; exhausted?: boolean }; name?: string; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; kvm_note?: string; autostart?: boolean; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; status_reason?: { code?: "BUILDING" | "COPYING"; message?: string } | null; failure_reason?: { code?: "CREATE_NOT_STARTED" | "CREATE_FAILED" | "SERVER_NETWORK_LIMITS_PENDING" | "COPY_FAILED"; message?: string } | null; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_status?: "installing" | "installed" | null; ssh_key_installed_at?: string | null; ssh_key_removal_pending?: boolean | null; comment?: string | null; created_at?: string; owned_since?: string | null; updated_at?: string; realm_ids?: string[] };
 }
 
 export interface ApiComputersListResponse {
   statusCode: number;
   message: string;
-  data: { computers?: ({ id: string; project_id?: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string; server?: { display_name?: string | null; name?: string; country?: string; country_name?: string; city?: string; region?: string; datacenter?: string; is_free?: boolean; paid_subserver?: boolean; specs?: { cpu_cores?: number | null; ram_gb?: number | null; disk_gb?: number | null; shared_compute?: boolean } | null; expires_at?: string | null; kvm_supported?: boolean | null; kvm_nested?: boolean | null; kvm_checked_at?: string | null } | null; ssh_hostname?: string | null; env_sync?: { pending?: boolean; revision?: number; applied_revision?: number; verified_at?: string | null; attempted_at?: string | null; last_error?: string | null; exhausted?: boolean }; name?: string; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; autostart?: boolean; ramdisk_scope?: "computer" | "project"; ramdisk?: boolean; is_default?: boolean; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; failure_reason?: { code?: "CREATE_NOT_STARTED" | "CREATE_FAILED" | "COPY_FAILED"; message?: string } | null; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_installed_at?: string | null; comment?: string | null; source_computer_id?: string | null; server_expired?: boolean; server_expired_at?: string | null; server_expired_reason?: string | null; created_at?: string; owned_since?: string | null; updated_at?: string; realm_ids?: string[]; last_restored_snapshot?: string | null; last_restored_at?: string | null; last_restore_operation_id?: string | null; last_restore_request_id?: string | null; source_snapshot?: string | null; source_snapshot_created_at?: string | null; copy_dispatched_at?: string | null; runtime_info?: { displays?: ({ display?: number; pid?: number | null; state?: "live" | "x-live" | "parked"; session_name?: string; user?: string; project_id?: string; computer_id?: string; start_time?: string; connected_clients?: number; last_activity_timestamp?: string; latency?: Record<string, unknown> | null | number; windows?: { id?: number; title?: string; pid?: number; size?: { width?: number; height?: number }; position?: { x?: number; y?: number }; state?: string[]; focused?: boolean; fullscreen?: boolean; "class-instance"?: string[]; role?: string; group_leader_xid?: string; command?: string }[]; screenshots?: Record<string, unknown>[] })[]; services?: ({ name?: string; status?: string; pid?: number; unit?: string; load?: string; active?: string; sub?: string; description?: string; since?: string; memory?: string | null; cpu_usage?: string | null; tasks?: number | null; restart_count?: number | null; last_restart?: string | null; enabled?: boolean | null; vendor_preset?: string | null; main_pid?: number | null; control_group?: string | null; drop_in?: string | null; loaded?: string | null; docs?: string | null; fragment_path?: string | null })[]; network_services?: { protocol?: string; port?: number; ip?: string; pid?: number; user?: string; program?: string; path?: string; args?: string }[]; terminals?: { id?: string; display?: number; username?: string; created_at?: number; created_at_formatted?: string; last_activity?: number; last_activity_formatted?: string; command_history?: string[] }[] } | null; pool_id?: string | null; proxy_domains?: ({ id?: string; alias?: string; program?: string; index?: number; target_path?: string | null; allow_path_override?: boolean; expires_at?: string | null; enabled?: boolean; created_at?: string; updated_at?: string; url?: string | null })[]; has_proxy_permissions?: boolean | null; proxy_permissions_scope?: "none" | "computer" | "project" | "both" | "unknown"; proxy_permissions_computer_state?: "missing" | "default" | "applied" | "invalid" | "unknown"; has_proxy_domains?: boolean; proxy_domains_count?: number /* min: 0 */; proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string }; project_proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string } })[]; pagination?: { total?: number; page?: number; limit?: number; totalPages?: number } };
+  data: { computers?: ({ id: string; project_id?: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string; server?: { display_name?: string | null; name?: string; country?: string; country_name?: string; city?: string; region?: string; datacenter?: string; is_free?: boolean; paid_subserver?: boolean; specs?: { cpu_cores?: number | null; ram_gb?: number | null; disk_gb?: number | null; shared_compute?: boolean } | null; expires_at?: string | null; kvm_supported?: boolean | null; kvm_nested?: boolean | null; kvm_checked_at?: string | null } | null; ssh_hostname?: string | null; env_sync?: { pending?: boolean; revision?: number; applied_revision?: number; verified_at?: string | null; attempted_at?: string | null; last_error?: string | null; exhausted?: boolean }; name?: string; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; autostart?: boolean; ramdisk_scope?: "computer" | "project"; ramdisk?: boolean; is_default?: boolean; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; failure_reason?: { code?: "CREATE_NOT_STARTED" | "CREATE_FAILED" | "SERVER_NETWORK_LIMITS_PENDING" | "COPY_FAILED"; message?: string } | null; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_status?: "installing" | "installed" | null; ssh_key_installed_at?: string | null; ssh_key_removal_pending?: boolean | null; comment?: string | null; source_computer_id?: string | null; server_expired?: boolean; server_expired_at?: string | null; server_expired_reason?: string | null; created_at?: string; owned_since?: string | null; updated_at?: string; realm_ids?: string[]; last_restored_snapshot?: string | null; last_restored_at?: string | null; last_restore_operation_id?: string | null; last_restore_request_id?: string | null; source_snapshot?: string | null; source_snapshot_created_at?: string | null; copy_dispatched_at?: string | null; status_reason?: { code?: "BUILDING" | "COPYING"; message?: string } | null; runtime_status?: "ok" | "unavailable" | "unknown" | "not_applicable"; runtime_info?: { displays?: ({ display?: number; pid?: number | null; state?: "live" | "x-live" | "parked"; session_name?: string; user?: string; project_id?: string; computer_id?: string; start_time?: string; connected_clients?: number; last_activity_timestamp?: string; latency?: Record<string, unknown> | null | number; windows?: { id?: number; title?: string; pid?: number; size?: { width?: number; height?: number }; position?: { x?: number; y?: number }; state?: string[]; focused?: boolean; fullscreen?: boolean; "class-instance"?: string[]; role?: string; group_leader_xid?: string; command?: string }[]; screenshots?: Record<string, unknown>[] })[]; services?: ({ name?: string; status?: string; pid?: number; unit?: string; load?: string; active?: string; sub?: string; description?: string; since?: string; memory?: string | null; cpu_usage?: string | null; tasks?: number | null; restart_count?: number | null; last_restart?: string | null; enabled?: boolean | null; vendor_preset?: string | null; main_pid?: number | null; control_group?: string | null; drop_in?: string | null; loaded?: string | null; docs?: string | null; fragment_path?: string | null })[]; network_services?: { protocol?: string; port?: number; ip?: string; pid?: number; user?: string; program?: string; path?: string; args?: string }[]; terminals?: { id?: string; display?: number; username?: string; created_at?: number; created_at_formatted?: string; last_activity?: number; last_activity_formatted?: string; command_history?: string[] }[] } | null; pool_id?: string | null; proxy_domains?: ({ id?: string; alias?: string; program?: string; index?: number; target_path?: string | null; allow_path_override?: boolean; expires_at?: string | null; enabled?: boolean; created_at?: string; updated_at?: string; url?: string | null })[]; has_proxy_permissions?: boolean | null; proxy_permissions_scope?: "none" | "computer" | "project" | "both" | "unknown"; proxy_permissions_computer_state?: "missing" | "default" | "applied" | "invalid" | "unknown"; has_proxy_domains?: boolean; proxy_domains_count?: number /* min: 0 */; proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string }; project_proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string } })[]; pagination?: { total?: number; page?: number; limit?: number; totalPages?: number } };
 }
 
 export interface ApiComputersGetResponse {
   statusCode: number;
   message: string;
-  data: { id: string; project_id: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name: string | null; subserver_name?: string; server?: { display_name?: string | null; name?: string; country?: string; country_name?: string; city?: string; region?: string; datacenter?: string; is_free?: boolean; paid_subserver?: boolean; specs?: { cpu_cores?: number | null; ram_gb?: number | null; disk_gb?: number | null; shared_compute?: boolean } | null; expires_at?: string | null; kvm_supported?: boolean | null; kvm_nested?: boolean | null; kvm_checked_at?: string | null } | null; ssh_hostname?: string | null; env_sync?: { pending?: boolean; revision?: number; applied_revision?: number; verified_at?: string | null; attempted_at?: string | null; last_error?: string | null; exhausted?: boolean }; name?: string; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; autostart?: boolean; ramdisk_scope?: "computer" | "project"; ramdisk?: boolean; is_default?: boolean; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; failure_reason?: { code?: "CREATE_NOT_STARTED" | "CREATE_FAILED" | "COPY_FAILED"; message?: string } | null; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_installed_at?: string | null; comment?: string | null; source_computer_id?: string | null; server_expired?: boolean; server_expired_at?: string | null; server_expired_reason?: string | null; created_at?: string; owned_since?: string | null; updated_at?: string; realm_ids?: string[]; last_restored_snapshot?: string | null; last_restored_at?: string | null; last_restore_operation_id?: string | null; last_restore_request_id?: string | null; source_snapshot?: string | null; source_snapshot_created_at?: string | null; copy_dispatched_at?: string | null; warnings?: ({ type?: string; message?: string; expired_at?: string | null })[]; runtime_info?: { displays?: ({ display?: number; pid?: number | null; state?: "live" | "x-live" | "parked"; session_name?: string; user?: string; project_id?: string; computer_id?: string; start_time?: string; connected_clients?: number; last_activity_timestamp?: string; latency?: Record<string, unknown> | null | number; windows?: { id?: number; title?: string; pid?: number; size?: { width?: number; height?: number }; position?: { x?: number; y?: number }; state?: string[]; focused?: boolean; fullscreen?: boolean; "class-instance"?: string[]; role?: string; group_leader_xid?: string; command?: string }[]; screenshots?: Record<string, unknown>[] })[]; services?: ({ name?: string; status?: string; pid?: number; unit?: string; load?: string; active?: string; sub?: string; description?: string; since?: string; memory?: string | null; cpu_usage?: string | null; tasks?: number | null; restart_count?: number | null; last_restart?: string | null; enabled?: boolean | null; vendor_preset?: string | null; main_pid?: number | null; control_group?: string | null; drop_in?: string | null; loaded?: string | null; docs?: string | null; fragment_path?: string | null })[]; network_services?: { protocol?: string; port?: number; ip?: string; pid?: number; user?: string; program?: string; path?: string; args?: string }[]; terminals?: { id?: string; display?: number; username?: string; created_at?: number; created_at_formatted?: string; last_activity?: number; last_activity_formatted?: string; command_history?: string[] }[] } | null; pool_id?: string | null; proxy_domains?: ({ id?: string; alias?: string; program?: string; index?: number; target_path?: string | null; allow_path_override?: boolean; expires_at?: string | null; enabled?: boolean; created_at?: string; updated_at?: string; url?: string | null })[]; has_proxy_permissions?: boolean | null; proxy_permissions_scope?: "none" | "computer" | "project" | "both" | "unknown"; proxy_permissions_computer_state?: "missing" | "default" | "applied" | "invalid" | "unknown"; has_proxy_domains?: boolean; proxy_domains_count?: number /* min: 0 */; proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string }; project_proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string } };
+  data: { id: string; project_id: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name: string | null; subserver_name?: string; server?: { display_name?: string | null; name?: string; country?: string; country_name?: string; city?: string; region?: string; datacenter?: string; is_free?: boolean; paid_subserver?: boolean; specs?: { cpu_cores?: number | null; ram_gb?: number | null; disk_gb?: number | null; shared_compute?: boolean } | null; expires_at?: string | null; kvm_supported?: boolean | null; kvm_nested?: boolean | null; kvm_checked_at?: string | null } | null; ssh_hostname?: string | null; env_sync?: { pending?: boolean; revision?: number; applied_revision?: number; verified_at?: string | null; attempted_at?: string | null; last_error?: string | null; exhausted?: boolean }; name?: string; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; autostart?: boolean; ramdisk_scope?: "computer" | "project"; ramdisk?: boolean; is_default?: boolean; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; failure_reason?: { code?: "CREATE_NOT_STARTED" | "CREATE_FAILED" | "SERVER_NETWORK_LIMITS_PENDING" | "COPY_FAILED"; message?: string } | null; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_status?: "installing" | "installed" | null; ssh_key_installed_at?: string | null; ssh_key_removal_pending?: boolean | null; comment?: string | null; source_computer_id?: string | null; server_expired?: boolean; server_expired_at?: string | null; server_expired_reason?: string | null; created_at?: string; owned_since?: string | null; updated_at?: string; realm_ids?: string[]; last_restored_snapshot?: string | null; last_restored_at?: string | null; last_restore_operation_id?: string | null; last_restore_request_id?: string | null; source_snapshot?: string | null; source_snapshot_created_at?: string | null; copy_dispatched_at?: string | null; warnings?: ({ type?: string; message?: string; expired_at?: string | null })[]; status_reason?: { code?: "BUILDING" | "COPYING"; message?: string } | null; runtime_status?: "ok" | "unavailable" | "unknown" | "not_applicable"; runtime_info?: { displays?: ({ display?: number; pid?: number | null; state?: "live" | "x-live" | "parked"; session_name?: string; user?: string; project_id?: string; computer_id?: string; start_time?: string; connected_clients?: number; last_activity_timestamp?: string; latency?: Record<string, unknown> | null | number; windows?: { id?: number; title?: string; pid?: number; size?: { width?: number; height?: number }; position?: { x?: number; y?: number }; state?: string[]; focused?: boolean; fullscreen?: boolean; "class-instance"?: string[]; role?: string; group_leader_xid?: string; command?: string }[]; screenshots?: Record<string, unknown>[] })[]; services?: ({ name?: string; status?: string; pid?: number; unit?: string; load?: string; active?: string; sub?: string; description?: string; since?: string; memory?: string | null; cpu_usage?: string | null; tasks?: number | null; restart_count?: number | null; last_restart?: string | null; enabled?: boolean | null; vendor_preset?: string | null; main_pid?: number | null; control_group?: string | null; drop_in?: string | null; loaded?: string | null; docs?: string | null; fragment_path?: string | null })[]; network_services?: { protocol?: string; port?: number; ip?: string; pid?: number; user?: string; program?: string; path?: string; args?: string }[]; terminals?: { id?: string; display?: number; username?: string; created_at?: number; created_at_formatted?: string; last_activity?: number; last_activity_formatted?: string; command_history?: string[] }[] } | null; pool_id?: string | null; proxy_domains?: ({ id?: string; alias?: string; program?: string; index?: number; target_path?: string | null; allow_path_override?: boolean; expires_at?: string | null; enabled?: boolean; created_at?: string; updated_at?: string; url?: string | null })[]; has_proxy_permissions?: boolean | null; proxy_permissions_scope?: "none" | "computer" | "project" | "both" | "unknown"; proxy_permissions_computer_state?: "missing" | "default" | "applied" | "invalid" | "unknown"; has_proxy_domains?: boolean; proxy_domains_count?: number /* min: 0 */; proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string }; project_proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string } };
 }
 
 export interface ApiComputersUpdateRequest {
@@ -878,7 +878,7 @@ export interface ApiComputersUpdateRequest {
 export interface ApiComputersUpdateResponse {
   statusCode: number;
   message: string;
-  data: { id?: string; project_id?: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string; server?: { display_name?: string | null; name?: string; country?: string; country_name?: string; city?: string; region?: string; datacenter?: string; is_free?: boolean; paid_subserver?: boolean; specs?: { cpu_cores?: number | null; ram_gb?: number | null; disk_gb?: number | null; shared_compute?: boolean } | null; expires_at?: string | null; kvm_supported?: boolean | null; kvm_nested?: boolean | null; kvm_checked_at?: string | null } | null; ssh_hostname?: string | null; env_sync?: { pending?: boolean; revision?: number; applied_revision?: number; verified_at?: string | null; attempted_at?: string | null; last_error?: string | null; exhausted?: boolean }; name?: string; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; autostart?: boolean; ramdisk_scope?: "computer" | "project"; ramdisk?: boolean; is_default?: boolean; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_installed_at?: string | null; comment?: string | null; source_computer_id?: string | null; last_restored_snapshot?: string | null; last_restored_at?: string | null; last_restore_operation_id?: string | null; last_restore_request_id?: string | null; source_snapshot?: string | null; source_snapshot_created_at?: string | null; copy_dispatched_at?: string | null; created_at?: string; owned_since?: string | null; updated_at?: string; realm_ids?: string[]; pool_id?: string | null };
+  data: { id?: string; project_id?: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string; server?: { display_name?: string | null; name?: string; country?: string; country_name?: string; city?: string; region?: string; datacenter?: string; is_free?: boolean; paid_subserver?: boolean; specs?: { cpu_cores?: number | null; ram_gb?: number | null; disk_gb?: number | null; shared_compute?: boolean } | null; expires_at?: string | null; kvm_supported?: boolean | null; kvm_nested?: boolean | null; kvm_checked_at?: string | null } | null; ssh_hostname?: string | null; env_sync?: { pending?: boolean; revision?: number; applied_revision?: number; verified_at?: string | null; attempted_at?: string | null; last_error?: string | null; exhausted?: boolean }; name?: string; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; autostart?: boolean; ramdisk_scope?: "computer" | "project"; ramdisk?: boolean; is_default?: boolean; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_status?: "installing" | "installed" | null; ssh_key_installed_at?: string | null; ssh_key_removal_pending?: boolean | null; comment?: string | null; source_computer_id?: string | null; last_restored_snapshot?: string | null; last_restored_at?: string | null; last_restore_operation_id?: string | null; last_restore_request_id?: string | null; source_snapshot?: string | null; source_snapshot_created_at?: string | null; copy_dispatched_at?: string | null; created_at?: string; owned_since?: string | null; updated_at?: string; realm_ids?: string[]; pool_id?: string | null };
 }
 
 export interface ApiComputersDeleteResponse {
@@ -917,7 +917,7 @@ export interface ApiComputersCopyRequest {
   /** SSH public key for the copied computer (must be unique, not inherited from source) */
   ssh_public_key?: string | null;
   /**
-   * Specific snapshot to copy from (copies latest state if not provided). An auth token needs `computers.features.snapshots` to use it.
+   * Specific snapshot to copy from (copies latest state if not provided). A name the source computer has no snapshot of is refused with 404 and nothing is created. An auth token needs `computers.features.snapshots` to use it.
    * @maxLength 255
    * @pattern ^[a-zA-Z0-9-_]+$
    */
@@ -946,7 +946,7 @@ export interface ApiComputersCopyRequest {
 export interface ApiComputersCopyResponse {
   statusCode: number;
   message: string;
-  data: { id?: string; name?: string; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; source_computer_id?: string; project_id?: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string; ssh_hostname?: string | null; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; autostart?: boolean; ramdisk_scope?: "computer" | "project"; ramdisk?: boolean; is_default?: boolean; computer_image_id?: string | null; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_installed_at?: string | null; comment?: string | null; kvm_note?: string; copy_firewall_rules?: boolean; copy_network_rules?: boolean; copy_proxy_permissions?: boolean; proxy_permissions_copy?: { result: "copied" | "project" | "nothing_to_copy" | "closed" | "off"; reason: string | null; message: string }; source_snapshot?: string | null; source_snapshot_created_at?: string | null; copy_dispatched_at?: string | null; operation_id?: string; created_at?: string; owned_since?: string | null; updated_at?: string; realm_ids?: string[] };
+  data: { id?: string; name?: string; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; source_computer_id?: string; project_id?: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string; ssh_hostname?: string | null; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; autostart?: boolean; ramdisk_scope?: "computer" | "project"; ramdisk?: boolean; is_default?: boolean; computer_image_id?: string | null; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_status?: "installing" | "installed" | null; ssh_key_installed_at?: string | null; ssh_key_removal_pending?: boolean | null; comment?: string | null; kvm_note?: string; copy_firewall_rules?: boolean; copy_network_rules?: boolean; copy_proxy_permissions?: boolean; proxy_permissions_copy?: { result: "copied" | "project" | "nothing_to_copy" | "closed" | "off"; reason: string | null; message: string }; source_snapshot?: string | null; source_snapshot_created_at?: string | null; copy_dispatched_at?: string | null; operation_id?: string; created_at?: string; owned_since?: string | null; updated_at?: string; realm_ids?: string[] };
 }
 
 /**
@@ -1139,7 +1139,7 @@ export interface ApiFirewallResetResponse {
 }
 
 export interface ApiFirewallIngressCreateRequest {
-  /** Action to take: allow (permit), reject (deny with response), drop (deny silently). drop and reject are applied before allow; unmatched traffic is allowed. */
+  /** Action to take: allow (permit), reject (deny with response), drop (deny silently). A visitor of the computer's web address sees no difference between an ingress reject and a drop: about a minute of waiting, then a 504. drop and reject are applied before allow; unmatched traffic is allowed. */
   action: "allow" | "reject" | "drop";
   /** Network protocol */
   protocol: "tcp" | "udp" | "icmp4";
@@ -1181,14 +1181,14 @@ export type ApiFirewallIngressCreateResponse =
   | {
       statusCode: 200;
       message: string;
-      data: { ingress?: ({ action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; source?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string })[]; egress?: ({ action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; destination?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string })[] } | { action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; source?: string; destination?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string; duplicate?: boolean; duplicate_of?: { direction: "ingress" | "egress"; index: number } };
+      data: { ingress: ({ action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; source?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string })[]; egress: ({ action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; destination?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string })[] } | { action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; source?: string; destination?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string; duplicate?: boolean; duplicate_of?: { direction: "ingress" | "egress"; index: number } };
       /** Present only when there is something to warn about. `FIREWALL_RULE_COVERS_KIT_PORTS`: the rule drops or rejects TCP on ports the Hoody kits (terminal, files and others) are reached on, so while it is enabled the kits stop answering for traffic it matches. The rule was still added. */
       warnings?: { code?: "FIREWALL_RULE_COVERS_KIT_PORTS"; message?: string; ports?: number[] }[];
     }
   | {
       statusCode: 201;
       message: string;
-      data: { ingress?: ({ action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; source?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string })[]; egress?: ({ action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; destination?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string })[] } | { action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; source?: string; destination?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string; duplicate?: boolean; duplicate_of?: { direction: "ingress" | "egress"; index: number } };
+      data: { ingress: ({ action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; source?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string })[]; egress: ({ action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; destination?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string })[] } | { action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; source?: string; destination?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string; duplicate?: boolean; duplicate_of?: { direction: "ingress" | "egress"; index: number } };
       /** Present only when there is something to warn about. `FIREWALL_RULE_COVERS_KIT_PORTS`: the rule drops or rejects TCP on ports the Hoody kits (terminal, files and others) are reached on, so while it is enabled the kits stop answering for traffic it matches. The rule was still added. */
       warnings?: { code?: "FIREWALL_RULE_COVERS_KIT_PORTS"; message?: string; ports?: number[] }[];
     };
@@ -1241,7 +1241,7 @@ export interface ApiFirewallIngressDeleteResponse {
 }
 
 export interface ApiFirewallEgressCreateRequest {
-  /** Action to take: allow (permit), reject (deny with response), drop (deny silently). drop and reject are applied before allow; unmatched traffic is allowed. */
+  /** Action to take: allow (permit), reject (deny with response), drop (deny silently). A visitor of the computer's web address sees no difference between an ingress reject and a drop: about a minute of waiting, then a 504. drop and reject are applied before allow; unmatched traffic is allowed. */
   action: "allow" | "reject" | "drop";
   /** Network protocol */
   protocol: "tcp" | "udp" | "icmp4";
@@ -1283,12 +1283,12 @@ export type ApiFirewallEgressCreateResponse =
   | {
       statusCode: 200;
       message: string;
-      data: { ingress?: ({ action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; source?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string })[]; egress?: ({ action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; destination?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string })[] } | { action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; source?: string; destination?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string; duplicate?: boolean; duplicate_of?: { direction: "ingress" | "egress"; index: number } };
+      data: { ingress: ({ action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; source?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string })[]; egress: ({ action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; destination?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string })[] } | { action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; source?: string; destination?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string; duplicate?: boolean; duplicate_of?: { direction: "ingress" | "egress"; index: number } };
     }
   | {
       statusCode: 201;
       message: string;
-      data: { ingress?: ({ action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; source?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string })[]; egress?: ({ action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; destination?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string })[] } | { action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; source?: string; destination?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string; duplicate?: boolean; duplicate_of?: { direction: "ingress" | "egress"; index: number } };
+      data: { ingress: ({ action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; source?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string })[]; egress: ({ action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; destination?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string })[] } | { action?: "allow" | "reject" | "drop"; protocol?: "tcp" | "udp" | "icmp4"; description?: string; destination_port?: string; source?: string; destination?: string; source_port?: string; state?: "enabled" | "disabled"; icmp_type?: string; icmp_code?: string; duplicate?: boolean; duplicate_of?: { direction: "ingress" | "egress"; index: number } };
     };
 
 export interface ApiFirewallEgressDeleteRequest {
@@ -2120,7 +2120,7 @@ export interface ApiBotUrlsSuggestLabelResponse {
 export interface ApiBotUrlsListResponse {
   statusCode: number;
   message: string;
-  data: { bot_urls?: ({ id?: string; label?: string; url?: string | null; realm?: string; project_id?: string | null; computer_id?: string | null; server_id?: string | null; bot?: { realm: string; id: string; uid: string } | null; owner_enabled?: boolean; visitors_enabled?: boolean; cors?: boolean; iframable?: boolean; limits?: Record<string, number>; status?: "active" | "disabled" | "detached" | "frozen"; status_reason?: string | null; frozen?: { reason?: string | null; at?: string } | null; revision?: number; test_curl?: string | null; connect?: { chat_page?: string; guide?: string; openai_base_url?: string; anthropic_base_url?: string; mcp_url?: string; key_header?: string } | null; keys?: ({ id?: string; name?: string; prefix?: string; enabled?: boolean; ipv4_allow?: string[]; expires_at?: string | null; notes?: string | null; holder_note?: string | null; status?: "active" | "paused" | "expired" | "revoked"; created_at?: string; rotated_at?: string | null })[]; created_at?: string; updated_at?: string })[]; next_cursor?: string | null };
+  data: { bot_urls?: ({ id?: string; label?: string; url?: string | null; realm?: string; project_id?: string | null; computer_id?: string | null; server_id?: string | null; bot?: { realm: string; id: string; uid: string } | null; owner_enabled?: boolean; visitors_enabled?: boolean; cors?: boolean; iframable?: boolean; limits?: Record<string, number>; status?: "active" | "disabled" | "detached" | "frozen"; status_reason?: string | null; frozen?: { reason?: string | null; at?: string } | null; revision?: number; test_curl?: string | null; connect?: { chat_page?: string; guide?: string; openai_base_url?: string; anthropic_base_url?: string; mcp_url?: string; key_header?: string } | null; key_files?: true; keys?: ({ id?: string; name?: string; prefix?: string; files?: boolean; enabled?: boolean; ipv4_allow?: string[]; expires_at?: string | null; notes?: string | null; holder_note?: string | null; status?: "active" | "paused" | "expired" | "revoked"; created_at?: string; rotated_at?: string | null })[]; created_at?: string; updated_at?: string })[]; next_cursor?: string | null };
 }
 
 export interface ApiBotUrlsCreateRequest {
@@ -2144,7 +2144,7 @@ export interface ApiBotUrlsCreateRequest {
 export interface ApiBotUrlsCreateResponse {
   statusCode: number;
   message: string;
-  data: { id?: string; label?: string; url?: string | null; realm?: string; project_id?: string | null; computer_id?: string | null; server_id?: string | null; bot?: { realm: string; id: string; uid: string } | null; owner_enabled?: boolean; visitors_enabled?: boolean; cors?: boolean; iframable?: boolean; limits?: Record<string, number>; status?: "active" | "disabled" | "detached" | "frozen"; status_reason?: string | null; frozen?: { reason?: string | null; at?: string } | null; revision?: number; test_curl?: string | null; connect?: { chat_page?: string; guide?: string; openai_base_url?: string; anthropic_base_url?: string; mcp_url?: string; key_header?: string } | null; keys?: ({ id?: string; name?: string; prefix?: string; enabled?: boolean; ipv4_allow?: string[]; expires_at?: string | null; notes?: string | null; holder_note?: string | null; status?: "active" | "paused" | "expired" | "revoked"; created_at?: string; rotated_at?: string | null })[]; created_at?: string; updated_at?: string };
+  data: { id?: string; label?: string; url?: string | null; realm?: string; project_id?: string | null; computer_id?: string | null; server_id?: string | null; bot?: { realm: string; id: string; uid: string } | null; owner_enabled?: boolean; visitors_enabled?: boolean; cors?: boolean; iframable?: boolean; limits?: Record<string, number>; status?: "active" | "disabled" | "detached" | "frozen"; status_reason?: string | null; frozen?: { reason?: string | null; at?: string } | null; revision?: number; test_curl?: string | null; connect?: { chat_page?: string; guide?: string; openai_base_url?: string; anthropic_base_url?: string; mcp_url?: string; key_header?: string } | null; key_files?: true; keys?: ({ id?: string; name?: string; prefix?: string; files?: boolean; enabled?: boolean; ipv4_allow?: string[]; expires_at?: string | null; notes?: string | null; holder_note?: string | null; status?: "active" | "paused" | "expired" | "revoked"; created_at?: string; rotated_at?: string | null })[]; created_at?: string; updated_at?: string };
   /** Where the change stands on the hosts. "applied" = written and verified on every target; callers see the change about 11 s later. After any write except deleting the Bot URL, poll GET /api/v1/bot-urls/{id} until it is "applied". Deleting the Bot URL: its reply is the only snapshot; GET answers 404 BOT_URL_NOT_FOUND right away, and that 404 does not mean the removal is applied. */
   propagation?: { committed?: boolean; complete?: boolean; state?: "applied" | "pending" | "failed" | "unknown" | "superseded"; generation?: number; action?: "upsert" | "delete" | "unknown"; succeeded_count?: number; failed_count?: number; pending_count?: number; target_count?: number; deny_targets?: ({ server?: string | null; server_id?: string | null; state?: "applied" | "pending" | "failed"; blocking?: boolean })[]; address?: { state: "pending" | "ready" | "failed" | "none" | "unknown"; ready_at: string | null } };
 }
@@ -2152,7 +2152,7 @@ export interface ApiBotUrlsCreateResponse {
 export interface ApiBotUrlsGetResponse {
   statusCode: number;
   message: string;
-  data: { id?: string; label?: string; url?: string | null; realm?: string; project_id?: string | null; computer_id?: string | null; server_id?: string | null; bot?: { realm: string; id: string; uid: string } | null; owner_enabled?: boolean; visitors_enabled?: boolean; cors?: boolean; iframable?: boolean; limits?: Record<string, number>; status?: "active" | "disabled" | "detached" | "frozen"; status_reason?: string | null; frozen?: { reason?: string | null; at?: string } | null; revision?: number; test_curl?: string | null; connect?: { chat_page?: string; guide?: string; openai_base_url?: string; anthropic_base_url?: string; mcp_url?: string; key_header?: string } | null; keys?: ({ id?: string; name?: string; prefix?: string; enabled?: boolean; ipv4_allow?: string[]; expires_at?: string | null; notes?: string | null; holder_note?: string | null; status?: "active" | "paused" | "expired" | "revoked"; created_at?: string; rotated_at?: string | null })[]; created_at?: string; updated_at?: string };
+  data: { id?: string; label?: string; url?: string | null; realm?: string; project_id?: string | null; computer_id?: string | null; server_id?: string | null; bot?: { realm: string; id: string; uid: string } | null; owner_enabled?: boolean; visitors_enabled?: boolean; cors?: boolean; iframable?: boolean; limits?: Record<string, number>; status?: "active" | "disabled" | "detached" | "frozen"; status_reason?: string | null; frozen?: { reason?: string | null; at?: string } | null; revision?: number; test_curl?: string | null; connect?: { chat_page?: string; guide?: string; openai_base_url?: string; anthropic_base_url?: string; mcp_url?: string; key_header?: string } | null; key_files?: true; keys?: ({ id?: string; name?: string; prefix?: string; files?: boolean; enabled?: boolean; ipv4_allow?: string[]; expires_at?: string | null; notes?: string | null; holder_note?: string | null; status?: "active" | "paused" | "expired" | "revoked"; created_at?: string; rotated_at?: string | null })[]; created_at?: string; updated_at?: string };
   /** Where the change stands on the hosts. "applied" = written and verified on every target; callers see the change about 11 s later. After any write except deleting the Bot URL, poll GET /api/v1/bot-urls/{id} until it is "applied". Deleting the Bot URL: its reply is the only snapshot; GET answers 404 BOT_URL_NOT_FOUND right away, and that 404 does not mean the removal is applied. */
   propagation?: { committed?: boolean; complete?: boolean; state?: "applied" | "pending" | "failed" | "unknown" | "superseded"; generation?: number; action?: "upsert" | "delete" | "unknown"; succeeded_count?: number; failed_count?: number; pending_count?: number; target_count?: number; deny_targets?: ({ server?: string | null; server_id?: string | null; state?: "applied" | "pending" | "failed"; blocking?: boolean })[]; address?: { state: "pending" | "ready" | "failed" | "none" | "unknown"; ready_at: string | null } };
 }
@@ -2175,7 +2175,7 @@ export interface ApiBotUrlsUpdateRequest {
 export interface ApiBotUrlsUpdateResponse {
   statusCode: number;
   message: string;
-  data: { id?: string; label?: string; url?: string | null; realm?: string; project_id?: string | null; computer_id?: string | null; server_id?: string | null; bot?: { realm: string; id: string; uid: string } | null; owner_enabled?: boolean; visitors_enabled?: boolean; cors?: boolean; iframable?: boolean; limits?: Record<string, number>; status?: "active" | "disabled" | "detached" | "frozen"; status_reason?: string | null; frozen?: { reason?: string | null; at?: string } | null; revision?: number; test_curl?: string | null; connect?: { chat_page?: string; guide?: string; openai_base_url?: string; anthropic_base_url?: string; mcp_url?: string; key_header?: string } | null; keys?: ({ id?: string; name?: string; prefix?: string; enabled?: boolean; ipv4_allow?: string[]; expires_at?: string | null; notes?: string | null; holder_note?: string | null; status?: "active" | "paused" | "expired" | "revoked"; created_at?: string; rotated_at?: string | null })[]; created_at?: string; updated_at?: string };
+  data: { id?: string; label?: string; url?: string | null; realm?: string; project_id?: string | null; computer_id?: string | null; server_id?: string | null; bot?: { realm: string; id: string; uid: string } | null; owner_enabled?: boolean; visitors_enabled?: boolean; cors?: boolean; iframable?: boolean; limits?: Record<string, number>; status?: "active" | "disabled" | "detached" | "frozen"; status_reason?: string | null; frozen?: { reason?: string | null; at?: string } | null; revision?: number; test_curl?: string | null; connect?: { chat_page?: string; guide?: string; openai_base_url?: string; anthropic_base_url?: string; mcp_url?: string; key_header?: string } | null; key_files?: true; keys?: ({ id?: string; name?: string; prefix?: string; files?: boolean; enabled?: boolean; ipv4_allow?: string[]; expires_at?: string | null; notes?: string | null; holder_note?: string | null; status?: "active" | "paused" | "expired" | "revoked"; created_at?: string; rotated_at?: string | null })[]; created_at?: string; updated_at?: string };
   /** Where the change stands on the hosts. "applied" = written and verified on every target; callers see the change about 11 s later. After any write except deleting the Bot URL, poll GET /api/v1/bot-urls/{id} until it is "applied". Deleting the Bot URL: its reply is the only snapshot; GET answers 404 BOT_URL_NOT_FOUND right away, and that 404 does not mean the removal is applied. */
   propagation?: { committed?: boolean; complete?: boolean; state?: "applied" | "pending" | "failed" | "unknown" | "superseded"; generation?: number; action?: "upsert" | "delete" | "unknown"; succeeded_count?: number; failed_count?: number; pending_count?: number; target_count?: number; deny_targets?: ({ server?: string | null; server_id?: string | null; state?: "applied" | "pending" | "failed"; blocking?: boolean })[]; address?: { state: "pending" | "ready" | "failed" | "none" | "unknown"; ready_at: string | null } };
 }
@@ -2203,7 +2203,7 @@ export interface ApiBotUrlsRepointRequest {
 export interface ApiBotUrlsRepointResponse {
   statusCode: number;
   message: string;
-  data: { id?: string; label?: string; url?: string | null; realm?: string; project_id?: string | null; computer_id?: string | null; server_id?: string | null; bot?: { realm: string; id: string; uid: string } | null; owner_enabled?: boolean; visitors_enabled?: boolean; cors?: boolean; iframable?: boolean; limits?: Record<string, number>; status?: "active" | "disabled" | "detached" | "frozen"; status_reason?: string | null; frozen?: { reason?: string | null; at?: string } | null; revision?: number; test_curl?: string | null; connect?: { chat_page?: string; guide?: string; openai_base_url?: string; anthropic_base_url?: string; mcp_url?: string; key_header?: string } | null; keys?: ({ id?: string; name?: string; prefix?: string; enabled?: boolean; ipv4_allow?: string[]; expires_at?: string | null; notes?: string | null; holder_note?: string | null; status?: "active" | "paused" | "expired" | "revoked"; created_at?: string; rotated_at?: string | null })[]; created_at?: string; updated_at?: string };
+  data: { id?: string; label?: string; url?: string | null; realm?: string; project_id?: string | null; computer_id?: string | null; server_id?: string | null; bot?: { realm: string; id: string; uid: string } | null; owner_enabled?: boolean; visitors_enabled?: boolean; cors?: boolean; iframable?: boolean; limits?: Record<string, number>; status?: "active" | "disabled" | "detached" | "frozen"; status_reason?: string | null; frozen?: { reason?: string | null; at?: string } | null; revision?: number; test_curl?: string | null; connect?: { chat_page?: string; guide?: string; openai_base_url?: string; anthropic_base_url?: string; mcp_url?: string; key_header?: string } | null; key_files?: true; keys?: ({ id?: string; name?: string; prefix?: string; files?: boolean; enabled?: boolean; ipv4_allow?: string[]; expires_at?: string | null; notes?: string | null; holder_note?: string | null; status?: "active" | "paused" | "expired" | "revoked"; created_at?: string; rotated_at?: string | null })[]; created_at?: string; updated_at?: string };
   /** Where the change stands on the hosts. "applied" = written and verified on every target; callers see the change about 11 s later. After any write except deleting the Bot URL, poll GET /api/v1/bot-urls/{id} until it is "applied". Deleting the Bot URL: its reply is the only snapshot; GET answers 404 BOT_URL_NOT_FOUND right away, and that 404 does not mean the removal is applied. */
   propagation?: { committed?: boolean; complete?: boolean; state?: "applied" | "pending" | "failed" | "unknown" | "superseded"; generation?: number; action?: "upsert" | "delete" | "unknown"; succeeded_count?: number; failed_count?: number; pending_count?: number; target_count?: number; deny_targets?: ({ server?: string | null; server_id?: string | null; state?: "applied" | "pending" | "failed"; blocking?: boolean })[]; address?: { state: "pending" | "ready" | "failed" | "none" | "unknown"; ready_at: string | null } };
 }
@@ -2211,7 +2211,7 @@ export interface ApiBotUrlsRepointResponse {
 export interface ApiBotUrlsPanicResponse {
   statusCode: number;
   message: string;
-  data: { id?: string; label?: string; url?: string | null; realm?: string; project_id?: string | null; computer_id?: string | null; server_id?: string | null; bot?: { realm: string; id: string; uid: string } | null; owner_enabled?: boolean; visitors_enabled?: boolean; cors?: boolean; iframable?: boolean; limits?: Record<string, number>; status?: "active" | "disabled" | "detached" | "frozen"; status_reason?: string | null; frozen?: { reason?: string | null; at?: string } | null; revision?: number; test_curl?: string | null; connect?: { chat_page?: string; guide?: string; openai_base_url?: string; anthropic_base_url?: string; mcp_url?: string; key_header?: string } | null; keys?: ({ id?: string; name?: string; prefix?: string; enabled?: boolean; ipv4_allow?: string[]; expires_at?: string | null; notes?: string | null; holder_note?: string | null; status?: "active" | "paused" | "expired" | "revoked"; created_at?: string; rotated_at?: string | null })[]; created_at?: string; updated_at?: string };
+  data: { id?: string; label?: string; url?: string | null; realm?: string; project_id?: string | null; computer_id?: string | null; server_id?: string | null; bot?: { realm: string; id: string; uid: string } | null; owner_enabled?: boolean; visitors_enabled?: boolean; cors?: boolean; iframable?: boolean; limits?: Record<string, number>; status?: "active" | "disabled" | "detached" | "frozen"; status_reason?: string | null; frozen?: { reason?: string | null; at?: string } | null; revision?: number; test_curl?: string | null; connect?: { chat_page?: string; guide?: string; openai_base_url?: string; anthropic_base_url?: string; mcp_url?: string; key_header?: string } | null; key_files?: true; keys?: ({ id?: string; name?: string; prefix?: string; files?: boolean; enabled?: boolean; ipv4_allow?: string[]; expires_at?: string | null; notes?: string | null; holder_note?: string | null; status?: "active" | "paused" | "expired" | "revoked"; created_at?: string; rotated_at?: string | null })[]; created_at?: string; updated_at?: string };
   /** Where the change stands on the hosts. "applied" = written and verified on every target; callers see the change about 11 s later. After any write except deleting the Bot URL, poll GET /api/v1/bot-urls/{id} until it is "applied". Deleting the Bot URL: its reply is the only snapshot; GET answers 404 BOT_URL_NOT_FOUND right away, and that 404 does not mean the removal is applied. */
   propagation?: { committed?: boolean; complete?: boolean; state?: "applied" | "pending" | "failed" | "unknown" | "superseded"; generation?: number; action?: "upsert" | "delete" | "unknown"; succeeded_count?: number; failed_count?: number; pending_count?: number; target_count?: number; deny_targets?: ({ server?: string | null; server_id?: string | null; state?: "applied" | "pending" | "failed"; blocking?: boolean })[]; address?: { state: "pending" | "ready" | "failed" | "none" | "unknown"; ready_at: string | null } };
 }
@@ -2222,6 +2222,8 @@ export interface ApiBotUrlsKeysCreateRequest {
    * @maxLength 32
    */
   name: string;
+  /** Whether whoever holds this key may send files to the Bot: pictures, text, Markdown, CSV and JSON, up to 4 in a message. Off unless you turn it on. The Bot has one conversation with everybody who holds a key: people with another key can learn that a file was sent and can ask the Bot about it. Default: false. */
+  files?: boolean;
   /**
    * IPv4 addresses or CIDRs allowed to use the key; empty = any IPv4. At most 32.
    * @maxItems 32
@@ -2252,7 +2254,7 @@ export interface ApiBotUrlsKeysCreateRequest {
 export interface ApiBotUrlsKeysCreateResponse {
   statusCode: number;
   message: string;
-  data: { key?: { id?: string; name?: string; prefix?: string; enabled?: boolean; ipv4_allow?: string[]; expires_at?: string | null; notes?: string | null; holder_note?: string | null; status?: "active" | "paused" | "expired" | "revoked"; created_at?: string; rotated_at?: string | null }; secret?: string; curl?: string | null; curl_chat?: string | null; curl_mcp?: string | null };
+  data: { key?: { id?: string; name?: string; prefix?: string; files?: boolean; enabled?: boolean; ipv4_allow?: string[]; expires_at?: string | null; notes?: string | null; holder_note?: string | null; status?: "active" | "paused" | "expired" | "revoked"; created_at?: string; rotated_at?: string | null }; secret?: string; curl?: string | null; curl_chat?: string | null; curl_mcp?: string | null };
   /** Where the change stands on the hosts. "applied" = written and verified on every target; callers see the change about 11 s later. After any write except deleting the Bot URL, poll GET /api/v1/bot-urls/{id} until it is "applied". Deleting the Bot URL: its reply is the only snapshot; GET answers 404 BOT_URL_NOT_FOUND right away, and that 404 does not mean the removal is applied. */
   propagation?: { committed?: boolean; complete?: boolean; state?: "applied" | "pending" | "failed" | "unknown" | "superseded"; generation?: number; action?: "upsert" | "delete" | "unknown"; succeeded_count?: number; failed_count?: number; pending_count?: number; target_count?: number; deny_targets?: ({ server?: string | null; server_id?: string | null; state?: "applied" | "pending" | "failed"; blocking?: boolean })[]; address?: { state: "pending" | "ready" | "failed" | "none" | "unknown"; ready_at: string | null } };
 }
@@ -2271,6 +2273,8 @@ export interface ApiBotUrlsKeysUpdateRequest {
    * @maxLength 32
    */
   name?: string;
+  /** Whether whoever holds this key may send files to the Bot: pictures, text, Markdown, CSV and JSON, up to 4 in a message. Off unless you turn it on. The Bot has one conversation with everybody who holds a key: people with another key can learn that a file was sent and can ask the Bot about it. */
+  files?: boolean;
   /**
    * IPv4 addresses or CIDRs allowed to use the key; empty = any IPv4. At most 32.
    * @maxItems 32
@@ -2302,7 +2306,7 @@ export interface ApiBotUrlsKeysUpdateRequest {
 export interface ApiBotUrlsKeysUpdateResponse {
   statusCode: number;
   message: string;
-  data: { id?: string; name?: string; prefix?: string; enabled?: boolean; ipv4_allow?: string[]; expires_at?: string | null; notes?: string | null; holder_note?: string | null; status?: "active" | "paused" | "expired" | "revoked"; created_at?: string; rotated_at?: string | null };
+  data: { id?: string; name?: string; prefix?: string; files?: boolean; enabled?: boolean; ipv4_allow?: string[]; expires_at?: string | null; notes?: string | null; holder_note?: string | null; status?: "active" | "paused" | "expired" | "revoked"; created_at?: string; rotated_at?: string | null };
   /** Where the change stands on the hosts. "applied" = written and verified on every target; callers see the change about 11 s later. After any write except deleting the Bot URL, poll GET /api/v1/bot-urls/{id} until it is "applied". Deleting the Bot URL: its reply is the only snapshot; GET answers 404 BOT_URL_NOT_FOUND right away, and that 404 does not mean the removal is applied. */
   propagation?: { committed?: boolean; complete?: boolean; state?: "applied" | "pending" | "failed" | "unknown" | "superseded"; generation?: number; action?: "upsert" | "delete" | "unknown"; succeeded_count?: number; failed_count?: number; pending_count?: number; target_count?: number; deny_targets?: ({ server?: string | null; server_id?: string | null; state?: "applied" | "pending" | "failed"; blocking?: boolean })[]; address?: { state: "pending" | "ready" | "failed" | "none" | "unknown"; ready_at: string | null } };
 }
@@ -2326,7 +2330,7 @@ export type ApiBotUrlsKeysRotateRequest = {
 export interface ApiBotUrlsKeysRotateResponse {
   statusCode: number;
   message: string;
-  data: { key?: { id?: string; name?: string; prefix?: string; enabled?: boolean; ipv4_allow?: string[]; expires_at?: string | null; notes?: string | null; holder_note?: string | null; status?: "active" | "paused" | "expired" | "revoked"; created_at?: string; rotated_at?: string | null }; secret?: string; curl?: string | null; curl_chat?: string | null; curl_mcp?: string | null };
+  data: { key?: { id?: string; name?: string; prefix?: string; files?: boolean; enabled?: boolean; ipv4_allow?: string[]; expires_at?: string | null; notes?: string | null; holder_note?: string | null; status?: "active" | "paused" | "expired" | "revoked"; created_at?: string; rotated_at?: string | null }; secret?: string; curl?: string | null; curl_chat?: string | null; curl_mcp?: string | null };
   /** Where the change stands on the hosts. "applied" = written and verified on every target; callers see the change about 11 s later. After any write except deleting the Bot URL, poll GET /api/v1/bot-urls/{id} until it is "applied". Deleting the Bot URL: its reply is the only snapshot; GET answers 404 BOT_URL_NOT_FOUND right away, and that 404 does not mean the removal is applied. */
   propagation?: { committed?: boolean; complete?: boolean; state?: "applied" | "pending" | "failed" | "unknown" | "superseded"; generation?: number; action?: "upsert" | "delete" | "unknown"; succeeded_count?: number; failed_count?: number; pending_count?: number; target_count?: number; deny_targets?: ({ server?: string | null; server_id?: string | null; state?: "applied" | "pending" | "failed"; blocking?: boolean })[]; address?: { state: "pending" | "ready" | "failed" | "none" | "unknown"; ready_at: string | null } };
 }
@@ -2715,7 +2719,7 @@ export interface ApiMailPlansListResponse {
 export interface ApiMailSubdomainCheckResponse {
   statusCode: number;
   message: string;
-  data: { available: boolean; reason?: string };
+  data: { available: boolean; reason?: string; min_length?: number };
 }
 
 export interface ApiMailDomainsListOfferedResponse {
@@ -3032,7 +3036,7 @@ export interface ApiMailAddressesDeleteResponse {
 export interface ApiMailAddressesCheckResponse {
   statusCode: number;
   message: string;
-  data: { available: boolean; reason?: string };
+  data: { available: boolean; reason?: string; min_length?: number };
 }
 
 export interface ApiMailMailboxesCheckFromResponse {
@@ -5799,18 +5803,6 @@ export interface ApiAuthGetConfigResponse {
   data: { appName?: string; logoUrl?: string; primaryColor?: string; githubEnabled?: boolean; googleEnabled?: boolean; signupEnabled?: boolean; inviteRequired?: boolean; challengeObservation?: boolean };
 }
 
-export interface ApiWalletGetGithubBonusStatusResponse {
-  statusCode: 200;
-  message: string;
-  data: { enabled?: boolean; repo?: string; amount_usd?: string; github_linked?: boolean; github_username?: string | null; claimed?: boolean; identity_claimed_elsewhere?: boolean; claim?: { amount_usd?: string; at?: string | null; transaction_id?: string } | null; hold?: { kind?: "timed" | "review"; release_at?: string | null; next_action?: "wait" | "claim" | "review_pending" | "use_invite"; review_state?: "none" | "pending" | "denied"; denied_reason?: string | null } | null };
-}
-
-export interface ApiWalletClaimGithubBonusResponse {
-  statusCode: 200;
-  message: string;
-  data: { result?: "granted" | "already_claimed" | "identity_claimed_elsewhere" | "not_linked" | "offer_ended" | "retry" | "hold" | "error"; amount_usd?: string; transaction_id?: string; claim?: { amount_usd?: string; at?: string | null; transaction_id?: string } | null; hold?: { kind?: "timed" | "review"; release_at?: string | null; next_action?: "wait" | "claim" | "review_pending" | "use_invite"; review_state?: "none" | "pending" | "denied"; denied_reason?: string | null } | null };
-}
-
 export interface ApiServersListOffersResponse {
   statusCode: number;
   message: string;
@@ -5863,7 +5855,7 @@ export interface ApiServersGetReservationResponse {
 export interface BrowserInstancesStartResponse {
   statusCode: number;
   message: string;
-  data: { instanceGeneration?: string; engine?: "playwright" | "patchright"; stealth?: boolean; headless?: boolean; chromiumBuildId?: string; chromiumExecutablePath?: string; browserExecutablePath?: string; fingerprintId?: string; deviceScaleFactor?: number | null; screen?: { width?: number; height?: number } | null; proxy?: ProxySummary; profileKeys?: string[]; optionSources?: OptionSources; isMobile?: boolean | null; hasTouch?: boolean | null; colorScheme?: string | null; reducedMotion?: string | null; forcedColors?: string | null; permissions?: string[]; extraHTTPHeaderNames?: string[]; webrtcPolicy?: string | null; launchArguments?: string[]; display?: string; iframe_url?: string | null; browser_host?: string; browser_port?: number; sessionId?: string; sessionName?: string; timezoneId?: string | null; locale?: string | null; geolocation?: Geolocation; viewport?: InstanceViewport; viewportSource?: "creation" | "runtime"; userAgentString?: string; browserName?: string; browserFullVersion?: string; operatingSystemName?: string; operatingSystemPlatform?: string; operatingSystemVersion?: string; renderingEngine?: string; renderingEngineVersion?: string; webSocketDebuggerUrl?: string | null; devtoolsHttpUrl?: string | null; devtoolsFrontendUrl?: string | null; extensions?: string[]; useRemoteDebuggingPort?: boolean; remoteDebuggingAddress?: string | null; quicDisabled?: boolean; http3Disabled?: boolean; dnsOverHttpsEnabled?: boolean; dnsOverHttpsUrl?: string | null; tabs?: ({ id?: number; url?: string; isActive?: boolean; contextId: string; openerTabId: number /* min: 1 */ | null })[]; allowedOrigins?: string[] | null; checkpointId?: string | null; stateCoverage?: "none" | "chromiumUserDataDir" | "firefoxCookiesLocalStorage"; saveState?: "native" | "empty" | "open" | "saved" | "unconfirmed" | null; restored?: boolean; defaultMotion?: "instant" | "smooth" };
+  data: { instanceGeneration?: string; engine?: "playwright" | "patchright"; stealth?: boolean; headless?: boolean; chromiumBuildId?: string; chromiumExecutablePath?: string; browserExecutablePath?: string; fingerprintId?: string; deviceScaleFactor?: number | null; screen?: { width?: number; height?: number } | null; proxy?: ProxySummary; profileKeys?: string[]; optionSources?: OptionSources; isMobile?: boolean | null; hasTouch?: boolean | null; colorScheme?: string | null; reducedMotion?: string | null; forcedColors?: string | null; permissions?: string[]; extraHTTPHeaderNames?: string[]; webrtcPolicy?: string | null; launchArguments?: string[]; display?: string; iframe_url?: string | null; browser_host?: string; browser_port?: number; sessionId?: string; sessionName?: string; timezoneId?: string | null; locale?: string | null; geolocation?: Geolocation; viewport?: InstanceViewport; viewportSource?: "creation" | "runtime"; userAgentString?: string; browserName?: string; browserFullVersion?: string; operatingSystemName?: string; operatingSystemPlatform?: string; operatingSystemVersion?: string; renderingEngine?: string; renderingEngineVersion?: string; webSocketDebuggerUrl?: string | null; devtoolsHttpUrl?: string | null; devtoolsFrontendUrl?: string | null; extensions?: string[]; useRemoteDebuggingPort?: boolean; remoteDebuggingAddress?: string | null; quicDisabled?: boolean; http3Disabled?: boolean; dnsOverHttpsEnabled?: boolean; dnsOverHttpsUrl?: string | null; tabs?: ({ id?: number; url?: string; isActive?: boolean; contextId: string; openerTabId: number /* min: 1 */ | null })[]; allowedOrigins?: string[] | null; checkpointId?: string | null; stateCoverage?: "none" | "chromiumUserDataDir" | "firefoxCookiesLocalStorage"; saveState?: "native" | "empty" | "open" | "saved" | "unconfirmed" | null; restored?: boolean; defaultMotion?: "instant" | "smooth"; attached?: boolean };
 }
 
 /**
@@ -5992,12 +5984,14 @@ Explicit `iframe_url` values are never modified. */
   checkpointId?: string;
   /** How `/action` and `/actions` pace input on this instance when a request does not say: `instant` (the default: input goes out at once) or `smooth` (natural pointer paths and varied typing and key timing; see `motion` on `POST /action`). A request's own `motion` wins. Launch option of `/start`, `/restart` and `/launch-preview` only (on any other route that addresses an instance it is `400 VALIDATION_ERROR`; `/stop`, `/shutdown`, `/devtools-url` and the server-wide routes ignore it); not taken from a fingerprint profile or `userProfile`. On a running instance, omit it to keep the current setting; a different explicit value on `/start` is `409 REQUIRES_RESTART` (an instance that never set it counts as `instant`). On `/restart`, omitted keeps the current setting and `unset=defaultMotion` returns to `instant`. Repeating it in the query is `400 VALIDATION_ERROR`, even when a JSON body sets it. */
   defaultMotion?: "instant" | "smooth";
+  /** A browser window shared from a person's computer. `port` is where it answers on this computer; `key` is the key of the share. The key is in no answer: later requests send it in the header `X-Hoody-Share-Key`. */
+  attach?: { port: number /* min: 1, max: 65535 */; key: string };
 }
 
 export interface BrowserInstancesLaunchResponse {
   statusCode: number;
   message: string;
-  data: { instanceGeneration?: string; engine?: "playwright" | "patchright"; stealth?: boolean; headless?: boolean; chromiumBuildId?: string; chromiumExecutablePath?: string; browserExecutablePath?: string; fingerprintId?: string; deviceScaleFactor?: number | null; screen?: { width?: number; height?: number } | null; proxy?: ProxySummary; profileKeys?: string[]; optionSources?: OptionSources; isMobile?: boolean | null; hasTouch?: boolean | null; colorScheme?: string | null; reducedMotion?: string | null; forcedColors?: string | null; permissions?: string[]; extraHTTPHeaderNames?: string[]; webrtcPolicy?: string | null; launchArguments?: string[]; display?: string; iframe_url?: string | null; browser_host?: string; browser_port?: number; sessionId?: string; sessionName?: string; timezoneId?: string | null; locale?: string | null; geolocation?: Geolocation; viewport?: InstanceViewport; viewportSource?: "creation" | "runtime"; userAgentString?: string; browserName?: string; browserFullVersion?: string; operatingSystemName?: string; operatingSystemPlatform?: string; operatingSystemVersion?: string; renderingEngine?: string; renderingEngineVersion?: string; webSocketDebuggerUrl?: string | null; devtoolsHttpUrl?: string | null; devtoolsFrontendUrl?: string | null; extensions?: string[]; useRemoteDebuggingPort?: boolean; remoteDebuggingAddress?: string | null; quicDisabled?: boolean; http3Disabled?: boolean; dnsOverHttpsEnabled?: boolean; dnsOverHttpsUrl?: string | null; tabs?: ({ id?: number; url?: string; isActive?: boolean; contextId: string; openerTabId: number /* min: 1 */ | null })[]; allowedOrigins?: string[] | null; checkpointId?: string | null; stateCoverage?: "none" | "chromiumUserDataDir" | "firefoxCookiesLocalStorage"; saveState?: "native" | "empty" | "open" | "saved" | "unconfirmed" | null; restored?: boolean; defaultMotion?: "instant" | "smooth" };
+  data: { instanceGeneration?: string; engine?: "playwright" | "patchright"; stealth?: boolean; headless?: boolean; chromiumBuildId?: string; chromiumExecutablePath?: string; browserExecutablePath?: string; fingerprintId?: string; deviceScaleFactor?: number | null; screen?: { width?: number; height?: number } | null; proxy?: ProxySummary; profileKeys?: string[]; optionSources?: OptionSources; isMobile?: boolean | null; hasTouch?: boolean | null; colorScheme?: string | null; reducedMotion?: string | null; forcedColors?: string | null; permissions?: string[]; extraHTTPHeaderNames?: string[]; webrtcPolicy?: string | null; launchArguments?: string[]; display?: string; iframe_url?: string | null; browser_host?: string; browser_port?: number; sessionId?: string; sessionName?: string; timezoneId?: string | null; locale?: string | null; geolocation?: Geolocation; viewport?: InstanceViewport; viewportSource?: "creation" | "runtime"; userAgentString?: string; browserName?: string; browserFullVersion?: string; operatingSystemName?: string; operatingSystemPlatform?: string; operatingSystemVersion?: string; renderingEngine?: string; renderingEngineVersion?: string; webSocketDebuggerUrl?: string | null; devtoolsHttpUrl?: string | null; devtoolsFrontendUrl?: string | null; extensions?: string[]; useRemoteDebuggingPort?: boolean; remoteDebuggingAddress?: string | null; quicDisabled?: boolean; http3Disabled?: boolean; dnsOverHttpsEnabled?: boolean; dnsOverHttpsUrl?: string | null; tabs?: ({ id?: number; url?: string; isActive?: boolean; contextId: string; openerTabId: number /* min: 1 */ | null })[]; allowedOrigins?: string[] | null; checkpointId?: string | null; stateCoverage?: "none" | "chromiumUserDataDir" | "firefoxCookiesLocalStorage"; saveState?: "native" | "empty" | "open" | "saved" | "unconfirmed" | null; restored?: boolean; defaultMotion?: "instant" | "smooth"; attached?: boolean };
 }
 
 export interface BrowserInstancesStopResponse {
@@ -6229,7 +6223,7 @@ export interface BrowserPageEvaluateResponse {
 export interface BrowserInstancesGetResponse {
   statusCode: number;
   message: string;
-  data: { instanceGeneration?: string; engine?: "playwright" | "patchright"; stealth?: boolean; headless?: boolean; chromiumBuildId?: string; chromiumExecutablePath?: string; browserExecutablePath?: string; fingerprintId?: string; deviceScaleFactor?: number | null; screen?: { width?: number; height?: number } | null; proxy?: ProxySummary; profileKeys?: string[]; optionSources?: OptionSources; isMobile?: boolean | null; hasTouch?: boolean | null; colorScheme?: string | null; reducedMotion?: string | null; forcedColors?: string | null; permissions?: string[]; extraHTTPHeaderNames?: string[]; webrtcPolicy?: string | null; launchArguments?: string[]; display?: string; iframe_url?: string | null; browser_host?: string; browser_port?: number; sessionId?: string; sessionName?: string; timezoneId?: string | null; locale?: string | null; geolocation?: Geolocation; viewport?: InstanceViewport; viewportSource?: "creation" | "runtime"; userAgentString?: string; browserName?: string; browserFullVersion?: string; operatingSystemName?: string; operatingSystemPlatform?: string; operatingSystemVersion?: string; renderingEngine?: string; renderingEngineVersion?: string; webSocketDebuggerUrl?: string | null; devtoolsHttpUrl?: string | null; devtoolsFrontendUrl?: string | null; extensions?: string[]; useRemoteDebuggingPort?: boolean; remoteDebuggingAddress?: string | null; quicDisabled?: boolean; http3Disabled?: boolean; dnsOverHttpsEnabled?: boolean; dnsOverHttpsUrl?: string | null; tabs?: ({ id?: number; url?: string; isActive?: boolean; contextId: string; openerTabId: number /* min: 1 */ | null })[]; allowedOrigins?: string[] | null; checkpointId?: string | null; stateCoverage?: "none" | "chromiumUserDataDir" | "firefoxCookiesLocalStorage"; saveState?: "native" | "empty" | "open" | "saved" | "unconfirmed" | null; restored?: boolean; defaultMotion?: "instant" | "smooth" };
+  data: { instanceGeneration?: string; engine?: "playwright" | "patchright"; stealth?: boolean; headless?: boolean; chromiumBuildId?: string; chromiumExecutablePath?: string; browserExecutablePath?: string; fingerprintId?: string; deviceScaleFactor?: number | null; screen?: { width?: number; height?: number } | null; proxy?: ProxySummary; profileKeys?: string[]; optionSources?: OptionSources; isMobile?: boolean | null; hasTouch?: boolean | null; colorScheme?: string | null; reducedMotion?: string | null; forcedColors?: string | null; permissions?: string[]; extraHTTPHeaderNames?: string[]; webrtcPolicy?: string | null; launchArguments?: string[]; display?: string; iframe_url?: string | null; browser_host?: string; browser_port?: number; sessionId?: string; sessionName?: string; timezoneId?: string | null; locale?: string | null; geolocation?: Geolocation; viewport?: InstanceViewport; viewportSource?: "creation" | "runtime"; userAgentString?: string; browserName?: string; browserFullVersion?: string; operatingSystemName?: string; operatingSystemPlatform?: string; operatingSystemVersion?: string; renderingEngine?: string; renderingEngineVersion?: string; webSocketDebuggerUrl?: string | null; devtoolsHttpUrl?: string | null; devtoolsFrontendUrl?: string | null; extensions?: string[]; useRemoteDebuggingPort?: boolean; remoteDebuggingAddress?: string | null; quicDisabled?: boolean; http3Disabled?: boolean; dnsOverHttpsEnabled?: boolean; dnsOverHttpsUrl?: string | null; tabs?: ({ id?: number; url?: string; isActive?: boolean; contextId: string; openerTabId: number /* min: 1 */ | null })[]; allowedOrigins?: string[] | null; checkpointId?: string | null; stateCoverage?: "none" | "chromiumUserDataDir" | "firefoxCookiesLocalStorage"; saveState?: "native" | "empty" | "open" | "saved" | "unconfirmed" | null; restored?: boolean; defaultMotion?: "instant" | "smooth"; attached?: boolean };
 }
 
 export interface BrowserTabsListResponse {
@@ -6421,7 +6415,7 @@ export interface BrowserPageTraverseResponse {
 }
 
 /**
- * Which endpoints each action takes (checked before anything runs, 400 otherwise): click, hover, fill, type, select and check need `target`; press takes an optional `target` (without one the key goes to the focused element); scroll takes an optional `target` and, without one, needs a non-zero `deltaX` or `deltaY`; drag needs `target` and `to`; upload needs `target` and `files`. A `point` of a marks screenshot may stand in for `target` on click, hover, scroll and drag, and a `toPoint` for `to` on drag (never both).
+ * Which endpoints each action takes (checked before anything runs, 400 otherwise): click, hover, fill, type, select and check need `target`; press takes an optional `target` (without one the key goes to the focused element); scroll takes an optional `target` and, without one, needs a non-zero `deltaX` or `deltaY`; drag needs `target` and `to`; upload needs `target` and `files`; drop needs `target` and either `files` or `data`. A `point` of a marks screenshot may stand in for `target` on click, hover, scroll and drag, and a `toPoint` for `to` on drag (never both).
  */
 export interface BrowserPageActRequest {
   /** From /metadata; mismatch → 409 INSTANCE_CHANGED. An empty value is a `400 VALIDATION_ERROR` (`details.field`: `instanceGeneration`), never read as omitted. */
@@ -6442,7 +6436,7 @@ export interface BrowserPageActRequest {
    * @pattern ^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$
    */
   operationId?: string;
-  action: "click" | "fill" | "type" | "press" | "select" | "check" | "hover" | "scroll" | "drag" | "upload";
+  action: "click" | "fill" | "type" | "press" | "select" | "check" | "hover" | "scroll" | "drag" | "upload" | "drop";
   target?: Target;
   /** How this action's input is paced: `instant` (input goes out at once, as before) or `smooth` (the pointer moves along a natural path to the point it acts on, and typing and key presses get varied timing). Omitted: on `/actions` the batch's `motion`, then the instance's `defaultMotion`, then `instant`. It changes click (every `clickCount`), hover, drag, type, press and an upload that opens a file chooser; fill, check, select, scroll and a direct upload run as before, and a valid value there is accepted and has no effect. Smooth motion is spent from `timeoutMs` and shortened when little time is left; pointer movement on its own can trigger page behaviour (hover menus, tooltips). A `type` with its own `delayMs`, or a value with characters made of several code points (most emoji, combined accents) or longer than 256 characters, is typed as with `instant`; a drag between a capture point and an element inside a transformed frame is also delivered as with `instant`. A query `motion` is `400 VALIDATION_ERROR`; a wait step takes no `motion`. */
   motion?: "instant" | "smooth";
@@ -6450,8 +6444,8 @@ export interface BrowserPageActRequest {
   to?: Target;
   /** 1 to 8 preconditions (at most 16 leaves total, stableForMs forbidden) checked once in order with zero waiting before target resolution or dispatch. First unmet precondition fails with 409 PRECONDITION_FAILED (outcome not-started). */
   before?: WaitCondition[];
-  /** One to ten entries. Each popup requires a distinct engine-reported opening from this tab after dispatch. Claims remain active through collection. Each download keeps one download the action starts as an artifact (kind `download`); several take the downloads in the order they start, and further downloads are cancelled. A download no answer reports as its `artifact` is not kept: the action failed, or the download finished only after its entry was answered. */
-  expect?: ({ kind: "popup" | "download" })[];
+  /** One to ten entries. Each popup requires a distinct engine-reported opening from this tab after dispatch. Claims remain active through collection. Each download keeps one download the action starts as an artifact (kind `download`); several take the downloads in the order they start, and further downloads are cancelled. A download no answer reports as its `artifact` is not kept: the action failed, or the download finished only after its entry was answered. Each response takes one response this tab receives after the input was sent (a different one per entry) and names its `requestId`, for GET /network/{requestId}. */
+  expect?: ({ kind: "popup" | "download" | "response"; url?: string; urlPrefix?: string; method?: string; status?: number /* min: 100, max: 599 */ })[];
   dialog?: DialogPolicy;
   /** fill / type: the text. Never echoed. */
   value?: string;
@@ -6464,11 +6458,13 @@ export interface BrowserPageActRequest {
   /** press: Playwright key syntax (e.g. "Enter", "Control+a", "Shift++" for the + key): one key, optionally after modifiers (Shift, Control, Alt, Meta, ControlOrMeta). An unknown key name → 400 before anything is sent, and so is an unknown modifier or a chord ending in a + separator. Without a `target`, the key goes to the element that has focus. */
   key?: string;
   /**
-   * upload: the files to put into the file input, 1 to 10 `{artifactId}` objects (an empty list, or more than 10 with `details.limit` `uploadFileCount`, is `400 VALIDATION_ERROR`). Each artifact may be at most 16777216 bytes (16 MiB). An input without `multiple` takes one file. Paths are never accepted.
+   * upload: the files to put into the file input; drop: the files to drop on the page (together at most 16 MiB). 1 to 10 `{artifactId}` objects (an empty list, or more than 10 with `details.limit` `uploadFileCount`, is `400 VALIDATION_ERROR`). Each artifact may be at most 16777216 bytes (16 MiB). An input without `multiple` takes one file. Paths are never accepted.
    * @minItems 1
    * @maxItems 10
    */
   files?: { artifactId: string }[];
+  /** drop: what to drop instead of `files`, as if it was dragged in from another window: at least one of `text`, `html` and `url`. The page reads them as `text/plain`, `text/html` and `text/uri-list`. All three together may have at most 300000 bytes in UTF-8 (`400 VALIDATION_ERROR` with `details.limit` `dropDataBytes`). Giving both `files` and `data` is `400 VALIDATION_ERROR`. */
+  data?: { text?: string; html?: string; url?: string };
   /**
    * select: option values or labels (first match wins). No match → 504 with details.availableOptions.
    * @minItems 1
@@ -6506,7 +6502,7 @@ export interface BrowserPageActRequest {
 export interface BrowserPageActResponse {
   statusCode: number;
   message: string;
-  data: { instanceGeneration: string; tabId: number; elapsedMs: number; action: string; url: string; dialog: { type?: string; message?: string; response?: string; handledElsewhere?: boolean } | null; operationId?: string; replayed?: boolean; resultRetained?: boolean; expected?: ExpectedResult[]; after?: { verified: boolean | null; reason: "met" | "timeout" | "stale-snapshot" | "ambiguous" | "frame-gone" | "tab-closed" | "tab-crashed" | "error" | null; observation: "none" | "interactive" | "diff"; elapsedMs: number; snapshotId: string | null; format: string | null; snapshot: string | null; nextCursor: string | null; baseSnapshotId: string | null; truncated: boolean | null; retained: boolean | null; fullRefresh: boolean | null; chars: number | null; changes: { startLine: number /* min: 0 */; deleteCount: number /* min: 0 */; lines: string[] }[] | null; unreadFrames: string[] | null; observationError: "timeout" | "tab-closed" | "tab-crashed" | "navigated" | "error" | null }; upload?: { fileCount: number /* min: 1, max: 10 */; mode: "direct" | "chooser"; acceptMismatch: boolean } | null };
+  data: { instanceGeneration: string; tabId: number; elapsedMs: number; action: string; url: string; dialog: { type?: string; message?: string; response?: string; handledElsewhere?: boolean } | null; operationId?: string; replayed?: boolean; resultRetained?: boolean; expected?: ExpectedResult[]; after?: { verified: boolean | null; reason: "met" | "timeout" | "stale-snapshot" | "ambiguous" | "frame-gone" | "tab-closed" | "tab-crashed" | "error" | null; observation: "none" | "interactive" | "diff"; elapsedMs: number; snapshotId: string | null; format: string | null; snapshot: string | null; nextCursor: string | null; baseSnapshotId: string | null; truncated: boolean | null; retained: boolean | null; fullRefresh: boolean | null; chars: number | null; changes: { startLine: number /* min: 0 */; deleteCount: number /* min: 0 */; lines: string[] }[] | null; unreadFrames: string[] | null; observationError: "timeout" | "tab-closed" | "tab-crashed" | "navigated" | "error" | null }; upload?: { fileCount: number /* min: 1, max: 10 */; mode: "direct" | "chooser"; acceptMismatch: boolean } | null; drop?: { fileCount: number /* min: 0, max: 10 */; dataTypes: ("text" | "html" | "url")[]; takenBy: "page" | "field" | "unknown" } | null };
 }
 
 /**
@@ -6569,7 +6565,7 @@ export interface BrowserPageWaitRequest {
 export interface BrowserPageWaitResponse {
   statusCode: number;
   message: string;
-  data: { instanceGeneration: string; tabId: number; elapsedMs: number; matched: true; url: string };
+  data: { instanceGeneration: string; tabId: number; elapsedMs: number; matched: true; url: string; requestId?: string };
 }
 
 export interface BrowserPageActManyRequest {
@@ -6800,7 +6796,7 @@ export interface BrowserArtifactsCreateRequest {
 export interface BrowserArtifactsCreateResponse {
   statusCode: number;
   message: string;
-  data: { instanceGeneration: string; artifactId: string; kind: "upload" | "download" | "recording"; name: string; mimeType: string; size: number /* min: 0, max: 67108864 */; sha256: string; state: "ready"; createdAt: string; expiresAt: string };
+  data: { instanceGeneration: string; artifactId: string; kind: "upload" | "download" | "recording" | "network"; name: string; mimeType: string; size: number /* min: 0, max: 67108864 */; sha256: string; state: "ready"; createdAt: string; expiresAt: string };
 }
 
 /**
@@ -6809,7 +6805,7 @@ export interface BrowserArtifactsCreateResponse {
 export interface BrowserArtifactsGetResponse {
   statusCode: number;
   message: string;
-  data: { instanceGeneration: string; artifactId: string; kind: "upload" | "download" | "recording"; name: string; mimeType: string; size: number /* min: 0, max: 67108864 */; sha256: string; state: "ready"; createdAt: string; expiresAt: string };
+  data: { instanceGeneration: string; artifactId: string; kind: "upload" | "download" | "recording" | "network"; name: string; mimeType: string; size: number /* min: 0, max: 67108864 */; sha256: string; state: "ready"; createdAt: string; expiresAt: string };
 }
 
 /**
@@ -6830,6 +6826,57 @@ export interface BrowserArtifactsDeleteResponse {
   statusCode: number;
   message: string;
   data: { instanceGeneration: string; artifactId: string; deleted: true };
+}
+
+/**
+ * A HAR 1.2 document. It opens in the network panel of a browser's developer tools and in other HAR viewers.
+ */
+export interface BrowserNetworkExportHarResponse {
+  statusCode: number;
+  message: string;
+  data: { log: { version: "1.2"; creator: { name: string; version: string }; pages: Record<string, unknown>[]; entries: Record<string, unknown>[]; _hoody: { instanceGeneration: string; count: number /* min: 0 */; dropped: number /* min: 0 */; truncated: boolean; timedOut: boolean; bodiesLeftOut: number /* min: 0 */ } } };
+}
+
+/**
+ * One request on record, with its headers and, when asked for, its bodies.
+ */
+export interface BrowserNetworkRequestsGetResponse {
+  statusCode: number;
+  message: string;
+  data: { instanceGeneration: string; requestId: string; tabId: number /* min: 1 */; url: string; method: string; resourceType: string; state: "request" | "response" | "finished" | "failed"; status: number /* min: 0 */ | null; failure: "aborted" | "timeout" | "connection" | "dns" | "blocked" | "other" | null; timestamp: string; durationMs: number /* min: 0 */ | null; timing: { dnsMs: number /* min: 0 */ | null; connectMs: number /* min: 0 */ | null; tlsMs: number /* min: 0 */ | null; waitMs: number /* min: 0 */ | null; receiveMs: number /* min: 0 */ | null }; redirectedFrom: string | null; redirectedTo: string | null; fromServiceWorker: boolean | null; requestHeaders: Record<string, string> | null; responseHeaders: Record<string, string> | null; requestBody?: { mimeType: string | null; size: number /* min: 0 */ | null; text: string | null; base64: string | null; truncated: boolean; exact: boolean } | null; responseBody?: { mimeType: string | null; size: number /* min: 0 */ | null; text: string | null; base64: string | null; truncated: boolean; exact: boolean } | null; elapsedMs: number /* min: 0 */ };
+}
+
+/**
+ * All fields are optional; other keys are refused.
+ */
+export interface BrowserNetworkRequestsSaveBodyRequest {
+  /** Which body to keep. JSON body only. */
+  body?: "response" | "request";
+  /**
+   * The file name, at most 1024 characters. Without it, a name is made from the address and the type. JSON body only.
+   * @maxLength 1024
+   */
+  name?: string | null;
+  /**
+   * How long to wait for the response to be complete when it is not yet, in milliseconds. `0` answers at once. At most `timeoutMs`. JSON body only.
+   * @minimum 0
+   * @maximum 30000
+   */
+  waitMs?: number /* min: 0, max: 30000 */;
+  /**
+   * Budget for the whole operation in milliseconds (1 to 30000, default 10000). Overrides the query.
+   * @minimum 1
+   * @maximum 30000
+   */
+  timeoutMs?: number /* min: 1, max: 30000 */;
+  /** Optional generation from /metadata or /start. Overrides the query. A JSON null means no guard. */
+  instanceGeneration?: string | null;
+}
+
+export interface BrowserNetworkRequestsSaveBodyResponse {
+  statusCode: number;
+  message: string;
+  data: { instanceGeneration: string; requestId: string; body: "response" | "request"; artifactId: string; kind: "upload" | "download" | "recording" | "network"; name: string; mimeType: string; size: number /* min: 0, max: 67108864 */; sha256: string; state: "ready"; createdAt: string; expiresAt: string };
 }
 
 export interface BrowserChallengesListResponse {
@@ -6860,6 +6907,12 @@ export interface BrowserChallengesSetPolicyResponse {
   statusCode: number;
   message: string;
   data: { instanceGeneration: string; tabId: number /* min: 1 */; onChallenge: "off" | "report" | "handoff"; effectivePolicy: "off" | "report" | "handoff"; needsVisibleBrowser: boolean; elapsedMs: number /* min: 0 */ };
+}
+
+export interface BrowserPerformanceGetResponse {
+  statusCode: number;
+  message: string;
+  data: { instanceGeneration: string; tabId: number /* min: 1 */; url: string; httpStatus: number | null; observedAt: string; reload: { settled: boolean; cache: "bypassed" | "used"; cpuSlowdown: number /* min: 1, max: 20 */ | null } | null; document: { state: "loading" | "interactive" | "complete"; navigationType: string | null; restored: boolean | null; ageMs: number /* min: 0 */; domContentLoadedMs: number /* min: 0 */ | null; loadMs: number /* min: 0 */ | null }; metrics: { timeToFirstByte: { value: number /* min: 0 */ | null; rating: "good" | "needs-improvement" | "poor" | null; reason: "not-supported" | "not-painted" | "was-hidden" | "no-candidate" | "ended-by-input" | "no-interaction" | "no-load" | "still-loading" | "record-full" | "count-unknown" | null }; firstContentfulPaint: { value: number /* min: 0 */ | null; rating: "good" | "needs-improvement" | "poor" | null; reason: "not-supported" | "not-painted" | "was-hidden" | "no-candidate" | "ended-by-input" | "no-interaction" | "no-load" | "still-loading" | "record-full" | "count-unknown" | null }; largestContentfulPaint: { value: number /* min: 0 */ | null; rating: "good" | "needs-improvement" | "poor" | null; reason: "not-supported" | "not-painted" | "was-hidden" | "no-candidate" | "ended-by-input" | "no-interaction" | "no-load" | "still-loading" | "record-full" | "count-unknown" | null; element: { tag: string; selector: string | null } | null; url: string | null; areaPixels: number /* min: 0 */ | null }; cumulativeLayoutShift: { value: number /* min: 0 */ | null; rating: "good" | "needs-improvement" | "poor" | null; reason: "not-supported" | "not-painted" | "was-hidden" | "no-candidate" | "ended-by-input" | "no-interaction" | "no-load" | "still-loading" | "record-full" | "count-unknown" | null; shifts: ({ value: number /* min: 0 */; atMs: number /* min: 0 */; elements: ({ tag: string; selector: string | null })[] })[]; truncated: boolean }; interactionToNextPaint: { value: number /* min: 0 */ | null; rating: "good" | "needs-improvement" | "poor" | null; reason: "not-supported" | "not-painted" | "was-hidden" | "no-candidate" | "ended-by-input" | "no-interaction" | "no-load" | "still-loading" | "record-full" | "count-unknown" | null; event: string | null; element: { tag: string; selector: string | null } | null; inputDelayMs: number /* min: 0 */ | null; processingMs: number /* min: 0 */ | null; presentationMs: number /* min: 0 */ | null; truncated: boolean }; totalBlockingTime: { value: number /* min: 0 */ | null; rating: "good" | "needs-improvement" | "poor" | null; reason: "not-supported" | "not-painted" | "was-hidden" | "no-candidate" | "ended-by-input" | "no-interaction" | "no-load" | "still-loading" | "record-full" | "count-unknown" | null; longTaskCount: number /* min: 0 */ | null; longTasks: ({ startMs: number /* min: 0 */; durationMs: number /* min: 0 */; scriptUrl: string | null })[]; truncated: boolean } }; dom: { elements: number /* min: 0 */; maxDepth: number /* min: 0 */; maxChildren: number /* min: 0 */; truncated: boolean }; requests: { count: number /* min: 0 */; transferBytes: number /* min: 0 */; unknownSizes: number /* min: 0 */; truncated: boolean; byType: { document?: { count: number /* min: 0 */; transferBytes: number /* min: 0 */; unknownSizes: number /* min: 0 */ }; script?: { count: number /* min: 0 */; transferBytes: number /* min: 0 */; unknownSizes: number /* min: 0 */ }; stylesheet?: { count: number /* min: 0 */; transferBytes: number /* min: 0 */; unknownSizes: number /* min: 0 */ }; image?: { count: number /* min: 0 */; transferBytes: number /* min: 0 */; unknownSizes: number /* min: 0 */ }; font?: { count: number /* min: 0 */; transferBytes: number /* min: 0 */; unknownSizes: number /* min: 0 */ }; media?: { count: number /* min: 0 */; transferBytes: number /* min: 0 */; unknownSizes: number /* min: 0 */ }; fetch?: { count: number /* min: 0 */; transferBytes: number /* min: 0 */; unknownSizes: number /* min: 0 */ }; other?: { count: number /* min: 0 */; transferBytes: number /* min: 0 */; unknownSizes: number /* min: 0 */ } }; slowest: PerformanceRequest[]; largest: PerformanceRequest[]; renderBlocking: { count: number /* min: 0 */ | null; reason: "not-supported" | "not-painted" | "was-hidden" | "no-candidate" | "ended-by-input" | "no-interaction" | "no-load" | "still-loading" | "record-full" | "count-unknown" | null; list: PerformanceRequest[] } }; elapsedMs: number /* min: 0 */ };
 }
 
 export interface BrowserHandoffGetResponse {
@@ -6937,6 +6990,8 @@ export interface BrowserContextsCreateRequest {
    * @maximum 30000
    */
   timeoutMs?: number /* min: 1, max: 30000 */;
+  /** A proxy for this context alone, in place of the instance's. Every request of the context's tabs goes through it, and it resolves their host names (with `socks4://` on Chromium the browser looks them up itself); the default context and the other contexts keep their own routes. Same rules as the launch options `proxyServer`, `proxyUsername`, `proxyPassword` and `proxyBypass`. JSON `null` is as omitted: the instance's own route. WebRTC is a setting of the whole browser: start the instance with `webrtcPolicy=disable_non_proxied_udp` to keep its UDP from going around the proxy. */
+  proxy?: { server: string; username?: string | null; password?: string | null; bypass?: string | null } | null;
 }
 
 /**
@@ -6963,6 +7018,133 @@ export interface BrowserContextsDeleteResponse {
   statusCode: number;
   message: string;
   data: { instanceGeneration: string; contextId: string; deleted: true; closedTabIds: number /* min: 1, max: 9007199254740991 */[] };
+}
+
+export interface BrowserNetworkRulesListResponse {
+  statusCode: number;
+  message: string;
+  data: { instanceGeneration: string; rules: NetworkRule[]; maxRules: number; mockBytes: number /* min: 0 */; maxMockBytes: number };
+}
+
+export interface BrowserNetworkRulesAddRequest {
+  /**
+   * The rules, in order.
+   * @minItems 1
+   * @maxItems 50
+   */
+  rules?: NetworkRuleInput[] | null;
+  /** Resource types to block for the whole instance: a list, or one text with commas. */
+  block?: ("document" | "stylesheet" | "image" | "media" | "font" | "script" | "texttrack" | "xhr" | "fetch" | "eventsource" | "manifest" | "other")[] | string | null;
+  /** `first` puts the new rules before the ones already there. */
+  position?: "first" | "last" | null;
+  /** Optional guard: the generation from /metadata. A mismatch is `409 INSTANCE_CHANGED`. */
+  instanceGeneration?: string | null;
+  /**
+   * The operation's budget in milliseconds (1 to 30000, default 10000).
+   * @minimum 1
+   * @maximum 30000
+   */
+  timeoutMs?: number /* min: 1, max: 30000 */;
+}
+
+export interface BrowserNetworkRulesAddResponse {
+  statusCode: number;
+  message: string;
+  data: { instanceGeneration: string; rules: NetworkRule[] };
+}
+
+export interface BrowserNetworkRulesClearRequest {
+  /**
+   * Only the rules scoped to this tab.
+   * @minimum 1
+   */
+  tabId?: number /* min: 1 */ | null;
+  /**
+   * Only the rules scoped to this context.
+   * @pattern ^ctx_(default|[0-9a-f]{48})$
+   */
+  contextId?: string | null;
+  /** Optional guard: the generation from /metadata. A mismatch is `409 INSTANCE_CHANGED`. */
+  instanceGeneration?: string | null;
+  /**
+   * The operation's budget in milliseconds (1 to 30000, default 10000).
+   * @minimum 1
+   * @maximum 30000
+   */
+  timeoutMs?: number /* min: 1, max: 30000 */;
+}
+
+export interface BrowserNetworkRulesClearResponse {
+  statusCode: number;
+  message: string;
+  data: { instanceGeneration: string; deleted: number /* min: 0 */ };
+}
+
+export interface BrowserNetworkRulesDeleteRequest {
+  /** Optional guard: the generation from /metadata. A mismatch is `409 INSTANCE_CHANGED`. */
+  instanceGeneration?: string | null;
+  /**
+   * The operation's budget in milliseconds (1 to 30000, default 10000).
+   * @minimum 1
+   * @maximum 30000
+   */
+  timeoutMs?: number /* min: 1, max: 30000 */;
+}
+
+export interface BrowserNetworkRulesDeleteResponse {
+  statusCode: number;
+  message: string;
+  data: { instanceGeneration: string; ruleId: string; deleted: true };
+}
+
+export interface BrowserNetworkConditionsGetResponse {
+  statusCode: number;
+  message: string;
+  data: { pending: { tabIds: number /* min: 1 */[]; others: number /* min: 0 */ }; instanceGeneration: string; instance: { offline: boolean; latencyMs: number /* min: 0 */; downloadKbps: number /* min: 0 */; uploadKbps: number /* min: 0 */ }; contexts: { contextId: string; offline: boolean; latencyMs: number /* min: 0 */; downloadKbps: number /* min: 0 */; uploadKbps: number /* min: 0 */ }[] };
+}
+
+export interface BrowserNetworkConditionsSetRequest {
+  /**
+   * Only this context. Omitted: the instance.
+   * @pattern ^ctx_(default|[0-9a-f]{48})$
+   */
+  contextId?: string | null;
+  /** True: requests of pages, frames and workers fail without reaching the network. The exceptions are in the description of the route. */
+  offline?: boolean | null;
+  /**
+   * Chromium only. The least time in milliseconds from a request to its answer. 0: none.
+   * @minimum 0
+   * @maximum 60000
+   */
+  latencyMs?: number /* min: 0, max: 60000 */ | null;
+  /**
+   * Chromium only. Kilobits a second towards the browser. 0: no limit.
+   * @minimum 0
+   * @maximum 10000000
+   */
+  downloadKbps?: number /* min: 0, max: 10000000 */ | null;
+  /**
+   * Chromium only. Kilobits a second from the browser. 0: no limit.
+   * @minimum 0
+   * @maximum 10000000
+   */
+  uploadKbps?: number /* min: 0, max: 10000000 */ | null;
+  /** Back to normal: for the instance and every context, or with `contextId` that context follows the instance again. Goes with no condition. */
+  reset?: boolean | null;
+  /** Optional guard: the generation from /metadata. A mismatch is `409 INSTANCE_CHANGED`. */
+  instanceGeneration?: string | null;
+  /**
+   * The operation's budget in milliseconds (1 to 30000, default 10000).
+   * @minimum 1
+   * @maximum 30000
+   */
+  timeoutMs?: number /* min: 1, max: 30000 */;
+}
+
+export interface BrowserNetworkConditionsSetResponse {
+  statusCode: number;
+  message: string;
+  data: { pending: { tabIds: number /* min: 1 */[]; others: number /* min: 0 */ }; instanceGeneration: string; instance: { offline: boolean; latencyMs: number /* min: 0 */; downloadKbps: number /* min: 0 */; uploadKbps: number /* min: 0 */ }; contexts: { contextId: string; offline: boolean; latencyMs: number /* min: 0 */; downloadKbps: number /* min: 0 */; uploadKbps: number /* min: 0 */ }[] };
 }
 
 export interface BrowserRecordingsStartRequest {
@@ -9019,11 +9201,11 @@ export interface ExecCacheClearRequest {
   execId?: string;
   /** DEPRECATED: scriptPath-based clear returns HTTP 400. VM cache is keyed by hostname. Use hostname or clearAll=true instead. */
   scriptPath?: string;
-  /** Clear the compiled script cache of every key the selector matches, or of every key with `clearAll`. */
+  /** Clear the compiled script cache of every key the selector matches, or of every key with `clearAll` alone. */
   clearVm?: boolean;
-  /** Also clear the shared state of every key the selector matches, or of every key with `clearAll`. When false, no shared state is cleared. */
+  /** Also clear the shared state of every key the selector matches, or of every key with `clearAll` alone. When false, no shared state is cleared. */
   clearState?: boolean;
-  /** When true, act on every hostname and exec ID instead of a selector: `clearVm` and `clearState` then apply to every key, and `hostname`, `execId` and `scriptPath` are not read. When false (the default), `hostname` is required (400 otherwise). */
+  /** When true and no `hostname`, `execId` or `scriptPath` is sent, `clearVm` and `clearState` apply to every hostname and exec ID. With `hostname` it changes nothing: they apply only to what `hostname` and `execId` name. `execId` without `hostname` is refused with 400. When false (the default), `hostname` is required (400 otherwise). */
   clearAll?: boolean;
 }
 
@@ -9074,7 +9256,7 @@ export interface ExecStoreClearRequest {
   execId?: string;
   /** Dot-separated path inside the stored state object, for example `settings` or `features.fastCheckout`. Removes that one key from the state stored exactly under the selector. Omit it to clear the whole state the selector names. */
   path?: string;
-  /** When true, clear the shared state of every hostname and exec ID, whatever `hostname`, `execId` and `path` name. When false (the default), `hostname` is required (400 otherwise). */
+  /** When true and nothing else is sent, clear the shared state of every hostname and exec ID. With `hostname` it changes nothing: only what `hostname`, `execId` and `path` name is cleared. `execId` or `path` without `hostname` is refused with 400. When false (the default), `hostname` is required (400 otherwise). */
   clearAll?: boolean;
 }
 
@@ -14313,7 +14495,7 @@ export interface FilesBackendsCreateZohoResponse {
 export interface FilesBackendsGetResponse {
   statusCode: number;
   message: string;
-  data: { backend_type?: string; connected?: boolean; created_at?: string; id?: string; mount_paths?: string[]; pending_uploads?: { bytes: number /* min: 0 */; count: number /* min: 0 */ }; server?: string; user?: string };
+  data: { backend_type?: string; connected?: boolean; created_at?: string; id?: string; mount_paths?: string[]; pending_uploads?: { bytes: number /* min: 0 */; count: number /* min: 0 */ }; server?: string; unsent_files?: string[]; user?: string };
 }
 
 /**
@@ -14472,6 +14654,11 @@ export type FilesUploadResponse =
       statusCode: number;
       message: string;
       data: { message?: string; mode?: string; path?: string; size?: number; success?: boolean };
+    }
+  | {
+      statusCode: number;
+      message: string;
+      data: { data: { size: number /* min: 0 */; stored: boolean }; message: string; success: boolean };
     };
 
 export type FilesUpdateRequest = MoveRequest | RenameRequest;
@@ -14987,6 +15174,8 @@ export interface TerminalCommandsRunRequest {
   cwd?: string;
   /** Run the command only from a staged file for the shell's user, never typed into the terminal. When it cannot be staged (an SSH session, a user the server cannot write files for), the answer is 409 STAGING_UNAVAILABLE and nothing runs. Not with mode raw */
   require_staged?: boolean;
+  /** Type the command's line also when a program somebody started in this terminal is in front, for example an editor, a Python prompt or a y/n question: the program then reads it as input. Default false: nothing is typed and the answer is 409 PROGRAM_IN_FRONT. To send input to a program on purpose, write and press are the better way. Not with mode raw */
+  into_program?: boolean;
   /** Tracked execution: needs require_staged, incarnation and id, implies wait=false (omit wait or send false: wait=true is refused with 400 VALIDATION_ERROR) and refuses timeout, reset, ephemeral, defer_pid and mode raw. The command runs only after the server lets its starter go, in a process group of its own made the terminal's foreground group; every process it starts stays a member until it exits. Read the workload with GET /api/v1/terminal/workloads and signal it with POST /api/v1/terminal/workloads/{command_id}/signal. Env values travel only in a staged file that is removed when the command starts, never in the terminal, its history or any answer. Sending the same incarnation, id, command, cwd, env and track_label again answers 200 with replayed true and runs nothing, also when both requests waited for the display together and when the terminal's command backlog is full; a different command under the same pair answers 409 COMMAND_ID_EXISTS */
   track?: boolean;
   /** The incarnation of the terminal's shell (from create or GET /api/v1/terminal/sessions): the command is admitted only on that shell, else 409 INCARNATION_MISMATCH. Required with track */
@@ -15160,6 +15349,11 @@ export interface TerminalSystemRebootResponse {
 export interface TerminalCommandsCancelRequest {
   /** Send SIGKILL to process group instead of SIGINT (default: false) */
   force?: boolean;
+  /**
+   * The terminal the command was started in (0 for a command started with ephemeral=true). The SDK sends the request to that terminal's service URL; without it, it asks terminal 1. The terminal service itself goes by the URL's terminal and does not read this field
+   * @pattern ^[0-9]{1,5}$
+   */
+  terminal_id?: string;
 }
 
 export interface TerminalCommandsCancelResponse {
@@ -16517,7 +16711,7 @@ export interface VmIsosListResponse {
 export interface VmIsosGetResponse {
   statusCode: number;
   message: string;
-  data: IsoStatus;
+  data: IsoStatus & { media?: IsoMedia };
 }
 
 export type VmIsosCreateRequest = BeginIsoUploadRequest;
@@ -16528,7 +16722,7 @@ export type VmIsosCreateRequest = BeginIsoUploadRequest;
 export interface VmIsosCreateResponse {
   statusCode: number;
   message: string;
-  data: IsoStatus;
+  data: IsoStatus & { media?: IsoMedia };
 }
 
 /**
@@ -16537,7 +16731,7 @@ export interface VmIsosCreateResponse {
 export interface VmIsosUploadPartResponse {
   statusCode: number;
   message: string;
-  data: IsoStatus;
+  data: IsoStatus & { media?: IsoMedia };
 }
 
 /**
@@ -16546,7 +16740,7 @@ export interface VmIsosUploadPartResponse {
 export interface VmIsosFinalizeResponse {
   statusCode: number;
   message: string;
-  data: IsoStatus;
+  data: IsoStatus & { media?: IsoMedia };
 }
 
 export interface VmIsosDownloadsListResponse {
@@ -16801,12 +16995,12 @@ export interface AgentAcpSetSecretResponse {
 }
 
 /**
- * The stored default.
+ * The stored default, with the model and effort stored for that agent in this realm.
  */
 export interface AgentAcpGetDefaultResponse {
   statusCode: number;
   message: string;
-  data: { delegated_agent?: "" | "claude" | "antigravity" };
+  data: { delegated_agent?: "" | "claude" | "antigravity"; model?: string; effort?: string };
 }
 
 export interface AgentAcpSetDefaultRequest {
@@ -16815,12 +17009,12 @@ export interface AgentAcpSetDefaultRequest {
 }
 
 /**
- * The stored default.
+ * The stored default, with the model and effort stored for that agent in this realm.
  */
 export interface AgentAcpSetDefaultResponse {
   statusCode: number;
   message: string;
-  data: { delegated_agent?: "" | "claude" | "antigravity" };
+  data: { delegated_agent?: "" | "claude" | "antigravity"; model?: string; effort?: string };
 }
 
 /**
@@ -16838,7 +17032,7 @@ export interface AgentFilesListResponse {
 export interface AgentDefinitionsListResponse {
   statusCode: number;
   message: string;
-  data: { items: ({ name: string; frontmatter_name?: string; description?: string; path: string; provenance: "user" | "project" | "user (shipped default)" | "shipped default (embedded)" | "product-owned (read-only)"; shadows_lower?: boolean; model?: string; labels?: string[]; effort?: string; max_turns?: number; tools?: string[]; strict_tools?: boolean; mcp_tools?: string[]; skills?: string[]; compaction_max_tokens?: number; auto_review?: { enabled?: boolean; reviewer_model?: string; verifier_model?: string; max_rounds?: number; min_severity?: "low" | "medium" | "high" | "critical"; verify?: boolean; max_cost_usd?: number; max_wall_ms?: number }; parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number; unknown_tools?: string[]; unknown_skills?: string[]; missing_vs_default?: string[]; name_mismatch?: boolean; duplicate_name?: boolean; is_configured_default?: boolean; shipped_default?: boolean; spawn_advertised: boolean; prompt_preview?: string; prompt?: string; realm: string })[]; meta: { total?: number; page?: number; limit?: number } };
+  data: { items: ({ name: string; frontmatter_name?: string; description?: string; path: string; provenance: "user" | "project" | "user (shipped default)" | "shipped default (embedded)" | "product-owned (read-only)"; shadows_lower?: boolean; model?: string; labels?: string[]; effort?: string; max_turns?: number; tools?: string[]; strict_tools?: boolean; mcp_tools?: string[]; skills?: string[]; compaction_max_tokens?: number; auto_review?: { enabled?: boolean; reviewer_model?: string; verifier_model?: string; max_rounds?: number; min_severity?: "low" | "medium" | "high" | "critical"; verify?: boolean; max_cost_usd?: number; max_wall_ms?: number }; parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number; unknown_tools?: string[]; unknown_skills?: string[]; missing_vs_default?: string[]; name_mismatch?: boolean; duplicate_name?: boolean; is_configured_default?: boolean; shipped_default?: boolean; own_file_unused?: boolean; spawn_advertised: boolean; prompt_preview?: string; prompt?: string; realm: string })[]; meta: { total?: number; page?: number; limit?: number } };
 }
 
 export interface AgentDefinitionsCreateRequest {
@@ -17023,7 +17217,7 @@ export interface AgentAudioListVoicesResponse {
 export interface AgentBotsListResponse {
   statusCode: number;
   message: string;
-  data: { items: ({ id: string; uid: string; realm: string; address: string; name: string; role: string; instructions: string; files: { accept_owner: boolean; allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[]; any_type_owner: boolean; max_file_bytes: number; max_files_per_message: number; retention_days: number; max_disk_bytes: number; vision_fallback: "agent" | "say" }; file_usage?: { day: string; files_today: number; bytes_today: number; disk_bytes: number; disk_max_bytes: number; vision_turns_today: number }; session_id: string; model: string; session_model?: string; backend?: "llm" | "acp"; delegated_agent?: "claude" | "antigravity"; delegated_model?: string; session_backend?: "acp"; session_delegated_agent?: "antigravity"; guardrails: string; allowed_computers: string[]; allowed_agents: string[]; yolo: boolean; guardrail_check: "strict" | "lenient" | "off"; async: boolean; wait_seconds: number; mcp_hints: boolean; routing: { mode: "off" | "suggest" | "auto"; light?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" }; heavy?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" } } | null; worker_backend: "llm" | "acp"; worker_delegated_agent: "" | "claude" | "antigravity"; allowed_worker_backends: string[]; worker_delegated_model: string; worker_delegated_effort: string; worker_model: string; worker_thinking: string; parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number; speech: { tts_model?: string; stt_model?: string; voice?: string; language?: string; speed?: number; stt_prompt?: string; speak_wakes?: boolean; speak_gates?: boolean; limits?: { tts_chars?: number; stt_seconds?: number } } | null; yolo_unapplied: ({ session_id: string; state: "pending" | "refused"; reason?: string })[]; created: string; created_by: { kind: "user" | "api" | "system"; id?: string }; revision: number; autonomy: { used: number; max: number; per_delegate_max: number; waiting_for_you: boolean }; realtime_items: { used: number | null; max: number }; open_delegates: number; working_delegates?: number; queued: number; turn_running: boolean; turn_id?: string; pending_gate: { session_id: string; gate_id: string; type: "confirm" | "question"; summary: string; generation: number } | null; channels: ({ id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; paired_count: number; requested_chats: number; notes: { code: string; field: string; reason?: string }[] })[] } | { id: string; realm: string; address: string; owned_elsewhere: boolean })[]; meta: { total?: number; page?: number; limit?: number }; suspended_count: number };
+  data: { items: ({ id: string; uid: string; realm: string; address: string; name: string; role: string; instructions: string; files: { accept_owner: boolean; allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[]; any_type_owner: boolean; max_file_bytes: number; max_files_per_message: number; retention_days: number; max_disk_bytes: number; vision_fallback: "agent" | "say" }; file_usage?: { day: string; files_today: number; bytes_today: number; disk_bytes: number; disk_max_bytes: number; vision_turns_today: number }; session_id: string; model: string; session_model?: string; backend?: "llm" | "acp"; delegated_agent?: "claude" | "antigravity"; delegated_model?: string; session_backend?: "acp"; session_delegated_agent?: "antigravity"; guardrails: string; allowed_computers: string[]; allowed_agents: string[]; yolo: boolean; guardrail_check: "strict" | "lenient" | "off"; guardrail_claude: { checks: number; tokens_in: number; tokens_out: number; since: string; last_at: string } | null; async: boolean; wait_seconds: number; mcp_hints: boolean; routing: { mode: "off" | "suggest" | "auto"; light?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" }; heavy?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" } } | null; workers_follow_bot: boolean; worker_backend: "llm" | "acp"; worker_delegated_agent: "" | "claude" | "antigravity"; allowed_worker_backends: string[]; worker_delegated_model: string; worker_delegated_effort: string; worker_model: string; worker_thinking: string; parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number; speech: { tts_model?: string; stt_model?: string; voice?: string; language?: string; speed?: number; stt_prompt?: string; speak_wakes?: boolean; speak_gates?: boolean; limits?: { tts_chars?: number; stt_seconds?: number } } | null; yolo_unapplied: ({ session_id: string; state: "pending" | "refused"; reason?: string })[]; created: string; created_by: { kind: "user" | "api" | "system"; id?: string }; revision: number; autonomy: { used: number; max: number; per_delegate_max: number; waiting_for_you: boolean }; realtime_items: { used: number | null; max: number }; open_delegates: number; working_delegates?: number; waiting_delegates?: number; last_activity?: string | null; queued: number; turn_running: boolean; turn_id?: string; pending_gate: { session_id: string; gate_id: string; type: "confirm" | "question"; summary: string; generation: number; message_waiting?: boolean; since?: string; cut?: boolean; text?: string; text_cut?: boolean } | null; channels: ({ id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; paired_count: number; requested_chats: number; notes: { code: string; field: string; reason?: string }[] })[]; closed_to_visitors?: { code: "bot_in_feed" | "bot_feed_history"; message: string; feeds: { id: string; name: string }[] } } | { id: string; realm: string; address: string; owned_elsewhere: boolean })[]; meta: { total?: number; page?: number; limit?: number }; suspended_count: number };
 }
 
 export interface AgentBotsCreateRequest {
@@ -17054,7 +17248,7 @@ export interface AgentBotsCreateRequest {
   allowed_agents?: string[];
   /** Run every delegate with YOLO approvals granted without asking. The web_fetch address screen still applies to Bot turns. Default false. */
   yolo?: boolean;
-  /** How the Bot's dispatches and delegate messages are checked against its guardrails before they go out. strict: work that may break a guardrail is refused, and so is work whose check cannot be completed (the Bot tells you, and tries again later only when that can help). The check needs the guardrail checker (Jev). A key-backed jev.model needs that provider's API key: without one, strict refuses every dispatch and delegate message of a Bot that has guardrails, and the Bot says which key is missing. hoody-ai/hoody-decide needs no key (it is set explicitly in jev.model, it is not the default). With hoody-ai/hoody-decide, while a decision limit of this AI server's plan is used up, strict refuses until the reset time the Bot names. lenient: work that may break a guardrail is refused; when the check cannot be completed, the work goes ahead unchecked. off: no check. A Bot with no guardrails is never checked. Default strict. */
+  /** How the Bot's dispatches and delegate messages are checked against its guardrails before they go out. The check can miss a breach. Approvals and permissions stay the real limits. strict: work that may break a guardrail waits for your approval (the whole step, allow once or deny), and is refused where nobody can be asked, such as on a schedule or for a visitor; the Bot's log then says why. Work whose check cannot be completed is refused too (the Bot tells you, and tries again later only when that can help). The check uses the guardrail checker (Jev). While the provider of jev.model has no API key, it uses the Claude Code sign-in of this computer instead, which uses up your own Claude plan: about 1,100 tokens for each check of a short task (the Bot's guardrail_claude counts them). hoody-ai/hoody-decide needs no key (it is set explicitly in jev.model, it is not the default). Without any of them strict refuses every dispatch and delegate message of a Bot that has guardrails, and the Bot says what is missing. With hoody-ai/hoody-decide, while a decision limit of this AI server's plan is used up, strict refuses until the reset time the Bot names. lenient: as strict for work that may break a guardrail; when the check cannot be completed, the work goes ahead unchecked. off: no check. A Bot with no guardrails is never checked. Default strict. */
   guardrail_check?: "strict" | "lenient" | "off";
   /** true: answers on the OpenAI, Anthropic and MCP URLs come at once; false: one waits up to wait_seconds for delegates its reply started. Default false. */
   async?: boolean;
@@ -17068,17 +17262,17 @@ export interface AgentBotsCreateRequest {
   mcp_hints?: boolean;
   /** Which model and thinking setting each new delegate starts with. light and heavy name two workers (a model and a thinking setting). mode off (the default): delegates start as they always do. suggest: the Bot's routing checker reads each new task and the pick is shown, but nothing changes. auto: each new delegate starts on the picked worker; tasks such as finding an unknown cause, concurrency, security, distributed systems, large rewrites, production migrations, bug-hunting reviews, careful math or new designs go to heavy, the rest to light, and heavy is used when the check cannot be made. A task longer than 6000 characters goes to heavy without a check. When routing is on, the task, including the text of the user's messages it attaches, is sent to the routing checker, a model of an outside AI service, whatever provider the guardrail check uses. Send null to remove routing. Omitted: off. */
   routing?: { mode: "off" | "suggest" | "auto"; light?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" }; heavy?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" } } | null;
-  /** What a delegate runs on when the dispatch names no backend: llm (Hoody, the default) or acp (the delegated agent worker_delegated_agent). null: llm. */
+  /** What a delegate runs on when the dispatch names no backend: llm (Hoody) or acp (the delegated agent worker_delegated_agent). null or never set: what the Bot itself runs on (with backend acp its delegated_agent and delegated_model, with llm its model), so a Bot on Claude Code gives its work to Claude Code. A Bot whose owner set worker_model, routing or an allowed_worker_backends with llm keeps llm. An agent that cannot start (not signed in, not installed) fails the delegate's turn with that reason; llm never takes its place. */
   worker_backend?: "llm" | "acp" | null;
-  /** The delegated agent of an acp worker: claude (Claude Code) or antigravity (Antigravity). Required while acp is allowed. Changing it while a worker_delegated_model is kept is refused 422 model_unavailable: send worker_delegated_model with it (or null). */
+  /** The delegated agent of an acp worker: claude (Claude Code) or antigravity (Antigravity). Never set: the Bot's own delegated_agent when its backend is acp; required while acp is allowed on a Bot with backend llm. Changing it while a worker_delegated_model is kept is refused 422 model_unavailable: send worker_delegated_model with it (or null). */
   worker_delegated_agent?: "claude" | "antigravity" | null;
-  /** The backends a dispatch may name. null or never set: worker_backend alone, so setting worker_backend to acp alone allows only acp; send both to allow both. */
+  /** The backends a dispatch may name. null or never set: only what worker_backend is, set or by default, so a Bot on Claude Code with neither set allows only acp; send both to allow both. */
   allowed_worker_backends?: string[] | null;
-  /** The model an acp delegate starts on: for claude a Claude alias such as sonnet or a Claude model id (422 model_unavailable, details.reason not_claude, for another); for antigravity an Antigravity model id (details.reason not_antigravity for another value). Whether Antigravity offers it is not checked here (a delegate may run on another computer): a dispatch is refused when the models already read from the delegate's computer lack it, and otherwise the delegate checks it when it starts (its turn then fails model_unavailable). Empty or null: the configured model of the agent when the delegate starts, else its own default. */
+  /** The model an acp delegate starts on: for claude a Claude alias such as sonnet or a Claude model id (422 model_unavailable, details.reason not_claude, for another); for antigravity an Antigravity model id (details.reason not_antigravity for another value). Whether Antigravity offers it is not checked here (a delegate may run on another computer): a dispatch is refused when the models already read from the delegate's computer lack it, and otherwise the delegate checks it when it starts (its turn then fails model_unavailable). Empty or null: the Bot's own delegated_model while its workers follow its backend (worker_backend not set), else the configured model of the agent when the delegate starts, else its own default. */
   worker_delegated_model?: string | null;
   /** The effort an acp delegate starts with: low, medium, high, xhigh or max for claude; low, medium, high or xhigh for antigravity. Empty or null: the agent's own. Fixed for a delegate when it is opened. */
   worker_delegated_effort?: "" | "low" | "medium" | "high" | "xhigh" | "max" | null;
-  /** The model a Hoody (llm) delegate starts on when no routing tier applies; it wins over the agent's own model pin. Empty or null: the agent's model, as before. A model no session could start with is refused 422 model_unavailable with details.field worker_model; a fusion composite is refused 400. Fixed for a delegate when it is opened. */
+  /** The model a Hoody (llm) delegate starts on when no routing tier applies; it wins over the agent's own model pin. Setting it on a Bot with backend acp and no worker_backend makes its delegates run on Hoody. Empty or null: the Bot's own model while workers_follow_bot is true and its backend is llm, unless the delegate's agent is pinned to a model other than the free one or the Bot's model is a fusion composite; else the agent's model. A model no session could start with is refused 422 model_unavailable with details.field worker_model; a fusion composite is refused 400. Fixed for a delegate when it is opened. */
   worker_model?: string | null;
   /** The thinking of worker_model: off, on, or an effort (low, medium, high, xhigh, max). Empty or null: the cheapest thinking the model takes, whatever thinking or effort the agent sets (off where the model can turn thinking fully off, else its lowest effort, else the model's default); on turns thinking on at the model's default level, which an effort the agent sets still changes. Needs worker_model, and a value the model cannot take is refused 400 naming the field (for an OpenAI model whose provider offers the ChatGPT sign-in, only a value both an API key and that sign-in can send, so not off); clearing worker_model clears it. */
   worker_thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" | null;
@@ -17102,7 +17296,7 @@ export interface AgentBotsCreateRequest {
 export interface AgentBotsCreateResponse {
   statusCode: number;
   message: string;
-  data: { id: string; uid: string; realm: string; address: string; name: string; role: string; instructions: string; files: { accept_owner: boolean; allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[]; any_type_owner: boolean; max_file_bytes: number; max_files_per_message: number; retention_days: number; max_disk_bytes: number; vision_fallback: "agent" | "say" }; file_usage?: { day: string; files_today: number; bytes_today: number; disk_bytes: number; disk_max_bytes: number; vision_turns_today: number }; session_id: string; model: string; session_model?: string; backend?: "llm" | "acp"; delegated_agent?: "claude" | "antigravity"; delegated_model?: string; session_backend?: "acp"; session_delegated_agent?: "antigravity"; guardrails: string; allowed_computers: string[]; allowed_agents: string[]; yolo: boolean; guardrail_check: "strict" | "lenient" | "off"; async: boolean; wait_seconds: number; mcp_hints: boolean; routing: { mode: "off" | "suggest" | "auto"; light?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" }; heavy?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" } } | null; worker_backend: "llm" | "acp"; worker_delegated_agent: "" | "claude" | "antigravity"; allowed_worker_backends: string[]; worker_delegated_model: string; worker_delegated_effort: string; worker_model: string; worker_thinking: string; parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number; speech: { tts_model?: string; stt_model?: string; voice?: string; language?: string; speed?: number; stt_prompt?: string; speak_wakes?: boolean; speak_gates?: boolean; limits?: { tts_chars?: number; stt_seconds?: number } } | null; yolo_unapplied: ({ session_id: string; state: "pending" | "refused"; reason?: string })[]; created: string; created_by: { kind: "user" | "api" | "system"; id?: string }; revision: number; autonomy: { used: number; max: number; per_delegate_max: number; waiting_for_you: boolean }; realtime_items: { used: number | null; max: number }; open_delegates: number; working_delegates?: number; queued: number; turn_running: boolean; turn_id?: string; pending_gate: { session_id: string; gate_id: string; type: "confirm" | "question"; summary: string; generation: number } | null; channels: ({ id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; paired_count: number; requested_chats: number; notes: { code: string; field: string; reason?: string }[] })[]; warnings?: ({ code?: "delegated_not_installed" | "delegated_launcher_missing" | "delegated_not_enabled"; message?: string })[] };
+  data: { id: string; uid: string; realm: string; address: string; name: string; role: string; instructions: string; files: { accept_owner: boolean; allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[]; any_type_owner: boolean; max_file_bytes: number; max_files_per_message: number; retention_days: number; max_disk_bytes: number; vision_fallback: "agent" | "say" }; file_usage?: { day: string; files_today: number; bytes_today: number; disk_bytes: number; disk_max_bytes: number; vision_turns_today: number }; session_id: string; model: string; session_model?: string; backend?: "llm" | "acp"; delegated_agent?: "claude" | "antigravity"; delegated_model?: string; session_backend?: "acp"; session_delegated_agent?: "antigravity"; guardrails: string; allowed_computers: string[]; allowed_agents: string[]; yolo: boolean; guardrail_check: "strict" | "lenient" | "off"; guardrail_claude: { checks: number; tokens_in: number; tokens_out: number; since: string; last_at: string } | null; async: boolean; wait_seconds: number; mcp_hints: boolean; routing: { mode: "off" | "suggest" | "auto"; light?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" }; heavy?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" } } | null; workers_follow_bot: boolean; worker_backend: "llm" | "acp"; worker_delegated_agent: "" | "claude" | "antigravity"; allowed_worker_backends: string[]; worker_delegated_model: string; worker_delegated_effort: string; worker_model: string; worker_thinking: string; parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number; speech: { tts_model?: string; stt_model?: string; voice?: string; language?: string; speed?: number; stt_prompt?: string; speak_wakes?: boolean; speak_gates?: boolean; limits?: { tts_chars?: number; stt_seconds?: number } } | null; yolo_unapplied: ({ session_id: string; state: "pending" | "refused"; reason?: string })[]; created: string; created_by: { kind: "user" | "api" | "system"; id?: string }; revision: number; autonomy: { used: number; max: number; per_delegate_max: number; waiting_for_you: boolean }; realtime_items: { used: number | null; max: number }; open_delegates: number; working_delegates?: number; waiting_delegates?: number; last_activity?: string | null; queued: number; turn_running: boolean; turn_id?: string; pending_gate: { session_id: string; gate_id: string; type: "confirm" | "question"; summary: string; generation: number; message_waiting?: boolean; since?: string; cut?: boolean; text?: string; text_cut?: boolean } | null; channels: ({ id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; paired_count: number; requested_chats: number; notes: { code: string; field: string; reason?: string }[] })[]; closed_to_visitors?: { code: "bot_in_feed" | "bot_feed_history"; message: string; feeds: { id: string; name: string }[] }; warnings?: ({ code?: "delegated_not_installed" | "delegated_launcher_missing" | "delegated_not_enabled"; message?: string })[] };
 }
 
 /**
@@ -17120,7 +17314,7 @@ export interface AgentBotsResumeAllResponse {
 export interface AgentBotsGetResponse {
   statusCode: number;
   message: string;
-  data: { id: string; uid: string; realm: string; address: string; name: string; role: string; instructions: string; files: { accept_owner: boolean; allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[]; any_type_owner: boolean; max_file_bytes: number; max_files_per_message: number; retention_days: number; max_disk_bytes: number; vision_fallback: "agent" | "say" }; file_usage?: { day: string; files_today: number; bytes_today: number; disk_bytes: number; disk_max_bytes: number; vision_turns_today: number }; session_id: string; model: string; session_model?: string; backend?: "llm" | "acp"; delegated_agent?: "claude" | "antigravity"; delegated_model?: string; session_backend?: "acp"; session_delegated_agent?: "antigravity"; guardrails: string; allowed_computers: string[]; allowed_agents: string[]; yolo: boolean; guardrail_check: "strict" | "lenient" | "off"; async: boolean; wait_seconds: number; mcp_hints: boolean; routing: { mode: "off" | "suggest" | "auto"; light?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" }; heavy?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" } } | null; worker_backend: "llm" | "acp"; worker_delegated_agent: "" | "claude" | "antigravity"; allowed_worker_backends: string[]; worker_delegated_model: string; worker_delegated_effort: string; worker_model: string; worker_thinking: string; parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number; speech: { tts_model?: string; stt_model?: string; voice?: string; language?: string; speed?: number; stt_prompt?: string; speak_wakes?: boolean; speak_gates?: boolean; limits?: { tts_chars?: number; stt_seconds?: number } } | null; yolo_unapplied: ({ session_id: string; state: "pending" | "refused"; reason?: string })[]; created: string; created_by: { kind: "user" | "api" | "system"; id?: string }; revision: number; autonomy: { used: number; max: number; per_delegate_max: number; waiting_for_you: boolean }; realtime_items: { used: number | null; max: number }; open_delegates: number; working_delegates?: number; queued: number; turn_running: boolean; turn_id?: string; pending_gate: { session_id: string; gate_id: string; type: "confirm" | "question"; summary: string; generation: number } | null; channels: ({ id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; paired_count: number; requested_chats: number; notes: { code: string; field: string; reason?: string }[] })[]; speech_usage?: { day: string; resets_at: string; tts_chars: number; stt_seconds: number; limits: { tts_chars?: number; stt_seconds?: number; source?: { tts_chars?: "bot" | "default"; stt_seconds?: "bot" | "default" } }; realm_used: { tts_chars?: number; stt_seconds?: number }; realm_limits: { tts_chars?: number; stt_seconds?: number } }; urls: { openai: string; anthropic: string; mcp: string } };
+  data: { id: string; uid: string; realm: string; address: string; name: string; role: string; instructions: string; files: { accept_owner: boolean; allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[]; any_type_owner: boolean; max_file_bytes: number; max_files_per_message: number; retention_days: number; max_disk_bytes: number; vision_fallback: "agent" | "say" }; file_usage?: { day: string; files_today: number; bytes_today: number; disk_bytes: number; disk_max_bytes: number; vision_turns_today: number }; session_id: string; model: string; session_model?: string; backend?: "llm" | "acp"; delegated_agent?: "claude" | "antigravity"; delegated_model?: string; session_backend?: "acp"; session_delegated_agent?: "antigravity"; guardrails: string; allowed_computers: string[]; allowed_agents: string[]; yolo: boolean; guardrail_check: "strict" | "lenient" | "off"; guardrail_claude: { checks: number; tokens_in: number; tokens_out: number; since: string; last_at: string } | null; async: boolean; wait_seconds: number; mcp_hints: boolean; routing: { mode: "off" | "suggest" | "auto"; light?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" }; heavy?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" } } | null; workers_follow_bot: boolean; worker_backend: "llm" | "acp"; worker_delegated_agent: "" | "claude" | "antigravity"; allowed_worker_backends: string[]; worker_delegated_model: string; worker_delegated_effort: string; worker_model: string; worker_thinking: string; parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number; speech: { tts_model?: string; stt_model?: string; voice?: string; language?: string; speed?: number; stt_prompt?: string; speak_wakes?: boolean; speak_gates?: boolean; limits?: { tts_chars?: number; stt_seconds?: number } } | null; yolo_unapplied: ({ session_id: string; state: "pending" | "refused"; reason?: string })[]; created: string; created_by: { kind: "user" | "api" | "system"; id?: string }; revision: number; autonomy: { used: number; max: number; per_delegate_max: number; waiting_for_you: boolean }; realtime_items: { used: number | null; max: number }; open_delegates: number; working_delegates?: number; waiting_delegates?: number; last_activity?: string | null; queued: number; turn_running: boolean; turn_id?: string; pending_gate: { session_id: string; gate_id: string; type: "confirm" | "question"; summary: string; generation: number; message_waiting?: boolean; since?: string; cut?: boolean; text?: string; text_cut?: boolean } | null; channels: ({ id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; paired_count: number; requested_chats: number; notes: { code: string; field: string; reason?: string }[] })[]; closed_to_visitors?: { code: "bot_in_feed" | "bot_feed_history"; message: string; feeds: { id: string; name: string }[] }; speech_usage?: { day: string; resets_at: string; tts_chars: number; stt_seconds: number; limits: { tts_chars?: number; stt_seconds?: number; source?: { tts_chars?: "bot" | "default"; stt_seconds?: "bot" | "default" } }; realm_used: { tts_chars?: number; stt_seconds?: number }; realm_limits: { tts_chars?: number; stt_seconds?: number } }; urls: { openai: string; anthropic: string; mcp: string } };
 }
 
 export interface AgentBotsUpdateRequest {
@@ -17144,7 +17338,7 @@ export interface AgentBotsUpdateRequest {
   allowed_agents?: string[];
   /** Run every delegate with YOLO approvals granted without asking. The web_fetch address screen still applies to Bot turns. */
   yolo?: boolean;
-  /** How the Bot's dispatches and delegate messages are checked against its guardrails before they go out. strict: work that may break a guardrail is refused, and so is work whose check cannot be completed (the Bot tells you, and tries again later only when that can help). The check needs the guardrail checker (Jev). A key-backed jev.model needs that provider's API key: without one, strict refuses every dispatch and delegate message of a Bot that has guardrails, and the Bot says which key is missing. hoody-ai/hoody-decide needs no key (it is set explicitly in jev.model, it is not the default). With hoody-ai/hoody-decide, while a decision limit of this AI server's plan is used up, strict refuses until the reset time the Bot names. lenient: work that may break a guardrail is refused; when the check cannot be completed, the work goes ahead unchecked. off: no check. A Bot with no guardrails is never checked. */
+  /** How the Bot's dispatches and delegate messages are checked against its guardrails before they go out. The check can miss a breach. Approvals and permissions stay the real limits. strict: work that may break a guardrail waits for your approval (the whole step, allow once or deny), and is refused where nobody can be asked, such as on a schedule or for a visitor; the Bot's log then says why. Work whose check cannot be completed is refused too (the Bot tells you, and tries again later only when that can help). The check uses the guardrail checker (Jev). While the provider of jev.model has no API key, it uses the Claude Code sign-in of this computer instead, which uses up your own Claude plan: about 1,100 tokens for each check of a short task (the Bot's guardrail_claude counts them). hoody-ai/hoody-decide needs no key (it is set explicitly in jev.model, it is not the default). Without any of them strict refuses every dispatch and delegate message of a Bot that has guardrails, and the Bot says what is missing. With hoody-ai/hoody-decide, while a decision limit of this AI server's plan is used up, strict refuses until the reset time the Bot names. lenient: as strict for work that may break a guardrail; when the check cannot be completed, the work goes ahead unchecked. off: no check. A Bot with no guardrails is never checked. */
   guardrail_check?: "strict" | "lenient" | "off";
   /** true: answers on the OpenAI, Anthropic and MCP URLs come at once; false: one waits up to wait_seconds for delegates its reply started. Default false. */
   async?: boolean;
@@ -17158,17 +17352,17 @@ export interface AgentBotsUpdateRequest {
   mcp_hints?: boolean;
   /** Which model and thinking setting each new delegate starts with. light and heavy name two workers (a model and a thinking setting). mode off (the default): delegates start as they always do. suggest: the Bot's routing checker reads each new task and the pick is shown, but nothing changes. auto: each new delegate starts on the picked worker; tasks such as finding an unknown cause, concurrency, security, distributed systems, large rewrites, production migrations, bug-hunting reviews, careful math or new designs go to heavy, the rest to light, and heavy is used when the check cannot be made. A task longer than 6000 characters goes to heavy without a check. When routing is on, the task, including the text of the user's messages it attaches, is sent to the routing checker, a model of an outside AI service, whatever provider the guardrail check uses. Send null to remove routing. The object replaces the Bot's routing whole; it applies to the Bot's next dispatch and is announced to the Bot before its next message. */
   routing?: { mode: "off" | "suggest" | "auto"; light?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" }; heavy?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" } } | null;
-  /** What a delegate runs on when the dispatch names no backend: llm (Hoody, the default) or acp (the delegated agent worker_delegated_agent). null: llm. */
+  /** What a delegate runs on when the dispatch names no backend: llm (Hoody) or acp (the delegated agent worker_delegated_agent). null or never set: what the Bot itself runs on (with backend acp its delegated_agent and delegated_model, with llm its model), so a Bot on Claude Code gives its work to Claude Code. A Bot whose owner set worker_model, routing or an allowed_worker_backends with llm keeps llm. An agent that cannot start (not signed in, not installed) fails the delegate's turn with that reason; llm never takes its place. */
   worker_backend?: "llm" | "acp" | null;
-  /** The delegated agent of an acp worker: claude (Claude Code) or antigravity (Antigravity). Required while acp is allowed. Changing it while a worker_delegated_model is kept is refused 422 model_unavailable: send worker_delegated_model with it (or null). */
+  /** The delegated agent of an acp worker: claude (Claude Code) or antigravity (Antigravity). Never set: the Bot's own delegated_agent when its backend is acp; required while acp is allowed on a Bot with backend llm. Changing it while a worker_delegated_model is kept is refused 422 model_unavailable: send worker_delegated_model with it (or null). */
   worker_delegated_agent?: "claude" | "antigravity" | null;
-  /** The backends a dispatch may name. null or never set: worker_backend alone, so setting worker_backend to acp alone allows only acp; send both to allow both. */
+  /** The backends a dispatch may name. null or never set: only what worker_backend is, set or by default, so a Bot on Claude Code with neither set allows only acp; send both to allow both. */
   allowed_worker_backends?: string[] | null;
-  /** The model an acp delegate starts on: for claude a Claude alias such as sonnet or a Claude model id (422 model_unavailable, details.reason not_claude, for another); for antigravity an Antigravity model id (details.reason not_antigravity for another value). Whether Antigravity offers it is not checked here (a delegate may run on another computer): a dispatch is refused when the models already read from the delegate's computer lack it, and otherwise the delegate checks it when it starts (its turn then fails model_unavailable). Empty or null: the configured model of the agent when the delegate starts, else its own default. */
+  /** The model an acp delegate starts on: for claude a Claude alias such as sonnet or a Claude model id (422 model_unavailable, details.reason not_claude, for another); for antigravity an Antigravity model id (details.reason not_antigravity for another value). Whether Antigravity offers it is not checked here (a delegate may run on another computer): a dispatch is refused when the models already read from the delegate's computer lack it, and otherwise the delegate checks it when it starts (its turn then fails model_unavailable). Empty or null: the Bot's own delegated_model while its workers follow its backend (worker_backend not set), else the configured model of the agent when the delegate starts, else its own default. */
   worker_delegated_model?: string | null;
   /** The effort an acp delegate starts with: low, medium, high, xhigh or max for claude; low, medium, high or xhigh for antigravity. Empty or null: the agent's own. Fixed for a delegate when it is opened. */
   worker_delegated_effort?: "" | "low" | "medium" | "high" | "xhigh" | "max" | null;
-  /** The model a Hoody (llm) delegate starts on when no routing tier applies; it wins over the agent's own model pin. Empty or null: the agent's model, as before. A model no session could start with is refused 422 model_unavailable with details.field worker_model; a fusion composite is refused 400. Fixed for a delegate when it is opened. */
+  /** The model a Hoody (llm) delegate starts on when no routing tier applies; it wins over the agent's own model pin. Setting it on a Bot with backend acp and no worker_backend makes its delegates run on Hoody. Empty or null: the Bot's own model while workers_follow_bot is true and its backend is llm, unless the delegate's agent is pinned to a model other than the free one or the Bot's model is a fusion composite; else the agent's model. A model no session could start with is refused 422 model_unavailable with details.field worker_model; a fusion composite is refused 400. Fixed for a delegate when it is opened. */
   worker_model?: string | null;
   /** The thinking of worker_model: off, on, or an effort (low, medium, high, xhigh, max). Empty or null: the cheapest thinking the model takes, whatever thinking or effort the agent sets (off where the model can turn thinking fully off, else its lowest effort, else the model's default); on turns thinking on at the model's default level, which an effort the agent sets still changes. Needs worker_model, and a value the model cannot take is refused 400 naming the field (for an OpenAI model whose provider offers the ChatGPT sign-in, only a value both an API key and that sign-in can send, so not off); clearing worker_model clears it. */
   worker_thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" | null;
@@ -17196,7 +17390,7 @@ export interface AgentBotsUpdateRequest {
 export interface AgentBotsUpdateResponse {
   statusCode: number;
   message: string;
-  data: { id: string; uid: string; realm: string; address: string; name: string; role: string; instructions: string; files: { accept_owner: boolean; allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[]; any_type_owner: boolean; max_file_bytes: number; max_files_per_message: number; retention_days: number; max_disk_bytes: number; vision_fallback: "agent" | "say" }; file_usage?: { day: string; files_today: number; bytes_today: number; disk_bytes: number; disk_max_bytes: number; vision_turns_today: number }; session_id: string; model: string; session_model?: string; backend?: "llm" | "acp"; delegated_agent?: "claude" | "antigravity"; delegated_model?: string; session_backend?: "acp"; session_delegated_agent?: "antigravity"; guardrails: string; allowed_computers: string[]; allowed_agents: string[]; yolo: boolean; guardrail_check: "strict" | "lenient" | "off"; async: boolean; wait_seconds: number; mcp_hints: boolean; routing: { mode: "off" | "suggest" | "auto"; light?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" }; heavy?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" } } | null; worker_backend: "llm" | "acp"; worker_delegated_agent: "" | "claude" | "antigravity"; allowed_worker_backends: string[]; worker_delegated_model: string; worker_delegated_effort: string; worker_model: string; worker_thinking: string; parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number; speech: { tts_model?: string; stt_model?: string; voice?: string; language?: string; speed?: number; stt_prompt?: string; speak_wakes?: boolean; speak_gates?: boolean; limits?: { tts_chars?: number; stt_seconds?: number } } | null; yolo_unapplied: ({ session_id: string; state: "pending" | "refused"; reason?: string })[]; created: string; created_by: { kind: "user" | "api" | "system"; id?: string }; revision: number; autonomy: { used: number; max: number; per_delegate_max: number; waiting_for_you: boolean }; realtime_items: { used: number | null; max: number }; open_delegates: number; working_delegates?: number; queued: number; turn_running: boolean; turn_id?: string; pending_gate: { session_id: string; gate_id: string; type: "confirm" | "question"; summary: string; generation: number } | null; channels: ({ id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; paired_count: number; requested_chats: number; notes: { code: string; field: string; reason?: string }[] })[]; model_applies: "after_reset" | "next_session"; warnings?: ({ code?: "delegated_not_installed" | "delegated_launcher_missing" | "delegated_not_enabled"; message?: string })[] };
+  data: { id: string; uid: string; realm: string; address: string; name: string; role: string; instructions: string; files: { accept_owner: boolean; allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[]; any_type_owner: boolean; max_file_bytes: number; max_files_per_message: number; retention_days: number; max_disk_bytes: number; vision_fallback: "agent" | "say" }; file_usage?: { day: string; files_today: number; bytes_today: number; disk_bytes: number; disk_max_bytes: number; vision_turns_today: number }; session_id: string; model: string; session_model?: string; backend?: "llm" | "acp"; delegated_agent?: "claude" | "antigravity"; delegated_model?: string; session_backend?: "acp"; session_delegated_agent?: "antigravity"; guardrails: string; allowed_computers: string[]; allowed_agents: string[]; yolo: boolean; guardrail_check: "strict" | "lenient" | "off"; guardrail_claude: { checks: number; tokens_in: number; tokens_out: number; since: string; last_at: string } | null; async: boolean; wait_seconds: number; mcp_hints: boolean; routing: { mode: "off" | "suggest" | "auto"; light?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" }; heavy?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" } } | null; workers_follow_bot: boolean; worker_backend: "llm" | "acp"; worker_delegated_agent: "" | "claude" | "antigravity"; allowed_worker_backends: string[]; worker_delegated_model: string; worker_delegated_effort: string; worker_model: string; worker_thinking: string; parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number; speech: { tts_model?: string; stt_model?: string; voice?: string; language?: string; speed?: number; stt_prompt?: string; speak_wakes?: boolean; speak_gates?: boolean; limits?: { tts_chars?: number; stt_seconds?: number } } | null; yolo_unapplied: ({ session_id: string; state: "pending" | "refused"; reason?: string })[]; created: string; created_by: { kind: "user" | "api" | "system"; id?: string }; revision: number; autonomy: { used: number; max: number; per_delegate_max: number; waiting_for_you: boolean }; realtime_items: { used: number | null; max: number }; open_delegates: number; working_delegates?: number; waiting_delegates?: number; last_activity?: string | null; queued: number; turn_running: boolean; turn_id?: string; pending_gate: { session_id: string; gate_id: string; type: "confirm" | "question"; summary: string; generation: number; message_waiting?: boolean; since?: string; cut?: boolean; text?: string; text_cut?: boolean } | null; channels: ({ id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; paired_count: number; requested_chats: number; notes: { code: string; field: string; reason?: string }[] })[]; closed_to_visitors?: { code: "bot_in_feed" | "bot_feed_history"; message: string; feeds: { id: string; name: string }[] }; model_applies: "after_reset" | "next_session"; warnings?: ({ code?: "delegated_not_installed" | "delegated_launcher_missing" | "delegated_not_enabled"; message?: string })[] };
 }
 
 /**
@@ -17205,7 +17399,7 @@ export interface AgentBotsUpdateResponse {
 export interface AgentBotsGetArchiveResponse {
   statusCode: number;
   message: string;
-  data: { items: ({ seq: number; at: string; role: "user" | "bot" | "event" | "system"; text: string; files?: ({ id: string; ref: string; name: string; media_type: string; kind: "image" | "text" | "markdown" | "csv" | "json" | "other"; size: number; width?: number; height?: number; state: "staged" | "bound" | "produced" | "released" | "archived" | "expired" | "deleted" })[]; session_id?: string; turn_id?: string; message_id?: string; message_ids?: string[]; from?: { kind: "user" | "bot" | "delegate" | "system"; id?: string }; trigger?: "human" | "wake" | "clear"; sender?: { via?: string }; schema_version?: number; kind?: "budget" | "channel" | "compaction" | "error" | "file_delivery_unknown" | "gate" | "gone" | "limit" | "not_sent" | "note" | "peer" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter"; fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "endpoint_disabled" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "report_outcome_loop" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop"; error_code?: string; delegate_title?: string; voice?: { origin: "rest" | "mcp" | "ws" | "realtime" | "twilio"; duration_ms: number; lang?: string; conn?: string; utt?: number }; peer?: { dir: "in" | "out"; pair_id: string; message_id: string; name?: string } })[]; next_since: number; has_more: boolean; before?: number };
+  data: { items: ({ seq: number; at: string; role: "user" | "bot" | "event" | "system"; text: string; files?: ({ id: string; ref: string; name: string; media_type: string; kind: "image" | "text" | "markdown" | "csv" | "json" | "other"; size: number; width?: number; height?: number; state: "staged" | "bound" | "produced" | "released" | "archived" | "expired" | "deleted" })[]; session_id?: string; turn_id?: string; producer?: "input" | "peer" | "autonomous" | "background"; message_id?: string; message_ids?: string[]; from?: { kind: "user" | "bot" | "delegate" | "system"; id?: string }; trigger?: "human" | "wake" | "clear"; sender?: { via?: string }; schema_version?: number; kind?: "budget" | "channel" | "compaction" | "error" | "fault" | "file_delivery_unknown" | "gate" | "gone" | "guardrail" | "limit" | "not_sent" | "note" | "peer" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter"; fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "endpoint_disabled" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "report_outcome_loop" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop"; error_code?: string; delegate_title?: string; gate?: { gate_id: string; state: "open" | "ended"; type: "confirm" | "question"; tool?: string; summary?: string; question?: string; choices?: string[]; more_questions?: number; cut?: boolean; outcome?: "approved" | "allowed_session" | "denied" | "answered" | "auto_approved" | "timed_out" | "superseded" | "withdrawn" | "unknown" }; report?: { outcome: "completed" | "failed" | "stopped_by_user" | "stopped_by_bot" | "cancelled" | "interrupted" | "incomplete_input" | "unknown"; head_len: number }; voice?: { origin: "rest" | "mcp" | "ws" | "realtime" | "twilio"; duration_ms: number; lang?: string; conn?: string; utt?: number }; peer?: { dir: "in" | "out"; pair_id: string; message_id: string; name?: string } })[]; next_since: number; has_more: boolean; before?: number };
 }
 
 export interface AgentBotsCancelTurnRequest {
@@ -17263,7 +17457,7 @@ export interface AgentBotsChannelsUpdateSettingsResponse {
 export interface AgentBotsChannelsListResponse {
   statusCode: number;
   message: string;
-  data: { items: ({ id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; needs_owner: boolean; identity: { platform_id?: string; name?: string; username?: string; team?: string; invite_url?: string }; settings: Record<string, unknown>; effective: { allowed_chats?: { value: string[]; source: "bot" | "channel" | "default" }; blocked_chats?: { value: string[]; source: "bot" | "channel" | "default" }; blocked_users?: { value: string[]; source: "bot" | "channel" | "default" }; channel_lease?: { value: boolean; source: "bot" | "channel" | "default" }; chat_commands?: { value: ("status" | "stop" | "bind" | "unbind" | "help")[]; source: "bot" | "channel" | "default" }; command_denied_reply?: { value: "hint" | "silent"; source: "bot" | "channel" | "default" }; command_prefix?: { value: "!" | "." | ";" | "~" | "/"; source: "bot" | "channel" | "default" }; connection_opens_per_hour?: { value: number /* min: 1, max: 120 */; source: "bot" | "channel" | "default" }; decide_in_groups?: { value: boolean; source: "bot" | "channel" | "default" }; default_rights?: { value: ("chat" | "control" | "gates")[]; source: "bot" | "channel" | "default" }; delivery_expiry_hours?: { value: number /* min: 1, max: 168 */; source: "bot" | "channel" | "default" }; dm_policy?: { value: "owner" | "allowlist" | "pairing" | "open"; source: "bot" | "channel" | "default" }; enabled?: { value: boolean; source: "bot" | "channel" | "default" }; format?: { value: "rich" | "plain"; source: "bot" | "channel" | "default" }; gate_cards?: { value: "on" | "links" | "off"; source: "bot" | "channel" | "default" }; gate_deciders?: { value: "none" | "owner" | "named" | "principals"; source: "bot" | "channel" | "default" }; gate_detail?: { value: "summary" | "minimal"; source: "bot" | "channel" | "default" }; gate_ttl_minutes?: { value: number /* min: 0, max: 10080 */; source: "bot" | "channel" | "default" }; group_mode?: { value: "off" | "owner_approves" | "allowlist" | "open"; source: "bot" | "channel" | "default" }; hide_secrets?: { value: boolean; source: "bot" | "channel" | "default" }; home_chat?: { value: string | null; source: "bot" | "channel" | "default" }; identify_per_day?: { value: number /* min: 1, max: 500 */; source: "bot" | "channel" | "default" }; identify_per_hour?: { value: number /* min: 1, max: 60 */; source: "bot" | "channel" | "default" }; lang?: { value: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"; source: "bot" | "channel" | "default" }; max_parts?: { value: number /* min: 1, max: 20 */; source: "bot" | "channel" | "default" }; max_principals?: { value: number /* min: 1, max: 32 */; source: "bot" | "channel" | "default" }; max_text_bytes?: { value: number /* min: 256, max: 65536 */; source: "bot" | "channel" | "default" }; mention_only?: { value: boolean; source: "bot" | "channel" | "default" }; mirror_other_doors?: { value: boolean; source: "bot" | "channel" | "default" }; no_reply_notice?: { value: boolean; source: "bot" | "channel" | "default" }; outbound_rate?: { value: number; source: "bot" | "channel" | "default" }; overflow_note?: { value: boolean; source: "bot" | "channel" | "default" }; pairing_code_burn_tries?: { value: number /* min: 5, max: 200 */; source: "bot" | "channel" | "default" }; pairing_rights?: { value: ("chat" | "control" | "gates")[]; source: "bot" | "channel" | "default" }; pairing_ttl_minutes?: { value: number /* min: 1, max: 1440 */; source: "bot" | "channel" | "default" }; pairing_user_burn_minutes?: { value: number /* min: 1, max: 1440 */; source: "bot" | "channel" | "default" }; pairing_user_burn_tries?: { value: number /* min: 1, max: 20 */; source: "bot" | "channel" | "default" }; parse_mode?: { value: "html" | "plain"; source: "bot" | "channel" | "default" }; part_chars?: { value: number /* min: 200, max: 4096 */; source: "bot" | "channel" | "default" }; push_detail?: { value: "brief" | "full"; source: "bot" | "channel" | "default" }; push_events?: { value: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset")[]; source: "bot" | "channel" | "default" }; rate_chat_per_min?: { value: number /* min: 0, max: 600 */; source: "bot" | "channel" | "default" }; rate_user_per_day?: { value: number /* min: 0, max: 20000 */; source: "bot" | "channel" | "default" }; rate_user_per_hour?: { value: number /* min: 0, max: 3600 */; source: "bot" | "channel" | "default" }; rate_user_per_min?: { value: number /* min: 0, max: 600 */; source: "bot" | "channel" | "default" }; reconnect_backoff_max_seconds?: { value: number /* min: 5, max: 600 */; source: "bot" | "channel" | "default" }; reply_style?: { value: "thread" | "reply" | "plain"; source: "bot" | "channel" | "default" }; show_sender_name?: { value: boolean; source: "bot" | "channel" | "default" }; split_at?: { value: "paragraph" | "line" | "word"; source: "bot" | "channel" | "default" }; typing?: { value: boolean; source: "bot" | "channel" | "default" }; unpaired_reply?: { value: "hint" | "silent"; source: "bot" | "channel" | "default" }; wake_replies?: { value: boolean; source: "bot" | "channel" | "default" }; notes: { code: string; field: string; reason?: string }[] }; principals: ({ id: string; platform_user: string; name?: string; rights: ("chat" | "control" | "gates")[]; owner?: boolean; lang?: string; paired_at?: string })[]; chats: ({ id: string; platform_chat?: string; kind: "dm" | "group"; title?: string; state: string; settings?: Record<string, unknown>; can_read?: boolean })[]; last_error?: { code?: string; message?: string; at?: string }; home?: { chat_id: string; platform_chat: string; kind: "dm" | "group"; source: "home_chat" | "owner_dm" }; last_gap?: { from: string; to: string; possible?: boolean }; created_at: string })[]; meta: { total?: number; page?: number; limit?: number } };
+  data: { items: ({ id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; needs_owner: boolean; identity: { platform_id?: string; name?: string; username?: string; team?: string; invite_url?: string }; settings: Record<string, unknown>; effective: { allowed_chats?: { value: string[]; source: "bot" | "channel" | "default" }; blocked_chats?: { value: string[]; source: "bot" | "channel" | "default" }; blocked_users?: { value: string[]; source: "bot" | "channel" | "default" }; channel_lease?: { value: boolean; source: "bot" | "channel" | "default" }; chat_commands?: { value: ("status" | "stop" | "bind" | "unbind" | "help")[]; source: "bot" | "channel" | "default" }; command_denied_reply?: { value: "hint" | "silent"; source: "bot" | "channel" | "default" }; command_prefix?: { value: "!" | "." | ";" | "~" | "/"; source: "bot" | "channel" | "default" }; connection_opens_per_hour?: { value: number /* min: 1, max: 120 */; source: "bot" | "channel" | "default" }; decide_in_groups?: { value: boolean; source: "bot" | "channel" | "default" }; default_rights?: { value: ("chat" | "control" | "gates")[]; source: "bot" | "channel" | "default" }; delivery_expiry_hours?: { value: number /* min: 1, max: 168 */; source: "bot" | "channel" | "default" }; dm_policy?: { value: "owner" | "allowlist" | "pairing" | "open"; source: "bot" | "channel" | "default" }; enabled?: { value: boolean; source: "bot" | "channel" | "default" }; format?: { value: "rich" | "plain"; source: "bot" | "channel" | "default" }; gate_cards?: { value: "on" | "links" | "off"; source: "bot" | "channel" | "default" }; gate_deciders?: { value: "none" | "owner" | "named" | "principals"; source: "bot" | "channel" | "default" }; gate_detail?: { value: "summary" | "minimal"; source: "bot" | "channel" | "default" }; gate_ttl_minutes?: { value: number /* min: 0, max: 10080 */; source: "bot" | "channel" | "default" }; group_mode?: { value: "off" | "owner_approves" | "allowlist" | "open"; source: "bot" | "channel" | "default" }; hide_secrets?: { value: boolean; source: "bot" | "channel" | "default" }; home_chat?: { value: string | null; source: "bot" | "channel" | "default" }; identify_per_day?: { value: number /* min: 1, max: 500 */; source: "bot" | "channel" | "default" }; identify_per_hour?: { value: number /* min: 1, max: 60 */; source: "bot" | "channel" | "default" }; lang?: { value: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"; source: "bot" | "channel" | "default" }; max_parts?: { value: number /* min: 1, max: 20 */; source: "bot" | "channel" | "default" }; max_principals?: { value: number /* min: 1, max: 32 */; source: "bot" | "channel" | "default" }; max_text_bytes?: { value: number /* min: 256, max: 65536 */; source: "bot" | "channel" | "default" }; mention_only?: { value: boolean; source: "bot" | "channel" | "default" }; mirror_other_doors?: { value: boolean; source: "bot" | "channel" | "default" }; no_reply_notice?: { value: boolean; source: "bot" | "channel" | "default" }; outbound_rate?: { value: number; source: "bot" | "channel" | "default" }; overflow_note?: { value: boolean; source: "bot" | "channel" | "default" }; pairing_code_burn_tries?: { value: number /* min: 5, max: 200 */; source: "bot" | "channel" | "default" }; pairing_rights?: { value: ("chat" | "control" | "gates")[]; source: "bot" | "channel" | "default" }; pairing_ttl_minutes?: { value: number /* min: 1, max: 1440 */; source: "bot" | "channel" | "default" }; pairing_user_burn_minutes?: { value: number /* min: 1, max: 1440 */; source: "bot" | "channel" | "default" }; pairing_user_burn_tries?: { value: number /* min: 1, max: 20 */; source: "bot" | "channel" | "default" }; parse_mode?: { value: "html" | "plain"; source: "bot" | "channel" | "default" }; part_chars?: { value: number /* min: 200, max: 4096 */; source: "bot" | "channel" | "default" }; push_detail?: { value: "brief" | "full"; source: "bot" | "channel" | "default" }; push_events?: { value: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset" | "fault")[]; source: "bot" | "channel" | "default" }; rate_chat_per_min?: { value: number /* min: 0, max: 600 */; source: "bot" | "channel" | "default" }; rate_user_per_day?: { value: number /* min: 0, max: 20000 */; source: "bot" | "channel" | "default" }; rate_user_per_hour?: { value: number /* min: 0, max: 3600 */; source: "bot" | "channel" | "default" }; rate_user_per_min?: { value: number /* min: 0, max: 600 */; source: "bot" | "channel" | "default" }; reconnect_backoff_max_seconds?: { value: number /* min: 5, max: 600 */; source: "bot" | "channel" | "default" }; reply_style?: { value: "thread" | "reply" | "plain"; source: "bot" | "channel" | "default" }; show_sender_name?: { value: boolean; source: "bot" | "channel" | "default" }; split_at?: { value: "paragraph" | "line" | "word"; source: "bot" | "channel" | "default" }; typing?: { value: boolean; source: "bot" | "channel" | "default" }; unpaired_reply?: { value: "hint" | "silent"; source: "bot" | "channel" | "default" }; wake_replies?: { value: boolean; source: "bot" | "channel" | "default" }; notes: { code: string; field: string; reason?: string }[] }; principals: ({ id: string; platform_user: string; name?: string; rights: ("chat" | "control" | "gates")[]; owner?: boolean; lang?: string; paired_at?: string })[]; chats: ({ id: string; platform_chat?: string; kind: "dm" | "group"; title?: string; state: string; settings?: Record<string, unknown>; can_read?: boolean })[]; last_error?: { code?: string; message?: string; at?: string }; home?: { chat_id: string; platform_chat: string; kind: "dm" | "group"; source: "home_chat" | "owner_dm" }; last_gap?: { from: string; to: string; possible?: boolean }; created_at: string })[]; meta: { total?: number; page?: number; limit?: number } };
 }
 
 export interface AgentBotsChannelsCreateRequest {
@@ -17276,7 +17470,7 @@ export interface AgentBotsChannelsCreateRequest {
   /** Slack only, required there: the app-level token (xapp-). */
   app_token?: string;
   /** Settings for the new channel; the rest inherit. Unknown names are refused. home_chat is set later by an update, once the chat exists. */
-  settings?: { allowed_chats?: string[] | null; blocked_chats?: string[] | null; blocked_users?: string[] | null; channel_lease?: boolean | null; chat_commands?: ("status" | "stop" | "bind" | "unbind" | "help")[] | null; command_denied_reply?: "hint" | "silent" | null; command_prefix?: "!" | "." | ";" | "~" | "/" | null; connection_opens_per_hour?: number | null; decide_in_groups?: boolean | null; default_rights?: ("chat" | "control" | "gates")[] | null; delivery_expiry_hours?: number | null; dm_policy?: "owner" | "allowlist" | "pairing" | "open" | null; enabled?: boolean | null; format?: "rich" | "plain" | null; gate_cards?: "on" | "links" | "off" | null; gate_deciders?: "none" | "owner" | "named" | "principals" | null; gate_detail?: "summary" | "minimal" | null; gate_ttl_minutes?: number | null; group_mode?: "off" | "owner_approves" | "allowlist" | "open" | null; hide_secrets?: boolean | null; identify_per_day?: number | null; identify_per_hour?: number | null; lang?: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh" | null; max_parts?: number | null; max_principals?: number | null; max_text_bytes?: number | null; mention_only?: boolean | null; mirror_other_doors?: boolean | null; no_reply_notice?: boolean | null; outbound_rate?: number | null; overflow_note?: boolean | null; pairing_code_burn_tries?: number | null; pairing_rights?: ("chat" | "control" | "gates")[] | null; pairing_ttl_minutes?: number | null; pairing_user_burn_minutes?: number | null; pairing_user_burn_tries?: number | null; parse_mode?: "html" | "plain" | null; part_chars?: number | null; push_detail?: "brief" | "full" | null; push_events?: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset")[] | null; rate_chat_per_min?: number | null; rate_user_per_day?: number | null; rate_user_per_hour?: number | null; rate_user_per_min?: number | null; reconnect_backoff_max_seconds?: number | null; reply_style?: "thread" | "reply" | "plain" | null; show_sender_name?: boolean | null; split_at?: "paragraph" | "line" | "word" | null; typing?: boolean | null; unpaired_reply?: "hint" | "silent" | null; wake_replies?: boolean | null };
+  settings?: { allowed_chats?: string[] | null; blocked_chats?: string[] | null; blocked_users?: string[] | null; channel_lease?: boolean | null; chat_commands?: ("status" | "stop" | "bind" | "unbind" | "help")[] | null; command_denied_reply?: "hint" | "silent" | null; command_prefix?: "!" | "." | ";" | "~" | "/" | null; connection_opens_per_hour?: number | null; decide_in_groups?: boolean | null; default_rights?: ("chat" | "control" | "gates")[] | null; delivery_expiry_hours?: number | null; dm_policy?: "owner" | "allowlist" | "pairing" | "open" | null; enabled?: boolean | null; format?: "rich" | "plain" | null; gate_cards?: "on" | "links" | "off" | null; gate_deciders?: "none" | "owner" | "named" | "principals" | null; gate_detail?: "summary" | "minimal" | null; gate_ttl_minutes?: number | null; group_mode?: "off" | "owner_approves" | "allowlist" | "open" | null; hide_secrets?: boolean | null; identify_per_day?: number | null; identify_per_hour?: number | null; lang?: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh" | null; max_parts?: number | null; max_principals?: number | null; max_text_bytes?: number | null; mention_only?: boolean | null; mirror_other_doors?: boolean | null; no_reply_notice?: boolean | null; outbound_rate?: number | null; overflow_note?: boolean | null; pairing_code_burn_tries?: number | null; pairing_rights?: ("chat" | "control" | "gates")[] | null; pairing_ttl_minutes?: number | null; pairing_user_burn_minutes?: number | null; pairing_user_burn_tries?: number | null; parse_mode?: "html" | "plain" | null; part_chars?: number | null; push_detail?: "brief" | "full" | null; push_events?: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset" | "fault")[] | null; rate_chat_per_min?: number | null; rate_user_per_day?: number | null; rate_user_per_hour?: number | null; rate_user_per_min?: number | null; reconnect_backoff_max_seconds?: number | null; reply_style?: "thread" | "reply" | "plain" | null; show_sender_name?: boolean | null; split_at?: "paragraph" | "line" | "word" | null; typing?: boolean | null; unpaired_reply?: "hint" | "silent" | null; wake_replies?: boolean | null };
   /** Telegram only: remove the bot's webhook if one is set, also for a channel created off. Refused 409 channel_conflict (reason bot_paused) while the Bot's channels are paused. Default false. */
   delete_webhook?: boolean;
   /** Options of the owner enrolment code. */
@@ -17289,7 +17483,7 @@ export interface AgentBotsChannelsCreateRequest {
 export interface AgentBotsChannelsCreateResponse {
   statusCode: number;
   message: string;
-  data: { id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; needs_owner: boolean; identity: { platform_id?: string; name?: string; username?: string; team?: string; invite_url?: string }; settings: Record<string, unknown>; effective: { allowed_chats?: { value: string[]; source: "bot" | "channel" | "default" }; blocked_chats?: { value: string[]; source: "bot" | "channel" | "default" }; blocked_users?: { value: string[]; source: "bot" | "channel" | "default" }; channel_lease?: { value: boolean; source: "bot" | "channel" | "default" }; chat_commands?: { value: ("status" | "stop" | "bind" | "unbind" | "help")[]; source: "bot" | "channel" | "default" }; command_denied_reply?: { value: "hint" | "silent"; source: "bot" | "channel" | "default" }; command_prefix?: { value: "!" | "." | ";" | "~" | "/"; source: "bot" | "channel" | "default" }; connection_opens_per_hour?: { value: number /* min: 1, max: 120 */; source: "bot" | "channel" | "default" }; decide_in_groups?: { value: boolean; source: "bot" | "channel" | "default" }; default_rights?: { value: ("chat" | "control" | "gates")[]; source: "bot" | "channel" | "default" }; delivery_expiry_hours?: { value: number /* min: 1, max: 168 */; source: "bot" | "channel" | "default" }; dm_policy?: { value: "owner" | "allowlist" | "pairing" | "open"; source: "bot" | "channel" | "default" }; enabled?: { value: boolean; source: "bot" | "channel" | "default" }; format?: { value: "rich" | "plain"; source: "bot" | "channel" | "default" }; gate_cards?: { value: "on" | "links" | "off"; source: "bot" | "channel" | "default" }; gate_deciders?: { value: "none" | "owner" | "named" | "principals"; source: "bot" | "channel" | "default" }; gate_detail?: { value: "summary" | "minimal"; source: "bot" | "channel" | "default" }; gate_ttl_minutes?: { value: number /* min: 0, max: 10080 */; source: "bot" | "channel" | "default" }; group_mode?: { value: "off" | "owner_approves" | "allowlist" | "open"; source: "bot" | "channel" | "default" }; hide_secrets?: { value: boolean; source: "bot" | "channel" | "default" }; home_chat?: { value: string | null; source: "bot" | "channel" | "default" }; identify_per_day?: { value: number /* min: 1, max: 500 */; source: "bot" | "channel" | "default" }; identify_per_hour?: { value: number /* min: 1, max: 60 */; source: "bot" | "channel" | "default" }; lang?: { value: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"; source: "bot" | "channel" | "default" }; max_parts?: { value: number /* min: 1, max: 20 */; source: "bot" | "channel" | "default" }; max_principals?: { value: number /* min: 1, max: 32 */; source: "bot" | "channel" | "default" }; max_text_bytes?: { value: number /* min: 256, max: 65536 */; source: "bot" | "channel" | "default" }; mention_only?: { value: boolean; source: "bot" | "channel" | "default" }; mirror_other_doors?: { value: boolean; source: "bot" | "channel" | "default" }; no_reply_notice?: { value: boolean; source: "bot" | "channel" | "default" }; outbound_rate?: { value: number; source: "bot" | "channel" | "default" }; overflow_note?: { value: boolean; source: "bot" | "channel" | "default" }; pairing_code_burn_tries?: { value: number /* min: 5, max: 200 */; source: "bot" | "channel" | "default" }; pairing_rights?: { value: ("chat" | "control" | "gates")[]; source: "bot" | "channel" | "default" }; pairing_ttl_minutes?: { value: number /* min: 1, max: 1440 */; source: "bot" | "channel" | "default" }; pairing_user_burn_minutes?: { value: number /* min: 1, max: 1440 */; source: "bot" | "channel" | "default" }; pairing_user_burn_tries?: { value: number /* min: 1, max: 20 */; source: "bot" | "channel" | "default" }; parse_mode?: { value: "html" | "plain"; source: "bot" | "channel" | "default" }; part_chars?: { value: number /* min: 200, max: 4096 */; source: "bot" | "channel" | "default" }; push_detail?: { value: "brief" | "full"; source: "bot" | "channel" | "default" }; push_events?: { value: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset")[]; source: "bot" | "channel" | "default" }; rate_chat_per_min?: { value: number /* min: 0, max: 600 */; source: "bot" | "channel" | "default" }; rate_user_per_day?: { value: number /* min: 0, max: 20000 */; source: "bot" | "channel" | "default" }; rate_user_per_hour?: { value: number /* min: 0, max: 3600 */; source: "bot" | "channel" | "default" }; rate_user_per_min?: { value: number /* min: 0, max: 600 */; source: "bot" | "channel" | "default" }; reconnect_backoff_max_seconds?: { value: number /* min: 5, max: 600 */; source: "bot" | "channel" | "default" }; reply_style?: { value: "thread" | "reply" | "plain"; source: "bot" | "channel" | "default" }; show_sender_name?: { value: boolean; source: "bot" | "channel" | "default" }; split_at?: { value: "paragraph" | "line" | "word"; source: "bot" | "channel" | "default" }; typing?: { value: boolean; source: "bot" | "channel" | "default" }; unpaired_reply?: { value: "hint" | "silent"; source: "bot" | "channel" | "default" }; wake_replies?: { value: boolean; source: "bot" | "channel" | "default" }; notes: { code: string; field: string; reason?: string }[] }; principals: ({ id: string; platform_user: string; name?: string; rights: ("chat" | "control" | "gates")[]; owner?: boolean; lang?: string; paired_at?: string })[]; chats: ({ id: string; platform_chat?: string; kind: "dm" | "group"; title?: string; state: string; settings?: Record<string, unknown>; can_read?: boolean })[]; last_error?: { code?: string; message?: string; at?: string }; home?: { chat_id: string; platform_chat: string; kind: "dm" | "group"; source: "home_chat" | "owner_dm" }; last_gap?: { from: string; to: string; possible?: boolean }; created_at: string; enrolment?: { code?: string; expires_at?: string; instructions?: string } };
+  data: { id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; needs_owner: boolean; identity: { platform_id?: string; name?: string; username?: string; team?: string; invite_url?: string }; settings: Record<string, unknown>; effective: { allowed_chats?: { value: string[]; source: "bot" | "channel" | "default" }; blocked_chats?: { value: string[]; source: "bot" | "channel" | "default" }; blocked_users?: { value: string[]; source: "bot" | "channel" | "default" }; channel_lease?: { value: boolean; source: "bot" | "channel" | "default" }; chat_commands?: { value: ("status" | "stop" | "bind" | "unbind" | "help")[]; source: "bot" | "channel" | "default" }; command_denied_reply?: { value: "hint" | "silent"; source: "bot" | "channel" | "default" }; command_prefix?: { value: "!" | "." | ";" | "~" | "/"; source: "bot" | "channel" | "default" }; connection_opens_per_hour?: { value: number /* min: 1, max: 120 */; source: "bot" | "channel" | "default" }; decide_in_groups?: { value: boolean; source: "bot" | "channel" | "default" }; default_rights?: { value: ("chat" | "control" | "gates")[]; source: "bot" | "channel" | "default" }; delivery_expiry_hours?: { value: number /* min: 1, max: 168 */; source: "bot" | "channel" | "default" }; dm_policy?: { value: "owner" | "allowlist" | "pairing" | "open"; source: "bot" | "channel" | "default" }; enabled?: { value: boolean; source: "bot" | "channel" | "default" }; format?: { value: "rich" | "plain"; source: "bot" | "channel" | "default" }; gate_cards?: { value: "on" | "links" | "off"; source: "bot" | "channel" | "default" }; gate_deciders?: { value: "none" | "owner" | "named" | "principals"; source: "bot" | "channel" | "default" }; gate_detail?: { value: "summary" | "minimal"; source: "bot" | "channel" | "default" }; gate_ttl_minutes?: { value: number /* min: 0, max: 10080 */; source: "bot" | "channel" | "default" }; group_mode?: { value: "off" | "owner_approves" | "allowlist" | "open"; source: "bot" | "channel" | "default" }; hide_secrets?: { value: boolean; source: "bot" | "channel" | "default" }; home_chat?: { value: string | null; source: "bot" | "channel" | "default" }; identify_per_day?: { value: number /* min: 1, max: 500 */; source: "bot" | "channel" | "default" }; identify_per_hour?: { value: number /* min: 1, max: 60 */; source: "bot" | "channel" | "default" }; lang?: { value: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"; source: "bot" | "channel" | "default" }; max_parts?: { value: number /* min: 1, max: 20 */; source: "bot" | "channel" | "default" }; max_principals?: { value: number /* min: 1, max: 32 */; source: "bot" | "channel" | "default" }; max_text_bytes?: { value: number /* min: 256, max: 65536 */; source: "bot" | "channel" | "default" }; mention_only?: { value: boolean; source: "bot" | "channel" | "default" }; mirror_other_doors?: { value: boolean; source: "bot" | "channel" | "default" }; no_reply_notice?: { value: boolean; source: "bot" | "channel" | "default" }; outbound_rate?: { value: number; source: "bot" | "channel" | "default" }; overflow_note?: { value: boolean; source: "bot" | "channel" | "default" }; pairing_code_burn_tries?: { value: number /* min: 5, max: 200 */; source: "bot" | "channel" | "default" }; pairing_rights?: { value: ("chat" | "control" | "gates")[]; source: "bot" | "channel" | "default" }; pairing_ttl_minutes?: { value: number /* min: 1, max: 1440 */; source: "bot" | "channel" | "default" }; pairing_user_burn_minutes?: { value: number /* min: 1, max: 1440 */; source: "bot" | "channel" | "default" }; pairing_user_burn_tries?: { value: number /* min: 1, max: 20 */; source: "bot" | "channel" | "default" }; parse_mode?: { value: "html" | "plain"; source: "bot" | "channel" | "default" }; part_chars?: { value: number /* min: 200, max: 4096 */; source: "bot" | "channel" | "default" }; push_detail?: { value: "brief" | "full"; source: "bot" | "channel" | "default" }; push_events?: { value: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset" | "fault")[]; source: "bot" | "channel" | "default" }; rate_chat_per_min?: { value: number /* min: 0, max: 600 */; source: "bot" | "channel" | "default" }; rate_user_per_day?: { value: number /* min: 0, max: 20000 */; source: "bot" | "channel" | "default" }; rate_user_per_hour?: { value: number /* min: 0, max: 3600 */; source: "bot" | "channel" | "default" }; rate_user_per_min?: { value: number /* min: 0, max: 600 */; source: "bot" | "channel" | "default" }; reconnect_backoff_max_seconds?: { value: number /* min: 5, max: 600 */; source: "bot" | "channel" | "default" }; reply_style?: { value: "thread" | "reply" | "plain"; source: "bot" | "channel" | "default" }; show_sender_name?: { value: boolean; source: "bot" | "channel" | "default" }; split_at?: { value: "paragraph" | "line" | "word"; source: "bot" | "channel" | "default" }; typing?: { value: boolean; source: "bot" | "channel" | "default" }; unpaired_reply?: { value: "hint" | "silent"; source: "bot" | "channel" | "default" }; wake_replies?: { value: boolean; source: "bot" | "channel" | "default" }; notes: { code: string; field: string; reason?: string }[] }; principals: ({ id: string; platform_user: string; name?: string; rights: ("chat" | "control" | "gates")[]; owner?: boolean; lang?: string; paired_at?: string })[]; chats: ({ id: string; platform_chat?: string; kind: "dm" | "group"; title?: string; state: string; settings?: Record<string, unknown>; can_read?: boolean })[]; last_error?: { code?: string; message?: string; at?: string }; home?: { chat_id: string; platform_chat: string; kind: "dm" | "group"; source: "home_chat" | "owner_dm" }; last_gap?: { from: string; to: string; possible?: boolean }; created_at: string; enrolment?: { code?: string; expires_at?: string; instructions?: string } };
 }
 
 /**
@@ -17307,7 +17501,7 @@ export interface AgentBotsChannelsGetSetupResponse {
 export interface AgentBotsChannelsGetResponse {
   statusCode: number;
   message: string;
-  data: { id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; needs_owner: boolean; identity: { platform_id?: string; name?: string; username?: string; team?: string; invite_url?: string }; settings: Record<string, unknown>; effective: { allowed_chats?: { value: string[]; source: "bot" | "channel" | "default" }; blocked_chats?: { value: string[]; source: "bot" | "channel" | "default" }; blocked_users?: { value: string[]; source: "bot" | "channel" | "default" }; channel_lease?: { value: boolean; source: "bot" | "channel" | "default" }; chat_commands?: { value: ("status" | "stop" | "bind" | "unbind" | "help")[]; source: "bot" | "channel" | "default" }; command_denied_reply?: { value: "hint" | "silent"; source: "bot" | "channel" | "default" }; command_prefix?: { value: "!" | "." | ";" | "~" | "/"; source: "bot" | "channel" | "default" }; connection_opens_per_hour?: { value: number /* min: 1, max: 120 */; source: "bot" | "channel" | "default" }; decide_in_groups?: { value: boolean; source: "bot" | "channel" | "default" }; default_rights?: { value: ("chat" | "control" | "gates")[]; source: "bot" | "channel" | "default" }; delivery_expiry_hours?: { value: number /* min: 1, max: 168 */; source: "bot" | "channel" | "default" }; dm_policy?: { value: "owner" | "allowlist" | "pairing" | "open"; source: "bot" | "channel" | "default" }; enabled?: { value: boolean; source: "bot" | "channel" | "default" }; format?: { value: "rich" | "plain"; source: "bot" | "channel" | "default" }; gate_cards?: { value: "on" | "links" | "off"; source: "bot" | "channel" | "default" }; gate_deciders?: { value: "none" | "owner" | "named" | "principals"; source: "bot" | "channel" | "default" }; gate_detail?: { value: "summary" | "minimal"; source: "bot" | "channel" | "default" }; gate_ttl_minutes?: { value: number /* min: 0, max: 10080 */; source: "bot" | "channel" | "default" }; group_mode?: { value: "off" | "owner_approves" | "allowlist" | "open"; source: "bot" | "channel" | "default" }; hide_secrets?: { value: boolean; source: "bot" | "channel" | "default" }; home_chat?: { value: string | null; source: "bot" | "channel" | "default" }; identify_per_day?: { value: number /* min: 1, max: 500 */; source: "bot" | "channel" | "default" }; identify_per_hour?: { value: number /* min: 1, max: 60 */; source: "bot" | "channel" | "default" }; lang?: { value: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"; source: "bot" | "channel" | "default" }; max_parts?: { value: number /* min: 1, max: 20 */; source: "bot" | "channel" | "default" }; max_principals?: { value: number /* min: 1, max: 32 */; source: "bot" | "channel" | "default" }; max_text_bytes?: { value: number /* min: 256, max: 65536 */; source: "bot" | "channel" | "default" }; mention_only?: { value: boolean; source: "bot" | "channel" | "default" }; mirror_other_doors?: { value: boolean; source: "bot" | "channel" | "default" }; no_reply_notice?: { value: boolean; source: "bot" | "channel" | "default" }; outbound_rate?: { value: number; source: "bot" | "channel" | "default" }; overflow_note?: { value: boolean; source: "bot" | "channel" | "default" }; pairing_code_burn_tries?: { value: number /* min: 5, max: 200 */; source: "bot" | "channel" | "default" }; pairing_rights?: { value: ("chat" | "control" | "gates")[]; source: "bot" | "channel" | "default" }; pairing_ttl_minutes?: { value: number /* min: 1, max: 1440 */; source: "bot" | "channel" | "default" }; pairing_user_burn_minutes?: { value: number /* min: 1, max: 1440 */; source: "bot" | "channel" | "default" }; pairing_user_burn_tries?: { value: number /* min: 1, max: 20 */; source: "bot" | "channel" | "default" }; parse_mode?: { value: "html" | "plain"; source: "bot" | "channel" | "default" }; part_chars?: { value: number /* min: 200, max: 4096 */; source: "bot" | "channel" | "default" }; push_detail?: { value: "brief" | "full"; source: "bot" | "channel" | "default" }; push_events?: { value: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset")[]; source: "bot" | "channel" | "default" }; rate_chat_per_min?: { value: number /* min: 0, max: 600 */; source: "bot" | "channel" | "default" }; rate_user_per_day?: { value: number /* min: 0, max: 20000 */; source: "bot" | "channel" | "default" }; rate_user_per_hour?: { value: number /* min: 0, max: 3600 */; source: "bot" | "channel" | "default" }; rate_user_per_min?: { value: number /* min: 0, max: 600 */; source: "bot" | "channel" | "default" }; reconnect_backoff_max_seconds?: { value: number /* min: 5, max: 600 */; source: "bot" | "channel" | "default" }; reply_style?: { value: "thread" | "reply" | "plain"; source: "bot" | "channel" | "default" }; show_sender_name?: { value: boolean; source: "bot" | "channel" | "default" }; split_at?: { value: "paragraph" | "line" | "word"; source: "bot" | "channel" | "default" }; typing?: { value: boolean; source: "bot" | "channel" | "default" }; unpaired_reply?: { value: "hint" | "silent"; source: "bot" | "channel" | "default" }; wake_replies?: { value: boolean; source: "bot" | "channel" | "default" }; notes: { code: string; field: string; reason?: string }[] }; principals: ({ id: string; platform_user: string; name?: string; rights: ("chat" | "control" | "gates")[]; owner?: boolean; lang?: string; paired_at?: string })[]; chats: ({ id: string; platform_chat?: string; kind: "dm" | "group"; title?: string; state: string; settings?: Record<string, unknown>; can_read?: boolean })[]; last_error?: { code?: string; message?: string; at?: string }; home?: { chat_id: string; platform_chat: string; kind: "dm" | "group"; source: "home_chat" | "owner_dm" }; last_gap?: { from: string; to: string; possible?: boolean }; created_at: string };
+  data: { id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; needs_owner: boolean; identity: { platform_id?: string; name?: string; username?: string; team?: string; invite_url?: string }; settings: Record<string, unknown>; effective: { allowed_chats?: { value: string[]; source: "bot" | "channel" | "default" }; blocked_chats?: { value: string[]; source: "bot" | "channel" | "default" }; blocked_users?: { value: string[]; source: "bot" | "channel" | "default" }; channel_lease?: { value: boolean; source: "bot" | "channel" | "default" }; chat_commands?: { value: ("status" | "stop" | "bind" | "unbind" | "help")[]; source: "bot" | "channel" | "default" }; command_denied_reply?: { value: "hint" | "silent"; source: "bot" | "channel" | "default" }; command_prefix?: { value: "!" | "." | ";" | "~" | "/"; source: "bot" | "channel" | "default" }; connection_opens_per_hour?: { value: number /* min: 1, max: 120 */; source: "bot" | "channel" | "default" }; decide_in_groups?: { value: boolean; source: "bot" | "channel" | "default" }; default_rights?: { value: ("chat" | "control" | "gates")[]; source: "bot" | "channel" | "default" }; delivery_expiry_hours?: { value: number /* min: 1, max: 168 */; source: "bot" | "channel" | "default" }; dm_policy?: { value: "owner" | "allowlist" | "pairing" | "open"; source: "bot" | "channel" | "default" }; enabled?: { value: boolean; source: "bot" | "channel" | "default" }; format?: { value: "rich" | "plain"; source: "bot" | "channel" | "default" }; gate_cards?: { value: "on" | "links" | "off"; source: "bot" | "channel" | "default" }; gate_deciders?: { value: "none" | "owner" | "named" | "principals"; source: "bot" | "channel" | "default" }; gate_detail?: { value: "summary" | "minimal"; source: "bot" | "channel" | "default" }; gate_ttl_minutes?: { value: number /* min: 0, max: 10080 */; source: "bot" | "channel" | "default" }; group_mode?: { value: "off" | "owner_approves" | "allowlist" | "open"; source: "bot" | "channel" | "default" }; hide_secrets?: { value: boolean; source: "bot" | "channel" | "default" }; home_chat?: { value: string | null; source: "bot" | "channel" | "default" }; identify_per_day?: { value: number /* min: 1, max: 500 */; source: "bot" | "channel" | "default" }; identify_per_hour?: { value: number /* min: 1, max: 60 */; source: "bot" | "channel" | "default" }; lang?: { value: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"; source: "bot" | "channel" | "default" }; max_parts?: { value: number /* min: 1, max: 20 */; source: "bot" | "channel" | "default" }; max_principals?: { value: number /* min: 1, max: 32 */; source: "bot" | "channel" | "default" }; max_text_bytes?: { value: number /* min: 256, max: 65536 */; source: "bot" | "channel" | "default" }; mention_only?: { value: boolean; source: "bot" | "channel" | "default" }; mirror_other_doors?: { value: boolean; source: "bot" | "channel" | "default" }; no_reply_notice?: { value: boolean; source: "bot" | "channel" | "default" }; outbound_rate?: { value: number; source: "bot" | "channel" | "default" }; overflow_note?: { value: boolean; source: "bot" | "channel" | "default" }; pairing_code_burn_tries?: { value: number /* min: 5, max: 200 */; source: "bot" | "channel" | "default" }; pairing_rights?: { value: ("chat" | "control" | "gates")[]; source: "bot" | "channel" | "default" }; pairing_ttl_minutes?: { value: number /* min: 1, max: 1440 */; source: "bot" | "channel" | "default" }; pairing_user_burn_minutes?: { value: number /* min: 1, max: 1440 */; source: "bot" | "channel" | "default" }; pairing_user_burn_tries?: { value: number /* min: 1, max: 20 */; source: "bot" | "channel" | "default" }; parse_mode?: { value: "html" | "plain"; source: "bot" | "channel" | "default" }; part_chars?: { value: number /* min: 200, max: 4096 */; source: "bot" | "channel" | "default" }; push_detail?: { value: "brief" | "full"; source: "bot" | "channel" | "default" }; push_events?: { value: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset" | "fault")[]; source: "bot" | "channel" | "default" }; rate_chat_per_min?: { value: number /* min: 0, max: 600 */; source: "bot" | "channel" | "default" }; rate_user_per_day?: { value: number /* min: 0, max: 20000 */; source: "bot" | "channel" | "default" }; rate_user_per_hour?: { value: number /* min: 0, max: 3600 */; source: "bot" | "channel" | "default" }; rate_user_per_min?: { value: number /* min: 0, max: 600 */; source: "bot" | "channel" | "default" }; reconnect_backoff_max_seconds?: { value: number /* min: 5, max: 600 */; source: "bot" | "channel" | "default" }; reply_style?: { value: "thread" | "reply" | "plain"; source: "bot" | "channel" | "default" }; show_sender_name?: { value: boolean; source: "bot" | "channel" | "default" }; split_at?: { value: "paragraph" | "line" | "word"; source: "bot" | "channel" | "default" }; typing?: { value: boolean; source: "bot" | "channel" | "default" }; unpaired_reply?: { value: "hint" | "silent"; source: "bot" | "channel" | "default" }; wake_replies?: { value: boolean; source: "bot" | "channel" | "default" }; notes: { code: string; field: string; reason?: string }[] }; principals: ({ id: string; platform_user: string; name?: string; rights: ("chat" | "control" | "gates")[]; owner?: boolean; lang?: string; paired_at?: string })[]; chats: ({ id: string; platform_chat?: string; kind: "dm" | "group"; title?: string; state: string; settings?: Record<string, unknown>; can_read?: boolean })[]; last_error?: { code?: string; message?: string; at?: string }; home?: { chat_id: string; platform_chat: string; kind: "dm" | "group"; source: "home_chat" | "owner_dm" }; last_gap?: { from: string; to: string; possible?: boolean }; created_at: string };
 }
 
 export interface AgentBotsChannelsUpdateRequest {
@@ -17320,7 +17514,7 @@ export interface AgentBotsChannelsUpdateRequest {
   /** Telegram only, with enabled true: remove the bot's webhook. Refused 409 channel_conflict (reason bot_paused) while the Bot's channels are paused and the channel is not running. */
   delete_webhook?: boolean;
   /** Settings to set; null removes one so it inherits. enabled and home_chat are not settable here (400, details.field names the key and details.top_level the member to use). */
-  settings?: { allowed_chats?: string[] | null; blocked_chats?: string[] | null; blocked_users?: string[] | null; channel_lease?: boolean | null; chat_commands?: ("status" | "stop" | "bind" | "unbind" | "help")[] | null; command_denied_reply?: "hint" | "silent" | null; command_prefix?: "!" | "." | ";" | "~" | "/" | null; connection_opens_per_hour?: number | null; decide_in_groups?: boolean | null; default_rights?: ("chat" | "control" | "gates")[] | null; delivery_expiry_hours?: number | null; dm_policy?: "owner" | "allowlist" | "pairing" | "open" | null; format?: "rich" | "plain" | null; gate_cards?: "on" | "links" | "off" | null; gate_deciders?: "none" | "owner" | "named" | "principals" | null; gate_detail?: "summary" | "minimal" | null; gate_ttl_minutes?: number | null; group_mode?: "off" | "owner_approves" | "allowlist" | "open" | null; hide_secrets?: boolean | null; identify_per_day?: number | null; identify_per_hour?: number | null; lang?: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh" | null; max_parts?: number | null; max_principals?: number | null; max_text_bytes?: number | null; mention_only?: boolean | null; mirror_other_doors?: boolean | null; no_reply_notice?: boolean | null; outbound_rate?: number | null; overflow_note?: boolean | null; pairing_code_burn_tries?: number | null; pairing_rights?: ("chat" | "control" | "gates")[] | null; pairing_ttl_minutes?: number | null; pairing_user_burn_minutes?: number | null; pairing_user_burn_tries?: number | null; parse_mode?: "html" | "plain" | null; part_chars?: number | null; push_detail?: "brief" | "full" | null; push_events?: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset")[] | null; rate_chat_per_min?: number | null; rate_user_per_day?: number | null; rate_user_per_hour?: number | null; rate_user_per_min?: number | null; reconnect_backoff_max_seconds?: number | null; reply_style?: "thread" | "reply" | "plain" | null; show_sender_name?: boolean | null; split_at?: "paragraph" | "line" | "word" | null; typing?: boolean | null; unpaired_reply?: "hint" | "silent" | null; wake_replies?: boolean | null };
+  settings?: { allowed_chats?: string[] | null; blocked_chats?: string[] | null; blocked_users?: string[] | null; channel_lease?: boolean | null; chat_commands?: ("status" | "stop" | "bind" | "unbind" | "help")[] | null; command_denied_reply?: "hint" | "silent" | null; command_prefix?: "!" | "." | ";" | "~" | "/" | null; connection_opens_per_hour?: number | null; decide_in_groups?: boolean | null; default_rights?: ("chat" | "control" | "gates")[] | null; delivery_expiry_hours?: number | null; dm_policy?: "owner" | "allowlist" | "pairing" | "open" | null; format?: "rich" | "plain" | null; gate_cards?: "on" | "links" | "off" | null; gate_deciders?: "none" | "owner" | "named" | "principals" | null; gate_detail?: "summary" | "minimal" | null; gate_ttl_minutes?: number | null; group_mode?: "off" | "owner_approves" | "allowlist" | "open" | null; hide_secrets?: boolean | null; identify_per_day?: number | null; identify_per_hour?: number | null; lang?: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh" | null; max_parts?: number | null; max_principals?: number | null; max_text_bytes?: number | null; mention_only?: boolean | null; mirror_other_doors?: boolean | null; no_reply_notice?: boolean | null; outbound_rate?: number | null; overflow_note?: boolean | null; pairing_code_burn_tries?: number | null; pairing_rights?: ("chat" | "control" | "gates")[] | null; pairing_ttl_minutes?: number | null; pairing_user_burn_minutes?: number | null; pairing_user_burn_tries?: number | null; parse_mode?: "html" | "plain" | null; part_chars?: number | null; push_detail?: "brief" | "full" | null; push_events?: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset" | "fault")[] | null; rate_chat_per_min?: number | null; rate_user_per_day?: number | null; rate_user_per_hour?: number | null; rate_user_per_min?: number | null; reconnect_backoff_max_seconds?: number | null; reply_style?: "thread" | "reply" | "plain" | null; show_sender_name?: boolean | null; split_at?: "paragraph" | "line" | "word" | null; typing?: boolean | null; unpaired_reply?: "hint" | "silent" | null; wake_replies?: boolean | null };
   /** Settings to remove so they inherit, like null in settings. enabled and home_chat are refused 400 (use the top-level members). A name both set and unset is 400. */
   unset?: ("dm_policy" | "group_mode" | "mention_only" | "default_rights" | "blocked_users" | "blocked_chats" | "allowed_chats" | "unpaired_reply" | "command_denied_reply" | "pairing_ttl_minutes" | "pairing_rights" | "max_principals" | "pairing_user_burn_tries" | "pairing_user_burn_minutes" | "pairing_code_burn_tries" | "gate_cards" | "gate_deciders" | "decide_in_groups" | "gate_detail" | "gate_ttl_minutes" | "push_events" | "push_detail" | "wake_replies" | "mirror_other_doors" | "typing" | "reply_style" | "format" | "parse_mode" | "part_chars" | "split_at" | "max_parts" | "overflow_note" | "lang" | "show_sender_name" | "no_reply_notice" | "delivery_expiry_hours" | "max_text_bytes" | "rate_user_per_min" | "rate_user_per_hour" | "rate_user_per_day" | "rate_chat_per_min" | "outbound_rate" | "reconnect_backoff_max_seconds" | "identify_per_hour" | "identify_per_day" | "connection_opens_per_hour" | "command_prefix" | "chat_commands" | "hide_secrets" | "channel_lease")[];
 }
@@ -17331,7 +17525,7 @@ export interface AgentBotsChannelsUpdateRequest {
 export interface AgentBotsChannelsUpdateResponse {
   statusCode: number;
   message: string;
-  data: { id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; needs_owner: boolean; identity: { platform_id?: string; name?: string; username?: string; team?: string; invite_url?: string }; settings: Record<string, unknown>; effective: { allowed_chats?: { value: string[]; source: "bot" | "channel" | "default" }; blocked_chats?: { value: string[]; source: "bot" | "channel" | "default" }; blocked_users?: { value: string[]; source: "bot" | "channel" | "default" }; channel_lease?: { value: boolean; source: "bot" | "channel" | "default" }; chat_commands?: { value: ("status" | "stop" | "bind" | "unbind" | "help")[]; source: "bot" | "channel" | "default" }; command_denied_reply?: { value: "hint" | "silent"; source: "bot" | "channel" | "default" }; command_prefix?: { value: "!" | "." | ";" | "~" | "/"; source: "bot" | "channel" | "default" }; connection_opens_per_hour?: { value: number /* min: 1, max: 120 */; source: "bot" | "channel" | "default" }; decide_in_groups?: { value: boolean; source: "bot" | "channel" | "default" }; default_rights?: { value: ("chat" | "control" | "gates")[]; source: "bot" | "channel" | "default" }; delivery_expiry_hours?: { value: number /* min: 1, max: 168 */; source: "bot" | "channel" | "default" }; dm_policy?: { value: "owner" | "allowlist" | "pairing" | "open"; source: "bot" | "channel" | "default" }; enabled?: { value: boolean; source: "bot" | "channel" | "default" }; format?: { value: "rich" | "plain"; source: "bot" | "channel" | "default" }; gate_cards?: { value: "on" | "links" | "off"; source: "bot" | "channel" | "default" }; gate_deciders?: { value: "none" | "owner" | "named" | "principals"; source: "bot" | "channel" | "default" }; gate_detail?: { value: "summary" | "minimal"; source: "bot" | "channel" | "default" }; gate_ttl_minutes?: { value: number /* min: 0, max: 10080 */; source: "bot" | "channel" | "default" }; group_mode?: { value: "off" | "owner_approves" | "allowlist" | "open"; source: "bot" | "channel" | "default" }; hide_secrets?: { value: boolean; source: "bot" | "channel" | "default" }; home_chat?: { value: string | null; source: "bot" | "channel" | "default" }; identify_per_day?: { value: number /* min: 1, max: 500 */; source: "bot" | "channel" | "default" }; identify_per_hour?: { value: number /* min: 1, max: 60 */; source: "bot" | "channel" | "default" }; lang?: { value: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"; source: "bot" | "channel" | "default" }; max_parts?: { value: number /* min: 1, max: 20 */; source: "bot" | "channel" | "default" }; max_principals?: { value: number /* min: 1, max: 32 */; source: "bot" | "channel" | "default" }; max_text_bytes?: { value: number /* min: 256, max: 65536 */; source: "bot" | "channel" | "default" }; mention_only?: { value: boolean; source: "bot" | "channel" | "default" }; mirror_other_doors?: { value: boolean; source: "bot" | "channel" | "default" }; no_reply_notice?: { value: boolean; source: "bot" | "channel" | "default" }; outbound_rate?: { value: number; source: "bot" | "channel" | "default" }; overflow_note?: { value: boolean; source: "bot" | "channel" | "default" }; pairing_code_burn_tries?: { value: number /* min: 5, max: 200 */; source: "bot" | "channel" | "default" }; pairing_rights?: { value: ("chat" | "control" | "gates")[]; source: "bot" | "channel" | "default" }; pairing_ttl_minutes?: { value: number /* min: 1, max: 1440 */; source: "bot" | "channel" | "default" }; pairing_user_burn_minutes?: { value: number /* min: 1, max: 1440 */; source: "bot" | "channel" | "default" }; pairing_user_burn_tries?: { value: number /* min: 1, max: 20 */; source: "bot" | "channel" | "default" }; parse_mode?: { value: "html" | "plain"; source: "bot" | "channel" | "default" }; part_chars?: { value: number /* min: 200, max: 4096 */; source: "bot" | "channel" | "default" }; push_detail?: { value: "brief" | "full"; source: "bot" | "channel" | "default" }; push_events?: { value: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset")[]; source: "bot" | "channel" | "default" }; rate_chat_per_min?: { value: number /* min: 0, max: 600 */; source: "bot" | "channel" | "default" }; rate_user_per_day?: { value: number /* min: 0, max: 20000 */; source: "bot" | "channel" | "default" }; rate_user_per_hour?: { value: number /* min: 0, max: 3600 */; source: "bot" | "channel" | "default" }; rate_user_per_min?: { value: number /* min: 0, max: 600 */; source: "bot" | "channel" | "default" }; reconnect_backoff_max_seconds?: { value: number /* min: 5, max: 600 */; source: "bot" | "channel" | "default" }; reply_style?: { value: "thread" | "reply" | "plain"; source: "bot" | "channel" | "default" }; show_sender_name?: { value: boolean; source: "bot" | "channel" | "default" }; split_at?: { value: "paragraph" | "line" | "word"; source: "bot" | "channel" | "default" }; typing?: { value: boolean; source: "bot" | "channel" | "default" }; unpaired_reply?: { value: "hint" | "silent"; source: "bot" | "channel" | "default" }; wake_replies?: { value: boolean; source: "bot" | "channel" | "default" }; notes: { code: string; field: string; reason?: string }[] }; principals: ({ id: string; platform_user: string; name?: string; rights: ("chat" | "control" | "gates")[]; owner?: boolean; lang?: string; paired_at?: string })[]; chats: ({ id: string; platform_chat?: string; kind: "dm" | "group"; title?: string; state: string; settings?: Record<string, unknown>; can_read?: boolean })[]; last_error?: { code?: string; message?: string; at?: string }; home?: { chat_id: string; platform_chat: string; kind: "dm" | "group"; source: "home_chat" | "owner_dm" }; last_gap?: { from: string; to: string; possible?: boolean }; created_at: string; applied: "live" | "restart"; warnings: Record<string, unknown>[] };
+  data: { id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; needs_owner: boolean; identity: { platform_id?: string; name?: string; username?: string; team?: string; invite_url?: string }; settings: Record<string, unknown>; effective: { allowed_chats?: { value: string[]; source: "bot" | "channel" | "default" }; blocked_chats?: { value: string[]; source: "bot" | "channel" | "default" }; blocked_users?: { value: string[]; source: "bot" | "channel" | "default" }; channel_lease?: { value: boolean; source: "bot" | "channel" | "default" }; chat_commands?: { value: ("status" | "stop" | "bind" | "unbind" | "help")[]; source: "bot" | "channel" | "default" }; command_denied_reply?: { value: "hint" | "silent"; source: "bot" | "channel" | "default" }; command_prefix?: { value: "!" | "." | ";" | "~" | "/"; source: "bot" | "channel" | "default" }; connection_opens_per_hour?: { value: number /* min: 1, max: 120 */; source: "bot" | "channel" | "default" }; decide_in_groups?: { value: boolean; source: "bot" | "channel" | "default" }; default_rights?: { value: ("chat" | "control" | "gates")[]; source: "bot" | "channel" | "default" }; delivery_expiry_hours?: { value: number /* min: 1, max: 168 */; source: "bot" | "channel" | "default" }; dm_policy?: { value: "owner" | "allowlist" | "pairing" | "open"; source: "bot" | "channel" | "default" }; enabled?: { value: boolean; source: "bot" | "channel" | "default" }; format?: { value: "rich" | "plain"; source: "bot" | "channel" | "default" }; gate_cards?: { value: "on" | "links" | "off"; source: "bot" | "channel" | "default" }; gate_deciders?: { value: "none" | "owner" | "named" | "principals"; source: "bot" | "channel" | "default" }; gate_detail?: { value: "summary" | "minimal"; source: "bot" | "channel" | "default" }; gate_ttl_minutes?: { value: number /* min: 0, max: 10080 */; source: "bot" | "channel" | "default" }; group_mode?: { value: "off" | "owner_approves" | "allowlist" | "open"; source: "bot" | "channel" | "default" }; hide_secrets?: { value: boolean; source: "bot" | "channel" | "default" }; home_chat?: { value: string | null; source: "bot" | "channel" | "default" }; identify_per_day?: { value: number /* min: 1, max: 500 */; source: "bot" | "channel" | "default" }; identify_per_hour?: { value: number /* min: 1, max: 60 */; source: "bot" | "channel" | "default" }; lang?: { value: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"; source: "bot" | "channel" | "default" }; max_parts?: { value: number /* min: 1, max: 20 */; source: "bot" | "channel" | "default" }; max_principals?: { value: number /* min: 1, max: 32 */; source: "bot" | "channel" | "default" }; max_text_bytes?: { value: number /* min: 256, max: 65536 */; source: "bot" | "channel" | "default" }; mention_only?: { value: boolean; source: "bot" | "channel" | "default" }; mirror_other_doors?: { value: boolean; source: "bot" | "channel" | "default" }; no_reply_notice?: { value: boolean; source: "bot" | "channel" | "default" }; outbound_rate?: { value: number; source: "bot" | "channel" | "default" }; overflow_note?: { value: boolean; source: "bot" | "channel" | "default" }; pairing_code_burn_tries?: { value: number /* min: 5, max: 200 */; source: "bot" | "channel" | "default" }; pairing_rights?: { value: ("chat" | "control" | "gates")[]; source: "bot" | "channel" | "default" }; pairing_ttl_minutes?: { value: number /* min: 1, max: 1440 */; source: "bot" | "channel" | "default" }; pairing_user_burn_minutes?: { value: number /* min: 1, max: 1440 */; source: "bot" | "channel" | "default" }; pairing_user_burn_tries?: { value: number /* min: 1, max: 20 */; source: "bot" | "channel" | "default" }; parse_mode?: { value: "html" | "plain"; source: "bot" | "channel" | "default" }; part_chars?: { value: number /* min: 200, max: 4096 */; source: "bot" | "channel" | "default" }; push_detail?: { value: "brief" | "full"; source: "bot" | "channel" | "default" }; push_events?: { value: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset" | "fault")[]; source: "bot" | "channel" | "default" }; rate_chat_per_min?: { value: number /* min: 0, max: 600 */; source: "bot" | "channel" | "default" }; rate_user_per_day?: { value: number /* min: 0, max: 20000 */; source: "bot" | "channel" | "default" }; rate_user_per_hour?: { value: number /* min: 0, max: 3600 */; source: "bot" | "channel" | "default" }; rate_user_per_min?: { value: number /* min: 0, max: 600 */; source: "bot" | "channel" | "default" }; reconnect_backoff_max_seconds?: { value: number /* min: 5, max: 600 */; source: "bot" | "channel" | "default" }; reply_style?: { value: "thread" | "reply" | "plain"; source: "bot" | "channel" | "default" }; show_sender_name?: { value: boolean; source: "bot" | "channel" | "default" }; split_at?: { value: "paragraph" | "line" | "word"; source: "bot" | "channel" | "default" }; typing?: { value: boolean; source: "bot" | "channel" | "default" }; unpaired_reply?: { value: "hint" | "silent"; source: "bot" | "channel" | "default" }; wake_replies?: { value: boolean; source: "bot" | "channel" | "default" }; notes: { code: string; field: string; reason?: string }[] }; principals: ({ id: string; platform_user: string; name?: string; rights: ("chat" | "control" | "gates")[]; owner?: boolean; lang?: string; paired_at?: string })[]; chats: ({ id: string; platform_chat?: string; kind: "dm" | "group"; title?: string; state: string; settings?: Record<string, unknown>; can_read?: boolean })[]; last_error?: { code?: string; message?: string; at?: string }; home?: { chat_id: string; platform_chat: string; kind: "dm" | "group"; source: "home_chat" | "owner_dm" }; last_gap?: { from: string; to: string; possible?: boolean }; created_at: string; applied: "live" | "restart"; warnings: Record<string, unknown>[] };
 }
 
 export type AgentBotsChannelsDeleteResponse =
@@ -17473,7 +17667,7 @@ export interface AgentBotsChannelsRemovePrincipalResponse {
 export interface AgentBotsListDelegatesResponse {
   statusCode: number;
   message: string;
-  data: { items: ({ session_id: string; computer: string; agent: string; title: string; model: string; backend: "llm" | "acp"; delegated_agent: string; state: "open" | "closed"; opened_at: string; close_reason?: string; last_turn_id: string; last_report?: string; route: { mode: "suggest" | "auto"; applied: boolean; worker?: "light" | "heavy"; model?: string; thinking?: string; routed_by: "jev" | "explicit" | "length" | "fallback"; reason: string; traits?: Record<string, unknown>; judge?: string; policy: string } | null; capability?: "next_step" | "turn_end" | "unsupported"; current_step?: { kind: "model" | "tool" | "gate" | "idle"; tool?: string; since: string }; open_gates: ({ gate_id: string; type: "confirm" | "question"; summary: string; generation: number })[]; queued_commands?: number; last_command?: { command_id?: string; kind: "message" | "interrupt" | "stop"; state: "sending" | "queued" | "committed" | "superseded" | "refused" | "failed"; how?: "next_step" | "new_turn" | "stop"; from: "bot" | "user"; at: string; reason?: string } })[]; meta: { total?: number; page?: number; limit?: number } };
+  data: { items: ({ session_id: string; computer: string; agent: string; title: string; model: string; backend: "llm" | "acp"; delegated_agent: string; state: "open" | "closed"; opened_at: string; close_reason?: string; last_turn_id: string; last_report?: string; route: { mode: "suggest" | "auto"; applied: boolean; worker?: "light" | "heavy"; model?: string; thinking?: string; routed_by: "jev" | "explicit" | "length" | "fallback"; reason: string; traits?: Record<string, unknown>; judge?: string; policy: string } | null; capability?: "next_step" | "turn_end" | "unsupported"; current_step?: { kind: "model" | "tool" | "gate" | "idle"; tool?: string; since: string }; open_gates: ({ gate_id: string; type: "confirm" | "question"; summary: string; generation: number; since?: string; cut?: boolean })[]; queued_commands?: number; last_command?: { command_id?: string; kind: "message" | "interrupt" | "stop"; state: "sending" | "queued" | "committed" | "superseded" | "refused" | "failed"; how?: "next_step" | "new_turn" | "stop"; from: "bot" | "user"; at: string; reason?: string } })[]; meta: { total?: number; page?: number; limit?: number } };
 }
 
 export interface AgentBotsStopDelegateRequest {
@@ -17496,31 +17690,31 @@ export type AgentBotsStopDelegateResponse =
 export interface AgentBotsFilesListResponse {
   statusCode: number;
   message: string;
-  data: { items: ({ id: string; ref: string; name: string; media_type: string; kind: "image" | "text" | "markdown" | "csv" | "json" | "other"; size?: number; width?: number; height?: number; state: "staged" | "bound" | "produced" | "released" | "archived" | "expired" | "deleted"; sha256?: string; source: "owner" | "delegate"; message_id?: string; session_id?: string; description?: string; created_at: string; expires_at: string })[]; next_cursor: string };
+  data: { items: ({ id: string; ref: string; name: string; media_type: string; kind: "image" | "text" | "markdown" | "csv" | "json" | "other"; size?: number; width?: number; height?: number; state: "staged" | "bound" | "produced" | "released" | "archived" | "expired" | "deleted"; sha256?: string; source: "owner" | "delegate" | "key"; message_id?: string; session_id?: string; description?: string; created_at: string; expires_at: string })[]; next_cursor: string };
 }
 
 export type AgentBotsFilesUploadResponse =
   | {
       statusCode: number;
       message: string;
-      data: { file: { id: string; ref: string; name: string; media_type: string; kind: "image" | "text" | "markdown" | "csv" | "json" | "other"; size?: number; width?: number; height?: number; state: "staged" | "bound" | "produced" | "released" | "archived" | "expired" | "deleted"; sha256?: string; source: "owner" | "delegate"; message_id?: string; session_id?: string; description?: string; created_at: string; expires_at: string } };
+      data: { file: { id: string; ref: string; name: string; media_type: string; kind: "image" | "text" | "markdown" | "csv" | "json" | "other"; size?: number; width?: number; height?: number; state: "staged" | "bound" | "produced" | "released" | "archived" | "expired" | "deleted"; sha256?: string; source: "owner" | "delegate" | "key"; message_id?: string; session_id?: string; description?: string; created_at: string; expires_at: string } };
     }
   | {
       statusCode: number;
       message: string;
-      data: { file: { id: string; ref: string; name: string; media_type: string; kind: "image" | "text" | "markdown" | "csv" | "json" | "other"; size?: number; width?: number; height?: number; state: "staged" | "bound" | "produced" | "released" | "archived" | "expired" | "deleted"; sha256?: string; source: "owner" | "delegate"; message_id?: string; session_id?: string; description?: string; created_at: string; expires_at: string } };
+      data: { file: { id: string; ref: string; name: string; media_type: string; kind: "image" | "text" | "markdown" | "csv" | "json" | "other"; size?: number; width?: number; height?: number; state: "staged" | "bound" | "produced" | "released" | "archived" | "expired" | "deleted"; sha256?: string; source: "owner" | "delegate" | "key"; message_id?: string; session_id?: string; description?: string; created_at: string; expires_at: string } };
     };
 
 export interface AgentBotsFilesGetResponse {
   statusCode: number;
   message: string;
-  data: { file: { id: string; ref: string; name: string; media_type: string; kind: "image" | "text" | "markdown" | "csv" | "json" | "other"; size?: number; width?: number; height?: number; state: "staged" | "bound" | "produced" | "released" | "archived" | "expired" | "deleted"; sha256?: string; source: "owner" | "delegate"; message_id?: string; session_id?: string; description?: string; created_at: string; expires_at: string } };
+  data: { file: { id: string; ref: string; name: string; media_type: string; kind: "image" | "text" | "markdown" | "csv" | "json" | "other"; size?: number; width?: number; height?: number; state: "staged" | "bound" | "produced" | "released" | "archived" | "expired" | "deleted"; sha256?: string; source: "owner" | "delegate" | "key"; message_id?: string; session_id?: string; description?: string; created_at: string; expires_at: string } };
 }
 
 export interface AgentBotsFilesDeleteResponse {
   statusCode: number;
   message: string;
-  data: { file: { id: string; ref: string; name: string; media_type: string; kind: "image" | "text" | "markdown" | "csv" | "json" | "other"; size?: number; width?: number; height?: number; state: "staged" | "bound" | "produced" | "released" | "archived" | "expired" | "deleted"; sha256?: string; source: "owner" | "delegate"; message_id?: string; session_id?: string; description?: string; created_at: string; expires_at: string } };
+  data: { file: { id: string; ref: string; name: string; media_type: string; kind: "image" | "text" | "markdown" | "csv" | "json" | "other"; size?: number; width?: number; height?: number; state: "staged" | "bound" | "produced" | "released" | "archived" | "expired" | "deleted"; sha256?: string; source: "owner" | "delegate" | "key"; message_id?: string; session_id?: string; description?: string; created_at: string; expires_at: string } };
 }
 
 /**
@@ -17572,7 +17766,7 @@ export interface AgentBotsSetGuardrailsRequest {
 export interface AgentBotsSetGuardrailsResponse {
   statusCode: number;
   message: string;
-  data: { id: string; uid: string; realm: string; address: string; name: string; role: string; instructions: string; files: { accept_owner: boolean; allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[]; any_type_owner: boolean; max_file_bytes: number; max_files_per_message: number; retention_days: number; max_disk_bytes: number; vision_fallback: "agent" | "say" }; file_usage?: { day: string; files_today: number; bytes_today: number; disk_bytes: number; disk_max_bytes: number; vision_turns_today: number }; session_id: string; model: string; session_model?: string; backend?: "llm" | "acp"; delegated_agent?: "claude" | "antigravity"; delegated_model?: string; session_backend?: "acp"; session_delegated_agent?: "antigravity"; guardrails: string; allowed_computers: string[]; allowed_agents: string[]; yolo: boolean; guardrail_check: "strict" | "lenient" | "off"; async: boolean; wait_seconds: number; mcp_hints: boolean; routing: { mode: "off" | "suggest" | "auto"; light?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" }; heavy?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" } } | null; worker_backend: "llm" | "acp"; worker_delegated_agent: "" | "claude" | "antigravity"; allowed_worker_backends: string[]; worker_delegated_model: string; worker_delegated_effort: string; worker_model: string; worker_thinking: string; parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number; speech: { tts_model?: string; stt_model?: string; voice?: string; language?: string; speed?: number; stt_prompt?: string; speak_wakes?: boolean; speak_gates?: boolean; limits?: { tts_chars?: number; stt_seconds?: number } } | null; yolo_unapplied: ({ session_id: string; state: "pending" | "refused"; reason?: string })[]; created: string; created_by: { kind: "user" | "api" | "system"; id?: string }; revision: number; autonomy: { used: number; max: number; per_delegate_max: number; waiting_for_you: boolean }; realtime_items: { used: number | null; max: number }; open_delegates: number; working_delegates?: number; queued: number; turn_running: boolean; turn_id?: string; pending_gate: { session_id: string; gate_id: string; type: "confirm" | "question"; summary: string; generation: number } | null; channels: ({ id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; paired_count: number; requested_chats: number; notes: { code: string; field: string; reason?: string }[] })[] };
+  data: { id: string; uid: string; realm: string; address: string; name: string; role: string; instructions: string; files: { accept_owner: boolean; allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[]; any_type_owner: boolean; max_file_bytes: number; max_files_per_message: number; retention_days: number; max_disk_bytes: number; vision_fallback: "agent" | "say" }; file_usage?: { day: string; files_today: number; bytes_today: number; disk_bytes: number; disk_max_bytes: number; vision_turns_today: number }; session_id: string; model: string; session_model?: string; backend?: "llm" | "acp"; delegated_agent?: "claude" | "antigravity"; delegated_model?: string; session_backend?: "acp"; session_delegated_agent?: "antigravity"; guardrails: string; allowed_computers: string[]; allowed_agents: string[]; yolo: boolean; guardrail_check: "strict" | "lenient" | "off"; guardrail_claude: { checks: number; tokens_in: number; tokens_out: number; since: string; last_at: string } | null; async: boolean; wait_seconds: number; mcp_hints: boolean; routing: { mode: "off" | "suggest" | "auto"; light?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" }; heavy?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" } } | null; workers_follow_bot: boolean; worker_backend: "llm" | "acp"; worker_delegated_agent: "" | "claude" | "antigravity"; allowed_worker_backends: string[]; worker_delegated_model: string; worker_delegated_effort: string; worker_model: string; worker_thinking: string; parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number; speech: { tts_model?: string; stt_model?: string; voice?: string; language?: string; speed?: number; stt_prompt?: string; speak_wakes?: boolean; speak_gates?: boolean; limits?: { tts_chars?: number; stt_seconds?: number } } | null; yolo_unapplied: ({ session_id: string; state: "pending" | "refused"; reason?: string })[]; created: string; created_by: { kind: "user" | "api" | "system"; id?: string }; revision: number; autonomy: { used: number; max: number; per_delegate_max: number; waiting_for_you: boolean }; realtime_items: { used: number | null; max: number }; open_delegates: number; working_delegates?: number; waiting_delegates?: number; last_activity?: string | null; queued: number; turn_running: boolean; turn_id?: string; pending_gate: { session_id: string; gate_id: string; type: "confirm" | "question"; summary: string; generation: number; message_waiting?: boolean; since?: string; cut?: boolean; text?: string; text_cut?: boolean } | null; channels: ({ id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; paired_count: number; requested_chats: number; notes: { code: string; field: string; reason?: string }[] })[]; closed_to_visitors?: { code: "bot_in_feed" | "bot_feed_history"; message: string; feeds: { id: string; name: string }[] } };
 }
 
 /**
@@ -17581,7 +17775,7 @@ export interface AgentBotsSetGuardrailsResponse {
 export interface AgentBotsGetLogsResponse {
   statusCode: number;
   message: string;
-  data: { items: ({ seq: number; at: string; role: "user" | "bot" | "event" | "system"; text: string; files?: ({ id: string; ref: string; name: string; media_type: string; kind: "image" | "text" | "markdown" | "csv" | "json" | "other"; size: number; width?: number; height?: number; state: "staged" | "bound" | "produced" | "released" | "archived" | "expired" | "deleted" })[]; session_id?: string; turn_id?: string; message_id?: string; message_ids?: string[]; from?: { kind: "user" | "bot" | "delegate" | "system"; id?: string }; trigger?: "human" | "wake" | "clear"; sender?: { via?: string }; schema_version?: number; kind?: "budget" | "channel" | "compaction" | "error" | "file_delivery_unknown" | "gate" | "gone" | "limit" | "not_sent" | "note" | "peer" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter"; fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "endpoint_disabled" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "report_outcome_loop" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop"; error_code?: string; delegate_title?: string; voice?: { origin: "rest" | "mcp" | "ws" | "realtime" | "twilio"; duration_ms: number; lang?: string; conn?: string; utt?: number }; peer?: { dir: "in" | "out"; pair_id: string; message_id: string; name?: string } })[]; next_since: number; has_more: boolean; before?: number };
+  data: { items: ({ seq: number; at: string; role: "user" | "bot" | "event" | "system"; text: string; files?: ({ id: string; ref: string; name: string; media_type: string; kind: "image" | "text" | "markdown" | "csv" | "json" | "other"; size: number; width?: number; height?: number; state: "staged" | "bound" | "produced" | "released" | "archived" | "expired" | "deleted" })[]; session_id?: string; turn_id?: string; producer?: "input" | "peer" | "autonomous" | "background"; message_id?: string; message_ids?: string[]; from?: { kind: "user" | "bot" | "delegate" | "system"; id?: string }; trigger?: "human" | "wake" | "clear"; sender?: { via?: string }; schema_version?: number; kind?: "budget" | "channel" | "compaction" | "error" | "fault" | "file_delivery_unknown" | "gate" | "gone" | "guardrail" | "limit" | "not_sent" | "note" | "peer" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter"; fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "endpoint_disabled" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "report_outcome_loop" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop"; error_code?: string; delegate_title?: string; gate?: { gate_id: string; state: "open" | "ended"; type: "confirm" | "question"; tool?: string; summary?: string; question?: string; choices?: string[]; more_questions?: number; cut?: boolean; outcome?: "approved" | "allowed_session" | "denied" | "answered" | "auto_approved" | "timed_out" | "superseded" | "withdrawn" | "unknown" }; report?: { outcome: "completed" | "failed" | "stopped_by_user" | "stopped_by_bot" | "cancelled" | "interrupted" | "incomplete_input" | "unknown"; head_len: number }; voice?: { origin: "rest" | "mcp" | "ws" | "realtime" | "twilio"; duration_ms: number; lang?: string; conn?: string; utt?: number }; peer?: { dir: "in" | "out"; pair_id: string; message_id: string; name?: string } })[]; next_since: number; has_more: boolean; before?: number };
 }
 
 export interface AgentBotsMessagesSendRequest {
@@ -17629,7 +17823,7 @@ export interface AgentBotsMessagesGetByKeyResponse {
 export interface AgentBotsGetMessagingResponse {
   statusCode: number;
   message: string;
-  data: { enabled: boolean; active: boolean; bot_uid: string; computer_id: string | null; keys: { kem_public: string; sig_public: string; fingerprint: string } | null; peers: number; unavailable: "no_computer_id" | "owner_unknown" | "fusion" | "unsupported_build" | null };
+  data: { enabled: boolean; active: boolean; bot_uid: string; computer_id: string | null; keys: { kem_public: string; sig_public: string; fingerprint: string } | null; peers: number; unavailable: "no_computer_id" | "owner_unknown" | "fusion" | "unsupported_build" | null; sign_in_needed?: boolean };
 }
 
 export interface AgentBotsSetMessagingRequest {
@@ -17643,7 +17837,62 @@ export interface AgentBotsSetMessagingRequest {
 export interface AgentBotsSetMessagingResponse {
   statusCode: number;
   message: string;
-  data: { enabled: boolean; active: boolean; bot_uid: string; computer_id: string | null; keys: { kem_public: string; sig_public: string; fingerprint: string } | null; peers: number; unavailable: "no_computer_id" | "owner_unknown" | "fusion" | "unsupported_build" | null; messaging_applies: "after_reset" | "next_session" | "now" };
+  data: { enabled: boolean; active: boolean; bot_uid: string; computer_id: string | null; keys: { kem_public: string; sig_public: string; fingerprint: string } | null; peers: number; unavailable: "no_computer_id" | "owner_unknown" | "fusion" | "unsupported_build" | null; sign_in_needed?: boolean; messaging_applies: "after_reset" | "next_session" | "now" };
+}
+
+/**
+ * What the watch found.
+ */
+export interface AgentBotsNoticedListResponse {
+  statusCode: number;
+  message: string;
+  data: { watching: boolean; blind?: { since: string; reason: "signed_out" | "sign_in_ended" | "sign_in_unchecked" | "not_loaded"; say: string }; gap?: { since: string; until: string }; looked_at?: string; faults: ({ id: string; type: string; key: string; title: string; body: string; proof?: string; from: "watch" | "handed"; state: "waiting" | "open" | "over" | "dismissed"; urgent?: boolean; answers?: string[]; since: string; checked_at: string; told_at?: string; over_at?: string; quiet?: boolean; repair?: { say: string; plan: string } })[]; unread: { type: string; key: string; reason: string; since: string }[]; silenced: { fault: string; type: string; key: string; title: string; at: string }[] };
+}
+
+export interface AgentBotsNoticedReportRequest {
+  /** A word of your own for this kind of fault: a small letter, then small letters, digits or _, at most 40. */
+  type: string;
+  /** What it is about, at most 120 characters. With type it names the matter. */
+  key: string;
+  /** The fault in one sentence, one line, at most 60 characters. Required unless over is true. */
+  title?: string;
+  /** What was seen, at most 240 characters. */
+  body?: string;
+  /** Where and when it was seen, one line, at most 200 characters. */
+  proof?: string;
+  /** The words on the repair button, at most 24 characters. Needs plan. */
+  say?: string;
+  /** The message the Bot gets when the owner presses repair, at most 400 characters. Without it the fault offers no repair. */
+  plan?: string;
+  /** Tell the owner. Default false: the fault is only listed. */
+  notify?: boolean;
+  /** When it began (RFC 3339). Default: now. */
+  since?: string;
+  /** The matter is over: its open fault is closed. The texts are not needed then. */
+  over?: boolean;
+}
+
+/**
+ * What became of it.
+ */
+export interface AgentBotsNoticedReportResponse {
+  statusCode: number;
+  message: string;
+  data: { created: boolean; fault?: { id: string; type: string; key: string; title: string; body: string; proof?: string; from: "watch" | "handed"; state: "waiting" | "open" | "over" | "dismissed"; urgent?: boolean; answers?: string[]; since: string; checked_at: string; told_at?: string; over_at?: string; quiet?: boolean; repair?: { say: string; plan: string } } };
+}
+
+export interface AgentBotsNoticedAnswerRequest {
+  /** The answer: one of the fault's answers. */
+  kind: "repair" | "quiet" | "already" | "never" | "on_purpose" | "stop_watching";
+}
+
+/**
+ * What the answer did.
+ */
+export interface AgentBotsNoticedAnswerResponse {
+  statusCode: number;
+  message: string;
+  data: { kind: string; again: boolean; message_id?: string; text?: string };
 }
 
 /**
@@ -17719,6 +17968,49 @@ export interface AgentBotsGetVoiceCheckResponse {
 }
 
 /**
+ * What the Bot looks at.
+ */
+export interface AgentBotsWatchGetResponse {
+  statusCode: number;
+  message: string;
+  data: { enabled: boolean; every_minutes: number; sites: string[]; backup_folders: string[]; backup_hours: number; schedules: boolean; disk_percent: number; time_zone: string; quiet_from: string; quiet_to: string; wake: boolean };
+}
+
+export interface AgentBotsWatchSetRequest {
+  /** Whether the Bot looks. false until you set it. true needs at least one thing to look at: sites, backup_folders, schedules or disk_percent. */
+  enabled: boolean;
+  /** Minutes between two looks, 1 to 60. Default 5. */
+  every_minutes?: number;
+  /** Public websites that must answer: at most 5 http or https addresses. A website is down when two looks in a row get no page, or an error. A page that asks for a sign-in counts as up, whatever runs behind it. */
+  sites?: string[];
+  /** Folders on this computer that get new backups: at most 5 full paths. Every file or folder directly in one is a copy. A backup is not good when the folder is gone or empty, when the newest copy is older than backup_hours, or when it has less than half the size of the last good one. No file is opened. */
+  backup_folders?: string[];
+  /** How often each folder gets a new copy, in hours, 1 to 8784. Default 26: once a day, with two hours of room. */
+  backup_hours?: number;
+  /** Look at every schedule of this computer that is in use: one failed when its last finished run ended with an exit code other than 0. When the next run is more than three hours away, you are told at the first failed one, with when the next is. When it is due sooner, the watch waits for it, because a single failed run is often followed by a good one: an hourly schedule that is broken is told an hour later. It is told when the next run fails too or does not come, or when it is the third single one within 24 hours; until then it is only listed. A run that ended without an exit code counts neither way. */
+  schedules?: boolean;
+  /** The disk of this computer is nearly full from this percentage on, 50 to 98. 0: the disk is not looked at. You are told when it has been so for an hour, and without that hour when it is 95% full or filling so fast that it soon would be. */
+  disk_percent?: number;
+  /** Your time zone, like Europe/Berlin. With it the quiet hours are kept. Empty: no quiet hours are known, and a message comes at any hour. */
+  time_zone?: string;
+  /** When your quiet hours begin, like 22:00. What is noticed in them is told after them, with how long ago it began. Default 22:00. The same time as quiet_to: no quiet hours. */
+  quiet_from?: string;
+  /** When they end. Default 07:00. */
+  quiet_to?: string;
+  /** true: what is urgent comes in the quiet hours too: a website that is down, or a disk that is 95% full. */
+  wake?: boolean;
+}
+
+/**
+ * What the Bot looks at now.
+ */
+export interface AgentBotsWatchSetResponse {
+  statusCode: number;
+  message: string;
+  data: { enabled: boolean; every_minutes: number; sites: string[]; backup_folders: string[]; backup_hours: number; schedules: boolean; disk_percent: number; time_zone: string; quiet_from: string; quiet_to: string; wake: boolean };
+}
+
+/**
  * The change tokens.
  */
 export interface AgentChangesGetResponse {
@@ -17734,6 +18026,343 @@ export interface AgentComputersListResponse {
   statusCode: number;
   message: string;
   data: { items: { id?: string; name?: string; status?: string }[]; meta: { total?: number; page?: number; limit?: number } };
+}
+
+/**
+ * The Feeds.
+ */
+export interface AgentFeedsListResponse {
+  statusCode: number;
+  message: string;
+  data: { feeds: ({ id: string; name: string; goal: string; folder?: string; bots: string[]; attached: ({ bot: string; cards_day: number | null; cards_today: number })[]; settings: { tone: "lively" | "plain" | "warm" | "expert"; suggestions: "when_asked" | "every_card" | "by_itself"; models: { setup: "auto" | "thrifty" | "best" | "own"; questions: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; work: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; repair: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" } | null; checks: boolean }; limit: "auto" | "off" | "amount"; limit_usd: number; wishes: { id: string; text: string; at: string }[] }; state: "new" | "running" | "paused"; created_at: string; started_at: string | null; revision: number; counts: { waiting: number; new: number; open: number; decided: number }; today: { day: string; usd: number; key_usd: number; price_known: boolean; limit_usd: number | null; pays: "key" | "plan" | "free" }; working: ({ kind: "cards" | "draft"; title: string; made?: string; since: string })[]; problem: { code: string; message: string; until: string | null; at: string } | null; checks_out: { until: string | null } | null; match: ({ topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other"; same: number; of: number; enough: boolean })[]; match_small: { topic: string; same: number; of: number; enough: boolean } })[] };
+}
+
+export interface AgentFeedsCreateRequest {
+  /**
+   * The Feed's name.
+   * @maxLength 60
+   */
+  name: string;
+  /**
+   * What it works on, in your words.
+   * @maxLength 600
+   */
+  goal: string;
+  /** The folder the Feed may read and put finished things into: a full path to a folder that exists on this computer. Not the whole computer, not the home folder itself and not the agent's own data. Hidden files and files whose names look like secrets are never read, and no link is followed. Empty or omitted: none. */
+  folder?: string;
+  /** The ids of the Bots in this Feed. The first one asks the Feed's own questions. The Feed reads each Bot's name and job, and what you and that Bot wrote to each other in its own conversation; never what came from chat apps, visitors or other Bots. At most 8, and each must exist in the realm. */
+  bots?: string[];
+  /** How the cards sound: lively, plain, warm or expert (short, for people who know the subject). plain when omitted. */
+  tone?: "lively" | "plain" | "warm" | "expert";
+  /** When a suggested answer is shown. when_asked: only after "Not sure" was pressed on the card. every_card: on the card from the start, but on every fourth question only after "Not sure". by_itself: small questions are answered for you with it, and each such answer can be taken back; refused with 409 too_early until match_small.enough of the Feed is true. when_asked when omitted. */
+  suggestions?: "when_asked" | "every_card" | "by_itself";
+  /** Which model asks, which one writes, and who pays: one of the setups of GET /api/v1/agent/feeds/model-choices sent back whole, or setup own with models you picked. checks is true when omitted. The object replaces the one there is. */
+  models: { setup: "auto" | "thrifty" | "best" | "own"; questions: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; work: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; repair?: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" } | null; checks?: boolean };
+  /** The daily limit. auto: the agent sets one where you pay with a key. off: no limit. amount: limit_usd. auto when omitted. */
+  limit?: "auto" | "off" | "amount";
+  /** The amount for one day in US dollars, more than 0. Counts only with limit amount. Needed with limit amount, refused with another limit. */
+  limit_usd?: number;
+}
+
+/**
+ * The new Feed.
+ */
+export interface AgentFeedsCreateResponse {
+  statusCode: number;
+  message: string;
+  data: { id: string; name: string; goal: string; folder?: string; bots: string[]; attached: ({ bot: string; cards_day: number | null; cards_today: number })[]; settings: { tone: "lively" | "plain" | "warm" | "expert"; suggestions: "when_asked" | "every_card" | "by_itself"; models: { setup: "auto" | "thrifty" | "best" | "own"; questions: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; work: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; repair: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" } | null; checks: boolean }; limit: "auto" | "off" | "amount"; limit_usd: number; wishes: { id: string; text: string; at: string }[] }; state: "new" | "running" | "paused"; created_at: string; started_at: string | null; revision: number; counts: { waiting: number; new: number; open: number; decided: number }; today: { day: string; usd: number; key_usd: number; price_known: boolean; limit_usd: number | null; pays: "key" | "plan" | "free" }; working: ({ kind: "cards" | "draft"; title: string; made?: string; since: string })[]; problem: { code: string; message: string; until: string | null; at: string } | null; checks_out: { until: string | null } | null; match: ({ topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other"; same: number; of: number; enough: boolean })[]; match_small: { topic: string; same: number; of: number; enough: boolean } };
+}
+
+/**
+ * What can be chosen.
+ */
+export interface AgentFeedsModelsListResponse {
+  statusCode: number;
+  message: string;
+  data: { choices: ({ via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key"; provider: string; ready: boolean; code: "" | "not_checked" | "not_installed" | "not_signed_in" | "not_turned_on" | "not_available" | "no_models"; why: string; pays: "key" | "plan" | "free"; setups: { auto: { setup: "auto" | "thrifty" | "best" | "own"; questions: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; work: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; repair: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" } | null; checks: boolean } | null; thrifty: { setup: "auto" | "thrifty" | "best" | "own"; questions: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; work: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; repair: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" } | null; checks: boolean } | null; best: { setup: "auto" | "thrifty" | "best" | "own"; questions: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; work: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; repair: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" } | null; checks: boolean } | null } })[] };
+}
+
+/**
+ * The switch.
+ */
+export interface AgentFeedsSettingsGetResponse {
+  statusCode: number;
+  message: string;
+  data: { enabled: boolean; unread: boolean };
+}
+
+export interface AgentFeedsSettingsSetRequest {
+  /** Whether Feeds are on for this computer. true until somebody turns them off. */
+  enabled: boolean;
+}
+
+/**
+ * The switch after the change.
+ */
+export interface AgentFeedsSettingsSetResponse {
+  statusCode: number;
+  message: string;
+  data: { enabled: boolean; unread: boolean };
+}
+
+/**
+ * The Feed.
+ */
+export interface AgentFeedsGetResponse {
+  statusCode: number;
+  message: string;
+  data: { id: string; name: string; goal: string; folder?: string; bots: string[]; attached: ({ bot: string; cards_day: number | null; cards_today: number })[]; settings: { tone: "lively" | "plain" | "warm" | "expert"; suggestions: "when_asked" | "every_card" | "by_itself"; models: { setup: "auto" | "thrifty" | "best" | "own"; questions: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; work: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; repair: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" } | null; checks: boolean }; limit: "auto" | "off" | "amount"; limit_usd: number; wishes: { id: string; text: string; at: string }[] }; state: "new" | "running" | "paused"; created_at: string; started_at: string | null; revision: number; counts: { waiting: number; new: number; open: number; decided: number }; today: { day: string; usd: number; key_usd: number; price_known: boolean; limit_usd: number | null; pays: "key" | "plan" | "free" }; working: ({ kind: "cards" | "draft"; title: string; made?: string; since: string })[]; problem: { code: string; message: string; until: string | null; at: string } | null; checks_out: { until: string | null } | null; match: ({ topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other"; same: number; of: number; enough: boolean })[]; match_small: { topic: string; same: number; of: number; enough: boolean } };
+}
+
+export interface AgentFeedsUpdateRequest {
+  /**
+   * The Feed's name.
+   * @maxLength 60
+   */
+  name?: string;
+  /**
+   * What it works on, in your words.
+   * @maxLength 600
+   */
+  goal?: string;
+  /** The folder the Feed may read and put finished things into: a full path to a folder that exists on this computer. Not the whole computer, not the home folder itself and not the agent's own data. Hidden files and files whose names look like secrets are never read, and no link is followed. Empty closes it. */
+  folder?: string;
+  /** The ids of the Bots in this Feed. The first one asks the Feed's own questions. The Feed reads each Bot's name and job, and what you and that Bot wrote to each other in its own conversation; never what came from chat apps, visitors or other Bots. The list replaces the one there is: at most 8, and a new one must exist in the realm. */
+  bots?: string[];
+  /** How the cards sound: lively, plain, warm or expert (short, for people who know the subject). */
+  tone?: "lively" | "plain" | "warm" | "expert";
+  /** When a suggested answer is shown. when_asked: only after "Not sure" was pressed on the card. every_card: on the card from the start, but on every fourth question only after "Not sure". by_itself: small questions are answered for you with it, and each such answer can be taken back; refused with 409 too_early until match_small.enough of the Feed is true. */
+  suggestions?: "when_asked" | "every_card" | "by_itself";
+  /** Which model asks, which one writes, and who pays: one of the setups of GET /api/v1/agent/feeds/model-choices sent back whole, or setup own with models you picked. checks is true when omitted. The object replaces the one there is. */
+  models?: { setup: "auto" | "thrifty" | "best" | "own"; questions: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; work: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; repair?: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" } | null; checks?: boolean };
+  /** The daily limit. auto: the agent sets one where you pay with a key. off: no limit. amount: limit_usd. */
+  limit?: "auto" | "off" | "amount";
+  /** The amount for one day in US dollars, more than 0. Counts only with limit amount. Needed with limit amount, refused with another limit. */
+  limit_usd?: number;
+}
+
+/**
+ * The Feed after the change.
+ */
+export interface AgentFeedsUpdateResponse {
+  statusCode: number;
+  message: string;
+  data: { id: string; name: string; goal: string; folder?: string; bots: string[]; attached: ({ bot: string; cards_day: number | null; cards_today: number })[]; settings: { tone: "lively" | "plain" | "warm" | "expert"; suggestions: "when_asked" | "every_card" | "by_itself"; models: { setup: "auto" | "thrifty" | "best" | "own"; questions: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; work: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; repair: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" } | null; checks: boolean }; limit: "auto" | "off" | "amount"; limit_usd: number; wishes: { id: string; text: string; at: string }[] }; state: "new" | "running" | "paused"; created_at: string; started_at: string | null; revision: number; counts: { waiting: number; new: number; open: number; decided: number }; today: { day: string; usd: number; key_usd: number; price_known: boolean; limit_usd: number | null; pays: "key" | "plan" | "free" }; working: ({ kind: "cards" | "draft"; title: string; made?: string; since: string })[]; problem: { code: string; message: string; until: string | null; at: string } | null; checks_out: { until: string | null } | null; match: ({ topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other"; same: number; of: number; enough: boolean })[]; match_small: { topic: string; same: number; of: number; enough: boolean } };
+}
+
+export interface AgentFeedsBotsUpdateRequest {
+  /** How many questions a day, a whole number up to 1000. 0: it reads but asks nothing. null: no limit. */
+  cards_day: number | null;
+}
+
+/**
+ * The Feed after the change.
+ */
+export interface AgentFeedsBotsUpdateResponse {
+  statusCode: number;
+  message: string;
+  data: { id: string; name: string; goal: string; folder?: string; bots: string[]; attached: ({ bot: string; cards_day: number | null; cards_today: number })[]; settings: { tone: "lively" | "plain" | "warm" | "expert"; suggestions: "when_asked" | "every_card" | "by_itself"; models: { setup: "auto" | "thrifty" | "best" | "own"; questions: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; work: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; repair: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" } | null; checks: boolean }; limit: "auto" | "off" | "amount"; limit_usd: number; wishes: { id: string; text: string; at: string }[] }; state: "new" | "running" | "paused"; created_at: string; started_at: string | null; revision: number; counts: { waiting: number; new: number; open: number; decided: number }; today: { day: string; usd: number; key_usd: number; price_known: boolean; limit_usd: number | null; pays: "key" | "plan" | "free" }; working: ({ kind: "cards" | "draft"; title: string; made?: string; since: string })[]; problem: { code: string; message: string; until: string | null; at: string } | null; checks_out: { until: string | null } | null; match: ({ topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other"; same: number; of: number; enough: boolean })[]; match_small: { topic: string; same: number; of: number; enough: boolean } };
+}
+
+/**
+ * The Feed as it is now, with the first cards that wait.
+ */
+export interface AgentFeedsCardsListResponse {
+  statusCode: number;
+  message: string;
+  data: { revision: number; feed: { id: string; name: string; goal: string; folder?: string; bots: string[]; attached: ({ bot: string; cards_day: number | null; cards_today: number })[]; settings: { tone: "lively" | "plain" | "warm" | "expert"; suggestions: "when_asked" | "every_card" | "by_itself"; models: { setup: "auto" | "thrifty" | "best" | "own"; questions: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; work: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; repair: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" } | null; checks: boolean }; limit: "auto" | "off" | "amount"; limit_usd: number; wishes: { id: string; text: string; at: string }[] }; state: "new" | "running" | "paused"; created_at: string; started_at: string | null; revision: number; counts: { waiting: number; new: number; open: number; decided: number }; today: { day: string; usd: number; key_usd: number; price_known: boolean; limit_usd: number | null; pays: "key" | "plan" | "free" }; working: ({ kind: "cards" | "draft"; title: string; made?: string; since: string })[]; problem: { code: string; message: string; until: string | null; at: string } | null; checks_out: { until: string | null } | null; match: ({ topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other"; same: number; of: number; enough: boolean })[]; match_small: { topic: string; same: number; of: number; enough: boolean } }; cards: ({ id: string; feed: string; bot: string; kind: "question" | "idea" | "result" | "notice" | "take" | "for_you"; from: "made" | "noticed" | "bot"; title: string; body: string; why: string; topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" | ""; place: string; progress: { area: string; done: number; total: number } | null; rests_on: string[]; made: string; can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine")[]; choices: { id: string; text: string; sub: string }[]; spoken: string; state: "waiting" | "answered" | "skipped" | "withdrawn"; answer: { kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine"; choice?: string; text?: string; reason?: string; at: string; by: string; said?: string; led_all: ({ what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you"; title: string; count: number })[]; led: { what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you"; title: string; count: number } | null; note: { what: "only_suggested"; topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" } | null } | null; suggested: { choice: string; text: string; reason: string; source: string; by: string; sure: number; proposal: boolean } | null; suggesting: boolean; unsure: boolean; made_at: string; model: string; cost_usd: number; small: boolean; items: { card: string; place: string; question: string; value: string }[] })[]; withdrawn: string[]; for_you: { card: string; place: string; question: string; value: string }[]; undone: { what: "stopped" | "discarded" | "nothing"; title: string; count: number } | null };
+}
+
+/**
+ * The card.
+ */
+export interface AgentFeedsCardsGetResponse {
+  statusCode: number;
+  message: string;
+  data: { id: string; feed: string; bot: string; kind: "question" | "idea" | "result" | "notice" | "take" | "for_you"; from: "made" | "noticed" | "bot"; title: string; body: string; why: string; topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" | ""; place: string; progress: { area: string; done: number; total: number } | null; rests_on: string[]; made: string; can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine")[]; choices: { id: string; text: string; sub: string }[]; spoken: string; state: "waiting" | "answered" | "skipped" | "withdrawn"; answer: { kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine"; choice?: string; text?: string; reason?: string; at: string; by: string; said?: string; led_all: ({ what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you"; title: string; count: number })[]; led: { what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you"; title: string; count: number } | null; note: { what: "only_suggested"; topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" } | null } | null; suggested: { choice: string; text: string; reason: string; source: string; by: string; sure: number; proposal: boolean } | null; suggesting: boolean; unsure: boolean; made_at: string; model: string; cost_usd: number; small: boolean; items: { card: string; place: string; question: string; value: string }[] };
+}
+
+export interface AgentFeedsCardsAnswerRequest {
+  /** What was pressed. The card lists what it takes in can. */
+  kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine";
+  /** The id of the answer. Needed with kind choice. */
+  choice?: string;
+  /**
+   * Your own words. Needed with kind own.
+   * @maxLength 2000
+   */
+  text?: string;
+  /**
+   * With not_for_me: what is wrong. Not kept with another kind.
+   * @maxLength 2000
+   */
+  reason?: string;
+  /**
+   * The Feed's revision you had when you answered. 0 or omitted: not known.
+   * @minimum 0
+   */
+  revision?: number /* min: 0 */;
+}
+
+/**
+ * The answered card, and the Feed as it is now.
+ */
+export interface AgentFeedsCardsAnswerResponse {
+  statusCode: number;
+  message: string;
+  data: { card: { id: string; feed: string; bot: string; kind: "question" | "idea" | "result" | "notice" | "take" | "for_you"; from: "made" | "noticed" | "bot"; title: string; body: string; why: string; topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" | ""; place: string; progress: { area: string; done: number; total: number } | null; rests_on: string[]; made: string; can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine")[]; choices: { id: string; text: string; sub: string }[]; spoken: string; state: "waiting" | "answered" | "skipped" | "withdrawn"; answer: { kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine"; choice?: string; text?: string; reason?: string; at: string; by: string; said?: string; led_all: ({ what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you"; title: string; count: number })[]; led: { what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you"; title: string; count: number } | null; note: { what: "only_suggested"; topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" } | null } | null; suggested: { choice: string; text: string; reason: string; source: string; by: string; sure: number; proposal: boolean } | null; suggesting: boolean; unsure: boolean; made_at: string; model: string; cost_usd: number; small: boolean; items: { card: string; place: string; question: string; value: string }[] }; page: { revision: number; feed: { id: string; name: string; goal: string; folder?: string; bots: string[]; attached: ({ bot: string; cards_day: number | null; cards_today: number })[]; settings: { tone: "lively" | "plain" | "warm" | "expert"; suggestions: "when_asked" | "every_card" | "by_itself"; models: { setup: "auto" | "thrifty" | "best" | "own"; questions: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; work: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; repair: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" } | null; checks: boolean }; limit: "auto" | "off" | "amount"; limit_usd: number; wishes: { id: string; text: string; at: string }[] }; state: "new" | "running" | "paused"; created_at: string; started_at: string | null; revision: number; counts: { waiting: number; new: number; open: number; decided: number }; today: { day: string; usd: number; key_usd: number; price_known: boolean; limit_usd: number | null; pays: "key" | "plan" | "free" }; working: ({ kind: "cards" | "draft"; title: string; made?: string; since: string })[]; problem: { code: string; message: string; until: string | null; at: string } | null; checks_out: { until: string | null } | null; match: ({ topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other"; same: number; of: number; enough: boolean })[]; match_small: { topic: string; same: number; of: number; enough: boolean } }; cards: ({ id: string; feed: string; bot: string; kind: "question" | "idea" | "result" | "notice" | "take" | "for_you"; from: "made" | "noticed" | "bot"; title: string; body: string; why: string; topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" | ""; place: string; progress: { area: string; done: number; total: number } | null; rests_on: string[]; made: string; can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine")[]; choices: { id: string; text: string; sub: string }[]; spoken: string; state: "waiting" | "answered" | "skipped" | "withdrawn"; answer: { kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine"; choice?: string; text?: string; reason?: string; at: string; by: string; said?: string; led_all: ({ what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you"; title: string; count: number })[]; led: { what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you"; title: string; count: number } | null; note: { what: "only_suggested"; topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" } | null } | null; suggested: { choice: string; text: string; reason: string; source: string; by: string; sure: number; proposal: boolean } | null; suggesting: boolean; unsure: boolean; made_at: string; model: string; cost_usd: number; small: boolean; items: { card: string; place: string; question: string; value: string }[] })[]; withdrawn: string[]; for_you: { card: string; place: string; question: string; value: string }[]; undone: { what: "stopped" | "discarded" | "nothing"; title: string; count: number } | null } };
+}
+
+/**
+ * The costs.
+ */
+export interface AgentFeedsCostsListResponse {
+  statusCode: number;
+  message: string;
+  data: { costs: ({ at: string; step: "cards" | "draft" | "repair" | "check" | "suggest"; card?: string; made?: string; bot?: string; model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key"; in: number; cached: number; out: number; usd: number; price_known: boolean; pays: "key" | "plan" | "free"; ok: boolean; stopped?: boolean; ms: number })[] };
+}
+
+/**
+ * The made things.
+ */
+export interface AgentFeedsMadeListResponse {
+  statusCode: number;
+  message: string;
+  data: { made: ({ id: string; title: string; kind: "text" | "table" | "page"; file: string; bytes: number; sum: string; state: "writing" | "draft" | "not_finished" | "rejected" | "put_in"; version: number; before: string; rests_on: string[]; open: string[]; stale: boolean; made_for: string; since: { id: string; place: string; question: string; value: string; short: string }[]; why: string; seen: boolean; judged: boolean; at: string; put_in: { path: string; at: string } | null; model: string; cost_usd: number })[] };
+}
+
+/**
+ * The made thing and its content.
+ */
+export interface AgentFeedsMadeGetResponse {
+  statusCode: number;
+  message: string;
+  data: { made: { id: string; title: string; kind: "text" | "table" | "page"; file: string; bytes: number; sum: string; state: "writing" | "draft" | "not_finished" | "rejected" | "put_in"; version: number; before: string; rests_on: string[]; open: string[]; stale: boolean; made_for: string; since: { id: string; place: string; question: string; value: string; short: string }[]; why: string; seen: boolean; judged: boolean; at: string; put_in: { path: string; at: string } | null; model: string; cost_usd: number }; content: string };
+}
+
+/**
+ * The new version, which is being written or waits for its turn.
+ */
+export interface AgentFeedsMadeRemakeResponse {
+  statusCode: number;
+  message: string;
+  data: { id: string; title: string; kind: "text" | "table" | "page"; file: string; bytes: number; sum: string; state: "writing" | "draft" | "not_finished" | "rejected" | "put_in"; version: number; before: string; rests_on: string[]; open: string[]; stale: boolean; made_for: string; since: { id: string; place: string; question: string; value: string; short: string }[]; why: string; seen: boolean; judged: boolean; at: string; put_in: { path: string; at: string } | null; model: string; cost_usd: number };
+}
+
+export interface AgentFeedsMadeExportRequest {
+  /** The ids of the later decisions you saw (since). It is put in when no other one is there. */
+  seen?: string[];
+}
+
+/**
+ * The made thing after it.
+ */
+export interface AgentFeedsMadeExportResponse {
+  statusCode: number;
+  message: string;
+  data: { id: string; title: string; kind: "text" | "table" | "page"; file: string; bytes: number; sum: string; state: "writing" | "draft" | "not_finished" | "rejected" | "put_in"; version: number; before: string; rests_on: string[]; open: string[]; stale: boolean; made_for: string; since: { id: string; place: string; question: string; value: string; short: string }[]; why: string; seen: boolean; judged: boolean; at: string; put_in: { path: string; at: string } | null; model: string; cost_usd: number };
+}
+
+/**
+ * The made thing after it.
+ */
+export interface AgentFeedsMadeWithdrawResponse {
+  statusCode: number;
+  message: string;
+  data: { id: string; title: string; kind: "text" | "table" | "page"; file: string; bytes: number; sum: string; state: "writing" | "draft" | "not_finished" | "rejected" | "put_in"; version: number; before: string; rests_on: string[]; open: string[]; stale: boolean; made_for: string; since: { id: string; place: string; question: string; value: string; short: string }[]; why: string; seen: boolean; judged: boolean; at: string; put_in: { path: string; at: string } | null; model: string; cost_usd: number };
+}
+
+/**
+ * The map.
+ */
+export interface AgentFeedsMapGetResponse {
+  statusCode: number;
+  message: string;
+  data: { places: ({ id: string; area: string; question: string; state: "open" | "decided" | "made" | "for_you"; value: string; short: string; bot: string; card: string; rests_on: string[]; at: string; earlier: { state: string; value: string; at: string }[] })[] };
+}
+
+export interface AgentFeedsMapDecideRequest {
+  /**
+   * What you decide, in your words.
+   * @maxLength 400
+   */
+  value: string;
+}
+
+/**
+ * The place after the decision, and the Feed as it is now.
+ */
+export interface AgentFeedsMapDecideResponse {
+  statusCode: number;
+  message: string;
+  data: { place: { id: string; area: string; question: string; state: "open" | "decided" | "made" | "for_you"; value: string; short: string; bot: string; card: string; rests_on: string[]; at: string; earlier: { state: string; value: string; at: string }[] }; page: { revision: number; feed: { id: string; name: string; goal: string; folder?: string; bots: string[]; attached: ({ bot: string; cards_day: number | null; cards_today: number })[]; settings: { tone: "lively" | "plain" | "warm" | "expert"; suggestions: "when_asked" | "every_card" | "by_itself"; models: { setup: "auto" | "thrifty" | "best" | "own"; questions: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; work: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; repair: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" } | null; checks: boolean }; limit: "auto" | "off" | "amount"; limit_usd: number; wishes: { id: string; text: string; at: string }[] }; state: "new" | "running" | "paused"; created_at: string; started_at: string | null; revision: number; counts: { waiting: number; new: number; open: number; decided: number }; today: { day: string; usd: number; key_usd: number; price_known: boolean; limit_usd: number | null; pays: "key" | "plan" | "free" }; working: ({ kind: "cards" | "draft"; title: string; made?: string; since: string })[]; problem: { code: string; message: string; until: string | null; at: string } | null; checks_out: { until: string | null } | null; match: ({ topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other"; same: number; of: number; enough: boolean })[]; match_small: { topic: string; same: number; of: number; enough: boolean } }; cards: ({ id: string; feed: string; bot: string; kind: "question" | "idea" | "result" | "notice" | "take" | "for_you"; from: "made" | "noticed" | "bot"; title: string; body: string; why: string; topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" | ""; place: string; progress: { area: string; done: number; total: number } | null; rests_on: string[]; made: string; can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine")[]; choices: { id: string; text: string; sub: string }[]; spoken: string; state: "waiting" | "answered" | "skipped" | "withdrawn"; answer: { kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine"; choice?: string; text?: string; reason?: string; at: string; by: string; said?: string; led_all: ({ what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you"; title: string; count: number })[]; led: { what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you"; title: string; count: number } | null; note: { what: "only_suggested"; topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" } | null } | null; suggested: { choice: string; text: string; reason: string; source: string; by: string; sure: number; proposal: boolean } | null; suggesting: boolean; unsure: boolean; made_at: string; model: string; cost_usd: number; small: boolean; items: { card: string; place: string; question: string; value: string }[] })[]; withdrawn: string[]; for_you: { card: string; place: string; question: string; value: string }[]; undone: { what: "stopped" | "discarded" | "nothing"; title: string; count: number } | null } };
+}
+
+/**
+ * The place, open again, and the Feed as it is now.
+ */
+export interface AgentFeedsMapReopenResponse {
+  statusCode: number;
+  message: string;
+  data: { place: { id: string; area: string; question: string; state: "open" | "decided" | "made" | "for_you"; value: string; short: string; bot: string; card: string; rests_on: string[]; at: string; earlier: { state: string; value: string; at: string }[] }; page: { revision: number; feed: { id: string; name: string; goal: string; folder?: string; bots: string[]; attached: ({ bot: string; cards_day: number | null; cards_today: number })[]; settings: { tone: "lively" | "plain" | "warm" | "expert"; suggestions: "when_asked" | "every_card" | "by_itself"; models: { setup: "auto" | "thrifty" | "best" | "own"; questions: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; work: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; repair: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" } | null; checks: boolean }; limit: "auto" | "off" | "amount"; limit_usd: number; wishes: { id: string; text: string; at: string }[] }; state: "new" | "running" | "paused"; created_at: string; started_at: string | null; revision: number; counts: { waiting: number; new: number; open: number; decided: number }; today: { day: string; usd: number; key_usd: number; price_known: boolean; limit_usd: number | null; pays: "key" | "plan" | "free" }; working: ({ kind: "cards" | "draft"; title: string; made?: string; since: string })[]; problem: { code: string; message: string; until: string | null; at: string } | null; checks_out: { until: string | null } | null; match: ({ topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other"; same: number; of: number; enough: boolean })[]; match_small: { topic: string; same: number; of: number; enough: boolean } }; cards: ({ id: string; feed: string; bot: string; kind: "question" | "idea" | "result" | "notice" | "take" | "for_you"; from: "made" | "noticed" | "bot"; title: string; body: string; why: string; topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" | ""; place: string; progress: { area: string; done: number; total: number } | null; rests_on: string[]; made: string; can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine")[]; choices: { id: string; text: string; sub: string }[]; spoken: string; state: "waiting" | "answered" | "skipped" | "withdrawn"; answer: { kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine"; choice?: string; text?: string; reason?: string; at: string; by: string; said?: string; led_all: ({ what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you"; title: string; count: number })[]; led: { what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you"; title: string; count: number } | null; note: { what: "only_suggested"; topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" } | null } | null; suggested: { choice: string; text: string; reason: string; source: string; by: string; sure: number; proposal: boolean } | null; suggesting: boolean; unsure: boolean; made_at: string; model: string; cost_usd: number; small: boolean; items: { card: string; place: string; question: string; value: string }[] })[]; withdrawn: string[]; for_you: { card: string; place: string; question: string; value: string }[]; undone: { what: "stopped" | "discarded" | "nothing"; title: string; count: number } | null } };
+}
+
+/**
+ * The Feed, paused.
+ */
+export interface AgentFeedsPauseResponse {
+  statusCode: number;
+  message: string;
+  data: { id: string; name: string; goal: string; folder?: string; bots: string[]; attached: ({ bot: string; cards_day: number | null; cards_today: number })[]; settings: { tone: "lively" | "plain" | "warm" | "expert"; suggestions: "when_asked" | "every_card" | "by_itself"; models: { setup: "auto" | "thrifty" | "best" | "own"; questions: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; work: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; repair: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" } | null; checks: boolean }; limit: "auto" | "off" | "amount"; limit_usd: number; wishes: { id: string; text: string; at: string }[] }; state: "new" | "running" | "paused"; created_at: string; started_at: string | null; revision: number; counts: { waiting: number; new: number; open: number; decided: number }; today: { day: string; usd: number; key_usd: number; price_known: boolean; limit_usd: number | null; pays: "key" | "plan" | "free" }; working: ({ kind: "cards" | "draft"; title: string; made?: string; since: string })[]; problem: { code: string; message: string; until: string | null; at: string } | null; checks_out: { until: string | null } | null; match: ({ topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other"; same: number; of: number; enough: boolean })[]; match_small: { topic: string; same: number; of: number; enough: boolean } };
+}
+
+/**
+ * The Feed, running.
+ */
+export interface AgentFeedsStartResponse {
+  statusCode: number;
+  message: string;
+  data: { id: string; name: string; goal: string; folder?: string; bots: string[]; attached: ({ bot: string; cards_day: number | null; cards_today: number })[]; settings: { tone: "lively" | "plain" | "warm" | "expert"; suggestions: "when_asked" | "every_card" | "by_itself"; models: { setup: "auto" | "thrifty" | "best" | "own"; questions: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; work: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; repair: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" } | null; checks: boolean }; limit: "auto" | "off" | "amount"; limit_usd: number; wishes: { id: string; text: string; at: string }[] }; state: "new" | "running" | "paused"; created_at: string; started_at: string | null; revision: number; counts: { waiting: number; new: number; open: number; decided: number }; today: { day: string; usd: number; key_usd: number; price_known: boolean; limit_usd: number | null; pays: "key" | "plan" | "free" }; working: ({ kind: "cards" | "draft"; title: string; made?: string; since: string })[]; problem: { code: string; message: string; until: string | null; at: string } | null; checks_out: { until: string | null } | null; match: ({ topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other"; same: number; of: number; enough: boolean })[]; match_small: { topic: string; same: number; of: number; enough: boolean } };
+}
+
+export interface AgentFeedsCardsUndoRequest {
+  /** The Idempotency-Key the last answer was sent with. When another answer is the last one, nothing is undone. Omitted: the last answer. */
+  key?: string;
+}
+
+/**
+ * The Feed as it is now, with the first cards that wait.
+ */
+export interface AgentFeedsCardsUndoResponse {
+  statusCode: number;
+  message: string;
+  data: { revision: number; feed: { id: string; name: string; goal: string; folder?: string; bots: string[]; attached: ({ bot: string; cards_day: number | null; cards_today: number })[]; settings: { tone: "lively" | "plain" | "warm" | "expert"; suggestions: "when_asked" | "every_card" | "by_itself"; models: { setup: "auto" | "thrifty" | "best" | "own"; questions: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; work: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; repair: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" } | null; checks: boolean }; limit: "auto" | "off" | "amount"; limit_usd: number; wishes: { id: string; text: string; at: string }[] }; state: "new" | "running" | "paused"; created_at: string; started_at: string | null; revision: number; counts: { waiting: number; new: number; open: number; decided: number }; today: { day: string; usd: number; key_usd: number; price_known: boolean; limit_usd: number | null; pays: "key" | "plan" | "free" }; working: ({ kind: "cards" | "draft"; title: string; made?: string; since: string })[]; problem: { code: string; message: string; until: string | null; at: string } | null; checks_out: { until: string | null } | null; match: ({ topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other"; same: number; of: number; enough: boolean })[]; match_small: { topic: string; same: number; of: number; enough: boolean } }; cards: ({ id: string; feed: string; bot: string; kind: "question" | "idea" | "result" | "notice" | "take" | "for_you"; from: "made" | "noticed" | "bot"; title: string; body: string; why: string; topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" | ""; place: string; progress: { area: string; done: number; total: number } | null; rests_on: string[]; made: string; can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine")[]; choices: { id: string; text: string; sub: string }[]; spoken: string; state: "waiting" | "answered" | "skipped" | "withdrawn"; answer: { kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine"; choice?: string; text?: string; reason?: string; at: string; by: string; said?: string; led_all: ({ what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you"; title: string; count: number })[]; led: { what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you"; title: string; count: number } | null; note: { what: "only_suggested"; topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" } | null } | null; suggested: { choice: string; text: string; reason: string; source: string; by: string; sure: number; proposal: boolean } | null; suggesting: boolean; unsure: boolean; made_at: string; model: string; cost_usd: number; small: boolean; items: { card: string; place: string; question: string; value: string }[] })[]; withdrawn: string[]; for_you: { card: string; place: string; question: string; value: string }[]; undone: { what: "stopped" | "discarded" | "nothing"; title: string; count: number } | null };
+}
+
+export interface AgentFeedsWishesAddRequest {
+  /**
+   * What you want different, in your words.
+   * @maxLength 200
+   */
+  text: string;
+}
+
+/**
+ * The Feed as it is now, with the first cards that wait.
+ */
+export interface AgentFeedsWishesAddResponse {
+  statusCode: number;
+  message: string;
+  data: { revision: number; feed: { id: string; name: string; goal: string; folder?: string; bots: string[]; attached: ({ bot: string; cards_day: number | null; cards_today: number })[]; settings: { tone: "lively" | "plain" | "warm" | "expert"; suggestions: "when_asked" | "every_card" | "by_itself"; models: { setup: "auto" | "thrifty" | "best" | "own"; questions: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; work: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; repair: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" } | null; checks: boolean }; limit: "auto" | "off" | "amount"; limit_usd: number; wishes: { id: string; text: string; at: string }[] }; state: "new" | "running" | "paused"; created_at: string; started_at: string | null; revision: number; counts: { waiting: number; new: number; open: number; decided: number }; today: { day: string; usd: number; key_usd: number; price_known: boolean; limit_usd: number | null; pays: "key" | "plan" | "free" }; working: ({ kind: "cards" | "draft"; title: string; made?: string; since: string })[]; problem: { code: string; message: string; until: string | null; at: string } | null; checks_out: { until: string | null } | null; match: ({ topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other"; same: number; of: number; enough: boolean })[]; match_small: { topic: string; same: number; of: number; enough: boolean } }; cards: ({ id: string; feed: string; bot: string; kind: "question" | "idea" | "result" | "notice" | "take" | "for_you"; from: "made" | "noticed" | "bot"; title: string; body: string; why: string; topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" | ""; place: string; progress: { area: string; done: number; total: number } | null; rests_on: string[]; made: string; can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine")[]; choices: { id: string; text: string; sub: string }[]; spoken: string; state: "waiting" | "answered" | "skipped" | "withdrawn"; answer: { kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine"; choice?: string; text?: string; reason?: string; at: string; by: string; said?: string; led_all: ({ what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you"; title: string; count: number })[]; led: { what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you"; title: string; count: number } | null; note: { what: "only_suggested"; topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" } | null } | null; suggested: { choice: string; text: string; reason: string; source: string; by: string; sure: number; proposal: boolean } | null; suggesting: boolean; unsure: boolean; made_at: string; model: string; cost_usd: number; small: boolean; items: { card: string; place: string; question: string; value: string }[] })[]; withdrawn: string[]; for_you: { card: string; place: string; question: string; value: string }[]; undone: { what: "stopped" | "discarded" | "nothing"; title: string; count: number } | null };
+}
+
+/**
+ * The Feed as it is now, with the first cards that wait.
+ */
+export interface AgentFeedsWishesRemoveResponse {
+  statusCode: number;
+  message: string;
+  data: { revision: number; feed: { id: string; name: string; goal: string; folder?: string; bots: string[]; attached: ({ bot: string; cards_day: number | null; cards_today: number })[]; settings: { tone: "lively" | "plain" | "warm" | "expert"; suggestions: "when_asked" | "every_card" | "by_itself"; models: { setup: "auto" | "thrifty" | "best" | "own"; questions: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; work: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" }; repair: { model: string; via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key" } | null; checks: boolean }; limit: "auto" | "off" | "amount"; limit_usd: number; wishes: { id: string; text: string; at: string }[] }; state: "new" | "running" | "paused"; created_at: string; started_at: string | null; revision: number; counts: { waiting: number; new: number; open: number; decided: number }; today: { day: string; usd: number; key_usd: number; price_known: boolean; limit_usd: number | null; pays: "key" | "plan" | "free" }; working: ({ kind: "cards" | "draft"; title: string; made?: string; since: string })[]; problem: { code: string; message: string; until: string | null; at: string } | null; checks_out: { until: string | null } | null; match: ({ topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other"; same: number; of: number; enough: boolean })[]; match_small: { topic: string; same: number; of: number; enough: boolean } }; cards: ({ id: string; feed: string; bot: string; kind: "question" | "idea" | "result" | "notice" | "take" | "for_you"; from: "made" | "noticed" | "bot"; title: string; body: string; why: string; topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" | ""; place: string; progress: { area: string; done: number; total: number } | null; rests_on: string[]; made: string; can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine")[]; choices: { id: string; text: string; sub: string }[]; spoken: string; state: "waiting" | "answered" | "skipped" | "withdrawn"; answer: { kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine"; choice?: string; text?: string; reason?: string; at: string; by: string; said?: string; led_all: ({ what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you"; title: string; count: number })[]; led: { what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you"; title: string; count: number } | null; note: { what: "only_suggested"; topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" } | null } | null; suggested: { choice: string; text: string; reason: string; source: string; by: string; sure: number; proposal: boolean } | null; suggesting: boolean; unsure: boolean; made_at: string; model: string; cost_usd: number; small: boolean; items: { card: string; place: string; question: string; value: string }[] })[]; withdrawn: string[]; for_you: { card: string; place: string; question: string; value: string }[]; undone: { what: "stopped" | "discarded" | "nothing"; title: string; count: number } | null };
 }
 
 /**
@@ -18524,7 +19153,7 @@ export interface AgentMcpImportRequest {
 export interface AgentMcpImportResponse {
   statusCode: number;
   message: string;
-  data: { status?: string; sessions?: number; partial_sessions?: number; revoked?: number; deferred_sessions?: number; deferred_started?: boolean; servers?: ({ name?: string; scope?: string; transport?: "stdio" | "http" | "sse"; enabled?: boolean; require_confirmation?: boolean; command?: string; args?: string[]; url?: string; env_keys?: string[]; header_keys?: string[]; allowed_tools?: string[]; connected?: boolean; protocol_version?: string; server_name?: string; server_version?: string; tool_count?: number; pid?: number; revoked?: boolean; revoked_reason?: string; stderr_tail?: string; held?: "pending_trust" | "trust_unavailable" })[]; warnings?: string[]; path?: string; hash?: string; imported?: number };
+  data: { status?: string; sessions?: number; partial_sessions?: number; revoked?: number; deferred_sessions?: number; deferred_started?: boolean; servers?: ({ name?: string; scope?: string; transport?: "stdio" | "http" | "sse"; enabled?: boolean; require_confirmation?: boolean; command?: string; args?: string[]; url?: string; env_keys?: string[]; header_keys?: string[]; allowed_tools?: string[]; connected?: boolean; protocol_version?: string; server_name?: string; server_version?: string; tool_count?: number; pid?: number; revoked?: boolean; revoked_reason?: string; stderr_tail?: string; error?: string; held?: "pending_trust" | "trust_unavailable" })[]; warnings?: string[]; path?: string; hash?: string; imported?: number };
 }
 
 export interface AgentMcpPreviewImportRequest {
@@ -18561,7 +19190,7 @@ export interface AgentMcpReconnectRequest {
 export interface AgentMcpReconnectResponse {
   statusCode: number;
   message: string;
-  data: { status?: string; sessions?: number; partial_sessions?: number; revoked?: number; deferred_sessions?: number; deferred_started?: boolean; servers?: ({ name?: string; scope?: string; transport?: "stdio" | "http" | "sse"; enabled?: boolean; require_confirmation?: boolean; command?: string; args?: string[]; url?: string; env_keys?: string[]; header_keys?: string[]; allowed_tools?: string[]; connected?: boolean; protocol_version?: string; server_name?: string; server_version?: string; tool_count?: number; pid?: number; revoked?: boolean; revoked_reason?: string; stderr_tail?: string; held?: "pending_trust" | "trust_unavailable" })[]; warnings?: string[] };
+  data: { status?: string; sessions?: number; partial_sessions?: number; revoked?: number; deferred_sessions?: number; deferred_started?: boolean; servers?: ({ name?: string; scope?: string; transport?: "stdio" | "http" | "sse"; enabled?: boolean; require_confirmation?: boolean; command?: string; args?: string[]; url?: string; env_keys?: string[]; header_keys?: string[]; allowed_tools?: string[]; connected?: boolean; protocol_version?: string; server_name?: string; server_version?: string; tool_count?: number; pid?: number; revoked?: boolean; revoked_reason?: string; stderr_tail?: string; error?: string; held?: "pending_trust" | "trust_unavailable" })[]; warnings?: string[] };
 }
 
 /**
@@ -18570,7 +19199,7 @@ export interface AgentMcpReconnectResponse {
 export interface AgentMcpListResponse {
   statusCode: number;
   message: string;
-  data: { status?: string; servers?: ({ name?: string; scope?: string; transport?: "stdio" | "http" | "sse"; enabled?: boolean; require_confirmation?: boolean; command?: string; args?: string[]; url?: string; env_keys?: string[]; header_keys?: string[]; allowed_tools?: string[]; connected?: boolean; protocol_version?: string; server_name?: string; server_version?: string; tool_count?: number; pid?: number; revoked?: boolean; revoked_reason?: string; stderr_tail?: string; held?: "pending_trust" | "trust_unavailable" })[]; files?: ({ scope: "user" | "project" | "local"; path: string; exists: boolean; hash: string })[]; warnings?: string[] };
+  data: { status?: string; servers?: ({ name?: string; scope?: string; transport?: "stdio" | "http" | "sse"; enabled?: boolean; require_confirmation?: boolean; command?: string; args?: string[]; url?: string; env_keys?: string[]; header_keys?: string[]; allowed_tools?: string[]; connected?: boolean; protocol_version?: string; server_name?: string; server_version?: string; tool_count?: number; pid?: number; revoked?: boolean; revoked_reason?: string; stderr_tail?: string; error?: string; held?: "pending_trust" | "trust_unavailable" })[]; files?: ({ scope: "user" | "project" | "local"; path: string; exists: boolean; hash: string })[]; warnings?: string[] };
 }
 
 export interface AgentMcpUpsertRequest {
@@ -18592,7 +19221,7 @@ export interface AgentMcpUpsertRequest {
 export interface AgentMcpUpsertResponse {
   statusCode: number;
   message: string;
-  data: { status?: string; sessions?: number; partial_sessions?: number; revoked?: number; deferred_sessions?: number; deferred_started?: boolean; servers?: ({ name?: string; scope?: string; transport?: "stdio" | "http" | "sse"; enabled?: boolean; require_confirmation?: boolean; command?: string; args?: string[]; url?: string; env_keys?: string[]; header_keys?: string[]; allowed_tools?: string[]; connected?: boolean; protocol_version?: string; server_name?: string; server_version?: string; tool_count?: number; pid?: number; revoked?: boolean; revoked_reason?: string; stderr_tail?: string; held?: "pending_trust" | "trust_unavailable" })[]; warnings?: string[]; path?: string; hash?: string };
+  data: { status?: string; sessions?: number; partial_sessions?: number; revoked?: number; deferred_sessions?: number; deferred_started?: boolean; servers?: ({ name?: string; scope?: string; transport?: "stdio" | "http" | "sse"; enabled?: boolean; require_confirmation?: boolean; command?: string; args?: string[]; url?: string; env_keys?: string[]; header_keys?: string[]; allowed_tools?: string[]; connected?: boolean; protocol_version?: string; server_name?: string; server_version?: string; tool_count?: number; pid?: number; revoked?: boolean; revoked_reason?: string; stderr_tail?: string; error?: string; held?: "pending_trust" | "trust_unavailable" })[]; warnings?: string[]; path?: string; hash?: string };
 }
 
 export interface AgentMcpDeleteRequest {
@@ -18614,7 +19243,7 @@ export interface AgentMcpDeleteRequest {
 export interface AgentMcpDeleteResponse {
   statusCode: number;
   message: string;
-  data: { status?: string; sessions?: number; partial_sessions?: number; revoked?: number; deferred_sessions?: number; deferred_started?: boolean; servers?: ({ name?: string; scope?: string; transport?: "stdio" | "http" | "sse"; enabled?: boolean; require_confirmation?: boolean; command?: string; args?: string[]; url?: string; env_keys?: string[]; header_keys?: string[]; allowed_tools?: string[]; connected?: boolean; protocol_version?: string; server_name?: string; server_version?: string; tool_count?: number; pid?: number; revoked?: boolean; revoked_reason?: string; stderr_tail?: string; held?: "pending_trust" | "trust_unavailable" })[]; warnings?: string[]; path?: string; hash?: string };
+  data: { status?: string; sessions?: number; partial_sessions?: number; revoked?: number; deferred_sessions?: number; deferred_started?: boolean; servers?: ({ name?: string; scope?: string; transport?: "stdio" | "http" | "sse"; enabled?: boolean; require_confirmation?: boolean; command?: string; args?: string[]; url?: string; env_keys?: string[]; header_keys?: string[]; allowed_tools?: string[]; connected?: boolean; protocol_version?: string; server_name?: string; server_version?: string; tool_count?: number; pid?: number; revoked?: boolean; revoked_reason?: string; stderr_tail?: string; error?: string; held?: "pending_trust" | "trust_unavailable" })[]; warnings?: string[]; path?: string; hash?: string };
 }
 
 export interface AgentMcpCreateWriteIntentRequest {
@@ -18656,7 +19285,7 @@ export interface AgentMemoryConsolidateResponse {
 }
 
 /**
- * The reply {status, datahost:{realm, state, host, server_node, reason, self_id, can_use_self, hosts}}. `datahost.realm` is the id of the realm this classification is about, reported in the same vocabulary PUT /api/v1/agent/memory/datahost accepts: "global" for the global partition, otherwise a 24-hex realm id, so it can be fed straight back as that call's `expect_realm`. In the two states classified BEFORE a realm is selected (fleet_disabled and realm_blocked), no realm was determined and `realm` is empty; it is not reported as "global", because "unclassified" is not a realm claim. Every other field is the daemon's reply verbatim. A leader reports can_use_self false: it already serves the realm.
+ * The reply {status, datahost:{realm, state, host, server_node, reason, self_id, can_use_self, hosts, only_copy, sync_problem?, went_back?, moved?}}. `datahost.realm` is the id of the realm this classification is about, reported in the same vocabulary PUT /api/v1/agent/memory/datahost accepts: "global" for the global partition, otherwise a 24-hex realm id, so it can be fed straight back as that call's `expect_realm`. In the two states classified BEFORE a realm is selected (fleet_disabled and realm_blocked), no realm was determined and `realm` is empty; it is not reported as "global", because "unclassified" is not a realm claim. Every other field is the daemon's reply verbatim. A leader reports can_use_self false: it already serves the realm.
  */
 export interface AgentMemoryGetDataHostResponse {
   statusCode: number;
@@ -18710,7 +19339,7 @@ export interface AgentMemoryItemsListResponse {
 }
 
 export interface AgentMemoryItemsCreateRequest {
-  /** Project key the memory belongs to. */
+  /** Project key the memory belongs to. Or the absolute path of the folder its agent works in: a folder of this computer, else one in which agents of exactly one other computer have worked. A path that is a project of its own already is taken as the key. Otherwise a folder that exists on this computer stands for its agent's key, also when no agent has worked in it yet. Any other path that no agent has worked in, or that agents of several other computers have worked in, is taken as the key; send the key of GET /api/v1/agent/memory/projects then. */
   project: string;
   /** The memory content. */
   content: string;
@@ -18744,7 +19373,7 @@ export interface AgentMemoryItemsDeleteRequest {
   id?: string;
   /** kind=slot: the slot to delete. Takes precedence over `id`. */
   name?: string;
-  /** Project key the records belong to. */
+  /** Project key the records belong to. Or the absolute path of the folder its agent works in: a folder of this computer, else one in which agents of exactly one other computer have worked. A path that is a project of its own already is taken as the key. Otherwise a folder that exists on this computer stands for its agent's key, also when no agent has worked in it yet. Any other path that no agent has worked in, or that agents of several other computers have worked in, is taken as the key; send the key of GET /api/v1/agent/memory/projects then. */
   project?: string;
   /** Which store the records live in. Omitted means memory. */
   kind?: "memory" | "observation" | "lesson" | "slot";
@@ -18760,7 +19389,7 @@ export interface AgentMemoryItemsDeleteRequest {
 export interface AgentMemoryItemsDeleteResponse {
   statusCode: number;
   message: string;
-  data: { status: string; deleted: number; result?: { deleted?: number; results?: Record<string, string>; incomplete_erasure?: boolean; incomplete_steps?: string[] }; name?: string };
+  data: { status: string; deleted: number; result?: { deleted?: number; results?: Record<string, string>; incomplete_erasure?: boolean; incomplete_steps?: string[]; closest_looked_at?: number; set_aside_count?: number; left_out?: Record<string, unknown>[]; left_out_more?: string[]; still_saved?: Record<string, unknown>[]; also_mentioned?: Record<string, unknown>[]; removed?: Record<string, unknown>[]; chat_kept?: boolean }; name?: string };
 }
 
 /**
@@ -18773,10 +19402,12 @@ export interface AgentMemoryItemsGetResponse {
 }
 
 export interface AgentMemoryItemsUpdateRequest {
-  /** Project key the record belongs to. */
+  /** Project key the record belongs to. Or the absolute path of the folder its agent works in: a folder of this computer, else one in which agents of exactly one other computer have worked. A path that is a project of its own already is taken as the key. Otherwise a folder that exists on this computer stands for its agent's key, also when no agent has worked in it yet. Any other path that no agent has worked in, or that agents of several other computers have worked in, is taken as the key; send the key of GET /api/v1/agent/memory/projects then. */
   project?: string;
+  /** kind=forgotten, where it is REQUIRED and must be true: the message left out of the memory is put back as it was, under the new id the reply carries. */
+  remembered?: boolean;
   /** Which store the record lives in. Omitted means memory. It selects which of the fields below apply; observation is not editable. */
-  kind?: "memory" | "lesson" | "slot";
+  kind?: "memory" | "lesson" | "slot" | "forgotten";
   /** Replacement content. Applies to every kind, and is REQUIRED for kind=slot (a slot edit with no content is refused; an empty or whitespace-only content deletes the slot, as the delete route does). */
   content?: string;
   /** kind=memory: replacement memory type (e.g. workflow, fact). */
@@ -18805,7 +19436,7 @@ export interface AgentMemoryItemsUpdateRequest {
 export interface AgentMemoryItemsUpdateResponse {
   statusCode: number;
   message: string;
-  data: { status: string; id?: string; version?: number; superseded?: string; name?: string };
+  data: { status: string; id?: string; version?: number; superseded?: string; note?: string; name?: string };
 }
 
 /**
@@ -18836,7 +19467,7 @@ export interface AgentMemoryDeleteProjectResponse {
 }
 
 export interface AgentMemorySearchRequest {
-  /** Project key to search within. */
+  /** Project key to search within. Or the absolute path of the folder its agent works in: a folder of this computer, else one in which agents of exactly one other computer have worked. A path that is a project of its own already is taken as the key. Otherwise a folder that exists on this computer stands for its agent's key, also when no agent has worked in it yet. Any other path that no agent has worked in, or that agents of several other computers have worked in, is taken as the key; send the key of GET /api/v1/agent/memory/projects then. */
   project?: string;
   /** The natural-language recall query (privacy-Strip'd server-side). */
   query?: string;
@@ -18854,7 +19485,7 @@ export interface AgentMemorySearchRequest {
 export interface AgentMemorySearchResponse {
   statusCode: number;
   message: string;
-  data: { status: string; hits: ({ kind?: string; id?: string; score?: number; bm25_rank?: number; vec_rank?: number; graph_rank?: number; type?: string; title?: string; narrative?: string; session_id?: string; ts?: string; concepts?: string[] | null; files?: string[] | null; importance?: number })[] };
+  data: { status: string; hits: ({ kind?: string; id?: string; score?: number; bm25_rank?: number; vec_rank?: number; graph_rank?: number; type?: string; title?: string; narrative?: string; session_id?: string; ts?: string; concepts?: string[] | null; files?: string[] | null; importance?: number; corrected?: string })[] };
 }
 
 /**
@@ -18885,7 +19516,7 @@ export interface AgentMemoryDeleteStoreResponse {
 export interface AgentMemoryCreateWriteIntentRequest {
   /** The write this intent authorizes. The minted intent is valid for this op alone. */
   op: "wipe_project" | "consolidate" | "wipe_store";
-  /** Project key the write will target. The intent is valid for this project alone. Required for "wipe_project" and "consolidate"; refused with "wipe_store", which erases every project. */
+  /** Project key the write will target, as GET /api/v1/agent/memory/projects gives it; a folder's path does not stand for its agent's project here. The intent is valid for this project alone. Required for "wipe_project" and "consolidate"; refused with "wipe_store", which erases every project. */
   project?: string;
   /** Optional realm assertion: "global" or a 24-hex realm id. The request is refused when it does not name the realm the request acts in (the named realm, else the agent's active realm). */
   expect_realm?: string;
@@ -18897,7 +19528,7 @@ export interface AgentMemoryCreateWriteIntentRequest {
 export interface AgentMemoryCreateWriteIntentResponse {
   statusCode: number;
   message: string;
-  data: { status?: string; nonce?: string; op?: string; project?: string; expires_in?: number; scope?: { state?: "readable" | "unreadable" | "none"; projects?: number; sessions?: number; observations?: number; memories?: number; lessons?: number; slots?: number; graph_nodes?: number; recoverable?: boolean; detail?: string } };
+  data: { status?: string; nonce?: string; op?: string; project?: string; expires_in?: number; scope?: { state?: "readable" | "unreadable" | "none"; projects?: number; sessions?: number; observations?: number; memories?: number; lessons?: number; slots?: number; graph_nodes?: number; recoverable?: boolean; put_aside?: number; detail?: string } };
 }
 
 /**
@@ -19390,9 +20021,9 @@ export interface AgentSessionsCreateRequest {
   cwd?: string;
   /** Config directory override. */
   config_dir?: string;
-  /** Model for this session. On a fresh create/fork it OVERRIDES the chat agent's pinned model for this session only (it is NOT written to the agent; use PATCH /api/v1/agent/sessions/{id}/model to change it and rewrite the model line of the agent file that sources it, which then applies to later sessions that use that file). Omit it to use the agent's pinned model (or your default). A model with no known provider prefix, or a fusion composite that does not exist, is refused 422 unknown_model and no session is created (GET /api/v1/agent/models lists the choices); a speech model is refused 422 model_unavailable with details.reason speech_model. Rejected (400) together with attach (a resumed session keeps its model). On a fork with backend:"llm" it is a Hoody model, whatever the parent runs on; omitted, the fork uses its agent's pinned model (or your default). With backend:"acp", and on a fork of a Claude Code session that omits backend (such a fork keeps Claude Code), it is the Claude Code model, as PATCH /api/v1/agent/sessions/{id}/model takes it (a Claude alias such as opus, sonnet or haiku, or a Claude model id, with or without the anthropic/ prefix), and needs no provider credential; on such a fork it replaces the model the fork would inherit, and omitting it keeps the parent's. Another model is refused 422 model_unavailable with details.reason not_claude on a create, and 422 unknown_model on such a fork. With delegated_agent antigravity it is an Antigravity model id (with or without the antigravity/ prefix; antigravity.models of GET /api/v1/agent/acp/agents lists them); another value, a Claude Code alias such as sonnet included, is refused 422 model_unavailable with details.reason not_antigravity, and an id Antigravity does not offer on the session's computer fails its first turn with model_unavailable. */
+  /** Model for this session. On a fresh create/fork it OVERRIDES the chat agent's pinned model for this session only (it is NOT written to the agent; use PATCH /api/v1/agent/sessions/{id}/model to change it and rewrite the model line of the agent file that sources it, which then applies to later sessions that use that file). Omit it to use the agent's pinned model (or your default); a fork that omits it goes on with the model its parent runs on, and is refused with the reason, with no session created, when that model cannot be used any more; a keyed fork must then retry with a model named and a new Idempotency-Key. A model with no known provider prefix, or a fusion composite that does not exist, is refused 422 unknown_model and no session is created (GET /api/v1/agent/models lists the choices); a speech model is refused 422 model_unavailable with details.reason speech_model. Rejected (400) together with attach (a resumed session keeps its model). On a fork with backend:"llm" it is a Hoody model, whatever the parent runs on; omitted, a fork of a Claude Code or Antigravity session uses its agent's pinned model (or your default). With backend:"acp", and on a fork of a Claude Code session that omits backend (such a fork keeps Claude Code), it is the Claude Code model, as PATCH /api/v1/agent/sessions/{id}/model takes it (a Claude alias such as opus, sonnet or haiku, or a Claude model id, with or without the anthropic/ prefix), and needs no provider credential; on such a fork it replaces the model the fork would inherit, and omitting it keeps the parent's. Another model is refused 422 model_unavailable with details.reason not_claude on a create, and 422 unknown_model on such a fork. With delegated_agent antigravity it is an Antigravity model id (with or without the antigravity/ prefix; antigravity.models of GET /api/v1/agent/acp/agents lists them); another value, a Claude Code alias such as sonnet included, is refused 422 model_unavailable with details.reason not_antigravity, and an id Antigravity does not offer on the session's computer fails its first turn with model_unavailable. */
   model?: string;
-  /** Initial chat-agent name. An agent that does not exist in the session's realm (or whose definition cannot be parsed) is refused 422 unknown_chat_agent and no session is created; a keyed create must then retry with a new Idempotency-Key. Rejected (400) together with fork (a fork inherits its parent's chat agent) or attach (a resumed session keeps its agent). The bot agent is refused 400 bad_request: it runs only inside a Bot (POST /api/v1/agent/bots). A fork of a Bot's session continues on the default chat agent. The script-writer agent freezes the script-writer tool ceiling on the session (started.tool_ceiling): it can run only hoody_exec_validate, hoody_exec_routes and hoody_exec_monitor, and its agent cannot be changed later; it is refused 400 bad_request together with backend acp, frame_tools or outcome_claims. A fork of a script-writer session keeps the agent and the ceiling. The github-installer agent (capability github_installer) works the same way with its own ceiling (started.tool_ceiling "github-installer"): it can run only bash, bash_job_wait, read_file, glob_files, grep, write_file, edit_file, ask_question_to_user, hoody_daemon_programs and hoody_daemon_control; it is refused 400 bad_request on the same options; and a Bot cannot dispatch a delegate onto it. */
+  /** Initial chat-agent name. An agent that does not exist in the session's realm (or whose definition cannot be parsed) is refused 422 unknown_chat_agent and no session is created; a keyed create must then retry with a new Idempotency-Key. Rejected (400) together with fork (a fork inherits its parent's chat agent) or attach (a resumed session keeps its agent). The bot agent is refused 400 bad_request: it runs only inside a Bot (POST /api/v1/agent/bots). A fork of a Bot's session continues on the default chat agent. The script-writer agent freezes the script-writer tool ceiling on the session (started.tool_ceiling): it can run only hoody_exec_validate, hoody_exec_routes and hoody_exec_monitor, and its agent cannot be changed later; it is refused 400 bad_request together with backend acp, frame_tools or outcome_claims. A fork of a script-writer session keeps the agent and the ceiling. The github-installer agent (capability github_installer) works the same way with its own ceiling (started.tool_ceiling "github-installer"): it can run only bash, bash_job_wait, read_file, glob_files, grep, write_file, edit_file, ask_question_to_user, hoody_daemon_programs and hoody_daemon_control; it is refused 400 bad_request on the same options; and a Bot cannot dispatch a delegate onto it. The hub-designer agent (capability hub_designer) works the same way (started.tool_ceiling "hub-designer"): it can run only hoody_hub_theme, hoody_exec_scripts, hoody_exec_validate, hoody_exec_routes, hoody_exec_run, hoody_list_computers and ask_question_to_user. It also runs on Claude Code (backend acp with delegated_agent claude), with the same tools; it is refused 400 bad_request with delegated_agent antigravity, frame_tools or outcome_claims, and a Bot cannot dispatch a delegate onto it. */
   agent?: string;
   /** Initial tool mode for a new session: standard (the default) or orchestrator. A tool_mode its first turn carries replaces it; that first turn then fixes the mode for the session's lifetime (tool_mode_locked). A fork takes its parent's mode instead, and an attach keeps the session's own (see the operation description). Any other value is refused 400 invalid_tool_mode. */
   tool_mode?: "standard" | "orchestrator";
@@ -19444,7 +20075,7 @@ export interface AgentSessionsCreateRequest {
 export interface AgentSessionsCreateResponse {
   statusCode: number;
   message: string;
-  data: { session_id?: string; started?: { bot_file_tools?: boolean; effective_model?: string }; approval?: Record<string, unknown>; approver_lease?: Record<string, unknown>; approver_lease_error?: "approver_lease_held" | "approver_lease_required"; replayed?: boolean };
+  data: { session_id?: string; started?: { bot_file_tools?: boolean; effective_model?: string; agent?: string }; approval?: Record<string, unknown>; approver_lease?: Record<string, unknown>; approver_lease_error?: "approver_lease_held" | "approver_lease_required"; replayed?: boolean };
 }
 
 /**
@@ -19462,7 +20093,7 @@ export interface AgentSessionsListDirectoriesResponse {
 export interface AgentSessionsGetResponse {
   statusCode: number;
   message: string;
-  data: { session: { id: string; cwd?: string; model?: string; agent?: string; first_message?: string; name?: string; name_auto?: boolean; started_at?: string; last_request_at?: string; attached?: boolean; attached_clients?: number; tool_mode?: "standard" | "orchestrator"; tool_mode_locked?: boolean; dir_scope?: "workspace" | "home" | "full"; dir_scope_locked?: boolean; total_cost_usd?: number; realm_selector?: string; realm?: string; computer_id?: string; kind?: string; todo_ref?: string; backend_kind?: "acp"; delegated_agent?: string; auto_approving?: boolean; routes_writes?: boolean; routes_exec?: boolean; brutal?: boolean; delegated_model?: string; delegated_effort?: string; model_settings?: { thinking?: { type: "enabled" | "disabled"; effort?: "low" | "medium" | "high" | "xhigh" | "max" }; temperature?: number; max_tokens?: number; response_format?: { type: "json_object" | "json_schema"; schema?: Record<string, unknown>; name?: string; strict?: boolean } }; state?: "idle" | "running" | "parked" | "closed"; pending_gate?: boolean; origin?: { kind: "bot"; bot_uid?: string; bot_id?: string; realm?: string; ref?: string; messaging?: boolean }; live?: boolean; started?: boolean; effort?: "low" | "medium" | "high" | "xhigh" | "max"; verbosity?: "normal" | "concise" | "terse" | "minimal"; auto_review?: { enabled?: boolean; reviewer_model?: string; verifier_model?: string; max_rounds?: number; min_severity?: "low" | "medium" | "high" | "critical"; verify?: boolean; max_cost_usd?: number; max_wall_ms?: number; source?: "default" | "agent" | "session" | "settings"; allowed?: boolean; session?: { enabled?: boolean; reviewer_model?: string; verifier_model?: string; max_rounds?: number; min_severity?: "low" | "medium" | "high" | "critical"; verify?: boolean; max_cost_usd?: number; max_wall_ms?: number }; refusal?: string; refusal_reason?: string; session_revision?: string }; command_capability?: "next_step" | "turn_end" | "unsupported"; current_step?: { kind: "model" | "tool" | "gate" | "idle"; tool?: string; since?: string }; context?: { tokens: number; window: number; estimated: boolean }; after_compaction?: string }; attached?: boolean; started?: { bot_file_tools?: boolean; effective_model?: string }; incarnation?: string; pending_gate?: { id: string; generation: number; type: "confirm" | "question"; tool_name?: string; gate_cause?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only: boolean; provenance?: string; helper_id?: string; parent_tool_call_id?: string; task_id?: string; params?: Record<string, unknown>; lease_required?: boolean; lease_generation?: number }; pending_helper_gates?: ({ id: string; generation: number; type: "confirm" | "question"; tool_name?: string; gate_cause?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only: boolean; provenance?: string; helper_id?: string; parent_tool_call_id?: string; task_id?: string })[] };
+  data: { session: { id: string; cwd?: string; model?: string; agent?: string; first_message?: string; name?: string; name_auto?: boolean; started_at?: string; last_request_at?: string; attached?: boolean; attached_clients?: number; tool_mode?: "standard" | "orchestrator"; tool_mode_locked?: boolean; dir_scope?: "workspace" | "home" | "full"; dir_scope_locked?: boolean; total_cost_usd?: number; realm_selector?: string; realm?: string; computer_id?: string; kind?: string; todo_ref?: string; backend_kind?: "acp"; delegated_agent?: string; auto_approving?: boolean; routes_writes?: boolean; routes_exec?: boolean; brutal?: boolean; delegated_model?: string; delegated_effort?: string; model_settings?: { thinking?: { type: "enabled" | "disabled"; effort?: "low" | "medium" | "high" | "xhigh" | "max" }; temperature?: number; max_tokens?: number; response_format?: { type: "json_object" | "json_schema"; schema?: Record<string, unknown>; name?: string; strict?: boolean } }; state?: "idle" | "running" | "parked" | "closed"; pending_gate?: boolean; origin?: { kind: "bot"; bot_uid?: string; bot_id?: string; realm?: string; ref?: string; messaging?: boolean }; live?: boolean; started?: boolean; effort?: "low" | "medium" | "high" | "xhigh" | "max"; verbosity?: "normal" | "concise" | "terse" | "minimal"; model_credential?: "plan" | "api_key" | "included"; auto_review?: { enabled?: boolean; reviewer_model?: string; verifier_model?: string; max_rounds?: number; min_severity?: "low" | "medium" | "high" | "critical"; verify?: boolean; max_cost_usd?: number; max_wall_ms?: number; source?: "default" | "agent" | "session" | "settings"; allowed?: boolean; session?: { enabled?: boolean; reviewer_model?: string; verifier_model?: string; max_rounds?: number; min_severity?: "low" | "medium" | "high" | "critical"; verify?: boolean; max_cost_usd?: number; max_wall_ms?: number }; refusal?: string; refusal_reason?: string; session_revision?: string }; command_capability?: "next_step" | "turn_end" | "unsupported"; current_step?: { kind: "model" | "tool" | "gate" | "idle"; tool?: string; since?: string }; context?: { tokens: number; window: number; estimated: boolean }; after_compaction?: string }; attached?: boolean; started?: { bot_file_tools?: boolean; effective_model?: string; agent?: string }; incarnation?: string; pending_gate?: { id: string; generation: number; type: "confirm" | "question"; tool_name?: string; gate_cause?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only: boolean; provenance?: string; helper_id?: string; parent_tool_call_id?: string; task_id?: string; params?: Record<string, unknown>; lease_required?: boolean; lease_generation?: number }; pending_helper_gates?: ({ id: string; generation: number; type: "confirm" | "question"; tool_name?: string; gate_cause?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only: boolean; provenance?: string; helper_id?: string; parent_tool_call_id?: string; task_id?: string })[] };
 }
 
 export interface AgentSessionsRenameRequest {
@@ -19494,7 +20125,7 @@ export interface AgentSessionsSetAfterCompactionResponse {
 }
 
 export interface AgentSessionsSetAgentRequest {
-  /** Chat-agent name to switch to. The bot agent is refused 400 bad_request (details.field agent) on every session: it runs only inside a Bot (POST /api/v1/agent/bots). A Bot's own session keeps the bot agent: any switch of it is refused 400 bad_request. A switch to a tool-ceiling agent (script-writer, github-installer), or away from a session running one, is refused 400 bad_request (details.field agent): its tools are fixed at start. */
+  /** Chat-agent name to switch to. The bot agent is refused 400 bad_request (details.field agent) on every session: it runs only inside a Bot (POST /api/v1/agent/bots). A Bot's own session keeps the bot agent: any switch of it is refused 400 bad_request. A switch to a tool-ceiling agent (script-writer, github-installer, hub-designer), or away from a session running one, is refused 400 bad_request (details.field agent): its tools are fixed at start. */
   agent?: string;
 }
 
@@ -19688,7 +20319,7 @@ export interface AgentSessionsAttachmentsReleaseResponse {
 export interface AgentSessionsAutoReplyUpdateRequest {
   /** true to arm the auto-reply loop, false to disarm. */
   armed?: boolean;
-  /** Number of auto-reply rounds budgeted. */
+  /** Number of auto-reply rounds budgeted. Omitted or less than 1 counts as 1. */
   rounds?: number;
   /** Replier model override; a speech model is refused 422 model_unavailable (details.reason speech_model). */
   model?: string;
@@ -19914,7 +20545,7 @@ export interface AgentLoopsCreateRequest {
   prompt: string;
   /** Run interval as a duration token, for example "30m". Required, with no default: a create without it is rejected. The minimum accepted interval is 60 seconds: a shorter one is refused rather than rounded up. */
   interval: string;
-  /** Stop after this many runs. Omitted, 0 or negative applies the default ceiling of 50 runs; there are no unbounded loops. */
+  /** Stop after this many runs. Omitted, 0 or negative applies the default ceiling of 50 runs; there are no unbounded loops. A value that is not a whole number is refused. */
   max_runs?: number;
   /** Optional stop predicate, evaluated after each run. Omit the field entirely when there is no predicate: a string value is rejected, and that includes the empty string. */
   stop_when?: { kind?: "expression" | "toolCall" | "judgeRef" | "convergence"; expr?: string; tool?: string; check?: string; judge?: string; args?: Record<string, unknown>; threshold?: number; min_iters?: number; allow_network?: boolean };
@@ -20112,7 +20743,7 @@ export interface AgentSessionsListSlashCommandsResponse {
 export interface AgentSessionsGetSnapshotResponse {
   statusCode: number;
   message: string;
-  data: { session_id?: string; live?: boolean; history?: { rev: number; gen: number } | null; epoch?: string; state?: "idle" | "running" | "parked" | "closed"; current_turn_id?: string | null; queued_turn_ids?: string[]; approval?: Record<string, unknown>; pending_gate?: { type?: "confirm" | "question"; gate_id?: number; question_id?: number; generation?: number; tool_name?: string; requested_dirs?: string[]; gate_cause?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only?: boolean; lease_required?: boolean; status?: string; params?: Record<string, unknown> | null; detail?: string; offer_session_allow?: boolean; exec_trust?: { computer_id: string; computer_name?: string; realm: string; label: string }; rules?: { rule_ids: string[]; outcome: "ask" | "unchecked"; reason?: string }; question?: string; options?: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[] } | null; last_detach?: Record<string, unknown> | null; effort?: "low" | "medium" | "high" | "xhigh" | "max"; verbosity?: "normal" | "concise" | "terse" | "minimal"; auto_review?: { enabled?: boolean; reviewer_model?: string; verifier_model?: string; max_rounds?: number; min_severity?: "low" | "medium" | "high" | "critical"; verify?: boolean; max_cost_usd?: number; max_wall_ms?: number; source?: "default" | "agent" | "session" | "settings"; allowed?: boolean; session?: { enabled?: boolean; reviewer_model?: string; verifier_model?: string; max_rounds?: number; min_severity?: "low" | "medium" | "high" | "critical"; verify?: boolean; max_cost_usd?: number; max_wall_ms?: number }; refusal?: string; refusal_reason?: string; session_revision?: string }; helper_concurrency?: { parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number; limit?: number; source?: "default" | "agent" | "session"; session?: { parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number /* min: 0, max: 16 */ }; session_revision?: string }; command_capability?: "next_step" | "turn_end" | "unsupported"; current_step?: { kind: "model" | "tool" | "gate" | "idle"; tool?: string; since?: string }; context?: { tokens: number; window: number; estimated: boolean }; after_compaction?: string; origin?: { kind: "bot"; bot_uid?: string; bot_id?: string; realm?: string; ref?: string; messaging?: boolean }; incarnation?: string; seq?: number; pending_lead_gates?: Record<string, unknown>[]; pending_lead_gate_refs?: Record<string, unknown>[]; pending_helper_gate_refs?: Record<string, unknown>[]; turn_since?: number; pending_gate_ref?: { id?: string; generation?: number; type?: "confirm" | "question"; tool_name?: string; gate_cause?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only?: boolean; provenance?: string } };
+  data: { session_id?: string; live?: boolean; history?: { rev: number; gen: number } | null; epoch?: string; state?: "idle" | "running" | "parked" | "closed"; current_turn_id?: string | null; queued_turn_ids?: string[]; approval?: Record<string, unknown>; pending_gate?: { type?: "confirm" | "question"; gate_id?: number; question_id?: number; question_key?: string; generation?: number; tool_name?: string; requested_dirs?: string[]; gate_cause?: string; limit?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only?: boolean; lease_required?: boolean; status?: string; params?: Record<string, unknown> | null; detail?: string; offer_session_allow?: boolean; exec_trust?: { computer_id: string; computer_name?: string; realm: string; label: string }; rules?: { rule_ids: string[]; outcome: "ask" | "unchecked"; reason?: string }; question?: string; options?: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[] } | null; last_detach?: Record<string, unknown> | null; effort?: "low" | "medium" | "high" | "xhigh" | "max"; verbosity?: "normal" | "concise" | "terse" | "minimal"; model_credential?: "plan" | "api_key" | "included"; agent?: string; model?: string; delegated_model?: string; auto_review?: { enabled?: boolean; reviewer_model?: string; verifier_model?: string; max_rounds?: number; min_severity?: "low" | "medium" | "high" | "critical"; verify?: boolean; max_cost_usd?: number; max_wall_ms?: number; source?: "default" | "agent" | "session" | "settings"; allowed?: boolean; session?: { enabled?: boolean; reviewer_model?: string; verifier_model?: string; max_rounds?: number; min_severity?: "low" | "medium" | "high" | "critical"; verify?: boolean; max_cost_usd?: number; max_wall_ms?: number }; refusal?: string; refusal_reason?: string; session_revision?: string }; helper_concurrency?: { parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number; limit?: number; source?: "default" | "agent" | "session"; session?: { parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number /* min: 0, max: 16 */ }; session_revision?: string }; command_capability?: "next_step" | "turn_end" | "unsupported"; current_step?: { kind: "model" | "tool" | "gate" | "idle"; tool?: string; since?: string }; context?: { tokens: number; window: number; estimated: boolean }; after_compaction?: string; origin?: { kind: "bot"; bot_uid?: string; bot_id?: string; realm?: string; ref?: string; messaging?: boolean }; incarnation?: string; seq?: number; pending_lead_gates?: Record<string, unknown>[]; pending_lead_gate_refs?: Record<string, unknown>[]; pending_helper_gate_refs?: Record<string, unknown>[]; turn_since?: number; pending_gate_ref?: { id?: string; generation?: number; type?: "confirm" | "question"; tool_name?: string; gate_cause?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only?: boolean; provenance?: string } };
 }
 
 /**
@@ -20195,16 +20826,16 @@ export interface AgentSessionsToolsRunResponse {
 export interface AgentSessionsGetTranscriptResponse {
   statusCode: number;
   message: string;
-  data: { session_id?: string; live?: boolean; realm?: string; name?: string; name_auto?: boolean; model?: string; cwd?: string; turns_total?: number; turns_returned?: number; after_turn?: number; turn_boundaries?: number[]; history?: { rev: number; gen: number } | null; turn_boundary_ids?: string[]; saved_turns?: Record<string, number>; messages?: ({ role: "user" | "assistant"; blocks: ({ kind: "text" | "thinking" | "tool_use" | "tool_result" | "outcome_claims" | "image"; text?: string; tool_id?: string; tool_name?: string; input?: Record<string, unknown>; output?: string; is_error?: boolean; error_code?: string; outcome?: { turn_id?: string; tool_id: string; claims: ({ text: string; evidence: ({ tool_call_id: string; status: "linked" | "foreign" | "ambiguous" | "unknown"; receipt?: { tool_name: string; is_error: boolean; exit_code?: number; truncated?: boolean; after_last_write: boolean } })[]; evidence_status: "linked" | "none" })[]; replaced?: boolean; superseded_by_review?: boolean }; image_id?: string; media_type?: "image/png" | "image/jpeg" | "image/webp" | "image/gif"; bytes?: number })[]; provenance?: "auto_review" | "turn_check" })[]; started_at?: string; last_request_at?: string };
+  data: { session_id?: string; live?: boolean; realm?: string; name?: string; name_auto?: boolean; model?: string; cwd?: string; turns_total?: number; turns_returned?: number; after_turn?: number; turn_boundaries?: number[]; history?: { rev: number; gen: number } | null; turn_boundary_ids?: string[]; saved_turns?: Record<string, number>; messages?: ({ role: "user" | "assistant"; blocks: ({ kind: "text" | "thinking" | "tool_use" | "tool_result" | "outcome_claims" | "image"; text?: string; rules_len?: number; tool_id?: string; tool_name?: string; input?: Record<string, unknown>; output?: string; is_error?: boolean; error_code?: string; outcome?: { turn_id?: string; tool_id: string; claims: ({ text: string; evidence: ({ tool_call_id: string; status: "linked" | "foreign" | "ambiguous" | "unknown"; receipt?: { tool_name: string; is_error: boolean; exit_code?: number; truncated?: boolean; after_last_write: boolean } })[]; evidence_status: "linked" | "none" })[]; replaced?: boolean; superseded_by_review?: boolean }; image_id?: string; media_type?: "image/png" | "image/jpeg" | "image/webp" | "image/gif"; bytes?: number })[]; provenance?: "auto_review" | "turn_check" })[]; started_at?: string; last_request_at?: string };
 }
 
 export interface AgentSessionsTrimRequest {
   /**
-   * 0-based turn index to truncate history to (and including). An index past the last turn changes nothing.
+   * Required: the last turn to keep, counted from 0; every turn after it is removed, so 0 keeps only the first. There is no default: a missing, null or non-integer value is rejected 400 and nothing is trimmed. An index past the last turn changes nothing.
    * @minimum 0
    * @maximum 9007199254740991
    */
-  turn_idx?: number /* min: 0, max: 9007199254740991 */;
+  turn_idx: number /* min: 0, max: 9007199254740991 */;
 }
 
 export type AgentSessionsTrimResponse =
@@ -20854,7 +21485,7 @@ export interface AgentSkillsSetSourceRequest {
   rel_dir: string;
   /** New SKILL.md body (alias: source). */
   content: string;
-  /** Optional: the `gen` returned by GET /api/v1/agent/skills/source (or a previous PUT /api/v1/agent/skills/source). A save whose SKILL.md changed since is refused 409 revision_conflict (details.current_gen) and writes nothing. Omit or pass 0 to save unconditionally. */
+  /** Optional: the `gen` returned by GET /api/v1/agent/skills/source (or a previous PUT /api/v1/agent/skills/source). A save whose SKILL.md changed since is refused 409 revision_conflict (details.current_gen) and writes nothing. Omit or pass 0 to save unconditionally; a value that is not a whole number from 0 on is refused 400 and writes nothing. */
   base_gen?: number;
 }
 
@@ -20896,7 +21527,7 @@ export interface AgentStopAllWorkResponse {
 export interface AgentTodosListResponse {
   statusCode: number;
   message: string;
-  data: { items: { id: string; num: number; revision: number; content_rev?: number; title: string; title_auto?: boolean; body?: string; state: string; priority: number; rank: number; tags?: string[]; tags_auto?: boolean; cwd: string; computer_id?: string; computer_name?: string; /** @deprecated Read-only: kept for records written before the computer rename. */ readonly container_id?: string; /** @deprecated Read-only: kept for records written before the computer rename. */ readonly container_name?: string; read_only?: boolean; realm_id?: string; owner_fingerprint?: string; source: Record<string, unknown>; links?: Record<string, unknown>[]; acceptance?: string[]; automation?: string; parent_id?: string; fingerprint?: string; filed_body_digest?: string; needs_human?: boolean; question_for_human?: string; suggested_agent?: string; blocked_reason?: string; lease?: { daemon_id: string; session_id?: string; run_id?: string; acquired_at: string; expires_at: string }; attempts?: number; wake_at?: string; tombstone?: boolean; archived_at?: string; pending_proposals?: number; comment_count?: number; last_activity?: string; created_at: string; updated_at: string; triaged_at?: string; closed_at?: string; realm: string }[]; meta: { total?: number; page?: number; limit?: number }; revision: number | null };
+  data: { items: { id: string; num: number; revision: number; content_rev?: number; title: string; title_auto?: boolean; body?: string; state: string; priority: number; rank: number; tags?: string[]; tags_auto?: boolean; cwd: string; computer_id?: string; computer_name?: string; /** @deprecated Read-only: kept for records written before the computer rename. */ readonly container_id?: string; /** @deprecated Read-only: kept for records written before the computer rename. */ readonly container_name?: string; read_only?: boolean; realm_id?: string; owner_fingerprint?: string; source: Record<string, unknown>; links?: Record<string, unknown>[]; acceptance?: string[]; automation?: string; parent_id?: string; fingerprint?: string; filed_body_digest?: string; needs_human?: boolean; question_for_human?: string; can_answer_and_run?: boolean; suggested_agent?: string; blocked_reason?: string; lease?: { daemon_id: string; session_id?: string; run_id?: string; acquired_at: string; expires_at: string }; attempts?: number; wake_at?: string; go_on?: boolean; tombstone?: boolean; archived_at?: string; pending_proposals?: number; comment_count?: number; last_activity?: string; created_at: string; updated_at: string; triaged_at?: string; closed_at?: string; realm: string }[]; meta: { total?: number; page?: number; limit?: number }; revision: number | null };
 }
 
 export interface AgentTodosCreateRequest {
@@ -20914,6 +21545,8 @@ export interface AgentTodosCreateRequest {
   tags_auto?: boolean;
   /** The todo's working directory (labels the record's computer/path). Defaults to the X-Hoody-Cwd request-scope header when omitted; one of the two must be set. */
   cwd?: string;
+  /** Optional automation level, inherit when omitted or empty. inherit: follow the project or global setting. manual: nothing starts by itself, neither triage nor a run; POST /api/v1/agent/todos/triage and POST /api/v1/agent/todos/{id}/run still work. triage: triage only, never a run. full: triage and run. With manual, title_auto and tags_auto wait for a triage pass somebody starts. A filing that is deduped leaves the open todo's level as it is. */
+  automation?: "" | "inherit" | "manual" | "triage" | "full";
 }
 
 /**
@@ -20962,7 +21595,7 @@ export interface AgentTodosTriageResponse {
 export interface AgentTodosGetResponse {
   statusCode: number;
   message: string;
-  data: { status: string; todo: { id: string; num: number; revision: number; content_rev?: number; title: string; title_auto?: boolean; body?: string; state: string; priority: number; rank: number; tags?: string[]; tags_auto?: boolean; cwd: string; computer_id?: string; computer_name?: string; /** @deprecated Read-only: kept for records written before the computer rename. */ readonly container_id?: string; /** @deprecated Read-only: kept for records written before the computer rename. */ readonly container_name?: string; read_only?: boolean; realm_id?: string; owner_fingerprint?: string; source: Record<string, unknown>; links?: Record<string, unknown>[]; acceptance?: string[]; automation?: string; parent_id?: string; fingerprint?: string; filed_body_digest?: string; needs_human?: boolean; question_for_human?: string; suggested_agent?: string; blocked_reason?: string; lease?: { daemon_id: string; session_id?: string; run_id?: string; acquired_at: string; expires_at: string }; attempts?: number; wake_at?: string; timeline?: { id?: string; ts?: string; kind?: string; actor?: Record<string, unknown>; body?: string; meta?: Record<string, string> }[]; proposals?: ({ id: string; action: "run_worker"; agent?: string; prompt?: string; todo_revision: number; created_at: string; expires_at: string; status: "pending" | "approved" | "denied" | "expired" })[]; tombstone?: boolean; archived_at?: string; comment_count?: number; last_activity?: string; created_at: string; updated_at: string; triaged_at?: string; closed_at?: string } };
+  data: { status: string; todo: { id: string; num: number; revision: number; content_rev?: number; title: string; title_auto?: boolean; body?: string; state: string; priority: number; rank: number; tags?: string[]; tags_auto?: boolean; cwd: string; computer_id?: string; computer_name?: string; /** @deprecated Read-only: kept for records written before the computer rename. */ readonly container_id?: string; /** @deprecated Read-only: kept for records written before the computer rename. */ readonly container_name?: string; read_only?: boolean; realm_id?: string; owner_fingerprint?: string; source: Record<string, unknown>; links?: Record<string, unknown>[]; acceptance?: string[]; automation?: string; parent_id?: string; fingerprint?: string; filed_body_digest?: string; needs_human?: boolean; question_for_human?: string; can_answer_and_run?: boolean; suggested_agent?: string; blocked_reason?: string; lease?: { daemon_id: string; session_id?: string; run_id?: string; acquired_at: string; expires_at: string }; attempts?: number; wake_at?: string; timeline?: { id?: string; ts?: string; kind?: string; actor?: Record<string, unknown>; body?: string; meta?: Record<string, string> }[]; proposals?: ({ id: string; action: "run_worker" | "run_step"; step?: { kinds: string[]; tool: string; input: Record<string, unknown>; text: string; folder: string; computer?: string; facts?: { name: string; value: string }[]; max_charge_cents?: number; task_sum: string; session_id?: string; ended?: "not_decided" | "todo_closed" | "todo_changed"; outcome?: "running" | "done" | "failed" | "not_run" | "unknown"; output?: string; started_at?: string; ended_at?: string; earlier_unknown?: boolean }; agent?: string; prompt?: string; todo_revision: number; created_at: string; expires_at: string; status: "pending" | "approved" | "denied" | "expired" })[]; go_on?: boolean; tombstone?: boolean; archived_at?: string; comment_count?: number; last_activity?: string; created_at: string; updated_at: string; triaged_at?: string; closed_at?: string } };
 }
 
 export interface AgentTodosUpdateRequest {
@@ -20972,7 +21605,7 @@ export interface AgentTodosUpdateRequest {
   title?: string;
   /** New body. Longer input is not rejected: the body is cut to its first 1,024 Unicode code points before it is stored. */
   body?: string;
-  /** Move the todo to this state (the board move). Allowed moves, from the current state: inbox → ready | blocked | dropped; ready → blocked | dropped | inbox; blocked → ready | inbox | dropped; in_progress → review | ready | blocked | dropped; review → done | ready | dropped; done → inbox | ready; dropped → inbox | ready. Sending the current state leaves the state as it is (the other fields still apply). in_progress is not settable here: POST /api/v1/agent/todos/{id}/claim or POST /api/v1/agent/todos/{id}/run enters it by taking the lease, and while a worker holds the lease the state cannot be changed (POST /api/v1/agent/todos/{id}/cancel-run or POST /api/v1/agent/todos/{id}/release ends it). Any other move is 400 bad_request ("invalid transition <from> → <to>"), and so is any update to an archived todo, whatever its revision. Otherwise the revision is checked first: a stale one is 409 todo_conflict whatever the state. Compatibility: in_progress is no longer in this enum, so a client that validates against the schema can no longer echo state in_progress on an in_progress todo (the daemon still accepts that same-state write); omit state to leave it unchanged. */
+  /** Move the todo to this state (the board move). Allowed moves, from the current state: inbox → ready | blocked | done | dropped; ready → blocked | done | dropped | inbox; blocked → ready | inbox | done | dropped; in_progress → review | ready | blocked | dropped; review → done | ready | dropped; done → inbox | ready; dropped → inbox | ready. Sending the current state leaves the state as it is (the other fields still apply). in_progress is not settable here: POST /api/v1/agent/todos/{id}/claim or POST /api/v1/agent/todos/{id}/run enters it by taking the lease, and while a worker holds the lease the state cannot be changed (POST /api/v1/agent/todos/{id}/cancel-run or POST /api/v1/agent/todos/{id}/release ends it). A person may move any open todo to done; an agent's own tool moves only a todo in review there. Any other move is 400 bad_request ("invalid transition <from> → <to>"), and so is any update to an archived todo, whatever its revision. Otherwise the revision is checked first: a stale one is 409 todo_conflict whatever the state. Compatibility: in_progress is no longer in this enum, so a client that validates against the schema can no longer echo state in_progress on an in_progress todo (the daemon still accepts that same-state write); omit state to leave it unchanged. */
   state?: "inbox" | "ready" | "blocked" | "review" | "done" | "dropped";
   /** New priority. */
   priority?: number;
@@ -20982,7 +21615,7 @@ export interface AgentTodosUpdateRequest {
   tags?: string[];
   /** Retarget the todo's working directory. */
   cwd?: string;
-  /** New automation level: inherit (follow the project or global setting), manual (never act on its own), triage (triage only, never run) or full (triage and run). An empty string leaves the level unchanged; any other string is 400 bad_request. */
+  /** New automation level. inherit: follow the project or global setting. manual: nothing starts by itself, neither triage nor a run; POST /api/v1/agent/todos/triage and POST /api/v1/agent/todos/{id}/run still work. triage: triage only, never a run. full: triage and run. An empty string leaves the level unchanged; any other string is 400 bad_request. */
   automation?: "" | "inherit" | "manual" | "triage" | "full";
   /** The agent suggested to work on the todo. An empty string clears it. */
   suggested_agent?: string;
@@ -21090,6 +21723,17 @@ export interface AgentTodosApproveProposalResponse {
   data: Record<string, unknown>;
 }
 
+export type AgentTodosProposalsAskAgainRequest = Record<string, unknown>;
+
+/**
+ * The operation's JSON reply, passed through verbatim.
+ */
+export interface AgentTodosProposalsAskAgainResponse {
+  statusCode: number;
+  message: string;
+  data: Record<string, unknown>;
+}
+
 export type AgentTodosDenyProposalRequest = Record<string, unknown>;
 
 /**
@@ -21121,7 +21765,14 @@ export interface AgentTodosReleaseResponse {
   data: Record<string, unknown>;
 }
 
-export type AgentTodosStartRequest = Record<string, unknown>;
+export interface AgentTodosStartRequest {
+  /** The agent that works on the todo. Omitted: the todo's `suggested_agent`, else the default worker. Not together with `answer`. */
+  agent?: string;
+  /** Answer what the last run asked (`question_for_human`) and go on with that work in one request: the answer is stored as a comment, and the agent that asked starts again with the question and the answer. Only when the last run left the question that stands now and a person started or approved that run; otherwise, when nothing is asked, and when the run cannot start, the request is refused with 409 run_refused, whose message says why and whose `details.answer_saved` says whether the answer was stored. Longer input is cut to its first 1,024 Unicode code points; an empty text is 400 bad_request. */
+  answer?: string;
+  /** Any other field is sent as given. */
+  [field: string]: unknown;
+}
 
 /**
  * The gateway-minted job ack for the dispatch: a `job_id` plus the daemon reply's passthrough fields (the daemon `status` field is stripped).
@@ -21246,7 +21897,7 @@ export interface AgentWorkflowsRunsListResponse {
 export interface AgentWorkflowsRunsGetResponse {
   statusCode: number;
   message: string;
-  data: { run: { run_id: string; workflow_name: string; session_id: string; cwd?: string; started_at: string; finished_at?: string; current_step?: string; current_idx: number; total_steps: number; status: "running" | "completed" | "failed" | "cancelled"; input_tokens?: number; output_tokens?: number; cost?: number; error?: string; last_step?: string; realm_id?: string; owner_fingerprint?: string; resumed_from?: string; computer_binding?: string; /** @deprecated Read-only: kept for records written before the computer rename. */ readonly container_binding?: string; outcome_unknown?: boolean; steps?: { step_id: string; success: boolean; timed_out?: boolean; duration_ms?: number; input_tokens?: number; output_tokens?: number; error?: string; output?: string; output_truncated?: boolean; replayed?: boolean }[]; output?: string; output_truncated?: boolean; outputs?: Record<string, string>; outputs_truncated?: boolean } };
+  data: { run: { run_id: string; workflow_name: string; session_id: string; cwd?: string; started_at: string; finished_at?: string; current_step?: string; current_idx: number; total_steps: number; status: "running" | "completed" | "failed" | "cancelled"; input_tokens?: number; output_tokens?: number; cost?: number; error?: string; last_step?: string; realm_id?: string; owner_fingerprint?: string; resumed_from?: string; computer_binding?: string; /** @deprecated Read-only: kept for records written before the computer rename. */ readonly container_binding?: string; outcome_unknown?: boolean; steps?: { step_id: string; success: boolean; timed_out?: boolean; duration_ms?: number; input_tokens?: number; output_tokens?: number; error?: string; output?: string; output_truncated?: boolean; replayed?: boolean }[]; output?: string; output_truncated?: boolean; outputs?: Record<string, string>; outputs_truncated?: boolean; realm?: string } };
 }
 
 /**
@@ -21747,9 +22398,9 @@ export interface AuthToken {
   created_by_token_id?: string | null;
   /** Delegation chain depth. 0 = root (account-minted); child = creator depth + 1. */
   delegation_depth?: number;
-  /** ISO 8601 date when the token was last used */
+  /** Always null: the last use of a token is not recorded, so null does not mean that the token is unused. The activity history shows what a token did. */
   last_used_at?: string | null;
-  /** The last IP address that used this token */
+  /** Always null: the last address that used a token is not recorded, so null does not mean that the token is unused. */
   last_used_ip?: string | null;
   /** ISO 8601 date when the token was created */
   created_at: string;
@@ -21858,7 +22509,7 @@ export interface Error {
 }
 
 /**
- * Error envelope of the automation routes. Messages are server-authored (never raw engine text). Codes: 400 VALIDATION_ERROR | INSTANCE_SELECTOR_CONFLICT; 404 TAB_NOT_FOUND | ELEMENT_NOT_FOUND | FRAME_NOT_FOUND | CONTEXT_NOT_FOUND | NOT_FOUND | OPERATION_NOT_FOUND | ARTIFACT_NOT_FOUND | HANDOFF_NOT_FOUND | RECORDING_NOT_FOUND (a recording of the current generation that does not exist or is being deleted); 408 TIMEOUT (the request body did not arrive in time); 409 INSTANCE_CHANGED | STALE_SNAPSHOT | TAB_BUSY | AMBIGUOUS_TARGET | UNEXPECTED_DIALOG | FRAME_DETACHED | PRECONDITION_FAILED | OPERATION_CONFLICT | QUOTA_EXCEEDED | PAGE_NAVIGATED | STALE_CAPTURE (a capture from /screenshot?marks= that is no longer current: details.reason unknown, superseded, other-tab, navigated, resized or scrolled) | REQUIRES_RESTART (downloads off, incompatible reuse, or a handoff on a headless instance) | HANDOFF_ACTIVE | TAB_PROTECTED, and on a call that had to start the instance PORT_IN_USE | INSTANCE_BACKEND_MISMATCH; 410 ARTIFACT_EXPIRED; 413 PAYLOAD_TOO_LARGE | ARTIFACT_TOO_LARGE; 422 NAVIGATION_IS_DOWNLOAD | DESTINATION_NOT_ALLOWED (navigation scope) | PAGE_TOO_LARGE | INVALID_ACTION_TARGET | PDF_UNREADABLE | ELEMENT_NOT_VISIBLE (/screenshot); 501 NOT_SUPPORTED (details.reason zoomed: a marks screenshot of a zoomed page; on /action and /actions, smooth `motion` the browser driver cannot perform: details.engine, details.field, phase validate, outcome not-started); 502 BROWSER_DISCONNECTED | PAGE_CRASHED | NAVIGATION_ERROR (from the instance) | UPSTREAM_RESPONSE_TOO_LARGE | PROXY_ERROR (from the server), and on a call that had to start the instance INSTANCE_QUARANTINED; 504 TIMEOUT; 500 INTERNAL_ERROR, and on a call that had to start the instance INSTANCE_START_TIMEOUT | BROWSER_LAUNCH_ERROR | CHILD_PROCESS_ERROR.
+ * Error envelope of the automation routes. Messages are server-authored (never raw engine text). Codes: 401 SHARE_KEY_REQUIRED (an attached browser, as are SHARE_ENDED, NOT_ON_SHARED_BROWSER and BROWSER_AWAY); 400 VALIDATION_ERROR | INSTANCE_SELECTOR_CONFLICT; 404 TAB_NOT_FOUND | ELEMENT_NOT_FOUND | FRAME_NOT_FOUND | CONTEXT_NOT_FOUND | NETWORK_RULE_NOT_FOUND | NOT_FOUND | OPERATION_NOT_FOUND | ARTIFACT_NOT_FOUND | HANDOFF_NOT_FOUND | REQUEST_NOT_FOUND | RECORDING_NOT_FOUND (a recording of the current generation that does not exist or is being deleted); 408 TIMEOUT (the request body did not arrive in time); 409 INSTANCE_CHANGED | STALE_SNAPSHOT | TAB_BUSY | AMBIGUOUS_TARGET | UNEXPECTED_DIALOG | FRAME_DETACHED | PRECONDITION_FAILED | OPERATION_CONFLICT | QUOTA_EXCEEDED | PAGE_NAVIGATED | RELOAD_SENDS_FORM (/performance with reload=true) | REQUEST_PENDING | STALE_CAPTURE (a capture from /screenshot?marks= that is no longer current: details.reason unknown, superseded, other-tab, navigated, resized or scrolled) | REQUIRES_RESTART (downloads off, incompatible reuse, or a handoff on a headless instance) | HANDOFF_ACTIVE | TAB_PROTECTED, and on a call that had to start the instance PORT_IN_USE | INSTANCE_BACKEND_MISMATCH; 410 SHARE_ENDED | ARTIFACT_EXPIRED | BODY_UNAVAILABLE; 413 PAYLOAD_TOO_LARGE | ARTIFACT_TOO_LARGE; 422 NAVIGATION_IS_DOWNLOAD | DESTINATION_NOT_ALLOWED (navigation scope) | PAGE_TOO_LARGE | INVALID_ACTION_TARGET | PDF_UNREADABLE | ELEMENT_NOT_VISIBLE (/screenshot); 501 NOT_ON_SHARED_BROWSER | NOT_SUPPORTED (details.reason zoomed: a marks screenshot of a zoomed page; on /action and /actions, smooth `motion` the browser driver cannot perform: details.engine, details.field, phase validate, outcome not-started); 502 BROWSER_DISCONNECTED | PAGE_CRASHED | NAVIGATION_ERROR (from the instance) | UPSTREAM_RESPONSE_TOO_LARGE | PROXY_ERROR (from the server), and on a call that had to start the instance INSTANCE_QUARANTINED; 503 BROWSER_AWAY; 504 TIMEOUT; 500 INTERNAL_ERROR, and on a call that had to start the instance INSTANCE_START_TIMEOUT | BROWSER_LAUNCH_ERROR | CHILD_PROCESS_ERROR.
  */
 export interface AutomationError {
   error: string;
@@ -21866,7 +22517,28 @@ export interface AutomationError {
   /** Present on errors answered by the instance; absent on those answered by the server (phase "proxy", or 409 with details.expected null). */
   instanceGeneration?: string;
   /** Code-specific. VALIDATION_ERROR: may carry {field} naming the parameter; a limit exceeded (for example more than 8 child conditions) also carries {limit, value, max}: the limit's name, the value the request reached and the most allowed. TIMEOUT: {phase, outcome} (on /wait, GET /frames, GET /events, POST /extract, a POST or GET /snapshot cursor page, the artifact reads GET /artifacts, GET /artifacts/{artifactId} and its /content, and POST /pdf-text: {phase} only, as none of them sends anything to the page or changes anything; in /action `before`: phase before, outcome not-started). FRAME_NOT_FOUND: {frameId, field}: the frameId names no frame this tab had in this instance generation (never issued, another tab's, or no longer remembered); `field` is where the request gave it. FRAME_DETACHED: {frameId, field}: the frame was removed from the page; nothing was done in it. A frameId of an earlier instance generation is INSTANCE_CHANGED with {expected, field}. PRECONDITION_FAILED: {phase: before, outcome: not-started, index, kind, reason, actualCount?}: the first `before` precondition that did not hold (`index` its position, `kind` its kind) and why, as one of not-attached, still-attached, not-visible, still-visible, not-enabled, still-enabled, within-not-attached, text-mismatch, url-mismatch, load-state-pending, count-mismatch (with `actualCount`, the number of matches), attribute-missing, attribute-present, attribute-mismatch, checked-mismatch, compound-not-met, response-not-seen, network-not-quiet; no page text, attribute value or URL is ever included. STALE_SNAPSHOT: {reason: superseded|navigated|frame-navigated|frame-gone|unknown (frame-navigated: the child frame the ref belongs to loaded a new document; frame-gone: that frame was removed), current: the tab's current snapshot id (`<generation>:<counter>`, for example `gen_4a1c9f2b7d3e5081:4`), or null when the tab has none; on /action also outcome when a navigation landed during the action: `not-started` means nothing reached the page and a retry is safe, `unknown` means the input was dispatched and the action may have taken effect, so read the page (/snapshot) before retrying}. TAB_BUSY: {tabId, op, sinceMs}. AMBIGUOUS_TARGET: {count, candidates}: `candidates` describes up to 5 of the matching elements as {tag, role, id, name}, with `role` and `id` null when the element has none; these are not snapshot refs. On POST /extract `candidates` is always empty. Both are best effort: `count` can be missing and fewer candidates can be listed (a candidate's name never includes text typed into editable elements inside it). UNEXPECTED_DIALOG: {dialog:{type,message}, outcome}. INSTANCE_CHANGED: {expected}: the current instanceGeneration of the instance at this address, or null when none runs there. A failed `POST /actions` step: {failedStep, completedSteps, results, outcome} plus the step's own details; a 400 there adds {step, field}. OPERATION_CONFLICT: {operationId, reason: payload}. OPERATION_NOT_FOUND: {instanceGeneration}, the generation that was searched. PAGE_TOO_LARGE (a `/snapshot` line longer than the largest page): {field, limit, value, max, nextCursor}. QUOTA_EXCEEDED and a too-long batch: {limit, value, max}, `value` being the total the request would reach (GET /events: {limit: eventPolls, value, max}). QUOTA_EXCEEDED and ARTIFACT_TOO_LARGE of the artifact store: {limit, value, max}: `limit` names the limit (`artifactCount`, `artifactTotalBytes`, `artifactBytes`, `uploadFileBytes`), `value` the total the refused request would reach (always above `max`), `max` the limit. A replayed error adds {replayed: true} (and {resultRetained: false} when only a summary was kept). A 504 of a read-only route (`/wait`, `GET /frames`, `GET /events`, `GET /operations/{operationId}`, `POST /extract`, a `/snapshot` cursor page, `GET /artifacts`, `GET /artifacts/{artifactId}` and its `/content`, `POST /pdf-text`) never carries `outcome`. CONTEXT_NOT_FOUND: {contextId, openContexts}. QUOTA_EXCEEDED (contexts): {limit: "contexts", value, max}, `value` being the count the request would reach. STALE_SNAPSHOT with reason handoff: a handoff ended and no fresh filtered snapshot was delivered yet; current is null, requiresSnapshot is true and tabId is the tab to snapshot (null when no healthy tab is left). HANDOFF_ACTIVE with reason barrier-busy: an earlier POST /handoff ran out of time waiting for requests that were already running, and one of them is still running; op names it and tabId is its tab (null when it has none). A new start can succeed once it finishes. VALIDATION_ERROR on the handoff routes reports field; a number over its maximum also reports limit (the field name: timeoutMs or expiresInMs), value and max. A TIMEOUT of GET /handoff has no outcome, since the read changes nothing. */
-  details?: { current?: string | null; expected?: string | null; tabId?: number | null; nextCursor?: string | null; instanceGeneration?: string; phase?: "validate" | "before" | "expect" | "resolve" | "capture" | "actionability" | "action" | "upload" | "dialog" | "after" | "download" | "conversion" | "observe" | "navigation" | "wait" | "proxy" | "launch" | "server"; outcome?: "not-started" | "unknown" | "completed"; failedStep?: number; completedSteps?: number; step?: number; results?: ActionStepResult[]; field?: string; operationId?: string; reason?: string; limit?: string; state?: "running"; replayed?: boolean; resultRetained?: boolean; value?: number; max?: number; index?: number /* min: 0 */; kind?: string; actualCount?: number /* min: 0 */; frameId?: string; pageCount?: number /* min: 0 */; engine?: string; openTabs?: number /* min: 1 */[]; requiresSnapshot?: boolean; op?: string; recordingId?: string; recordingState?: "starting" | "active" | "paused" | "stopping"; feature?: string; mode?: string };
+  details?: { current?: string | null; expected?: string | null; tabId?: number | null; nextCursor?: string | null; instanceGeneration?: string; phase?: "validate" | "before" | "expect" | "resolve" | "capture" | "actionability" | "action" | "upload" | "dialog" | "after" | "download" | "conversion" | "observe" | "navigation" | "wait" | "proxy" | "launch" | "server"; outcome?: "not-started" | "unknown" | "completed"; failedStep?: number; completedSteps?: number; step?: number; results?: ActionStepResult[]; field?: string; operationId?: string; reason?: string; limit?: string; state?: "running" | "request" | "response"; replayed?: boolean; resultRetained?: boolean; value?: number; max?: number; index?: number /* min: 0 */; kind?: string; actualCount?: number /* min: 0 */; frameId?: string; pageCount?: number /* min: 0 */; engine?: string; openTabs?: number /* min: 1 */[]; requiresSnapshot?: boolean; op?: string; recordingId?: string; recordingState?: "starting" | "active" | "paused" | "stopping"; feature?: string; mode?: string };
+}
+
+/**
+ * One body. Text is in `text`, anything else in `base64`: one of the two is null. Secrets in it are not masked.
+ */
+export interface NetworkBody {
+  /** The type the `content-type` header names, without its parameters. Without one: the type Chromium gave the response, for example for an image the site only confirmed with 304, or null. Always null in Firefox then. */
+  mimeType: string | null;
+  /**
+   * The whole body in bytes, decompressed, as the page received it. Null when that is not known (only with `exact: false`).
+   * @minimum 0
+   */
+  size: number /* min: 0 */ | null;
+  /** The body as text, at most `maxChars` characters; null when it is not text. */
+  text: string | null;
+  /** The body in base64, at most `maxChars` characters; null when it is text. */
+  base64: string | null;
+  /** True when the body is longer than what is shown. Keep it whole with POST /network/{requestId}/artifact. */
+  truncated: boolean;
+  /** True when this is the body the page received, byte for byte (cut at `maxChars` when `truncated`). False when the browser has only the text it decoded from the body: `text` is that text, it can differ from what was received, and the body cannot be kept as an artifact. That happens in Chromium with files that are not the text their type says, with UTF-16, and with some documents in an old charset. A UTF-16 file sent as UTF-8 or as JSON cannot be recognised when its length also fits the same text in UTF-8. */
+  exact: boolean;
 }
 
 /**
@@ -22403,6 +23075,8 @@ export interface InstanceStatus {
   routed?: boolean;
   /** Ready handoff on this instance, otherwise null. */
   handoff?: { handoffId: string; tabId: number /* min: 1 */; reason: "verification" | "approval" | "other"; private: boolean; expiresAt: string; remainingSec: number /* min: 0, max: 1800 */; challengeId?: string } | null;
+  /** Whether the number is an attached browser (one shared from a person's computer). A server without this field cannot attach one. */
+  attached?: boolean;
 }
 
 export interface BrowseResult {
@@ -22430,7 +23104,7 @@ export interface BrowseResult {
 export interface BrowserMetadata {
   /** Identity of the browser PROCESS behind this address, regenerated on every start/restart.
 
-Pass `instanceGeneration` from `/metadata` or `/start` on every route that accepts it to guard against a replaced browser. These routes are `/browse`, `/navigate`, `/snapshot`, `GET /frames`, `/action`, `/actions`, `/wait`, `/extract`, `/events`, `GET /operations/{operationId}`, `/eval`, `/fingerprint-report`, `/tab/new`, `/tab/activate`, `/tab/close`, `/console`, `/network`, `GET` and `POST /storage-state`, `GET`, `POST` and `DELETE /cookies`, `POST` and `GET /contexts`, `DELETE /contexts/{contextId}`, `/screenshot`, `/html`, `/text`, `/markdown`, `/pdf`, `/tabs`, `/metadata`, the five `/artifacts` routes, `POST /pdf-text` (JSON body), the three `/handoff` routes, the four `/recordings` routes, `GET` and `POST /challenges` and `POST /viewport` (JSON body only).
+Pass `instanceGeneration` from `/metadata` or `/start` on every route that accepts it to guard against a replaced browser. These routes are `/browse`, `/navigate`, `/snapshot`, `GET /frames`, `/action`, `/actions`, `/wait`, `/extract`, `/events`, `GET /operations/{operationId}`, `/eval`, `/fingerprint-report`, `/tab/new`, `/tab/activate`, `/tab/close`, `/console`, `/network`, `GET /network/{requestId}`, `POST /network/{requestId}/artifact`, `GET /network/har`, `GET` and `POST /storage-state`, `GET`, `POST` and `DELETE /cookies`, `POST` and `GET /contexts`, `DELETE /contexts/{contextId}`, `/screenshot`, `/html`, `/text`, `/markdown`, `/pdf`, `/tabs`, `/metadata`, the five `/artifacts` routes, `POST /pdf-text` (JSON body), the three `/handoff` routes, the four `/recordings` routes, `GET /performance`, `GET` and `POST /challenges`, the `/network/rules` and `/network/conditions` routes and `POST /viewport` (JSON body only).
 
 A guarded request never starts an instance, even with `start=true`. A different running instance returns `409 INSTANCE_CHANGED` with its generation in `details.expected`. At an address with no running instance, `details.expected` is `null`. An empty effective value or a repeated generation query key on a route accepting it returns `400 VALIDATION_ERROR`. A JSON `null` means no guard. On `POST /cookies`, the JSON body overrides the query. Read `/metadata?start=false` to check what is running before deciding whether to retry. */
   instanceGeneration?: string;
@@ -22572,6 +23246,8 @@ opens DevTools for that tab. */
   restored?: boolean;
   /** The motion default this instance was launched with (`defaultMotion`). Present only when the launch set it explicitly; absent means `instant`. */
   defaultMotion?: "instant" | "smooth";
+  /** `true` for an attached browser (one shared from a person's computer); not there for others. */
+  attached?: boolean;
 }
 
 export interface Tab {
@@ -22687,10 +23363,10 @@ export interface ExtractFieldError {
 }
 
 /**
- * One step of POST /actions: either `{"wait": WaitCondition}` alone (it waits as POST /wait does, inside the batch's budget), or an action object with `action` and the fields of a POST /action body: every action kind (`upload` with `files` included), `before`, `expect`, `point` and `toPoint` work on a step as on POST /action, and `after` is allowed on the last step only (400 with `details.step` on an earlier one). `instanceGeneration`, `tabId`, `timeoutMs` and `operationId` belong to the batch and are refused on a step (400). Every step is checked before the first one runs; an error names the step (`details.step`, from 0) and the field (`details.field`, for example `steps[2].target`).
+ * One step of POST /actions: either `{"wait": WaitCondition}` alone (it waits as POST /wait does, inside the batch's budget), or an action object with `action` and the fields of a POST /action body: every action kind (`upload` and `drop` with `files` included), `before`, `expect`, `point` and `toPoint` work on a step as on POST /action, and `after` is allowed on the last step only (400 with `details.step` on an earlier one). `instanceGeneration`, `tabId`, `timeoutMs` and `operationId` belong to the batch and are refused on a step (400). Every step is checked before the first one runs; an error names the step (`details.step`, from 0) and the field (`details.field`, for example `steps[2].target`).
  */
 export interface ActionStep {
-  action?: "click" | "fill" | "type" | "press" | "select" | "check" | "hover" | "scroll" | "drag" | "upload";
+  action?: "click" | "fill" | "type" | "press" | "select" | "check" | "hover" | "scroll" | "drag" | "upload" | "drop";
   target?: Target;
   /** How this action's input is paced: `instant` (input goes out at once, as before) or `smooth` (the pointer moves along a natural path to the point it acts on, and typing and key presses get varied timing). Omitted: on `/actions` the batch's `motion`, then the instance's `defaultMotion`, then `instant`. It changes click (every `clickCount`), hover, drag, type, press and an upload that opens a file chooser; fill, check, select, scroll and a direct upload run as before, and a valid value there is accepted and has no effect. Smooth motion is spent from `timeoutMs` and shortened when little time is left; pointer movement on its own can trigger page behaviour (hover menus, tooltips). A `type` with its own `delayMs`, or a value with characters made of several code points (most emoji, combined accents) or longer than 256 characters, is typed as with `instant`; a drag between a capture point and an element inside a transformed frame is also delivered as with `instant`. A query `motion` is `400 VALIDATION_ERROR`; a wait step takes no `motion`. */
   motion?: "instant" | "smooth";
@@ -22698,8 +23374,8 @@ export interface ActionStep {
   to?: Target;
   /** 1 to 8 preconditions (at most 16 leaves total, stableForMs forbidden) checked once in order with zero waiting before target resolution or dispatch. First unmet precondition fails with 409 PRECONDITION_FAILED (outcome not-started). */
   before?: WaitCondition[];
-  /** One to ten entries. Each popup requires a distinct engine-reported opening from this tab after dispatch. Claims remain active through collection. Each download keeps one download the action starts as an artifact (kind `download`); several take the downloads in the order they start, and further downloads are cancelled. A download no answer reports as its `artifact` is not kept: the action failed, or the download finished only after its entry was answered. */
-  expect?: ({ kind: "popup" | "download" })[];
+  /** One to ten entries. Each popup requires a distinct engine-reported opening from this tab after dispatch. Claims remain active through collection. Each download keeps one download the action starts as an artifact (kind `download`); several take the downloads in the order they start, and further downloads are cancelled. A download no answer reports as its `artifact` is not kept: the action failed, or the download finished only after its entry was answered. Each response takes one response this tab receives after the input was sent (a different one per entry) and names its `requestId`, for GET /network/{requestId}. */
+  expect?: ({ kind: "popup" | "download" | "response"; url?: string; urlPrefix?: string; method?: string; status?: number /* min: 100, max: 599 */ })[];
   dialog?: DialogPolicy;
   /** fill / type: the text. Never echoed. */
   value?: string;
@@ -22712,11 +23388,13 @@ export interface ActionStep {
   /** press: Playwright key syntax (e.g. "Enter", "Control+a", "Shift++" for the + key): one key, optionally after modifiers (Shift, Control, Alt, Meta, ControlOrMeta). An unknown key name → 400 before anything is sent, and so is an unknown modifier or a chord ending in a + separator. Without a `target`, the key goes to the element that has focus. */
   key?: string;
   /**
-   * upload: the files to put into the file input, 1 to 10 `{artifactId}` objects (an empty list, or more than 10 with `details.limit` `uploadFileCount`, is `400 VALIDATION_ERROR`). Each artifact may be at most 16777216 bytes (16 MiB). An input without `multiple` takes one file. Paths are never accepted.
+   * upload: the files to put into the file input; drop: the files to drop on the page (together at most 16 MiB). 1 to 10 `{artifactId}` objects (an empty list, or more than 10 with `details.limit` `uploadFileCount`, is `400 VALIDATION_ERROR`). Each artifact may be at most 16777216 bytes (16 MiB). An input without `multiple` takes one file. Paths are never accepted.
    * @minItems 1
    * @maxItems 10
    */
   files?: { artifactId: string }[];
+  /** drop: what to drop instead of `files`, as if it was dragged in from another window: at least one of `text`, `html` and `url`. The page reads them as `text/plain`, `text/html` and `text/uri-list`. All three together may have at most 300000 bytes in UTF-8 (`400 VALIDATION_ERROR` with `details.limit` `dropDataBytes`). Giving both `files` and `data` is `400 VALIDATION_ERROR`. */
+  data?: { text?: string; html?: string; url?: string };
   /**
    * select: option values or labels (first match wins). No match → 504 with details.availableOptions.
    * @minItems 1
@@ -22873,6 +23551,17 @@ export interface PdfTextResponse {
   elapsedMs: number /* min: 0 */;
 }
 
+/**
+ * One IndexedDB database, as Playwright's `storageState` writes it.
+ */
+export interface StorageDatabase {
+  name: string;
+  /** @minimum 1 */
+  version: number /* min: 1 */;
+  /** An import takes at most 200 per database. */
+  stores: StorageObjectStore[];
+}
+
 export interface NavigationRecord {
   /** Unique navigation entry ID (timestamp-random) */
   id?: string;
@@ -22980,8 +23669,8 @@ export interface ArtifactResponse {
    * @pattern ^art_[0-9a-f]{32}$
    */
   artifactId: string;
-  /** `upload`: stored with `POST /artifacts`. `download`: a download kept by `/browse` with `download: "collect"`, or by an `/action` that expected it. `recording`: a recording. */
-  kind: "upload" | "download" | "recording";
+  /** `upload`: stored with `POST /artifacts`. `download`: a download kept by `/browse` with `download: "collect"`, or by an `/action` that expected it. `recording`: a recording. `network`: the body of a request, kept with `POST /network/{requestId}/artifact`. */
+  kind: "upload" | "download" | "recording" | "network";
   /** Sanitized display filename (<= 128 Unicode code points, path separators and control/bidi characters stripped). */
   name: string;
   /**
@@ -23006,6 +23695,84 @@ export interface ArtifactResponse {
   createdAt: string;
   /** ISO 8601 UTC timestamp: one hour after `createdAt`, when the artifact is removed (`410 ARTIFACT_EXPIRED` afterwards). */
   expiresAt: string;
+}
+
+/**
+ * A HAR 1.2 document. It opens in the network panel of a browser's developer tools and in other HAR viewers.
+ */
+export interface NetworkHar {
+  /** The log. Fields that start with `_` are additions to HAR 1.2. */
+  log: { version: "1.2"; creator: { name: string; version: string }; pages: Record<string, unknown>[]; entries: Record<string, unknown>[]; _hoody: { instanceGeneration: string; count: number /* min: 0 */; dropped: number /* min: 0 */; truncated: boolean; timedOut: boolean; bodiesLeftOut: number /* min: 0 */ } };
+}
+
+/**
+ * One request on record, with its headers and, when asked for, its bodies.
+ */
+export interface NetworkRequest {
+  /** The generation of the instance that answered. */
+  instanceGeneration: string;
+  /**
+   * The id of the request: it stays the same when the row is updated, and every `GET /events` event of this request carries it.
+   * @pattern ^gen_[0-9a-f]{16}:(0|[1-9][0-9]*)$
+   */
+  requestId: string;
+  /**
+   * The tab that made the request.
+   * @minimum 1
+   */
+  tabId: number /* min: 1 */;
+  /** The request address, at most 8192 characters. Secrets in it are filtered unless `includeSecrets=true`. */
+  url: string;
+  /** The HTTP method. */
+  method: string;
+  /** Playwright resource type, in lowercase: for example `document`, `script`, `xhr`. */
+  resourceType: string;
+  /** `request`: sent, no response yet. `response`: the response headers arrived (`status` is set). `finished`: the response body ended. `failed`: the request failed (`failure` says why). */
+  state: "request" | "response" | "finished" | "failed";
+  /**
+   * The HTTP status, or null without a response.
+   * @minimum 0
+   */
+  status: number /* min: 0 */ | null;
+  /** Why the request failed; null unless `state` is `failed`. */
+  failure: "aborted" | "timeout" | "connection" | "dns" | "blocked" | "other" | null;
+  /**
+   * When the request started (ISO 8601, UTC).
+   * @pattern ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$
+   */
+  timestamp: string;
+  /**
+   * Milliseconds from the start of the request to its end; null until it finished or failed.
+   * @minimum 0
+   */
+  durationMs: number /* min: 0 */ | null;
+  /** How the time was spent, in milliseconds. A phase that did not happen (a reused connection) or is not known is null. */
+  timing: { dnsMs: number /* min: 0 */ | null; connectMs: number /* min: 0 */ | null; tlsMs: number /* min: 0 */ | null; waitMs: number /* min: 0 */ | null; receiveMs: number /* min: 0 */ | null };
+  /**
+   * The request that was redirected to this one, or null.
+   * @pattern ^gen_[0-9a-f]{16}:(0|[1-9][0-9]*)$
+   */
+  redirectedFrom: string | null;
+  /**
+   * The request this one was redirected to, or null. The body is there.
+   * @pattern ^gen_[0-9a-f]{16}:(0|[1-9][0-9]*)$
+   */
+  redirectedTo: string | null;
+  /** Whether a service worker of the site gave the answer; null without a response. */
+  fromServiceWorker: boolean | null;
+  /** The headers that were sent, names in lowercase, a repeated header joined with `, `. Only common headers that hold no secret show their value; every other one is `***` unless `includeSecrets=true`; `proxy-authorization` always is. Null when the tab is closed. */
+  requestHeaders: Record<string, string> | null;
+  /** The headers that were received, in the same form (several `set-cookie` are separated by a line break). Null without a response or when the tab is closed. */
+  responseHeaders: Record<string, string> | null;
+  /** With `body=request` or `both`: what was sent, or null when the request had no body. */
+  requestBody?: { mimeType: string | null; size: number /* min: 0 */ | null; text: string | null; base64: string | null; truncated: boolean; exact: boolean } | null;
+  /** With `body=response` or `both`: what was received. */
+  responseBody?: { mimeType: string | null; size: number /* min: 0 */ | null; text: string | null; base64: string | null; truncated: boolean; exact: boolean } | null;
+  /**
+   * Milliseconds the request took inside the instance.
+   * @minimum 0
+   */
+  elapsedMs: number /* min: 0 */;
 }
 
 export interface ChallengeList {
@@ -23056,6 +23823,35 @@ export interface ChallengePolicy {
   elapsedMs: number /* min: 0 */;
 }
 
+export interface PerformanceReport {
+  /** The generation of the instance that answered. */
+  instanceGeneration: string;
+  /**
+   * The tab the answer is about (tab ids start at 1).
+   * @minimum 1
+   */
+  tabId: number /* min: 1 */;
+  /** The address of the page, with credentials and secret values removed. A `data:` address is cut to its type. */
+  url: string;
+  /** The HTTP status the page was answered with. A page answered with an error, such as 404 or 503, is measured like any other, so look here first. Null when the page did not come over the network. */
+  httpStatus: number | null;
+  /** When the page was read (UTC, ISO 8601). */
+  observedAt: string;
+  /** How the page was loaded for this answer, or null without `reload=true`. */
+  reload: { settled: boolean; cache: "bypassed" | "used"; cpuSlowdown: number /* min: 1, max: 20 */ | null } | null;
+  document: { state: "loading" | "interactive" | "complete"; navigationType: string | null; restored: boolean | null; ageMs: number /* min: 0 */; domContentLoadedMs: number /* min: 0 */ | null; loadMs: number /* min: 0 */ | null };
+  metrics: { timeToFirstByte: { value: number /* min: 0 */ | null; rating: "good" | "needs-improvement" | "poor" | null; reason: "not-supported" | "not-painted" | "was-hidden" | "no-candidate" | "ended-by-input" | "no-interaction" | "no-load" | "still-loading" | "record-full" | "count-unknown" | null }; firstContentfulPaint: { value: number /* min: 0 */ | null; rating: "good" | "needs-improvement" | "poor" | null; reason: "not-supported" | "not-painted" | "was-hidden" | "no-candidate" | "ended-by-input" | "no-interaction" | "no-load" | "still-loading" | "record-full" | "count-unknown" | null }; largestContentfulPaint: { value: number /* min: 0 */ | null; rating: "good" | "needs-improvement" | "poor" | null; reason: "not-supported" | "not-painted" | "was-hidden" | "no-candidate" | "ended-by-input" | "no-interaction" | "no-load" | "still-loading" | "record-full" | "count-unknown" | null; element: { tag: string; selector: string | null } | null; url: string | null; areaPixels: number /* min: 0 */ | null }; cumulativeLayoutShift: { value: number /* min: 0 */ | null; rating: "good" | "needs-improvement" | "poor" | null; reason: "not-supported" | "not-painted" | "was-hidden" | "no-candidate" | "ended-by-input" | "no-interaction" | "no-load" | "still-loading" | "record-full" | "count-unknown" | null; shifts: ({ value: number /* min: 0 */; atMs: number /* min: 0 */; elements: ({ tag: string; selector: string | null })[] })[]; truncated: boolean }; interactionToNextPaint: { value: number /* min: 0 */ | null; rating: "good" | "needs-improvement" | "poor" | null; reason: "not-supported" | "not-painted" | "was-hidden" | "no-candidate" | "ended-by-input" | "no-interaction" | "no-load" | "still-loading" | "record-full" | "count-unknown" | null; event: string | null; element: { tag: string; selector: string | null } | null; inputDelayMs: number /* min: 0 */ | null; processingMs: number /* min: 0 */ | null; presentationMs: number /* min: 0 */ | null; truncated: boolean }; totalBlockingTime: { value: number /* min: 0 */ | null; rating: "good" | "needs-improvement" | "poor" | null; reason: "not-supported" | "not-painted" | "was-hidden" | "no-candidate" | "ended-by-input" | "no-interaction" | "no-load" | "still-loading" | "record-full" | "count-unknown" | null; longTaskCount: number /* min: 0 */ | null; longTasks: ({ startMs: number /* min: 0 */; durationMs: number /* min: 0 */; scriptUrl: string | null })[]; truncated: boolean } };
+  /** The size of the document. Frames and shadow trees are not counted. */
+  dom: { elements: number /* min: 0 */; maxDepth: number /* min: 0 */; maxChildren: number /* min: 0 */; truncated: boolean };
+  /** The requests of the document itself: the page and the files it loaded. What a page inside a frame loads is not included. */
+  requests: { count: number /* min: 0 */; transferBytes: number /* min: 0 */; unknownSizes: number /* min: 0 */; truncated: boolean; byType: { document?: { count: number /* min: 0 */; transferBytes: number /* min: 0 */; unknownSizes: number /* min: 0 */ }; script?: { count: number /* min: 0 */; transferBytes: number /* min: 0 */; unknownSizes: number /* min: 0 */ }; stylesheet?: { count: number /* min: 0 */; transferBytes: number /* min: 0 */; unknownSizes: number /* min: 0 */ }; image?: { count: number /* min: 0 */; transferBytes: number /* min: 0 */; unknownSizes: number /* min: 0 */ }; font?: { count: number /* min: 0 */; transferBytes: number /* min: 0 */; unknownSizes: number /* min: 0 */ }; media?: { count: number /* min: 0 */; transferBytes: number /* min: 0 */; unknownSizes: number /* min: 0 */ }; fetch?: { count: number /* min: 0 */; transferBytes: number /* min: 0 */; unknownSizes: number /* min: 0 */ }; other?: { count: number /* min: 0 */; transferBytes: number /* min: 0 */; unknownSizes: number /* min: 0 */ } }; slowest: PerformanceRequest[]; largest: PerformanceRequest[]; renderBlocking: { count: number /* min: 0 */ | null; reason: "not-supported" | "not-painted" | "was-hidden" | "no-candidate" | "ended-by-input" | "no-interaction" | "no-load" | "still-loading" | "record-full" | "count-unknown" | null; list: PerformanceRequest[] } };
+  /**
+   * Milliseconds the request took inside the instance.
+   * @minimum 0
+   */
+  elapsedMs: number /* min: 0 */;
+}
+
 export interface Handoff {
   /** The instance generation this handoff belongs to. */
   instanceGeneration: string;
@@ -23088,6 +23884,36 @@ export interface Handoff {
   challengeId?: string;
   /** Only on a handoff a challenge watch opened: the live view of the browser's display, to embed or open so a person can solve the challenge, while the handoff is `ready`; null in every final state, and when the instance has no display link. */
   iframe_url?: string | null;
+}
+
+export interface NetworkRuleInput {
+  /** Which requests are meant. Everything named must fit; at least one field is needed. One of `url`, `urlPrefix` and `urlPattern` at most. */
+  match: { url?: string | null; urlPrefix?: string | null; urlPattern?: string | null; method?: string | null; resourceTypes?: ("document" | "stylesheet" | "image" | "media" | "font" | "script" | "texttrack" | "xhr" | "fetch" | "eventsource" | "manifest" | "other")[] | null };
+  /** Exactly one of `tabId` and `contextId`. Omitted: the whole instance, with every tab and popup opened later. The rule goes when its tab or context closes. */
+  scope?: { tabId?: number /* min: 1 */ | null; contextId?: string | null } | null;
+  /**
+   * How many requests the rule applies to. Afterwards it stays listed with `active: false` and does nothing. Omitted: without end.
+   * @minimum 1
+   * @maximum 1000000
+   */
+  times?: number /* min: 1, max: 1000000 */ | null;
+  /** `block` lets the request fail. `mock` answers it without the server. `modify` changes the headers the browser sends. */
+  action: "block" | "mock" | "modify";
+  /** With `action: mock`: the answer. At most one of `body`, `bodyBase64` and `artifactId`; none is an empty body. A page of another site gets the CORS headers it needs, unless `headers` names `access-control-allow-origin`. */
+  mock?: { status?: number /* min: 200, max: 599 */ | null; headers?: Record<string, string | string[]> | null; body?: string | null; bodyBase64?: string | null; artifactId?: string | null } | null;
+  /** With `action: modify`: at least one change to the headers the browser sends. An answer cannot be changed on the way back; use a mock. On Firefox only without an address in `match` (`urlPattern: "*"` is fine). */
+  modify?: { setRequestHeaders?: Record<string, string> | null; removeRequestHeaders?: string[] | null } | null;
+}
+
+export interface NetworkConditionsResponse {
+  /** Where the browser has not confirmed `instance` and `contexts` yet, most often because a page is busy with a script. There the conditions of before can still hold. They change as soon as the page is free, without another request. Empty and 0: everything is in force. */
+  pending: { tabIds: number /* min: 1 */[]; others: number /* min: 0 */ };
+  /** The instance that answered. */
+  instanceGeneration: string;
+  /** What holds for every context without conditions of its own. */
+  instance: { offline: boolean; latencyMs: number /* min: 0 */; downloadKbps: number /* min: 0 */; uploadKbps: number /* min: 0 */ };
+  /** The contexts with conditions of their own. */
+  contexts: { contextId: string; offline: boolean; latencyMs: number /* min: 0 */; downloadKbps: number /* min: 0 */; uploadKbps: number /* min: 0 */ }[];
 }
 
 /**
@@ -23806,7 +24632,7 @@ export interface StatusResponse {
   running_count?: number;
   /** Port-range programs: total number of possible instances (0 for a stored range whose end is lower than its start) */
   total_count?: number;
-  /** Port-range programs, no port given: one status for the range, from the instances in `instances`. The state they all share; `running` when every one is starting or running; `partial` when some are and some are not; `stopped` when none is listed, or none is up and their states differ. */
+  /** Port-range programs, no port given: one status for the range, from the instances in `instances`, which leaves out `stopped` ones: two of three ports running and the third stopped is `running`, not `partial` (compare `running_count` with `total_count`). The state they all share; `running` when every one is starting or running; `partial` when some are and some are in another state, such as `fatal`; `stopped` when none is listed, or none is up and their states differ. */
   summary?: "running" | "starting" | "stopping" | "backoff" | "exited" | "fatal" | "stopped" | "partial" | "unknown";
 }
 
@@ -24978,7 +25804,7 @@ export interface VfsConfigPatch {
   read_only?: boolean;
   /** How long a transfer with the backend may stay idle before it fails. A lower value makes reads and uploads fail sooner when the backend stops answering (5 minutes when not set). Seconds as a whole number, or a string such as "30s", "5m" or "1h30m" (units h, m and s; a number without a unit is seconds). Between 1 and 600 seconds (10m). */
   timeout?: string | number /* min: 1, max: 600 */;
-  /** Upload delay: how long a file written and closed waits before it is uploaded. Seconds as a whole number, or a string such as "30s", "5m" or "1h30m" (units h, m and s; a number without a unit is seconds). Between 0 and 3600 seconds (1h). Default for new mounts: 5s. */
+  /** Upload delay: how long a file written and closed waits before it is uploaded. Seconds as a whole number, or a string such as "30s", "5m" or "1h30m" (units h, m and s; a number without a unit is seconds). Between 0 and 3600 seconds (1h). Default for new mounts: 1s. */
   write_back?: string | number /* min: 0, max: 3600 */;
 }
 
@@ -25308,6 +26134,8 @@ export interface Notification {
   urgency: "LOW" | "NORMAL" | "CRITICAL";
   /** Stacking tag the sender set to replace an earlier notification in place, when set */
   stack_tag?: string;
+  /** When the numbering of `id` began, in Unix milliseconds, when known. IDs start again when the computer restarts; two entries with the same `id` and the same `ids_since` are one notification and its update. While it is missing, a dismissed `id` stays hidden. */
+  ids_since?: number;
   /** Key of the default action, when the notification has one */
   default_action_key?: string;
   /** Action buttons attached to the notification */
@@ -26728,9 +27556,7 @@ export interface BeginIsoUploadRequest {
 /**
  * One installer image: every `IsoStatus` field, plus what the image identifies itself as. Returned by every `/isos` operation.
  */
-export interface IsoEntry {
-  media?: IsoMedia;
-}
+export type IsoEntry = IsoStatus & { media?: IsoMedia };
 
 export interface StartDownloadRequest {
   /** The image to fetch. `http` or `https` only, at submission and on every redirect; a redirect to another scheme fails the job. */
@@ -27019,6 +27845,13 @@ export interface ActionStepResult {
   after?: { verified: boolean | null; reason: "met" | "timeout" | "stale-snapshot" | "ambiguous" | "frame-gone" | "tab-closed" | "tab-crashed" | "error" | null; observation: "none" | "interactive" | "diff"; elapsedMs: number; snapshotId: string | null; format: string | null; snapshot: string | null; nextCursor: string | null; baseSnapshotId: string | null; truncated: boolean | null; retained: boolean | null; fullRefresh: boolean | null; chars: number | null; changes: { startLine: number /* min: 0 */; deleteCount: number /* min: 0 */; lines: string[] }[] | null; unreadFrames: string[] | null; observationError: "timeout" | "tab-closed" | "tab-crashed" | "navigated" | "error" | null };
   /** Present for an `upload`: what was delivered. `mode` `direct`: set on a file input (or its label); `chooser`: through the file chooser a real click opened. `acceptMismatch`: true when a file's type or name does not match the input's `accept` list; the files were delivered anyway. */
   upload?: { fileCount: number /* min: 1, max: 10 */; mode: "direct" | "chooser"; acceptMismatch: boolean } | null;
+  /** Present for a `drop` the page took. `takenBy` `page`: a drop area of the page took it; `field`: a file input or a text field did; `unknown`: it cannot be said, because only the page as a whole accepted it (many pages do that just to keep the browser from opening the file) or because the page went on to another one. It does not say what the page did with it: look at the page (`after`). */
+  drop?: { fileCount: number /* min: 0, max: 10 */; dataTypes: ("text" | "html" | "url")[]; takenBy: "page" | "field" | "unknown" } | null;
+  /**
+   * Only when a `response` condition matched: the `requestId` of the request it matched, for GET /network/{requestId}. With several in `all` or `any`: the first matched one in the order you wrote them, without the branches of `any` that did not hold.
+   * @pattern ^gen_[0-9a-f]{16}:(0|[1-9][0-9]*)$
+   */
+  requestId?: string;
 }
 
 /**
@@ -27057,7 +27890,7 @@ export interface RecordingTimelineEntry {
    */
   stepIndex: number /* min: 0 */ | null;
   /** An operation's outcome: sanitized metadata only (no typed values, no dialog text, no raw targets; `targetSummary` names the target variant). URLs are redacted. */
-  operation: { route: "performAction" | "performActions" | "browse" | "browsePost" | "openTab" | "navigateHistory"; action: string | null; targetSummary: string | null; status: number /* min: 100, max: 599 */; code: string | null; outcome: "not-started" | "unknown" | "completed" | null; reason: "no-history-entry" | "beforeunload-dismissed" | null; replayed: boolean; failed: boolean; elapsedMs: number /* min: 0 */; url: string | null; dialog: { type: string; disposition: "accepted" | "dismissed" | "handled-elsewhere"; unexpected: boolean; outcome: "not-started" | "unknown" | "completed" } | null; eventCursorStart: string | null; eventCursorEnd: string | null } | null;
+  operation: { route: "performAction" | "performActions" | "browse" | "browsePost" | "openTab" | "navigateHistory" | "getPerformance"; action: string | null; targetSummary: string | null; status: number /* min: 100, max: 599 */; code: string | null; outcome: "not-started" | "unknown" | "completed" | null; reason: "no-history-entry" | "beforeunload-dismissed" | null; replayed: boolean; failed: boolean; elapsedMs: number /* min: 0 */; url: string | null; dialog: { type: string; disposition: "accepted" | "dismissed" | "handled-elsewhere"; unexpected: boolean; outcome: "not-started" | "unknown" | "completed" } | null; eventCursorStart: string | null; eventCursorEnd: string | null } | null;
   /** One event as GET /events publishes it (allowlisted, redacted). The recording's own `recording.*` events are not repeated here. */
   event: { cursor: string; type: string; correlationConfidence: "heuristic-window" | "unattributed"; data: Record<string, unknown> } | null;
   /** A filtered snapshot, as /snapshot returned it (values and editable text already removed), cut to 32768 characters on a line boundary (`entryTruncated`). An `includeValues=true` snapshot is never kept: `snapshot` is null with `omittedReason` `include-values-not-retained`. */
@@ -27231,6 +28064,22 @@ export interface PdfTextPage {
   partial: boolean;
 }
 
+/**
+ * One object store. Without `keyPath` and `keyPathArray` its keys are outside the values, and every record names its own. An `autoIncrement` counter goes on after the highest number key imported.
+ */
+export interface StorageObjectStore {
+  name: string;
+  autoIncrement: boolean;
+  /** The key path, when it is one path. */
+  keyPath?: string;
+  /** The key path, when it is a list of paths. */
+  keyPathArray?: string[];
+  /** An import takes at most 100 per store. */
+  indexes: { name: string; keyPath?: string; keyPathArray?: string[]; multiEntry: boolean; unique: boolean }[];
+  /** In key order. An import takes at most 50000 records per origin. */
+  records: { key?: unknown; keyEncoded?: unknown; value?: unknown; valueEncoded?: unknown }[];
+}
+
 export interface CheckpointSummary {
   /**
    * The checkpoint's ID.
@@ -27256,8 +28105,8 @@ export interface ArtifactRecord {
    * @pattern ^art_[0-9a-f]{32}$
    */
   artifactId: string;
-  /** `upload`: stored with `POST /artifacts`. `download`: a download kept by `/browse` with `download: "collect"`, or by an `/action` that expected it. `recording`: a recording. */
-  kind: "upload" | "download" | "recording";
+  /** `upload`: stored with `POST /artifacts`. `download`: a download kept by `/browse` with `download: "collect"`, or by an `/action` that expected it. `recording`: a recording. `network`: the body of a request, kept with `POST /network/{requestId}/artifact`. */
+  kind: "upload" | "download" | "recording" | "network";
   /** Sanitized display filename (<= 128 Unicode code points, path separators and control/bidi characters stripped). */
   name: string;
   /**
@@ -27303,6 +28152,30 @@ export interface Challenge {
   box: { x: number /* min: 0, max: 65535 */; y: number /* min: 0, max: 65535 */; width: number /* min: 1, max: 65535 */; height: number /* min: 1, max: 65535 */ } | null;
 }
 
+export interface PerformanceRequest {
+  /** The address, with credentials and secret values removed as in the answers of /browse. An address over 2048 characters is cut before its query and ends in `…`. */
+  url: string;
+  /** What was loaded. */
+  type: "document" | "script" | "stylesheet" | "image" | "font" | "media" | "fetch" | "other";
+  /** The HTTP status, or null when the browser does not tell it. */
+  status: number | null;
+  /**
+   * When it started, in milliseconds after the load of the page began.
+   * @minimum 0
+   */
+  startMs: number /* min: 0 */;
+  /**
+   * How long it took, in milliseconds.
+   * @minimum 0
+   */
+  durationMs: number /* min: 0 */;
+  /**
+   * Bytes received, headers included; 0 when it came from the browser's cache, null when the size is not known (`unknownSizes`).
+   * @minimum 0
+   */
+  transferBytes: number /* min: 0 */ | null;
+}
+
 export interface ContextEntry {
   /**
    * `ctx_default` for the instance's persistent context, else the id `POST /contexts` returned.
@@ -27320,6 +28193,35 @@ export interface ContextEntry {
    * @pattern ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$
    */
   createdAt: string;
+  /** The proxy given to `POST /contexts` for this context, or null: the context then uses the instance's own route (`proxy` in `/metadata`). Always null for `ctx_default`. Never carries a user name or password. */
+  proxy: { server: string; bypass: string | null; hasAuth: boolean } | null;
+}
+
+/**
+ * A rule in force. Header values and bodies are never shown, and sensitive query values in addresses are redacted.
+ */
+export interface NetworkRule {
+  /** @pattern ^rule_[0-9a-f]{16}_[1-9][0-9]{0,8}$ */
+  ruleId: string;
+  action: "block" | "mock" | "modify";
+  /** Which requests are meant. */
+  match: { url?: string | null; urlPrefix?: string | null; urlPattern?: string | null; method?: string | null; resourceTypes?: ("document" | "stylesheet" | "image" | "media" | "font" | "script" | "texttrack" | "xhr" | "fetch" | "eventsource" | "manifest" | "other")[] | null };
+  /** The one tab or context, or null for the whole instance. */
+  scope: { tabId?: number /* min: 1 */ | null; contextId?: string | null } | null;
+  /** How many requests it applies to in all; null is without end. */
+  times: number | null;
+  /**
+   * How many requests it was applied to. Requests of a private handoff are not counted.
+   * @minimum 0
+   */
+  hits: number /* min: 0 */;
+  /** False once `times` is used up. */
+  active: boolean;
+  createdAt: string;
+  /** Only for `mock`. */
+  mock?: { status?: number; headerNames?: string[]; bodyBytes?: number /* min: 0 */ };
+  /** Only for `modify`. */
+  modify?: { setRequestHeaders?: string[]; removeRequestHeaders?: string[] };
 }
 
 export interface EditorVersion {
@@ -27583,7 +28485,7 @@ export interface OverviewTemporary {
   expires_at: number | null;
   pid: number | null;
   started_at: number | null;
-  /** The last finished run, when one is known. */
+  /** The last finished run, when one is known, also while the program runs again. */
   last_result: RunResult | null;
 }
 
@@ -27829,7 +28731,7 @@ export interface ScreenshotInfo {
   /** Human-readable screenshot timestamp (ISO-8601) */
   timestamp_human?: string;
   full: FileInfo;
-  /** Thumbnail file, or null. A new capture returns null. */
+  /** Thumbnail file, or null. A new capture returns null. It stays null when the thumbnail could not be made and, on a screen over 11 million pixels, when a newer capture came before it was begun. */
   thumbnail?: FileInfo | null;
 }
 
@@ -28862,7 +29764,7 @@ export interface LogEntry {
 /**
  * The disk to create the VM from. A tagged union on `type`: each variant has its own required fields and rejects the others.
  */
-export type DiskSource = { type: unknown; id: string } | { type: unknown; gib: number /* min: 1, max: 16384 */ } | { type: unknown; gib: number /* min: 1, max: 16384 */; sha256?: string; path?: string; url?: string } & ({ sha256: unknown } | { path: unknown }) | { type: unknown; path: string } | { type: unknown; name: string } | { type: unknown; sha256: string; duplicate_tpm_identity?: boolean };
+export type DiskSource = { type: "template" | (string & {}); id: string } | { type: "blank" | (string & {}); gib: number /* min: 1, max: 16384 */ } | ({ type: "iso" | (string & {}); gib: number /* min: 1, max: 16384 */; sha256?: string; path?: string; url?: string }) & ({ sha256: unknown } | { path: unknown }) | { type: "offline-file" | (string & {}); path: string } | { type: "vm-disk" | (string & {}); name: string } | { type: "snapshot-artifact" | (string & {}); sha256: string; duplicate_tpm_identity?: boolean };
 
 /**
  * One entry of a content-addressed store, published or still uploading. Returned by the snapshot artifact (`/imports`) operations, and extended by `IsoEntry` for installer images. "Entry" means an installer image or a snapshot artifact.
@@ -29028,16 +29930,29 @@ export interface Storage {
 }
 
 export interface ExpectedResult {
-  kind: "popup" | "download";
+  kind: "popup" | "download" | "response";
   met: boolean;
-  /** Null when met. `popup`: `deadline`. `download`: `not-seen` (no download started), `deadline` (the budget ran out), `artifact-too-large`, `quota-exceeded` or `failed`. */
+  /** Null when met. `popup`: `deadline`. `download`: `not-seen` (no download started), `deadline` (the budget ran out), `artifact-too-large`, `quota-exceeded` or `failed`. `response`: `deadline`. */
   reason: "deadline" | "not-seen" | "artifact-too-large" | "quota-exceeded" | "failed" | null;
   /** One opening on success, empty at the deadline. URLs use the event filter. */
   openedTabs?: OpenedTab[];
   /** kind `download`: the artifact the download was stored as, or null when it was not kept (`reason` says why). */
-  artifact?: { artifactId: string; kind: "upload" | "download" | "recording"; name: string; mimeType: string; size: number /* min: 0, max: 67108864 */; sha256: string; state: "ready"; createdAt: string; expiresAt: string } | null;
+  artifact?: { artifactId: string; kind: "upload" | "download" | "recording" | "network"; name: string; mimeType: string; size: number /* min: 0, max: 67108864 */; sha256: string; state: "ready"; createdAt: string; expiresAt: string } | null;
   /** kind `download`: the download's URL (secrets in it redacted; a `data:` URL cut after its header), or null when no download was seen. */
   url?: string | null;
+  /**
+   * kind `response`: the request that was answered, for GET /network/{requestId}. Null at the deadline.
+   * @pattern ^gen_[0-9a-f]{16}:(0|[1-9][0-9]*)$
+   */
+  requestId?: string | null;
+  /**
+   * kind `response`: the HTTP status, or null at the deadline.
+   * @minimum 0
+   * @maximum 999
+   */
+  status?: number /* min: 0, max: 999 */ | null;
+  /** kind `response`: the HTTP method, or null at the deadline. */
+  method?: string | null;
 }
 
 /**
@@ -29193,7 +30108,7 @@ export interface SandboxConfig {
 export interface ProgramStatus {
   /** Program identifier */
   id: number;
-  /** Current runtime status of the program. Lowercased process state name; `stopped` is returned when the daemon cannot query program states at all; `unknown` when the query gets no answer or an unreadable one. `exited` is also the status of a run that has ended while the daemon is still finishing up after it; `supervisor_state` then carries the underlying process state. `partial` is only ever the status `GET /api/v1/daemon/status` lists for a port-range program: some of its instances are starting or running and some are not. */
+  /** Current runtime status of the program. Lowercased process state name; `stopped` is returned when the daemon cannot query program states at all; `unknown` when the query gets no answer or an unreadable one. `exited` is also the status of a run that has ended while the daemon is still finishing up after it; `supervisor_state` then carries the underlying process state. `partial` is only ever the status `GET /api/v1/daemon/status` lists for a port-range program: some of its instances are starting or running and some are in another state than `stopped`, such as `fatal`. */
   status: "running" | "stopped" | "starting" | "stopping" | "backoff" | "exited" | "fatal" | "partial" | "unknown";
   /** Process ID when running; omitted otherwise */
   pid?: number;
@@ -29201,7 +30116,7 @@ export interface ProgramStatus {
   uptime?: string;
   /** The underlying process state, present only when it differs from `status`: a program whose run has ended while the daemon is still finishing up after it is `exited` in `status` while this says `running` (or `starting`). */
   supervisor_state?: string;
-  /** The last ended run. Absent before the first run ends. */
+  /** The last ended run, also while the program runs again: after a crash and an automatic restart it says how the run before ended. A stop or restart on purpose shows here as well, usually with `signal: SIGTERM`. Absent before the first run ends. */
   last_run?: LastRun;
 }
 
@@ -29211,7 +30126,7 @@ export interface ProgramStatus {
 export interface ProgramPortRangeStatus {
   /** Discriminator. Present only on port-range status objects; standard programs carry `id`/`status` instead. */
   type: "port-range";
-  /** One status for the range, by the same rule as `summary` on `GET /api/v1/daemon/status/{id}`: the state every listed instance shares, `running`, `partial` (some instances up and some not), `stopped`, or `unknown` when the instances could not be read. */
+  /** One status for the range, by the same rule as `summary` on `GET /api/v1/daemon/status/{id}`: the state every listed instance shares, `running`, `partial` (some instances up and some in another state; a stopped one is not listed and does not count), `stopped`, or `unknown` when the instances could not be read. */
   status: "running" | "starting" | "stopping" | "backoff" | "exited" | "fatal" | "stopped" | "partial" | "unknown";
   /** `false` when the instances could not be read: `status` is then `unknown`, and `running_instances` and `instances` say nothing. Never read that as stopped. */
   states_known: boolean;
@@ -29239,7 +30154,7 @@ export interface OverviewInstance {
   uptime_s: number | null;
   /** The process manager's own state, when it differs from `status` (a one-shot command that finished shows `exited` while the process manager still reports it running, for example). */
   supervisor_state: "running" | "starting" | "stopping" | "stopped" | "backoff" | "fatal" | "exited" | "failed" | "unknown" | null;
-  /** The last finished run, when one is known. */
+  /** The last finished run, when one is known, also while the program runs again. */
   last_result: RunResult | null;
 }
 
@@ -29379,15 +30294,36 @@ export interface WatcherConfigView {
 }
 
 export interface WatcherStats {
-  /** @minimum 0 */
+  /**
+   * SSE and WebSocket clients connected now.
+   * @minimum 0
+   */
   active_clients: number /* min: 0 */;
-  /** @minimum 0 */
+  /**
+   * Events sent to connected SSE and WebSocket clients, counted once per
+client. It stays 0 while nobody is connected.
+   * @minimum 0
+   */
   events_broadcast: number /* min: 0 */;
-  /** @minimum 0 */
+  /**
+   * Events lost: raw events that arrived faster than they could be read
+(an `overflow` event reports them too), and events too large for the
+replay history while no client was connected. An event the history
+keeps is not counted, with or without a client.
+   * @minimum 0
+   */
   events_dropped: number /* min: 0 */;
-  /** @minimum 0 */
+  /**
+   * Raw file system events received since the watcher was created, before
+filtering and merging. One change usually causes several.
+   * @minimum 0
+   */
   events_seen: number /* min: 0 */;
-  /** @minimum 0 */
+  /**
+   * Errors of the file system watch itself, such as a directory that could
+not be watched.
+   * @minimum 0
+   */
   stream_errors: number /* min: 0 */;
 }
 
@@ -29939,7 +30875,7 @@ export interface ProgramInstance {
   uptime?: string;
   /** The underlying process state, present only when it differs from `status`: a program whose run has ended while the daemon is still finishing up after it is `exited` in `status` while this says `running` (or `starting`). */
   supervisor_state?: string;
-  /** The last ended run. Absent before the first run ends. */
+  /** The last ended run, also while the program runs again: after a crash and an automatic restart it says how the run before ended. A stop or restart on purpose shows here as well, usually with `signal: SIGTERM`. Absent before the first run ends. */
   last_run?: LastRun;
   /** Resource stats for this instance's process tree. Only present when include_stats=true and the instance is running. */
   stats?: ProgramStats;
@@ -30140,7 +31076,7 @@ export type PrintCurlMode = "hoody-run";
  * The result of a program's last ended run: the run's own report (`source: launcher`), or the process manager's record when there is no report (`source: supervisor`). Absent before the first run ends.
  */
 export interface LastRun {
-  /** The program's exit code, or `null` when it was ended by a signal or never ran. A sandboxed or terminal program reports a signal death as `128+n` here, with `signal` null. */
+  /** The program's exit code, or `null` when it was ended by a signal, never ran, or only the time of its end is known (`source: supervisor`). A sandboxed or terminal program reports a signal death as `128+n` here, with `signal` null. */
   exit_code: number | null;
   /** Name of the signal that ended the program, such as `SIGKILL`, or `null`. */
   signal: string | null;
@@ -30148,7 +31084,7 @@ export interface LastRun {
   error: string | null;
   /** When the run ended, in milliseconds since the Unix epoch. */
   ended_at: number | null;
-  /** `true` when no automatic restart or retry follows, whether the run succeeded or not; `false` while the program will be started again automatically. */
+  /** `true` when no automatic restart or retry follows, whether the run succeeded or not; `false` when the restart rule starts the program again after such an end. For a run before the present one it says only what the rule does with such an end, not who started the program again. */
   final: boolean;
   /** Where the result came from: `launcher`, the run's own report; `supervisor`, the process manager's record alone. */
   source: "launcher" | "supervisor";
@@ -30433,6 +31369,18 @@ export type BrowserDeleteContextResponse = DeleteContextResponse2;
 
 /** The `browser_DeleteArtifactResponse` spec schema, whatever order the specs are merged in. */
 export type BrowserDeleteArtifactResponse = DeleteArtifactResponse2;
+
+/** The `browser_ListNetworkRulesResponse` spec schema, whatever order the specs are merged in. */
+export type BrowserListNetworkRulesResponse = ListNetworkRulesResponse2;
+
+/** The `browser_AddNetworkRulesResponse` spec schema, whatever order the specs are merged in. */
+export type BrowserAddNetworkRulesResponse = AddNetworkRulesResponse2;
+
+/** The `browser_ClearNetworkRulesResponse` spec schema, whatever order the specs are merged in. */
+export type BrowserClearNetworkRulesResponse = ClearNetworkRulesResponse2;
+
+/** The `browser_DeleteNetworkRuleResponse` spec schema, whatever order the specs are merged in. */
+export type BrowserDeleteNetworkRuleResponse = DeleteNetworkRuleResponse2;
 
 /** The `curl_CreateScheduleRequest` spec schema, whatever order the specs are merged in. */
 export type CurlCreateScheduleRequest = CreateScheduleRequest2;
@@ -30860,9 +31808,9 @@ export interface AgentBotsConnectRealtimeEvents {
  */
 export interface AgentBotsStreamLogsEvents {
   /** The Bot, as GET /api/v1/agent/bots/{id} returns it. Sent first and again when it changes; it has no id. */
-  "state": { id?: string; uid?: string; realm?: string; address?: string; name?: string; role?: string; instructions?: string; files?: { accept_owner: boolean; allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[]; any_type_owner: boolean; max_file_bytes: number; max_files_per_message: number; retention_days: number; max_disk_bytes: number; vision_fallback: "agent" | "say" }; file_usage?: { day: string; files_today: number; bytes_today: number; disk_bytes: number; disk_max_bytes: number; vision_turns_today: number }; session_id?: string; model?: string; session_model?: string; backend?: "llm" | "acp"; delegated_agent?: "claude" | "antigravity"; delegated_model?: string; session_backend?: "acp"; session_delegated_agent?: "antigravity"; guardrails?: string; allowed_computers?: string[]; allowed_agents?: string[]; yolo?: boolean; guardrail_check?: "strict" | "lenient" | "off"; async?: boolean; wait_seconds?: number; mcp_hints?: boolean; routing?: { mode: "off" | "suggest" | "auto"; light?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" }; heavy?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" } } | null; worker_backend?: "llm" | "acp"; worker_delegated_agent?: "" | "claude" | "antigravity"; allowed_worker_backends?: string[]; worker_delegated_model?: string; worker_delegated_effort?: string; worker_model?: string; worker_thinking?: string; parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number; speech?: { tts_model?: string; stt_model?: string; voice?: string; language?: string; speed?: number; stt_prompt?: string; speak_wakes?: boolean; speak_gates?: boolean; limits?: { tts_chars?: number; stt_seconds?: number } } | null; yolo_unapplied?: ({ session_id: string; state: "pending" | "refused"; reason?: string })[]; created?: string; created_by?: { kind: "user" | "api" | "system"; id?: string }; revision?: number; autonomy?: { used: number; max: number; per_delegate_max: number; waiting_for_you: boolean }; realtime_items?: { used: number | null; max: number }; open_delegates?: number; working_delegates?: number; queued?: number; turn_running?: boolean; turn_id?: string; pending_gate?: { session_id: string; gate_id: string; type: "confirm" | "question"; summary: string; generation: number } | null; channels?: ({ id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; paired_count: number; requested_chats: number; notes: { code: string; field: string; reason?: string }[] })[] };
+  "state": { id?: string; uid?: string; realm?: string; address?: string; name?: string; role?: string; instructions?: string; files?: { accept_owner: boolean; allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[]; any_type_owner: boolean; max_file_bytes: number; max_files_per_message: number; retention_days: number; max_disk_bytes: number; vision_fallback: "agent" | "say" }; file_usage?: { day: string; files_today: number; bytes_today: number; disk_bytes: number; disk_max_bytes: number; vision_turns_today: number }; session_id?: string; model?: string; session_model?: string; backend?: "llm" | "acp"; delegated_agent?: "claude" | "antigravity"; delegated_model?: string; session_backend?: "acp"; session_delegated_agent?: "antigravity"; guardrails?: string; allowed_computers?: string[]; allowed_agents?: string[]; yolo?: boolean; guardrail_check?: "strict" | "lenient" | "off"; guardrail_claude?: { checks: number; tokens_in: number; tokens_out: number; since: string; last_at: string } | null; async?: boolean; wait_seconds?: number; mcp_hints?: boolean; routing?: { mode: "off" | "suggest" | "auto"; light?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" }; heavy?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" } } | null; workers_follow_bot?: boolean; worker_backend?: "llm" | "acp"; worker_delegated_agent?: "" | "claude" | "antigravity"; allowed_worker_backends?: string[]; worker_delegated_model?: string; worker_delegated_effort?: string; worker_model?: string; worker_thinking?: string; parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number; speech?: { tts_model?: string; stt_model?: string; voice?: string; language?: string; speed?: number; stt_prompt?: string; speak_wakes?: boolean; speak_gates?: boolean; limits?: { tts_chars?: number; stt_seconds?: number } } | null; yolo_unapplied?: ({ session_id: string; state: "pending" | "refused"; reason?: string })[]; created?: string; created_by?: { kind: "user" | "api" | "system"; id?: string }; revision?: number; autonomy?: { used: number; max: number; per_delegate_max: number; waiting_for_you: boolean }; realtime_items?: { used: number | null; max: number }; open_delegates?: number; working_delegates?: number; waiting_delegates?: number; last_activity?: string | null; queued?: number; turn_running?: boolean; turn_id?: string; pending_gate?: { session_id: string; gate_id: string; type: "confirm" | "question"; summary: string; generation: number; message_waiting?: boolean; since?: string; cut?: boolean; text?: string; text_cut?: boolean } | null; channels?: ({ id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; paired_count: number; requested_chats: number; notes: { code: string; field: string; reason?: string }[] })[]; closed_to_visitors?: { code: "bot_in_feed" | "bot_feed_history"; message: string; feeds: { id: string; name: string }[] } };
   /** One log row (as the items of GET /api/v1/agent/bots/{id}/log); the frame's id is its seq. */
-  "row": { seq?: number; at?: string; role?: "user" | "bot" | "event" | "system"; text?: string; files?: ({ id: string; ref: string; name: string; media_type: string; kind: "image" | "text" | "markdown" | "csv" | "json" | "other"; size: number; width?: number; height?: number; state: "staged" | "bound" | "produced" | "released" | "archived" | "expired" | "deleted" })[]; session_id?: string; turn_id?: string; message_id?: string; message_ids?: string[]; from?: { kind: "user" | "bot" | "delegate" | "system"; id?: string }; trigger?: "human" | "wake" | "clear"; sender?: { via?: string }; schema_version?: number; kind?: "budget" | "channel" | "compaction" | "error" | "file_delivery_unknown" | "gate" | "gone" | "limit" | "not_sent" | "note" | "peer" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter"; fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "endpoint_disabled" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "report_outcome_loop" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop"; error_code?: string; delegate_title?: string; voice?: { origin: "rest" | "mcp" | "ws" | "realtime" | "twilio"; duration_ms: number; lang?: string; conn?: string; utt?: number }; peer?: { dir: "in" | "out"; pair_id: string; message_id: string; name?: string } };
+  "row": { seq: number; at: string; role: "user" | "bot" | "event" | "system"; text: string; files?: ({ id: string; ref: string; name: string; media_type: string; kind: "image" | "text" | "markdown" | "csv" | "json" | "other"; size: number; width?: number; height?: number; state: "staged" | "bound" | "produced" | "released" | "archived" | "expired" | "deleted" })[]; session_id?: string; turn_id?: string; producer?: "input" | "peer" | "autonomous" | "background"; message_id?: string; message_ids?: string[]; from?: { kind: "user" | "bot" | "delegate" | "system"; id?: string }; trigger?: "human" | "wake" | "clear"; sender?: { via?: string }; schema_version?: number; kind?: "budget" | "channel" | "compaction" | "error" | "fault" | "file_delivery_unknown" | "gate" | "gone" | "guardrail" | "limit" | "not_sent" | "note" | "peer" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter"; fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "endpoint_disabled" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "report_outcome_loop" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop"; error_code?: string; delegate_title?: string; gate?: { gate_id: string; state: "open" | "ended"; type: "confirm" | "question"; tool?: string; summary?: string; question?: string; choices?: string[]; more_questions?: number; cut?: boolean; outcome?: "approved" | "allowed_session" | "denied" | "answered" | "auto_approved" | "timed_out" | "superseded" | "withdrawn" | "unknown" }; report?: { outcome: "completed" | "failed" | "stopped_by_user" | "stopped_by_bot" | "cancelled" | "interrupted" | "incomplete_input" | "unknown"; head_len: number }; voice?: { origin: "rest" | "mcp" | "ws" | "realtime" | "twilio"; duration_ms: number; lang?: string; conn?: string; utt?: number }; peer?: { dir: "in" | "out"; pair_id: string; message_id: string; name?: string } };
   /** The rows between the resume cursor and min_seq are not in the log (read them from GET /api/v1/agent/bots/{id}/archive), or the cursor was ahead of it; the rows that follow start at min_seq. It has no id. */
   "lagged": { code?: "replay_gap"; min_seq?: number; max_seq?: number };
   /** The log was moved to the archive (POST /api/v1/agent/bots/{id}/forget or /api/v1/agent/bots/{id}/reset) while the stream was open: drop the rows shown so far (they are in GET /api/v1/agent/bots/{id}/archive). The rows that follow start at min_seq. It has no id. */
@@ -31001,7 +31949,7 @@ export interface AgentSessionsConnectEvents {
   /** Context compaction started. */
   "event.compaction_started": Record<string, unknown>;
   /** Tool/plan confirmation requested (parks a gate). On a helper_gates session a helper's request carries helper_id, parent_tool_call_id and, for a background helper, task_id; it parks beside the session's own gate and is answered by its own id. */
-  "event.confirm_request": { tool_name: string; params: Record<string, unknown> | null; requested_dirs?: string[]; detail?: string; offer_session_allow?: boolean; gate_id: number; gate_cause?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only: boolean; generation?: number; lease_required: boolean; task_id?: string; exec_trust?: { computer_id: string; computer_name?: string; realm: string; label: string }; rules?: { rule_ids: string[]; outcome: "ask" | "unchecked"; reason?: string }; helper_id?: string; parent_tool_call_id?: string };
+  "event.confirm_request": { tool_name: string; params: Record<string, unknown> | null; requested_dirs?: string[]; detail?: string; offer_session_allow?: boolean; gate_id: number; gate_cause?: string; limit?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only: boolean; generation?: number; lease_required: boolean; task_id?: string; exec_trust?: { computer_id: string; computer_name?: string; realm: string; label: string }; rules?: { rule_ids: string[]; outcome: "ask" | "unchecked"; reason?: string }; helper_id?: string; parent_tool_call_id?: string };
   /** The decision requirements of the PARKED gate changed (the approver lease was acquired, taken over, renewed past expiry or released while a gate is parked): {gate_id, generation, lease_required, helper_id?}. A client that captured the gate at park time refreshes what its decision must carry. On a helper_gates session each parked helper confirm is re-announced too, with its helper_id. */
   "event.decision_requirements": { gate_id: number; generation: number; lease_required: boolean; helper_id?: string };
   /** Directory-access scope changed/locked. */
@@ -31072,7 +32020,7 @@ export interface AgentSessionsConnectEvents {
   "event.remote_cwd": Record<string, unknown>;
   /** Full viewport snapshot after session_started. */
   "event.replay": Record<string, unknown>;
-  /** Mid-turn join with an overflowed turn journal: the active turn's earlier output is elided (connection-local frame). */
+  /** Output of the running turn is missing at this place. What follows is live. It comes when a session is opened in the middle of a turn whose output so far is too large to send again, and when a delegated agent (Claude Code, Antigravity) wrote faster than its output could be passed on. Do not put the turn's text together from the stream then: read it from GET /api/v1/agent/sessions/{id}/transcript after event.agent_done. */
   "event.replay_gap": Record<string, unknown>;
   /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
   "event.retry": Record<string, unknown>;
@@ -31121,9 +32069,9 @@ export interface AgentSessionsConnectEvents {
   /** A prompt or workflow dispatch was accepted but discarded without running, because it was queued while another client's turn waited on a confirmation or question. It closes that dispatch only (its turn_id); the waiting turn keeps running and no event.agent_done is sent for the discarded one. */
   "event.turn_discarded": { turn_id?: string; outcome?: "cancelled"; error_code?: string };
   /** Echo of the user's input. */
-  "event.user_echo": { text?: string; echo_tag?: string; loop_id?: string; run?: number; task_ids?: string[]; auto_model?: string; auto_round?: number; attachments?: { name: string; media_type?: string; size?: number; delivered: boolean }[]; turn_id?: string; provenance?: "auto_review" };
+  "event.user_echo": { text?: string; rules_len?: number; echo_tag?: string; loop_id?: string; run?: number; task_ids?: string[]; auto_model?: string; auto_round?: number; attachments?: { name: string; media_type?: string; size?: number; delivered: boolean }[]; turn_id?: string; provenance?: "auto_review" };
   /** Question posed to the user (parks a gate). On a helper_gates session a helper's question carries helper_id, parent_tool_call_id and, for a background helper, task_id; it parks beside the session's own gate and is answered by its own id. */
-  "event.user_question": { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; task_id?: string; helper_id?: string; parent_tool_call_id?: string };
+  "event.user_question": { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; question_key?: string; task_id?: string; helper_id?: string; parent_tool_call_id?: string };
   /** Verbosity setting changed. */
   "event.verbosity": Record<string, unknown>;
   /** Workflow run complete. */
@@ -31148,7 +32096,7 @@ export interface AgentSessionsConnectEvents {
   "replay_boundary": { max_seq?: number; incarnation?: string; turn_id?: string; turn_since?: number };
   /** Control frame: the stream is terminating because the session closed. Carries {reason}. */
   "end": { reason?: string };
-  /** Control frame, connection-local: the WS command this client just sent was REJECTED and was not applied. It is the WS twin of a REST error envelope. Carries {frame: the client frame type that was refused, code, reason}. Codes match the REST ones for the same condition: bad_frame (the frame did not decode; the reason names the field and the JSON type it must carry, e.g. a gate_id sent as the event payload's number instead of the envelope's string), no_pending_gate / stale_gate / gate_already_answered / gate_type_mismatch (the frame did not match the parked gate), approved_required (a confirm frame without a boolean approved; it never resolves a gate), decision_incomplete (an always session needs an explicit approved, the exact gate_id and its generation; or a confirm without gate_id while several gates are parked). For a confirm: gate_already_resolved (the gate already ended and this decision was not applied; the frame also carries gate_id, generation, outcome, decision {approved, persist_dirs, session_scope, trust_computer, remember?, superseded?} or decision_unknown:true, and request_id when the decision consumed carried that request_id) and gate_decision_pending (a decision for the gate is in flight and its outcome is not known yet: another client's, or this one past the wait; carries gate_id, generation and reason:connection_lost when the agent connection was lost; retry naming the gate to learn the outcome). For an answer: bad_request (the frame carries no answer, text or answers, an empty answer never resolves a question; or a workflow question with options gets an answer that names none of them, and stays parked), gate_cancelled (the question was resolved without consuming this answer) and decision_unconfirmed (the answer was not acknowledged within the wait; it may still apply). It is sent ONLY to the client that sent the frame, never broadcast. */
+  /** Control frame, connection-local: the WS command this client just sent was REJECTED and was not applied. It is the WS twin of a REST error envelope. Carries {frame: the client frame type that was refused, code, reason}. Codes match the REST ones for the same condition: bad_frame (the frame did not decode; the reason names the field and the JSON type it must carry, e.g. a gate_id sent as the event payload's number instead of the envelope's string), no_pending_gate / stale_gate / gate_already_answered / gate_type_mismatch (the frame did not match the parked gate), approved_required (a confirm frame without a boolean approved; it never resolves a gate), decision_incomplete (an always session needs an explicit approved, the exact gate_id and its generation; or a confirm without gate_id while several gates are parked). For a confirm: gate_already_resolved (the gate already ended and this decision was not applied; the frame also carries gate_id, generation, outcome, decision {approved, persist_dirs, session_scope, trust_computer, remember?, superseded?} or decision_unknown:true, and request_id when the decision consumed carried that request_id) and gate_decision_pending (a decision for the gate is in flight and its outcome is not known yet: another client's, or this one past the wait; carries gate_id, generation and reason:connection_lost when the agent connection was lost; retry naming the gate to learn the outcome). For an answer: bad_request (the frame carries no answer, text or answers, an empty answer never resolves a question; or a workflow question with options gets an answer that names none of them, and stays parked: the frame then also carries cause not_a_choice and choices, the titles), gate_cancelled (the question was resolved without consuming this answer) and decision_unconfirmed (the answer was not acknowledged within the wait; it may still apply). It is sent ONLY to the client that sent the frame, never broadcast. */
   "refused": Record<string, unknown>;
   /** Control frame, connection-local: the replayed acknowledgement of a question answer. When an answer frame is a RETRY naming the question gate this client already resolved, with the same answer, it carries replayed:true and {resolved: the ORIGINAL event.gate_resolved payload}. A retry never forwards a second answer. A confirm retry is refused gate_already_resolved instead. Sent only to the client that sent the frame. */
   "gate_resolved_ack": Record<string, unknown>;
@@ -31192,7 +32140,7 @@ export interface AgentSessionsStreamManyEvents {
   /** Context compaction started. */
   "compaction_started": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.compaction_started"; data: Record<string, unknown> } };
   /** Tool/plan confirmation requested (parks a gate). On a helper_gates session a helper's request carries helper_id, parent_tool_call_id and, for a background helper, task_id; it parks beside the session's own gate and is answered by its own id. */
-  "confirm_request": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.confirm_request"; data: { tool_name: string; params: Record<string, unknown> | null; requested_dirs?: string[]; detail?: string; offer_session_allow?: boolean; gate_id: number; gate_cause?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only: boolean; generation?: number; lease_required: boolean; task_id?: string; exec_trust?: { computer_id: string; computer_name?: string; realm: string; label: string }; rules?: { rule_ids: string[]; outcome: "ask" | "unchecked"; reason?: string }; helper_id?: string; parent_tool_call_id?: string } } };
+  "confirm_request": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.confirm_request"; data: { tool_name: string; params: Record<string, unknown> | null; requested_dirs?: string[]; detail?: string; offer_session_allow?: boolean; gate_id: number; gate_cause?: string; limit?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only: boolean; generation?: number; lease_required: boolean; task_id?: string; exec_trust?: { computer_id: string; computer_name?: string; realm: string; label: string }; rules?: { rule_ids: string[]; outcome: "ask" | "unchecked"; reason?: string }; helper_id?: string; parent_tool_call_id?: string } } };
   /** The decision requirements of the PARKED gate changed (the approver lease was acquired, taken over, renewed past expiry or released while a gate is parked): {gate_id, generation, lease_required, helper_id?}. A client that captured the gate at park time refreshes what its decision must carry. On a helper_gates session each parked helper confirm is re-announced too, with its helper_id. */
   "decision_requirements": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.decision_requirements"; data: { gate_id: number; generation: number; lease_required: boolean; helper_id?: string } } };
   /** Directory-access scope changed/locked. */
@@ -31263,7 +32211,7 @@ export interface AgentSessionsStreamManyEvents {
   "remote_cwd": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.remote_cwd"; data: Record<string, unknown> } };
   /** Full viewport snapshot after session_started. */
   "replay": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.replay"; data: Record<string, unknown> } };
-  /** Mid-turn join with an overflowed turn journal: the active turn's earlier output is elided (connection-local frame). */
+  /** Output of the running turn is missing at this place. What follows is live. It comes when a session is opened in the middle of a turn whose output so far is too large to send again, and when a delegated agent (Claude Code, Antigravity) wrote faster than its output could be passed on. Do not put the turn's text together from the stream then: read it from GET /api/v1/agent/sessions/{id}/transcript after event.agent_done. */
   "replay_gap": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.replay_gap"; data: Record<string, unknown> } };
   /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
   "retry": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.retry"; data: Record<string, unknown> } };
@@ -31312,9 +32260,9 @@ export interface AgentSessionsStreamManyEvents {
   /** A prompt or workflow dispatch was accepted but discarded without running, because it was queued while another client's turn waited on a confirmation or question. It closes that dispatch only (its turn_id); the waiting turn keeps running and no event.agent_done is sent for the discarded one. */
   "turn_discarded": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.turn_discarded"; data: { turn_id?: string; outcome?: "cancelled"; error_code?: string } } };
   /** Echo of the user's input. */
-  "user_echo": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.user_echo"; data: { text?: string; echo_tag?: string; loop_id?: string; run?: number; task_ids?: string[]; auto_model?: string; auto_round?: number; attachments?: { name: string; media_type?: string; size?: number; delivered: boolean }[]; turn_id?: string; provenance?: "auto_review" } } };
+  "user_echo": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.user_echo"; data: { text?: string; rules_len?: number; echo_tag?: string; loop_id?: string; run?: number; task_ids?: string[]; auto_model?: string; auto_round?: number; attachments?: { name: string; media_type?: string; size?: number; delivered: boolean }[]; turn_id?: string; provenance?: "auto_review" } } };
   /** Question posed to the user (parks a gate). On a helper_gates session a helper's question carries helper_id, parent_tool_call_id and, for a background helper, task_id; it parks beside the session's own gate and is answered by its own id. */
-  "user_question": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.user_question"; data: { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; task_id?: string; helper_id?: string; parent_tool_call_id?: string } } };
+  "user_question": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.user_question"; data: { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; question_key?: string; task_id?: string; helper_id?: string; parent_tool_call_id?: string } } };
   /** Verbosity setting changed. */
   "verbosity": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.verbosity"; data: Record<string, unknown> } };
   /** Workflow run complete. */
@@ -31435,9 +32383,9 @@ export interface VmEventsStreamAllFrames {
 /** The frames agent_streamBotLog's event stream types, by SSE event name: each frame's `data`; see ITypedStreamEvent. */
 export interface AgentBotsStreamLogsFrames {
   /** The Bot, as GET /api/v1/agent/bots/{id} returns it. Sent first and again when it changes; it has no id. */
-  "state": { id?: string; uid?: string; realm?: string; address?: string; name?: string; role?: string; instructions?: string; files?: { accept_owner: boolean; allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[]; any_type_owner: boolean; max_file_bytes: number; max_files_per_message: number; retention_days: number; max_disk_bytes: number; vision_fallback: "agent" | "say" }; file_usage?: { day: string; files_today: number; bytes_today: number; disk_bytes: number; disk_max_bytes: number; vision_turns_today: number }; session_id?: string; model?: string; session_model?: string; backend?: "llm" | "acp"; delegated_agent?: "claude" | "antigravity"; delegated_model?: string; session_backend?: "acp"; session_delegated_agent?: "antigravity"; guardrails?: string; allowed_computers?: string[]; allowed_agents?: string[]; yolo?: boolean; guardrail_check?: "strict" | "lenient" | "off"; async?: boolean; wait_seconds?: number; mcp_hints?: boolean; routing?: { mode: "off" | "suggest" | "auto"; light?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" }; heavy?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" } } | null; worker_backend?: "llm" | "acp"; worker_delegated_agent?: "" | "claude" | "antigravity"; allowed_worker_backends?: string[]; worker_delegated_model?: string; worker_delegated_effort?: string; worker_model?: string; worker_thinking?: string; parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number; speech?: { tts_model?: string; stt_model?: string; voice?: string; language?: string; speed?: number; stt_prompt?: string; speak_wakes?: boolean; speak_gates?: boolean; limits?: { tts_chars?: number; stt_seconds?: number } } | null; yolo_unapplied?: ({ session_id: string; state: "pending" | "refused"; reason?: string })[]; created?: string; created_by?: { kind: "user" | "api" | "system"; id?: string }; revision?: number; autonomy?: { used: number; max: number; per_delegate_max: number; waiting_for_you: boolean }; realtime_items?: { used: number | null; max: number }; open_delegates?: number; working_delegates?: number; queued?: number; turn_running?: boolean; turn_id?: string; pending_gate?: { session_id: string; gate_id: string; type: "confirm" | "question"; summary: string; generation: number } | null; channels?: ({ id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; paired_count: number; requested_chats: number; notes: { code: string; field: string; reason?: string }[] })[] };
+  "state": { id?: string; uid?: string; realm?: string; address?: string; name?: string; role?: string; instructions?: string; files?: { accept_owner: boolean; allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[]; any_type_owner: boolean; max_file_bytes: number; max_files_per_message: number; retention_days: number; max_disk_bytes: number; vision_fallback: "agent" | "say" }; file_usage?: { day: string; files_today: number; bytes_today: number; disk_bytes: number; disk_max_bytes: number; vision_turns_today: number }; session_id?: string; model?: string; session_model?: string; backend?: "llm" | "acp"; delegated_agent?: "claude" | "antigravity"; delegated_model?: string; session_backend?: "acp"; session_delegated_agent?: "antigravity"; guardrails?: string; allowed_computers?: string[]; allowed_agents?: string[]; yolo?: boolean; guardrail_check?: "strict" | "lenient" | "off"; guardrail_claude?: { checks: number; tokens_in: number; tokens_out: number; since: string; last_at: string } | null; async?: boolean; wait_seconds?: number; mcp_hints?: boolean; routing?: { mode: "off" | "suggest" | "auto"; light?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" }; heavy?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" } } | null; workers_follow_bot?: boolean; worker_backend?: "llm" | "acp"; worker_delegated_agent?: "" | "claude" | "antigravity"; allowed_worker_backends?: string[]; worker_delegated_model?: string; worker_delegated_effort?: string; worker_model?: string; worker_thinking?: string; parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number; speech?: { tts_model?: string; stt_model?: string; voice?: string; language?: string; speed?: number; stt_prompt?: string; speak_wakes?: boolean; speak_gates?: boolean; limits?: { tts_chars?: number; stt_seconds?: number } } | null; yolo_unapplied?: ({ session_id: string; state: "pending" | "refused"; reason?: string })[]; created?: string; created_by?: { kind: "user" | "api" | "system"; id?: string }; revision?: number; autonomy?: { used: number; max: number; per_delegate_max: number; waiting_for_you: boolean }; realtime_items?: { used: number | null; max: number }; open_delegates?: number; working_delegates?: number; waiting_delegates?: number; last_activity?: string | null; queued?: number; turn_running?: boolean; turn_id?: string; pending_gate?: { session_id: string; gate_id: string; type: "confirm" | "question"; summary: string; generation: number; message_waiting?: boolean; since?: string; cut?: boolean; text?: string; text_cut?: boolean } | null; channels?: ({ id: string; kind: "discord" | "slack" | "telegram"; label: string; state: "connecting" | "connected" | "awaiting_owner" | "degraded" | "standby" | "conflict" | "auth_failed" | "paused" | "realm_unserved" | "stopping" | "stopped"; state_reason?: string; paired_count: number; requested_chats: number; notes: { code: string; field: string; reason?: string }[] })[]; closed_to_visitors?: { code: "bot_in_feed" | "bot_feed_history"; message: string; feeds: { id: string; name: string }[] } };
   /** One log row (as the items of GET /api/v1/agent/bots/{id}/log); the frame's id is its seq. */
-  "row": { seq?: number; at?: string; role?: "user" | "bot" | "event" | "system"; text?: string; files?: ({ id: string; ref: string; name: string; media_type: string; kind: "image" | "text" | "markdown" | "csv" | "json" | "other"; size: number; width?: number; height?: number; state: "staged" | "bound" | "produced" | "released" | "archived" | "expired" | "deleted" })[]; session_id?: string; turn_id?: string; message_id?: string; message_ids?: string[]; from?: { kind: "user" | "bot" | "delegate" | "system"; id?: string }; trigger?: "human" | "wake" | "clear"; sender?: { via?: string }; schema_version?: number; kind?: "budget" | "channel" | "compaction" | "error" | "file_delivery_unknown" | "gate" | "gone" | "limit" | "not_sent" | "note" | "peer" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter"; fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "endpoint_disabled" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "report_outcome_loop" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop"; error_code?: string; delegate_title?: string; voice?: { origin: "rest" | "mcp" | "ws" | "realtime" | "twilio"; duration_ms: number; lang?: string; conn?: string; utt?: number }; peer?: { dir: "in" | "out"; pair_id: string; message_id: string; name?: string } };
+  "row": { seq: number; at: string; role: "user" | "bot" | "event" | "system"; text: string; files?: ({ id: string; ref: string; name: string; media_type: string; kind: "image" | "text" | "markdown" | "csv" | "json" | "other"; size: number; width?: number; height?: number; state: "staged" | "bound" | "produced" | "released" | "archived" | "expired" | "deleted" })[]; session_id?: string; turn_id?: string; producer?: "input" | "peer" | "autonomous" | "background"; message_id?: string; message_ids?: string[]; from?: { kind: "user" | "bot" | "delegate" | "system"; id?: string }; trigger?: "human" | "wake" | "clear"; sender?: { via?: string }; schema_version?: number; kind?: "budget" | "channel" | "compaction" | "error" | "fault" | "file_delivery_unknown" | "gate" | "gone" | "guardrail" | "limit" | "not_sent" | "note" | "peer" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter"; fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "endpoint_disabled" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "report_outcome_loop" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop"; error_code?: string; delegate_title?: string; gate?: { gate_id: string; state: "open" | "ended"; type: "confirm" | "question"; tool?: string; summary?: string; question?: string; choices?: string[]; more_questions?: number; cut?: boolean; outcome?: "approved" | "allowed_session" | "denied" | "answered" | "auto_approved" | "timed_out" | "superseded" | "withdrawn" | "unknown" }; report?: { outcome: "completed" | "failed" | "stopped_by_user" | "stopped_by_bot" | "cancelled" | "interrupted" | "incomplete_input" | "unknown"; head_len: number }; voice?: { origin: "rest" | "mcp" | "ws" | "realtime" | "twilio"; duration_ms: number; lang?: string; conn?: string; utt?: number }; peer?: { dir: "in" | "out"; pair_id: string; message_id: string; name?: string } };
   /** The rows between the resume cursor and min_seq are not in the log (read them from GET /api/v1/agent/bots/{id}/archive), or the cursor was ahead of it; the rows that follow start at min_seq. It has no id. */
   "lagged": { code?: "replay_gap"; min_seq?: number; max_seq?: number };
   /** The log was moved to the archive (POST /api/v1/agent/bots/{id}/forget or /api/v1/agent/bots/{id}/reset) while the stream was open: drop the rows shown so far (they are in GET /api/v1/agent/bots/{id}/archive). The rows that follow start at min_seq. It has no id. */
@@ -31501,7 +32449,7 @@ export interface AgentSessionsStreamFrames {
   /** Context compaction started. */
   "compaction_started": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.compaction_started"; data: Record<string, unknown> } };
   /** Tool/plan confirmation requested (parks a gate). On a helper_gates session a helper's request carries helper_id, parent_tool_call_id and, for a background helper, task_id; it parks beside the session's own gate and is answered by its own id. */
-  "confirm_request": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.confirm_request"; data: { tool_name: string; params: Record<string, unknown> | null; requested_dirs?: string[]; detail?: string; offer_session_allow?: boolean; gate_id: number; gate_cause?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only: boolean; generation?: number; lease_required: boolean; task_id?: string; exec_trust?: { computer_id: string; computer_name?: string; realm: string; label: string }; rules?: { rule_ids: string[]; outcome: "ask" | "unchecked"; reason?: string }; helper_id?: string; parent_tool_call_id?: string } } };
+  "confirm_request": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.confirm_request"; data: { tool_name: string; params: Record<string, unknown> | null; requested_dirs?: string[]; detail?: string; offer_session_allow?: boolean; gate_id: number; gate_cause?: string; limit?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only: boolean; generation?: number; lease_required: boolean; task_id?: string; exec_trust?: { computer_id: string; computer_name?: string; realm: string; label: string }; rules?: { rule_ids: string[]; outcome: "ask" | "unchecked"; reason?: string }; helper_id?: string; parent_tool_call_id?: string } } };
   /** The decision requirements of the PARKED gate changed (the approver lease was acquired, taken over, renewed past expiry or released while a gate is parked): {gate_id, generation, lease_required, helper_id?}. A client that captured the gate at park time refreshes what its decision must carry. On a helper_gates session each parked helper confirm is re-announced too, with its helper_id. */
   "decision_requirements": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.decision_requirements"; data: { gate_id: number; generation: number; lease_required: boolean; helper_id?: string } } };
   /** Directory-access scope changed/locked. */
@@ -31572,7 +32520,7 @@ export interface AgentSessionsStreamFrames {
   "remote_cwd": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.remote_cwd"; data: Record<string, unknown> } };
   /** Full viewport snapshot after session_started. */
   "replay": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.replay"; data: Record<string, unknown> } };
-  /** Mid-turn join with an overflowed turn journal: the active turn's earlier output is elided (connection-local frame). */
+  /** Output of the running turn is missing at this place. What follows is live. It comes when a session is opened in the middle of a turn whose output so far is too large to send again, and when a delegated agent (Claude Code, Antigravity) wrote faster than its output could be passed on. Do not put the turn's text together from the stream then: read it from GET /api/v1/agent/sessions/{id}/transcript after event.agent_done. */
   "replay_gap": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.replay_gap"; data: Record<string, unknown> } };
   /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
   "retry": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.retry"; data: Record<string, unknown> } };
@@ -31621,9 +32569,9 @@ export interface AgentSessionsStreamFrames {
   /** A prompt or workflow dispatch was accepted but discarded without running, because it was queued while another client's turn waited on a confirmation or question. It closes that dispatch only (its turn_id); the waiting turn keeps running and no event.agent_done is sent for the discarded one. */
   "turn_discarded": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.turn_discarded"; data: { turn_id?: string; outcome?: "cancelled"; error_code?: string } } };
   /** Echo of the user's input. */
-  "user_echo": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.user_echo"; data: { text?: string; echo_tag?: string; loop_id?: string; run?: number; task_ids?: string[]; auto_model?: string; auto_round?: number; attachments?: { name: string; media_type?: string; size?: number; delivered: boolean }[]; turn_id?: string; provenance?: "auto_review" } } };
+  "user_echo": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.user_echo"; data: { text?: string; rules_len?: number; echo_tag?: string; loop_id?: string; run?: number; task_ids?: string[]; auto_model?: string; auto_round?: number; attachments?: { name: string; media_type?: string; size?: number; delivered: boolean }[]; turn_id?: string; provenance?: "auto_review" } } };
   /** Question posed to the user (parks a gate). On a helper_gates session a helper's question carries helper_id, parent_tool_call_id and, for a background helper, task_id; it parks beside the session's own gate and is answered by its own id. */
-  "user_question": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.user_question"; data: { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; task_id?: string; helper_id?: string; parent_tool_call_id?: string } } };
+  "user_question": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.user_question"; data: { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; question_key?: string; task_id?: string; helper_id?: string; parent_tool_call_id?: string } } };
   /** Verbosity setting changed. */
   "verbosity": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.verbosity"; data: Record<string, unknown> } };
   /** Workflow run complete. */
@@ -31648,7 +32596,7 @@ export interface AgentSessionsStreamFrames {
   "replay_boundary": { max_seq?: number; incarnation?: string; turn_id?: string; turn_since?: number };
   /** Control frame: the stream is terminating because the session closed. Carries {reason}. */
   "end": { reason?: string };
-  /** Control frame, connection-local: the WS command this client just sent was REJECTED and was not applied. It is the WS twin of a REST error envelope. Carries {frame: the client frame type that was refused, code, reason}. Codes match the REST ones for the same condition: bad_frame (the frame did not decode; the reason names the field and the JSON type it must carry, e.g. a gate_id sent as the event payload's number instead of the envelope's string), no_pending_gate / stale_gate / gate_already_answered / gate_type_mismatch (the frame did not match the parked gate), approved_required (a confirm frame without a boolean approved; it never resolves a gate), decision_incomplete (an always session needs an explicit approved, the exact gate_id and its generation; or a confirm without gate_id while several gates are parked). For a confirm: gate_already_resolved (the gate already ended and this decision was not applied; the frame also carries gate_id, generation, outcome, decision {approved, persist_dirs, session_scope, trust_computer, remember?, superseded?} or decision_unknown:true, and request_id when the decision consumed carried that request_id) and gate_decision_pending (a decision for the gate is in flight and its outcome is not known yet: another client's, or this one past the wait; carries gate_id, generation and reason:connection_lost when the agent connection was lost; retry naming the gate to learn the outcome). For an answer: bad_request (the frame carries no answer, text or answers, an empty answer never resolves a question; or a workflow question with options gets an answer that names none of them, and stays parked), gate_cancelled (the question was resolved without consuming this answer) and decision_unconfirmed (the answer was not acknowledged within the wait; it may still apply). It is sent ONLY to the client that sent the frame, never broadcast. */
+  /** Control frame, connection-local: the WS command this client just sent was REJECTED and was not applied. It is the WS twin of a REST error envelope. Carries {frame: the client frame type that was refused, code, reason}. Codes match the REST ones for the same condition: bad_frame (the frame did not decode; the reason names the field and the JSON type it must carry, e.g. a gate_id sent as the event payload's number instead of the envelope's string), no_pending_gate / stale_gate / gate_already_answered / gate_type_mismatch (the frame did not match the parked gate), approved_required (a confirm frame without a boolean approved; it never resolves a gate), decision_incomplete (an always session needs an explicit approved, the exact gate_id and its generation; or a confirm without gate_id while several gates are parked). For a confirm: gate_already_resolved (the gate already ended and this decision was not applied; the frame also carries gate_id, generation, outcome, decision {approved, persist_dirs, session_scope, trust_computer, remember?, superseded?} or decision_unknown:true, and request_id when the decision consumed carried that request_id) and gate_decision_pending (a decision for the gate is in flight and its outcome is not known yet: another client's, or this one past the wait; carries gate_id, generation and reason:connection_lost when the agent connection was lost; retry naming the gate to learn the outcome). For an answer: bad_request (the frame carries no answer, text or answers, an empty answer never resolves a question; or a workflow question with options gets an answer that names none of them, and stays parked: the frame then also carries cause not_a_choice and choices, the titles), gate_cancelled (the question was resolved without consuming this answer) and decision_unconfirmed (the answer was not acknowledged within the wait; it may still apply). It is sent ONLY to the client that sent the frame, never broadcast. */
   "refused": Record<string, unknown>;
   /** Control frame, connection-local: the replayed acknowledgement of a question answer. When an answer frame is a RETRY naming the question gate this client already resolved, with the same answer, it carries replayed:true and {resolved: the ORIGINAL event.gate_resolved payload}. A retry never forwards a second answer. A confirm retry is refused gate_already_resolved instead. Sent only to the client that sent the frame. */
   "gate_resolved_ack": Record<string, unknown>;
@@ -31689,7 +32637,7 @@ export interface AgentSessionsStreamManyFrames {
   /** Context compaction started. */
   "compaction_started": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.compaction_started"; data: Record<string, unknown> } };
   /** Tool/plan confirmation requested (parks a gate). On a helper_gates session a helper's request carries helper_id, parent_tool_call_id and, for a background helper, task_id; it parks beside the session's own gate and is answered by its own id. */
-  "confirm_request": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.confirm_request"; data: { tool_name: string; params: Record<string, unknown> | null; requested_dirs?: string[]; detail?: string; offer_session_allow?: boolean; gate_id: number; gate_cause?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only: boolean; generation?: number; lease_required: boolean; task_id?: string; exec_trust?: { computer_id: string; computer_name?: string; realm: string; label: string }; rules?: { rule_ids: string[]; outcome: "ask" | "unchecked"; reason?: string }; helper_id?: string; parent_tool_call_id?: string } } };
+  "confirm_request": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.confirm_request"; data: { tool_name: string; params: Record<string, unknown> | null; requested_dirs?: string[]; detail?: string; offer_session_allow?: boolean; gate_id: number; gate_cause?: string; limit?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only: boolean; generation?: number; lease_required: boolean; task_id?: string; exec_trust?: { computer_id: string; computer_name?: string; realm: string; label: string }; rules?: { rule_ids: string[]; outcome: "ask" | "unchecked"; reason?: string }; helper_id?: string; parent_tool_call_id?: string } } };
   /** The decision requirements of the PARKED gate changed (the approver lease was acquired, taken over, renewed past expiry or released while a gate is parked): {gate_id, generation, lease_required, helper_id?}. A client that captured the gate at park time refreshes what its decision must carry. On a helper_gates session each parked helper confirm is re-announced too, with its helper_id. */
   "decision_requirements": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.decision_requirements"; data: { gate_id: number; generation: number; lease_required: boolean; helper_id?: string } } };
   /** Directory-access scope changed/locked. */
@@ -31760,7 +32708,7 @@ export interface AgentSessionsStreamManyFrames {
   "remote_cwd": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.remote_cwd"; data: Record<string, unknown> } };
   /** Full viewport snapshot after session_started. */
   "replay": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.replay"; data: Record<string, unknown> } };
-  /** Mid-turn join with an overflowed turn journal: the active turn's earlier output is elided (connection-local frame). */
+  /** Output of the running turn is missing at this place. What follows is live. It comes when a session is opened in the middle of a turn whose output so far is too large to send again, and when a delegated agent (Claude Code, Antigravity) wrote faster than its output could be passed on. Do not put the turn's text together from the stream then: read it from GET /api/v1/agent/sessions/{id}/transcript after event.agent_done. */
   "replay_gap": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.replay_gap"; data: Record<string, unknown> } };
   /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
   "retry": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.retry"; data: Record<string, unknown> } };
@@ -31809,9 +32757,9 @@ export interface AgentSessionsStreamManyFrames {
   /** A prompt or workflow dispatch was accepted but discarded without running, because it was queued while another client's turn waited on a confirmation or question. It closes that dispatch only (its turn_id); the waiting turn keeps running and no event.agent_done is sent for the discarded one. */
   "turn_discarded": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.turn_discarded"; data: { turn_id?: string; outcome?: "cancelled"; error_code?: string } } };
   /** Echo of the user's input. */
-  "user_echo": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.user_echo"; data: { text?: string; echo_tag?: string; loop_id?: string; run?: number; task_ids?: string[]; auto_model?: string; auto_round?: number; attachments?: { name: string; media_type?: string; size?: number; delivered: boolean }[]; turn_id?: string; provenance?: "auto_review" } } };
+  "user_echo": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.user_echo"; data: { text?: string; rules_len?: number; echo_tag?: string; loop_id?: string; run?: number; task_ids?: string[]; auto_model?: string; auto_round?: number; attachments?: { name: string; media_type?: string; size?: number; delivered: boolean }[]; turn_id?: string; provenance?: "auto_review" } } };
   /** Question posed to the user (parks a gate). On a helper_gates session a helper's question carries helper_id, parent_tool_call_id and, for a background helper, task_id; it parks beside the session's own gate and is answered by its own id. */
-  "user_question": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.user_question"; data: { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; task_id?: string; helper_id?: string; parent_tool_call_id?: string } } };
+  "user_question": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.user_question"; data: { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; question_key?: string; task_id?: string; helper_id?: string; parent_tool_call_id?: string } } };
   /** Verbosity setting changed. */
   "verbosity": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.verbosity"; data: Record<string, unknown> } };
   /** Workflow run complete. */
@@ -31997,7 +32945,7 @@ export type ApiProjectsPermissionsRemoveErrorCode = "MISSING_TOKEN" | "INVALID_T
 export type ApiComputersListByProjectErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RESOURCE_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
 
 /** The error codes api_createProjectComputer documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersCreateErrorCode = "VALIDATION_ERROR" | "INVALID_COMPUTER_NAME" | "SERVER_COMPUTER_LIMIT" | "PROJECT_COMPUTER_LIMIT" | "REALM_LIMIT_REACHED" | "IDEMPOTENCY_KEY_INVALID" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RESOURCE_NOT_FOUND" | "COMPUTER_NAME_IN_USE" | "SSH_PUBLIC_KEY_IN_USE" | "COMPUTER_NAME_GENERATION_FAILED" | "SERVER_DELETION_IN_PROGRESS" | "PROJECT_SHARE_REVOKE_IN_PROGRESS" | "TARGET_SERVER_UNAVAILABLE" | "KVM_PROVISIONING_FAILED" | "KVM_NOT_AVAILABLE" | "KVM_HOST_UPGRADE_REQUIRED" | "KVM_CHANGE_IN_PROGRESS" | "SERVER_BUSY" | "SUBSERVER_OWNER_MISMATCH" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "COMPUTER_CREATE_INTERRUPTED" | "IDEMPOTENCY_KEY_REUSED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "COMPUTER_CREATE_DISPATCH_FAILED" | "COMPUTER_HOST_UNAVAILABLE";
+export type ApiComputersCreateErrorCode = "VALIDATION_ERROR" | "INVALID_COMPUTER_NAME" | "SERVER_COMPUTER_LIMIT" | "PROJECT_COMPUTER_LIMIT" | "REALM_LIMIT_REACHED" | "IDEMPOTENCY_KEY_INVALID" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RESOURCE_NOT_FOUND" | "COMPUTER_NAME_IN_USE" | "SSH_PUBLIC_KEY_IN_USE" | "COMPUTER_NAME_GENERATION_FAILED" | "SERVER_DELETION_IN_PROGRESS" | "PROJECT_SHARE_REVOKE_IN_PROGRESS" | "TARGET_SERVER_UNAVAILABLE" | "KVM_PROVISIONING_FAILED" | "KVM_NOT_AVAILABLE" | "KVM_HOST_UPGRADE_REQUIRED" | "KVM_CHANGE_IN_PROGRESS" | "SERVER_BUSY" | "SUBSERVER_OWNER_MISMATCH" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "COMPUTER_CREATE_INTERRUPTED" | "IDEMPOTENCY_KEY_REUSED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "COMPUTER_CREATE_DISPATCH_FAILED" | "COMPUTER_HOST_UNAVAILABLE" | "PROJECT_ACCESS_RULES_NOT_IN_PLACE" | "SERVER_NETWORK_LIMITS_PENDING";
 
 /** The error codes api_listComputers documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
@@ -32009,7 +32957,7 @@ export type ApiComputersGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKE
 export type ApiComputersUpdateErrorCode = "VALIDATION_ERROR" | "INVALID_COMPUTER_NAME" | "REALM_LIMIT_REACHED" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "COMPUTER_NAME_IN_USE" | "SSH_PUBLIC_KEY_IN_USE" | "COMPUTER_QUARANTINED" | "COMPUTER_CHANGED_DURING_REQUEST" | "ENV_REVISION_EXHAUSTED" | "COMPUTER_NETWORK_POLICY_MISSING" | "COMPUTER_ACCESS_SUSPENDED" | "COMPUTER_EXPIRED" | "COMPUTER_OPERATION_IN_PROGRESS" | "OPERATION_STATE_CONFLICT" | "REALM_IDS_UNREADABLE" | "PRECONDITION_FAILED" | "REALM_IDS_CHANGED" | "SSH_KEY_CHANGE_COOLDOWN" | "RAMDISK_CHANGE_COOLDOWN" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "COMPUTER_AUTOSTART_NOT_APPLIED" | "COMPUTER_AUTOSTART_UNCONFIRMED";
 
 /** The error codes api_deleteComputer documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_IS_DEFAULT" | "COMPUTER_NOT_FOUND" | "OPERATION_STATE_CONFLICT" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_CHANGED_DURING_REQUEST" | "COMPUTER_SERVER_MISSING" | "LAST_COMPUTER_ON_FREE_SERVER" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR";
+export type ApiComputersDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_IS_DEFAULT" | "COMPUTER_NOT_FOUND" | "OPERATION_STATE_CONFLICT" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_CHANGED_DURING_REQUEST" | "COMPUTER_SERVER_MISSING" | "LAST_COMPUTER_ON_FREE_SERVER" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR" | "COMPUTER_DELETE_NO_ANSWER";
 
 /** The error codes api_getComputerStatusLogs documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersListStatusHistoryErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
@@ -32057,13 +33005,13 @@ export type ApiNetworkStartErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKE
 export type ApiNetworkStopErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NETWORK_OPERATION_SUPERSEDED" | "NETWORK_RESOURCE_TORN_DOWN" | "NETWORK_IDENTITY_CONFLICT" | "NETWORK_REQUEST_MISMATCH" | "NETWORK_OPERATION_CONFLICT" | "NETWORK_REMOVAL_PENDING" | "SUBSERVER_DORMANT" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "COMPUTER_CHANGED_DURING_REQUEST" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 
 /** The error codes api_listComputerSnapshots documents (x-error-codes); see isApiErrorCode. */
-export type ApiSnapshotsListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
+export type ApiSnapshotsListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "computer_finalizing" | "RATE_LIMIT_EXCEEDED";
 
 /** The error codes api_createComputerSnapshot documents (x-error-codes); see isApiErrorCode. */
 export type ApiSnapshotsCreateErrorCode = "COMPUTER_SNAPSHOT_LIMIT" | "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SNAPSHOT_OPERATION_IN_PROGRESS" | "computer_finalizing" | "COMPUTER_EXPIRED" | "RESOURCE_ALREADY_EXISTS" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
 
 /** The error codes api_restoreComputerSnapshot documents (x-error-codes); see isApiErrorCode. */
-export type ApiSnapshotsRestoreErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NETWORK_POLICY_MISSING" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "OPERATION_STATE_CONFLICT" | "SUBSERVER_DORMANT" | "COMPUTER_ACCESS_SUSPENDED" | "COMPUTER_CHANGED_DURING_REQUEST" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "SNAPSHOT_RESTORE_OUTCOME_UNKNOWN" | "COMPUTER_SHARES_FOLDERS" | "SNAPSHOT_REPLACED" | "IDEMPOTENCY_KEY_REUSED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
+export type ApiSnapshotsRestoreErrorCode = "SNAPSHOT_RESTORE_TAKES_NO_FIELDS" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NETWORK_POLICY_MISSING" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "OPERATION_STATE_CONFLICT" | "SUBSERVER_DORMANT" | "COMPUTER_ACCESS_SUSPENDED" | "COMPUTER_CHANGED_DURING_REQUEST" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "SNAPSHOT_RESTORE_OUTCOME_UNKNOWN" | "COMPUTER_SHARES_FOLDERS" | "SNAPSHOT_REPLACED" | "IDEMPOTENCY_KEY_REUSED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
 
 /** The error codes api_deleteComputerSnapshot documents (x-error-codes); see isApiErrorCode. */
 export type ApiSnapshotsDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
@@ -32102,7 +33050,7 @@ export type ApiComputersEnvSetErrorCode = "INVALID_ENV_KEY" | "RESERVED_ENV_PREF
 export type ApiComputersEnvDeleteErrorCode = "INVALID_ENV_KEY" | "RESERVED_ENV_PREFIX" | "ENV_BLOCK_TOO_LARGE" | "ENV_UNREPRESENTABLE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "computer_quarantined" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "computer_finalizing" | "ENV_REVISION_EXHAUSTED" | "COMPUTER_EXPIRED" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR";
 
 /** The error codes api_getComputerStats documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersGetStatsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR" | "COMPUTER_HOST_COMMAND_FAILED";
+export type ApiComputersGetStatsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "computer_finalizing" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR" | "COMPUTER_HOST_COMMAND_FAILED";
 
 /** The error codes api_getProjectStats documents (x-error-codes); see isApiErrorCode. */
 export type ApiProjectsGetStatsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RESOURCE_NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR";
@@ -33082,12 +34030,6 @@ export type ApiAuthOauthAuthorizeErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" |
 /** The error codes api_oauthExchange documents (x-error-codes); see isApiErrorCode. */
 export type ApiAuthOauthExchangeErrorCode = "ACCOUNT_BANNED" | "OAUTH_LAUNCH_DISABLED" | "SESSION_CREATE_RATE_LIMITED" | "RATE_LIMIT_EXCEEDED";
 
-/** The error codes api_getGithubBonus documents (x-error-codes); see isApiErrorCode. */
-export type ApiWalletGetGithubBonusStatusErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
-
-/** The error codes api_claimGithubBonus documents (x-error-codes); see isApiErrorCode. */
-export type ApiWalletClaimGithubBonusErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
-
 /** The error codes api_listServerOffers documents (x-error-codes); see isApiErrorCode. */
 export type ApiServersListOffersErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 
@@ -33101,112 +34043,112 @@ export type ApiServersListReservationsErrorCode = "MISSING_TOKEN" | "INVALID_TOK
 export type ApiServersGetReservationErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 
 /** The error codes browser_startInstance documents (x-error-codes); see isApiErrorCode. */
-export type BrowserInstancesStartErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "CHECKPOINT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "TIMEOUT";
+export type BrowserInstancesStartErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "CHECKPOINT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "BROWSER_AWAY" | "TIMEOUT";
 
 /** The error codes browser_startInstancePost documents (x-error-codes); see isApiErrorCode. */
-export type BrowserInstancesLaunchErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TIMEOUT" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "CHECKPOINT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "PAYLOAD_TOO_LARGE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN";
+export type BrowserInstancesLaunchErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "TIMEOUT" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "CHECKPOINT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "INSTANCE_QUARANTINED" | "ATTACH_FAILED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "BROWSER_AWAY";
 
 /** The error codes browser_stopInstance documents (x-error-codes); see isApiErrorCode. */
-export type BrowserInstancesStopErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "INSTANCE_CHANGED" | "INSTANCE_QUARANTINED" | "TIMEOUT";
+export type BrowserInstancesStopErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "INSTANCE_CHANGED" | "SHARE_ENDED" | "INSTANCE_QUARANTINED" | "TIMEOUT";
 
 /** The error codes browser_restartInstance documents (x-error-codes); see isApiErrorCode. */
-export type BrowserInstancesRestartErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "CHECKPOINT_IN_USE" | "REQUIRES_RESTART" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "TIMEOUT";
+export type BrowserInstancesRestartErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "CHECKPOINT_IN_USE" | "REQUIRES_RESTART" | "SHARE_ENDED" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "TIMEOUT";
 
 /** The error codes browser_restartInstancePost documents (x-error-codes); see isApiErrorCode. */
-export type BrowserInstancesRelaunchErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "TIMEOUT" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "CHECKPOINT_IN_USE" | "REQUIRES_RESTART" | "PAYLOAD_TOO_LARGE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN";
+export type BrowserInstancesRelaunchErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "TIMEOUT" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "CHECKPOINT_IN_USE" | "REQUIRES_RESTART" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN";
 
 /** The error codes browser_takeScreenshot documents (x-error-codes); see isApiErrorCode. */
-export type BrowserPageCaptureScreenshotErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "TAB_NOT_FOUND" | "ELEMENT_NOT_FOUND" | "PAGE_NAVIGATED" | "INSTANCE_CHANGED" | "TAB_BUSY" | "PORT_IN_USE" | "STALE_CAPTURE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "NAVIGATION_IS_DOWNLOAD" | "ELEMENT_NOT_VISIBLE" | "DESTINATION_NOT_ALLOWED" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "NAVIGATION_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "TIMEOUT";
+export type BrowserPageCaptureScreenshotErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "TAB_NOT_FOUND" | "ELEMENT_NOT_FOUND" | "PAGE_NAVIGATED" | "INSTANCE_CHANGED" | "TAB_BUSY" | "PORT_IN_USE" | "STALE_CAPTURE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "SHARE_ENDED" | "NAVIGATION_IS_DOWNLOAD" | "PAGE_TOO_LARGE" | "ELEMENT_NOT_VISIBLE" | "DESTINATION_NOT_ALLOWED" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "NAVIGATION_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "BROWSER_AWAY" | "TIMEOUT";
 
 /** The error codes browser_browsePost documents (x-error-codes); see isApiErrorCode. */
-export type BrowserPageNavigateErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TIMEOUT" | "INSTANCE_CHANGED" | "TAB_BUSY" | "PORT_IN_USE" | "QUOTA_EXCEEDED" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "PAYLOAD_TOO_LARGE" | "ARTIFACT_TOO_LARGE" | "NAVIGATION_IS_DOWNLOAD" | "DESTINATION_NOT_ALLOWED" | "INTERNAL_ERROR" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "NOT_SUPPORTED" | "NAVIGATION_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN";
+export type BrowserPageNavigateErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "TIMEOUT" | "INSTANCE_CHANGED" | "TAB_BUSY" | "PORT_IN_USE" | "QUOTA_EXCEEDED" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "ARTIFACT_TOO_LARGE" | "NAVIGATION_IS_DOWNLOAD" | "DESTINATION_NOT_ALLOWED" | "INTERNAL_ERROR" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "NAVIGATION_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "BROWSER_AWAY";
 
 /** The error codes browser_evalPost documents (x-error-codes); see isApiErrorCode. */
-export type BrowserPageEvaluateErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TIMEOUT" | "PAGE_NAVIGATED" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "PAYLOAD_TOO_LARGE" | "EVAL_ERROR" | "RESULT_NOT_SERIALIZABLE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN";
+export type BrowserPageEvaluateErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "TIMEOUT" | "PAGE_NAVIGATED" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "EVAL_ERROR" | "RESULT_NOT_SERIALIZABLE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "BROWSER_AWAY";
 
 /** The error codes browser_getMetadata documents (x-error-codes); see isApiErrorCode. */
-export type BrowserInstancesGetErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "TIMEOUT";
+export type BrowserInstancesGetErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "INSTANCE_BACKEND_MISMATCH" | "SHARE_ENDED" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "BROWSER_AWAY" | "TIMEOUT";
 
 /** The error codes browser_listTabs documents (x-error-codes); see isApiErrorCode. */
-export type BrowserTabsListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "TIMEOUT";
+export type BrowserTabsListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "INSTANCE_BACKEND_MISMATCH" | "SHARE_ENDED" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "BROWSER_AWAY" | "TIMEOUT";
 
 /** The error codes browser_closeTab documents (x-error-codes); see isApiErrorCode. */
-export type BrowserTabsCloseErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TIMEOUT" | "TAB_BUSY" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "NOT_SUPPORTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN";
+export type BrowserTabsCloseErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "TIMEOUT" | "TAB_BUSY" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "BROWSER_AWAY";
 
 /** The error codes browser_openTab documents (x-error-codes); see isApiErrorCode. */
-export type BrowserTabsOpenErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "CONTEXT_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "PAYLOAD_TOO_LARGE" | "NAVIGATION_IS_DOWNLOAD" | "DESTINATION_NOT_ALLOWED" | "INTERNAL_ERROR" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "NOT_SUPPORTED" | "NAVIGATION_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN";
+export type BrowserTabsOpenErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "CONTEXT_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "NAVIGATION_IS_DOWNLOAD" | "DESTINATION_NOT_ALLOWED" | "INTERNAL_ERROR" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "NAVIGATION_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "BROWSER_AWAY";
 
 /** The error codes browser_activateTab documents (x-error-codes); see isApiErrorCode. */
-export type BrowserTabsActivateErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TAB_NOT_FOUND" | "NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "PAYLOAD_TOO_LARGE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "PAGE_CRASHED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN";
+export type BrowserTabsActivateErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "TAB_NOT_FOUND" | "NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "PAGE_CRASHED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "BROWSER_AWAY";
 
 /** The error codes browser_shutdown documents (x-error-codes); see isApiErrorCode. */
-export type BrowserInstancesShutdownErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND";
+export type BrowserInstancesShutdownErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "SHARE_ENDED";
 
 /** The error codes browser_getDevtoolsUrl documents (x-error-codes); see isApiErrorCode. */
-export type BrowserInstancesGetDevtoolsUrlsErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "HANDOFF_ACTIVE" | "INTERNAL_ERROR";
+export type BrowserInstancesGetDevtoolsUrlsErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "HANDOFF_ACTIVE" | "SHARE_ENDED" | "INTERNAL_ERROR" | "NOT_ON_SHARED_BROWSER";
 
 /** The error codes browser_getSnapshot documents (x-error-codes); see isApiErrorCode. */
-export type BrowserPageGetSnapshotErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "TAB_NOT_FOUND" | "INSTANCE_CHANGED" | "TAB_BUSY" | "STALE_SNAPSHOT" | "PAGE_NAVIGATED" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "PAGE_TOO_LARGE" | "INTERNAL_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "PROXY_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "TIMEOUT";
+export type BrowserPageGetSnapshotErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "TAB_NOT_FOUND" | "INSTANCE_CHANGED" | "TAB_BUSY" | "STALE_SNAPSHOT" | "PAGE_NAVIGATED" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "SHARE_ENDED" | "PAGE_TOO_LARGE" | "INTERNAL_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "PROXY_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "BROWSER_AWAY" | "TIMEOUT";
 
 /** The error codes browser_snapshotPost documents (x-error-codes); see isApiErrorCode. */
-export type BrowserPageGetScopedSnapshotErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "TAB_NOT_FOUND" | "ELEMENT_NOT_FOUND" | "FRAME_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "TAB_BUSY" | "STALE_SNAPSHOT" | "PAGE_NAVIGATED" | "AMBIGUOUS_TARGET" | "FRAME_DETACHED" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "PAYLOAD_TOO_LARGE" | "PAGE_TOO_LARGE" | "INTERNAL_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "PROXY_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE";
+export type BrowserPageGetScopedSnapshotErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "TAB_NOT_FOUND" | "ELEMENT_NOT_FOUND" | "FRAME_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "TAB_BUSY" | "STALE_SNAPSHOT" | "PAGE_NAVIGATED" | "AMBIGUOUS_TARGET" | "FRAME_DETACHED" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "PAGE_TOO_LARGE" | "INTERNAL_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "PROXY_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "BROWSER_AWAY";
 
 /** The error codes browser_listFrames documents (x-error-codes); see isApiErrorCode. */
-export type BrowserFramesListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TAB_NOT_FOUND" | "NOT_FOUND" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "INTERNAL_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "TIMEOUT";
+export type BrowserFramesListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "TAB_NOT_FOUND" | "NOT_FOUND" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "SHARE_ENDED" | "INTERNAL_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "BROWSER_AWAY" | "TIMEOUT";
 
 /** The error codes browser_navigateHistory documents (x-error-codes); see isApiErrorCode. */
-export type BrowserPageTraverseErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TAB_NOT_FOUND" | "NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "TAB_BUSY" | "UNEXPECTED_DIALOG" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "STALE_SNAPSHOT" | "PAYLOAD_TOO_LARGE" | "NAVIGATION_IS_DOWNLOAD" | "DESTINATION_NOT_ALLOWED" | "INTERNAL_ERROR" | "NAVIGATION_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
+export type BrowserPageTraverseErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "TAB_NOT_FOUND" | "NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "TAB_BUSY" | "UNEXPECTED_DIALOG" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "STALE_SNAPSHOT" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "NAVIGATION_IS_DOWNLOAD" | "DESTINATION_NOT_ALLOWED" | "INTERNAL_ERROR" | "NAVIGATION_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "BROWSER_AWAY";
 
 /** The error codes browser_performAction documents (x-error-codes); see isApiErrorCode. */
-export type BrowserPageActErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TAB_NOT_FOUND" | "ELEMENT_NOT_FOUND" | "FRAME_NOT_FOUND" | "NOT_FOUND" | "ARTIFACT_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "STALE_SNAPSHOT" | "TAB_BUSY" | "AMBIGUOUS_TARGET" | "UNEXPECTED_DIALOG" | "FRAME_DETACHED" | "PRECONDITION_FAILED" | "OPERATION_CONFLICT" | "QUOTA_EXCEEDED" | "REQUIRES_RESTART" | "STALE_CAPTURE" | "HANDOFF_ACTIVE" | "ARTIFACT_EXPIRED" | "PAYLOAD_TOO_LARGE" | "ARTIFACT_TOO_LARGE" | "INVALID_ACTION_TARGET" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
+export type BrowserPageActErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "TAB_NOT_FOUND" | "ELEMENT_NOT_FOUND" | "FRAME_NOT_FOUND" | "NOT_FOUND" | "ARTIFACT_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "STALE_SNAPSHOT" | "TAB_BUSY" | "AMBIGUOUS_TARGET" | "UNEXPECTED_DIALOG" | "FRAME_DETACHED" | "PRECONDITION_FAILED" | "OPERATION_CONFLICT" | "QUOTA_EXCEEDED" | "REQUIRES_RESTART" | "STALE_CAPTURE" | "HANDOFF_ACTIVE" | "ARTIFACT_EXPIRED" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "ARTIFACT_TOO_LARGE" | "INVALID_ACTION_TARGET" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "BROWSER_AWAY";
 
 /** The error codes browser_extractData documents (x-error-codes); see isApiErrorCode. */
-export type BrowserPageExtractErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "TAB_NOT_FOUND" | "ELEMENT_NOT_FOUND" | "FRAME_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "STALE_SNAPSHOT" | "AMBIGUOUS_TARGET" | "FRAME_DETACHED" | "PAGE_NAVIGATED" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
+export type BrowserPageExtractErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "TAB_NOT_FOUND" | "ELEMENT_NOT_FOUND" | "FRAME_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "STALE_SNAPSHOT" | "AMBIGUOUS_TARGET" | "FRAME_DETACHED" | "PAGE_NAVIGATED" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "BROWSER_AWAY";
 
 /** The error codes browser_waitFor documents (x-error-codes); see isApiErrorCode. */
-export type BrowserPageWaitErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TAB_NOT_FOUND" | "FRAME_NOT_FOUND" | "NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "STALE_SNAPSHOT" | "AMBIGUOUS_TARGET" | "FRAME_DETACHED" | "HANDOFF_ACTIVE" | "PAYLOAD_TOO_LARGE" | "INVALID_ACTION_TARGET" | "INTERNAL_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
+export type BrowserPageWaitErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "TAB_NOT_FOUND" | "FRAME_NOT_FOUND" | "NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "STALE_SNAPSHOT" | "AMBIGUOUS_TARGET" | "FRAME_DETACHED" | "HANDOFF_ACTIVE" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INVALID_ACTION_TARGET" | "INTERNAL_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "BROWSER_AWAY";
 
 /** The error codes browser_performActions documents (x-error-codes); see isApiErrorCode. */
-export type BrowserPageActManyErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TAB_NOT_FOUND" | "ELEMENT_NOT_FOUND" | "FRAME_NOT_FOUND" | "NOT_FOUND" | "ARTIFACT_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "STALE_SNAPSHOT" | "TAB_BUSY" | "AMBIGUOUS_TARGET" | "UNEXPECTED_DIALOG" | "FRAME_DETACHED" | "PRECONDITION_FAILED" | "OPERATION_CONFLICT" | "QUOTA_EXCEEDED" | "REQUIRES_RESTART" | "STALE_CAPTURE" | "HANDOFF_ACTIVE" | "ARTIFACT_EXPIRED" | "PAYLOAD_TOO_LARGE" | "ARTIFACT_TOO_LARGE" | "INVALID_ACTION_TARGET" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
+export type BrowserPageActManyErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "TAB_NOT_FOUND" | "ELEMENT_NOT_FOUND" | "FRAME_NOT_FOUND" | "NOT_FOUND" | "ARTIFACT_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "STALE_SNAPSHOT" | "TAB_BUSY" | "AMBIGUOUS_TARGET" | "UNEXPECTED_DIALOG" | "FRAME_DETACHED" | "PRECONDITION_FAILED" | "OPERATION_CONFLICT" | "QUOTA_EXCEEDED" | "REQUIRES_RESTART" | "STALE_CAPTURE" | "HANDOFF_ACTIVE" | "ARTIFACT_EXPIRED" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "ARTIFACT_TOO_LARGE" | "INVALID_ACTION_TARGET" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "BROWSER_AWAY";
 
 /** The error codes browser_getOperation documents (x-error-codes); see isApiErrorCode. */
-export type BrowserOperationsGetErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "OPERATION_NOT_FOUND" | "NOT_FOUND" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "INTERNAL_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "TIMEOUT";
+export type BrowserOperationsGetErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "OPERATION_NOT_FOUND" | "NOT_FOUND" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "SHARE_ENDED" | "INTERNAL_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "TIMEOUT";
 
 /** The error codes browser_getViewport documents (x-error-codes); see isApiErrorCode. */
-export type BrowserViewportGetErrorCode = "VALIDATION_ERROR" | "AMBIGUOUS_INSTANCE" | "INSTANCE_SELECTOR_CONFLICT" | "HANDOFF_ACTIVE" | "INTERNAL_ERROR";
+export type BrowserViewportGetErrorCode = "VALIDATION_ERROR" | "AMBIGUOUS_INSTANCE" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "HANDOFF_ACTIVE" | "SHARE_ENDED" | "INTERNAL_ERROR" | "BROWSER_AWAY";
 
 /** The error codes browser_setViewport documents (x-error-codes); see isApiErrorCode. */
-export type BrowserViewportSetErrorCode = "VALIDATION_ERROR" | "AMBIGUOUS_INSTANCE" | "INSTANCE_SELECTOR_CONFLICT" | "TIMEOUT" | "REQUIRES_RESTART" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR";
+export type BrowserViewportSetErrorCode = "VALIDATION_ERROR" | "AMBIGUOUS_INSTANCE" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "TIMEOUT" | "REQUIRES_RESTART" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "NOT_ON_SHARED_BROWSER";
 
 /** The error codes browser_getPageHtml documents (x-error-codes); see isApiErrorCode. */
-export type BrowserPageGetHtmlErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TAB_NOT_FOUND" | "NOT_FOUND" | "PAGE_NAVIGATED" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "TIMEOUT";
+export type BrowserPageGetHtmlErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "TAB_NOT_FOUND" | "NOT_FOUND" | "PAGE_NAVIGATED" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "INSTANCE_BACKEND_MISMATCH" | "SHARE_ENDED" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "BROWSER_AWAY" | "TIMEOUT";
 
 /** The error codes browser_getPageText documents (x-error-codes); see isApiErrorCode. */
-export type BrowserPageGetTextErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TAB_NOT_FOUND" | "NOT_FOUND" | "PAGE_NAVIGATED" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "TIMEOUT";
+export type BrowserPageGetTextErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "TAB_NOT_FOUND" | "NOT_FOUND" | "PAGE_NAVIGATED" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "INSTANCE_BACKEND_MISMATCH" | "SHARE_ENDED" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "BROWSER_AWAY" | "TIMEOUT";
 
 /** The error codes browser_getPageMarkdown documents (x-error-codes); see isApiErrorCode. */
-export type BrowserPageGetMarkdownErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TAB_NOT_FOUND" | "NOT_FOUND" | "PAGE_NAVIGATED" | "INSTANCE_CHANGED" | "TAB_BUSY" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "NAVIGATION_IS_DOWNLOAD" | "PAGE_TOO_LARGE" | "CONVERSION_FAILED" | "DESTINATION_NOT_ALLOWED" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "NAVIGATION_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "TIMEOUT";
+export type BrowserPageGetMarkdownErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "TAB_NOT_FOUND" | "NOT_FOUND" | "PAGE_NAVIGATED" | "INSTANCE_CHANGED" | "TAB_BUSY" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "SHARE_ENDED" | "NAVIGATION_IS_DOWNLOAD" | "PAGE_TOO_LARGE" | "CONVERSION_FAILED" | "DESTINATION_NOT_ALLOWED" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "NAVIGATION_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "BROWSER_AWAY" | "TIMEOUT";
 
 /** The error codes browser_readPdfText documents (x-error-codes); see isApiErrorCode. */
-export type BrowserArtifactsReadPdfTextErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "ARTIFACT_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "ARTIFACT_EXPIRED" | "PAYLOAD_TOO_LARGE" | "PDF_UNREADABLE" | "INTERNAL_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
+export type BrowserArtifactsReadPdfTextErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "ARTIFACT_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "ARTIFACT_EXPIRED" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "PDF_UNREADABLE" | "INTERNAL_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
 
 /** The error codes browser_exportPdf documents (x-error-codes); see isApiErrorCode. */
-export type BrowserPageExportPdfErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "TAB_NOT_FOUND" | "NOT_FOUND" | "PAGE_NAVIGATED" | "INSTANCE_CHANGED" | "TAB_BUSY" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "NAVIGATION_IS_DOWNLOAD" | "DESTINATION_NOT_ALLOWED" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "NAVIGATION_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "TIMEOUT";
+export type BrowserPageExportPdfErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "TAB_NOT_FOUND" | "NOT_FOUND" | "PAGE_NAVIGATED" | "INSTANCE_CHANGED" | "TAB_BUSY" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "SHARE_ENDED" | "NAVIGATION_IS_DOWNLOAD" | "DESTINATION_NOT_ALLOWED" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "NAVIGATION_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "BROWSER_AWAY" | "TIMEOUT";
 
 /** The error codes browser_getCookies documents (x-error-codes); see isApiErrorCode. */
-export type BrowserCookiesListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "CONTEXT_NOT_FOUND" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "TIMEOUT";
+export type BrowserCookiesListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "CONTEXT_NOT_FOUND" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "INSTANCE_BACKEND_MISMATCH" | "SHARE_ENDED" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "TIMEOUT";
 
 /** The error codes browser_setCookies documents (x-error-codes); see isApiErrorCode. */
-export type BrowserCookiesSetManyErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "CONTEXT_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "PAYLOAD_TOO_LARGE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN";
+export type BrowserCookiesSetManyErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "CONTEXT_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN";
 
 /** The error codes browser_clearCookies documents (x-error-codes); see isApiErrorCode. */
-export type BrowserCookiesClearErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "CONTEXT_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "PAYLOAD_TOO_LARGE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN";
+export type BrowserCookiesClearErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "CONTEXT_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN";
 
 /** The error codes browser_getConsoleLogs documents (x-error-codes); see isApiErrorCode. */
-export type BrowserLogsListConsoleErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "TAB_NOT_FOUND" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "PROXY_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN";
+export type BrowserLogsListConsoleErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "TAB_NOT_FOUND" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "SHARE_ENDED" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "PROXY_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "BROWSER_AWAY";
 
 /** The error codes browser_getNetworkLogs documents (x-error-codes); see isApiErrorCode. */
-export type BrowserLogsListNetworkErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "TAB_NOT_FOUND" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "PROXY_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN";
+export type BrowserLogsListNetworkErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "TAB_NOT_FOUND" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "INSTANCE_BACKEND_MISMATCH" | "SHARE_ENDED" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "PROXY_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "BROWSER_AWAY";
 
 /** The error codes browser_getHistory documents (x-error-codes); see isApiErrorCode. */
 export type BrowserHistoryListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "HANDOFF_ACTIVE" | "INTERNAL_ERROR" | "TIMEOUT";
@@ -33221,58 +34163,88 @@ export type BrowserCheckpointsListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SEL
 export type BrowserCheckpointsDeleteErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "CHECKPOINT_NOT_FOUND" | "TIMEOUT" | "CHECKPOINT_IN_USE" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR";
 
 /** The error codes browser_getEvents documents (x-error-codes); see isApiErrorCode. */
-export type BrowserEventsListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "INSTANCE_CHANGED" | "QUOTA_EXCEEDED" | "HANDOFF_ACTIVE" | "INTERNAL_ERROR" | "PROXY_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "BROWSER_DISCONNECTED" | "TIMEOUT";
+export type BrowserEventsListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "INSTANCE_CHANGED" | "QUOTA_EXCEEDED" | "HANDOFF_ACTIVE" | "SHARE_ENDED" | "INTERNAL_ERROR" | "PROXY_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "BROWSER_DISCONNECTED" | "TIMEOUT";
 
 /** The error codes browser_listArtifacts documents (x-error-codes); see isApiErrorCode. */
-export type BrowserArtifactsListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "INTERNAL_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "TIMEOUT";
+export type BrowserArtifactsListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "SHARE_ENDED" | "INTERNAL_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "TIMEOUT";
 
 /** The error codes browser_createArtifact documents (x-error-codes); see isApiErrorCode. */
-export type BrowserArtifactsCreateErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "QUOTA_EXCEEDED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "PAYLOAD_TOO_LARGE" | "ARTIFACT_TOO_LARGE" | "INTERNAL_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
+export type BrowserArtifactsCreateErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "QUOTA_EXCEEDED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "ARTIFACT_TOO_LARGE" | "INTERNAL_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
 
 /** The error codes browser_getArtifact documents (x-error-codes); see isApiErrorCode. */
-export type BrowserArtifactsGetErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "ARTIFACT_NOT_FOUND" | "NOT_FOUND" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "ARTIFACT_EXPIRED" | "INTERNAL_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "TIMEOUT";
+export type BrowserArtifactsGetErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "ARTIFACT_NOT_FOUND" | "NOT_FOUND" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "ARTIFACT_EXPIRED" | "SHARE_ENDED" | "INTERNAL_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "TIMEOUT";
 
 /** The error codes browser_deleteArtifact documents (x-error-codes); see isApiErrorCode. */
-export type BrowserArtifactsDeleteErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "ARTIFACT_NOT_FOUND" | "NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "ARTIFACT_EXPIRED" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
+export type BrowserArtifactsDeleteErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "ARTIFACT_NOT_FOUND" | "NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "ARTIFACT_EXPIRED" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
 
 /** The error codes browser_getArtifactContent documents (x-error-codes); see isApiErrorCode. */
-export type BrowserArtifactsDownloadErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "ARTIFACT_NOT_FOUND" | "NOT_FOUND" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "ARTIFACT_EXPIRED" | "INTERNAL_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "TIMEOUT";
+export type BrowserArtifactsDownloadErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "ARTIFACT_NOT_FOUND" | "NOT_FOUND" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "ARTIFACT_EXPIRED" | "SHARE_ENDED" | "INTERNAL_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "TIMEOUT";
+
+/** The error codes browser_exportNetworkHar documents (x-error-codes); see isApiErrorCode. */
+export type BrowserNetworkExportHarErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "TAB_NOT_FOUND" | "NOT_FOUND" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "SHARE_ENDED" | "INTERNAL_ERROR" | "NOT_ON_SHARED_BROWSER" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "TIMEOUT";
+
+/** The error codes browser_getNetworkRequest documents (x-error-codes); see isApiErrorCode. */
+export type BrowserNetworkRequestsGetErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "REQUEST_NOT_FOUND" | "NOT_FOUND" | "INSTANCE_CHANGED" | "REQUEST_PENDING" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "BODY_UNAVAILABLE" | "SHARE_ENDED" | "INTERNAL_ERROR" | "NOT_ON_SHARED_BROWSER" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "TIMEOUT";
+
+/** The error codes browser_saveNetworkBody documents (x-error-codes); see isApiErrorCode. */
+export type BrowserNetworkRequestsSaveBodyErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "REQUEST_NOT_FOUND" | "NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "REQUEST_PENDING" | "QUOTA_EXCEEDED" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "STALE_SNAPSHOT" | "BODY_UNAVAILABLE" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "ARTIFACT_TOO_LARGE" | "INTERNAL_ERROR" | "NOT_ON_SHARED_BROWSER" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
 
 /** The error codes browser_listChallenges documents (x-error-codes); see isApiErrorCode. */
-export type BrowserChallengesListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "TAB_NOT_FOUND" | "INSTANCE_CHANGED" | "PAGE_NAVIGATED" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "PROXY_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "TIMEOUT";
+export type BrowserChallengesListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "TAB_NOT_FOUND" | "INSTANCE_CHANGED" | "PAGE_NAVIGATED" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "SHARE_ENDED" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "PROXY_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "BROWSER_AWAY" | "TIMEOUT";
 
 /** The error codes browser_setChallengePolicy documents (x-error-codes); see isApiErrorCode. */
-export type BrowserChallengesSetPolicyErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "TAB_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "QUOTA_EXCEEDED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "PROXY_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE";
+export type BrowserChallengesSetPolicyErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "TAB_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "QUOTA_EXCEEDED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "PROXY_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "BROWSER_AWAY";
+
+/** The error codes browser_getPerformance documents (x-error-codes); see isApiErrorCode. */
+export type BrowserPerformanceGetErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "TAB_NOT_FOUND" | "NOT_FOUND" | "INSTANCE_CHANGED" | "PAGE_NAVIGATED" | "TAB_BUSY" | "RELOAD_SENDS_FORM" | "UNEXPECTED_DIALOG" | "HANDOFF_ACTIVE" | "TAB_PROTECTED" | "STALE_SNAPSHOT" | "SHARE_ENDED" | "NAVIGATION_IS_DOWNLOAD" | "DESTINATION_NOT_ALLOWED" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "NAVIGATION_ERROR" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "BROWSER_AWAY" | "TIMEOUT";
 
 /** The error codes browser_getHandoff documents (x-error-codes); see isApiErrorCode. */
-export type BrowserHandoffGetErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "HANDOFF_NOT_FOUND" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "INTERNAL_ERROR" | "PROXY_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "TIMEOUT";
+export type BrowserHandoffGetErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "HANDOFF_NOT_FOUND" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "SHARE_ENDED" | "INTERNAL_ERROR" | "NOT_ON_SHARED_BROWSER" | "PROXY_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "TIMEOUT";
 
 /** The error codes browser_startHandoff documents (x-error-codes); see isApiErrorCode. */
-export type BrowserHandoffStartErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "TAB_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "TAB_BUSY" | "STALE_SNAPSHOT" | "REQUIRES_RESTART" | "PAGE_NAVIGATED" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "PROXY_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED";
+export type BrowserHandoffStartErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "TAB_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "TAB_BUSY" | "STALE_SNAPSHOT" | "REQUIRES_RESTART" | "PAGE_NAVIGATED" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "NOT_ON_SHARED_BROWSER" | "PROXY_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PAGE_CRASHED" | "BROWSER_DISCONNECTED";
 
 /** The error codes browser_completeHandoff documents (x-error-codes); see isApiErrorCode. */
-export type BrowserHandoffCompleteErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "HANDOFF_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "PROXY_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE";
+export type BrowserHandoffCompleteErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "HANDOFF_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "NOT_ON_SHARED_BROWSER" | "PROXY_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE";
 
 /** The error codes browser_listContexts documents (x-error-codes); see isApiErrorCode. */
-export type BrowserContextsListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "INTERNAL_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "TIMEOUT";
+export type BrowserContextsListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "SHARE_ENDED" | "INTERNAL_ERROR" | "NOT_ON_SHARED_BROWSER" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "TIMEOUT";
 
 /** The error codes browser_createContext documents (x-error-codes); see isApiErrorCode. */
-export type BrowserContextsCreateErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "TIMEOUT" | "QUOTA_EXCEEDED" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
+export type BrowserContextsCreateErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "TIMEOUT" | "QUOTA_EXCEEDED" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
 
 /** The error codes browser_deleteContext documents (x-error-codes); see isApiErrorCode. */
-export type BrowserContextsDeleteErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "CONTEXT_NOT_FOUND" | "TIMEOUT" | "TAB_BUSY" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
+export type BrowserContextsDeleteErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "CONTEXT_NOT_FOUND" | "TIMEOUT" | "TAB_BUSY" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "NOT_ON_SHARED_BROWSER" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
+
+/** The error codes browser_listNetworkRules documents (x-error-codes); see isApiErrorCode. */
+export type BrowserNetworkRulesListErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "SHARE_ENDED" | "INTERNAL_ERROR" | "NOT_ON_SHARED_BROWSER" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "TIMEOUT";
+
+/** The error codes browser_addNetworkRules documents (x-error-codes); see isApiErrorCode. */
+export type BrowserNetworkRulesAddErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "TAB_NOT_FOUND" | "CONTEXT_NOT_FOUND" | "ARTIFACT_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "QUOTA_EXCEEDED" | "ARTIFACT_EXPIRED" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
+
+/** The error codes browser_clearNetworkRules documents (x-error-codes); see isApiErrorCode. */
+export type BrowserNetworkRulesClearErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "TAB_NOT_FOUND" | "CONTEXT_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "NOT_ON_SHARED_BROWSER" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
+
+/** The error codes browser_deleteNetworkRule documents (x-error-codes); see isApiErrorCode. */
+export type BrowserNetworkRulesDeleteErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "NETWORK_RULE_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "NOT_ON_SHARED_BROWSER" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
+
+/** The error codes browser_getNetworkConditions documents (x-error-codes); see isApiErrorCode. */
+export type BrowserNetworkConditionsGetErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "SHARE_ENDED" | "INTERNAL_ERROR" | "NOT_ON_SHARED_BROWSER" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "TIMEOUT";
+
+/** The error codes browser_setNetworkConditions documents (x-error-codes); see isApiErrorCode. */
+export type BrowserNetworkConditionsSetErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "CONTEXT_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "BROWSER_DISCONNECTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
 
 /** The error codes browser_startRecording documents (x-error-codes); see isApiErrorCode. */
-export type BrowserRecordingsStartErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "RECORDING_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "QUOTA_EXCEEDED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
+export type BrowserRecordingsStartErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "RECORDING_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "QUOTA_EXCEEDED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
 
 /** The error codes browser_getRecording documents (x-error-codes); see isApiErrorCode. */
-export type BrowserRecordingsGetErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "RECORDING_NOT_FOUND" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "INTERNAL_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "TIMEOUT";
+export type BrowserRecordingsGetErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "RECORDING_NOT_FOUND" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "SHARE_ENDED" | "INTERNAL_ERROR" | "NOT_ON_SHARED_BROWSER" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR" | "TIMEOUT";
 
 /** The error codes browser_deleteRecording documents (x-error-codes); see isApiErrorCode. */
-export type BrowserRecordingsDeleteErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "RECORDING_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
+export type BrowserRecordingsDeleteErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "RECORDING_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "NOT_ON_SHARED_BROWSER" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
 
 /** The error codes browser_stopRecording documents (x-error-codes); see isApiErrorCode. */
-export type BrowserRecordingsStopErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "NOT_FOUND" | "RECORDING_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
+export type BrowserRecordingsStopErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "RECORDING_NOT_FOUND" | "TIMEOUT" | "INSTANCE_CHANGED" | "HANDOFF_ACTIVE" | "STALE_SNAPSHOT" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "NOT_ON_SHARED_BROWSER" | "UPSTREAM_RESPONSE_TOO_LARGE" | "PROXY_ERROR";
 
 /** The error codes code_stopVSCode documents (x-error-codes); see isApiErrorCode. */
 export type CodeStopErrorCode = "invalid-selector" | "unknown-instance" | "internal-error";
@@ -33347,7 +34319,7 @@ export type CurlKitGetMetricsErrorCode = "ORIGIN_NOT_ALLOWED";
 export type DisplayScreenshotsGetErrorCode = "NO_DISPLAY_CONTEXT" | "VALIDATION_ERROR" | "SCREENSHOT_NOT_FOUND" | "SCREENSHOT_FAILED" | "INTERNAL_ERROR" | "DISPLAY_NOT_AVAILABLE";
 
 /** The error codes display_captureDisplayThumbnail documents (x-error-codes); see isApiErrorCode. */
-export type DisplayThumbnailsCaptureErrorCode = "NO_DISPLAY_CONTEXT" | "THUMBNAIL_NOT_FOUND" | "THUMBNAIL_FAILED" | "INTERNAL_ERROR" | "DISPLAY_NOT_AVAILABLE";
+export type DisplayThumbnailsCaptureErrorCode = "NO_DISPLAY_CONTEXT" | "THUMBNAIL_NOT_FOUND" | "THUMBNAIL_FAILED" | "INTERNAL_ERROR" | "DISPLAY_NOT_AVAILABLE" | "COMMAND_DEADLINE_EXCEEDED";
 
 /** The error codes display_getDisplayLatestThumbnail documents (x-error-codes); see isApiErrorCode. */
 export type DisplayThumbnailsGetLatestErrorCode = "NO_DISPLAY_CONTEXT" | "SCREENSHOT_NOT_FOUND" | "THUMBNAIL_NOT_FOUND" | "THUMBNAIL_FAILED" | "INTERNAL_ERROR" | "DISPLAY_NOT_AVAILABLE";
@@ -33458,7 +34430,7 @@ export type DisplayInputDragErrorCode = "NO_DISPLAY_CONTEXT" | "VALIDATION_ERROR
 export type DisplayInputSelectErrorCode = "NO_DISPLAY_CONTEXT" | "VALIDATION_ERROR" | "INVALID_JSON" | "PAYLOAD_TOO_LARGE" | "QUEUE_FULL" | "INPUT_ACTION_FAILED" | "INTERNAL_ERROR" | "DISPLAY_NOT_AVAILABLE";
 
 /** The error codes display_displayInputAct documents (x-error-codes); see isApiErrorCode. */
-export type DisplayInputActErrorCode = "NO_DISPLAY_CONTEXT" | "VALIDATION_ERROR" | "INVALID_JSON" | "WINDOW_NOT_FOUND" | "NO_WINDOW_MANAGER" | "WINDOW_NOT_VIEWABLE" | "SYNC_TIMEOUT" | "PAYLOAD_TOO_LARGE" | "QUEUE_FULL" | "INPUT_ACTION_FAILED" | "SCREENSHOT_FAILED" | "INTERNAL_ERROR" | "DISPLAY_NOT_AVAILABLE";
+export type DisplayInputActErrorCode = "NO_DISPLAY_CONTEXT" | "VALIDATION_ERROR" | "INVALID_JSON" | "WINDOW_NOT_FOUND" | "NO_WINDOW_MANAGER" | "WINDOW_NOT_VIEWABLE" | "SYNC_TIMEOUT" | "PAYLOAD_TOO_LARGE" | "QUEUE_FULL" | "INPUT_ACTION_FAILED" | "SCREENSHOT_FAILED" | "INTERNAL_ERROR" | "DISPLAY_NOT_AVAILABLE" | "COMMAND_DEADLINE_EXCEEDED";
 
 /** The error codes display_displayInputWait documents (x-error-codes); see isApiErrorCode. */
 export type DisplayInputWaitErrorCode = "NO_DISPLAY_CONTEXT" | "VALIDATION_ERROR" | "INVALID_JSON" | "PAYLOAD_TOO_LARGE" | "INPUT_ACTION_FAILED" | "SCREENSHOT_FAILED" | "INTERNAL_ERROR" | "DISPLAY_NOT_AVAILABLE";
@@ -33881,7 +34853,7 @@ export type FilesBackendsGetErrorCode = "MOUNT_STORAGE_UNAVAILABLE";
 export type FilesBackendsUpdateErrorCode = "MOUNT_STORAGE_UNAVAILABLE";
 
 /** The error codes files_disconnectBackend documents (x-error-codes); see isApiErrorCode. */
-export type FilesBackendsDeleteErrorCode = "INVALID_PARAMETER" | "BACKEND_NOT_FOUND" | "MOUNT_PATH_CHANGED" | "MOUNT_PATH_IN_USE" | "UPLOADS_DISCARD_SHARED" | "SERVICE_STOPPING" | "MOUNT_STORAGE_UNAVAILABLE";
+export type FilesBackendsDeleteErrorCode = "INVALID_PARAMETER" | "BACKEND_NOT_FOUND" | "MOUNT_PATH_CHANGED" | "MOUNT_PATH_IN_USE" | "UPLOADS_DISCARD_SHARED" | "UPLOADS_NOT_SENT" | "SERVICE_STOPPING" | "MOUNT_STORAGE_UNAVAILABLE";
 
 /** The error codes files_testBackendConnection documents (x-error-codes); see isApiErrorCode. */
 export type FilesBackendsTestErrorCode = "MOUNT_STORAGE_UNAVAILABLE";
@@ -33923,7 +34895,7 @@ export type FilesRealpathErrorCode = "INVALID_PATH" | "INVALID_PARAMETER" | "RES
 export type FilesStatErrorCode = "INVALID_PATH" | "RESERVED_API_PATH" | "PATH_CONFLICT" | "BACKEND_UNREACHABLE" | "MOUNT_STORAGE_UNAVAILABLE";
 
 /** The error codes files_putFile documents (x-error-codes); see isApiErrorCode. */
-export type FilesUploadErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "ACCESS_FORBIDDEN" | "BACKEND_READ_ONLY" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "PATH_CONFLICT" | "PERMISSIONS_NOT_APPLIED" | "PRECONDITION_FAILED" | "MOUNT_STORAGE_UNAVAILABLE";
+export type FilesUploadErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "ACCESS_FORBIDDEN" | "BACKEND_READ_ONLY" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "PATH_CONFLICT" | "PERMISSIONS_NOT_APPLIED" | "PRECONDITION_FAILED" | "REMOTE_UPLOAD_FAILED" | "MOUNT_STORAGE_UNAVAILABLE";
 
 /** The error codes files_patchFileApi documents (x-error-codes); see isApiErrorCode. */
 export type FilesUpdateErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "FILE_MOVE_CROSSES_DEVICES" | "MOUNT_PATH_RESERVED" | "DESTINATION_EXISTS" | "OWNER_NOT_APPLIED" | "PATH_CONFLICT" | "PERMISSIONS_NOT_APPLIED";
@@ -34151,13 +35123,13 @@ export type SqliteDatabasesRunMaintenanceErrorCode = "INVALID_PARAMETERS" | "INV
 export type SqliteSqlQueryReadOnlyErrorCode = "INVALID_PARAMETERS" | "INVALID_DB_PATH" | "DATABASE_NOT_FOUND" | "INVALID_SQLITE_HEADER" | "PATH_IS_DIRECTORY" | "SQL_ERROR" | "SQL_BIND_ERROR" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "RESPONSE_TOO_LARGE" | "INTERNAL_ERROR" | "DATABASE_ERROR" | "SERVICE_UNAVAILABLE" | "REQUEST_TIMEOUT" | "DATABASE_BUSY";
 
 /** The error codes terminal_executeCommand documents (x-error-codes); see isApiErrorCode. */
-export type TerminalCommandsRunErrorCode = "VALIDATION_ERROR" | "INVALID_TERMINAL_ID" | "INVALID_MODE" | "INVALID_TIMEOUT" | "INVALID_BASE64" | "RAW_WAIT_UNSUPPORTED" | "RAW_MODE_LOCAL_ONLY" | "COMMAND_TOO_LONG" | "INVALID_CWD" | "FORBIDDEN" | "CWD_PERMISSION_DENIED" | "USER_NOT_FOUND" | "DAEMON_TERMINAL" | "EXECUTE_QUEUE_BUSY" | "PID_ATTACHED" | "SHELL_REPLACED" | "INCARNATION_MISMATCH" | "COMMAND_ID_EXISTS" | "TRACK_LIMIT" | "SHELL_UNSUPPORTED" | "STAGING_UNAVAILABLE" | "USER_SWITCH_UNAVAILABLE" | "PERSISTENT_SESSION" | "EXECUTE_BACKLOG_FULL" | "EXECUTION_FAILED" | "SPAWN_FAILED" | "RAW_EXEC_UNAVAILABLE" | "RAW_EXEC_BUSY" | "SERVER_SHUTTING_DOWN" | "SERVICE_UNAVAILABLE";
+export type TerminalCommandsRunErrorCode = "VALIDATION_ERROR" | "INVALID_TERMINAL_ID" | "INVALID_MODE" | "INVALID_TIMEOUT" | "INVALID_BASE64" | "RAW_WAIT_UNSUPPORTED" | "RAW_MODE_LOCAL_ONLY" | "COMMAND_TOO_LONG" | "INVALID_CWD" | "FORBIDDEN" | "CWD_PERMISSION_DENIED" | "USER_NOT_FOUND" | "DAEMON_TERMINAL" | "EXECUTE_QUEUE_BUSY" | "PID_ATTACHED" | "SHELL_REPLACED" | "INCARNATION_MISMATCH" | "COMMAND_ID_EXISTS" | "TRACK_LIMIT" | "SHELL_UNSUPPORTED" | "PROGRAM_IN_FRONT" | "STAGING_UNAVAILABLE" | "USER_SWITCH_UNAVAILABLE" | "PERSISTENT_SESSION" | "EXECUTE_BACKLOG_FULL" | "EXECUTION_FAILED" | "SPAWN_FAILED" | "RAW_EXEC_UNAVAILABLE" | "RAW_EXEC_BUSY" | "SERVER_SHUTTING_DOWN" | "SERVICE_UNAVAILABLE";
 
 /** The error codes terminal_createTerminal documents (x-error-codes); see isApiErrorCode. */
 export type TerminalSessionsCreateErrorCode = "MISSING_TERMINAL_ID" | "INVALID_TERMINAL_ID" | "TERMINAL_ID_MISMATCH" | "FORBIDDEN" | "CWD_PERMISSION_DENIED" | "USER_NOT_FOUND" | "DAEMON_TERMINAL" | "SSH_SESSION_STORED" | "SESSION_EXISTS" | "USER_SWITCH_UNAVAILABLE" | "EPHEMERAL_SESSION" | "SHELL_REPLACED" | "AGENT_MODE_GONE" | "SPAWN_FAILED";
 
 /** The error codes terminal_getCommandResult documents (x-error-codes); see isApiErrorCode. */
-export type TerminalCommandsGetErrorCode = "COMMAND_NOT_FOUND";
+export type TerminalCommandsGetErrorCode = "INVALID_COMMAND_ID" | "INVALID_TERMINAL_ID" | "COMMAND_NOT_FOUND";
 
 /** The error codes terminal_getTerminalHistory documents (x-error-codes); see isApiErrorCode. */
 export type TerminalCommandsListErrorCode = "MISSING_TERMINAL_ID" | "TERMINAL_ID_MISMATCH" | "SESSION_NOT_FOUND";
@@ -34912,6 +35884,18 @@ export type AgentBotsGetMessagingErrorCode = "bad_request" | "realm_scope_unsupp
 /** The error codes agent_setBotMessaging documents (x-error-codes); see isApiErrorCode. */
 export type AgentBotsSetMessagingErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "realm_blocked" | "messaging_unavailable" | "bot_owned_elsewhere" | "bot_changed" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
 
+/** The error codes agent_listBotNoticed documents (x-error-codes); see isApiErrorCode. */
+export type AgentBotsNoticedListErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "realm_blocked" | "bot_owned_elsewhere" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_postBotNoticed documents (x-error-codes); see isApiErrorCode. */
+export type AgentBotsNoticedReportErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "realm_blocked" | "bot_owned_elsewhere" | "payload_too_large" | "rate_limited" | "noticed_full" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_hearBotNoticedAgain documents (x-error-codes); see isApiErrorCode. */
+export type AgentBotsNoticedUnsilenceErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "realm_blocked" | "bot_owned_elsewhere" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_answerBotNoticed documents (x-error-codes); see isApiErrorCode. */
+export type AgentBotsNoticedAnswerErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "realm_blocked" | "fault_closed" | "bot_is_asking" | "bot_owned_elsewhere" | "payload_too_large" | "idempotency_key_reused" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
 /** The error codes agent_listBotPeers documents (x-error-codes); see isApiErrorCode. */
 export type AgentBotsPeersListErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "realm_blocked" | "messaging_unavailable" | "bot_owned_elsewhere" | "bot_changed" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
 
@@ -34948,6 +35932,12 @@ export type AgentBotsConnectVoiceErrorCode = "bad_request" | "realm_scope_unsupp
 /** The error codes agent_getBotVoiceCheck documents (x-error-codes); see isApiErrorCode. */
 export type AgentBotsGetVoiceCheckErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "realm_blocked" | "bot_owned_elsewhere" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 
+/** The error codes agent_getBotWatch documents (x-error-codes); see isApiErrorCode. */
+export type AgentBotsWatchGetErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "realm_blocked" | "bot_owned_elsewhere" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_putBotWatch documents (x-error-codes); see isApiErrorCode. */
+export type AgentBotsWatchSetErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "realm_blocked" | "bot_owned_elsewhere" | "bot_changed" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
 /** The error codes agent_getChanges documents (x-error-codes); see isApiErrorCode. */
 export type AgentChangesGetErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "rate_limited" | "internal_error" | "restriction_unknown";
 
@@ -34956,6 +35946,84 @@ export type AgentChangesStreamErrorCode = "bad_request" | "realm_scope_unsupport
 
 /** The error codes agent_listComputers documents (x-error-codes); see isApiErrorCode. */
 export type AgentComputersListErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "not_logged_in" | "hoody_auth_expired" | "untrusted_setting" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_listFeeds documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsListErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_createFeed documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsCreateErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "bot_has_visitors" | "bot_visitors_unknown" | "too_early" | "payload_too_large" | "feed_model_missing" | "rate_limited" | "too_many" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_listFeedModelChoices documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsModelsListErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "untrusted_setting" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_getFeedsSettings documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsSettingsGetErrorCode = "bad_request" | "realm_scope_unsupported" | "forbidden" | "rate_limited" | "internal_error";
+
+/** The error codes agent_setFeedsSettings documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsSettingsSetErrorCode = "bad_request" | "realm_scope_unsupported" | "forbidden" | "settings_key_ambiguous" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed";
+
+/** The error codes agent_getFeed documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsGetErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_updateFeed documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsUpdateErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "bot_has_visitors" | "bot_visitors_unknown" | "too_early" | "payload_too_large" | "feed_model_missing" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_deleteFeed documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsDeleteErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_updateFeedBot documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsBotsUpdateErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "bot_not_attached" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_listFeedCards documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsCardsListErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_getFeedCard documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsCardsGetErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "card_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_answerFeedCard documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsCardsAnswerErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "card_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "card_closed" | "card_withdrawn" | "answer_not_allowed" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_listFeedCosts documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsCostsListErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_listFeedMade documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsMadeListErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_getFeedMade documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsMadeGetErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "made_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "made_not_ready" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_remakeFeedMade documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsMadeRemakeErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "made_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "made_not_ready" | "feed_not_started" | "payload_too_large" | "rate_limited" | "too_many" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_putInFeedMade documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsMadeExportErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "made_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "made_not_ready" | "decided_since" | "file_exists" | "no_folder" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_takeOutFeedMade documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsMadeWithdrawErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "made_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "made_not_ready" | "file_exists" | "no_folder" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_getFeedMap documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsMapGetErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_decideFeedPlace documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsMapDecideErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_takeBackFeedPlace documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsMapReopenErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "nothing_to_undo" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_pauseFeed documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsPauseErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "feed_not_started" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_startFeed documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsStartErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "payload_too_large" | "feed_model_missing" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_undoFeedAnswer documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsCardsUndoErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "nothing_to_undo" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_addFeedWish documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsWishesAddErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "payload_too_large" | "rate_limited" | "too_many" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_removeFeedWish documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsWishesRemoveErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 
 /** The error codes agent_listPendingGates documents (x-error-codes); see isApiErrorCode. */
 export type AgentGatesListErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "rate_limited" | "internal_error" | "restriction_unknown";
@@ -35162,7 +36230,7 @@ export type AgentMemoryConsolidateErrorCode = "bad_request" | "realm_scope_unsup
 export type AgentMemoryGetDataHostErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "untrusted_setting" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 
 /** The error codes agent_assignMemoryDataHost documents (x-error-codes); see isApiErrorCode. */
-export type AgentMemoryClaimDataHostErrorCode = "bad_request" | "realm_scope_unsupported" | "unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "fleet_disabled" | "refused_no_coordinator" | "refused_realm_changed" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "stopped" | "refused" | "service_unavailable" | "restriction_unknown";
+export type AgentMemoryClaimDataHostErrorCode = "bad_request" | "realm_scope_unsupported" | "unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "fleet_disabled" | "refused_no_coordinator" | "refused_realm_changed" | "refused_healthy_host" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "stopped" | "refused" | "service_unavailable" | "restriction_unknown";
 
 /** The error codes agent_flushMemory documents (x-error-codes); see isApiErrorCode. */
 export type AgentMemoryFlushErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "restriction_unknown";
@@ -35692,6 +36760,9 @@ export type AgentTodosCreateCommentErrorCode = "bad_request" | "realm_scope_unsu
 /** The error codes agent_approveTodoProposal documents (x-error-codes); see isApiErrorCode. */
 export type AgentTodosApproveProposalErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
 
+/** The error codes agent_askTodoProposalAgain documents (x-error-codes); see isApiErrorCode. */
+export type AgentTodosProposalsAskAgainErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
+
 /** The error codes agent_denyTodoProposal documents (x-error-codes); see isApiErrorCode. */
 export type AgentTodosDenyProposalErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
 
@@ -35699,7 +36770,7 @@ export type AgentTodosDenyProposalErrorCode = "bad_request" | "realm_scope_unsup
 export type AgentTodosReleaseErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
 
 /** The error codes agent_runTodo documents (x-error-codes); see isApiErrorCode. */
-export type AgentTodosStartErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
+export type AgentTodosStartErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "run_refused" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
 
 /** The error codes agent_snoozeTodo documents (x-error-codes); see isApiErrorCode. */
 export type AgentTodosSnoozeErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "todo_conflict" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";

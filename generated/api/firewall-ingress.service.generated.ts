@@ -366,6 +366,7 @@ export abstract class FirewallIngressServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiFirewallIngressCreateResponse>(requestUrl, requestData);
     
   }
@@ -470,6 +471,7 @@ export abstract class FirewallIngressServiceBase {
     // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
     // server, any answer or a lost connection is final; retries cover only a request that never did.
     requestData.responseIsFinal = true;
+    requestData.answersJson = true;
     return this.http.delete<ApiFirewallIngressDeleteResponse>(requestUrl, requestData);
     
   }
@@ -571,6 +573,7 @@ export abstract class FirewallIngressServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.patch<ToggleIngressRuleResponse>(requestUrl, requestData);
     
   }

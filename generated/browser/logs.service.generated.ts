@@ -8,7 +8,7 @@
  */
 
 import { HttpClient } from '../http-client.js';
-import { ValidationError } from '../errors.js';
+import { ValidationError, refuseRetiredOptions } from '../errors.js';
 import { findRequestServiceIndex, serviceIndexConflict } from '../../lib/service-index-params.js';
 import type {
   ApiResponse,
@@ -322,8 +322,10 @@ export abstract class LogsServiceBase {
    *
    * Returns buffered browser console messages (console.log, console.error, page errors) from every tab, including tabs the page or a CDP client opened, from their first load on. Keeps the last 500 entries. Object arguments are recorded with their content (on Firefox a preview of at most 2000 characters each, read through the browser's debugger so that recording runs none of the page's code: no getter, toJSON, toString or valueOf, no Proxy trap and no built-in the page replaced; it lists an object's own enumerable properties, a getter reads as `undefined` and is never called, a Proxy shows as `[Proxy]`, and maps, sets, typed arrays (except `BigInt64Array`, `BigUint64Array` and `Float16Array`, which Firefox reports as plain objects), dates, errors and functions show by type only; a tab's previews are built one argument at a time, at most 16 wait and later ones keep the placeholder, and after an object holding a BigInt, a BigInt64Array or BigUint64Array included, the rest of that document's lines keep theirs). Full capture needs the standard engine: on a stealth instance (`stealth=true`, the default) only messages the browser reports itself are recorded (failed resource loads, Content Security Policy violations), never the page's `console.*` calls, uncaught errors or unhandled rejections, and the answer carries `capture: "partial"` with a `reason`; start the instance with `stealth=false` to record everything. Without after, rows are in arrival order and dropped counts losses since the last clear. With after, rows follow latest revision order. Replace overlapping rows by firstCursor. An update keeps that identity and receives a fresh cursor. Interval losses count only discarded rows by last revision. Beyond 1024 losses a partly overlapping older range counts in full. Clear resets the cumulative loss counter and preserves cursors. A cursor or generation disables autostart.
    */
-  async listConsole(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; type?: string; since?: string; clear?: boolean; allowedOrigins?: string[]; after?: string; limit?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserLogsListConsoleResponse> {
-   const { browser_id, tabId, start, instanceGeneration, type, since, clear, allowedOrigins, after, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async listConsole(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; type?: string; since?: string; clear?: boolean; allowedOrigins?: string[]; after?: string; limit?: number; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserLogsListConsoleResponse> {
+   const { browser_id, tabId, start, instanceGeneration, type, since, clear, allowedOrigins, after, limit, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.logs.listConsole', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.logs.listConsole');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -387,6 +389,9 @@ export abstract class LogsServiceBase {
      }
      }
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -425,6 +430,11 @@ export abstract class LogsServiceBase {
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/console`, _templateVars || {}, requestData.query);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -471,6 +481,7 @@ export abstract class LogsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserLogsListConsoleResponse>(requestUrl, requestData);
@@ -481,10 +492,12 @@ export abstract class LogsServiceBase {
   /**
    * Get network logs
    *
-   * Returns buffered network request/response entries from every tab, including the first document request of a tab the page or a CDP client opened. Keeps the last 500 entries. `clear=true` also drops a new tab's first requests that are not listed yet. Without after, rows are in arrival order and dropped counts losses since the last clear. With after, rows follow latest revision order. Replace overlapping rows by requestId. An update keeps that identity and receives a fresh cursor. Interval losses count only discarded rows by last revision. Beyond 1024 losses a partly overlapping older range counts in full. Clear resets the cumulative loss counter and preserves cursors. A cursor or generation disables autostart.
+   * Returns buffered network request/response entries from every tab, including the first document request of a tab the page or a CDP client opened. Keeps the last 500 entries. `clear=true` also drops a new tab's first requests that are not listed yet. Without after, rows are in arrival order and dropped counts losses since the last clear. With after, rows follow latest revision order. Replace overlapping rows by requestId. An update keeps that identity and receives a fresh cursor. Interval losses count only discarded rows by last revision. Beyond 1024 losses a partly overlapping older range counts in full. Clear resets the cumulative loss counter and preserves cursors. A cursor or generation disables autostart. `urlPrefix`, `method`, `resourceType`, `status` and `state` choose rows before `limit` counts them; `dropped` still counts every lost row. A row comes back in a read with `after` when it changes, so `state=finished` with `after` lists each request once it is complete. Read one request with its headers and body with GET /network/{requestId}.
    */
-  async listNetwork(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; since?: string; clear?: boolean; allowedOrigins?: string[]; after?: string; limit?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserLogsListNetworkResponse> {
-   const { browser_id, tabId, start, instanceGeneration, since, clear, allowedOrigins, after, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async listNetwork(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; since?: string; clear?: boolean; allowedOrigins?: string[]; after?: string; limit?: number; urlPrefix?: string; method?: string; resourceType?: string; status?: string; state?: "request" | "response" | "finished" | "failed"; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserLogsListNetworkResponse> {
+   const { browser_id, tabId, start, instanceGeneration, since, clear, allowedOrigins, after, limit, urlPrefix, method, resourceType, status, state, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.logs.listNetwork', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.logs.listNetwork');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -545,6 +558,36 @@ export abstract class LogsServiceBase {
      }
      }
    }
+   // Runtime constraint validation for urlPrefix
+   if (urlPrefix !== undefined && urlPrefix !== null) {
+     if (typeof urlPrefix === 'string' && urlPrefix.length > 8192) {
+       throw new ValidationError('urlPrefix must be at most 8192 characters', 'urlPrefix');
+     }
+   }
+   // Runtime constraint validation for method
+   if (method !== undefined && method !== null) {
+     if (typeof method === 'string' && !new RegExp('^[A-Z]{1,32}$').test(method)) {
+       throw new ValidationError('method must match pattern: ^[A-Z]{1,32}$', 'method');
+     }
+   }
+   // Runtime constraint validation for resourceType
+   if (resourceType !== undefined && resourceType !== null) {
+   }
+   // Runtime constraint validation for status
+   if (status !== undefined && status !== null) {
+     if (typeof status === 'string' && !new RegExp('^([1-5][0-9]{2}|[1-5]xx)$').test(status)) {
+       throw new ValidationError('status must match pattern: ^([1-5][0-9]{2}|[1-5]xx)$', 'status');
+     }
+   }
+   // Runtime constraint validation for state
+   if (state !== undefined && state !== null) {
+     if (!['request', 'response', 'finished', 'failed'].includes(state)) {
+       throw new ValidationError('state must be one of: request, response, finished, failed', 'state');
+     }
+   }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -575,11 +618,31 @@ export abstract class LogsServiceBase {
     if (limit !== undefined) {
       requestData.query['limit'] = limit;
     }
+    if (urlPrefix !== undefined) {
+      requestData.query['urlPrefix'] = urlPrefix;
+    }
+    if (method !== undefined) {
+      requestData.query['method'] = method;
+    }
+    if (resourceType !== undefined) {
+      requestData.query['resourceType'] = resourceType;
+    }
+    if (status !== undefined) {
+      requestData.query['status'] = status;
+    }
+    if (state !== undefined) {
+      requestData.query['state'] = state;
+    }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/network`, _templateVars || {}, requestData.query);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -626,6 +689,7 @@ export abstract class LogsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserLogsListNetworkResponse>(requestUrl, requestData);

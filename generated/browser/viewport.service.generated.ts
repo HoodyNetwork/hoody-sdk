@@ -8,7 +8,7 @@
  */
 
 import { HttpClient } from '../http-client.js';
-import { ValidationError } from '../errors.js';
+import { ValidationError, refuseRetiredOptions } from '../errors.js';
 import { findRequestServiceIndex, serviceIndexConflict } from '../../lib/service-index-params.js';
 import type {
   ApiResponse,
@@ -329,8 +329,10 @@ export abstract class ViewportServiceBase {
 
 **Never auto-creates an instance.** `browser_host`/`browser_port` may be omitted when exactly one instance is running (it is selected); with zero instances the response is 404, with more than one it is 400 `AMBIGUOUS_INSTANCE`.
    */
-  async get(options?: { browser_host?: string; browser_port?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserViewportGetResponse> {
-   const { browser_host, browser_port, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async get(options?: { browser_host?: string; browser_port?: number; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserViewportGetResponse> {
+   const { browser_host, browser_port, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.viewport.get', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.viewport.get');
    // Runtime constraint validation for browser_host
    if (browser_host !== undefined && browser_host !== null) {
@@ -348,6 +350,9 @@ export abstract class ViewportServiceBase {
      }
      }
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -362,6 +367,11 @@ export abstract class ViewportServiceBase {
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/viewport`, _templateVars || {}, requestData.query);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -408,6 +418,7 @@ export abstract class ViewportServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserViewportGetResponse>(requestUrl, requestData);
@@ -431,8 +442,10 @@ Applies to every currently-open tab except crashed ones (listed with `crashed: t
 
 **Never auto-creates an instance.** Instance selection rules are identical to `GET /api/v1/browser/viewport`.
    */
-  async set(data: BrowserViewportSetRequest, options?: { browser_host?: string; browser_port?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserViewportSetResponse> {
-   const { browser_host, browser_port, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async set(data: BrowserViewportSetRequest, options?: { browser_host?: string; browser_port?: number; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserViewportSetResponse> {
+   const { browser_host, browser_port, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.viewport.set', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.viewport.set');
    // Validate required parameter: data
    if (data === undefined || data === null) {
@@ -454,6 +467,9 @@ Applies to every currently-open tab except crashed ones (listed with `crashed: t
      }
      }
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     requestData.body = data;
     // A string is a JSON value here ('123' is the string "123"): the client encodes it once
@@ -472,6 +488,11 @@ Applies to every currently-open tab except crashed ones (listed with `crashed: t
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/viewport`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -518,6 +539,7 @@ Applies to every currently-open tab except crashed ones (listed with `crashed: t
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<BrowserViewportSetResponse>(requestUrl, requestData);

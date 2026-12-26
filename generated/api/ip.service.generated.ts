@@ -314,6 +314,7 @@ export abstract class IpServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiIpGetResponse>(requestUrl, requestData);
     
   }
@@ -400,6 +401,7 @@ export abstract class IpServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiIpLookupResponse>(requestUrl, requestData);
     
   }

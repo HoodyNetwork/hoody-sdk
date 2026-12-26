@@ -381,6 +381,7 @@ export abstract class ProfilesServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<RunProfilesListResponse>(requestUrl, requestData);
@@ -453,6 +454,7 @@ export abstract class ProfilesServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<RunProfilesCreateResponse>(requestUrl, requestData);
@@ -551,6 +553,7 @@ The merged profile is validated before it is stored: an invalid value, an unknow
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<RunProfilesUpdateResponse>(requestUrl, requestData);
@@ -729,6 +732,7 @@ The merged profile is validated before it is stored: an invalid value, an unknow
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<RunProfilesUseResponse>(requestUrl, requestData);

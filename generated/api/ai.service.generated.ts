@@ -306,6 +306,7 @@ export abstract class AiServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiAiGetFreeUsageResponse>(requestUrl, requestData);
     
   }
@@ -374,6 +375,7 @@ export abstract class AiServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiAiListModelsResponse>(requestUrl, requestData);
     
   }

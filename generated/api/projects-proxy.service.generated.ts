@@ -389,6 +389,7 @@ export abstract class ProjectsProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiProjectsProxyGetUsageResponse>(requestUrl, requestData);
     
   }
@@ -485,6 +486,7 @@ export abstract class ProjectsProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiProjectsProxyGetPermissionsResponse>(requestUrl, requestData);
     
   }
@@ -601,6 +603,7 @@ export abstract class ProjectsProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiProjectsProxySetPermissionsResponse>(requestUrl, requestData);
     
   }
@@ -709,6 +712,7 @@ export abstract class ProjectsProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiProjectsProxyDeletePermissionsResponse>(requestUrl, requestData);
     
   }
@@ -825,6 +829,7 @@ export abstract class ProjectsProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.patch<ApiProjectsProxySetDefaultResponse>(requestUrl, requestData);
     
   }
@@ -960,6 +965,7 @@ export abstract class ProjectsProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiProjectsProxyDeleteGroupResponse>(requestUrl, requestData);
     
   }
@@ -1100,6 +1106,7 @@ export abstract class ProjectsProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiProjectsProxySetJwtGroupResponse>(requestUrl, requestData);
     
   }
@@ -1240,6 +1247,7 @@ export abstract class ProjectsProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiProjectsProxySetPasswordGroupResponse>(requestUrl, requestData);
     
   }
@@ -1380,6 +1388,7 @@ export abstract class ProjectsProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiProjectsProxySetIpGroupResponse>(requestUrl, requestData);
     
   }
@@ -1520,6 +1529,7 @@ export abstract class ProjectsProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiProjectsProxySetTokenGroupResponse>(requestUrl, requestData);
     
   }
@@ -1660,6 +1670,7 @@ export abstract class ProjectsProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiProjectsProxySetGroupPermissionResponse>(requestUrl, requestData);
     
   }
@@ -1795,6 +1806,7 @@ export abstract class ProjectsProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiProjectsProxyClearGroupPermissionsResponse>(requestUrl, requestData);
     
   }
@@ -1954,6 +1966,7 @@ export abstract class ProjectsProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiProjectsProxyDeleteGroupPermissionResponse>(requestUrl, requestData);
     
   }
@@ -2070,6 +2083,7 @@ export abstract class ProjectsProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.patch<UpdateProjectProxyStateResponse>(requestUrl, requestData);
     
   }

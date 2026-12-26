@@ -327,7 +327,7 @@ export abstract class MemoryItemsServiceBase {
    *
    * Lists memory records for a project. Filter via ?project=&kind=&type=&query=. The ?type= and ?query= filters apply ONLY to kind=memory (the default store); the lesson/slot/observation stores do not support these filters, so passing type/query with one of those kinds is REJECTED 400 rather than silently returning an unfiltered page. DAEMON-PAGINATED (unlike the client-paginated collections): the daemon caps the page size at 200 and never returns an unbounded set, so the response ALWAYS carries meta.page + meta.limit reflecting the EFFECTIVE page size: an omitted ?limit (or one over 200) pages at 200, NOT "no pagination". Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
    */
-  async list(options?: { project?: string; kind?: "memory" | "lesson" | "slot" | "observation"; type?: string; query?: string; page?: number; limit?: number; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentMemoryItemsListResponse> {
+  async list(options?: { project?: string; kind?: "memory" | "lesson" | "slot" | "observation" | "forgotten"; type?: string; query?: string; page?: number; limit?: number; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentMemoryItemsListResponse> {
    const { project, kind, type, query, page, limit, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.memory.items.list', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
@@ -337,8 +337,8 @@ export abstract class MemoryItemsServiceBase {
    }
    // Runtime constraint validation for kind
    if (kind !== undefined && kind !== null) {
-     if (!['memory', 'lesson', 'slot', 'observation'].includes(kind)) {
-       throw new ValidationError('kind must be one of: memory, lesson, slot, observation', 'kind');
+     if (!['memory', 'lesson', 'slot', 'observation', 'forgotten'].includes(kind)) {
+       throw new ValidationError('kind must be one of: memory, lesson, slot, observation, forgotten', 'kind');
      }
    }
    // Runtime constraint validation for type
@@ -465,6 +465,7 @@ export abstract class MemoryItemsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentMemoryItemsListResponse>(requestUrl, requestData);
@@ -730,7 +731,7 @@ export abstract class MemoryItemsServiceBase {
   /**
    * Save a memory item.
    *
-   * Stores a new memory record. A save here never supersedes an existing memory, however similar: two saves are always two records (an agent's own saves may still replace a near-duplicate). The reply carries the new record's id, type, title and version, and `superseded`: the id of the record this save replaced, always "" on this route. Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+   * Stores a new memory record. A save here never supersedes an existing memory, however similar: two saves are always two records (an agent's own saves may still replace a near-duplicate). The reply carries the new record's id, type, title and version, `project`: the key it is stored under, also when a folder was sent, and `superseded`: the id of the record this save replaced, always "" on this route. The memory never keeps a password, key, code or card number, nor what stands between <private> and </private>: [REDACTED] stands in its place and the reply says so in `note`, which is absent otherwise. Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
    */
   async create(data: AgentMemoryItemsCreateRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentMemoryItemsCreateResponse> {
    const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -817,6 +818,7 @@ export abstract class MemoryItemsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentMemoryItemsCreateResponse>(requestUrl, requestData);
@@ -827,7 +829,7 @@ export abstract class MemoryItemsServiceBase {
   /**
    * Delete a memory item.
    *
-   * Deletes a memory record. The delete is cross-project. Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. Deletes one or many records in a single call: address them by `ids`, or by `name`/`id` for a slot. To erase a whole project, including its summaries and relation graph, which cannot be deleted record by record, use DELETE /api/v1/agent/memory/projects/{project} instead. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+   * Deletes a memory record. Records are matched inside `project`: without it a memory, observation or lesson is not found and `deleted` is 0, and a slot means the global slot of that name. The delete is permanent. Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. Deletes one or many records in a single call: address them by `ids`, or by `name`/`id` for a slot. When a memory is deleted, the captured messages and tool records of the project that say the same are left out of the memory too, so that it is not told again. They are kept as they were: GET /api/v1/agent/memory/items with kind=forgotten lists them, and PATCH /api/v1/agent/memory/items/{id} with kind=forgotten and remembered=true puts one back. What else such a message says stays remembered, and the chat history is not touched. Deleting an id of that list removes the kept text. To erase a whole project, including its relation graph, which cannot be deleted record by record, and its summaries, which no list shows, use DELETE /api/v1/agent/memory/projects/{project} instead. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
    */
   async delete(data?: AgentMemoryItemsDeleteRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentMemoryItemsDeleteResponse> {
    const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -910,6 +912,7 @@ export abstract class MemoryItemsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<AgentMemoryItemsDeleteResponse>(requestUrl, requestData);
@@ -1041,6 +1044,7 @@ export abstract class MemoryItemsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentMemoryItemsGetResponse>(requestUrl, requestData);
@@ -1159,6 +1163,7 @@ export abstract class MemoryItemsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<AgentMemoryItemsUpdateResponse>(requestUrl, requestData);

@@ -315,6 +315,7 @@ export abstract class DomainsTldsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiDomainsTldsListPublicResponse>(requestUrl, requestData);
     
   }
@@ -376,6 +377,7 @@ export abstract class DomainsTldsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiDomainsTldsListResponse>(requestUrl, requestData);
     
   }
@@ -468,6 +470,7 @@ export abstract class DomainsTldsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiDomainsTldsGetResponse>(requestUrl, requestData);
     
   }

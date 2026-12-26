@@ -411,6 +411,7 @@ clipboard, window actions and input) starts it.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<DisplayWindowsListResponse>(requestUrl, requestData);
@@ -445,8 +446,12 @@ the connection closing, with or without a last frame, and open a new stream to g
 Errors before the stream starts are ordinary JSON answers. 8 streams per display and
 32 in all can be open at once. This operation is only at this path (there is no
 `/events` alias at the root).
+   *
+   * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+   * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+   * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
    */
-  async stream(options?: { displayId?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<DisplayWindowsStreamFrames>>> {
+  async stream(options?: { displayId?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; idleTimeoutMs?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<DisplayWindowsStreamFrames>>> {
    const { displayId, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'display.windows.stream');
    // Runtime constraint validation for displayId
@@ -534,7 +539,7 @@ Errors before the stream starts are ordinary JSON answers. 8 streams per display
     // lazy, so nothing is sent until the caller starts iterating.
     //
     // Cancel with requestOptions.signal. This route takes no resume cursor.
-        return this.http.streamEvents('get', requestUrl, requestData, { documentedErrorCodes: { NO_DISPLAY_CONTEXT: 'No display context', NO_WINDOW_MANAGER: 'No window manager', QUEUE_FULL: 'Too many event streams', WINDOW_LIST_FAILED: 'Listing windows failed', INTERNAL_ERROR: 'Unexpected server error', DISPLAY_NOT_AVAILABLE: 'Display not available' }, declaredEvents: ['snapshot', 'opened', 'closed', 'title_changed', 'raised', 'activated', 'error', 'end'] });
+        return this.http.streamEvents('get', requestUrl, requestData, { documentedErrorCodes: { NO_DISPLAY_CONTEXT: 'No display context', NO_WINDOW_MANAGER: 'No window manager', QUEUE_FULL: 'Too many event streams', WINDOW_LIST_FAILED: 'Listing windows failed', INTERNAL_ERROR: 'Unexpected server error', DISPLAY_NOT_AVAILABLE: 'Display not available' }, declaredEvents: ['snapshot', 'opened', 'closed', 'title_changed', 'raised', 'activated', 'error', 'end'], idleTimeoutMs: options?.idleTimeoutMs ?? 90000 });
 
   }
 
@@ -653,6 +658,7 @@ waiting.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<DisplayWindowsGetResponse>(requestUrl, requestData);
@@ -753,6 +759,7 @@ Starts a display that is waiting for its first use (the first start can take up 
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayWindowsFocusResponse>(requestUrl, requestData);
@@ -853,6 +860,7 @@ Starts a display that is waiting for its first use (the first start can take up 
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayWindowsMoveResponse>(requestUrl, requestData);
@@ -954,6 +962,7 @@ waiting.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayWindowsResizeResponse>(requestUrl, requestData);
@@ -1055,6 +1064,7 @@ waiting.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayWindowsMinimizeResponse>(requestUrl, requestData);
@@ -1155,6 +1165,7 @@ Starts a display that is waiting for its first use (the first start can take up 
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayWindowsRestoreResponse>(requestUrl, requestData);
@@ -1256,6 +1267,7 @@ waiting.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayWindowsCloseResponse>(requestUrl, requestData);
@@ -1381,6 +1393,7 @@ waiting.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayWindowsRaiseResponse>(requestUrl, requestData);
@@ -1476,6 +1489,7 @@ seconds. A display that is not running at all answers 503 `DISPLAY_NOT_AVAILABLE
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<DisplayWindowsGetActiveResponse>(requestUrl, requestData);
@@ -1578,6 +1592,7 @@ hits a resource limit, the display can start before the request is refused.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayWindowsSearchResponse>(requestUrl, requestData);
@@ -1698,6 +1713,7 @@ Starts a display that is waiting for its first use (the first start can take up 
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<DisplayWindowsGetGeometryResponse>(requestUrl, requestData);
@@ -1819,6 +1835,7 @@ waiting.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<DisplayWindowsGetTitleResponse>(requestUrl, requestData);
@@ -1942,6 +1959,7 @@ the display can start before the pattern is refused.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayWindowsWaitResponse>(requestUrl, requestData);

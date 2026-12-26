@@ -349,6 +349,7 @@ export abstract class MailSubdomainServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiMailSubdomainSetResponse>(requestUrl, requestData);
     
   }
@@ -442,6 +443,7 @@ export abstract class MailSubdomainServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiMailSubdomainDeleteResponse>(requestUrl, requestData);
     
   }
@@ -530,6 +532,7 @@ export abstract class MailSubdomainServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailSubdomainCheckResponse>(requestUrl, requestData);
     
   }

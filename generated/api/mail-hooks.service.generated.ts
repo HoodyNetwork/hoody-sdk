@@ -316,6 +316,7 @@ export abstract class MailHooksServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailHooksListResponse>(requestUrl, requestData);
     
   }
@@ -407,6 +408,7 @@ export abstract class MailHooksServiceBase {
         requestData.timeoutFloorMs = bodyDeadline + 5000;
       }
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailHooksCreateResponse>(requestUrl, requestData);
     
   }
@@ -496,6 +498,7 @@ export abstract class MailHooksServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailHooksGetResponse>(requestUrl, requestData);
     
   }
@@ -601,6 +604,7 @@ export abstract class MailHooksServiceBase {
         requestData.timeoutFloorMs = bodyDeadline + 5000;
       }
     }
+    requestData.answersJson = true;
     return this.http.patch<ApiMailHooksUpdateResponse>(requestUrl, requestData);
     
   }
@@ -690,6 +694,7 @@ export abstract class MailHooksServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiMailHooksDeleteResponse>(requestUrl, requestData);
     
   }
@@ -797,6 +802,7 @@ export abstract class MailHooksServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailHooksRotateSecretResponse>(requestUrl, requestData);
     
   }
@@ -886,6 +892,7 @@ export abstract class MailHooksServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailHooksTestResponse>(requestUrl, requestData);
     
   }
@@ -1026,6 +1033,7 @@ export abstract class MailHooksServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailHooksListDeliveriesResponse>(requestUrl, requestData);
     
   }

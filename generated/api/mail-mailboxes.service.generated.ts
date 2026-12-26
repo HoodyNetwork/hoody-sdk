@@ -391,6 +391,7 @@ export abstract class MailMailboxesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailMailboxesListResponse>(requestUrl, requestData);
     
   }
@@ -730,6 +731,7 @@ export abstract class MailMailboxesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailMailboxesCreateResponse>(requestUrl, requestData);
     
   }
@@ -826,6 +828,7 @@ export abstract class MailMailboxesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailMailboxesGetResponse>(requestUrl, requestData);
     
   }
@@ -930,6 +933,7 @@ export abstract class MailMailboxesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.patch<ApiMailMailboxesUpdateResponse>(requestUrl, requestData);
     
   }
@@ -1026,6 +1030,7 @@ export abstract class MailMailboxesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiMailMailboxesDeleteResponse>(requestUrl, requestData);
     
   }
@@ -1126,6 +1131,7 @@ export abstract class MailMailboxesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailMailboxesRestoreResponse>(requestUrl, requestData);
     
   }
@@ -1262,6 +1268,7 @@ export abstract class MailMailboxesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailMailboxesCheckFromResponse>(requestUrl, requestData);
     
   }

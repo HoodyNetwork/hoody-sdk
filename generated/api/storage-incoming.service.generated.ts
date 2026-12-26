@@ -361,6 +361,7 @@ export abstract class StorageIncomingServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiStorageIncomingListByComputerResponse>(requestUrl, requestData);
     
   }
@@ -440,6 +441,7 @@ export abstract class StorageIncomingServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiStorageIncomingListResponse>(requestUrl, requestData);
     
   }
@@ -698,6 +700,10 @@ export abstract class StorageIncomingServiceBase {
    * Toggle incoming share mount
    *
    * Enable or disable mounting of an incoming share. Allows target computer owner to accept/reject incoming shares. Both creator's enabled flag and receiver's mount flag must be true for the share to be mounted. After many changes in a short time, opting in (`mount: true`) answers 429 SHARE_CHANGE_COOLDOWN with the wait in Retry-After; opting out is never held.
+   *
+   * By default this call waits up to 6 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+   *
+   * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   protected async __toggleIncomingShareMount(id: string, shareId: string, data: ToggleIncomingShareMountRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ToggleIncomingShareMountResponse> {
@@ -820,6 +826,12 @@ export abstract class StorageIncomingServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    // This operation's own deadline (x-request-timeout): the least the call waits, unless the
+    // caller passes timeoutMs. A longer client timeout, or none (0), stands.
+    if (requestData.timeoutMs === undefined) {
+      requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 360000);
+    }
+    requestData.answersJson = true;
     return this.http.patch<ToggleIncomingShareMountResponse>(requestUrl, requestData);
     
   }
@@ -830,6 +842,8 @@ export abstract class StorageIncomingServiceBase {
    * Toggle incoming share mount
    *
    * Sends mount=true on every call; the caller cannot override it.
+   * By default this call waits up to 6 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+   * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
    */
   mount(id: Parameters<StorageIncomingServiceBase['__toggleIncomingShareMount']>[0], shareId: Parameters<StorageIncomingServiceBase['__toggleIncomingShareMount']>[1], ...args: FacadeBodyArgs<FacadeWithout<NonNullable<Parameters<StorageIncomingServiceBase['__toggleIncomingShareMount']>[2]>, "mount">, [options?: NonNullable<Parameters<StorageIncomingServiceBase['__toggleIncomingShareMount']>[3]>]>): ReturnType<StorageIncomingServiceBase['__toggleIncomingShareMount']>;
   async mount(...__args: unknown[]): Promise<unknown> {
@@ -848,6 +862,8 @@ export abstract class StorageIncomingServiceBase {
    * Toggle incoming share mount
    *
    * Sends mount=false on every call; the caller cannot override it.
+   * By default this call waits up to 6 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+   * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
    */
   unmount(id: Parameters<StorageIncomingServiceBase['__toggleIncomingShareMount']>[0], shareId: Parameters<StorageIncomingServiceBase['__toggleIncomingShareMount']>[1], ...args: FacadeBodyArgs<FacadeWithout<NonNullable<Parameters<StorageIncomingServiceBase['__toggleIncomingShareMount']>[2]>, "mount">, [options?: NonNullable<Parameters<StorageIncomingServiceBase['__toggleIncomingShareMount']>[3]>]>): ReturnType<StorageIncomingServiceBase['__toggleIncomingShareMount']>;
   async unmount(...__args: unknown[]): Promise<unknown> {

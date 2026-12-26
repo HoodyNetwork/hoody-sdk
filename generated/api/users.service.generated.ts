@@ -351,6 +351,7 @@ export abstract class UsersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiUsersGetResponse>(requestUrl, requestData);
     
   }
@@ -455,6 +456,7 @@ export abstract class UsersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiUsersUpdateResponse>(requestUrl, requestData);
     
   }
@@ -581,6 +583,7 @@ export abstract class UsersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiUsersListSecurityHistoryResponse>(requestUrl, requestData);
     
   }
@@ -908,6 +911,7 @@ export abstract class UsersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiUsersCompleteOnboardingMilestoneResponse>(requestUrl, requestData);
     
   }
@@ -977,6 +981,7 @@ export abstract class UsersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiUsersRetrySetupResponse>(requestUrl, requestData);
     
   }
@@ -1057,6 +1062,7 @@ export abstract class UsersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiUsersRedeemInviteResponse>(requestUrl, requestData);
     
   }
@@ -1129,6 +1135,7 @@ export abstract class UsersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiUsersGetFreeTierStatusResponse>(requestUrl, requestData);
     
   }

@@ -386,6 +386,7 @@ To open an entry, resolve its catalog_id with pick=first: the starter source ran
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<RunCatalogListResponse>(requestUrl, requestData);

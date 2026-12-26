@@ -325,10 +325,10 @@ export abstract class ChallengesServiceBase {
    *
    * Inspects one tab once and lists the CAPTCHA widgets and bot-challenge pages on its current document: reCAPTCHA (v2, v3, Enterprise), hCaptcha, Cloudflare Turnstile and its interstitial page, Arkose Labs, AWS WAF, DataDome, PerimeterX (HUMAN) and GeeTest. Each entry says which vendor, whether a person must act now (`interactive`), the frame and where it shows. Detection is read in an isolated context the page cannot see, from frame addresses, widget containers and the page's own navigation answers; nothing is clicked, typed or solved. Recognition follows public integration markers and can miss a customized or new integration (README "CAPTCHA and challenge detection"). Inspecting needs no watch and starts none; `onChallenge`, `effectivePolicy` and `handoffState` report the tab's watch (POST /challenges). The inspection takes at most 3250 ms of `timeoutMs`; a page with more than 200 frames or a very large document gives `partial: true`. While an ordinary handoff is ready the answer is the last known list with `partial: true`. Never creates an instance and never takes the tab gate. Chromium only. The answer has `Cache-Control: no-store`.
    */
-  async list(options?: { browser_id?: string; instanceGeneration?: string; tabId?: number; operationTimeoutMs?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserChallengesListResponse> {
-   const { browser_id, instanceGeneration, tabId, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async list(options?: { browser_id?: string; instanceGeneration?: string; tabId?: number; operationTimeoutMs?: number; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserChallengesListResponse> {
+   const { browser_id, instanceGeneration, tabId, operationTimeoutMs, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
-   refuseRetiredOptions(options, 'browser.challenges.list', [['paramTimeoutMs', 'operationTimeoutMs']]);
+   refuseRetiredOptions(options, 'browser.challenges.list', [['paramTimeoutMs', 'operationTimeoutMs'], ['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.challenges.list');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -371,6 +371,9 @@ export abstract class ChallengesServiceBase {
      }
      }
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -391,6 +394,11 @@ export abstract class ChallengesServiceBase {
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/challenges`, _templateVars || {}, requestData.query);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -437,6 +445,7 @@ export abstract class ChallengesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserChallengesListResponse>(requestUrl, requestData);
@@ -449,8 +458,10 @@ export abstract class ChallengesServiceBase {
    *
    * Sets one tab's challenge policy in the JSON body. `report` installs a watch: the tab is checked when frames attach or navigate (after 250 ms), when an operation or navigation settles, on page load, and in the background (frames every second, the document every five seconds); a challenge found publishes `challenge.detected` (`data.kind` `captcha`) and its end `challenge.cleared` on GET /events. `handoff` does the same and, on a visible (headful) browser, opens one handoff (GET /handoff, `reason` `verification`, 10 minutes) when an interactive challenge is confirmed, so a person can solve it in the live view; the watch then reports only, until the policy is sent again. On a headless instance `handoff` acts as `report` (`effectivePolicy`, `needsVisibleBrowser`). `off` removes the watch and forgets its observations. A watch belongs to one tab of one instance generation: it survives navigation and ends when the tab closes or crashes or the instance is replaced. At most 8 watches per instance; repeating the same policy changes nothing. The write reads no page and never takes the tab gate. Never creates an instance. Chromium only. The answer has `Cache-Control: no-store`.
    */
-  async setPolicy(data: BrowserChallengesSetPolicyRequest, options?: { browser_id?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserChallengesSetPolicyResponse> {
-   const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async setPolicy(data: BrowserChallengesSetPolicyRequest, options?: { browser_id?: string; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserChallengesSetPolicyResponse> {
+   const { browser_id, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.challenges.setPolicy', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.challenges.setPolicy');
    // Validate required parameter: data
    if (data === undefined || data === null) {
@@ -458,6 +469,9 @@ export abstract class ChallengesServiceBase {
    }
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
+   }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
    }
     const requestData: any = {};
     requestData.body = data;
@@ -474,6 +488,11 @@ export abstract class ChallengesServiceBase {
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/challenges`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -520,6 +539,7 @@ export abstract class ChallengesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<BrowserChallengesSetPolicyResponse>(requestUrl, requestData);

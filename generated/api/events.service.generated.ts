@@ -343,6 +343,7 @@ export abstract class EventsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiEventsGetStatsResponse>(requestUrl, requestData);
     
   }
@@ -555,6 +556,7 @@ export abstract class EventsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiEventsListResponse>(requestUrl, requestData);
     
   }
@@ -884,6 +886,7 @@ export abstract class EventsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiEventsClearResponse>(requestUrl, requestData);
     
   }
@@ -980,6 +983,7 @@ export abstract class EventsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiEventsGetResponse>(requestUrl, requestData);
     
   }
@@ -1076,6 +1080,7 @@ export abstract class EventsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiEventsDeleteResponse>(requestUrl, requestData);
     
   }
@@ -1152,6 +1157,7 @@ export abstract class EventsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiEventsPurgeResponse>(requestUrl, requestData);
     
   }

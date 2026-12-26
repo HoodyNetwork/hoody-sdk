@@ -343,6 +343,7 @@ export abstract class ComputersEnvServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiComputersEnvListResponse>(requestUrl, requestData);
     
   }
@@ -444,6 +445,7 @@ export abstract class ComputersEnvServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiComputersEnvUpdateResponse>(requestUrl, requestData);
     
   }
@@ -575,6 +577,7 @@ export abstract class ComputersEnvServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiComputersEnvSetResponse>(requestUrl, requestData);
     
   }
@@ -698,6 +701,7 @@ export abstract class ComputersEnvServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiComputersEnvDeleteResponse>(requestUrl, requestData);
     
   }

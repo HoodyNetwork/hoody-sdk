@@ -345,6 +345,7 @@ export abstract class MailAiFilterServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailAiFilterGetResponse>(requestUrl, requestData);
     
   }
@@ -449,6 +450,7 @@ export abstract class MailAiFilterServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiMailAiFilterSetResponse>(requestUrl, requestData);
     
   }
@@ -553,6 +555,7 @@ export abstract class MailAiFilterServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailAiFilterTestResponse>(requestUrl, requestData);
     
   }

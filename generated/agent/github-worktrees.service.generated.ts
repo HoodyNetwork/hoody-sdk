@@ -407,6 +407,7 @@ export abstract class GithubWorktreesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentGithubWorktreesListResponse>(requestUrl, requestData);
@@ -510,6 +511,7 @@ export abstract class GithubWorktreesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentGithubWorktreesCreateResponse>(requestUrl, requestData);
@@ -613,6 +615,7 @@ export abstract class GithubWorktreesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentGithubWorktreesDeleteResponse>(requestUrl, requestData);

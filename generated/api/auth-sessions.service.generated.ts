@@ -350,6 +350,7 @@ export abstract class AuthSessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiAuthSessionsListResponse>(requestUrl, requestData);
     
   }
@@ -688,6 +689,7 @@ export abstract class AuthSessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiAuthSessionsRevokeResponse>(requestUrl, requestData);
     
   }
@@ -749,6 +751,7 @@ export abstract class AuthSessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthSessionsRevokeOthersResponse>(requestUrl, requestData);
     
   }

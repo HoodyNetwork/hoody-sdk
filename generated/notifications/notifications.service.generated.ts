@@ -318,7 +318,7 @@ export abstract class NotificationsServiceBase {
   /**
    * Dismiss notifications
    *
-   * Marks notification IDs as dismissed. Dismissed notifications are left out of later GET responses (and of every query: `/all`, lists and single displays).
+   * Marks notification IDs as dismissed. Dismissed notifications are left out of later GET responses (and of every query: `/all`, lists and single displays). A dismissal covers the notification with that ID and its later updates (a progress display, for example). IDs start again when the computer restarts, so a new notification can get the same ID: it is listed until it is dismissed too. Earlier notifications with that ID are hidden as well. Without `displayId` this also hides the next notification with that ID on another display, until that display's numbering starts again.
 
 Without `displayId` (or with `null`) the IDs are dismissed globally, on every display. With `displayId` they are dismissed only on that display, which matters because notification IDs are numbered per display.
    */
@@ -382,6 +382,7 @@ Without `displayId` (or with `null`) the IDs are dismissed globally, on every di
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<NotificationsDismissResponse>(requestUrl, requestData);
@@ -460,6 +461,7 @@ Without `displayId` (or with `null`) the IDs are dismissed globally, on every di
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<NotificationsRestoreResponse>(requestUrl, requestData);
@@ -532,6 +534,7 @@ Without `displayId` (or with `null`) the IDs are dismissed globally, on every di
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<NotificationsSendResponse>(requestUrl, requestData);
@@ -544,7 +547,7 @@ Without `displayId` (or with `null`) the IDs are dismissed globally, on every di
    *
    * Streams new notifications as they are written.
 
-- **WebSocket**: send a WebSocket upgrade request. A disallowed `Origin` is refused with `403` before the upgrade. Otherwise the server answers `101 Switching Protocols`; problems found after that arrive as JSON `error` frames on the socket, never as HTTP status codes: the per-IP connection limit sends `error` and closes without a status code (clients see 1005); an invalid display ID in the query sends `error` and the socket stays open; too many client messages per minute (text and binary frames) sends `error` and closes with 1008. Close codes: 1000 server shutting down, 1001 heartbeat timeout (sent when a heartbeat tick finds the two earlier heartbeats unanswered by any client frame, pong included), 1008 message rate limit. A send that stalls for more than 10 seconds drops the connection without a close frame. Clients should reconnect with backoff after any close they did not start.
+- **WebSocket**: send a WebSocket upgrade request. A disallowed `Origin` is refused with `403` before the upgrade. Otherwise the server answers `101 Switching Protocols`; problems found after that arrive as JSON `error` frames on the socket, never as HTTP status codes: the per-IP connection limit sends `error` and closes without a status code (clients see 1005); an invalid display ID in the query sends `error` and the socket stays open; too many client messages per minute (text and binary frames) sends `error` and closes with 1008. Close codes: 1012 server shutting down, which includes a restart, 1001 heartbeat timeout (sent when a heartbeat tick finds the two earlier heartbeats unanswered by any client frame, pong included), 1008 message rate limit. A send that stalls for more than 10 seconds drops the connection without a close frame. Clients should reconnect with backoff after any close they did not start.
 - **Server-Sent Events**: any other GET returns `200 text/event-stream`. Each event's `data` is one JSON message described in `x-async-api`; the first is `connected`. The `retry` field asks EventSource to reconnect after 3 seconds. The stream ends when the server shuts down.
 
 Both transports send a `heartbeat` message (WebSocket: every 30 seconds, first one 30 seconds after connect; SSE: every 15 seconds, first one right after `connected`) and a `resync` message when the client fell behind and notifications were skipped; re-fetch those with `GET /api/v1/notifications/{display}?since=<last seen timestamp>`.
@@ -728,14 +731,18 @@ Both transports send a `heartbeat` message (WebSocket: every 30 seconds, first o
    *
    * Streams new notifications as they are written.
 
-- **WebSocket**: send a WebSocket upgrade request. A disallowed `Origin` is refused with `403` before the upgrade. Otherwise the server answers `101 Switching Protocols`; problems found after that arrive as JSON `error` frames on the socket, never as HTTP status codes: the per-IP connection limit sends `error` and closes without a status code (clients see 1005); an invalid display ID in the query sends `error` and the socket stays open; too many client messages per minute (text and binary frames) sends `error` and closes with 1008. Close codes: 1000 server shutting down, 1001 heartbeat timeout (sent when a heartbeat tick finds the two earlier heartbeats unanswered by any client frame, pong included), 1008 message rate limit. A send that stalls for more than 10 seconds drops the connection without a close frame. Clients should reconnect with backoff after any close they did not start.
+- **WebSocket**: send a WebSocket upgrade request. A disallowed `Origin` is refused with `403` before the upgrade. Otherwise the server answers `101 Switching Protocols`; problems found after that arrive as JSON `error` frames on the socket, never as HTTP status codes: the per-IP connection limit sends `error` and closes without a status code (clients see 1005); an invalid display ID in the query sends `error` and the socket stays open; too many client messages per minute (text and binary frames) sends `error` and closes with 1008. Close codes: 1012 server shutting down, which includes a restart, 1001 heartbeat timeout (sent when a heartbeat tick finds the two earlier heartbeats unanswered by any client frame, pong included), 1008 message rate limit. A send that stalls for more than 10 seconds drops the connection without a close frame. Clients should reconnect with backoff after any close they did not start.
 - **Server-Sent Events**: any other GET returns `200 text/event-stream`. Each event's `data` is one JSON message described in `x-async-api`; the first is `connected`. The `retry` field asks EventSource to reconnect after 3 seconds. The stream ends when the server shuts down.
 
 Both transports send a `heartbeat` message (WebSocket: every 30 seconds, first one 30 seconds after connect; SSE: every 15 seconds, first one right after `connected`) and a `resync` message when the client fell behind and notifications were skipped; re-fetch those with `GET /api/v1/notifications/{display}?since=<last seen timestamp>`.
 
 `displays` is required for SSE. For WebSocket it is optional: without it no notification is delivered until the client sends a `subscribe` message. The protocol Ping and the `heartbeat` message are sent either way.
+   *
+   * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+   * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+   * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
    */
-  async stream(options?: { displays?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<IEventStream> {
+  async stream(options?: { displays?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; idleTimeoutMs?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<IEventStream> {
    const { displays, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'notifications.stream');
    // Runtime constraint validation for displays
@@ -807,7 +814,7 @@ Both transports send a `heartbeat` message (WebSocket: every 30 seconds, first o
     // lazy, so nothing is sent until the caller starts iterating.
     //
     // Cancel with requestOptions.signal. This route takes no resume cursor.
-        return this.http.streamEvents('get', requestUrl, requestData);
+        return this.http.streamEvents('get', requestUrl, requestData, { idleTimeoutMs: options?.idleTimeoutMs ?? 90000 });
 
   }
 
@@ -819,7 +826,7 @@ Both transports send a `heartbeat` message (WebSocket: every 30 seconds, first o
 
 Without `since`, `after_id` and `cursor` the response holds the newest `limit` notifications, newest first. With any of them it holds the OLDEST `limit` matching notifications after that point, oldest first, so a client can catch up page by page: pass `data.next_cursor` back as `cursor` while `data.has_more` is true, and the pages join into one ascending list with every matching notification exactly once. To read the whole history, start with `since=0`. Rows with the same timestamp, display and id (the same notification stored in two history files) are one notification and returned once.
 
-Dismissed notifications are left out: a row is hidden when its id was dismissed globally or for its own display. Rows without an id are left out and do not count toward `limit`.
+Dismissed notifications are left out: a row is hidden when its notification was dismissed globally or for its own display; a new notification that got a dismissed id after a restart is listed. Rows without an id are left out and do not count toward `limit`.
 
 Without `username` or `session`, every history file is read (the same files the stream watches, including user session files), and only rows for the requested displays are returned. So any notification the stream delivered can be fetched again here, unless it was dismissed or has expired. `username`/`session` narrow the read to that user's (and session's) files: both -> `{username}-{session}-notifications.json`; `username` only -> that user's session files and `{username}-display-N` files; `session` only -> `*-{session}` files. Rows are still filtered by display.
    */
@@ -986,6 +993,7 @@ Without `username` or `session`, every history file is read (the same files the 
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<NotificationsListResponse>(requestUrl, requestData);

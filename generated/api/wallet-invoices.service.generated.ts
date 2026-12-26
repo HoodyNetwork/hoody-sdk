@@ -390,6 +390,7 @@ export abstract class WalletInvoicesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiWalletInvoicesListResponse>(requestUrl, requestData);
     
   }
@@ -737,6 +738,7 @@ export abstract class WalletInvoicesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiWalletInvoicesGetResponse>(requestUrl, requestData);
     
   }
@@ -951,6 +953,7 @@ export abstract class WalletInvoicesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiWalletInvoicesCreateResponse>(requestUrl, requestData);
     
   }
@@ -1055,6 +1058,7 @@ export abstract class WalletInvoicesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiWalletInvoicesReissueResponse>(requestUrl, requestData);
     
   }

@@ -453,6 +453,7 @@ export abstract class MailThreadsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailThreadsListResponse>(requestUrl, requestData);
     
   }
@@ -836,6 +837,7 @@ export abstract class MailThreadsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailThreadsGetResponse>(requestUrl, requestData);
     
   }

@@ -379,6 +379,7 @@ export abstract class MailOptoutsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailOptoutsListResponse>(requestUrl, requestData);
     
   }
@@ -732,6 +733,7 @@ export abstract class MailOptoutsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailOptoutsAddResponse>(requestUrl, requestData);
     
   }
@@ -855,6 +857,7 @@ export abstract class MailOptoutsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiMailOptoutsRemoveResponse>(requestUrl, requestData);
     
   }
@@ -959,6 +962,7 @@ export abstract class MailOptoutsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailOptoutsCheckResponse>(requestUrl, requestData);
     
   }

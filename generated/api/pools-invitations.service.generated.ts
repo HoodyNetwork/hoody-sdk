@@ -315,6 +315,7 @@ export abstract class PoolsInvitationsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiPoolsInvitationsListResponse>(requestUrl, requestData);
     
   }
@@ -411,6 +412,7 @@ export abstract class PoolsInvitationsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiPoolsInvitationsAcceptResponse>(requestUrl, requestData);
     
   }
@@ -507,6 +509,7 @@ export abstract class PoolsInvitationsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiPoolsInvitationsRejectResponse>(requestUrl, requestData);
     
   }

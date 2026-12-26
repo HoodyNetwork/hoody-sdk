@@ -441,6 +441,7 @@ export abstract class HistoryServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserHistoryListResponse>(requestUrl, requestData);
@@ -783,6 +784,7 @@ Page changes made before the delete that were not yet written (a page's same-doc
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<BrowserHistoryClearResponse>(requestUrl, requestData);

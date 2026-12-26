@@ -357,6 +357,7 @@ export abstract class SupportTicketsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiSupportTicketsListResponse>(requestUrl, requestData);
     
   }
@@ -677,6 +678,7 @@ export abstract class SupportTicketsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiSupportTicketsCreateResponse>(requestUrl, requestData);
     
   }
@@ -771,6 +773,7 @@ export abstract class SupportTicketsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiSupportTicketsListChangesResponse>(requestUrl, requestData);
     
   }
@@ -853,6 +856,7 @@ export abstract class SupportTicketsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiSupportTicketsGetByKeyResponse>(requestUrl, requestData);
     
   }
@@ -963,6 +967,7 @@ export abstract class SupportTicketsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiSupportTicketsGetMessageByKeyResponse>(requestUrl, requestData);
     
   }
@@ -1098,6 +1103,7 @@ export abstract class SupportTicketsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiSupportTicketsGetResponse>(requestUrl, requestData);
     
   }
@@ -1197,6 +1203,7 @@ export abstract class SupportTicketsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiSupportTicketsReplyResponse>(requestUrl, requestData);
     
   }
@@ -1286,6 +1293,7 @@ export abstract class SupportTicketsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiSupportTicketsCloseResponse>(requestUrl, requestData);
     
   }

@@ -312,6 +312,7 @@ export abstract class MailPlansServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailPlansListResponse>(requestUrl, requestData);
     
   }

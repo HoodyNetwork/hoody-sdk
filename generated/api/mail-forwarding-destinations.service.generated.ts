@@ -313,6 +313,7 @@ export abstract class MailForwardingDestinationsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailForwardingDestinationsListResponse>(requestUrl, requestData);
     
   }
@@ -396,6 +397,7 @@ export abstract class MailForwardingDestinationsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailForwardingDestinationsAddResponse>(requestUrl, requestData);
     
   }
@@ -485,6 +487,7 @@ export abstract class MailForwardingDestinationsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiMailForwardingDestinationsRemoveResponse>(requestUrl, requestData);
     
   }
@@ -582,6 +585,7 @@ export abstract class MailForwardingDestinationsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailForwardingDestinationsResendConfirmationResponse>(requestUrl, requestData);
     
   }
@@ -679,6 +683,7 @@ export abstract class MailForwardingDestinationsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailForwardingDestinationsResumeResponse>(requestUrl, requestData);
     
   }

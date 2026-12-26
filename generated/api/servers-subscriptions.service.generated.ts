@@ -379,6 +379,7 @@ export abstract class ServersSubscriptionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiServersSubscriptionsListResponse>(requestUrl, requestData);
     
   }
@@ -708,6 +709,7 @@ export abstract class ServersSubscriptionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiServersSubscriptionsBuyResponse>(requestUrl, requestData);
     
   }
@@ -809,6 +811,7 @@ export abstract class ServersSubscriptionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiServersSubscriptionsGetResponse>(requestUrl, requestData);
     
   }
@@ -942,6 +945,7 @@ export abstract class ServersSubscriptionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiServersSubscriptionsListPeriodsResponse>(requestUrl, requestData);
     
   }
@@ -1316,6 +1320,7 @@ export abstract class ServersSubscriptionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiServersSubscriptionsListHistoryResponse>(requestUrl, requestData);
     
   }
@@ -1716,6 +1721,7 @@ export abstract class ServersSubscriptionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiServersSubscriptionsQuoteResponse>(requestUrl, requestData);
     
   }
@@ -1819,6 +1825,7 @@ export abstract class ServersSubscriptionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiServersSubscriptionsUpgradeResponse>(requestUrl, requestData);
     
   }
@@ -1922,6 +1929,7 @@ export abstract class ServersSubscriptionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiServersSubscriptionsPayResponse>(requestUrl, requestData);
     
   }
@@ -2023,6 +2031,7 @@ export abstract class ServersSubscriptionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiServersSubscriptionsSetBillingTermResponse>(requestUrl, requestData);
     
   }
@@ -2116,6 +2125,7 @@ export abstract class ServersSubscriptionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiServersSubscriptionsCancelResponse>(requestUrl, requestData);
     
   }
@@ -2217,6 +2227,7 @@ export abstract class ServersSubscriptionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<SetSubserverSubscriptionAutoRenewResponse>(requestUrl, requestData);
     
   }

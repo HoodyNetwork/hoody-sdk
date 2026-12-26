@@ -315,6 +315,7 @@ export abstract class MailServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailGetUsageResponse>(requestUrl, requestData);
     
   }
@@ -383,6 +384,7 @@ export abstract class MailServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailGetSummaryResponse>(requestUrl, requestData);
     
   }
@@ -507,6 +509,7 @@ export abstract class MailServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailSendResponse>(requestUrl, requestData);
     
   }

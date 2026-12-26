@@ -1091,6 +1091,10 @@ export type ComputerFailedPayload = {
     current_status: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled";
     reason?: string;
     operation_id?: string;
+    failure_reason?: {
+        code: "CREATE_NOT_STARTED" | "CREATE_FAILED" | "COPY_FAILED" | "SERVER_NETWORK_LIMITS_PENDING";
+        message: string;
+    };
 };
 
 /** Payload of `computer.network.created` (schema_version 1). */
@@ -1259,7 +1263,7 @@ export type ComputerOperationCompletedPayload = {
         kind: string;
         status: "completed" | "failed" | "terminated" | "timeout";
         exit_code: number | null;
-        reason_code?: "nonzero_exit" | "failed" | "terminated" | "timeout";
+        reason_code?: "nonzero_exit" | "failed" | "terminated" | "timeout" | "left_stopped" | "network_limits_pending";
         supersedes?: "completed" | "failed" | "terminated" | "timeout";
     };
 };
@@ -1274,7 +1278,7 @@ export type ComputerOperationFailedPayload = {
         kind: string;
         status: "completed" | "failed" | "terminated" | "timeout";
         exit_code: number | null;
-        reason_code?: "nonzero_exit" | "failed" | "terminated" | "timeout";
+        reason_code?: "nonzero_exit" | "failed" | "terminated" | "timeout" | "left_stopped" | "network_limits_pending";
         supersedes?: "completed" | "failed" | "terminated" | "timeout";
     };
 };

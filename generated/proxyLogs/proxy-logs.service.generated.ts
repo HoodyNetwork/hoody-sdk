@@ -667,6 +667,7 @@ export abstract class ProxyLogsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<ProxyLogsListResponse>(requestUrl, requestData);
@@ -1227,6 +1228,7 @@ export abstract class ProxyLogsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<ProxyLogsGetStatsResponse>(requestUrl, requestData);
@@ -1265,8 +1267,12 @@ The replay buffer holds at most the 2,000 most recent frames and at most 8 MiB o
 **Server restart**: a restart ends every open stream without an event and the replay buffer starts empty, so reconnecting with an id from before the restart gets a `gap` event followed by new frames.
 
 A `: keepalive\n\n` comment heartbeat every 5 s keeps the connection alive. The server also sends one `: open\n\n` comment as soon as the stream is set up, after any initial batch, replay or `gap` event, so a stream with nothing to deliver yet still starts at once. Both are SSE comments, not frames: ignore them.
+   *
+   * The service sends a heartbeat, so silence means that the connection died without a word (a changed
+   * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
+   * `ETIMEDOUT`: open it again. `idleTimeoutMs` sets another limit, 0 waits for ever.
    */
-  async stream(options?: { projectId?: string; computerId?: string; serviceName?: string; kind?: "request" | "response" | "event"; level?: string; excludeService?: string; source?: "backend" | "edge"; afterId?: number; lastEventId?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<IEventStream> {
+  async stream(options?: { projectId?: string; computerId?: string; serviceName?: string; kind?: "request" | "response" | "event"; level?: string; excludeService?: string; source?: "backend" | "edge"; afterId?: number; lastEventId?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; idleTimeoutMs?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<IEventStream> {
    const { projectId, computerId, serviceName, kind, level, excludeService, source, afterId, lastEventId, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'proxyLogs.stream', [['LastEventID', 'lastEventId'], ['containerId', 'computerId']]);
@@ -1410,7 +1416,7 @@ A `: keepalive\n\n` comment heartbeat every 5 s keeps the connection alive. The 
     //
     // Cancel with requestOptions.signal; resume by passing the id of the last
     // frame you received as lastEventId.
-    return this.http.streamEvents('get', requestUrl, requestData, { documentedErrorCodes: { INVALID_QUERY_PARAMETER: 'Invalid query parameter', LOGS_SCOPE_UNAVAILABLE: 'Log cannot be read' } });
+    return this.http.streamEvents('get', requestUrl, requestData, { documentedErrorCodes: { INVALID_QUERY_PARAMETER: 'Invalid query parameter', LOGS_SCOPE_UNAVAILABLE: 'Log cannot be read' }, idleTimeoutMs: options?.idleTimeoutMs ?? 90000 });
 
   }
 

@@ -377,6 +377,7 @@ export abstract class BotPeersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiBotPeersListResponse>(requestUrl, requestData);
     
   }
@@ -706,6 +707,7 @@ export abstract class BotPeersServiceBase {
     }
     // A 400 OTP_REQUIRED on this call is answered by one resend with the code onStepUp returns.
     requestData.stepUpField = 'otp_code';
+    requestData.answersJson = true;
     return this.http.post<ApiBotPeersCreateResponse>(requestUrl, requestData);
     
   }
@@ -802,6 +804,7 @@ export abstract class BotPeersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiBotPeersGetResponse>(requestUrl, requestData);
     
   }
@@ -898,6 +901,7 @@ export abstract class BotPeersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiBotPeersDeleteResponse>(requestUrl, requestData);
     
   }
@@ -1004,6 +1008,7 @@ export abstract class BotPeersServiceBase {
     }
     // A 400 OTP_REQUIRED on this call is answered by one resend with the code onStepUp returns.
     requestData.stepUpField = 'otp_code';
+    requestData.answersJson = true;
     return this.http.post<ApiBotPeersActivateResponse>(requestUrl, requestData);
     
   }
@@ -1100,6 +1105,7 @@ export abstract class BotPeersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiBotPeersPauseResponse>(requestUrl, requestData);
     
   }
@@ -1202,6 +1208,7 @@ export abstract class BotPeersServiceBase {
     }
     // A 400 OTP_REQUIRED on this call is answered by one resend with the code onStepUp returns.
     requestData.stepUpField = 'otp_code';
+    requestData.answersJson = true;
     return this.http.post<ApiBotPeersResumeResponse>(requestUrl, requestData);
     
   }
@@ -1304,6 +1311,7 @@ export abstract class BotPeersServiceBase {
     }
     // A 400 OTP_REQUIRED on this call is answered by one resend with the code onStepUp returns.
     requestData.stepUpField = 'otp_code';
+    requestData.answersJson = true;
     return this.http.post<ApiBotPeersReissueKeyResponse>(requestUrl, requestData);
     
   }

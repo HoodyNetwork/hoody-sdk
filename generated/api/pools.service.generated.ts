@@ -319,6 +319,7 @@ export abstract class PoolsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiPoolsListResponse>(requestUrl, requestData);
     
   }
@@ -644,6 +645,7 @@ export abstract class PoolsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiPoolsCreateResponse>(requestUrl, requestData);
     
   }
@@ -740,6 +742,7 @@ export abstract class PoolsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiPoolsGetResponse>(requestUrl, requestData);
     
   }
@@ -844,6 +847,7 @@ export abstract class PoolsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiPoolsUpdateResponse>(requestUrl, requestData);
     
   }
@@ -940,6 +944,7 @@ export abstract class PoolsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiPoolsDeleteResponse>(requestUrl, requestData);
     
   }

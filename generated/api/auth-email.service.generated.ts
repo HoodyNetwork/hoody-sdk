@@ -327,6 +327,7 @@ export abstract class AuthEmailServiceBase {
     }
     // A 400 OTP_REQUIRED on this call is answered by one resend with the code onStepUp returns.
     requestData.stepUpField = 'otp_code';
+    requestData.answersJson = true;
     return this.http.post<ApiAuthEmailStartChangeResponse>(requestUrl, requestData);
     
   }
@@ -467,6 +468,7 @@ export abstract class AuthEmailServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthEmailVerifyResponse>(requestUrl, requestData);
     
   }
@@ -543,6 +545,7 @@ export abstract class AuthEmailServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthEmailDisownResponse>(requestUrl, requestData);
     
   }
@@ -619,6 +622,7 @@ export abstract class AuthEmailServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthEmailSendVerificationResponse>(requestUrl, requestData);
     
   }
@@ -695,6 +699,7 @@ export abstract class AuthEmailServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthEmailConfirmChangeResponse>(requestUrl, requestData);
     
   }
@@ -771,6 +776,7 @@ export abstract class AuthEmailServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthEmailUndoChangeResponse>(requestUrl, requestData);
     
   }

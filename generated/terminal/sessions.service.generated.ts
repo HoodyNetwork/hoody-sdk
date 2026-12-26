@@ -400,6 +400,7 @@ export abstract class SessionsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<TerminalSessionsCreateResponse>(requestUrl, requestData);
@@ -503,6 +504,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<TerminalSessionsDeleteResponse>(requestUrl, requestData);
@@ -813,6 +815,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<TerminalSessionsWriteResponse>(requestUrl, requestData);
@@ -914,6 +917,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<TerminalSessionsListResponse>(requestUrl, requestData);
@@ -982,6 +986,7 @@ export abstract class SessionsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<TerminalSessionsReportDiagnosticsResponse>(requestUrl, requestData);
@@ -1088,6 +1093,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<TerminalSessionsGetSnapshotResponse>(requestUrl, requestData);
@@ -1232,6 +1238,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<TerminalSessionsSearchResponse>(requestUrl, requestData);
@@ -1318,6 +1325,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<TerminalSessionsPressKeysResponse>(requestUrl, requestData);
@@ -1404,6 +1412,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<TerminalSessionsSendMouseEventsResponse>(requestUrl, requestData);
@@ -1490,6 +1499,7 @@ export abstract class SessionsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<TerminalSessionsPasteResponse>(requestUrl, requestData);
@@ -1584,6 +1594,7 @@ export abstract class SessionsServiceBase {
         requestData.timeoutFloorMs = bodyDeadline + 5000;
       }
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<TerminalSessionsWaitResponse>(requestUrl, requestData);
@@ -1676,6 +1687,7 @@ export abstract class SessionsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<TerminalSessionsGetAutomationStatusResponse>(requestUrl, requestData);

@@ -395,6 +395,7 @@ export abstract class StorageSharesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiStorageSharesListByComputerResponse>(requestUrl, requestData);
     
   }
@@ -653,6 +654,10 @@ export abstract class StorageSharesServiceBase {
    * Create storage share
    *
    * Share a directory from a source computer to a target computer or an entire project. You must own the source computer and the target computer or project. Mounts automatically on the target(s). Creating and deleting a share of the same folder to the same target counts like enabling and disabling one share: after a few such changes in a short time, a new create of it answers 429 SHARE_CHANGE_COOLDOWN with the wait in Retry-After. Deleting is never held.
+   *
+   * By default this call waits up to 6 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+   *
+   * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async create(id: string, data: ApiStorageSharesCreateRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiStorageSharesCreateResponse> {
@@ -748,6 +753,12 @@ export abstract class StorageSharesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    // This operation's own deadline (x-request-timeout): the least the call waits, unless the
+    // caller passes timeoutMs. A longer client timeout, or none (0), stands.
+    if (requestData.timeoutMs === undefined) {
+      requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 360000);
+    }
+    requestData.answersJson = true;
     return this.http.post<ApiStorageSharesCreateResponse>(requestUrl, requestData);
     
   }
@@ -871,6 +882,7 @@ export abstract class StorageSharesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiStorageSharesGetResponse>(requestUrl, requestData);
     
   }
@@ -879,7 +891,11 @@ export abstract class StorageSharesServiceBase {
   /**
    * Update storage share
    *
-   * Update share properties (mode, mount path, metadata, expiration). Only provided fields are updated. Changing `enabled`, `mode` or `expires_at` is applied on the servers; after many such changes in a short time, a change that widens access (enable, read-write, a later or no expiry) answers 429 SHARE_CHANGE_COOLDOWN with the wait in Retry-After. Disabling, read-only and an earlier expiry are never held.
+   * Update a share: `mode`, `enabled`, `expires_at`, `alias`, `label`, `description`. Only the fields you send change. The folder and who gets it stay as they are; to change those, delete the share and make a new one. Changing `enabled`, `mode` or `expires_at` is applied on the servers; after many such changes in a short time, a change that widens access (enable, read-write, a later or no expiry) answers 429 SHARE_CHANGE_COOLDOWN with the wait in Retry-After. Disabling, read-only and an earlier expiry are never held.
+   *
+   * By default this call waits up to 6 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+   *
+   * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async update(id: string, shareId: string, data: ApiStorageSharesUpdateRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiStorageSharesUpdateResponse> {
@@ -1002,6 +1018,12 @@ export abstract class StorageSharesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    // This operation's own deadline (x-request-timeout): the least the call waits, unless the
+    // caller passes timeoutMs. A longer client timeout, or none (0), stands.
+    if (requestData.timeoutMs === undefined) {
+      requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 360000);
+    }
+    requestData.answersJson = true;
     return this.http.patch<ApiStorageSharesUpdateResponse>(requestUrl, requestData);
     
   }
@@ -1098,6 +1120,7 @@ export abstract class StorageSharesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiStorageSharesDeleteResponse>(requestUrl, requestData);
     
   }
@@ -1177,6 +1200,7 @@ export abstract class StorageSharesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiStorageSharesListResponse>(requestUrl, requestData);
     
   }

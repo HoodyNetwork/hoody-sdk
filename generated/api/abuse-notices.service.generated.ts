@@ -352,6 +352,7 @@ export abstract class AbuseNoticesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiAbuseNoticesListResponse>(requestUrl, requestData);
     
   }
@@ -692,6 +693,7 @@ export abstract class AbuseNoticesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiAbuseNoticesGetResponse>(requestUrl, requestData);
     
   }
@@ -789,6 +791,7 @@ export abstract class AbuseNoticesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAbuseNoticesReplyResponse>(requestUrl, requestData);
     
   }

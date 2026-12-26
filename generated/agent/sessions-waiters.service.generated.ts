@@ -437,6 +437,7 @@ export abstract class SessionsWaitersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentSessionsWaitersListResponse>(requestUrl, requestData);
@@ -571,6 +572,7 @@ export abstract class SessionsWaitersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentSessionsWaitersCreateResponse>(requestUrl, requestData);
@@ -709,6 +711,7 @@ export abstract class SessionsWaitersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentSessionsWaitersGetResponse>(requestUrl, requestData);
@@ -847,6 +850,7 @@ export abstract class SessionsWaitersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<AgentSessionsWaitersCancelResponse>(requestUrl, requestData);

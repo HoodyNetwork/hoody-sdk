@@ -356,9 +356,9 @@ export abstract class PageServiceBase {
 
 **Key features**:
 - With `url`, navigates the tab named by `tabId`, else the active tab (no new tab is opened)
-- Multiple output formats: PNG, JPEG, or Base64-encoded
+- Multiple output formats: PNG, JPEG, WebP, or Base64-encoded
 - Full page capture with `fullPage=true`
-- Quality control for JPEG compression
+- Quality control for JPEG and WebP compression
 - One element with `selector`, or one area with `clip`
 - Elements covered with `mask` (for private data) or left out with `hide` (for cookie banners and ads)
 - `scale=css` for one image pixel per CSS pixel
@@ -367,10 +367,10 @@ export abstract class PageServiceBase {
 
 **Marks (the visual loop)**: `marks=interactive&format=base64` answers JSON with the viewport image (CSS pixels), numbered `marks` (`{n, ref, box}`) for the interactive elements visible in it, in document order (at most 500, `truncated` when more may exist), a `captureId` for `point`/`toPoint` on /action and /actions, and the `snapshotId` the marks' refs belong to (they replace the tab's previous refs). `annotate=true` adds `annotatedData`, a copy with numbered outlines drawn off the page. A marks request takes the tab gate (`409 TAB_BUSY`), never starts an instance, and is bounded by its own `timeoutMs` (default 10000); `url`, `selector`, `clip`, `mask`, `hide`, `maskColor`, `fullPage=true` and `scale=device` are refused with it. A zoomed page (browser zoom or pinch) is `501 NOT_SUPPORTED` before anything is captured. Marks are geometric: not hit-tested, not clipped by overflow or overlays. A capture goes stale on any main-frame navigation, viewport change, observed scroll or resize (the kit's own wheel and drag included) and when a newer capture evicts it (8 per tab, 64 per instance).
    */
-  async captureScreenshot(options?: { browser_id?: string; start?: boolean; url?: string; tabId?: number; instanceGeneration?: string; format?: "png" | "jpeg" | "base64"; quality?: number; fullPage?: boolean; selector?: string; clip?: string; mask?: string; maskColor?: string; hide?: string; scale?: "device" | "css"; marks?: "interactive"; annotate?: boolean; operationTimeoutMs?: number; allowedOrigins?: string[]; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<ArrayBuffer> | BrowserPageCaptureScreenshotResponse> {
-   const { browser_id, start, url, tabId, instanceGeneration, format, quality, fullPage, selector, clip, mask, maskColor, hide, scale, marks, annotate, operationTimeoutMs, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async captureScreenshot(options?: { browser_id?: string; start?: boolean; url?: string; tabId?: number; instanceGeneration?: string; format?: "png" | "jpeg" | "webp" | "base64"; quality?: number; fullPage?: boolean; selector?: string; clip?: string; mask?: string; maskColor?: string; hide?: string; scale?: "device" | "css"; marks?: "interactive"; annotate?: boolean; operationTimeoutMs?: number; allowedOrigins?: string[]; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<ArrayBuffer> | BrowserPageCaptureScreenshotResponse> {
+   const { browser_id, start, url, tabId, instanceGeneration, format, quality, fullPage, selector, clip, mask, maskColor, hide, scale, marks, annotate, operationTimeoutMs, allowedOrigins, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
-   refuseRetiredOptions(options, 'browser.page.captureScreenshot', [['paramTimeoutMs', 'operationTimeoutMs']]);
+   refuseRetiredOptions(options, 'browser.page.captureScreenshot', [['paramTimeoutMs', 'operationTimeoutMs'], ['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.page.captureScreenshot');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -402,8 +402,8 @@ export abstract class PageServiceBase {
    }
    // Runtime constraint validation for format
    if (format !== undefined && format !== null) {
-     if (!['png', 'jpeg', 'base64'].includes(format)) {
-       throw new ValidationError('format must be one of: png, jpeg, base64', 'format');
+     if (!['png', 'jpeg', 'webp', 'base64'].includes(format)) {
+       throw new ValidationError('format must be one of: png, jpeg, webp, base64', 'format');
      }
    }
    // Runtime constraint validation for quality
@@ -489,6 +489,9 @@ export abstract class PageServiceBase {
    // Runtime constraint validation for allowedOrigins
    if (allowedOrigins !== undefined && allowedOrigins !== null) {
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -551,6 +554,11 @@ export abstract class PageServiceBase {
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/screenshot`, _templateVars || {}, requestData.query);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -609,8 +617,10 @@ export abstract class PageServiceBase {
    *
    * Opens a new tab (or uses an existing one) and navigates to a URL. If `tabId` names an already-crashed tab, the instance returns `502 PAGE_CRASHED` with `instanceGeneration`, `tabId`, `created: false`, `reused: true`, `details.phase` set to `validate` and `details.outcome` set to `not-started`. The request creates no history entry. With `download: "collect"`, a URL that answers with a file download (for example `Content-Disposition: attachment`) is stored as an artifact of kind `download` (at most 64 MiB, kept one hour; see `/artifacts`) and returned in `download`; the default `cancel` keeps answering such a URL with `422 NAVIGATION_IS_DOWNLOAD`.
    */
-  async navigate(data: BrowserPageNavigateRequest, options?: { browser_id?: string; start?: boolean; allowedOrigins?: string[]; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserPageNavigateResponse> {
-   const { browser_id, start, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async navigate(data: BrowserPageNavigateRequest, options?: { browser_id?: string; start?: boolean; allowedOrigins?: string[]; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserPageNavigateResponse> {
+   const { browser_id, start, allowedOrigins, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.page.navigate', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.page.navigate');
    // Validate required parameter: data
    if (data === undefined || data === null) {
@@ -624,6 +634,9 @@ export abstract class PageServiceBase {
    }
    // Runtime constraint validation for allowedOrigins
    if (allowedOrigins !== undefined && allowedOrigins !== null) {
+   }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
    }
     const requestData: any = {};
     requestData.body = data;
@@ -646,6 +659,11 @@ export abstract class PageServiceBase {
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/browse`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -692,6 +710,7 @@ export abstract class PageServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<BrowserPageNavigateResponse>(requestUrl, requestData);
@@ -704,8 +723,10 @@ export abstract class PageServiceBase {
    *
    * Executes a JavaScript snippet provided in the request body. On the default stealth engine (`stealth=true`) the script runs in an isolated world: the page's own globals (`window.myApp`, a framework's store) read as `undefined`, while the DOM is shared, so `document.title` and `document.querySelector(...)` work. Start the instance with `stealth=false` to run in the page's main world and see page globals (Firefox does too).
    */
-  async evaluate(data: BrowserPageEvaluateRequest, options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[]; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserPageEvaluateResponse> {
-   const { browser_id, start, instanceGeneration, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async evaluate(data: BrowserPageEvaluateRequest, options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[]; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserPageEvaluateResponse> {
+   const { browser_id, start, instanceGeneration, allowedOrigins, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.page.evaluate', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.page.evaluate');
    // Validate required parameter: data
    if (data === undefined || data === null) {
@@ -722,6 +743,9 @@ export abstract class PageServiceBase {
    }
    // Runtime constraint validation for allowedOrigins
    if (allowedOrigins !== undefined && allowedOrigins !== null) {
+   }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
    }
     const requestData: any = {};
     requestData.body = data;
@@ -747,6 +771,11 @@ export abstract class PageServiceBase {
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/eval`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     // A string body is this operation's text form: label it so, unless a type is already set.
@@ -797,6 +826,7 @@ export abstract class PageServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<BrowserPageEvaluateResponse>(requestUrl, requestData);
@@ -809,10 +839,10 @@ export abstract class PageServiceBase {
    *
    * Returns the accessibility tree of the active tab, or of `tabId`, as YAML with a `[ref=…]` handle on each element an agent can use, and a `snapshotId`. Never starts an instance. A new capture takes the tab's mutation gate (409 TAB_BUSY while another mutation runs) and makes the tab's earlier refs stale. When the tab navigates before or during the capture, the capture is tried once more within the budget, unless `root` is a ref. A tab whose renderer crashed answers 502 PAGE_CRASHED, also for a cursor page that names it with `tabId`. Pass each ref back verbatim with its `snapshotId`: it stays valid until the tab's next capture, a top-document navigation, or a change of the document it belongs to. A ref inside an iframe also goes stale when that frame loads a new document (409 STALE_SNAPSHOT, `details.reason` `frame-navigated`) or is removed (`frame-gone`); refs of the top document and of other frames stay valid. To reach into a frame without a ref, give a semantic or CSS target a `frameId` from GET /frames, and scope it to one container with `within` (see Target). To capture the subtree of one element, use POST with `root`. The privacy filter (see `includeValues`) runs first; `maxDepth`, `mode`, paging and comparison all work on the filtered tree. Credentials and secret-bearing parameters in URLs are redacted, `data:` payloads are left out, `url` is cut at 8192 characters and `title` at 1024. PAGES: the instance keeps each filtered capture for five minutes (at most two per tab and 8 MiB per instance). When `truncated` is true, send `nextCursor` as `cursor` to read the next page of that capture: a cursor read takes no gate and captures nothing new. A page ends on a line boundary and never splits a line: when the next line is longer than `maxChars`, the first page is empty, and a cursor read answers 400 with the length needed in `details.value` (send a larger `maxChars`), or 422 PAGE_TOO_LARGE when that line is over 200000 characters. FRAMES: an iframe that does not answer does not fail the capture. When the captured document has iframes, part of the time left is kept for the answer: a fifth, at least 0.3 seconds (but never more than half) and at most 2 seconds. An iframe that has not answered by then is left out, the rest of the page is returned and `unreadFrames` lists the refs of the iframes whose content is missing. CHANGES: to receive only what changed, send a `snapshotId` this tab returned earlier as `sinceSnapshotId` with a new capture. When that capture is still kept and was taken of the same document and frame with the same `root`, `mode` and `maxDepth`, the answer has `fullRefresh: false` and `changes` holds at most one splice of its lines (ref tokens included; an empty list means nothing changed). Otherwise (the base expired or does not match, or the change would insert more than `maxChars` characters) the answer is a full capture with `fullRefresh: true`. A `sinceSnapshotId` of another instance generation is 409 STALE_SNAPSHOT. With `includeValues=true` the answer carries `Cache-Control: no-store` and the capture is never kept, paged or compared. LINK TARGETS are filtered too. A `/url` is the link target as the engine reports it, relative to its document's base address where it can be (a top-document `/url` is relative to the page's base address, which differs from `url` when the page sets `<base href>`); an `iframe` node whose content was read carries a `/baseURI` attribute, the frame's base address, which its `/url`s are relative to (a `srcdoc` or `about:blank` frame inherits its parent's; a `data:` address is cut to its header, `data:text/html,…`). Each `/url` and `/baseURI` (a `data:` one after that cut) is one of exactly three things: the engine's value unchanged; the bytes before its first `?` or `#` followed by `***`, when something in the reference matches the secret-parameter policy; or the whole value replaced by `***`, when nothing about it can be published safely (a credential in the authority, a reference that does not parse, an encoding that cannot be resolved). A `***` is a REDACTION MARKER and never part of a target: do not follow or request one, and read a truncated target as a page reference whose parameters are unavailable.
    */
-  async getSnapshot(options?: { browser_id?: string; instanceGeneration?: string; tabId?: number; operationTimeoutMs?: number; maxChars?: number; includeValues?: boolean; mode?: "full" | "interactive"; maxDepth?: number; cursor?: string; sinceSnapshotId?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserPageGetSnapshotResponse> {
-   const { browser_id, instanceGeneration, tabId, operationTimeoutMs, maxChars, includeValues, mode, maxDepth, cursor, sinceSnapshotId, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async getSnapshot(options?: { browser_id?: string; instanceGeneration?: string; tabId?: number; operationTimeoutMs?: number; maxChars?: number; includeValues?: boolean; mode?: "full" | "interactive"; maxDepth?: number; cursor?: string; sinceSnapshotId?: string; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserPageGetSnapshotResponse> {
+   const { browser_id, instanceGeneration, tabId, operationTimeoutMs, maxChars, includeValues, mode, maxDepth, cursor, sinceSnapshotId, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
-   refuseRetiredOptions(options, 'browser.page.getSnapshot', [['paramTimeoutMs', 'operationTimeoutMs']]);
+   refuseRetiredOptions(options, 'browser.page.getSnapshot', [['paramTimeoutMs', 'operationTimeoutMs'], ['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.page.getSnapshot');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -911,6 +941,9 @@ export abstract class PageServiceBase {
        throw new ValidationError('sinceSnapshotId must match pattern: ^gen_[0-9a-f]{16}:[1-9][0-9]{0,15}$', 'sinceSnapshotId');
      }
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -949,6 +982,11 @@ export abstract class PageServiceBase {
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/snapshot`, _templateVars || {}, requestData.query);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -995,6 +1033,7 @@ export abstract class PageServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserPageGetSnapshotResponse>(requestUrl, requestData);
@@ -1007,10 +1046,10 @@ export abstract class PageServiceBase {
    *
    * Returns the accessibility tree of the active tab, or of `tabId`, as YAML with a `[ref=…]` handle on each element an agent can use, and a `snapshotId`. Never starts an instance. A new capture takes the tab's mutation gate (409 TAB_BUSY while another mutation runs) and makes the tab's earlier refs stale. When the tab navigates before or during the capture, the capture is tried once more within the budget, unless `root` is a ref. A tab whose renderer crashed answers 502 PAGE_CRASHED, also for a cursor page that names it with `tabId`. Pass each ref back verbatim with its `snapshotId`: it stays valid until the tab's next capture, a top-document navigation, or a change of the document it belongs to. A ref inside an iframe also goes stale when that frame loads a new document (409 STALE_SNAPSHOT, `details.reason` `frame-navigated`) or is removed (`frame-gone`); refs of the top document and of other frames stay valid. To reach into a frame without a ref, give a semantic or CSS target a `frameId` from GET /frames, and scope it to one container with `within` (see Target). Only POST takes `root`: a Target naming the one element whose subtree is captured. `root`, and its `within` container when it has one, must each match exactly one element: none is 404 ELEMENT_NOT_FOUND, more than one is 409 AMBIGUOUS_TARGET (with no candidates listed). Body fields override query values. A JSON null counts as omitted for `root`, `mode`, `maxDepth`, `cursor`, `sinceSnapshotId` and `instanceGeneration`. The privacy filter (see `includeValues`) runs first; `maxDepth`, `mode`, paging and comparison all work on the filtered tree. Credentials and secret-bearing parameters in URLs are redacted, `data:` payloads are left out, `url` is cut at 8192 characters and `title` at 1024. PAGES: the instance keeps each filtered capture for five minutes (at most two per tab and 8 MiB per instance). When `truncated` is true, send `nextCursor` as `cursor` to read the next page of that capture: a cursor read takes no gate and captures nothing new. A page ends on a line boundary and never splits a line: when the next line is longer than `maxChars`, the first page is empty, and a cursor read answers 400 with the length needed in `details.value` (send a larger `maxChars`), or 422 PAGE_TOO_LARGE when that line is over 200000 characters. FRAMES: an iframe that does not answer does not fail the capture. When the captured document has iframes, part of the time left is kept for the answer: a fifth, at least 0.3 seconds (but never more than half) and at most 2 seconds. An iframe that has not answered by then is left out, the rest of the page is returned and `unreadFrames` lists the refs of the iframes whose content is missing. CHANGES: to receive only what changed, send a `snapshotId` this tab returned earlier as `sinceSnapshotId` with a new capture. When that capture is still kept and was taken of the same document and frame with the same `root`, `mode` and `maxDepth`, the answer has `fullRefresh: false` and `changes` holds at most one splice of its lines (ref tokens included; an empty list means nothing changed). Otherwise (the base expired or does not match, or the change would insert more than `maxChars` characters) the answer is a full capture with `fullRefresh: true`. A `sinceSnapshotId` of another instance generation is 409 STALE_SNAPSHOT. With `includeValues=true` the answer carries `Cache-Control: no-store` and the capture is never kept, paged or compared. LINK TARGETS are filtered too. A `/url` is the link target as the engine reports it, relative to its document's base address where it can be (a top-document `/url` is relative to the page's base address, which differs from `url` when the page sets `<base href>`); an `iframe` node whose content was read carries a `/baseURI` attribute, the frame's base address, which its `/url`s are relative to (a `srcdoc` or `about:blank` frame inherits its parent's; a `data:` address is cut to its header, `data:text/html,…`). Each `/url` and `/baseURI` (a `data:` one after that cut) is one of exactly three things: the engine's value unchanged; the bytes before its first `?` or `#` followed by `***`, when something in the reference matches the secret-parameter policy; or the whole value replaced by `***`, when nothing about it can be published safely (a credential in the authority, a reference that does not parse, an encoding that cannot be resolved). A `***` is a REDACTION MARKER and never part of a target: do not follow or request one, and read a truncated target as a page reference whose parameters are unavailable.
    */
-  async getScopedSnapshot(data?: BrowserPageGetScopedSnapshotRequest, options?: { browser_id?: string; instanceGeneration?: string; tabId?: number; operationTimeoutMs?: number; maxChars?: number; includeValues?: boolean; mode?: "full" | "interactive"; maxDepth?: number; cursor?: string; sinceSnapshotId?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserPageGetScopedSnapshotResponse> {
-   const { browser_id, instanceGeneration, tabId, operationTimeoutMs, maxChars, includeValues, mode, maxDepth, cursor, sinceSnapshotId, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async getScopedSnapshot(data?: BrowserPageGetScopedSnapshotRequest, options?: { browser_id?: string; instanceGeneration?: string; tabId?: number; operationTimeoutMs?: number; maxChars?: number; includeValues?: boolean; mode?: "full" | "interactive"; maxDepth?: number; cursor?: string; sinceSnapshotId?: string; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserPageGetScopedSnapshotResponse> {
+   const { browser_id, instanceGeneration, tabId, operationTimeoutMs, maxChars, includeValues, mode, maxDepth, cursor, sinceSnapshotId, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
-   refuseRetiredOptions(options, 'browser.page.getScopedSnapshot', [['paramTimeoutMs', 'operationTimeoutMs']]);
+   refuseRetiredOptions(options, 'browser.page.getScopedSnapshot', [['paramTimeoutMs', 'operationTimeoutMs'], ['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.page.getScopedSnapshot');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -1109,6 +1148,9 @@ export abstract class PageServiceBase {
        throw new ValidationError('sinceSnapshotId must match pattern: ^gen_[0-9a-f]{16}:[1-9][0-9]{0,15}$', 'sinceSnapshotId');
      }
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     requestData.body = data;
     // A string is a JSON value here ('123' is the string "123"): the client encodes it once
@@ -1151,6 +1193,11 @@ export abstract class PageServiceBase {
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/snapshot`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -1197,6 +1244,7 @@ export abstract class PageServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<BrowserPageGetScopedSnapshotResponse>(requestUrl, requestData);
@@ -1207,10 +1255,12 @@ export abstract class PageServiceBase {
   /**
    * Navigate tab history (back, forward, reload)
    *
-   * Single-step session-history traversal (`back`, `forward`) or page `reload` on an existing tab. Returns a `/browse`-style result plus `direction`, `navigated`, `reason` and `dialog`. When there is no history entry in the requested direction, answers `200` with `navigated: false` and `reason: "no-history-entry"` without invalidating snapshot refs. A same-document traversal (`pushState` or hash change) answers `200` with `navigated: true`, `reason: null`, `httpStatus: null`, and invalidates snapshot refs. Never creates an instance and takes the per-tab mutation gate (`409 TAB_BUSY`). An unauthorized `beforeunload` or load-time dialog is dismissed and answers `409 UNEXPECTED_DIALOG`; pass `dialog` (`DialogPolicy`) to authorize handling one dialog raised after dispatch (dismissing a `beforeunload` dialog under policy answers `200` with `navigated: false` and `reason: "beforeunload-dismissed"` without invalidating snapshot refs). History can change concurrently. On Firefox, a simultaneous page history change can make an absent entry look like a traversal.
+   * Single-step session-history traversal (`back`, `forward`) or page `reload` on an existing tab. Returns a `/browse`-style result plus `direction`, `navigated`, `reason` and `dialog`. When there is no history entry in the requested direction, answers `200` with `navigated: false` and `reason: "no-history-entry"` without invalidating snapshot refs. A same-document traversal (`pushState` or hash change) answers `200` with `navigated: true`, `reason: null`, `httpStatus: null`, and invalidates snapshot refs. Never creates an instance and takes the per-tab mutation gate (`409 TAB_BUSY`). An unauthorized `beforeunload` or load-time dialog is dismissed and answers `409 UNEXPECTED_DIALOG`; pass `dialog` (`DialogPolicy`) to authorize handling one dialog raised after dispatch (dismissing a `beforeunload` dialog under policy answers `200` with `navigated: false` and `reason: "beforeunload-dismissed"` without invalidating snapshot refs). After `504 TIMEOUT` a load the site had not answered is stopped and the tab keeps its page; a page that had arrived goes on loading its files. History can change concurrently. On Firefox, a simultaneous page history change can make an absent entry look like a traversal.
    */
-  async traverse(data: BrowserPageTraverseRequest, options?: { browser_id?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserPageTraverseResponse> {
-   const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async traverse(data: BrowserPageTraverseRequest, options?: { browser_id?: string; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserPageTraverseResponse> {
+   const { browser_id, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.page.traverse', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.page.traverse');
    // Validate required parameter: data
    if (data === undefined || data === null) {
@@ -1218,6 +1268,9 @@ export abstract class PageServiceBase {
    }
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
+   }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
    }
     const requestData: any = {};
     requestData.body = data;
@@ -1234,6 +1287,11 @@ export abstract class PageServiceBase {
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/navigate`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -1280,6 +1338,7 @@ export abstract class PageServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<BrowserPageTraverseResponse>(requestUrl, requestData);
@@ -1290,10 +1349,12 @@ export abstract class PageServiceBase {
   /**
    * Perform a native element action
    *
-   * click | fill | type | press | select | check | hover | scroll | drag | upload on a Target with Playwright's actionability checks. `press` without a `target` sends the key to the element that has focus. `scroll` sends native mouse-wheel input (`deltaX`, `deltaY`, CSS pixels): over the visible centre of the `target` (scrolled into view first; a target with no visible area is 422 INVALID_ACTION_TARGET), or over the centre of the viewport without one; a `target` without deltas only scrolls it into view. `drag` presses the mouse on `target`, moves to `to` and releases it there; a mouse button the drag pressed is always released, also when it fails. `upload` puts the files of 1 to 10 stored artifacts (`files`, from `POST /artifacts` or a collected download, at most 16 MiB each) into a file input: an `<input type=file>` (a hidden one too) or its `<label>` directly, any other target (a styled button, a drop zone) through the file chooser a real click on it opens. Directories cannot be uploaded (`422 INVALID_ACTION_TARGET`). The 200 reports `upload: {fileCount, mode, acceptMismatch}`; a file the input's `accept` list does not name is a warning there, never a refusal. An uploaded file stays held (and counts against the instance's artifact store) until its tab closes, crashes or loads a new document, also when the artifact is deleted or expires earlier, so a form submitted later still sends it. A file chooser the page opens with no `upload` waiting for it is cancelled and never shown. The phases run in this order: validate, before (only with `before`), expect (only with `expect`: the expectations are armed), resolve, actionability, action, dialog; a TIMEOUT names the phase it stopped in. With `expect`, the expectations are then collected: the action has already succeeded, so one still unmet when the budget ends is reported in `expected`, never as an error. The dialog policy ends with the dialog phase: a dialog the page raises afterwards takes the default handling and does not change the answer. With an optional `operationId`, a repeat while its record is kept is answered from the stored result instead of running again, unless the first settled `not-started` (see the `operationId` field and `GET /operations/{operationId}`). 200 means the browser operation completed, not that the website's transaction succeeded (observe with /wait and /snapshot). Never creates an instance; takes the per-tab mutation gate. An optional DialogPolicy authorizes handling one dialog raised by the action. Values (`value`, `promptText`, `values`) are never echoed in responses or logs. Timeouts report details.phase and details.outcome (not-started only when the final call was never invoked: click/hover/check run a trial pass first). An optional `before` lists 1 to 8 preconditions (WaitConditions; at most 16 non-compound conditions in all; no stableForMs) that are checked once, in order and without waiting, before the target is resolved: the first one that does not hold answers 409 PRECONDITION_FAILED (details.phase before, details.outcome not-started, details.index, details.kind and details.reason) and nothing is done; a precondition the page cannot answer within the budget is 504 TIMEOUT (phase before, outcome not-started). A target with `frameId` acts in that frame: a frameId the tab does not know is 404 FRAME_NOT_FOUND, one whose frame was removed is 409 FRAME_DETACHED, both with nothing done. A ref target (the target's ref, or the ref of its `within`) goes stale only through a main-frame navigation, or for a ref inside an iframe a new document in that frame (details.reason frame-navigated) or its removal (frame-gone), that lands BEFORE the input is dispatched (409 STALE_SNAPSHOT, details.reason navigated, details.outcome not-started when nothing was dispatched); a navigation the action itself causes (a link, a form submit, a script changing the URL) is its effect: the action answers 200 and the NEXT use of that snapshot's refs is stale. A navigation while the action is still resolving its target or waiting for actionability answers the same 409 (not-started) at once. A dialog that appears before the input is dispatched stops the action, even one the policy matches (a policy covers dialogs from dispatch on): 409 UNEXPECTED_DIALOG with details.outcome not-started. A popup expectation waits through the remaining budget. Only the first post-dispatch dialog can use the policy. During collection the browser accepts beforeunload and dismisses other dialogs. Confirmed dismissals appear in /events.
+   * click | fill | type | press | select | check | hover | scroll | drag | upload | drop on a Target with Playwright's actionability checks. `press` without a `target` sends the key to the element that has focus. `scroll` sends native mouse-wheel input (`deltaX`, `deltaY`, CSS pixels): over the visible centre of the `target` (scrolled into view first; a target with no visible area is 422 INVALID_ACTION_TARGET), or over the centre of the viewport without one; a `target` without deltas only scrolls it into view. `drag` presses the mouse on `target`, moves to `to` and releases it there; a mouse button the drag pressed is always released, also when it fails. `upload` puts the files of 1 to 10 stored artifacts (`files`, from `POST /artifacts` or a collected download, at most 16 MiB each) into a file input: an `<input type=file>` (a hidden one too) or its `<label>` directly, any other target (a styled button, a drop zone) through the file chooser a real click on it opens. Directories cannot be uploaded (`422 INVALID_ACTION_TARGET`). The 200 reports `upload: {fileCount, mode, acceptMismatch}`; a file the input's `accept` list does not name is a warning there, never a refusal. An uploaded file stays held (and counts against the instance's artifact store) until its tab closes, crashes or loads a new document, also when the artifact is deleted or expires earlier, so a form submitted later still sends it. `drop` drops files (`files`: 1 to 10 stored artifacts, together at most 16 MiB) or `data` (text, HTML or a link) on a `target`, as if they were dragged in from another window: the page sees `dragenter`, `dragover` and `drop` with the files in `DataTransfer.files`. Nothing is dropped unless the same element of the page accepts it twice while it is dragged over (for 0.3 seconds at least, about one second at most): a page that does not accept it is `422 INVALID_ACTION_TARGET` with `details.reason` `not-accepted`. On Chromium the events are trusted, and a file input or a text field takes a drop too. On Firefox and on a shared browser the events are made by script (`isTrusted` is false) and only a drop area of the page takes them: use `upload` for a file input there. On Chromium that is also done for an artifact whose `mimeType` is not the one its file name says, so that the page sees the right type. Dropped files are held for the page as uploaded ones are. The 200 reports `drop: {fileCount, dataTypes, takenBy}`. A file chooser the page opens with no `upload` waiting for it is cancelled and never shown. The phases run in this order: validate, before (only with `before`), expect (only with `expect`: the expectations are armed), resolve, actionability, action, dialog; a TIMEOUT names the phase it stopped in. With `expect`, the expectations are then collected: the action has already succeeded, so one still unmet when the budget ends is reported in `expected`, never as an error. The dialog policy ends with the dialog phase: a dialog the page raises afterwards takes the default handling and does not change the answer. With an optional `operationId`, a repeat while its record is kept is answered from the stored result instead of running again, unless the first settled `not-started` (see the `operationId` field and `GET /operations/{operationId}`). 200 means the browser operation completed, not that the website's transaction succeeded (observe with /wait and /snapshot). Never creates an instance; takes the per-tab mutation gate. An optional DialogPolicy authorizes handling one dialog raised by the action. Values (`value`, `promptText`, `values`) are never echoed in responses or logs. Timeouts report details.phase and details.outcome (not-started only when the final call was never invoked: click/hover/check run a trial pass first). An optional `before` lists 1 to 8 preconditions (WaitConditions; at most 16 non-compound conditions in all; no stableForMs) that are checked once, in order and without waiting, before the target is resolved: the first one that does not hold answers 409 PRECONDITION_FAILED (details.phase before, details.outcome not-started, details.index, details.kind and details.reason) and nothing is done; a precondition the page cannot answer within the budget is 504 TIMEOUT (phase before, outcome not-started). A target with `frameId` acts in that frame: a frameId the tab does not know is 404 FRAME_NOT_FOUND, one whose frame was removed is 409 FRAME_DETACHED, both with nothing done. A ref target (the target's ref, or the ref of its `within`) goes stale only through a main-frame navigation, or for a ref inside an iframe a new document in that frame (details.reason frame-navigated) or its removal (frame-gone), that lands BEFORE the input is dispatched (409 STALE_SNAPSHOT, details.reason navigated, details.outcome not-started when nothing was dispatched); a navigation the action itself causes (a link, a form submit, a script changing the URL) is its effect: the action answers 200 and the NEXT use of that snapshot's refs is stale. A navigation while the action is still resolving its target or waiting for actionability answers the same 409 (not-started) at once. A dialog that appears before the input is dispatched stops the action, even one the policy matches (a policy covers dialogs from dispatch on): 409 UNEXPECTED_DIALOG with details.outcome not-started. A popup expectation waits through the remaining budget. Only the first post-dispatch dialog can use the policy. During collection the browser accepts beforeunload and dismisses other dialogs. Confirmed dismissals appear in /events.
    */
-  async act(data: BrowserPageActRequest, options?: { browser_id?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserPageActResponse> {
-   const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async act(data: BrowserPageActRequest, options?: { browser_id?: string; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserPageActResponse> {
+   const { browser_id, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.page.act', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.page.act');
    // Validate required parameter: data
    if (data === undefined || data === null) {
@@ -1301,6 +1362,9 @@ export abstract class PageServiceBase {
    }
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
+   }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
    }
     const requestData: any = {};
     requestData.body = data;
@@ -1317,6 +1381,11 @@ export abstract class PageServiceBase {
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/action`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -1363,6 +1432,7 @@ export abstract class PageServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<BrowserPageActResponse>(requestUrl, requestData);
@@ -1375,8 +1445,10 @@ export abstract class PageServiceBase {
    *
    * Read-only. Never starts a browser instance: without a running one it answers 404 NOT_FOUND, so start one with /start first. Runs alongside actions and returns no snapshot refs. Each row has every requested field. Editable controls, their descendants and enclosing elements are withheld before every read, including an aria-owns owner and the iframe element that embeds the frame. URLs and attributes are filtered. CSS row and field selectors use native light-DOM matching, without shadow piercing. All selectors are limited to 1024 characters and must omit value attribute selectors, engine-only pseudo-classes, chaining (>>), braces, comments and url() functions. Quoted strings must be closed and cannot contain unescaped line breaks. At most 1000 rows, 20 fields, 65536 bytes per field, 1000 errors and 1048576 bytes per reply. Truncation keeps complete rows. The output_bytes limit also applies when raw field strings would exceed 16 MiB before filtering and conversion. The 250000-visit traversal budget covers application scans. The deadline bounds selector matching. A subtree over 10000 uncached nodes is withheld.
    */
-  async extract(data: BrowserPageExtractRequest, options?: { browser_id?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserPageExtractResponse> {
-   const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async extract(data: BrowserPageExtractRequest, options?: { browser_id?: string; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserPageExtractResponse> {
+   const { browser_id, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.page.extract', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.page.extract');
    // Validate required parameter: data
    if (data === undefined || data === null) {
@@ -1384,6 +1456,9 @@ export abstract class PageServiceBase {
    }
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
+   }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
    }
     const requestData: any = {};
     requestData.body = data;
@@ -1400,6 +1475,11 @@ export abstract class PageServiceBase {
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/extract`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -1446,6 +1526,7 @@ export abstract class PageServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<BrowserPageExtractResponse>(requestUrl, requestData);
@@ -1458,8 +1539,10 @@ export abstract class PageServiceBase {
    *
    * Blocks until a WaitCondition holds or the budget is spent (504 TIMEOUT, phase wait; never matched:false). Never creates an instance and does not take the mutation gate, so it can observe a tab while an /action is in flight. Conditions compose with `all` and `any` and include element counts, allowlisted attributes, checked states and a sampled `stableForMs` (see WaitCondition). A ref target is raced against snapshot supersession: if a /snapshot replaces the tab's refs or the tab navigates mid-wait → 409 STALE_SNAPSHOT. A ref inside an iframe also ends the wait when that frame loads a new document (details.reason frame-navigated) or is removed (frame-gone); another frame's navigation does not. A target with `frameId` keeps waiting across navigations of its frame; the frame's removal ends the wait with 409 FRAME_DETACHED, and a frameId the tab does not know is 404 FRAME_NOT_FOUND. A `checked` condition on an element that is not a checkbox, radio button or switch is 422 INVALID_ACTION_TARGET. A 504 never carries details.outcome: a wait sends nothing to the page. A standalone response wait starts at entry. A separate request may miss an earlier response. Omit status to include nonstandard responses such as HTTP 999. Quiet describes observed traffic and cannot guarantee application readiness.
    */
-  async wait(data: BrowserPageWaitRequest, options?: { browser_id?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserPageWaitResponse> {
-   const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async wait(data: BrowserPageWaitRequest, options?: { browser_id?: string; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserPageWaitResponse> {
+   const { browser_id, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.page.wait', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.page.wait');
    // Validate required parameter: data
    if (data === undefined || data === null) {
@@ -1467,6 +1550,9 @@ export abstract class PageServiceBase {
    }
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
+   }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
    }
     const requestData: any = {};
     requestData.body = data;
@@ -1483,6 +1569,11 @@ export abstract class PageServiceBase {
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/wait`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -1529,6 +1620,7 @@ export abstract class PageServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<BrowserPageWaitResponse>(requestUrl, requestData);
@@ -1541,8 +1633,10 @@ export abstract class PageServiceBase {
    *
    * Runs 1 to 20 steps in order on one tab, under one tab gate and one `timeoutMs` budget: each step is either a POST /action body (without `instanceGeneration`, `tabId`, `timeoutMs` and `operationId`, which the batch sets) or `{"wait": WaitCondition}`. Never creates an instance. Every step is checked before the first one runs (400 with `details.step` and `details.field`; nothing is sent). Then, before step 0, the batch reads the page once to check what it can without acting: refs still current, CSS selectors the browser accepts. That check fails closed: a page that does not answer it in time is `504 TIMEOUT` with `details.phase` `validate` and `details.outcome` `not-started`, and a closed or crashed tab is a 502 with `not-started`. Elements a later step needs need not exist yet. The batch stops at the first failing step; there is no rollback and no branching. A step's failure answers that step's own status and code with `details.failedStep` (its index), `details.completedSteps`, `details.results` (the results of the steps that got past their dialog phase) and `details.outcome` (that step's own; a wait step reports `not-started`). A navigation a step causes makes the refs of the snapshot taken before it stale for the later steps (409 STALE_SNAPSHOT, `not-started`): take refs that survive the navigation, or split the batch. When the budget runs out after a step finished, the failure is charged to the next step that never started: `504 TIMEOUT` with `details.phase` `validate`, `details.outcome` `not-started` and `details.failedStep` that step's index. When it runs out after the last step finished its dialog phase, the batch answers 200. A failed step's `not-started` is that step's own: with `details.completedSteps` above 0 the steps before it ran, so without an `operationId` send the batch again only when `completedSteps` is 0. An optional `operationId` works as on POST /action: while its record is kept, a repeat answers the stored result and runs no step again; only a batch that settled `not-started` with no completed step runs again, on the same tab.
    */
-  async actMany(data: BrowserPageActManyRequest, options?: { browser_id?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserPageActManyResponse> {
-   const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async actMany(data: BrowserPageActManyRequest, options?: { browser_id?: string; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserPageActManyResponse> {
+   const { browser_id, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.page.actMany', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.page.actMany');
    // Validate required parameter: data
    if (data === undefined || data === null) {
@@ -1550,6 +1644,9 @@ export abstract class PageServiceBase {
    }
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
+   }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
    }
     const requestData: any = {};
     requestData.body = data;
@@ -1566,6 +1663,11 @@ export abstract class PageServiceBase {
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/actions`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -1612,6 +1714,7 @@ export abstract class PageServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<BrowserPageActManyResponse>(requestUrl, requestData);
@@ -1624,8 +1727,10 @@ export abstract class PageServiceBase {
    *
    * Returns the full HTML content of the active page (equivalent to `document.documentElement.outerHTML`). A page that does not answer within 30 seconds (for example one stuck in its own script) is `504 TIMEOUT` with `details.phase` `engine`.
    */
-  async getHtml(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[]; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<string>> {
-   const { browser_id, tabId, start, instanceGeneration, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async getHtml(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[]; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<string>> {
+   const { browser_id, tabId, start, instanceGeneration, allowedOrigins, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.page.getHtml', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.page.getHtml');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -1655,6 +1760,9 @@ export abstract class PageServiceBase {
    // Runtime constraint validation for allowedOrigins
    if (allowedOrigins !== undefined && allowedOrigins !== null) {
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -1678,6 +1786,11 @@ export abstract class PageServiceBase {
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/html`, _templateVars || {}, requestData.query);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -1740,8 +1853,10 @@ export abstract class PageServiceBase {
    *
    * Returns the visible text content of the page (equivalent to `document.body.innerText`). A document without an HTML body (XML, SVG, a page still loading) returns its root element's text content instead (`document.documentElement.textContent`), and an empty body when it has no root element either. A page that does not answer within 30 seconds (for example one stuck in its own script) is `504 TIMEOUT` with `details.phase` `engine`.
    */
-  async getText(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[]; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<string>> {
-   const { browser_id, tabId, start, instanceGeneration, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async getText(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[]; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<string>> {
+   const { browser_id, tabId, start, instanceGeneration, allowedOrigins, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.page.getText', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.page.getText');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -1771,6 +1886,9 @@ export abstract class PageServiceBase {
    // Runtime constraint validation for allowedOrigins
    if (allowedOrigins !== undefined && allowedOrigins !== null) {
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -1794,6 +1912,11 @@ export abstract class PageServiceBase {
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/text`, _templateVars || {}, requestData.query);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -1860,7 +1983,7 @@ export abstract class PageServiceBase {
 
 **Links and images**: every link and image target is published the way `/snapshot` publishes link targets. Relative references are resolved against the page (and its `<base>`); a target carrying a secret-named query parameter (a `token`, `code`, `sig` and the like) keeps its path and loses its query and fragment (`https://example.org/cb?***`); a target with credentials in it is removed. Inline `data:` images become their alt text. CSS and SVG attributes that can carry a URL (`style`, `url(...)` presentation attributes, SVG references other than a plain element id such as `#icon`) and `title` tooltips are removed; inside an inline SVG only drawing attributes (geometry, paint, text layout, `id`, `class`, accessibility labels) are kept. Visible text is never changed. Use `/html` for the page's raw HTML with the original URLs.
 
-**Size**: conversion cost grows with the number of elements and their nesting, so a page is refused with `422 PAGE_TOO_LARGE` when its HTML is longer than 4 MiB (4194304 characters), has more than 25000 elements, nests elements more than 256 deep, resolves its link and image references to more than 16777216 characters, or has tables that would pad out to more than 500000 cells (`details` names the limit). A long article such as a large Wikipedia page fits; such a page takes several seconds to convert. Other tabs of the same instance keep answering while a page converts and its link and image targets are published: both run off the instance's main thread. An instance converts two pages at a time; further calls wait their turn. A conversion that runs longer than 60 seconds, publishing the link and image targets included, is stopped (`504 TIMEOUT`, `details.phase` `conversion`). `maxChars` cuts the Markdown body at its last line break before the limit, or at exactly `maxChars` characters when the first line is longer.
+**Size**: conversion cost grows with the number of elements and their nesting, so a page is refused with `422 PAGE_TOO_LARGE` when its HTML is longer than 4 MiB (4194304 characters), has more than 25000 elements, nests elements more than 256 deep, resolves its link and image references to more than 16777216 characters, has tables that would pad out to more than 500000 cells, or adds more than 8388608 characters to its text on conversion, as deeply nested quotes and lists do (`details` names the limit). A long article such as a large Wikipedia page fits; such a page takes several seconds to convert. Other tabs of the same instance keep answering while a page converts and its link and image targets are published: both run off the instance's main thread. An instance converts two pages at a time; further calls wait their turn. A conversion that runs longer than 60 seconds, publishing the link and image targets included, is stopped (`504 TIMEOUT`, `details.phase` `conversion`). `maxChars` cuts the Markdown body at its last line break before the limit, or at exactly `maxChars` characters when the first line is longer.
 
 **Timeout**: the call can include starting the browser instance, so clients wait up to 740 000 ms by default. When the client stops waiting, a `url` is still navigated to on the server, but the conversion is skipped or stopped.
    *
@@ -1868,8 +1991,10 @@ export abstract class PageServiceBase {
    *
    * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
    */
-  async getMarkdown(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; url?: string; onlyMainContent?: boolean; includeImages?: boolean; includeLinks?: boolean; frontmatter?: boolean; maxChars?: number; allowedOrigins?: string[]; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserPageGetMarkdownResponse> {
-   const { browser_id, tabId, start, instanceGeneration, url, onlyMainContent, includeImages, includeLinks, frontmatter, maxChars, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async getMarkdown(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; url?: string; onlyMainContent?: boolean; includeImages?: boolean; includeLinks?: boolean; frontmatter?: boolean; maxChars?: number; allowedOrigins?: string[]; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserPageGetMarkdownResponse> {
+   const { browser_id, tabId, start, instanceGeneration, url, onlyMainContent, includeImages, includeLinks, frontmatter, maxChars, allowedOrigins, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.page.getMarkdown', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.page.getMarkdown');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -1933,6 +2058,9 @@ export abstract class PageServiceBase {
    // Runtime constraint validation for allowedOrigins
    if (allowedOrigins !== undefined && allowedOrigins !== null) {
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -1974,6 +2102,11 @@ export abstract class PageServiceBase {
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/markdown`, _templateVars || {}, requestData.query);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -2025,6 +2158,7 @@ export abstract class PageServiceBase {
     if (requestData.timeoutMs === undefined) {
       requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 740000);
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<BrowserPageGetMarkdownResponse>(requestUrl, requestData);
@@ -2037,12 +2171,14 @@ export abstract class PageServiceBase {
    *
    * Generates a PDF of the current page. Supports format, landscape, margins, and background options.
 
-Headless Chromium only: Firefox instances and headful instances (`showBrowser=true`) return `501 NOT_SUPPORTED`. Create the instance with `showBrowser=false` to export PDFs.
+Chromium only, headless and visible (`showBrowser=true`) alike: a Firefox instance returns `501 NOT_SUPPORTED`. A visible browser prints one PDF of a tab at a time, so a second request for the same tab waits for the first; while the print dialog of the page itself is open in the window, the answer can be `409 TAB_BUSY`.
 
 A print that does not finish within 60 seconds (for example a page stuck in its own script) is `504 TIMEOUT` with `details.phase` `engine`; with `url`, the tab is free for other requests again from that answer on.
    */
-  async exportPdf(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; url?: string; format?: string; landscape?: boolean; printBackground?: boolean; margin?: string; allowedOrigins?: string[]; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<ArrayBuffer>> {
-   const { browser_id, tabId, start, instanceGeneration, url, format, landscape, printBackground, margin, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async exportPdf(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; url?: string; format?: string; landscape?: boolean; printBackground?: boolean; margin?: string; allowedOrigins?: string[]; shareKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<ArrayBuffer>> {
+   const { browser_id, tabId, start, instanceGeneration, url, format, landscape, printBackground, margin, allowedOrigins, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'browser.page.exportPdf', [['XHoodyShareKey', 'shareKey']]);
    this._refuseTemplateVarsIn(options, 'options', 'browser.page.exportPdf');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -2087,6 +2223,9 @@ A print that does not finish within 60 seconds (for example a page stuck in its 
    // Runtime constraint validation for allowedOrigins
    if (allowedOrigins !== undefined && allowedOrigins !== null) {
    }
+   // Runtime constraint validation for shareKey
+   if (shareKey !== undefined && shareKey !== null) {
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -2125,6 +2264,11 @@ A print that does not finish within 60 seconds (for example a page stuck in its 
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/browser/pdf`, _templateVars || {}, requestData.query);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (shareKey !== undefined) {
+      requestData.headers['X-Hoody-Share-Key'] = String(shareKey);
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {

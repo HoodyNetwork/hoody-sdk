@@ -589,6 +589,7 @@ export abstract class CommandsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<TerminalCommandsRunResponse>(requestUrl, requestData);
@@ -601,8 +602,8 @@ export abstract class CommandsServiceBase {
    *
    * Retrieve the current or final results of a command execution. Can be called while command is running or after completion. On a terminal-N service URL the command must belong to terminal N (the request's terminal_id is set from the hostname label): a command of another terminal is answered 404 COMMAND_NOT_FOUND, the same as an id that does not exist. The terminal-0 hostname reaches the commands of ephemeral sessions (the ones started with ephemeral=true) and no others, so a command started there is read and aborted there. A direct request without a terminal_id reaches any command.
    */
-  async get(command_id: string, options?: { include_output?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<TerminalCommandsGetResponse> {
-   const { include_output, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async get(command_id: string, options?: { terminal_id?: string; include_output?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<TerminalCommandsGetResponse> {
+   const { terminal_id, include_output, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'terminal.commands.get');
    // Validate required parameter: command_id
    if (command_id === undefined || command_id === null) {
@@ -618,12 +619,21 @@ export abstract class CommandsServiceBase {
        throw new ValidationError('command_id must match pattern: ^[0-9]{1,5}$', 'command_id');
      }
    }
+   // Runtime constraint validation for terminal_id
+   if (terminal_id !== undefined && terminal_id !== null) {
+     if (typeof terminal_id === 'string' && !new RegExp('^[0-9]{1,5}$').test(terminal_id)) {
+       throw new ValidationError('terminal_id must match pattern: ^[0-9]{1,5}$', 'terminal_id');
+     }
+   }
    // Runtime constraint validation for include_output
    if (include_output !== undefined && include_output !== null) {
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
+    if (terminal_id !== undefined) {
+      requestData.query['terminal_id'] = terminal_id;
+    }
     if (include_output !== undefined) {
       requestData.query['include_output'] = include_output;
     }
@@ -692,6 +702,7 @@ export abstract class CommandsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<TerminalCommandsGetResponse>(requestUrl, requestData);
@@ -784,6 +795,7 @@ export abstract class CommandsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<TerminalCommandsListResponse>(requestUrl, requestData);
@@ -880,6 +892,7 @@ export abstract class CommandsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<TerminalCommandsCancelResponse>(requestUrl, requestData);

@@ -468,6 +468,7 @@ export abstract class ImagesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiImagesListPublicResponse>(requestUrl, requestData);
     
   }
@@ -815,6 +816,7 @@ export abstract class ImagesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiImagesGetPublicResponse>(requestUrl, requestData);
     
   }
@@ -1044,6 +1046,7 @@ export abstract class ImagesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiImagesListMineResponse>(requestUrl, requestData);
     
   }
@@ -1391,6 +1394,7 @@ export abstract class ImagesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiImagesImportResponse>(requestUrl, requestData);
     
   }
@@ -1487,6 +1491,7 @@ export abstract class ImagesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiImagesBuyResponse>(requestUrl, requestData);
     
   }
@@ -1591,6 +1596,7 @@ export abstract class ImagesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiImagesRateResponse>(requestUrl, requestData);
     
   }

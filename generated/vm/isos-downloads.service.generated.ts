@@ -370,6 +370,7 @@ export abstract class IsosDownloadsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<VmIsosDownloadsListResponse>(requestUrl, requestData);
@@ -452,6 +453,7 @@ Allowed targets: public internet hosts over `http` or `https`. At submission, a 
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<VmIsosDownloadsStartResponse>(requestUrl, requestData);
@@ -544,6 +546,7 @@ Allowed targets: public internet hosts over `http` or `https`. At submission, a 
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<VmIsosDownloadsGetResponse>(requestUrl, requestData);

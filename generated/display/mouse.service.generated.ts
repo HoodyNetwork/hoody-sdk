@@ -424,6 +424,7 @@ waiting.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayMouseClickResponse>(requestUrl, requestData);
@@ -521,6 +522,7 @@ waiting.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayMouseDoubleClickResponse>(requestUrl, requestData);
@@ -622,6 +624,7 @@ waiting.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayMouseMoveResponse>(requestUrl, requestData);
@@ -723,6 +726,7 @@ waiting.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayMouseMoveByResponse>(requestUrl, requestData);
@@ -820,6 +824,7 @@ waiting.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayMouseDownResponse>(requestUrl, requestData);
@@ -917,6 +922,7 @@ waiting.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayMouseUpResponse>(requestUrl, requestData);
@@ -1018,6 +1024,7 @@ waiting.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayMouseScrollResponse>(requestUrl, requestData);
@@ -1110,6 +1117,7 @@ seconds. A display that is not running at all answers 503 `DISPLAY_NOT_AVAILABLE
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<DisplayMouseGetPositionResponse>(requestUrl, requestData);

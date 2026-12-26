@@ -418,6 +418,7 @@ export abstract class ProvidersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentProvidersListResponse>(requestUrl, requestData);
@@ -762,6 +763,7 @@ export abstract class ProvidersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentProvidersCreateResponse>(requestUrl, requestData);
@@ -851,6 +853,7 @@ export abstract class ProvidersServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentProvidersGetResponse>(requestUrl, requestData);
@@ -944,6 +947,7 @@ export abstract class ProvidersServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<AgentProvidersUpdateResponse>(requestUrl, requestData);
@@ -1033,6 +1037,7 @@ export abstract class ProvidersServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<AgentProvidersDeleteResponse>(requestUrl, requestData);
@@ -1043,7 +1048,7 @@ export abstract class ProvidersServiceBase {
   /**
    * Store a provider API key.
    *
-   * Stores a provider's API key in the agent's owner-only credential file inside the computer. Access is decided by the computer's proxy permission policy. SECURITY: the key is NEVER returned: the reply carries only the secret-free auth status, with api_key_prefix and the short fingerprint api_key_fingerprint. api_key_prefix is the first 10 bytes of a key longer than 12 bytes and `(short:N)` for a shorter key (N is its length in bytes). Sessions already running on this provider resolve their credential again before their next turn. With check:true the key is first tried against the provider: a refused key answers 422 api_key_refused and nothing is saved; an inconclusive try still saves and the reply says check:"inconclusive". An ignored platform setting leaves the key untested and saved, with check:"untrusted_setting" and override guidance. With if_definition_rev (from GET /api/v1/agent/providers/{id}) the save is bound to that provider definition: a definition changed before or during the check answers 409 definition_changed and nothing is saved. 422 auth_method_unsupported for a provider that takes no API key (a passwordless one included).
+   * Stores a provider's API key in the agent's owner-only credential file inside the computer. Access is decided by the computer's proxy permission policy. SECURITY: the key is NEVER returned: the reply carries only the secret-free auth status, with api_key_prefix and the short fingerprint api_key_fingerprint. api_key_prefix is the first 10 bytes of a key longer than 12 bytes and `(short:N)` for a shorter key (N is its length in bytes). Sessions already running on this provider resolve their credential again before their next turn. Chats that run on a plan sign-in (such as ChatGPT's) stay on it: the key is used once it is made the default (PUT /api/v1/agent/providers/{id}/auth/default). With check:true the key is first tried against the provider: a refused key answers 422 api_key_refused and nothing is saved; an inconclusive try still saves and the reply says check:"inconclusive". An ignored platform setting leaves the key untested and saved, with check:"untrusted_setting" and override guidance. With if_definition_rev (from GET /api/v1/agent/providers/{id}) the save is bound to that provider definition: a definition changed before or during the check answers 409 definition_changed and nothing is saved. 422 auth_method_unsupported for a provider that takes no API key (a passwordless one included).
    */
   async setApiKey(id: string, data: AgentProvidersSetApiKeyRequest, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<AgentProvidersSetApiKeyResponse> {
    this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'agent.providers.setApiKey');
@@ -1130,6 +1135,7 @@ export abstract class ProvidersServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.put<AgentProvidersSetApiKeyResponse>(requestUrl, requestData);
@@ -1219,6 +1225,7 @@ export abstract class ProvidersServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<AgentProvidersDeleteApiKeyResponse>(requestUrl, requestData);

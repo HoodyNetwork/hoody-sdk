@@ -343,6 +343,7 @@ export abstract class ProxyAliasesCustomDomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiProxyAliasesCustomDomainsListResponse>(requestUrl, requestData);
     
   }
@@ -447,6 +448,7 @@ export abstract class ProxyAliasesCustomDomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiProxyAliasesCustomDomainsCheckResponse>(requestUrl, requestData);
     
   }

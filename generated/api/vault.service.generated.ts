@@ -330,6 +330,7 @@ export abstract class VaultServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiVaultGetStatsResponse>(requestUrl, requestData);
     
   }
@@ -443,6 +444,7 @@ export abstract class VaultServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiVaultListResponse>(requestUrl, requestData);
     
   }
@@ -814,6 +816,7 @@ export abstract class VaultServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiVaultGetResponse>(requestUrl, requestData);
     
   }
@@ -952,6 +955,7 @@ export abstract class VaultServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiVaultSetResponse>(requestUrl, requestData);
     
   }
@@ -1065,6 +1069,7 @@ export abstract class VaultServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiVaultDeleteResponse>(requestUrl, requestData);
     
   }
@@ -1144,6 +1149,7 @@ export abstract class VaultServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiVaultClearResponse>(requestUrl, requestData);
     
   }

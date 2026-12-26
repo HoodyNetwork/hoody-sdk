@@ -443,6 +443,7 @@ reachable at `/api/v1/pipe/health`. A bare `/health` returns 404 with the body `
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<PipeKitGetHealthResponse>(requestUrl, requestData);

@@ -331,6 +331,7 @@ export abstract class AuthTokensServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiAuthTokensListResponse>(requestUrl, requestData);
     
   }
@@ -409,6 +410,7 @@ export abstract class AuthTokensServiceBase {
     }
     // A 400 OTP_REQUIRED on this call is answered by one resend with the code onStepUp returns.
     requestData.stepUpField = 'otp_code';
+    requestData.answersJson = true;
     return this.http.post<ApiAuthTokensCreateResponse>(requestUrl, requestData);
     
   }
@@ -515,6 +517,7 @@ export abstract class AuthTokensServiceBase {
     }
     // A 400 OTP_REQUIRED on this call is answered by one resend with the code onStepUp returns.
     requestData.stepUpField = 'otp_code';
+    requestData.answersJson = true;
     return this.http.post<ApiAuthTokensCopyResponse>(requestUrl, requestData);
     
   }
@@ -583,6 +586,7 @@ export abstract class AuthTokensServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiAuthTokensListTemplatesResponse>(requestUrl, requestData);
     
   }
@@ -651,6 +655,7 @@ export abstract class AuthTokensServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiAuthTokensGetCurrentResponse>(requestUrl, requestData);
     
   }
@@ -719,6 +724,7 @@ export abstract class AuthTokensServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiAuthTokensRevokeCurrentResponse>(requestUrl, requestData);
     
   }
@@ -795,6 +801,7 @@ export abstract class AuthTokensServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiAuthTokensUpdatePublicProfileResponse>(requestUrl, requestData);
     
   }
@@ -891,6 +898,7 @@ export abstract class AuthTokensServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiAuthTokensGetPublicProfileResponse>(requestUrl, requestData);
     
   }
@@ -987,6 +995,7 @@ export abstract class AuthTokensServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiAuthTokensGetResponse>(requestUrl, requestData);
     
   }
@@ -1093,6 +1102,7 @@ export abstract class AuthTokensServiceBase {
     }
     // A 400 OTP_REQUIRED on this call is answered by one resend with the code onStepUp returns.
     requestData.stepUpField = 'otp_code';
+    requestData.answersJson = true;
     return this.http.put<ApiAuthTokensUpdateResponse>(requestUrl, requestData);
     
   }
@@ -1189,6 +1199,7 @@ export abstract class AuthTokensServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiAuthTokensDeleteResponse>(requestUrl, requestData);
     
   }
@@ -1295,6 +1306,7 @@ export abstract class AuthTokensServiceBase {
     }
     // A 400 OTP_REQUIRED on this call is answered by one resend with the code onStepUp returns.
     requestData.stepUpField = 'otp_code';
+    requestData.answersJson = true;
     return this.http.post<ApiAuthTokensAddRealmResponse>(requestUrl, requestData);
     
   }
@@ -1401,6 +1413,7 @@ export abstract class AuthTokensServiceBase {
     }
     // A 400 OTP_REQUIRED on this call is answered by one resend with the code onStepUp returns.
     requestData.stepUpField = 'otp_code';
+    requestData.answersJson = true;
     return this.http.post<ApiAuthTokensRemoveRealmResponse>(requestUrl, requestData);
     
   }

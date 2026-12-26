@@ -379,6 +379,7 @@ A search job never selects a candidate: pick, pick_index, candidate_id and set_i
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<RunJobsStartSearchResponse>(requestUrl, requestData);
@@ -495,6 +496,7 @@ A search job never selects a candidate: pick, pick_index, candidate_id and set_i
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<RunJobsGetResponse>(requestUrl, requestData);
@@ -582,6 +584,7 @@ A search job never selects a candidate: pick, pick_index, candidate_id and set_i
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<RunJobsListResponse>(requestUrl, requestData);
@@ -671,6 +674,7 @@ A search job never selects a candidate: pick, pick_index, candidate_id and set_i
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<RunJobsCancelResponse>(requestUrl, requestData);

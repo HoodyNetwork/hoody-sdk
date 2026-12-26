@@ -398,6 +398,7 @@ export abstract class SnapshotsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<VmSnapshotsListResponse>(requestUrl, requestData);
@@ -506,6 +507,7 @@ export abstract class SnapshotsServiceBase {
     if (requestData.timeoutMs === undefined) {
       requestData.timeoutMs = 0;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<VmSnapshotsCreateResponse>(requestUrl, requestData);
@@ -754,6 +756,7 @@ Refused if the machine profile has changed since the snapshot was taken, if the 
     if (requestData.timeoutMs === undefined) {
       requestData.timeoutMs = 0;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<VmSnapshotsRestoreResponse>(requestUrl, requestData);

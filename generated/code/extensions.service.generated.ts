@@ -459,6 +459,7 @@ the hop that was not.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<CodeExtensionsInstallResponse>(requestUrl, requestData);
@@ -554,6 +555,7 @@ when either section is in that state.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<CodeExtensionsListResponse>(requestUrl, requestData);

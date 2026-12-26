@@ -400,6 +400,7 @@ export abstract class WorkloadsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<TerminalWorkloadsListResponse>(requestUrl, requestData);
@@ -514,6 +515,7 @@ export abstract class WorkloadsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<TerminalWorkloadsSignalResponse>(requestUrl, requestData);

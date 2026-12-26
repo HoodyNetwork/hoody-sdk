@@ -441,6 +441,7 @@ export abstract class WorkflowsRunsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentWorkflowsRunsListResponse>(requestUrl, requestData);
@@ -810,6 +811,7 @@ export abstract class WorkflowsRunsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentWorkflowsRunsGetResponse>(requestUrl, requestData);
@@ -924,6 +926,7 @@ export abstract class WorkflowsRunsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentWorkflowsRunsCancelResponse>(requestUrl, requestData);
@@ -1046,6 +1049,7 @@ export abstract class WorkflowsRunsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentWorkflowsRunsResumeResponse>(requestUrl, requestData);

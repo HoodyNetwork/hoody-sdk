@@ -331,6 +331,7 @@ export abstract class MailForwardingRulesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailForwardingRulesListResponse>(requestUrl, requestData);
     
   }
@@ -414,6 +415,7 @@ export abstract class MailForwardingRulesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailForwardingRulesCreateResponse>(requestUrl, requestData);
     
   }
@@ -511,6 +513,7 @@ export abstract class MailForwardingRulesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.patch<ApiMailForwardingRulesUpdateResponse>(requestUrl, requestData);
     
   }
@@ -600,6 +603,7 @@ export abstract class MailForwardingRulesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiMailForwardingRulesDeleteResponse>(requestUrl, requestData);
     
   }

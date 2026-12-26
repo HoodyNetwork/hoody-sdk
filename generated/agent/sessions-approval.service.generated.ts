@@ -433,6 +433,7 @@ export abstract class SessionsApprovalServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentSessionsApprovalGetResponse>(requestUrl, requestData);
@@ -563,6 +564,7 @@ export abstract class SessionsApprovalServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.put<AgentSessionsApprovalUpdateResponse>(requestUrl, requestData);
@@ -721,6 +723,7 @@ export abstract class SessionsApprovalServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.put<AgentSessionsApprovalSetRuleResponse>(requestUrl, requestData);
@@ -871,6 +874,7 @@ export abstract class SessionsApprovalServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<AgentSessionsApprovalDeleteRuleResponse>(requestUrl, requestData);

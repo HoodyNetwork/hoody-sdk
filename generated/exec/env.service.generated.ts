@@ -412,6 +412,7 @@ export abstract class EnvServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<ExecEnvListKeysResponse>(requestUrl, requestData);
@@ -509,6 +510,7 @@ export abstract class EnvServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ExecEnvUpdateKeysResponse>(requestUrl, requestData);

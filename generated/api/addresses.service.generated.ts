@@ -395,6 +395,7 @@ export abstract class AddressesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiAddressesListResponse>(requestUrl, requestData);
     
   }
@@ -736,6 +737,7 @@ export abstract class AddressesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAddressesCreateResponse>(requestUrl, requestData);
     
   }
@@ -804,6 +806,7 @@ export abstract class AddressesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiAddressesGetLimitsResponse>(requestUrl, requestData);
     
   }
@@ -896,6 +899,7 @@ export abstract class AddressesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiAddressesCheckResponse>(requestUrl, requestData);
     
   }
@@ -975,6 +979,7 @@ export abstract class AddressesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiAddressesSuggestResponse>(requestUrl, requestData);
     
   }
@@ -1071,6 +1076,7 @@ export abstract class AddressesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiAddressesGetResponse>(requestUrl, requestData);
     
   }
@@ -1167,6 +1173,7 @@ export abstract class AddressesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiAddressesDeleteResponse>(requestUrl, requestData);
     
   }
@@ -1263,6 +1270,7 @@ export abstract class AddressesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAddressesCancelMoveResponse>(requestUrl, requestData);
     
   }
@@ -1367,6 +1375,7 @@ export abstract class AddressesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.patch<UpdateAddressResponse>(requestUrl, requestData);
     
   }

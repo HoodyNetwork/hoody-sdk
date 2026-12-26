@@ -315,6 +315,7 @@ export abstract class WalletBillingProfileServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiWalletBillingProfileGetResponse>(requestUrl, requestData);
     
   }
@@ -391,6 +392,7 @@ export abstract class WalletBillingProfileServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.patch<ApiWalletBillingProfileUpdateResponse>(requestUrl, requestData);
     
   }

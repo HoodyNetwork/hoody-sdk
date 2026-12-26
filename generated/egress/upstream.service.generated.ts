@@ -376,6 +376,7 @@ export abstract class UpstreamServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<EgressUpstreamGetResponse>(requestUrl, requestData);
@@ -476,6 +477,7 @@ export abstract class UpstreamServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.put<EgressUpstreamSetResponse>(requestUrl, requestData);
@@ -540,6 +542,7 @@ export abstract class UpstreamServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<EgressUpstreamDisableResponse>(requestUrl, requestData);
@@ -622,6 +625,7 @@ export abstract class UpstreamServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<EgressUpstreamRenewLeaseResponse>(requestUrl, requestData);

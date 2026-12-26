@@ -390,6 +390,7 @@ export abstract class ProjectsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiProjectsListResponse>(requestUrl, requestData);
     
   }
@@ -717,6 +718,7 @@ export abstract class ProjectsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiProjectsCreateResponse>(requestUrl, requestData);
     
   }
@@ -821,6 +823,7 @@ export abstract class ProjectsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiProjectsGetResponse>(requestUrl, requestData);
     
   }
@@ -925,6 +928,7 @@ export abstract class ProjectsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiProjectsUpdateResponse>(requestUrl, requestData);
     
   }
@@ -1035,6 +1039,7 @@ export abstract class ProjectsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiProjectsDeleteResponse>(requestUrl, requestData);
     
   }
@@ -1131,6 +1136,7 @@ export abstract class ProjectsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiProjectsGetStatsResponse>(requestUrl, requestData);
     
   }

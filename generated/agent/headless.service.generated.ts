@@ -551,6 +551,7 @@ export abstract class HeadlessServiceBase {
         requestData.timeoutFloorMs = bodyDeadline + 5000;
       }
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ApiResponse<unknown>>(requestUrl, requestData);

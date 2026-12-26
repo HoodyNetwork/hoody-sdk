@@ -396,6 +396,7 @@ export abstract class SkillsHubServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentSkillsHubGetCacheStatsResponse>(requestUrl, requestData);
@@ -479,6 +480,7 @@ export abstract class SkillsHubServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<AgentSkillsHubClearCacheResponse>(requestUrl, requestData);
@@ -576,6 +578,7 @@ export abstract class SkillsHubServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentSkillsHubInstallResponse>(requestUrl, requestData);
@@ -586,7 +589,7 @@ export abstract class SkillsHubServiceBase {
   /**
    * Preview a hub skill.
    *
-   * Fetches a preview of a hub skill before install. Name the skill with ?provider=, ?source= and ?skill_id= (all three required), copied from a GET /api/v1/agent/skills/hub/search result's `ref`. The reply's `package_digest` is what POST /api/v1/agent/skills/hub/install installs.
+   * Fetches a preview of a hub skill before install. Name the skill with ?provider=, ?source= and ?skill_id= (all three required), copied from a GET /api/v1/agent/skills/hub/search result's `ref`. The reply's `package_digest` is what POST /api/v1/agent/skills/hub/install installs. A skill published on GitHub is read with the GitHub account linked to this agent when there is one, which has a request limit of its own; without one GitHub counts all computers behind the same address together. Private repositories are not read. When the limit is reached the answer is 429 rate_limited, with details.reset_at and Retry-After when GitHub names the time.
    *
    * By default this call waits up to 2 min 5 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
    *
@@ -700,6 +703,7 @@ export abstract class SkillsHubServiceBase {
     if (requestData.timeoutMs === undefined) {
       requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 125000);
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentSkillsHubPreviewResponse>(requestUrl, requestData);
@@ -710,7 +714,7 @@ export abstract class SkillsHubServiceBase {
   /**
    * Search the skill hub.
    *
-   * Searches the remote skill hub. Pass the search text as ?query= (required; an empty query is refused). Each result's `ref` carries the provider, source and skill_id GET /api/v1/agent/skills/hub/preview takes. A recent cached answer for the same query is served without asking the hub. When the hub cannot answer and an older cached answer exists, the reply is still 200 with those stale results: `envelope.stale` is true, `degraded` names the failure (one of the `details.kind` values below) and `message` is its text. With no cached answer the failure is 400 bad_request, `details.kind` naming it.
+   * Searches the remote skill hub. Pass the search text as ?query= (required; an empty query is refused). Each result's `ref` carries the provider, source and skill_id GET /api/v1/agent/skills/hub/preview takes. A recent cached answer for the same query is served without asking the hub. When the hub cannot answer and an older cached answer exists, the reply is still 200 with those stale results: `envelope.stale` is true, `degraded` names the failure (one of the `details.kind` values below) and `message` is its text. With no cached answer the failure is 400 bad_request, `details.kind` naming it; a request limit of the hub is 429 rate_limited instead.
    */
   async search(options: { query: string; cwd?: string; configDir?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentSkillsHubSearchResponse> {
    const { query, cwd, configDir, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -795,6 +799,7 @@ export abstract class SkillsHubServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentSkillsHubSearchResponse>(requestUrl, requestData);

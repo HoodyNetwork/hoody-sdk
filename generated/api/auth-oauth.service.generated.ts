@@ -326,6 +326,7 @@ export abstract class AuthOauthServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthOauthStartLaunchResponse>(requestUrl, requestData);
     
   }
@@ -470,6 +471,7 @@ export abstract class AuthOauthServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthOauthAuthorizeResponse>(requestUrl, requestData);
     
   }
@@ -546,6 +548,7 @@ export abstract class AuthOauthServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthOauthExchangeResponse>(requestUrl, requestData);
     
   }

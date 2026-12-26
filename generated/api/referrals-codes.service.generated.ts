@@ -324,6 +324,7 @@ export abstract class ReferralsCodesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiReferralsCodesCreateResponse>(requestUrl, requestData);
     
   }
@@ -426,6 +427,7 @@ export abstract class ReferralsCodesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiReferralsCodesReleaseResponse>(requestUrl, requestData);
     
   }
@@ -512,6 +514,7 @@ export abstract class ReferralsCodesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiReferralsCodesCheckResponse>(requestUrl, requestData);
     
   }

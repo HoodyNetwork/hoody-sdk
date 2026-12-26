@@ -413,6 +413,7 @@ Credentials in each `request` read `[REDACTED]`, as in `GET /api/v1/curl/jobs/{i
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<CurlSchedulesListResponse>(requestUrl, requestData);
@@ -751,6 +752,7 @@ Credentials in each `request` read `[REDACTED]`, as in `GET /api/v1/curl/jobs/{i
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<CurlSchedulesCreateResponse>(requestUrl, requestData);
@@ -840,6 +842,7 @@ Credentials in each `request` read `[REDACTED]`, as in `GET /api/v1/curl/jobs/{i
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<CurlSchedulesGetResponse>(requestUrl, requestData);
@@ -937,6 +940,7 @@ Credentials in each `request` read `[REDACTED]`, as in `GET /api/v1/curl/jobs/{i
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<CurlSchedulesUpdateResponse>(requestUrl, requestData);
@@ -1026,6 +1030,7 @@ Credentials in each `request` read `[REDACTED]`, as in `GET /api/v1/curl/jobs/{i
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<CurlSchedulesDeleteResponse>(requestUrl, requestData);

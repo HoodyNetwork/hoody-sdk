@@ -389,6 +389,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiComputersProxyGetUsageResponse>(requestUrl, requestData);
     
   }
@@ -485,6 +486,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiComputersProxyGetPermissionsResponse>(requestUrl, requestData);
     
   }
@@ -601,6 +603,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiComputersProxySetPermissionsResponse>(requestUrl, requestData);
     
   }
@@ -709,6 +712,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiComputersProxyDeletePermissionsResponse>(requestUrl, requestData);
     
   }
@@ -805,6 +809,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiComputersProxyGetEffectivePermissionsResponse>(requestUrl, requestData);
     
   }
@@ -921,6 +926,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.patch<ApiComputersProxySetDefaultResponse>(requestUrl, requestData);
     
   }
@@ -1056,6 +1062,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiComputersProxyDeleteGroupResponse>(requestUrl, requestData);
     
   }
@@ -1196,6 +1203,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiComputersProxySetJwtGroupResponse>(requestUrl, requestData);
     
   }
@@ -1336,6 +1344,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiComputersProxySetPasswordGroupResponse>(requestUrl, requestData);
     
   }
@@ -1476,6 +1485,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiComputersProxySetIpGroupResponse>(requestUrl, requestData);
     
   }
@@ -1616,6 +1626,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiComputersProxySetTokenGroupResponse>(requestUrl, requestData);
     
   }
@@ -1756,6 +1767,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiComputersProxySetGroupPermissionResponse>(requestUrl, requestData);
     
   }
@@ -1891,6 +1903,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiComputersProxyClearGroupPermissionsResponse>(requestUrl, requestData);
     
   }
@@ -2050,6 +2063,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiComputersProxyDeleteGroupPermissionResponse>(requestUrl, requestData);
     
   }
@@ -2146,6 +2160,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiComputersProxyListHooksResponse>(requestUrl, requestData);
     
   }
@@ -2269,6 +2284,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiComputersProxyListHooksByServiceResponse>(requestUrl, requestData);
     
   }
@@ -2412,6 +2428,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiComputersProxyCreateHookResponse>(requestUrl, requestData);
     
   }
@@ -2547,6 +2564,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiComputersProxyClearHooksResponse>(requestUrl, requestData);
     
   }
@@ -2697,6 +2715,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiComputersProxyGetHookResponse>(requestUrl, requestData);
     
   }
@@ -2867,6 +2886,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiComputersProxySetHookResponse>(requestUrl, requestData);
     
   }
@@ -3029,6 +3049,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiComputersProxyDeleteHookResponse>(requestUrl, requestData);
     
   }
@@ -3199,6 +3220,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.patch<ApiComputersProxyMoveHookResponse>(requestUrl, requestData);
     
   }
@@ -3295,6 +3317,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiComputersProxyGetSettingsResponse>(requestUrl, requestData);
     
   }
@@ -3411,6 +3434,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.put<ApiComputersProxyUpdateSettingsResponse>(requestUrl, requestData);
     
   }
@@ -3507,6 +3531,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiComputersProxyListGroupsResponse>(requestUrl, requestData);
     
   }
@@ -3603,6 +3628,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiComputersProxyListServicesResponse>(requestUrl, requestData);
     
   }
@@ -3726,6 +3752,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiComputersProxyGetServiceResponse>(requestUrl, requestData);
     
   }
@@ -3842,6 +3869,7 @@ export abstract class ComputersProxyServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.patch<UpdateComputerProxyStateResponse>(requestUrl, requestData);
     
   }

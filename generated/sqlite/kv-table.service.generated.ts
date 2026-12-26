@@ -461,6 +461,7 @@ export abstract class KvTableServiceBase {
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<SqliteKvTableCompareSnapshotsResponse>(requestUrl, requestData);
@@ -660,6 +661,7 @@ export abstract class KvTableServiceBase {
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<SqliteKvTableRollbackResponse>(requestUrl, requestData);
@@ -808,6 +810,7 @@ export abstract class KvTableServiceBase {
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<SqliteKvTableGetSnapshotResponse>(requestUrl, requestData);

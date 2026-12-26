@@ -341,6 +341,7 @@ export abstract class AuthTwoFactorServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthTwoFactorVerifyResponse>(requestUrl, requestData);
     
   }
@@ -417,6 +418,7 @@ export abstract class AuthTwoFactorServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthTwoFactorStartSetupResponse>(requestUrl, requestData);
     
   }
@@ -493,6 +495,7 @@ export abstract class AuthTwoFactorServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthTwoFactorConfirmSetupResponse>(requestUrl, requestData);
     
   }
@@ -561,6 +564,7 @@ export abstract class AuthTwoFactorServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiAuthTwoFactorGetStatusResponse>(requestUrl, requestData);
     
   }
@@ -637,6 +641,7 @@ export abstract class AuthTwoFactorServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiAuthTwoFactorDisableResponse>(requestUrl, requestData);
     
   }
@@ -713,6 +718,7 @@ export abstract class AuthTwoFactorServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthTwoFactorRotateBackupCodesResponse>(requestUrl, requestData);
     
   }
@@ -789,6 +795,7 @@ export abstract class AuthTwoFactorServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiAuthTwoFactorUndoEnrollmentResponse>(requestUrl, requestData);
     
   }
@@ -867,6 +874,7 @@ export abstract class AuthTwoFactorServiceBase {
     }
     // A 400 OTP_REQUIRED on this call is answered by one resend with the code onStepUp returns.
     requestData.stepUpField = 'otp_code';
+    requestData.answersJson = true;
     return this.http.put<SetTokenGateResponse>(requestUrl, requestData);
     
   }

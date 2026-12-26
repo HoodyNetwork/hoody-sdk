@@ -370,6 +370,7 @@ export abstract class EphemeralProgramsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<DaemonEphemeralProgramsListResponse>(requestUrl, requestData);
@@ -467,6 +468,7 @@ Use `POST /api/v1/daemon/programs/add` for permanent custom programs that must s
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DaemonEphemeralProgramsStartResponse>(requestUrl, requestData);
@@ -564,6 +566,7 @@ A finished program answers the status it finished with and its `last_run` for 10
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<DaemonEphemeralProgramsGetStatusResponse>(requestUrl, requestData);
@@ -689,6 +692,7 @@ A finished program answers the status it finished with and its `last_run` for 10
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<DaemonEphemeralProgramsGetLogsResponse>(requestUrl, requestData);
@@ -793,6 +797,7 @@ Stopping a program that already finished changes nothing about its result and an
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DaemonEphemeralProgramsStopResponse>(requestUrl, requestData);

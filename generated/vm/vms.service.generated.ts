@@ -410,6 +410,7 @@ export abstract class VmsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<VmVmsListResponse>(requestUrl, requestData);
@@ -482,6 +483,7 @@ export abstract class VmsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<VmVmsCreateResponse>(requestUrl, requestData);
@@ -574,6 +576,7 @@ export abstract class VmsServiceBase {
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<VmVmsGetResponse>(requestUrl, requestData);
@@ -678,6 +681,7 @@ These fields are fixed for the life of the VM and cannot be changed: `firmware` 
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.patch<VmVmsUpdateResponse>(requestUrl, requestData);
@@ -781,6 +785,7 @@ These fields are fixed for the life of the VM and cannot be changed: `firmware` 
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<VmVmsDeleteResponse>(requestUrl, requestData);
@@ -873,6 +878,7 @@ These fields are fixed for the life of the VM and cannot be changed: `firmware` 
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<VmVmsStartResponse>(requestUrl, requestData);
@@ -969,6 +975,7 @@ These fields are fixed for the life of the VM and cannot be changed: `firmware` 
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<VmVmsStopResponse>(requestUrl, requestData);
@@ -1061,6 +1068,7 @@ These fields are fixed for the life of the VM and cannot be changed: `firmware` 
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<VmVmsForceStopResponse>(requestUrl, requestData);
@@ -1153,6 +1161,7 @@ These fields are fixed for the life of the VM and cannot be changed: `firmware` 
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<VmVmsPauseResponse>(requestUrl, requestData);
@@ -1245,6 +1254,7 @@ These fields are fixed for the life of the VM and cannot be changed: `firmware` 
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<VmVmsResumeResponse>(requestUrl, requestData);
@@ -1337,6 +1347,7 @@ These fields are fixed for the life of the VM and cannot be changed: `firmware` 
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<VmVmsResetResponse>(requestUrl, requestData);
@@ -1437,6 +1448,7 @@ These fields are fixed for the life of the VM and cannot be changed: `firmware` 
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<VmVmsPressKeysResponse>(requestUrl, requestData);
@@ -1574,6 +1586,7 @@ These fields are fixed for the life of the VM and cannot be changed: `firmware` 
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.put<VmVmsChangeCdromResponse>(requestUrl, requestData);
@@ -1703,6 +1716,7 @@ These fields are fixed for the life of the VM and cannot be changed: `firmware` 
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<VmVmsEjectCdromResponse>(requestUrl, requestData);
@@ -1795,6 +1809,7 @@ These fields are fixed for the life of the VM and cannot be changed: `firmware` 
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<VmVmsForceMarkDeadResponse>(requestUrl, requestData);
@@ -1887,6 +1902,7 @@ These fields are fixed for the life of the VM and cannot be changed: `firmware` 
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<VmVmsForceAdoptResponse>(requestUrl, requestData);
@@ -2009,6 +2025,7 @@ These fields are fixed for the life of the VM and cannot be changed: `firmware` 
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<VmVmsGetLogsResponse>(requestUrl, requestData);
@@ -2119,6 +2136,7 @@ The address opens the computer's display service, which applies its own access r
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<VmGetVmDisplayResponse>(requestUrl, requestData);

@@ -260,7 +260,7 @@ export abstract class BotUrlsKeysServiceBase {
   /**
    * Create a key
    *
-   * Creates a named caller key. The secret is in this response only and cannot be read again. At most 40 keys can be created per Bot URL and 200 per account in any 24 hours, revoked keys included; past that, 429 BOT_KEY_CREATE_THROTTLED with Retry-After, checked before your code is used. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
+   * Creates a named caller key. Its holder cannot send files unless you send `files: true`. The secret is in this response only and cannot be read again. At most 40 keys can be created per Bot URL and 200 per account in any 24 hours, revoked keys included; past that, 429 BOT_KEY_CREATE_THROTTLED with Retry-After, checked before your code is used. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async create(id: string, data: ApiBotUrlsKeysCreateRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiBotUrlsKeysCreateResponse> {
@@ -358,6 +358,7 @@ export abstract class BotUrlsKeysServiceBase {
     }
     // A 400 OTP_REQUIRED on this call is answered by one resend with the code onStepUp returns.
     requestData.stepUpField = 'otp_code';
+    requestData.answersJson = true;
     return this.http.post<ApiBotUrlsKeysCreateResponse>(requestUrl, requestData);
     
   }
@@ -454,6 +455,7 @@ export abstract class BotUrlsKeysServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiBotUrlsKeysRevokeAllResponse>(requestUrl, requestData);
     
   }
@@ -462,7 +464,7 @@ export abstract class BotUrlsKeysServiceBase {
   /**
    * Change a key
    *
-   * Rename, pause (enabled false) or resume, change the IPv4 allowlist, expiry, notes or the holder note. Resuming, or changing the allowlist or expiry, needs `otp_code` when your account requires 2FA for API keys; renaming, pausing and notes do not. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
+   * Rename, pause (enabled false) or resume, change the IPv4 allowlist, expiry, notes or the holder note. Resuming, or changing the allowlist or expiry, needs `otp_code` when your account requires 2FA for API keys; renaming, pausing and notes do not. Letting the key's holder send files (`files: true`) needs that code too; `files: false` never does. It stops new files once the change is applied and does not take back files already sent. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async update(id: string, keyId: string, data: ApiBotUrlsKeysUpdateRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiBotUrlsKeysUpdateResponse> {
@@ -587,6 +589,7 @@ export abstract class BotUrlsKeysServiceBase {
     }
     // A 400 OTP_REQUIRED on this call is answered by one resend with the code onStepUp returns.
     requestData.stepUpField = 'otp_code';
+    requestData.answersJson = true;
     return this.http.patch<ApiBotUrlsKeysUpdateResponse>(requestUrl, requestData);
     
   }
@@ -710,6 +713,7 @@ export abstract class BotUrlsKeysServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiBotUrlsKeysRevokeResponse>(requestUrl, requestData);
     
   }
@@ -839,6 +843,7 @@ export abstract class BotUrlsKeysServiceBase {
     }
     // A 400 OTP_REQUIRED on this call is answered by one resend with the code onStepUp returns.
     requestData.stepUpField = 'otp_code';
+    requestData.answersJson = true;
     return this.http.post<ApiBotUrlsKeysRotateResponse>(requestUrl, requestData);
     
   }

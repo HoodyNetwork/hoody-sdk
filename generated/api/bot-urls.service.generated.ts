@@ -323,6 +323,7 @@ export abstract class BotUrlsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiBotUrlsSuggestLabelResponse>(requestUrl, requestData);
     
   }
@@ -444,6 +445,7 @@ export abstract class BotUrlsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiBotUrlsListResponse>(requestUrl, requestData);
     
   }
@@ -771,6 +773,7 @@ export abstract class BotUrlsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiBotUrlsCreateResponse>(requestUrl, requestData);
     
   }
@@ -867,6 +870,7 @@ export abstract class BotUrlsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiBotUrlsGetResponse>(requestUrl, requestData);
     
   }
@@ -973,6 +977,7 @@ export abstract class BotUrlsServiceBase {
     }
     // A 400 OTP_REQUIRED on this call is answered by one resend with the code onStepUp returns.
     requestData.stepUpField = 'otp_code';
+    requestData.answersJson = true;
     return this.http.patch<ApiBotUrlsUpdateResponse>(requestUrl, requestData);
     
   }
@@ -1069,6 +1074,7 @@ export abstract class BotUrlsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiBotUrlsDeleteResponse>(requestUrl, requestData);
     
   }
@@ -1175,6 +1181,7 @@ export abstract class BotUrlsServiceBase {
     }
     // A 400 OTP_REQUIRED on this call is answered by one resend with the code onStepUp returns.
     requestData.stepUpField = 'otp_code';
+    requestData.answersJson = true;
     return this.http.post<ApiBotUrlsRepointResponse>(requestUrl, requestData);
     
   }
@@ -1271,6 +1278,7 @@ export abstract class BotUrlsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiBotUrlsPanicResponse>(requestUrl, requestData);
     
   }

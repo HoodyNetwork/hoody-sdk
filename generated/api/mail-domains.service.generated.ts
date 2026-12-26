@@ -321,6 +321,7 @@ export abstract class MailDomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailDomainsListOfferedResponse>(requestUrl, requestData);
     
   }
@@ -440,6 +441,7 @@ export abstract class MailDomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailDomainsListResponse>(requestUrl, requestData);
     
   }
@@ -772,6 +774,7 @@ export abstract class MailDomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailDomainsAddResponse>(requestUrl, requestData);
     
   }
@@ -868,6 +871,7 @@ export abstract class MailDomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiMailDomainsGetResponse>(requestUrl, requestData);
     
   }
@@ -965,6 +969,7 @@ export abstract class MailDomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.patch<ApiMailDomainsUpdateResponse>(requestUrl, requestData);
     
   }
@@ -1074,6 +1079,7 @@ export abstract class MailDomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.delete<ApiMailDomainsRemoveResponse>(requestUrl, requestData);
     
   }
@@ -1163,6 +1169,7 @@ export abstract class MailDomainsServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiMailDomainsCheckResponse>(requestUrl, requestData);
     
   }

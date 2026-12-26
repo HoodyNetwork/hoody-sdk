@@ -254,7 +254,7 @@ export abstract class ActivityServiceBase {
   /**
    * Get activity logs
    *
-   * Retrieve activity logs for the authenticated user with optional filtering. Auth tokens need resources.events and must not have event_access set to false; a realm-limited token reads only an allowed realm. A token without resources.read_account gets ip_address and user_agent as null on every row. A request to an endpoint that carries secrets (vault, computer environment variables and similar) is listed by its route template (for example /api/v1/vault/keys/:key), never with the names in its path. A page whose offset ((page - 1) x limit) is past the pagination window is refused with 400: narrow the query with start_date and end_date instead.
+   * Retrieve activity logs for the authenticated user with optional filtering. Auth tokens need resources.events and must not have event_access set to false; a realm-limited token reads only an allowed realm. A token without resources.read_account gets ip_address and user_agent as null on every row. A request to an endpoint that carries secrets (vault, computer environment variables and similar) is listed by its route template (for example /api/v1/vault/keys/:key), never with the names in its path. A page whose offset ((page - 1) x limit) is past the pagination window is refused with 400: narrow the query with start_date and end_date instead. To go on past it, send the created_at of the oldest entry you have as end_date and start again at page 1; entries of that very moment come again, so leave out the ids you already have.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async list(options?: { page?: number; limit?: number; start_date?: string; end_date?: string; errors_only?: boolean; min_status?: number; max_status?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; realm_id?: string; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiActivityListResponse> {
@@ -440,6 +440,7 @@ export abstract class ActivityServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiActivityListResponse>(requestUrl, requestData);
     
   }
@@ -699,7 +700,7 @@ export abstract class ActivityServiceBase {
   /**
    * Get activity stats
    *
-   * Retrieve storage usage statistics for activity logs
+   * Retrieve storage usage statistics for activity logs, and from when on there is history (`oldest_record`)
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async getStats(options?: { realm_id?: string; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiActivityGetStatsResponse> {
@@ -770,6 +771,7 @@ export abstract class ActivityServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiActivityGetStatsResponse>(requestUrl, requestData);
     
   }

@@ -435,6 +435,7 @@ Idempotent: calling again returns the same export. No copy is made on disk. Whil
     if (requestData.timeoutMs === undefined) {
       requestData.timeoutMs = 0;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<VmSnapshotsExportCreateResponse>(requestUrl, requestData);

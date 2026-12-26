@@ -389,6 +389,7 @@ URLs are the vendors' own and are not re-checked, so some may be dead. This happ
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<VmOsinfoListResponse>(requestUrl, requestData);

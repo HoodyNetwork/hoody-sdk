@@ -339,6 +339,7 @@ export abstract class FirewallServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiFirewallListRulesResponse>(requestUrl, requestData);
     
   }
@@ -432,6 +433,7 @@ export abstract class FirewallServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.post<ApiFirewallResetResponse>(requestUrl, requestData);
     
   }

@@ -425,6 +425,7 @@ export abstract class StorageServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<CurlStorageListResponse>(requestUrl, requestData);
@@ -886,6 +887,7 @@ A directory (for example `by-job/{job_id}`, everything one job saved) is deleted
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<CurlStorageDeleteResponse>(requestUrl, requestData);

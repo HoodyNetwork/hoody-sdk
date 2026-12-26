@@ -352,6 +352,7 @@ export abstract class DomainsOrdersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiDomainsOrdersListResponse>(requestUrl, requestData);
     
   }
@@ -693,6 +694,7 @@ export abstract class DomainsOrdersServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     return this.http.get<ApiDomainsOrdersGetResponse>(requestUrl, requestData);
     
   }

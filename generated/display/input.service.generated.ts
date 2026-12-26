@@ -427,6 +427,7 @@ that request starts it and then answers 400.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayInputClickResponse>(requestUrl, requestData);
@@ -538,6 +539,7 @@ waiting.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayInputTypeResponse>(requestUrl, requestData);
@@ -639,6 +641,7 @@ waiting.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayInputDragResponse>(requestUrl, requestData);
@@ -740,6 +743,7 @@ waiting.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayInputSelectResponse>(requestUrl, requestData);
@@ -754,9 +758,10 @@ waiting.
 screenshot. The action runs first, so if the screenshot or its crop then fails, the input
 was delivered all the same: the answer is an error that says so in `details.message` and
 carries the action's own answer in `action`, as a success would. Its code is the failure's
-own (`SCREENSHOT_FAILED` with a 500; `DISPLAY_NOT_AVAILABLE` with a 503; a 400
-`VALIDATION_ERROR` for a crop outside the image), never `INPUT_ACTION_FAILED`, which
-means the action itself failed, and its `details.help` says "Do not repeat the action: it
+own (`SCREENSHOT_FAILED` with a 500; `DISPLAY_NOT_AVAILABLE` or `COMMAND_DEADLINE_EXCEEDED`
+with a 503; a 400 `VALIDATION_ERROR` for a crop outside the image or a `webp` image that
+would be too large), never `INPUT_ACTION_FAILED`, which
+means the action itself failed, and its `details.help` begins "Do not repeat the action: it
 already ran. Take a fresh screenshot with GET /screenshot instead." whatever the status.
 Do not retry the action for such an answer: take a screenshot instead. A caller that disconnects before the screenshot gets none taken.
 
@@ -868,6 +873,7 @@ running display, such as an `input/click-at` point outside the display, can stil
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayInputActResponse>(requestUrl, requestData);
@@ -971,6 +977,7 @@ screenshot is taken.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayInputWaitResponse>(requestUrl, requestData);
@@ -1117,6 +1124,7 @@ waiting for would otherwise land on whatever the next user is doing.
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayInputActManyResponse>(requestUrl, requestData);
@@ -1224,6 +1232,7 @@ and leaves the display waiting. A display that is not running at all answers 503
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<DisplayInputResetResponse>(requestUrl, requestData);
