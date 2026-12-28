@@ -3260,7 +3260,11 @@
       },
       "category": "write",
       "confirm": {
-        "level": "none"
+        "level": "yes-no",
+        "interactiveOnly": true,
+        "when": [
+          "force"
+        ]
       },
       "outcome": {
         "kind": "sync"
@@ -3754,7 +3758,11 @@
       },
       "category": "write",
       "confirm": {
-        "level": "none"
+        "level": "yes-no",
+        "interactiveOnly": true,
+        "when": [
+          "force"
+        ]
       },
       "outcome": {
         "kind": "sync"
@@ -6672,7 +6680,7 @@
     },
     "agent_setSessionEffort": {
       "op": "agent_setSessionEffort",
-      "command": "hoody agent sessions effort set --id <id> -c <computer>",
+      "command": "hoody agent sessions effort set --id <id> --effort <effort> -c <computer>",
       "args": [],
       "scope": "computer",
       "http": {
@@ -12423,7 +12431,7 @@
       "outcome": {
         "kind": "async"
       },
-      "kind": "item"
+      "kind": "receipt"
     },
     "disable2fa": {
       "op": "disable2fa",
@@ -19406,6 +19414,30 @@
       },
       "kind": "list"
     },
+    "listProjectComputers": {
+      "op": "listProjectComputers",
+      "command": "hoody projects computers list <id> --realm <realm>",
+      "args": [
+        {
+          "name": "id",
+          "from": "path.id"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/projects/{id}/computers",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
     "listProjects": {
       "op": "listProjects",
       "command": "hoody projects list --realm <realm>",
@@ -20645,7 +20677,7 @@
     },
     "notes_deleteNotebook": {
       "op": "notes_deleteNotebook",
-      "command": "hoody notes notebooks delete -c <computer>",
+      "command": "hoody notes notebooks delete --notebook-id <notebook-id> -c <computer>",
       "args": [],
       "scope": "computer",
       "http": {
@@ -22351,7 +22383,7 @@
       },
       "category": "write",
       "confirm": {
-        "level": "none"
+        "level": "yes-no"
       },
       "outcome": {
         "kind": "sync"
@@ -22591,6 +22623,34 @@
       "http": {
         "method": "GET",
         "path": "/api/v1/exec/scripts/read",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "readScriptVersion": {
+      "op": "readScriptVersion",
+      "command": "hoody exec scripts history read <path> <version> -c <computer>",
+      "args": [
+        {
+          "name": "path",
+          "from": "query.path"
+        },
+        {
+          "name": "version",
+          "from": "query.version"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/exec/scripts/history/read",
         "base": "kit"
       },
       "category": "read",
@@ -23919,6 +23979,34 @@
       },
       "kind": "item"
     },
+    "restoreScript": {
+      "op": "restoreScript",
+      "command": "hoody exec scripts restore <path> <version> --if-revision <if-revision> -c <computer>",
+      "args": [
+        {
+          "name": "path",
+          "from": "body.path"
+        },
+        {
+          "name": "version",
+          "from": "body.version"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/exec/scripts/restore",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
+    },
     "resumeMailForwardDestination": {
       "op": "resumeMailForwardDestination",
       "command": "hoody mail forwarding destinations resume <destination>",
@@ -24210,6 +24298,34 @@
       },
       "kind": "item"
     },
+    "runEntry": {
+      "op": "runEntry",
+      "command": "hoody cron entries run <user> <entry> -c <computer>",
+      "args": [
+        {
+          "name": "user",
+          "from": "path.user"
+        },
+        {
+          "name": "entry",
+          "from": "path.id"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/cron/users/{user}/entries/{id}/run",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "async"
+      },
+      "kind": "item"
+    },
     "runMaintenance": {
       "op": "runMaintenance",
       "command": "hoody db maintenance run --db <db> --op <op> -c <computer>",
@@ -24222,7 +24338,13 @@
       },
       "category": "write",
       "confirm": {
-        "level": "none"
+        "level": "yes-no",
+        "whenValue": {
+          "param": "op",
+          "values": [
+            "restore"
+          ]
+        }
       },
       "outcome": {
         "kind": "sync"
@@ -24863,6 +24985,30 @@
       "http": {
         "method": "GET",
         "path": "/api/v1/exec/schedules/history",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "scriptHistory": {
+      "op": "scriptHistory",
+      "command": "hoody exec scripts history list <path> -c <computer>",
+      "args": [
+        {
+          "name": "path",
+          "from": "query.path"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/exec/scripts/history",
         "base": "kit"
       },
       "category": "read",
@@ -29405,7 +29551,7 @@
         "level": "none"
       },
       "outcome": {
-        "kind": "sync"
+        "kind": "async"
       },
       "kind": "item"
     },
@@ -29429,7 +29575,7 @@
         "level": "none"
       },
       "outcome": {
-        "kind": "sync"
+        "kind": "async"
       },
       "kind": "item"
     },
