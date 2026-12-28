@@ -509,7 +509,7 @@ const rows = await box.sqlite.sql.queryReadOnly({
 });
 ```
 
-`'user'` is the computer's default Linux account, unrelated to your Hoody account or `hoody`. A CLI agent such as `claude` must already be on the computer `PATH`. `box.agent.importLocalConfig('claude', { only: 'credentials' })` copies local credentials/configuration, not the binary. Use the command map for exact daemon, cron, and SQLite CLI equivalents.
+`'user'` is the computer's default Linux account, unrelated to your Hoody account or `hoody`. A CLI agent such as `claude` must already be on the computer `PATH`. `box.agent.importLocalConfig('claude', { only: 'credentials' })` copies the local sign-in files, not the binary. Use the command map for exact daemon, cron, and SQLite CLI equivalents.
 
 ### 7. Tunnels
 
