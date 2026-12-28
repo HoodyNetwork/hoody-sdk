@@ -1,6 +1,6 @@
 # `sqlite` — 42 methods
 
-**Version:** 1.0.9
+**Version:** 1.0.10
 **Accessor:** `client.sqlite`
 
 ```typescript
@@ -409,7 +409,7 @@ client.sqlite.kv.exists(key: string, options: KvExistsOptions, templateVars?: { 
 Get value by key
 
 ```typescript
-client.sqlite.kv.get(key: string, options: { db: string; table?: string; path?: string; at_timestamp?: number; rebuild?: boolean; timeout?: number; ifNoneMatch?: string; queryHistory?: string; /** @deprecated Use queryHistory. */ history?: string }): Promise<ApiResponse<ArrayBuffer> | SqliteKvGetResponse>
+client.sqlite.kv.get(key: string, options: { db: string; table?: string; path?: string; at_timestamp?: number; rebuild?: boolean; timeout?: number; ifNoneMatch?: string; queryHistory?: string; /** @deprecated Use queryHistory. */ history?: string }): Promise<(ApiResponse<ArrayBuffer> | SqliteKvGetResponse) & { etag?: string }>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -425,7 +425,7 @@ client.sqlite.kv.get(key: string, options: { db: string; table?: string; path?: 
 | `queryHistory` | `string` | No | header | skip: leave this read out of the query history. Writes are always recorded. |
 | `/** @deprecated Use queryHistory. */ history` | `string` | No | query |  |
 
-**Returns:** `ApiResponse<ArrayBuffer> | SqliteKvGetResponse`
+**Returns:** `(ApiResponse<ArrayBuffer> | SqliteKvGetResponse) & { etag?: string }`
 
 **CLI:** `hoody kv get`
 

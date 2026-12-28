@@ -1,6 +1,6 @@
 # `cron` — 22 methods
 
-**Version:** 1.0.9
+**Version:** 1.0.10
 **Accessor:** `client.cron`
 
 ```typescript
@@ -18,14 +18,14 @@ import * as cron from 'hoody-sdk/cron';
 Get a user's raw crontab
 
 ```typescript
-client.cron.crontabs.get(user: string): Promise<CronCrontabsGetResponse>
+client.cron.crontabs.get(user: string): Promise<CronCrontabsGetResponse & { etag?: string }>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `user` | `string` | Yes | path | System username |
 
-**Returns:** `CronCrontabsGetResponse`
+**Returns:** `CronCrontabsGetResponse & { etag?: string }`
 
 **CLI:** `hoody cron crontabs get`
 
@@ -336,6 +336,8 @@ client.cron.entries.run(user: string, id: string, data: CronEntriesRunRequest, o
 | `idempotencyKey` | `string` | No | header | A key new for this operation (1 to 255 visible ASCII characters). It is saved before the command starts: the same key and body answer the receipt of that request (200, or the same 500 when the command could not start; `state` follows the run) and never run the command again for 24 hours, and the receipt is read at GET /api/v1/cron/runs?key=. Without it, every accepted request runs the command again, so a retry cannot be told from a new request Omitted: a fresh key is sent, the same on every retry. |
 
 **Returns:** `CronEntriesRunResponse`
+
+**CLI:** `hoody cron entries run`
 
 ---
 

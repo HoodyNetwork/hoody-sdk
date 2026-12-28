@@ -1,6 +1,6 @@
 # `files` — 125 methods
 
-**Version:** 1.0.9
+**Version:** 1.0.10
 **Accessor:** `client.files`
 
 ```typescript
@@ -27,7 +27,7 @@ client.files.archives.extract(archive: string, options?: { dest?: string; extrac
 | `archive` | `string` | Yes | path |  |
 | `extract` | `string` | Yes | query | Empty for full extraction; path for selective (e.g. "src/" or "lib/") |
 | `dest` | `string` | No | query | Destination folder, relative to the folder holding the archive. By default, the archive's name is used with its last extension removed, and then a `.tar` left at its end removed too: `release` for `release.zip`, `release.tar.gz` or `release.tar.zip`. Absolute paths and `..` components are refused with 400. |
-| `owner` | `string` | No | query | Create-time owner for newly-created inodes as user[:group] or uid[:gid]. Requires the deployment to have enabled chown, and must resolve to one of the owners it permits; refuses root (uid/gid 0). Absent → the server default create owner. Applies to mkdir/extract/download_from/copy_to. |
+| `owner` | `string` | No | query | Create-time owner for newly-created inodes as user[:group] or uid[:gid]. Requires the deployment to have enabled chown, and must resolve to one of the owners it permits; refuses root (uid/gid 0). A filesystem that gives every new file an owner of its own (a folder shared from another computer) keeps that one. Absent → the server default create owner. Applies to mkdir/extract/download_from/copy_to. |
 
 **Returns:** `FilesArchivesExtractResponse | { statusCode: number; message: string; data: { destination?: string; error?: string | null; extracted_bytes?: number; extracted_files?: number; extraction_id?: string; message?: string; replaced?: string[]; replaced_count?: number; selective?: boolean; selective_path?: string | null; skipped?: { path: string; reason: string }[]; skipped_count?: number; success?: boolean } }`
 
@@ -1255,7 +1255,7 @@ client.files.downloads.create(directory: string, options: { download: string; fi
 | `filename` | `string` | No | query | Custom filename for downloaded file |
 | `timeout` | `number` | No | query | Download timeout in seconds. Default and maximum: 43200 (12 hours) |
 | `id` | `string` | No | query | With download_from: the download's id, chosen by the client, so that a request sent again after a lost answer never starts it twice. A random (version 4) UUID, hyphenated; anything else is refused with 400 INVALID_PARAMETER. The request answers 202 once the download is accepted. An id a download already had, running or ended within the last 7 days, is refused with 409 DOWNLOAD_ID_EXISTS and nothing changes; GET /api/v1/downloads/{id} finds that download. When a record of the id exists but cannot be read, the request is refused with 500 and nothing starts: an id is free only when no record of it is certain. The 202 is sent once the download's record is on stable storage, so a download accepted keeps its id across a crash. The id is checked after the limit of running jobs (a 429 records nothing) and before the path is reserved (a busy path records nothing). Servers that take id list `download_client_id` in the `features` of GET /api/v1/version. |
-| `owner` | `string` | No | query | Create-time owner for newly-created inodes as user[:group] or uid[:gid]. Requires the deployment to have enabled chown, and must resolve to one of the owners it permits; refuses root (uid/gid 0). Absent → the server default create owner. Applies to mkdir/extract/download_from/copy_to. |
+| `owner` | `string` | No | query | Create-time owner for newly-created inodes as user[:group] or uid[:gid]. Requires the deployment to have enabled chown, and must resolve to one of the owners it permits; refuses root (uid/gid 0). A filesystem that gives every new file an owner of its own (a folder shared from another computer) keeps that one. Absent → the server default create owner. Applies to mkdir/extract/download_from/copy_to. |
 
 **Returns:** `FilesDownloadsCreateResponse | { statusCode: number; message: string; data: { download_id: string; filename: string; message: string; path: string; sha256?: string | null; size?: number; success: true } }`
 
@@ -1430,7 +1430,7 @@ client.files.append(path: string, data: Blob | ArrayBuffer | Uint8Array | Readab
 |-----------|------|----------|----------|-------------|
 | `path` | `string` | Yes | path | File path |
 | `data` | `Blob \| ArrayBuffer \| Uint8Array \| ReadableStream&lt;Uint8Array&gt; \| string` | Yes | body |  |
-| `owner` | `string` | No | query | Create-time owner (user[:group]/uid[:gid]) when this append creates a new file. Requires the deployment to have enabled chown and to permit the owner you name; refuses root. Absent → server default. |
+| `owner` | `string` | No | query | Create-time owner (user[:group]/uid[:gid]) when this append creates a new file. Requires the deployment to have enabled chown and to permit the owner you name; refuses root. A filesystem that gives every new file an owner of its own (a folder shared from another computer) keeps that one. Absent → server default. |
 | `expectedLength` | `string` | No | header | The length of the whole body in bytes, for a body streamed without Content-Length. A body that ends before this many bytes, or runs past them, is refused with 400 and nothing is written or appended: the file stays as it was. Send it whenever the length is known: some HTTP/2 clients end a request's body normally when they are aborted, so without it a cut-off body can look complete. Over the upload size limit it is refused with 413 before the body is read. |
 | `ifMatch` | `string` | No | header | Write only if the file has this ETag (the one a download of it answers with; a weak ETag never matches), or with '*' only if a file exists at the path. Otherwise 412 and nothing is written or created. |
 | `ifNoneMatch` | `string` | No | header | '*' writes only if nothing exists at the path (create only); a tag writes only if the file does not have that ETag. Otherwise 412 and nothing is written. |
@@ -1500,7 +1500,7 @@ client.files.copy(path: string, options: { copy_to: string; overwrite?: boolean 
 | `path` | `string` | Yes | path | Source file or directory path |
 | `copy_to` | `string` | Yes | query | Destination path to copy the file/directory to. The path is taken from the serve root: a destination without a leading '/' is also taken from the serve root, not from the source's folder. |
 | `overwrite` | `boolean \| "true" \| "false"` | No | query | Allow overwriting existing destination (default: false) |
-| `owner` | `string` | No | query | Create-time owner (user[:group]/uid[:gid]) for newly-created copies. Requires the deployment to have enabled chown and to permit the owner you name; refuses root. Overwritten existing files preserve their owner. Absent → server default. |
+| `owner` | `string` | No | query | Create-time owner (user[:group]/uid[:gid]) for newly-created copies. Requires the deployment to have enabled chown and to permit the owner you name; refuses root. Overwritten existing files preserve their owner. A filesystem that gives every new file an owner of its own (a folder shared from another computer) keeps that one. Absent → server default. |
 
 **Returns:** `FilesCopyResponse`
 
@@ -1515,13 +1515,14 @@ client.files.copy(path: string, options: { copy_to: string; overwrite?: boolean 
 Delete file or directory
 
 ```typescript
-client.files.delete(path: string, options?: { backend?: string }): Promise<ApiResponse<unknown>>
+client.files.delete(path: string, options?: { backend?: string; expect_type?: "file" | "dir" | "symlink" | "fifo" | "socket" | "device" }): Promise<ApiResponse<unknown>>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `path` | `string` | Yes | path |  |
 | `backend` | `string` | No | query | Backend ID for remote file deletion |
+| `expect_type` | `"file" \| "dir" \| "symlink" \| "fifo" \| "socket" \| "device"` | No | query | The type of entry you expect at the path, as `type` in a folder listing (GET /api/v1/files/{path}) gives it. When another type is there, the answer is 409 ENTRY_TYPE_MISMATCH and nothing is deleted. A symlink counts as `symlink`, whatever it points to, and only the link is deleted. The type is checked at the moment of the delete; it says nothing about the content, so another file under the same name is still a `file`. With `backend` only `file` and `dir` are accepted, because a storage shows nothing else, and a change made directly on the storage may be seen only some minutes later. Without this parameter, whatever is at the path is deleted. GET /api/v1/version lists `delete_expect_type` in `features` when the server accepts it. |
 
 **Returns:** `ApiResponse<unknown>`
 
@@ -1566,7 +1567,7 @@ client.files.exists(path: string, options?: FilesExistsOptions, templateVars?: {
 List a directory, or read a file: a line range, its hash, base64 or a journal version.
 
 ```typescript
-client.files.get(path: string, options?: { backend?: string; hash?: boolean | ""; base64?: boolean | ""; lines?: string; history?: boolean | ""; at?: string; revision?: number; diff?: boolean | ""; from_seq?: number; from_ts?: string; to_seq?: number; to_ts?: string; after_id?: number; limit?: number; range?: string; ifRange?: string }): Promise<ApiResponse<ArrayBuffer> | FilesGetResponse>
+client.files.get(path: string, options?: { backend?: string; hash?: boolean | ""; base64?: boolean | ""; lines?: string; history?: boolean | ""; at?: string; revision?: number; diff?: boolean | ""; from_seq?: number; from_ts?: string; to_seq?: number; to_ts?: string; after_id?: number; limit?: number; range?: string; ifRange?: string }): Promise<(ApiResponse<ArrayBuffer> | FilesGetResponse) & { etag?: string }>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -1589,7 +1590,7 @@ client.files.get(path: string, options?: { backend?: string; hash?: boolean | ""
 | `range` | `string` | No | header | File download only: ask for part of the file, as 'bytes=first-last', 'bytes=first-' or 'bytes=-suffix_length'. A last position past the end is clamped to the last byte, and a suffix longer than the file selects all of it. One satisfiable range answers 206 with Content-Range; several answer 206 as multipart/byteranges for a local file, while a remote file (with backend) answers 200 with the whole file. Ranges that cannot be satisfied are dropped from a list, and 416 comes only when none is left. A malformed header, another unit or more than 100 ranges is ignored (200, whole file). HEAD ignores Range. |
 | `ifRange` | `string` | No | header | File download only: honour Range only if the file still has this ETag, exactly; otherwise answer 200 with the whole file. A date never matches, since two versions saved within the same second share it. A remote file's (with backend) ETag is weak, so with If-Range a remote file is always sent whole. |
 
-**Returns:** `ApiResponse<ArrayBuffer> | FilesGetResponse`
+**Returns:** `(ApiResponse<ArrayBuffer> | FilesGetResponse) & { etag?: string }`
 
 **CLI:** `hoody files get`
 
@@ -1688,7 +1689,7 @@ client.files.mkdir(path: string, options?: { backend?: string; owner?: string })
 |-----------|------|----------|----------|-------------|
 | `path` | `string` | Yes | path |  |
 | `backend` | `string` | No | query | Backend ID, for mkdir only: create the directory on that remote backend. Any other operation with backend is refused with 400 INVALID_PARAMETER. |
-| `owner` | `string` | No | query | Create-time owner for newly-created inodes as user[:group] or uid[:gid]. Requires the deployment to have enabled chown, and must resolve to one of the owners it permits; refuses root (uid/gid 0). Absent → the server default create owner. Applies to mkdir/extract/download_from/copy_to. |
+| `owner` | `string` | No | query | Create-time owner for newly-created inodes as user[:group] or uid[:gid]. Requires the deployment to have enabled chown, and must resolve to one of the owners it permits; refuses root (uid/gid 0). A filesystem that gives every new file an owner of its own (a folder shared from another computer) keeps that one. Absent → the server default create owner. Applies to mkdir/extract/download_from/copy_to. |
 
 **Returns:** `FilesMkdirResponse`
 
@@ -1710,7 +1711,7 @@ client.files.move(path: string, options: { move_to: string; owner?: string }): P
 |-----------|------|----------|----------|-------------|
 | `path` | `string` | Yes | path | Source file or directory path |
 | `move_to` | `string` | Yes | query | Destination path to move the file/directory to. The path is taken from the serve root: a destination without a leading '/' is also taken from the serve root, not from the source's folder. |
-| `owner` | `string` | No | query | Create-time owner (user[:group]/uid[:gid]) for newly-created destination PARENT directories. Requires the deployment to have enabled chown and to permit the owner you name; refuses root. The moved inode itself preserves its existing owner. Absent → server default. |
+| `owner` | `string` | No | query | Create-time owner (user[:group]/uid[:gid]) for newly-created destination PARENT directories. Requires the deployment to have enabled chown and to permit the owner you name; refuses root. The moved inode itself preserves its existing owner. A filesystem that gives every new folder an owner of its own (a folder shared from another computer) keeps that one. Absent → server default. |
 
 **Returns:** `FilesMoveResponse`
 
@@ -1751,7 +1752,7 @@ client.files.search(directory: string, options: { q: string; json?: boolean | ""
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `directory` | `string` | Yes | path |  |
-| `q` | `string` | Yes | query | Search query (case-insensitive filename match). Maximum 512 BYTES of UTF-8 after form/percent decoding, measured both before and after Unicode lowercasing, because lowercasing can change a string's byte length in either direction. Longer queries are rejected with 400; they are not truncated. Note this is a byte limit, not a character limit, so it is deliberately not expressed as `maxLength`. |
+| `q` | `string` | Yes | query | Search query, case-insensitive: finds an entry whose name, or whose path below the searched folder, contains it. A full path from the served root works too. The searched folder's own path does not count as a match. Maximum 512 BYTES of UTF-8 after form/percent decoding, measured both before and after Unicode lowercasing, because lowercasing can change a string's byte length in either direction. Longer queries are rejected with 400; they are not truncated. Note this is a byte limit, not a character limit, so it is deliberately not expressed as `maxLength`. |
 | `json` | `boolean \| ""` | No | query | Return JSON format instead of HTML |
 | `colorScheme` | `"light" \| "dark" \| "system"` | No | query | Controls the colour scheme and favicon of the HTML page. The system value follows the device setting. The page defaults to a saved standalone choice, then the device setting. |
 | `font` | `"ibm-plex-mono" \| "cascadia-code" \| "fira-code" \| "hack" \| "inconsolata" \| "intel-one-mono" \| "iosevka" \| "jetbrains-mono" \| "meslo-lgs" \| "roboto-mono" \| "source-code-pro" \| "ubuntu-mono"` | No | query | HTML page only: monospace font of the editor and listing. |
@@ -1828,7 +1829,7 @@ client.files.update(path: string, data?: FilesUpdateRequest, options?: { owner?:
 |-----------|------|----------|----------|-------------|
 | `path` | `string` | Yes | path | File path |
 | `data` | `FilesUpdateRequest` | No | body |  |
-| `owner` | `string` | No | query | Create-time owner (user[:group]/uid[:gid]) for newly-created destination parent directories on a JSON-body move_to. Requires the deployment to have enabled chown and to permit the owner you name; cannot be root. The moved item keeps its own owner. Absent → server default. |
+| `owner` | `string` | No | query | Create-time owner (user[:group]/uid[:gid]) for newly-created destination parent directories on a JSON-body move_to. Requires the deployment to have enabled chown and to permit the owner you name; cannot be root. The moved item keeps its own owner. A filesystem that gives every new folder an owner of its own (a folder shared from another computer) keeps that one. Absent → server default. |
 | `chmod` | `string` | No | query | Set file permissions using octal mode value (e.g., ?chmod=755) |
 | `chown` | `string` | No | query | Set file ownership (e.g., ?chown=user:group or ?chown=user) |
 
@@ -1855,7 +1856,7 @@ client.files.upload(path: string, data: Blob | ArrayBuffer | Uint8Array | Readab
 | `backend` | `string` | No | query | Backend ID for remote upload |
 | `append` | `boolean \| ""` | No | query | Append body to end of existing file (create if missing) instead of overwriting |
 | `chmod` | `string` | No | query | Permission bits the local file ends with, in octal (`644`, `0600`, `0o755`, `000`), whatever the server's umask; the response gives them in `mode`, read back from the file. Where the filesystem keeps no permission bits of its own (a mount of a remote storage without them), the upload is answered 409 PERMISSIONS_NOT_APPLIED instead: nothing is changed when the bits asked for are narrower than the file's, and otherwise the body is written whole under the file's bits. Requires both upload and chmod to be enabled (403 otherwise). setuid, setgid and sticky bits are refused, as are values above 777. Refused with 400 together with `backend` or `append`, and when the path names something other than a regular file (a directory, a pipe, a device, a socket). Each of these refusals comes before the body is read: nothing is created or changed. |
-| `owner` | `string` | No | query | Create-time owner (user[:group]/uid[:gid]) for a newly-created file. Requires the deployment to have enabled chown and to permit the owner you name; refuses root. Overwrites/appends to an existing file preserve its owner. Absent → server default. |
+| `owner` | `string` | No | query | Create-time owner (user[:group]/uid[:gid]) for a newly-created file. Requires the deployment to have enabled chown and to permit the owner you name; refuses root. Overwrites/appends to an existing file preserve its owner. A filesystem that gives every new file an owner of its own (a folder shared from another computer) keeps that one. Absent → server default. |
 | `expectedLength` | `string` | No | header | The length of the whole body in bytes, for a body streamed without Content-Length. A body that ends before this many bytes, or runs past them, is refused with 400 and nothing is written or appended: the file stays as it was. Send it whenever the length is known: some HTTP/2 clients end a request's body normally when they are aborted, so without it a cut-off body can look complete. Over the upload size limit it is refused with 413 before the body is read. |
 | `ifMatch` | `string` | No | header | Local files only; with backend it is refused with 400. Write only if the file has this ETag (the one a download of it answers with; a weak ETag never matches), or with '*' only if a file exists at the path. Otherwise 412 and nothing is written or created. |
 | `ifNoneMatch` | `string` | No | header | Local files only; with backend it is refused with 400. '*' writes only if nothing exists at the path (create only); a tag writes only if the file does not have that ETag. Otherwise 412 and nothing is written. |
@@ -2329,7 +2330,7 @@ client.files.ssh.upload(path: string, data: Blob | ArrayBuffer | Uint8Array | Re
 List directory contents or download file
 
 ```typescript
-client.files.ui.getPage(path: string, options?: { json?: boolean | ""; simple?: boolean | ""; sort?: "name" | "mtime" | "size"; order?: "asc" | "desc"; hash?: boolean | ""; sha256?: boolean | ""; base64?: boolean | ""; edit?: boolean | ""; view?: boolean | ""; download?: "" | "1" | "true"; contentType?: string; history?: boolean | ""; at?: string; revision?: number; diff?: boolean | ""; from_seq?: number; from_ts?: string; to_seq?: number; to_ts?: string; after_id?: number; limit?: number; colorScheme?: "light" | "dark" | "system"; font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono"; fontSize?: number; embedderOrigin?: string; chromeless?: boolean; borderless?: boolean; hideHeader?: boolean; hideSidebar?: boolean; hidePreview?: boolean; hideFooter?: boolean; embedBg?: "transparent" }): Promise<ApiResponse<ArrayBuffer> | FilesUiGetPageResponse>
+client.files.ui.getPage(path: string, options?: { json?: boolean | ""; simple?: boolean | ""; sort?: "name" | "mtime" | "size"; order?: "asc" | "desc"; hash?: boolean | ""; sha256?: boolean | ""; base64?: boolean | ""; edit?: boolean | ""; view?: boolean | ""; download?: "" | "1" | "true"; contentType?: string; history?: boolean | ""; at?: string; revision?: number; diff?: boolean | ""; from_seq?: number; from_ts?: string; to_seq?: number; to_ts?: string; after_id?: number; limit?: number; colorScheme?: "light" | "dark" | "system"; font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono"; fontSize?: number; embedderOrigin?: string; chromeless?: boolean; borderless?: boolean; hideHeader?: boolean; hideSidebar?: boolean; hidePreview?: boolean; hideFooter?: boolean; embedBg?: "transparent" }): Promise<(ApiResponse<ArrayBuffer> | FilesUiGetPageResponse) & { etag?: string }>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -2368,7 +2369,7 @@ client.files.ui.getPage(path: string, options?: { json?: boolean | ""; simple?: 
 | `hideFooter` | `boolean` | No | query | HTML page only: hide the footer. |
 | `embedBg` | `"transparent"` | No | query | HTML page only: transparent lets the background of the embedding page show through. |
 
-**Returns:** `ApiResponse<ArrayBuffer> | FilesUiGetPageResponse`
+**Returns:** `(ApiResponse<ArrayBuffer> | FilesUiGetPageResponse) & { etag?: string }`
 
 ---
 

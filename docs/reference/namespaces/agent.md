@@ -1,6 +1,6 @@
-# `agent` — 480 methods
+# `agent` — 488 methods
 
-**Version:** 1.0.9
+**Version:** 1.0.10
 **Accessor:** `client.agent`
 
 ```typescript
@@ -1759,7 +1759,7 @@ client.agent.bots.messages.send(id: string, data?: AgentBotsMessagesSendRequest,
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | The bot id. |
 | `data` | `AgentBotsMessagesSendRequest` | No | body |  |
-| `idempotencyKey` | `string` | No | header | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key and text returns the same message_id and the message's current state, and queues nothing again; the same key with a different text, or one used through another door of the Bot, is 422; a key starting with "compat:" or "chan:" is 400. A key is remembered while its message is queued and for at least 24 hours after it was accepted. Omitted: a fresh key is sent, the same on every retry. |
+| `idempotencyKey` | `string` | No | header | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key and text returns the same message_id and the message's current state, and queues nothing again; the same key with a different text, or one used through another door of the Bot, is 422; a key starting with "compat:", "chan:" or "feed:" is 400. A key is remembered while its message is queued and for at least 24 hours after it was accepted. Omitted: a fresh key is sent, the same on every retry. |
 | `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 
 **Returns:** `AgentBotsMessagesSendResponse`
@@ -2532,7 +2532,7 @@ client.agent.definitions.toggleTool(name: string, tool: string, data?: AgentDefi
 
 ---
 
-## `client.agent.feeds` (7 methods)
+## `client.agent.feeds` (8 methods)
 
 ### `create`
 
@@ -2638,6 +2638,25 @@ client.agent.feeds.pause(feed: string, options?: { agentRealm?: "global" | (stri
 
 ---
 
+### `sendDecisions`
+
+**POST** `/api/v1/agent/feeds/{feed}/send-now`
+
+Send the decisions to the Bot now.
+
+```typescript
+client.agent.feeds.sendDecisions(feed: string, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsSendDecisionsResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsSendDecisionsResponse`
+
+---
+
 ### `start`
 
 **POST** `/api/v1/agent/feeds/{feed}/start`
@@ -2706,7 +2725,7 @@ client.agent.feeds.bots.update(feed: string, bot: string, data: AgentFeedsBotsUp
 
 ---
 
-## `client.agent.feeds.cards` (4 methods)
+## `client.agent.feeds.cards` (6 methods)
 
 ### `answer`
 
@@ -2754,6 +2773,28 @@ client.agent.feeds.cards.get(feed: string, card: string, options?: { agentRealm?
 
 ---
 
+### `getFile`
+
+**GET** `/api/v1/agent/feeds/{feed}/cards/{card}/files/{point}/{number}`
+
+Read a file of a card.
+
+```typescript
+client.agent.feeds.cards.getFile(feed: string, card: string, point: string, number: string, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsCardsGetFileResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `card` | `string` | Yes | path | The card. |
+| `point` | `string` | Yes | path | The point. |
+| `number` | `string` | Yes | path | The number. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsCardsGetFileResponse`
+
+---
+
 ### `list`
 
 **GET** `/api/v1/agent/feeds/{feed}/cards`
@@ -2761,13 +2802,14 @@ client.agent.feeds.cards.get(feed: string, card: string, options?: { agentRealm?
 Read the cards that wait.
 
 ```typescript
-client.agent.feeds.cards.list(feed: string, options?: { ahead?: number; since?: number; wait_seconds?: number; agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsCardsListResponse>
+client.agent.feeds.cards.list(feed: string, options?: { ahead?: number; bot?: string; since?: number; wait_seconds?: number; agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsCardsListResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `feed` | `string` | Yes | path | The feed. |
 | `ahead` | `number` | No | query | How many cards, from 1 to 20; 5 when omitted. |
+| `bot` | `string` | No | query | The id of a Bot of this Feed: only its cards, in the same order, and ahead counts these alone. withdrawn, for_you and revision stay those of the whole Feed. Omitted: the cards of all Bots. |
 | `since` | `number` | No | query | The revision you have, from an earlier answer. 0 or omitted: none. |
 | `wait_seconds` | `number` | No | query | How long to wait for a change after since, from 0 to 25 seconds. 0, omitted or without since: answer at once. |
 | `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
@@ -2775,6 +2817,29 @@ client.agent.feeds.cards.list(feed: string, options?: { ahead?: number; since?: 
 **Returns:** `AgentFeedsCardsListResponse`
 
 **CLI:** `hoody agent feeds cards list`
+
+---
+
+### `reportMeasurement`
+
+**POST** `/api/v1/agent/feeds/{feed}/cards/{card}/files/{point}/{number}/measured`
+
+Say what is wrong with a finished sheet.
+
+```typescript
+client.agent.feeds.cards.reportMeasurement(feed: string, card: string, point: string, number: string, data: AgentFeedsCardsReportMeasurementRequest, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsCardsReportMeasurementResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `card` | `string` | Yes | path | The card. |
+| `point` | `string` | Yes | path | The point. |
+| `number` | `string` | Yes | path | The number. |
+| `data` | `AgentFeedsCardsReportMeasurementRequest` | Yes | body |  |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsCardsReportMeasurementResponse`
 
 ---
 
@@ -2820,6 +2885,49 @@ client.agent.feeds.costs.list(feed: string, options?: { agentRealm?: "global" | 
 **Returns:** `AgentFeedsCostsListResponse`
 
 **CLI:** `hoody agent feeds costs list`
+
+---
+
+## `client.agent.feeds.direction` (2 methods)
+
+### `set`
+
+**PUT** `/api/v1/agent/feeds/{feed}/direction`
+
+Say what you want to be asked about next.
+
+```typescript
+client.agent.feeds.direction.set(feed: string, data: AgentFeedsDirectionSetRequest, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsDirectionSetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `data` | `AgentFeedsDirectionSetRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Opaque retry key (1–255 printable ASCII, no whitespace). The same key sent again changes nothing. working, no_card and Undo name the request by it. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsDirectionSetResponse`
+
+---
+
+### `tell`
+
+**POST** `/api/v1/agent/feeds/{feed}/direction/tell`
+
+Tell your Bot the line.
+
+```typescript
+client.agent.feeds.direction.tell(feed: string, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsDirectionTellResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `idempotencyKey` | `string` | No | header | Opaque retry key (1–255 printable ASCII, no whitespace). The same key sent again changes nothing. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsDirectionTellResponse`
 
 ---
 
@@ -2935,6 +3043,49 @@ client.agent.feeds.made.withdraw(feed: string, made: string, options?: { agentRe
 
 ---
 
+## `client.agent.feeds.making` (2 methods)
+
+### `get`
+
+**GET** `/api/v1/agent/feeds/{feed}/making/{point}`
+
+Read what the Bot is making.
+
+```typescript
+client.agent.feeds.making.get(feed: string, point: string, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsMakingGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `point` | `string` | Yes | path | The point. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsMakingGetResponse`
+
+---
+
+### `tell`
+
+**POST** `/api/v1/agent/feeds/{feed}/making/words`
+
+Say something about what the Bot is making.
+
+```typescript
+client.agent.feeds.making.tell(feed: string, data: AgentFeedsMakingTellRequest, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsMakingTellResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `feed` | `string` | Yes | path | The feed. |
+| `data` | `AgentFeedsMakingTellRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Opaque retry key (1–255 printable ASCII, no whitespace). The same key sent again changes nothing. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentFeedsMakingTellResponse`
+
+---
+
 ## `client.agent.feeds.map` (3 methods)
 
 ### `decide`
@@ -2985,7 +3136,7 @@ client.agent.feeds.map.get(feed: string, options?: { agentRealm?: "global" | (st
 
 **POST** `/api/v1/agent/feeds/{feed}/map/{place}/take-back`
 
-Take back an answer given for you.
+Take back an answer given for you, or something told directly.
 
 ```typescript
 client.agent.feeds.map.reopen(feed: string, place: string, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentFeedsMapReopenResponse>
@@ -7876,13 +8027,13 @@ client.agent.sessions.setAgent(id: string, data?: AgentSessionsSetAgentRequest, 
 Set reasoning effort.
 
 ```typescript
-client.agent.sessions.setEffort(id: string, data?: AgentSessionsSetEffortRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentSessionsSetEffortResponse>
+client.agent.sessions.setEffort(id: string, data: AgentSessionsSetEffortRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentSessionsSetEffortResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | The session id. |
-| `data` | `AgentSessionsSetEffortRequest` | No | body |  |
+| `data` | `AgentSessionsSetEffortRequest` | Yes | body |  |
 | `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
 | `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
 | `toolComputer` | `string` | No | header | Per-request bound remote computer (omitted = local). Rejected (400) on routes with no computer dimension. |
@@ -8109,7 +8260,7 @@ client.agent.sessions.approval.deleteRule(id: string, tool: string, options?: { 
 Read a session's approval policy.
 
 ```typescript
-client.agent.sessions.approval.get(id: string, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentSessionsApprovalGetResponse>
+client.agent.sessions.approval.get(id: string, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentSessionsApprovalGetResponse & { etag?: string }>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -8120,7 +8271,7 @@ client.agent.sessions.approval.get(id: string, options?: { cwd?: string; configD
 | `toolComputer` | `string` | No | header | Per-request bound remote computer (omitted = local). Rejected (400) on routes with no computer dimension. |
 | `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 
-**Returns:** `AgentSessionsApprovalGetResponse`
+**Returns:** `AgentSessionsApprovalGetResponse & { etag?: string }`
 
 **CLI:** `hoody agent sessions approval get`
 
@@ -10035,6 +10186,26 @@ client.agent.skills.hub.search(options: { query: string; cwd?: string; configDir
 **Returns:** `AgentSkillsHubSearchResponse`
 
 **CLI:** `hoody agent skills hub search`
+
+---
+
+## `client.agent.timers` (1 method)
+
+### `get`
+
+**GET** `/api/v1/agent/timers/{timer_id}`
+
+Get a reminder, watch or repeating job.
+
+```typescript
+client.agent.timers.get(timer_id: string): Promise<AgentTimersGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `timer_id` | `string` | Yes | path | The timer id. |
+
+**Returns:** `AgentTimersGetResponse`
 
 ---
 

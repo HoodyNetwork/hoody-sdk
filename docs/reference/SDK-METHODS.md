@@ -1,12 +1,12 @@
 # Hoody SDK — Complete Method Reference
 
-**Version:** 1.0.9
-**Total methods:** 1759
+**Version:** 1.0.10
+**Total methods:** 1791
 **Namespaces:** 21
 
 ---
 
-## `agent` (480 methods)
+## `agent` (488 methods)
 
 ### `client.agent.acp`
 
@@ -199,6 +199,7 @@
 | `get` | GET | `/api/v1/agent/feeds/{feed}` | Read a Feed. |
 | `list` | GET | `/api/v1/agent/feeds` | List the Feeds. |
 | `pause` | POST | `/api/v1/agent/feeds/{feed}/pause` | Pause a Feed. |
+| `sendDecisions` | POST | `/api/v1/agent/feeds/{feed}/send-now` | Send the decisions to the Bot now. |
 | `start` | POST | `/api/v1/agent/feeds/{feed}/start` | Start a Feed. |
 | `update` | PATCH | `/api/v1/agent/feeds/{feed}` | Change a Feed. |
 
@@ -214,7 +215,9 @@
 |--------|------|------|---------|
 | `answer` | POST | `/api/v1/agent/feeds/{feed}/cards/{card}/answer` | Answer a card. |
 | `get` | GET | `/api/v1/agent/feeds/{feed}/cards/{card}` | Read a card. |
+| `getFile` | GET | `/api/v1/agent/feeds/{feed}/cards/{card}/files/{point}/{number}` | Read a file of a card. |
 | `list` | GET | `/api/v1/agent/feeds/{feed}/cards` | Read the cards that wait. |
+| `reportMeasurement` | POST | `/api/v1/agent/feeds/{feed}/cards/{card}/files/{point}/{number}/measured` | Say what is wrong with a finished sheet. |
 | `undo` | POST | `/api/v1/agent/feeds/{feed}/undo` | Undo the last answer. |
 
 ### `client.agent.feeds.costs`
@@ -222,6 +225,13 @@
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
 | `list` | GET | `/api/v1/agent/feeds/{feed}/costs` | List the costs. |
+
+### `client.agent.feeds.direction`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `set` | PUT | `/api/v1/agent/feeds/{feed}/direction` | Say what you want to be asked about next. |
+| `tell` | POST | `/api/v1/agent/feeds/{feed}/direction/tell` | Tell your Bot the line. |
 
 ### `client.agent.feeds.made`
 
@@ -233,13 +243,20 @@
 | `remake` | POST | `/api/v1/agent/feeds/{feed}/made/{made}/again` | Make it again. |
 | `withdraw` | POST | `/api/v1/agent/feeds/{feed}/made/{made}/take-out` | Take a made thing out of the folder. |
 
+### `client.agent.feeds.making`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `get` | GET | `/api/v1/agent/feeds/{feed}/making/{point}` | Read what the Bot is making. |
+| `tell` | POST | `/api/v1/agent/feeds/{feed}/making/words` | Say something about what the Bot is making. |
+
 ### `client.agent.feeds.map`
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
 | `decide` | PUT | `/api/v1/agent/feeds/{feed}/map/{place}` | Decide a place on the map. |
 | `get` | GET | `/api/v1/agent/feeds/{feed}/map` | Read the map. |
-| `reopen` | POST | `/api/v1/agent/feeds/{feed}/map/{place}/take-back` | Take back an answer given for you. |
+| `reopen` | POST | `/api/v1/agent/feeds/{feed}/map/{place}/take-back` | Take back an answer given for you, or something told directly. |
 
 ### `client.agent.feeds.models`
 
@@ -779,6 +796,12 @@
 | `preview` | GET | `/api/v1/agent/skills/hub/preview` | Preview a hub skill. |
 | `search` | GET | `/api/v1/agent/skills/hub/search` | Search the skill hub. |
 
+### `client.agent.timers`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `get` | GET | `/api/v1/agent/timers/{timer_id}` | Get a reminder, watch or repeating job. |
+
 ### `client.agent.todos`
 
 | Method | HTTP | Path | Summary |
@@ -858,7 +881,7 @@
 | `listIterator` | GET | `/api/v1/agent/workflows/runs` | Snapshot in-flight and recent workflow runs. (async iterator) |
 | `resume` | POST | `/api/v1/agent/workflows/runs/{run_id}/resume` | Resume a failed or cancelled workflow run. |
 
-## `api` (563 methods)
+## `api` (565 methods)
 
 ### `client.api.abuseNotices`
 
@@ -1078,6 +1101,7 @@
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
+| `changePermissions` | PATCH | `/api/v1/computers/{id}/proxy/permissions/groups` | Change several computer groups in one write |
 | `clearGroupPermissions` | DELETE | `/api/v1/computers/{id}/proxy/permissions/permissions/{groupName}` | Remove all program permissions for a computer group |
 | `clearHooks` | DELETE | `/api/v1/computers/{id}/proxy/hooks/{service}` | Clear all hooks for a service |
 | `createHook` | POST | `/api/v1/computers/{id}/proxy/hooks/{service}` | Append or insert a new hook |
@@ -1569,6 +1593,7 @@
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
+| `changePermissions` | PATCH | `/api/v1/projects/{id}/proxy/permissions/groups` | Change several project groups in one write |
 | `clearGroupPermissions` | DELETE | `/api/v1/projects/{id}/proxy/permissions/permissions/{groupName}` | Remove all program permissions for a project group |
 | `deleteGroup` | DELETE | `/api/v1/projects/{id}/proxy/permissions/groups/{groupName}` | Remove project authentication group |
 | `deleteGroupPermission` | DELETE | `/api/v1/projects/{id}/proxy/permissions/permissions/{groupName}/{program}` | Remove a single program permission for a project group |
@@ -2714,7 +2739,7 @@
 | `unlock` | UNLOCK | `/{path}` | Unlock file (WebDAV compatibility) |
 | `updateProperties` | PROPPATCH | `/{path}` | Update WebDAV properties |
 
-## `notes` (77 methods)
+## `notes` (99 methods)
 
 ### `client.notes.avatars`
 
@@ -2722,6 +2747,12 @@
 |--------|------|------|---------|
 | `download` | GET | `/api/v1/notes/avatars/{avatarId}` | Download an avatar image |
 | `upload` | POST | `/api/v1/notes/avatars` | Upload an avatar image |
+
+### `client.notes.changes`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `stream` | GET | `/api/v1/notes/notebooks/{notebookId}/changes/events` | Follow the changes of a notebook live |
 
 ### `client.notes.collaborators`
 
@@ -2756,6 +2787,7 @@
 | `createExportTicket` | POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/export-ticket` | Create secure HTML export ticket |
 | `exportBlock` | GET | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/blocks/{blockId}/svg` | Export drawing block as SVG |
 | `get` | GET | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` | Read a notebook node's document. `output: 'md'` or `'html'` answers the rendered text; otherwise the document object. |
+| `repair` | POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/repair` | Repair a stored document |
 | `set` | PUT | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` | Create or replace document |
 | `update` | PATCH | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` | Merge document content |
 
@@ -2804,16 +2836,24 @@
 | `create` | POST | `/api/v1/notes/notebooks/{notebookId}/nodes` | Create a node |
 | `delete` | DELETE | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}` | Delete a node |
 | `get` | GET | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}` | Get a node |
+| `getTree` | GET | `/api/v1/notes/notebooks/{notebookId}/tree` | List the tree of a notebook |
 | `list` | GET | `/api/v1/notes/notebooks/{notebookId}/nodes` | List nodes |
 | `listAll` | GET | `/api/v1/notes/notebooks/{notebookId}/nodes` | List nodes (collect all pages) |
 | `listChildren` | GET | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/children` | List child nodes |
 | `listChildrenAll` | GET | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/children` | List child nodes (collect all pages) |
 | `listChildrenIterator` | GET | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/children` | List child nodes (async iterator) |
 | `listIterator` | GET | `/api/v1/notes/notebooks/{notebookId}/nodes` | List nodes (async iterator) |
+| `listLinks` | GET | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/links` | List the links of a page |
+| `listLinksAll` | GET | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/links` | List the links of a page (collect all pages) |
+| `listLinksIterator` | GET | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/links` | List the links of a page (async iterator) |
 | `listRecent` | GET | `/api/v1/notes/notebooks/{notebookId}/recent` | List recently changed pages |
 | `markOpened` | POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/interactions/opened` | Mark node as opened |
 | `markSeen` | POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/interactions/seen` | Mark node as seen |
+| `move` | POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/move` | Move a node |
 | `resolve` | GET | `/api/v1/notes/notebooks/{notebookId}/nodes/alias/{alias}` | Resolve page by alias |
+| `search` | GET | `/api/v1/notes/notebooks/{notebookId}/search` | Search a notebook |
+| `searchAll` | GET | `/api/v1/notes/notebooks/{notebookId}/search` | Search a notebook (collect all pages) |
+| `searchIterator` | GET | `/api/v1/notes/notebooks/{notebookId}/search` | Search a notebook (async iterator) |
 | `update` | PATCH | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}` | Update a node |
 
 ### `client.notes.notebooks`
@@ -2861,6 +2901,17 @@
 | `connect` | GET | `/api/v1/notes/sockets/{socketId}` | Open a WebSocket connection |
 | `create` | POST | `/api/v1/notes/sockets` | Initialize a WebSocket session |
 
+### `client.notes.trash`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `delete` | DELETE | `/api/v1/notes/notebooks/{notebookId}/trash/{nodeId}` | Delete a node in the trash for good |
+| `empty` | POST | `/api/v1/notes/notebooks/{notebookId}/trash/empty` | Empty the trash |
+| `list` | GET | `/api/v1/notes/notebooks/{notebookId}/trash` | List the trash |
+| `listAll` | GET | `/api/v1/notes/notebooks/{notebookId}/trash` | List the trash (collect all pages) |
+| `listIterator` | GET | `/api/v1/notes/notebooks/{notebookId}/trash` | List the trash (async iterator) |
+| `restore` | POST | `/api/v1/notes/notebooks/{notebookId}/trash/{nodeId}/restore` | Restore a node from the trash |
+
 ### `client.notes.versions`
 
 | Method | HTTP | Path | Summary |
@@ -2872,6 +2923,17 @@
 | `listAll` | GET | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions` | List document versions (collect all pages) |
 | `listIterator` | GET | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions` | List document versions (async iterator) |
 | `restore` | POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions/{versionId}/restore` | Restore a document version |
+
+### `client.notes.views`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `close` | DELETE | `/api/v1/notes/notebooks/{notebookId}/views/{viewId}` | Take a view away |
+| `get` | GET | `/api/v1/notes/notebooks/{notebookId}/views/{viewId}` | Read one open view |
+| `list` | GET | `/api/v1/notes/notebooks/{notebookId}/views` | List what is open in Notes |
+| `report` | PUT | `/api/v1/notes/notebooks/{notebookId}/views/{viewId}` | Report what a tab shows |
+| `show` | POST | `/api/v1/notes/notebooks/{notebookId}/views/{viewId}/show` | Open a page in a tab |
+| `stream` | GET | `/api/v1/notes/notebooks/{notebookId}/views/events` | Follow the open views live |
 
 ## `notifications` (16 methods)
 

@@ -1,7 +1,7 @@
 # Hoody CLI — Complete Command Reference
 
-**Version:** 1.0.9
-**Total commands:** 1475
+**Version:** 1.0.10
+**Total commands:** 1480
 **Command groups:** 48
 **Top-level utility commands:** 23
 
@@ -279,7 +279,7 @@ AI agent — sessions, prompting, models, skills, memory, todos, workflows
 | `hoody agent definitions tools toggle` |  | write | Toggle a single tool for an agent | `agent.definitions.toggleTool` | `hoody agent definitions tools toggle --name my-resource --tool <tool>` |
 | `hoody agent definitions turnlimit set` |  | write | Set an agent's max-turns | `agent.definitions.setTurnLimit` | `hoody agent definitions turnlimit set --name my-resource --turns 10` |
 | `hoody agent feeds bots update` |  | write | Set how many questions a day a Bot may put into a Feed | `agent.feeds.bots.update` | `hoody agent feeds bots update --id <feed> --bot-id <bot> --cards-day 10` |
-| `hoody agent feeds cards answer` |  | write | Answer a card of a Feed (in a running Feed this may start new work, which may cost) | `agent.feeds.cards.answer` | `hoody agent feeds cards answer --id <feed> --card-id <card> --kind choice --text Hello --revision 10` |
+| `hoody agent feeds cards answer` |  | write | Answer a card of a Feed (in a running Feed this may start new work, which may cost) | `agent.feeds.cards.answer` | `hoody agent feeds cards answer --id <feed> --card-id <card> --kind choice --choice <choice> --revision 10` |
 | `hoody agent feeds cards get` |  | read | Read a card of a Feed | `agent.feeds.cards.get` | `hoody agent feeds cards get --id <feed> --card-id <card>` |
 | `hoody agent feeds cards list` |  | read | List the cards that wait in a Feed | `agent.feeds.cards.list` | `hoody agent feeds cards list --id <feed> --ahead 10 --since 1750000000000` |
 | `hoody agent feeds cards undo` |  | write | Undo the last answer of a Feed; the drafts it started are gone too (in a running Feed this may cost) | `agent.feeds.cards.undo` | `hoody agent feeds cards undo --id <feed>` |
@@ -663,7 +663,7 @@ Bot URLs: give one of your agent's Bots a public URL with named keys (manage by 
 
 | Command | Aliases | Category | Summary | SDK Link | Example |
 |---------|---------|----------|---------|----------|---------|
-| `hoody boturls answer` |  | action | Answer a pending gate of one of the Bot's delegates; prints the Bot's reply | `BotUrlClient.answer` | `hoody boturls answer https://alice-bot.hoody.bot --gate-id g_... --decision approve` |
+| `hoody boturls answer` |  | action | Answer a pending gate of one of the Bot's delegates; prints the Bot's reply | `BotUrlClient.answer` | `hoody boturls answer https://alice-bot.hoody.bot --gate-id g_... --decision deny` |
 | `hoody boturls ask` |  | action | Send the Bot a message (MCP ask) and wait for its reply, however long it takes | `BotUrlClient.ask` | `hoody boturls ask https://alice-bot.hoody.bot "Status of the release?"` |
 | `hoody boturls chat` |  | action | Send the Bot a message through the OpenAI chat door and stream its reply | `BotUrlClient.chat` | `hoody boturls chat https://alice-bot.hoody.bot "Write the summary"` |
 | `hoody boturls events stream` |  | read | Follow the Bot live: its status and each new log row, one JSON line per event (NDJSON) | `BotUrlClient.streamEvents` | `hoody boturls events stream https://alice-bot.hoody.bot` |
@@ -840,7 +840,7 @@ Computer lifecycle, stats, and proxy permissions. Proxy subcommands (`hoody comp
 | `hoody computers sync` |  | action | Sync a copied computer with its source | `api.computers.sync` | `hoody computers sync 64f1a2b3c4d5e6f7a8b9c0d1 --until-done --timeout 10m` |
 | `hoody computers update` |  | write | Update a computer | `api.computers.update` | `hoody computers update 64f1a2b3c4d5e6f7a8b9c0d1 --name my-resource --color '#ff0000'` |
 
-## `hoody cron` — 12 commands
+## `hoody cron` — 13 commands
 
 Cron scheduling
 
@@ -849,11 +849,12 @@ Cron scheduling
 | `hoody cron open` |  | action | Open the Cron kit job manager in your browser |  | `hoody cron open` |
 | `hoody cron crontabs get` |  | read | get crontab | `cron.crontabs.get` | `hoody cron crontabs get alice` |
 | `hoody cron crontabs list` |  | read | list all crontabs | `cron.crontabs.list` | `hoody cron crontabs list --page 1 --limit 10` |
-| `hoody cron crontabs set` |  | write | put crontab | `cron.crontabs.set` | `hoody cron crontabs set alice --crontab <crontab>` |
+| `hoody cron crontabs set` |  | write | Replace a user's whole crontab: every line and entry that is not in the new text is deleted (to add one: hoody cron entries create) | `cron.crontabs.set` | `hoody cron crontabs set alice --crontab <crontab> -y` |
 | `hoody cron entries create` |  | write | create entry | `cron.entries.create` | `hoody cron entries create alice --command 'ls -la' --comment Hello --enabled --schedule '0 * * * *'` |
 | `hoody cron entries delete` |  | destructive | delete entry | `cron.entries.delete` | `hoody cron entries delete alice 3fa85f64-5717-4562-b3fc-2c963f66afa6 -y` |
 | `hoody cron entries get` |  | read | get entry | `cron.entries.get` | `hoody cron entries get alice 3fa85f64-5717-4562-b3fc-2c963f66afa6` |
 | `hoody cron entries list` |  | read | list entries | `cron.entries.list` | `hoody cron entries list alice --page 1 --limit 10` |
+| `hoody cron entries run` |  | write | Start an entry now, as cron would, and print the ID of the run; it does not wait for the end | `cron.entries.run` | `hoody cron entries run alice 3fa85f64-5717-4562-b3fc-2c963f66afa6` |
 | `hoody cron entries update` |  | write | update entry | `cron.entries.update` | `hoody cron entries update alice 3fa85f64-5717-4562-b3fc-2c963f66afa6 --clear-expiration --command 'ls -la'` |
 | `hoody cron events stream` |  | read | Live-tail cron events over Server-Sent Events: entries created, updated or deleted, crontabs changed, jobs started and finished. Filter with `--user`, `--entry-id` and `--types`; resumes from `--since-id` on reconnect. | `cron.events.stream` | `hoody cron events stream --user alice --entry-id 3fa85f64-5717-4562-b3fc-2c963f66afa6` |
 | `hoody cron health` |  | read | health check | `cron.kit.getHealth` | `hoody cron health` |
@@ -931,7 +932,7 @@ SQLite database operations
 | `hoody db history list` |  | read | Get query history | `sqlite.history.list` | `hoody db history list --db <db> --limit 100 --offset 0` |
 | `hoody db history stats` |  | read | Get history statistics | `sqlite.history.getStats` | `hoody db history stats --db <db> --timeout 30` |
 | `hoody db list` |  | read | List the databases in a directory | `sqlite.databases.list` | `hoody db list --dir /hoody/databases --timeout 30` |
-| `hoody db maintenance run` |  | write | Run a maintenance operation on a database | `sqlite.databases.runMaintenance` | `hoody db maintenance run --db /hoody/databases/app.db --timeout 30 --dest-path /hoody/databases/backup.db --op wal_checkpoint_truncate` |
+| `hoody db maintenance run` |  | write | Run a maintenance operation on a database | `sqlite.databases.runMaintenance` | `hoody db maintenance run --db /hoody/databases/app.db --timeout 30 --dest-path /hoody/databases/backup.db --op vacuum_into` |
 | `hoody db readonly query` |  | read | Execute shareable SQL query | `sqlite.sql.queryReadOnly` | `hoody db readonly query --db <db> --sql 'SELECT 1' --timeout 30` |
 | `hoody db transactions run` |  | action | Execute SQL transaction | `sqlite.sql.runTransaction` | `hoody db transactions run --db /hoody/databases/app.db --create-db-if-missing --timeout 30 --transaction @transaction.json` |
 
@@ -1067,7 +1068,7 @@ Account and computer events
 | `hoody events purge` |  | destructive | Cleanup old events | `api.events.purge` | `hoody events purge --retention-days 30 -y` |
 | `hoody events stats` |  | read | Get event statistics | `api.events.getStats` | `hoody events stats --start-date 2026-01-01T00:00:00Z --end-date 2026-01-01T00:00:00Z` |
 
-## `hoody exec` — 68 commands
+## `hoody exec` — 71 commands
 
 Script execution and templates
 
@@ -1076,7 +1077,7 @@ Script execution and templates
 | `hoody exec open` |  | action | Open the page a script serves (runs the script) in your browser |  | `hoody exec open --path /my-script` |
 | `hoody exec cache clear` |  | destructive | Clear Cache | `exec.cache.clear` | `hoody exec cache clear --hostname default --clear-vm` |
 | `hoody exec health` |  | read | Health Check | `exec.kit.getHealth` | `hoody exec health` |
-| `hoody exec logs clear` |  | destructive | Clear Logs | `exec.logs.clear` | `hoody exec logs clear --file access/access.log --type all -y` |
+| `hoody exec logs clear` |  | destructive | Clear Logs | `exec.logs.clear` | `hoody exec logs clear --file access/access.log -y` |
 | `hoody exec logs get` |  | read | Read Log | `exec.logs.get` | `hoody exec logs get --file execution.log --lines 100 --tail` |
 | `hoody exec logs list` |  | read | List Logs | `exec.logs.list` | `hoody exec logs list --type all --limit 10` |
 | `hoody exec logs search` |  | read | Search Logs | `exec.logs.search` | `hoody exec logs search --query 'my search' --files access/access.log` |
@@ -1114,9 +1115,12 @@ Script execution and templates
 | `hoody exec schedules run` |  | action | Trigger Schedule | `exec.schedules.run` | `hoody exec schedules run --script-path tick.js --force` |
 | `hoody exec scripts delete` |  | destructive | Delete Script | `exec.scripts.delete` | `hoody exec scripts delete api/users.js --keep-copy --op-id 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
 | `hoody exec scripts dependencies validate` |  | read | Validate Dependencies | `exec.scripts.validateDependencies` | `hoody exec scripts dependencies validate --code <code>` |
+| `hoody exec scripts history list` |  | read | List the earlier versions of a script, newest first | `exec.scripts.listHistory` | `hoody exec scripts history list /home/user/file.txt --limit 20 --exec-id 1` |
+| `hoody exec scripts history read` |  | read | Read an earlier version of a script | `exec.scripts.readVersion` | `hoody exec scripts history read /home/user/file.txt <version> --exec-id 1` |
 | `hoody exec scripts list` |  | read | List scripts in the caller's scripts directory (one level; --recursive true descends) | `exec.scripts.list` | `hoody exec scripts list --dir api --metadata true` |
 | `hoody exec scripts move` |  | write | Move Script | `exec.scripts.move` | `hoody exec scripts move --exec-id 1 --from api/users.js --to <to> --companions move` |
 | `hoody exec scripts read` |  | read | Read Script | `exec.scripts.read` | `hoody exec scripts read api/users.js --exec-id 1` |
+| `hoody exec scripts restore` |  | write | Put an earlier version of a script back; the version it replaces is kept in the history | `exec.scripts.restore` | `hoody exec scripts restore /home/user/file.txt <version> --exec-id 1 --if-revision <if_revision> --op-id 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody exec scripts returntype validate` |  | read | Validate Return Type | `exec.scripts.validateReturnType` | `hoody exec scripts returntype validate --type-definition <type_definition> --value @value.json` |
 | `hoody exec scripts stats get` |  | read | Get Script Performance | `exec.scripts.getStats` | `hoody exec scripts stats get --script-path default/1/api/users.js` |
 | `hoody exec scripts stats list` |  | read | List tracked scripts with their request, error and latency counters | `exec.scripts.listStats` | `hoody exec scripts stats list --limit 100 --sort lastActivity` |
@@ -1247,7 +1251,7 @@ File operations and remote backends
 | `hoody files update` |  | write | Modify file properties or move/rename | `files.update` | `hoody files update /home/user/file.txt --move-to /new/dir/file.txt` |
 | `hoody files upload` |  | write | Upload or append file | `files.upload` | `hoody files upload /home/user/file.txt --append --input ./local-file` |
 | `hoody files uploads delete` |  | destructive | Delete every held file of a pending upload. They are the only copy of those changes; the backend is not touched | `files.uploads.delete` | `hoody files uploads delete 550e8400e29b41d4a716446655440000 -y` |
-| `hoody files uploads deliver` |  | write | Upload held files of a pending upload to a backend, overwriting newer versions there. Without --paths or --paths-b64, every complete file is delivered | `files.uploads.deliver` | `hoody files uploads deliver 550e8400e29b41d4a716446655440000 --paths photos/cat.jpg -y` |
+| `hoody files uploads deliver` |  | write | Upload held files of a pending upload to a backend, overwriting newer versions there. Without --paths or --paths-b64, every complete file is delivered. Sending runs on in the background, and while the storage cannot be reached it keeps trying for up to 24 hours: `hoody files uploads list` shows how it stands, and `hoody files uploads stop` ends it and keeps the unsent files | `files.uploads.deliver` | `hoody files uploads deliver 550e8400e29b41d4a716446655440000 --paths photos/cat.jpg -y` |
 | `hoody files uploads download` |  | read | Write the held copy of one file of a pending upload, byte for byte; save it with --out-file &lt;path&gt;. Name it with exactly one of --path or --path-b64, as listed | `files.uploads.download` | `hoody files uploads download 550e8400e29b41d4a716446655440000 --path photos/cat.jpg` |
 | `hoody files uploads files list` |  | read | List the files of a pending upload, one page at a time. When more follow, -o json shows next_cursor; pass it to --cursor | `files.uploads.listFiles` | `hoody files uploads files list 550e8400e29b41d4a716446655440000 --limit 1000` |
 | `hoody files uploads list` |  | read | List pending uploads: unsent upload data held after a crash or stop, or still uploading | `files.uploads.list` | `hoody files uploads list` |
@@ -1436,7 +1440,7 @@ Hoody Email: mailboxes, addresses, messages, sending, webhooks, forwarding and m
 | `hoody mail tags list` |  | read | List the plus-addressing tags of a mailbox | `api.mail.tags.list` | `hoody mail tags list --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --limit 200` |
 | `hoody mail threads get` |  | read | Read a conversation | `api.mail.threads.get` | `hoody mail threads get --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --thread-id <tid> --with-body` |
 | `hoody mail threads list` |  | read | List conversations | `api.mail.threads.list` | `hoody mail threads list --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --folder inbox` |
-| `hoody mail trash clear` |  | destructive | Empty Trash | `api.mail.trash.clear` | `hoody mail trash clear --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody mail trash clear` |  | destructive | Empty Trash: delete every message in it for good | `api.mail.trash.clear` | `hoody mail trash clear --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
 | `hoody mail uploads create` |  | write | Stage an attachment for sending | `api.mail.uploads.create` | `hoody mail uploads create --filename <filename> --content-type application/octet-stream --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --input ./local-file` |
 | `hoody mail uploads delete` |  | destructive | Remove a staged attachment | `api.mail.uploads.delete` | `hoody mail uploads delete --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --upload-id 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
 | `hoody mail uploads list` |  | read | List the attachments staged on a mailbox | `api.mail.uploads.list` | `hoody mail uploads list --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1` |
@@ -1565,12 +1569,13 @@ Pool management and invitations
 | `hoody pools members role set` |  | write | Update member role | `api.pools.members.setRole` | `hoody pools members role set 64f1a2b3c4d5e6f7a8b9c0d1 64f1a2b3c4d5e6f7a8b9c0d1 --role admin` |
 | `hoody pools update` |  | write | Update pool | `api.pools.update` | `hoody pools update 64f1a2b3c4d5e6f7a8b9c0d1 --name my-resource --description 'My description'` |
 
-## `hoody projects` — 25 commands
+## `hoody projects` — 26 commands
 
 Manage projects
 
 | Command | Aliases | Category | Summary | SDK Link | Example |
 |---------|---------|----------|---------|----------|---------|
+| `hoody projects computers list` |  | read | List the computers of a project, also of one that is shared with you | `api.computers.listByProject` | `hoody projects computers list <id> --page 1 --limit 50` |
 | `hoody projects create` |  | write | Create a new project | `api.projects.create` | `hoody projects create --alias Production --color '#ff0000' --max-computers 10` |
 | `hoody projects delete` |  | destructive | Delete project | `api.projects.delete` | `hoody projects delete 64f1a2b3c4d5e6f7a8b9c0d1 --include-deleted-items --delete-computers -y` |
 | `hoody projects get` |  | read | Get project by ID | `api.projects.get` | `hoody projects get 64f1a2b3c4d5e6f7a8b9c0d1 --include-permissions` |
@@ -1851,7 +1856,7 @@ Virtual machines: create, run and snapshot VMs inside the computer
 | `hoody vm console read` |  | read | Read a VM's serial console output | `vm.console.read` | `hoody vm console read my-resource` |
 | `hoody vm console write` |  | write | Write to a VM's serial console (bytes from --input or stdin) | `vm.console.write` | `hoody vm console write my-resource --input ./local-file` |
 | `hoody vm create` |  | write | Create a VM. Creation runs in the background (202): poll `hoody vm get &lt;name&gt;` for its progress | `vm.vms.create` | `hoody vm create --name my-resource --source-type blank --source-gib 10 --memory-mib 1024 --vcpus 2 --firmware uefi --bus virtio` |
-| `hoody vm delete` |  | destructive | Delete a VM | `vm.vms.delete` | `hoody vm delete my-resource -y` |
+| `hoody vm delete` |  | destructive | Delete a VM with its disk, all its snapshots and its share/ folder, for good | `vm.vms.delete` | `hoody vm delete my-resource -y` |
 | `hoody vm display get` |  | read | Show the browser address of a VM's screen and its display number. A VM without a display is refused with 409 DisplayNotConfigured | `vm.vms.getDisplay` | `hoody vm display get my-resource` |
 | `hoody vm events stream` |  | read | Follow one VM's events live (SSE). The first event is the VM's current state; nothing is replayed on reconnect; Follow every VM's events live (SSE). There is no opening state: read `hoody vm list` for it | `vm.events.stream`, `vm.events.streamAll` | `hoody vm events stream my-resource` |
 | `hoody vm force adopt` |  | destructive | Adopt an orphaned VM's run | `vm.vms.forceAdopt` | `hoody vm force adopt my-resource -y` |

@@ -1,6 +1,6 @@
-# `notes` — 77 methods
+# `notes` — 99 methods
 
-**Version:** 1.0.9
+**Version:** 1.0.10
 **Accessor:** `client.notes`
 
 ```typescript
@@ -38,16 +38,41 @@ client.notes.avatars.download(avatarId: string): Promise<ApiResponse<ArrayBuffer
 Upload an avatar image
 
 ```typescript
-client.notes.avatars.upload(data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string): Promise<NotesAvatarsUploadResponse>
+client.notes.avatars.upload(data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, options?: { idempotencyKey?: string; contentType?: 'image/jpeg' | 'image/png' | 'image/webp' }): Promise<NotesAvatarsUploadResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `data` | `Blob \| ArrayBuffer \| Uint8Array \| ReadableStream&lt;Uint8Array&gt; \| string` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per user. Repeating a request that succeeded with the same key, path and body returns the stored response without storing the image again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. |
+| `contentType` | `'image/jpeg' \| 'image/png' \| 'image/webp'` | No | header | Sent as the `Content-Type` request header: the media type of the request body. Not a query parameter. |
 
 **Returns:** `NotesAvatarsUploadResponse`
 
 **CLI:** `hoody notes avatars upload`
+
+---
+
+## `client.notes.changes` (1 method)
+
+### `stream`
+
+**GET** `/api/v1/notes/notebooks/{notebookId}/changes/events`
+
+Follow the changes of a notebook live
+
+```typescript
+client.notes.changes.stream(notebookId: string, options?: { since_id?: string; kinds?: string; lastEventId?: string }): Promise<IEventStream>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `since_id` | `string` | No | query | Send what is new since this event id first. Without it the stream starts with the next change. The `Last-Event-ID` header, which a browser sends when it connects again, does the same; the later of the two counts |
+| `kinds` | `string` | No | query | Only these kinds, separated by commas: `node`, `document`, `comment`, `file`, `moved`, `deleted` |
+| `lastEventId` | `string` | No | header | The last event id received, as a browser sends it when it connects again. The same as `since_id`; the later of the two counts. |
+
+**Returns:** `IEventStream`
 
 ---
 
@@ -68,7 +93,7 @@ client.notes.collaborators.add(notebookId: string, nodeId: string, data: NotesCo
 | `notebookId` | `string` | Yes | path |  |
 | `nodeId` | `string` | Yes | path |  |
 | `data` | `NotesCollaboratorsAddRequest` | Yes | body |  |
-| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without adding the collaborator again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Omitted: a fresh key is sent, the same on every retry. |
+| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without adding the collaborator again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. Omitted: a fresh key is sent, the same on every retry. |
 
 **Returns:** `NotesCollaboratorsAddResponse`
 
@@ -394,7 +419,7 @@ client.notes.comments.update(notebookId: string, nodeId: string, commentId: stri
 
 ---
 
-## `client.notes.document` (6 methods)
+## `client.notes.document` (7 methods)
 
 ### `append`
 
@@ -412,7 +437,7 @@ client.notes.document.append(notebookId: string, nodeId: string, data: NotesDocu
 | `nodeId` | `string` | Yes | path |  |
 | `data` | `NotesDocumentAppendRequest` | Yes | body |  |
 | `ifMatch` | `string` | No | header | Optional precondition (RFC 9110): write only if the document is still at one of these ETags, as returned in the `ETag` header of a document read or write (a quoted tag, or a comma-separated list of them), or `*` for "the document exists". Otherwise the write is refused with 412 `version_conflict` and nothing changes: read the document again and retry. Without it the write is unconditional: it merges into, or replaces, whatever is stored (last writer wins). An append that repeats an `X-Idempotency-Key` it already completed is answered from the stored response without checking `If-Match` again. |
-| `idempotencyKey` | `string` | No | header | Optional idempotency key (max 256 chars). Reusing the same key with an identical request body and node replays the original response; reusing it with a different body or node returns 409. |
+| `idempotencyKey` | `string` | No | header | Optional idempotency key (max 256 chars). Reusing the same key with an identical request body and node replays the original response; reusing it with a different body or node returns 409. Stored responses are kept for 7 days. |
 
 **Returns:** `NotesDocumentAppendResponse`
 
@@ -473,9 +498,9 @@ client.notes.document.exportBlock(notebookId: string, nodeId: string, blockId: s
 Read a notebook node's document. `output: 'md'` or `'html'` answers the rendered text; otherwise the document object.
 
 ```typescript
-client.notes.document.get(notebookId: string, nodeId: string, options: { blockIds?: string; lines?: string; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string; output: "md" | "html" }): Promise<ApiResponse<string>>
-client.notes.document.get(notebookId: string, nodeId: string, options?: { blockIds?: string; lines?: string; output?: "json" | "md" | "html"; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string }): Promise<NotesDocumentGetResponse>
-client.notes.document.get(notebookId: string, nodeId: string, options?: { blockIds?: string; lines?: string; output?: "json" | "md" | "html"; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string }): Promise<ApiResponse<string>> | Promise<NotesDocumentGetResponse>
+client.notes.document.get(notebookId: string, nodeId: string, options: { blockIds?: string; lines?: string; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string; output: "md" | "html" }): Promise<ApiResponse<string> & { etag?: string }>
+client.notes.document.get(notebookId: string, nodeId: string, options?: { blockIds?: string; lines?: string; output?: "json" | "md" | "html"; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string }): Promise<NotesDocumentGetResponse & { etag?: string }>
+client.notes.document.get(notebookId: string, nodeId: string, options?: { blockIds?: string; lines?: string; output?: "json" | "md" | "html"; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string }): Promise<ApiResponse<string> & { etag?: string }> | Promise<NotesDocumentGetResponse & { etag?: string }>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -489,9 +514,30 @@ client.notes.document.get(notebookId: string, nodeId: string, options?: { blockI
 | `nodeId` | `string` | Yes | path |  |
 | `ifNoneMatch` | `string` | No | header | Optional (RFC 9110): ETags of copies the caller already holds, or `*`. When the document is still at one of them the JSON output answers 304 with no body. Ignored by the Markdown and HTML outputs. |
 
-**Returns:** `ApiResponse<string> | NotesDocumentGetResponse`
+**Returns:** `ApiResponse<string> & { etag?: string } | NotesDocumentGetResponse & { etag?: string }`
 
 **CLI:** `hoody notes document get`
+
+---
+
+### `repair`
+
+**POST** `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/repair`
+
+Repair a stored document
+
+```typescript
+client.notes.document.repair(notebookId: string, nodeId: string, data?: NotesDocumentRepairRequest, options?: { ifMatch?: string }): Promise<NotesDocumentRepairResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `nodeId` | `string` | Yes | path |  |
+| `data` | `NotesDocumentRepairRequest` | No | body |  |
+| `ifMatch` | `string` | No | header | Optional precondition (RFC 9110): write only if the document is still at one of these ETags, as returned in the `ETag` header of a document read or write (a quoted tag, or a comma-separated list of them), or `*` for "the document exists". Otherwise the write is refused with 412 `version_conflict` and nothing changes: read the document again and retry. Without it the write is unconditional: it merges into, or replaces, whatever is stored (last writer wins). An append that repeats an `X-Idempotency-Key` it already completed is answered from the stored response without checking `If-Match` again. |
+
+**Returns:** `NotesDocumentRepairResponse`
 
 ---
 
@@ -811,7 +857,7 @@ client.notes.mutations.sync(notebookId: string, data: NotesMutationsSyncRequest)
 
 ---
 
-## `client.notes.nodes` (14 methods)
+## `client.notes.nodes` (22 methods)
 
 ### `create`
 
@@ -827,7 +873,7 @@ client.notes.nodes.create(notebookId: string, data: NotesNodesCreateRequest, opt
 |-----------|------|----------|----------|-------------|
 | `notebookId` | `string` | Yes | path |  |
 | `data` | `NotesNodesCreateRequest` | Yes | body |  |
-| `idempotencyKey` | `string` | No | header | Optional idempotency key (max 256 chars), such as a random UUID per node. Reusing the same key with an identical request body replays the original response instead of creating a second node; reusing it with a different body returns 409. Omitted: a fresh key is sent, the same on every retry. |
+| `idempotencyKey` | `string` | No | header | Optional idempotency key (max 256 chars), such as a random UUID per node. Reusing the same key with an identical request body replays the original response instead of creating a second node; reusing it with a different body returns 409. Stored responses are kept for 7 days. Omitted: a fresh key is sent, the same on every retry. |
 
 **Returns:** `NotesNodesCreateResponse`
 
@@ -874,6 +920,27 @@ client.notes.nodes.get(notebookId: string, nodeId: string): Promise<NotesNodesGe
 **Returns:** `NotesNodesGetResponse`
 
 **CLI:** `hoody notes nodes get`
+
+---
+
+### `getTree`
+
+**GET** `/api/v1/notes/notebooks/{notebookId}/tree`
+
+List the tree of a notebook
+
+```typescript
+client.notes.nodes.getTree(notebookId: string, options?: { depth?: number; parentId?: string; limit?: number }): Promise<NotesNodesGetTreeResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `depth` | `number` | No | query |  |
+| `parentId` | `string` | No | query | List what is under this node instead of the whole notebook. |
+| `limit` | `number` | No | query |  |
+
+**Returns:** `NotesNodesGetTreeResponse`
 
 ---
 
@@ -1013,6 +1080,72 @@ client.notes.nodes.listIterator(notebookId: string, options?: { type?: string; p
 
 ---
 
+### `listLinks`
+
+**GET** `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/links`
+
+List the links of a page
+
+```typescript
+client.notes.nodes.listLinks(notebookId: string, nodeId: string, options?: { direction?: "in" | "out"; limit?: number; cursor?: string }): Promise<NotesNodesListLinksResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `nodeId` | `string` | Yes | path |  |
+| `direction` | `"in" \| "out"` | No | query | `in`: who links here. `out`: what this page links to. |
+| `limit` | `number` | No | query |  |
+| `cursor` | `string` | No | query | The `nextCursor` of the previous answer. |
+
+**Returns:** `NotesNodesListLinksResponse`
+
+---
+
+### `listLinksAll`
+
+**GET** `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/links`
+
+List the links of a page (collect all pages)
+
+```typescript
+client.notes.nodes.listLinksAll(notebookId: string, nodeId: string, options?: { direction?: "in" | "out"; limit?: number; cursor?: string }): Promise<NotesNodesListLinksResponse['data']['items'][number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `nodeId` | `string` | Yes | path |  |
+| `direction` | `"in" \| "out"` | No | query | `in`: who links here. `out`: what this page links to. |
+| `limit` | `number` | No | query |  |
+| `cursor` | `string` | No | query | The `nextCursor` of the previous answer. |
+
+**Returns:** `NotesNodesListLinksResponse['data']['items'][number][]`
+
+---
+
+### `listLinksIterator`
+
+**GET** `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/links`
+
+List the links of a page (async iterator)
+
+```typescript
+client.notes.nodes.listLinksIterator(notebookId: string, nodeId: string, options?: { direction?: "in" | "out"; limit?: number; cursor?: string }): AsyncIterableIterator<NotesNodesListLinksResponse['data']['items'][number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `nodeId` | `string` | Yes | path |  |
+| `direction` | `"in" \| "out"` | No | query | `in`: who links here. `out`: what this page links to. |
+| `limit` | `number` | No | query |  |
+| `cursor` | `string` | No | query | The `nextCursor` of the previous answer. |
+
+**Returns:** `AsyncIterableIterator<NotesNodesListLinksResponse['data']['items'][number]>`
+
+---
+
 ### `listRecent`
 
 **GET** `/api/v1/notes/notebooks/{notebookId}/recent`
@@ -1020,13 +1153,14 @@ client.notes.nodes.listIterator(notebookId: string, options?: { type?: string; p
 List recently changed pages
 
 ```typescript
-client.notes.nodes.listRecent(notebookId: string, options?: { limit?: number }): Promise<NotesNodesListRecentResponse>
+client.notes.nodes.listRecent(notebookId: string, options?: { limit?: number; since?: string }): Promise<NotesNodesListRecentResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `notebookId` | `string` | Yes | path |  |
 | `limit` | `number` | No | query |  |
+| `since` | `string` | No | query | Only pages whose `changedAt` is this time or later, for example `2026-12-27T09:00:00Z`. |
 
 **Returns:** `NotesNodesListRecentResponse`
 
@@ -1047,7 +1181,7 @@ client.notes.nodes.markOpened(notebookId: string, nodeId: string, data: NotesNod
 | `notebookId` | `string` | Yes | path |  |
 | `nodeId` | `string` | Yes | path |  |
 | `data` | `NotesNodesMarkOpenedRequest` | Yes | body |  |
-| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without recording the open again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. |
+| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without recording the open again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. |
 
 **Returns:** `NotesNodesMarkOpenedResponse`
 
@@ -1070,11 +1204,32 @@ client.notes.nodes.markSeen(notebookId: string, nodeId: string, data: NotesNodes
 | `notebookId` | `string` | Yes | path |  |
 | `nodeId` | `string` | Yes | path |  |
 | `data` | `NotesNodesMarkSeenRequest` | Yes | body |  |
-| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without recording the view again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. |
+| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without recording the view again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. |
 
 **Returns:** `NotesNodesMarkSeenResponse`
 
 **CLI:** `hoody notes nodes markseen`
+
+---
+
+### `move`
+
+**POST** `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/move`
+
+Move a node
+
+```typescript
+client.notes.nodes.move(notebookId: string, nodeId: string, data: NotesNodesMoveRequest, options?: { idempotencyKey?: string }): Promise<NotesNodesMoveResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `nodeId` | `string` | Yes | path |  |
+| `data` | `NotesNodesMoveRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without moving the node again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. |
+
+**Returns:** `NotesNodesMoveResponse`
 
 ---
 
@@ -1096,6 +1251,72 @@ client.notes.nodes.resolve(notebookId: string, alias: string): Promise<NotesNode
 **Returns:** `NotesNodesResolveResponse`
 
 **CLI:** `hoody notes nodes resolve`
+
+---
+
+### `search`
+
+**GET** `/api/v1/notes/notebooks/{notebookId}/search`
+
+Search a notebook
+
+```typescript
+client.notes.nodes.search(notebookId: string, options: { q: string; type?: "page" | "record" | "comment" | "database" | "folder" | "file" | "channel" | "section"; limit?: number; cursor?: string }): Promise<NotesNodesSearchResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `q` | `string` | Yes | query | What to look for. |
+| `type` | `"page" \| "record" \| "comment" \| "database" \| "folder" \| "file" \| "channel" \| "section"` | No | query | Only hits of this type. |
+| `limit` | `number` | No | query |  |
+| `cursor` | `string` | No | query | The `nextCursor` of the previous answer, with the same `q` and `type`. It is good until the server restarts; then the answer is `400 cursor_expired`: start the search again without it. The same goes for one longer than 8,000 characters. |
+
+**Returns:** `NotesNodesSearchResponse`
+
+---
+
+### `searchAll`
+
+**GET** `/api/v1/notes/notebooks/{notebookId}/search`
+
+Search a notebook (collect all pages)
+
+```typescript
+client.notes.nodes.searchAll(notebookId: string, options: { q: string; type?: "page" | "record" | "comment" | "database" | "folder" | "file" | "channel" | "section"; limit?: number; cursor?: string }): Promise<NotesNodesSearchResponse['data']['items'][number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `q` | `string` | Yes | query | What to look for. |
+| `type` | `"page" \| "record" \| "comment" \| "database" \| "folder" \| "file" \| "channel" \| "section"` | No | query | Only hits of this type. |
+| `limit` | `number` | No | query |  |
+| `cursor` | `string` | No | query | The `nextCursor` of the previous answer, with the same `q` and `type`. It is good until the server restarts; then the answer is `400 cursor_expired`: start the search again without it. The same goes for one longer than 8,000 characters. |
+
+**Returns:** `NotesNodesSearchResponse['data']['items'][number][]`
+
+---
+
+### `searchIterator`
+
+**GET** `/api/v1/notes/notebooks/{notebookId}/search`
+
+Search a notebook (async iterator)
+
+```typescript
+client.notes.nodes.searchIterator(notebookId: string, options: { q: string; type?: "page" | "record" | "comment" | "database" | "folder" | "file" | "channel" | "section"; limit?: number; cursor?: string }): AsyncIterableIterator<NotesNodesSearchResponse['data']['items'][number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `q` | `string` | Yes | query | What to look for. |
+| `type` | `"page" \| "record" \| "comment" \| "database" \| "folder" \| "file" \| "channel" \| "section"` | No | query | Only hits of this type. |
+| `limit` | `number` | No | query |  |
+| `cursor` | `string` | No | query | The `nextCursor` of the previous answer, with the same `q` and `type`. It is good until the server restarts; then the answer is `400 cursor_expired`: start the search again without it. The same goes for one longer than 8,000 characters. |
+
+**Returns:** `AsyncIterableIterator<NotesNodesSearchResponse['data']['items'][number]>`
 
 ---
 
@@ -1130,12 +1351,13 @@ client.notes.nodes.update(notebookId: string, nodeId: string, data: NotesNodesUp
 Create a notebook
 
 ```typescript
-client.notes.notebooks.create(data: NotesNotebooksCreateRequest): Promise<NotesNotebooksCreateResponse>
+client.notes.notebooks.create(data: NotesNotebooksCreateRequest, options?: { idempotencyKey?: string }): Promise<NotesNotebooksCreateResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `data` | `NotesNotebooksCreateRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per user. Repeating a request that succeeded with the same key, path and body returns the stored response instead of creating a second notebook. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. |
 
 **Returns:** `NotesNotebooksCreateResponse`
 
@@ -1281,7 +1503,7 @@ client.notes.reactions.add(notebookId: string, nodeId: string, data: NotesReacti
 | `notebookId` | `string` | Yes | path |  |
 | `nodeId` | `string` | Yes | path |  |
 | `data` | `NotesReactionsAddRequest` | Yes | body |  |
-| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without adding the reaction again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Omitted: a fresh key is sent, the same on every retry. |
+| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without adding the reaction again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. Omitted: a fresh key is sent, the same on every retry. |
 
 **Returns:** `NotesReactionsAddResponse`
 
@@ -1349,7 +1571,7 @@ client.notes.records.create(notebookId: string, databaseId: string, data?: Notes
 | `notebookId` | `string` | Yes | path |  |
 | `databaseId` | `string` | Yes | path |  |
 | `data` | `NotesRecordsCreateRequest` | No | body |  |
-| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response instead of creating a second record. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Omitted: a fresh key is sent, the same on every retry. |
+| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response instead of creating a second record. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. Omitted: a fresh key is sent, the same on every retry. |
 
 **Returns:** `NotesRecordsCreateResponse`
 
@@ -1553,6 +1775,128 @@ client.notes.sockets.create(): Promise<NotesSocketsCreateResponse>
 
 ---
 
+## `client.notes.trash` (6 methods)
+
+### `delete`
+
+**DELETE** `/api/v1/notes/notebooks/{notebookId}/trash/{nodeId}`
+
+Delete a node in the trash for good
+
+```typescript
+client.notes.trash.delete(notebookId: string, nodeId: string, options?: { deletionId?: string }): Promise<NotesTrashDeleteResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `nodeId` | `string` | Yes | path | The id of the deleted node, as listed. |
+| `deletionId` | `string` | No | query | Delete only this deletion for good, as listed. When the node was restored and deleted again since, the answer is `409` with code `trash_deleted_again`. |
+
+**Returns:** `NotesTrashDeleteResponse`
+
+---
+
+### `empty`
+
+**POST** `/api/v1/notes/notebooks/{notebookId}/trash/empty`
+
+Empty the trash
+
+```typescript
+client.notes.trash.empty(notebookId: string, data: NotesTrashEmptyRequest): Promise<NotesTrashEmptyResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `data` | `NotesTrashEmptyRequest` | Yes | body |  |
+
+**Returns:** `NotesTrashEmptyResponse`
+
+---
+
+### `list`
+
+**GET** `/api/v1/notes/notebooks/{notebookId}/trash`
+
+List the trash
+
+```typescript
+client.notes.trash.list(notebookId: string, options?: { limit?: number; cursor?: string }): Promise<NotesTrashListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `limit` | `number` | No | query |  |
+| `cursor` | `string` | No | query | `nextCursor` of the page before. |
+
+**Returns:** `NotesTrashListResponse`
+
+---
+
+### `listAll`
+
+**GET** `/api/v1/notes/notebooks/{notebookId}/trash`
+
+List the trash (collect all pages)
+
+```typescript
+client.notes.trash.listAll(notebookId: string, options?: { limit?: number; cursor?: string }): Promise<NotesTrashListResponse['data']['items'][number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `limit` | `number` | No | query |  |
+| `cursor` | `string` | No | query | `nextCursor` of the page before. |
+
+**Returns:** `NotesTrashListResponse['data']['items'][number][]`
+
+---
+
+### `listIterator`
+
+**GET** `/api/v1/notes/notebooks/{notebookId}/trash`
+
+List the trash (async iterator)
+
+```typescript
+client.notes.trash.listIterator(notebookId: string, options?: { limit?: number; cursor?: string }): AsyncIterableIterator<NotesTrashListResponse['data']['items'][number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `limit` | `number` | No | query |  |
+| `cursor` | `string` | No | query | `nextCursor` of the page before. |
+
+**Returns:** `AsyncIterableIterator<NotesTrashListResponse['data']['items'][number]>`
+
+---
+
+### `restore`
+
+**POST** `/api/v1/notes/notebooks/{notebookId}/trash/{nodeId}/restore`
+
+Restore a node from the trash
+
+```typescript
+client.notes.trash.restore(notebookId: string, nodeId: string, data?: NotesTrashRestoreRequest, options?: { idempotencyKey?: string }): Promise<NotesTrashRestoreResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `nodeId` | `string` | Yes | path | The id of the deleted node, as listed. |
+| `data` | `NotesTrashRestoreRequest` | No | body |  |
+| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response instead of a 404 for a node already restored. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. |
+
+**Returns:** `NotesTrashRestoreResponse`
+
+---
+
 ## `client.notes.versions` (7 methods)
 
 ### `create`
@@ -1707,6 +2051,127 @@ client.notes.versions.restore(notebookId: string, nodeId: string, versionId: str
 **Returns:** `NotesVersionsRestoreResponse`
 
 **CLI:** `hoody notes versions restore`
+
+---
+
+## `client.notes.views` (6 methods)
+
+### `close`
+
+**DELETE** `/api/v1/notes/notebooks/{notebookId}/views/{viewId}`
+
+Take a view away
+
+```typescript
+client.notes.views.close(notebookId: string, viewId: string, options: { seq: number }): Promise<ApiResponse<unknown>>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `viewId` | `string` | Yes | path | Id of the view: 16 to 64 letters, digits, `_` or `-`, random, made by the tab each time it loads |
+| `seq` | `number` | Yes | query | The next number after the last report. With an equal or lower one nothing changes |
+
+**Returns:** `ApiResponse<unknown>`
+
+---
+
+### `get`
+
+**GET** `/api/v1/notes/notebooks/{notebookId}/views/{viewId}`
+
+Read one open view
+
+```typescript
+client.notes.views.get(notebookId: string, viewId: string, options?: { include?: "text"; waitMs?: number }): Promise<NotesViewsGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `viewId` | `string` | Yes | path | Id of the view: 16 to 64 letters, digits, `_` or `-`, random, made by the tab each time it loads |
+| `include` | `"text"` | No | query | `text` adds the selected text |
+| `waitMs` | `number` | No | query | With `include=text`: how many milliseconds to wait, at most 5000, while the text is `not-saved` or `changed` |
+
+**Returns:** `NotesViewsGetResponse`
+
+---
+
+### `list`
+
+**GET** `/api/v1/notes/notebooks/{notebookId}/views`
+
+List what is open in Notes
+
+```typescript
+client.notes.views.list(notebookId: string, options?: { label?: string }): Promise<NotesViewsListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `label` | `string` | No | query | Only views with this label |
+
+**Returns:** `NotesViewsListResponse`
+
+---
+
+### `report`
+
+**PUT** `/api/v1/notes/notebooks/{notebookId}/views/{viewId}`
+
+Report what a tab shows
+
+```typescript
+client.notes.views.report(notebookId: string, viewId: string, data: NotesViewsReportRequest): Promise<NotesViewsReportResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `viewId` | `string` | Yes | path | Id of the view: 16 to 64 letters, digits, `_` or `-`, random, made by the tab each time it loads |
+| `data` | `NotesViewsReportRequest` | Yes | body |  |
+
+**Returns:** `NotesViewsReportResponse`
+
+---
+
+### `show`
+
+**POST** `/api/v1/notes/notebooks/{notebookId}/views/{viewId}/show`
+
+Open a page in a tab
+
+```typescript
+client.notes.views.show(notebookId: string, viewId: string, data: NotesViewsShowRequest): Promise<NotesViewsShowResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `viewId` | `string` | Yes | path | Id of the view: 16 to 64 letters, digits, `_` or `-`, random, made by the tab each time it loads |
+| `data` | `NotesViewsShowRequest` | Yes | body |  |
+
+**Returns:** `NotesViewsShowResponse`
+
+---
+
+### `stream`
+
+**GET** `/api/v1/notes/notebooks/{notebookId}/views/events`
+
+Follow the open views live
+
+```typescript
+client.notes.views.stream(notebookId: string, options?: { label?: string }): Promise<IEventStream>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `label` | `string` | No | query | Only views with this label |
+
+**Returns:** `IEventStream`
 
 ---
 

@@ -18,9 +18,9 @@ The package is ESM only.
 - **Browser.** The IIFE build exposes `window.HoodySDK`; the ESM build is imported directly:
 
   ```html
-  <script src="https://cdn.jsdelivr.net/npm/hoody-sdk@1.0.9/dist/hoody-sdk.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hoody-sdk@1.0.10/dist/hoody-sdk.browser.min.js"></script>
   <script type="module">
-    import { HoodyClient } from 'https://cdn.jsdelivr.net/npm/hoody-sdk@1.0.9/dist/hoody-sdk.browser.esm.js';
+    import { HoodyClient } from 'https://cdn.jsdelivr.net/npm/hoody-sdk@1.0.10/dist/hoody-sdk.browser.esm.js';
   </script>
   ```
 
@@ -348,7 +348,7 @@ const turn = await box.agent.sessions.turns.run(
   }
   ```
 
-  `user` is the computer's default Linux account (uid 1000). `box.daemon.programs.create(...)` makes it a persistent program with its own `autorestart` policy and an optional sandbox; `box.agent.importLocalConfig(tool, { only: 'credentials' })` (Node.js or Bun) copies a local agent CLI's configuration into the computer.
+  `user` is the computer's default Linux account (uid 1000). `box.daemon.programs.create(...)` makes it a persistent program with its own `autorestart` policy and an optional sandbox; `box.agent.importLocalConfig(tool, { only: 'credentials' })` (Node.js or Bun) copies a local agent CLI's sign-in into the computer.
 - Beyond turns, the namespace covers headless runs (`box.agent.headless.start`), loops with budgets, memory with search and a relation graph, todos, workflows, a tool catalogue with sessionless `tools.run`, GitHub sign-in, clone, commit and pull requests, skills, hooks and usage statistics. Full listing: [`agent.md`](../namespaces/agent.md).
 
 ## Bots and Bot URLs

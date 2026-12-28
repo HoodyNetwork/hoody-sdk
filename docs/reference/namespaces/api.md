@@ -1,6 +1,6 @@
-# `api` — 563 methods
+# `api` — 565 methods
 
-**Version:** 1.0.9
+**Version:** 1.0.10
 **Accessor:** `client.api`
 
 ```typescript
@@ -2210,7 +2210,7 @@ client.api.computers.enableKvm(id: string, data?: Omit<ApiComputersEnableKvmRequ
 Get a computer by ID
 
 ```typescript
-client.api.computers.get(id: string, options?: { runtime?: string; include_proxy_domains?: boolean; include_proxy_permissions?: boolean }): Promise<ApiComputersGetResponse>
+client.api.computers.get(id: string, options?: { runtime?: string; include_proxy_domains?: boolean; include_proxy_permissions?: boolean }): Promise<ApiComputersGetResponse & { etag?: string }>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -2220,7 +2220,7 @@ client.api.computers.get(id: string, options?: { runtime?: string; include_proxy
 | `include_proxy_domains` | `boolean` | No | query | Include proxy domains (aliases) for this computer. When true, adds a proxy_domains array to the computer object. |
 | `include_proxy_permissions` | `boolean` | No | query | Include the full proxy-permissions documents (computer-level proxy_permissions and parent-project-level project_proxy_permissions) for each computer. Returns proxy authentication group configuration including credentials. Request only when explicitly needed. Auth tokens additionally require the resources.proxy_aliases permission. |
 
-**Returns:** `ApiComputersGetResponse`
+**Returns:** `ApiComputersGetResponse & { etag?: string }`
 
 **CLI:** `hoody computers get`
 
@@ -2326,6 +2326,8 @@ client.api.computers.listByProject(id: string, options?: { page?: number; limit?
 | `include_deleting` | `boolean` | No | query | Include computers currently being deleted. By default, deleting computers are excluded from results. |
 
 **Returns:** `ApiComputersListByProjectResponse`
+
+**CLI:** `hoody projects computers list`
 
 ---
 
@@ -2750,7 +2752,27 @@ client.api.computers.env.update(id: string, data: ApiComputersEnvUpdateRequest):
 
 ---
 
-## `client.api.computers.proxy` (29 methods)
+## `client.api.computers.proxy` (30 methods)
+
+### `changePermissions`
+
+**PATCH** `/api/v1/computers/{id}/proxy/permissions/groups`
+
+Change several computer groups in one write
+
+```typescript
+client.api.computers.proxy.changePermissions(id: string, data: ApiComputersProxyChangePermissionsRequest, options: { ifMatch: string }): Promise<ApiComputersProxyChangePermissionsResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Computer ID |
+| `data` | `ApiComputersProxyChangePermissionsRequest` | Yes | body |  |
+| `ifMatch` | `string` | Yes | header | file:v&lt;N&gt; ETag precondition. Read the current file_version with GET first. |
+
+**Returns:** `ApiComputersProxyChangePermissionsResponse`
+
+---
 
 ### `clearGroupPermissions`
 
@@ -2979,7 +3001,7 @@ client.api.computers.proxy.getEffectivePermissions(id: string): Promise<ApiCompu
 Get a single hook by id
 
 ```typescript
-client.api.computers.proxy.getHook(id: string, service: string, hookId: string): Promise<ApiComputersProxyGetHookResponse>
+client.api.computers.proxy.getHook(id: string, service: string, hookId: string): Promise<ApiComputersProxyGetHookResponse & { etag?: string }>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -2988,7 +3010,7 @@ client.api.computers.proxy.getHook(id: string, service: string, hookId: string):
 | `service` | `string` | Yes | path | Canonical name of the computer program the hook applies to. Every program takes hooks except logs, egress and cdp, which answer 404. Adding a hook under another name, or under an alias of a program name, is refused with 422; the message lists the names that take hooks. |
 | `hookId` | `string` | Yes | path | 26-char Crockford base32 ULID (lowercase) |
 
-**Returns:** `ApiComputersProxyGetHookResponse`
+**Returns:** `ApiComputersProxyGetHookResponse & { etag?: string }`
 
 **CLI:** `hoody computers proxy hooks get`
 
@@ -3001,14 +3023,14 @@ client.api.computers.proxy.getHook(id: string, service: string, hookId: string):
 Get computer proxy permissions
 
 ```typescript
-client.api.computers.proxy.getPermissions(id: string): Promise<ApiComputersProxyGetPermissionsResponse>
+client.api.computers.proxy.getPermissions(id: string): Promise<ApiComputersProxyGetPermissionsResponse & { etag?: string }>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Computer ID |
 
-**Returns:** `ApiComputersProxyGetPermissionsResponse`
+**Returns:** `ApiComputersProxyGetPermissionsResponse & { etag?: string }`
 
 **CLI:** `hoody computers proxy permissions get`
 
@@ -3042,14 +3064,14 @@ client.api.computers.proxy.getService(id: string, service: string): Promise<ApiC
 Get computer proxy root settings
 
 ```typescript
-client.api.computers.proxy.getSettings(id: string): Promise<ApiComputersProxyGetSettingsResponse>
+client.api.computers.proxy.getSettings(id: string): Promise<ApiComputersProxyGetSettingsResponse & { etag?: string }>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Computer ID |
 
-**Returns:** `ApiComputersProxyGetSettingsResponse`
+**Returns:** `ApiComputersProxyGetSettingsResponse & { etag?: string }`
 
 **CLI:** `hoody computers proxy settings get`
 
@@ -3124,7 +3146,7 @@ client.api.computers.proxy.listHooks(id: string): Promise<ApiComputersProxyListH
 List hooks for a specific service
 
 ```typescript
-client.api.computers.proxy.listHooksByService(id: string, service: string): Promise<ApiComputersProxyListHooksByServiceResponse>
+client.api.computers.proxy.listHooksByService(id: string, service: string): Promise<ApiComputersProxyListHooksByServiceResponse & { etag?: string }>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -3132,7 +3154,7 @@ client.api.computers.proxy.listHooksByService(id: string, service: string): Prom
 | `id` | `string` | Yes | path | Computer ID |
 | `service` | `string` | Yes | path | Canonical name of the computer program the hook applies to. Every program takes hooks except logs, egress and cdp, which answer 404. Adding a hook under another name, or under an alias of a program name, is refused with 422; the message lists the names that take hooks. |
 
-**Returns:** `ApiComputersProxyListHooksByServiceResponse`
+**Returns:** `ApiComputersProxyListHooksByServiceResponse & { etag?: string }`
 
 **CLI:** `hoody computers proxy hooks list <service>`
 
@@ -4117,7 +4139,7 @@ client.api.domains.dns.export(domain: string): Promise<ApiResponse<string>>
 Get one DNS record
 
 ```typescript
-client.api.domains.dns.get(domain: string, recordId: string): Promise<ApiDomainsDnsGetResponse>
+client.api.domains.dns.get(domain: string, recordId: string): Promise<ApiDomainsDnsGetResponse & { etag?: string }>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -4125,7 +4147,7 @@ client.api.domains.dns.get(domain: string, recordId: string): Promise<ApiDomains
 | `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
 | `recordId` | `string` | Yes | path | The id of the record. |
 
-**Returns:** `ApiDomainsDnsGetResponse`
+**Returns:** `ApiDomainsDnsGetResponse & { etag?: string }`
 
 **CLI:** `hoody domains dns get`
 
@@ -4158,14 +4180,14 @@ client.api.domains.dns.getStatus(domain: string): Promise<ApiDomainsDnsGetStatus
 List the DNS records of a domain
 
 ```typescript
-client.api.domains.dns.list(domain: string): Promise<ApiDomainsDnsListResponse>
+client.api.domains.dns.list(domain: string): Promise<ApiDomainsDnsListResponse & { etag?: string }>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
 
-**Returns:** `ApiDomainsDnsListResponse`
+**Returns:** `ApiDomainsDnsListResponse & { etag?: string }`
 
 **CLI:** `hoody domains dns list`
 
@@ -8466,7 +8488,27 @@ client.api.projects.permissions.update(id: string, permissionId: string, data: A
 
 ---
 
-## `client.api.projects.proxy` (15 methods)
+## `client.api.projects.proxy` (16 methods)
+
+### `changePermissions`
+
+**PATCH** `/api/v1/projects/{id}/proxy/permissions/groups`
+
+Change several project groups in one write
+
+```typescript
+client.api.projects.proxy.changePermissions(id: string, data: ApiProjectsProxyChangePermissionsRequest, options: { ifMatch: string }): Promise<ApiProjectsProxyChangePermissionsResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Project ID |
+| `data` | `ApiProjectsProxyChangePermissionsRequest` | Yes | body |  |
+| `ifMatch` | `string` | Yes | header | file:v&lt;N&gt; ETag precondition. Read the current file_version with GET first. |
+
+**Returns:** `ApiProjectsProxyChangePermissionsResponse`
+
+---
 
 ### `clearGroupPermissions`
 
@@ -8607,14 +8649,14 @@ client.api.projects.proxy.enable(id: string, data: Omit<ApiProjectsProxyEnableRe
 Get project proxy permissions
 
 ```typescript
-client.api.projects.proxy.getPermissions(id: string): Promise<ApiProjectsProxyGetPermissionsResponse>
+client.api.projects.proxy.getPermissions(id: string): Promise<ApiProjectsProxyGetPermissionsResponse & { etag?: string }>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Project ID |
 
-**Returns:** `ApiProjectsProxyGetPermissionsResponse`
+**Returns:** `ApiProjectsProxyGetPermissionsResponse & { etag?: string }`
 
 **CLI:** `hoody projects proxy permissions get`
 
@@ -11135,7 +11177,7 @@ client.api.vault.delete(key: string, options?: { realm_id?: string }): Promise<A
 Get vault key
 
 ```typescript
-client.api.vault.get(key: string, options?: { realm_id?: string; if_missing?: "empty" }): Promise<ApiVaultGetResponse>
+client.api.vault.get(key: string, options?: { realm_id?: string; if_missing?: "empty" }): Promise<ApiVaultGetResponse & { etag?: string }>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -11144,7 +11186,7 @@ client.api.vault.get(key: string, options?: { realm_id?: string; if_missing?: "e
 | `realm_id` | `string` | No | query | Target a specific realm (24-char hex). When omitted and not on a realm subdomain, defaults to global scope (realm_id = ""). Case-insensitive: uppercase is normalized to lowercase. |
 | `if_missing` | `"empty"` | No | query | Send `empty` to get a 200 answer with `value: null` and no ETag header, instead of a 404, when the key does not exist. |
 
-**Returns:** `ApiVaultGetResponse`
+**Returns:** `ApiVaultGetResponse & { etag?: string }`
 
 **CLI:** `hoody vault get`
 

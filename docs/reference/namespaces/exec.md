@@ -1,6 +1,6 @@
 # `exec` — 85 methods
 
-**Version:** 1.0.9
+**Version:** 1.0.10
 **Accessor:** `client.exec`
 
 ```typescript
@@ -1195,6 +1195,8 @@ client.exec.scripts.listHistory(options: { path: string; limit?: number; cursor?
 
 **Returns:** `ExecScriptsListHistoryResponse`
 
+**CLI:** `hoody exec scripts history list`
+
 ---
 
 ### `listStats`
@@ -1281,6 +1283,8 @@ client.exec.scripts.readVersion(options: { path: string; version: string; execId
 
 **Returns:** `ExecScriptsReadVersionResponse`
 
+**CLI:** `hoody exec scripts history read`
+
 ---
 
 ### `restore`
@@ -1300,6 +1304,8 @@ client.exec.scripts.restore(data: ExecScriptsRestoreRequest, options?: { execId?
 | `subdomain` | `string` | No | query | Optional subdomain namespace used with execId for path resolution. |
 
 **Returns:** `ExecScriptsRestoreResponse`
+
+**CLI:** `hoody exec scripts restore`
 
 ---
 

@@ -1,6 +1,6 @@
 # `pipe` — 6 methods
 
-**Version:** 1.0.9
+**Version:** 1.0.10
 **Accessor:** `client.pipe`
 
 ```typescript

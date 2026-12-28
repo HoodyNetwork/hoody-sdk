@@ -1,16 +1,16 @@
 # Hoody SDK reference documentation
 
-**Version:** 1.0.9
-**SDK Methods:** 1759
-**CLI Commands:** 1475
+**Version:** 1.0.10
+**SDK Methods:** 1791
+**CLI Commands:** 1480
 **Namespaces:** 21
 
 ---
 
 ## Quick links
 
-- [SDK method reference](SDK-METHODS.md), a flat list of all 1759 methods
-- [CLI command reference](CLI-COMMANDS.md), a flat list of 1475 commands (plus the hand-written `hoody pipe` streaming group)
+- [SDK method reference](SDK-METHODS.md), a flat list of all 1791 methods
+- [CLI command reference](CLI-COMMANDS.md), a flat list of 1480 commands (plus the hand-written `hoody pipe` streaming group)
 - [HTTP endpoint reference](HTTP-METHODS.md), every HTTP method and path, with its SDK method and CLI command
 - [Namespace index](namespaces/_INDEX.md), deep dives per namespace
 
@@ -20,18 +20,18 @@
 
 | Namespace | SDK Methods | CLI Commands | Services | Deep Dive |
 |-----------|-------------|--------------|----------|-----------|
-| `agent` | 480 | 383 | 74 | [agent.md](namespaces/agent.md) |
-| `api` | 563 | 438 | 82 | [api.md](namespaces/api.md) |
+| `agent` | 488 | 383 | 77 | [agent.md](namespaces/agent.md) |
+| `api` | 565 | 439 | 82 | [api.md](namespaces/api.md) |
 | `browser` | 72 | 70 | 22 | [browser.md](namespaces/browser.md) |
 | `code` | 10 | 6 | 4 | [code.md](namespaces/code.md) |
-| `cron` | 22 | 11 | 5 | [cron.md](namespaces/cron.md) |
+| `cron` | 22 | 12 | 5 | [cron.md](namespaces/cron.md) |
 | `curl` | 31 | 21 | 7 | [curl.md](namespaces/curl.md) |
 | `daemon` | 26 | 22 | 3 | [daemon.md](namespaces/daemon.md) |
 | `display` | 47 | 47 | 9 | [display.md](namespaces/display.md) |
 | `egress` | 5 | 5 | 2 | [egress.md](namespaces/egress.md) |
-| `exec` | 85 | 67 | 20 | [exec.md](namespaces/exec.md) |
+| `exec` | 85 | 70 | 20 | [exec.md](namespaces/exec.md) |
 | `files` | 125 | 110 | 16 | [files.md](namespaces/files.md) |
-| `notes` | 77 | 54 | 16 | [notes.md](namespaces/notes.md) |
+| `notes` | 99 | 54 | 19 | [notes.md](namespaces/notes.md) |
 | `notifications` | 16 | 12 | 5 | [notifications.md](namespaces/notifications.md) |
 | `pipe` | 6 | 5 | 2 | [pipe.md](namespaces/pipe.md) |
 | `proxyLogs` | 5 | 3 | 1 | [proxyLogs.md](namespaces/proxyLogs.md) |
@@ -43,7 +43,7 @@
 | `watch` | 13 | 8 | 3 | [watch.md](namespaces/watch.md) |
 
 > The **CLI Commands** column counts only commands aligned to an SDK namespace.
-> It is a subset of the **1475** headline total, which also includes
+> It is a subset of the **1480** headline total, which also includes
 > non-namespace command groups (computers, projects, …) and top-level
 > utilities (`login`, `chat`, `open`, …). See
 > [CLI-COMMANDS.md](CLI-COMMANDS.md) for the complete flat list.
@@ -56,8 +56,8 @@ Parity across the published surface, counted over OpenAPI **operations**:
 
 | Metric | Count |
 |--------|-------|
-| Matched (SDK method + CLI command) | 1412 |
-| SDK-only (no CLI command) | 137 |
+| Matched (SDK method + CLI command) | 1417 |
+| SDK-only (no CLI command) | 158 |
 | CLI-only (no SDK method) | 6 |
 
 SDK-only operations are mostly spec/health, WebDAV, and other transport-level
@@ -66,9 +66,9 @@ operation has a command but no SDK method, and no SDK method that sends it as on
 of its variants.
 
 > These figures count OpenAPI **operations**, so they intentionally do not
-> reconcile with the headline totals above: the 1759 SDK methods expand
+> reconcile with the headline totals above: the 1791 SDK methods expand
 > pagination helpers (`list`/`listAll`/`listIterator`) over fewer underlying
-> operations, and the 1475 rendered CLI commands merge auth-type variants.
+> operations, and the 1480 rendered CLI commands merge auth-type variants.
 > Top-level CLI utilities such as `login` and `config` are not counted here,
 > because they are not OpenAPI operations. The full endpoint-by-endpoint mapping is in
 > [HTTP-METHODS.md](HTTP-METHODS.md).
