@@ -134,7 +134,7 @@ be();
 
 // scripts/term/build/hub-store-open.ts
 import S from "node:fs";
-import C from "node:path";
+import D from "node:path";
 
 // scripts/term/build/hub-store.ts
 import a0 from "node:crypto";
@@ -208,7 +208,7 @@ function ve(e) {
   return `${t.slice(0, -1)},"sum":"${It(t)}"}
 `;
 }
-function Ct(e) {
+function Dt(e) {
   let t;
   try {
     t = JSON.parse(e);
@@ -229,7 +229,7 @@ function Ct(e) {
 var N = (e, t, a, s = !1) => {
   throw new x("TERM_STORE_UNSAFE", e, void 0, t !== void 0 && a ? { at: t, how: a, ...s ? { root: s } : {} } : void 0);
 };
-function Dt(e, t, a, s) {
+function Ct(e, t, a, s) {
   if (!O.isAbsolute(t) || !O.isAbsolute(a) || O.resolve(t) !== t || O.resolve(a) !== a)
     N("the store path is not absolute");
   let r = O.relative(a, t);
@@ -327,7 +327,7 @@ function he(e, t) {
   let a = { ...M, ...t.io }, s = t.uid ?? process.getuid?.() ?? -1, r = t.now ?? Date.now, o = t.pid ?? process.pid, n = M.constants, i = t.limits?.valueMax ?? Et, l = t.limits?.storeMax ?? Rt, d = t.limits?.compactAt ?? Ot;
   if (s < 0)
     N("this platform has no user ids");
-  Dt(a, e, t.home, s);
+  Ct(a, e, t.home, s);
   let u = (_) => O.join(e, _), c = G(a, u("lock"), n.O_RDWR | n.O_CREAT, s), p = !t.tryLock(c), f = /* @__PURE__ */ new Map;
   try {
     for (let [_, h] of t0(a, u("store.json"), s))
@@ -361,7 +361,7 @@ function he(e, t) {
       let k = !0;
       for (let R of b === "" ? [] : b.slice(0, -1).split(`
 `)) {
-        let T = Ct(R);
+        let T = Dt(R);
         if (!T || !k && T.n !== A + 1 || T.n < 1)
           throw new x("TERM_STORE_CORRUPT", "the record of open changes cannot be read", "journal.jsonl");
         if (k = !1, A = T.n, T.op === "set")
@@ -529,16 +529,16 @@ var Lt = 3, Pt = /^(store\.json|journal\.jsonl)\.unreadable-(\d+)$/, jt = /^(sto
 function Ut(e, t, a, s) {
   let r = S.constants, o = -1;
   try {
-    if (o = S.openSync(C.join(e, "lock"), r.O_RDWR | r.O_NOFOLLOW), !a(o))
+    if (o = S.openSync(D.join(e, "lock"), r.O_RDWR | r.O_NOFOLLOW), !a(o))
       return null;
     let n = S.readdirSync(e).map((d) => Pt.exec(d)).filter((d) => !!d && d[1] === t).sort((d, u) => Number(d[2]) - Number(u[2])).map((d) => d[0]), i = Math.max(0, Math.floor(s()));
-    while (S.existsSync(C.join(e, `${t}.unreadable-${i}`)))
+    while (S.existsSync(D.join(e, `${t}.unreadable-${i}`)))
       i += 1;
     let l = `${t}.unreadable-${i}`;
-    S.renameSync(C.join(e, t), C.join(e, l));
+    S.renameSync(D.join(e, t), D.join(e, l));
     for (let d of n.slice(0, Math.max(0, n.length - (Lt - 1))))
       try {
-        S.unlinkSync(C.join(e, d));
+        S.unlinkSync(D.join(e, d));
       } catch {}
     return r0(e), l;
   } catch {
@@ -556,7 +556,7 @@ function Bt(e) {
     for (let a of S.readdirSync(e))
       if (jt.test(a))
         try {
-          S.unlinkSync(C.join(e, a)), t = !0;
+          S.unlinkSync(D.join(e, a)), t = !0;
         } catch {}
     if (t)
       r0(e);
@@ -564,7 +564,7 @@ function Bt(e) {
 }
 function Ft(e) {
   try {
-    return S.lstatSync(C.join(e, "journal.jsonl")).size > 0;
+    return S.lstatSync(D.join(e, "journal.jsonl")).size > 0;
   } catch (t) {
     return t.code !== "ENOENT";
   }
@@ -574,7 +574,7 @@ function n0(e) {
   if (!s || !e.home)
     return o("no-home");
   if (r !== void 0 && xe(e.home))
-    return o("unsafe", [], { at: C.join(e.home, ".hoody"), how: "moved" });
+    return o("unsafe", [], { at: D.join(e.home, ".hoody"), how: "moved" });
   let n = r !== void 0 && Ft(r) ? { older: r } : {}, i = [];
   for (let l = 0;l < 3; l++) {
     let d;
@@ -618,10 +618,10 @@ var Gt = { "store.json": "preferences", "journal.jsonl": "the list of changes st
 function zt(e) {
   if (/\p{C}/u.test(e.at))
     return null;
-  let [t, a] = Ht[e.how], s = $t.test(e.at) ? e.at : `'${e.at.replaceAll("'", "'\\''")}'`, r = e.how === "not-file" && C.basename(e.at) === "journal.jsonl" ? " It holds the list of changes still open: check those changes yourself." : "";
+  let [t, a] = Ht[e.how], s = $t.test(e.at) ? e.at : `'${e.at.replaceAll("'", "'\\''")}'`, r = e.how === "not-file" && D.basename(e.at) === "journal.jsonl" ? " It holds the list of changes still open: check those changes yourself." : "";
   return `hoody hub: ${e.at} ${t}, so the Hub does not use it. Nothing is kept between runs and changes are off. ${a(s, e.root ? "sudo " : "")}, then start the Hub again.${r}`;
 }
-var s0 = (e) => `Changes that were still open are also listed in ${C.join(e, "journal.jsonl")}, in the Hub's other folder for your account. The Hub does not show them: check them yourself, then rename that file.`;
+var s0 = (e) => `Changes that were still open are also listed in ${D.join(e, "journal.jsonl")}, in the Hub's other folder for your account. The Hub does not show them: check them yourself, then rename that file.`;
 function Se(e) {
   if (!e)
     return null;
@@ -643,7 +643,7 @@ function Yt(e, t) {
     case "unreadable":
       return `hoody hub: the saved Hub data in ${e.dir ?? "your home directory"} could not be read${e.files.length ? ` (${e.files.map((a) => a.file).join(", ")})` : ""} and was left as it is. Nothing is kept between runs and changes are off. Close any other Hub and start again.`;
     case "reset": {
-      let a = e.files.map((n) => Gt[n.file]).join(" and "), s = e.files.map((n) => C.join(e.dir ?? "", n.keptAs ?? n.file)).join(", "), r = e.files.some((n) => n.file === "journal.jsonl") ? " A change that was still open when the Hub last closed is no longer listed: check it yourself." : "", o = e.busy ? " Another Hub is open for this account, so changes are off in this one." : "";
+      let a = e.files.map((n) => Gt[n.file]).join(" and "), s = e.files.map((n) => D.join(e.dir ?? "", n.keptAs ?? n.file)).join(", "), r = e.files.some((n) => n.file === "journal.jsonl") ? " A change that was still open when the Hub last closed is no longer listed: check it yourself." : "", o = e.busy ? " Another Hub is open for this account, so changes are off in this one." : "";
       return `hoody hub: the saved ${a} could not be read and started again empty. The old file is kept as ${s}.${r}${o}`;
     }
   }
@@ -1178,7 +1178,7 @@ function ba(e, t) {
   let r = Number(L0(t).get("before_seq") ?? 1 / 0), o = s.thread.map(([n, i, l], d) => ({ id: ya(s.n, d + 1), seq: d + 1, from: n, body: l, created_at: m(e - i * 60000) })).filter((n) => n.seq < r).reverse();
   return { ticket: j0(s, e), messages: o, has_older: !1 };
 }
-var ne = "6a0000000000000000000002", De = "6a0000000000000000000003", U0 = ["6a0000000000000000000001", ne, De], ie = (e, t) => e.replace(/[?#].*$/s, "").split("/")[t] ?? "", k0 = "64f0ada00000000000000002";
+var ne = "6a0000000000000000000002", Ce = "6a0000000000000000000003", U0 = ["6a0000000000000000000001", ne, Ce], ie = (e, t) => e.replace(/[?#].*$/s, "").split("/")[t] ?? "", k0 = "64f0ada00000000000000002";
 function va(e, t) {
   let a = ie(t, 2);
   if (!U0.includes(a))
@@ -1197,7 +1197,7 @@ function xa(e, t) {
   let a = ie(t, 2), s = a === "5e0000000000000000000012" ? "n12" : a === "5e0000000000000000000007" ? "fra-7" : a === "5e0000000000000000000003" ? "ash-3" : null;
   return s ? { commands: [], server_info: { id: a, name: s, is_ready: !0, rental_status: "rented" } } : void 0;
 }
-var D = (e) => Math.round(e * 1073741824), Q = (e, t) => Math.round(e / t * 1000) / 10;
+var C = (e) => Math.round(e * 1073741824), Q = (e, t) => Math.round(e / t * 1000) / 10;
 function ka(e, t) {
   let a = ie(t, 2), s = { ts: m(e - 4000), cache_age_ms: 4000, stale: !1 };
   if (a === "5e0000000000000000000012")
@@ -1208,19 +1208,19 @@ function ka(e, t) {
       cores: 16,
       load: { 1: 0.82, 5: 0.74, 15: 0.69 },
       cpu: { busy_pct: 9.5 },
-      mem: { used_bytes: D(21.3), total_bytes: D(64), pct: Q(21.3, 64) },
-      swap: { used_bytes: 0, total_bytes: D(4) },
-      storage: { used_bytes: D(312), total_bytes: D(1000), pct: Q(312, 1000) }
+      mem: { used_bytes: C(21.3), total_bytes: C(64), pct: Q(21.3, 64) },
+      swap: { used_bytes: 0, total_bytes: C(4) },
+      storage: { used_bytes: C(312), total_bytes: C(1000), pct: Q(312, 1000) }
     };
   let r = (o, n, i, l, d, u, c) => ({
     scope: "subserver",
     ...s,
     health: "ok",
     cpu: { usage_cores: n, usage_pct: Q(n, o), limit_cores: o },
-    mem: { used_bytes: D(l), limit_bytes: D(i), pct: Q(l, i) },
-    disk: { used_bytes: D(u), limit_bytes: D(d), pct: Q(u, d) },
+    mem: { used_bytes: C(l), limit_bytes: C(i), pct: Q(l, i) },
+    disk: { used_bytes: C(u), limit_bytes: C(d), pct: Q(u, d) },
     pids: { current: c, max: 8192 },
-    io: { read_bytes: D(u / 8), write_bytes: D(u / 20) }
+    io: { read_bytes: C(u / 8), write_bytes: C(u / 20) }
   });
   if (a === "5e0000000000000000000007")
     return r(4, 0.6, 8, 2.4, 80, 22, 412);
@@ -1278,7 +1278,7 @@ var Ta = [
   let t = S0(e.replace(/-/g, ""));
   return t.some((a) => Ra.some((s) => a.includes(s))) || [...t, ...e.split("-").flatMap(S0)].some((a) => Oa.includes(a));
 };
-function Ca(e, t) {
+function Da(e, t) {
   let a = (new URLSearchParams(t.replace(/#.*$/s, "").split("?")[1] ?? "").get("code") ?? "").trim().toLowerCase();
   if (a.length < 4 || a.length > 20 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(a))
     return { code: null, valid: !1, available: !1, reason: "REFERRAL_CODE_INVALID" };
@@ -1291,7 +1291,7 @@ var $0 = {
   "github-token": "demo-sample-value-not-a-real-key",
   "deploy.notes": "Deploy from main after review, never Friday.",
   "db-password": '{"_enc":1,"alg":"AES-GCM-256","kdf":"PBKDF2","hash":"SHA-512","iter":600000,"salt":"MaETHXNJifSFMrhX/xguFRP7+jIIPRmBudS+B20my0I=","iv":"VN7p5GGkMMSovKOU","ct":"ypq2fSKUlfJr9FngxnsU1Pa6kOf0CT3+rRlP7O1YgoeOW/iGt6Q=","impl":"webcrypto","rng":"webcrypto"}'
-}, Da = Object.freeze([
+}, Ca = Object.freeze([
   g("/wallet/balances", () => ({ general_balance: "42.50", referral_credit: "12.40", referral_credit_owed: "0.00", ai_limit: "10.00", ai_usage: "3.18", ai_remaining: "6.82", ai_reserved: "0.00", ai_usage_status: "live" })),
   g("/wallet/payment-availability", () => ({ card: { enabled: !0, min_usd: 5, max_usd: 2000 }, crypto: { enabled: !0, min_usd: 10, max_usd: 5000 }, ai_credit_fee_bps: 0 })),
   g("/subserver-plans", v0),
@@ -1343,7 +1343,7 @@ var $0 = {
   g("/users/auth/activity", B0),
   g("/notifications", H0),
   g("/notifications/summary", Aa),
-  g("/referrals/me/codes/check", Ca)
+  g("/referrals/me/codes/check", Da)
 ]), Za = [
   { spec: "hoody-ai/hoody-free", display_name: "Hoody Free" },
   { spec: "hoody-ai/hoody-fast", display_name: "Hoody Fast" }
@@ -1397,7 +1397,7 @@ function z0(e, t, a) {
     return { statusCode: 200, message: "OK", data: { total_keys: 1, total_size_bytes: 113, total_size_mb: 0.00010776519775390625, limit_mb: 50, used_percentage: 0, remaining_mb: 50 } };
   if (s === "/vault/stats" && o("realm_id", "f1f1f1f1f1f1f1f1f1f1f1f1"))
     return { statusCode: 200, message: "OK", data: { total_keys: 0, total_size_bytes: 0, total_size_mb: 0, limit_mb: 50, used_percentage: 0, remaining_mb: 50 } };
-  let n = Da.find((l) => l.match.test(s));
+  let n = Ca.find((l) => l.match.test(s));
   if (!n)
     return null;
   if (n.path === "/events") {
@@ -1436,11 +1436,11 @@ var Pa = /^([0-9a-f]{24})-([0-9a-f]{24})-([a-z]+)-(\d+)\.[a-z0-9-]+\.demo\.inval
   ["c0a7150000000000000000a1"]: { project: "6a0000000000000000000001", version: 3, deny: !0, ranges: ["198.51.100.0/24", "203.0.113.0/24"] },
   [le]: { project: ne, version: 2, ranges: ["192.0.2.0/24"] },
   [K0]: { project: "6a0000000000000000000001", version: 0 },
-  [q0]: { project: De, version: 1, deny: !0, mine: "203.0.113.24" },
+  [q0]: { project: Ce, version: 1, deny: !0, mine: "203.0.113.24" },
   [W0]: { project: ne, version: 1, proxyOff: !0 },
   [X0]: { project: "6a0000000000000000000001", version: 0 },
   [Y]: { project: ne, version: 2, deny: !0, ranges: ["203.0.113.0/24"] },
-  [Y0]: { project: De, version: 1, deny: !0, ranges: ["198.51.100.0/24"] }
+  [Y0]: { project: Ce, version: 1, deny: !0, ranges: ["198.51.100.0/24"] }
 }, J0 = (e) => {
   let t = V0[e];
   return t === void 0 ? void 0 : t.version > 0 ? "applied" : "missing";
@@ -1723,7 +1723,7 @@ var Va = ["revisions", "history", "env", "executions", "tests", "publishable"], 
     ""
   ].join(`
 `) }
-}, U = (e, t, a, s, r = null, o = null, n = {}) => ({ key: e, directive: `@${e}`, category: t, type: a, description: s, defaults: { when_omitted: null, runtime: r, sdk_import: o }, ...n }), Ce = [
+}, U = (e, t, a, s, r = null, o = null, n = {}) => ({ key: e, directive: `@${e}`, category: t, type: a, description: s, defaults: { when_omitted: null, runtime: r, sdk_import: o }, ...n }), De = [
   U("enabled", "execution", "boolean", "Enable or disable script execution.", !0),
   U("token", "auth", "string|string[]", "Shared secret token for endpoint authentication. Repeatable: a request carrying any listed token passes.", null, null, { repeatable: !0 }),
   U("mode", "execution", "enum", "Execution model for the script.", "serverless", "serverless", { enum_values: ["worker", "serverless"] }),
@@ -1734,7 +1734,7 @@ var Va = ["revisions", "history", "env", "executions", "tests", "publishable"], 
   U("schedule", "execution", "string", "Cron expression (minute hour day month weekday) that also runs the script on a schedule.")
 ], Qa = {
   schema_version: "1.0.0",
-  total_fields: Ce.length,
+  total_fields: De.length,
   parse_window_lines: 30,
   unknown_keys_behavior: "ignored-by-serializer",
   defaults_context: {
@@ -1742,10 +1742,10 @@ var Va = ["revisions", "history", "env", "executions", "tests", "publishable"], 
     runtime: "Effective runtime value applied by hoody-exec when directive is omitted.",
     sdk_import: "Default value written into generated proxy scripts during SDK import."
   },
-  categories: Object.fromEntries(["execution", "logging", "cors", "ai", "metadata", "auth", "remote"].map((e) => [e, Ce.filter((t) => t.category === e).map((t) => t.key)])),
-  fields: Ce
+  categories: Object.fromEntries(["execution", "logging", "cors", "ai", "metadata", "auth", "remote"].map((e) => [e, De.filter((t) => t.category === e).map((t) => t.key)])),
+  fields: De
 };
-function C0(e, t) {
+function D0(e, t) {
   let a = { version: 1, revision: [...e.rev].reverse().join(""), savedAt: m(t - e.madeDays * 86400000), text: e.text.split(`
 `).filter((s) => !s.startsWith("// @description ")).join(`
 `) };
@@ -1790,9 +1790,9 @@ function es(e, t, a, s) {
   if (t === "/logs/executions")
     return Xa(i, n, a, s);
   if (t === "/scripts/history")
-    return { versions: C0(l, s).map((u) => ({ version: u.version, revision: u.revision, savedAt: u.savedAt, ...u.replacedBy ? { replacedBy: u.replacedBy } : {} })) };
+    return { versions: D0(l, s).map((u) => ({ version: u.version, revision: u.revision, savedAt: u.savedAt, ...u.replacedBy ? { replacedBy: u.replacedBy } : {} })) };
   if (t === "/scripts/history/read") {
-    let u = C0(l, s).find((c) => String(c.version) === a.get("version"));
+    let u = D0(l, s).find((c) => String(c.version) === a.get("version"));
     return u ? { path: n, resolvedPath: o(i), content: u.text, magicComments: { label: i.label, ...u.text.includes("// @description ") ? { description: i.about } : {}, tokens: [] }, revision: u.revision } : void 0;
   }
   if (t === "/env/keys") {
@@ -2064,7 +2064,7 @@ var it = { table_present: !1, chain: null, rules: [] }, ms = { success: !0, conf
   { id: 7, name: "report-builder", command: "node reports/build.js" },
   { id: 8, name: "legacy-cron", command: "sh bin/old-cron.sh", enabled: !1 },
   { id: 9, name: "image-resizer", command: "node jobs/resize-images.js" }
-], D0 = [[100, "hoody-agent"], [101, "hoody-terminal"], [102, "hoody-cron"], [103, "hoody-run"], [104, "hoody-notes"], [105, "hoody-display"], [106, "hoody-files"], [107, "hoody-daemon"], [108, "hoody-tunnel"], [120, "hoody-exec"]].map(([e, t]) => ({ id: e, name: t, command: `/hoody/plugins/${t}/${t}`, boot: !0, autorestart: !0 })), oe = (e) => e === "c0a7150000000000000000a1" ? [...hs, ...D0] : D0, ys = (e) => ({
+], C0 = [[100, "hoody-agent"], [101, "hoody-terminal"], [102, "hoody-cron"], [103, "hoody-run"], [104, "hoody-notes"], [105, "hoody-display"], [106, "hoody-files"], [107, "hoody-daemon"], [108, "hoody-tunnel"], [120, "hoody-exec"]].map(([e, t]) => ({ id: e, name: t, command: `/hoody/plugins/${t}/${t}`, boot: !0, autorestart: !0 })), oe = (e) => e === "c0a7150000000000000000a1" ? [...hs, ...C0] : C0, ys = (e) => ({
   id: e.id,
   name: e.name,
   command: e.command,
@@ -2358,7 +2358,7 @@ var Er = Object.freeze([
 // scripts/term/build/demo-world.gen.json
 var ct = {
   note: "GENERATED by scripts/term/demo-record.ts from the fixture world. Do not edit: record again.",
-  source: "7ebfa1820026c23e01f600ba2b0ce5831ada183513bd10db91fc069dc42b864f",
+  source: "7f295530a74947f63ba81ee6e9586fe9d6c7f823be21cfde8e576ddedf6c6334",
   recordedAt: "2026-11-11T09:00:00.000Z",
   account: "64f0ada00000000000000001",
   context: {
@@ -3084,6 +3084,15 @@ more`,
             size: 3
           }
         ]
+      }
+    },
+    {
+      leg: "fetch",
+      method: "GET",
+      url: "https://6a0000000000000000000001-c0a7150000000000000000a1-files-1.n12.demo.invalid/api/v1/files/home/user",
+      status: 404,
+      body: {
+        error: "NOT_FOUND"
       }
     },
     {
@@ -10857,10 +10866,10 @@ Sent from Hoody`,
 };
 
 // scripts/term/build/demo-client.ts
-var Cs = Symbol.for("hoody.term.demoClient"), W = ct, ue = (e) => e.replace(/[?#].*$/s, ""), Ds = /* @__PURE__ */ new Set(["limit", "order", "sort", "json", "include_usage"]);
+var Ds = Symbol.for("hoody.term.demoClient"), W = ct, ue = (e) => e.replace(/[?#].*$/s, ""), Cs = /* @__PURE__ */ new Set(["limit", "order", "sort", "json", "include_usage"]);
 function ft(e) {
   let t = e.replace(/#.*$/s, "").split("?")[1] ?? "";
-  return [...new URLSearchParams(t)].filter(([a, s]) => !Ds.has(a) && !(a === "page" && s === "1" || a === "offset" && s === "0")).map(([a, s]) => `${a}=${s}`).sort().join("&");
+  return [...new URLSearchParams(t)].filter(([a, s]) => !Cs.has(a) && !(a === "page" && s === "1" || a === "offset" && s === "0")).map(([a, s]) => `${a}=${s}`).sort().join("&");
 }
 var Ue = /* @__PURE__ */ new Map, Be = /* @__PURE__ */ new Map;
 for (let e of W.records) {
@@ -10945,7 +10954,7 @@ var pt = () => ({ status: 0, notSent: !0, code: "DEMO_READ_ONLY" }), ht = Object
 function yt(e = Date.now) {
   let t = (a) => e() - Date.parse(a.at ?? W.recordedAt);
   return {
-    [Cs]: !0,
+    [Ds]: !0,
     identity: { kind: "account", uid: W.account, sid: "demo" },
     realmApiDomain: Ls,
     async request(a, s, r, o) {
