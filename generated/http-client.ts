@@ -442,6 +442,11 @@ export interface IRequestData {
    */
   answersJson?: boolean;
   /**
+   * Put the answer's ETag header in `etag`, beside `data`; an answer without the header has no `etag`.
+   * Set by the generated reads whose resource a later call can change with `ifMatch`.
+   */
+  answersEtag?: boolean;
+  /**
    * Opaque tag a HoodyClient generated service attaches to its own request.
    * The transport hands it to the finalizers and to nothing else: request
    * middleware does not see it, so a middleware cannot copy it onto another
@@ -1742,7 +1747,7 @@ function _isNonReplayableBody(body: unknown): boolean {
  * which the browser client reads). A literal here, not an import, so this file stays self-contained.
  */
 const _CLIENT_VERSION_HEADER = 'X-Hoody-Client-Version';
-const SDK_VERSION = "1.0.9";
+const SDK_VERSION = "1.0.10";
 
 /**
  * Redaction helpers — keep in sync with lib/redact.ts.
@@ -3354,7 +3359,7 @@ export class HttpClient {
     // second caller (cache-shape poisoning).
     const cacheShape = isGet
       // ...and the integer reading: a lossless answer holds bigints, a plain one rounded numbers.
-      ? (data.rawResponse === true ? 'R' : 'E') + ':' + (data.responseType || 'auto') + (data.losslessIntegers === true ? ':L' : '') + (data.bodyAsData === true ? ':B' : '')
+      ? (data.rawResponse === true ? 'R' : 'E') + ':' + (data.responseType || 'auto') + (data.losslessIntegers === true ? ':L' : '') + (data.bodyAsData === true ? ':B' : '') + (data.answersEtag === true ? ':T' : '')
       : '';
     // Opt-in. A default-on cache answered repeated state reads and state-
     // changing kit GETs from memory for five seconds.
@@ -3613,7 +3618,8 @@ export class HttpClient {
               parsedResult,
               response.status,
               response.statusText,
-              data.bodyAsData === true
+              data.bodyAsData === true,
+              data.answersEtag === true ? response.headers.get('etag') : null
             ) as T;
 
         const middlewareResponse = await this.applyResponseMiddleware<T>({
@@ -6422,7 +6428,8 @@ export class HttpClient {
     payload: unknown,
     statusCode: number,
     statusText: string,
-    bodyAsData = false
+    bodyAsData = false,
+    etag: string | null = null
   ): { statusCode: number; message: string; data: unknown; [field: string]: unknown } {
     const fallbackMessage = statusText || (statusCode >= 200 && statusCode < 300 ? 'OK' : 'Request completed');
 
@@ -6442,6 +6449,7 @@ export class HttpClient {
           statusCode: envelopeStatus as number,
           message: typeof message === 'string' ? message : fallbackMessage,
           data,
+          ...(etag ? { etag } : {}),
           ...siblings,
         };
       }
@@ -6451,6 +6459,7 @@ export class HttpClient {
       statusCode,
       message: fallbackMessage,
       data: payload ?? null,
+      ...(etag ? { etag } : {}),
     };
   }
 }

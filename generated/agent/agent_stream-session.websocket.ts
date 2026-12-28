@@ -395,6 +395,8 @@ export interface UnknownServerMessage {
   gate_cause?: string;
   /** On a Bot's own step that may go against one of its guardrails (gate_cause bot_limit): that guardrail, in the owner's words. A yes allows this step once and changes no guardrail. Omitted otherwise. */
   limit?: string;
+  /** With limit: the model that judged this step, provider first (for example claude-code/claude-sonnet-5-5). It can be wrong, so a person decides. Omitted when it is not known. */
+  limit_model?: string;
   /** The agent's coarse risk label for the call: read, write or destructive for a fleet action, write for a file write or edit, destructive for a file delete, high for a human-only gate, credential_access when a read, write or unknown call touches a known credential store (a label only: it parks and denies nothing by itself), unknown when the call has no class. Omitted by an older agent. */
   risk?: 'read' | 'write' | 'destructive' | 'high' | 'credential_access' | 'unknown';
   /** true when no automatic policy may answer this gate; a person must. Always present. */
@@ -425,6 +427,14 @@ export interface UnknownServerMessage {
   retry_after_secs?: number;
   /** With retry_after_secs: when that wait ends, RFC 3339 in UTC (for example 2026-10-10T14:47:00Z), the same time the message names. Send the message again after it. Omitted otherwise. */
   retry_at?: string;
+  /** With code delegated_version_unsupported: the Claude Code version on the computer that runs the session. Omitted otherwise. */
+  version?: string;
+  /** With code delegated_version_unsupported: the lowest Claude Code version the session needs. Omitted otherwise. */
+  min_version?: string;
+  /** With code delegated_version_unsupported: the command that updates Claude Code there, when the agent knows how it was installed. Omitted otherwise. */
+  install_hint?: string;
+  /** With code delegated_version_unsupported: the path of the claude in use there. Omitted when it is on another computer than the agent, and on every other error. */
+  cli_path?: string;
   /** With code spend_cap and reason session_cap or turn_cap: the cap that was reached, in US dollars. Omitted otherwise. */
   spend_cap_usd?: number;
   /** With spend_cap_usd: the spend that reached it, in US dollars (the session's whole spend for session_cap, the turn's own model requests for turn_cap). Omitted otherwise. */
