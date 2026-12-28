@@ -1,5 +1,5 @@
 /**
- * Hoody SDK v1.0.9
+ * Hoody SDK v1.0.10
  * Browser Build (ESM) - Complete Mono-File
  * Includes: SDK + Socket.IO Client
  * @license Apache-2.0
@@ -4033,7 +4033,7 @@ var VaultServiceBase = class {
   /**
    * List vault keys
    *
-   * List the keys in your encrypted vault with metadata (key names, sizes, timestamps), in key order, one page at a time: up to `limit` keys (1000 at most) and about 4 MiB of key names and metadata per page. When `next_cursor` is not null, pass it as `cursor` to get the next page. Values are not included in this response - use GET /api/v1/vault/keys/{key} to retrieve individual values. Auth tokens need both vault_access: true and the resources.vault permission.
+   * List the keys in your vault with metadata (key names, sizes, timestamps), in key order, one page at a time: up to `limit` keys (1000 at most) and about 4 MiB of key names and metadata per page. When `next_cursor` is not null, pass it as `cursor` to get the next page. Values are not included in this response - use GET /api/v1/vault/keys/{key} to retrieve individual values. Auth tokens need both vault_access: true and the resources.vault permission.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async list(options) {
@@ -4317,7 +4317,7 @@ var VaultServiceBase = class {
   /**
    * Get vault key
    *
-   * Retrieve a specific key-value pair from your encrypted vault by key name. A key that does not exist answers 404; send `if_missing=empty` to get a 200 answer with `value: null` and no ETag header instead. Auth tokens need both vault_access: true and the resources.vault permission.
+   * Retrieve a specific key-value pair from your vault by key name. A key that does not exist answers 404; send `if_missing=empty` to get a 200 answer with `value: null` and no ETag header instead. Auth tokens need both vault_access: true and the resources.vault permission.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async get(key, options) {
@@ -4422,12 +4422,13 @@ var VaultServiceBase = class {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
+    requestData.answersEtag = true;
     return this.http.get(requestUrl, requestData);
   }
   /**
    * Set vault key
    *
-   * Create or update a key-value pair in your personal encrypted vault. Values can be any UTF-8 string (JSON, encrypted data, plain text). The API does NOT validate content - encryption is highly recommended for sensitive data. On an update, omitting `metadata` keeps the key's stored metadata, `metadata: null` clears it, and an object replaces it. PUT and PATCH behave the same. To save without overwriting a change made since you read the key, send its ETag in `If-Match` (or `If-None-Match: *` to create only): if the stored key no longer matches that ETag (or already exists), the answer is 412 PRECONDITION_FAILED and nothing is saved. Auth tokens need both vault_access: true and the resources.vault permission.
+   * Create or update a key-value pair in your personal vault. Values can be any UTF-8 string (JSON, encrypted data, plain text). The API stores the value as you send it and does not encrypt it: encrypt secrets, passwords and API keys on your side first, for example with `encrypt()` of the SDK (`hoody-sdk/vault-crypto`). On an update, omitting `metadata` keeps the key's stored metadata, `metadata: null` clears it, and an object replaces it. PUT and PATCH behave the same. To save without overwriting a change made since you read the key, send its ETag in `If-Match` (or `If-None-Match: *` to create only): if the stored key no longer matches that ETag (or already exists), the answer is 412 PRECONDITION_FAILED and nothing is saved. Auth tokens need both vault_access: true and the resources.vault permission.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async set(key, data, options) {
@@ -4548,7 +4549,7 @@ var VaultServiceBase = class {
   /**
    * Delete vault key
    *
-   * Permanently delete a key-value pair from your encrypted vault. This action cannot be undone. Auth tokens need both vault_access: true and the resources.vault permission.
+   * Permanently delete a key-value pair from your vault. This action cannot be undone. Auth tokens need both vault_access: true and the resources.vault permission.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async delete(key, options) {
@@ -4650,7 +4651,7 @@ var VaultServiceBase = class {
   /**
    * Clear the vault of the current realm
    *
-   * DANGER: Permanently delete all keys and values in the effective realm of your encrypted vault (the realm of the realm host, token or `realm_id`; the account-level partition when none is selected). Other realms keep theirs. This action cannot be undone. Auth tokens need both vault_access: true and the resources.vault permission.
+   * DANGER: Permanently delete all keys and values in the effective realm of your vault (the realm of the realm host, token or `realm_id`; the account-level partition when none is selected). Other realms keep theirs. This action cannot be undone. Auth tokens need both vault_access: true and the resources.vault permission.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async clear(options) {
@@ -10156,7 +10157,7 @@ var ProjectsPermissionsServiceBase = class {
   /**
    * Revoke project access
    *
-   * Revoke a user's access to a project. The user will immediately lose all access. You must own the project or have at least "edit" permission, and you cannot remove a member above your level. Send it on the base API host with credentials that are not limited to realms; an auth token also needs `projects.members.remove`.
+   * Revoke a user's access to a project. The user will immediately lose all access. To remove somebody else you must own the project or have at least "edit" permission, and you cannot remove a member above your level. A member of any level may remove their own permission to leave the project; the owner stays the owner. Send it on the base API host with credentials that are not limited to realms; an auth token also needs `projects.members.remove`.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async remove(id, permissionId, options) {
@@ -11368,6 +11369,7 @@ var ComputersServiceBase = class {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
+    requestData.answersEtag = true;
     return this.http.get(requestUrl, requestData);
   }
   /**
@@ -18000,6 +18002,7 @@ var ComputersProxyServiceBase = class {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
+    requestData.answersEtag = true;
     return this.http.get(requestUrl, requestData);
   }
   /**
@@ -18285,6 +18288,107 @@ var ComputersProxyServiceBase = class {
     }
     requestData.answersJson = true;
     return this.http.get(requestUrl, requestData);
+  }
+  /**
+   * Change several computer groups in one write
+   *
+   * Add, replace and remove groups with all their programs and set the default, as one new version of the computer's document: all of it is saved or nothing. Other groups, their credentials, hooks and enable_proxy stay and are never sent. Requires If-Match: file:v<N> (428 when absent, 412 when stale: read the document again and think the whole change through). Saved is not kept out: rules of the project can still let somebody in, and the change takes a moment to count. data.effective says what applies and until when it is on its way.
+   * @param options._realm - Realm host-scope override (subdomain routing only)
+   */
+  async changePermissions(id, data, options) {
+    const { ifMatch, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    if (id === void 0 || id === null) {
+      throw new ValidationError("id is required", "id");
+    }
+    if (typeof id !== "string" && (typeof id !== "number" || !Number.isFinite(id))) {
+      throw new ValidationError("api.computers.proxy.changePermissions(id): expected string, got " + (id === null ? "null" : Array.isArray(id) ? "array" : typeof id === "number" ? "number " + id : typeof id), "id");
+    }
+    if (id !== void 0 && id !== null) {
+      if (typeof id === "string" && !new RegExp("^[0-9a-f]{24}$").test(id)) {
+        throw new ValidationError("id must match pattern: ^[0-9a-f]{24}$", "id");
+      }
+    }
+    if (data === void 0 || data === null) {
+      throw new ValidationError("data is required", "data");
+    }
+    if (ifMatch === void 0 || ifMatch === null) {
+      throw new ValidationError("ifMatch is required", "ifMatch");
+    }
+    if (ifMatch !== void 0 && ifMatch !== null) {
+    }
+    let requestUrl = this.buildRealmUrl(`/api/v1/computers/{id}/proxy/permissions/groups`, _realm, {
+      optional: true,
+      baseDomain: "api.hoody.com",
+      subdomainPattern: "{realm}.api.hoody.com",
+      parameterName: "realm_id"
+    });
+    requestUrl = requestUrl.replace("{id}", () => {
+      const v = String(id);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("id must not be empty", "id");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('id must not be a "." or ".." path segment', "id");
+      }
+      return encodeURIComponent(v);
+    });
+    const requestData = {};
+    requestData.body = data;
+    if (typeof data === "string") requestData.jsonStringBody = true;
+    requestData.headers = requestData.headers || {};
+    if (ifMatch !== void 0) {
+      requestData.headers["if-match"] = String(ifMatch);
+    }
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    return this.http.patch(requestUrl, requestData);
   }
   /**
    * Update computer default proxy permission policy
@@ -19594,6 +19698,7 @@ var ComputersProxyServiceBase = class {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
+    requestData.answersEtag = true;
     return this.http.get(requestUrl, requestData);
   }
   /**
@@ -19982,6 +20087,7 @@ var ComputersProxyServiceBase = class {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
+    requestData.answersEtag = true;
     return this.http.get(requestUrl, requestData);
   }
   /**
@@ -20523,6 +20629,7 @@ var ComputersProxyServiceBase = class {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
+    requestData.answersEtag = true;
     return this.http.get(requestUrl, requestData);
   }
   /**
@@ -21445,6 +21552,7 @@ var ProjectsProxyServiceBase = class {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
+    requestData.answersEtag = true;
     return this.http.get(requestUrl, requestData);
   }
   /**
@@ -21643,6 +21751,107 @@ var ProjectsProxyServiceBase = class {
     }
     requestData.answersJson = true;
     return this.http.delete(requestUrl, requestData);
+  }
+  /**
+   * Change several project groups in one write
+   *
+   * Add, replace and remove groups with all their programs and set the default, as one new version of the project's document: all of it is saved or nothing. Other groups, their credentials and enable_proxy stay and are never sent. Requires If-Match: file:v<N> (428 when absent, 412 when stale: read the document again and think the whole change through). Each computer of the project also has its own rules: GET /computers/{id}/proxy/permissions/effective says what applies there and when.
+   * @param options._realm - Realm host-scope override (subdomain routing only)
+   */
+  async changePermissions(id, data, options) {
+    const { ifMatch, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    if (id === void 0 || id === null) {
+      throw new ValidationError("id is required", "id");
+    }
+    if (typeof id !== "string" && (typeof id !== "number" || !Number.isFinite(id))) {
+      throw new ValidationError("api.projects.proxy.changePermissions(id): expected string, got " + (id === null ? "null" : Array.isArray(id) ? "array" : typeof id === "number" ? "number " + id : typeof id), "id");
+    }
+    if (id !== void 0 && id !== null) {
+      if (typeof id === "string" && !new RegExp("^[0-9a-f]{24}$").test(id)) {
+        throw new ValidationError("id must match pattern: ^[0-9a-f]{24}$", "id");
+      }
+    }
+    if (data === void 0 || data === null) {
+      throw new ValidationError("data is required", "data");
+    }
+    if (ifMatch === void 0 || ifMatch === null) {
+      throw new ValidationError("ifMatch is required", "ifMatch");
+    }
+    if (ifMatch !== void 0 && ifMatch !== null) {
+    }
+    let requestUrl = this.buildRealmUrl(`/api/v1/projects/{id}/proxy/permissions/groups`, _realm, {
+      optional: true,
+      baseDomain: "api.hoody.com",
+      subdomainPattern: "{realm}.api.hoody.com",
+      parameterName: "realm_id"
+    });
+    requestUrl = requestUrl.replace("{id}", () => {
+      const v = String(id);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("id must not be empty", "id");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('id must not be a "." or ".." path segment', "id");
+      }
+      return encodeURIComponent(v);
+    });
+    const requestData = {};
+    requestData.body = data;
+    if (typeof data === "string") requestData.jsonStringBody = true;
+    requestData.headers = requestData.headers || {};
+    if (ifMatch !== void 0) {
+      requestData.headers["if-match"] = String(ifMatch);
+    }
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    return this.http.patch(requestUrl, requestData);
   }
   /**
    * Update project default proxy permission policy
@@ -51513,7 +51722,7 @@ var ServersPlansServiceBase = class {
   /**
    * List subserver plans available to you
    *
-   * Paid subserver plans you can buy: the public ones plus plans offered only to signed-in users. Texts are translated per field with an English fallback. An auth token needs the financial.server_rental.view_marketplace permission.
+   * Paid subserver plans you can buy: the public ones plus plans offered only to signed-in users. With a discount code in your account a plan shows its reduced price (`sale`). Texts are translated per field with an English fallback. An auth token needs the financial.server_rental.view_marketplace permission.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async list(options) {
@@ -55461,6 +55670,7 @@ var DomainsDnsServiceBase = class {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
+    requestData.answersEtag = true;
     return this.http.get(requestUrl, requestData);
   }
   /**
@@ -55764,6 +55974,7 @@ var DomainsDnsServiceBase = class {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
+    requestData.answersEtag = true;
     return this.http.get(requestUrl, requestData);
   }
   /**
@@ -57146,7 +57357,7 @@ var ServersSubscriptionsServiceBase = class {
   /**
    * Buy a paid subserver (charges immediately)
    *
-   * Charges the first billing term (one month unless `term_months` names a longer term of the plan) from your wallet and starts delivering the subserver. Returns 202 with the operation to poll. Quote first and pass max_charge_cents; a retried request with the same idempotency_key returns the original operation without charging again. With `region` the subserver is placed in that region or the purchase is refused (409, nothing charged); without it Hoody chooses the region. A prepaid term is not refunded if you cancel: the subserver runs until paid_through.
+   * Charges the first billing term (one month unless `term_months` names a longer term of the plan) from your wallet and starts delivering the subserver. Returns 202 with the operation to poll. Quote first and pass max_charge_cents; a retried request with the same idempotency_key returns the original operation without charging again. With `region` the subserver is placed in that region or the purchase is refused (409, nothing charged); without it Hoody chooses the region. A prepaid term is not refunded if you cancel: the subserver runs until paid_through and one more day.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async buy(data, options) {
@@ -58211,7 +58422,7 @@ var ServersSubscriptionsServiceBase = class {
   /**
    * Choose the billing term of the next renewal
    *
-   * Sets the term (in calendar months) the next renewal bills, for example 12 to renew yearly or 1 to go back to monthly. Nothing is charged now and the subserver is not restarted: the current period runs to paid_through, then renews on the chosen term at its price then. Sending the current term cancels a scheduled switch. Monthly is always accepted; a longer term only while the plan sells it (409 BILLING_TERM_NOT_AVAILABLE). Active subscriptions only. Quote first with action=switch to see the renewal charge.
+   * Sets the term (in calendar months) the next renewal bills, for example 12 to renew yearly or 1 to go back to monthly. Nothing is charged now and the subserver is not restarted: the current period runs to paid_through, then renews on the chosen term at its price then. If the period has already ended (hold_stop_at is set) and auto-renew is on, the renewal is charged on the chosen term within about a minute, once the wallet covers it. If the wallet covers only one month, it renews for one month and the chosen term is dropped. Sending the current term cancels a scheduled switch. Monthly is always accepted; a longer term only while the plan sells it (409 BILLING_TERM_NOT_AVAILABLE). Active subscriptions only, and not while an upgrade to another plan is unfinished (409 SUBSERVER_DORMANT: try again when it is done, the price can be another one then). Quote first with action=switch to see the renewal charge.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async setBillingTerm(id, data, options) {
@@ -58300,7 +58511,7 @@ var ServersSubscriptionsServiceBase = class {
   /**
    * Cancel a paid subserver subscription
    *
-   * Turns auto-renew off. The subserver keeps running until paid_through, then goes on hold. No refund.
+   * Turns auto-renew off. The subserver keeps running until paid_through and one more day, then goes on hold. No refund.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async cancel(id, options) {
@@ -58384,7 +58595,7 @@ var ServersSubscriptionsServiceBase = class {
   /**
    * Turn auto-renew on or off
    *
-   * Turn auto-renew on or off
+   * On: the wallet is charged at the end of each paid period. Off: the computers are stopped one day after the current period ends. This call itself charges nothing. If the period has already ended and hold_stop_at is set, turning it on renews the subscription: the renewal is charged within about a minute if the wallet covers it.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async __setSubserverSubscriptionAutoRenew(id, data, options) {
@@ -68756,7 +68967,7 @@ var InstancesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -70208,7 +70419,7 @@ var PageServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -72076,7 +72287,7 @@ var TabsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -72665,7 +72876,7 @@ var KitServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -73032,7 +73243,7 @@ var FramesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -73395,7 +73606,7 @@ var OperationsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -73769,7 +73980,7 @@ var ViewportServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -74209,7 +74420,7 @@ var ArtifactsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -75112,7 +75323,7 @@ var CookiesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -75648,7 +75859,7 @@ var LogsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -76217,7 +76428,7 @@ var HistoryServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -76842,7 +77053,7 @@ var CheckpointsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -77297,7 +77508,7 @@ var EventsServiceBase2 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -77711,7 +77922,7 @@ var NetworkServiceBase2 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -78127,7 +78338,7 @@ var NetworkRequestsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -78672,7 +78883,7 @@ var ChallengesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -79110,7 +79321,7 @@ var PerformanceServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -79496,7 +79707,7 @@ var HandoffServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -79991,7 +80202,7 @@ var ContextsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -80534,7 +80745,7 @@ var NetworkRulesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -81236,7 +81447,7 @@ var NetworkConditionsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -81693,7 +81904,7 @@ var RecordingsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -82416,7 +82627,7 @@ var KitServiceBase2 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -82859,7 +83070,7 @@ var CodeServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -83233,7 +83444,7 @@ var UiServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -83724,7 +83935,7 @@ var ExtensionsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -85617,7 +85828,7 @@ var ChannelServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -86127,7 +86338,7 @@ var KitServiceBase3 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -87870,7 +88081,7 @@ var JobsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -88942,7 +89153,7 @@ var SchedulesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -89790,7 +90001,7 @@ var SessionsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -90568,7 +90779,7 @@ var StorageServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -91300,7 +91511,7 @@ var CurlServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -91814,7 +92025,7 @@ var KitServiceBase4 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -92145,7 +92356,7 @@ var ProgramsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -94226,7 +94437,7 @@ var EphemeralProgramsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -94925,7 +95136,7 @@ var KitServiceBase5 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -95257,7 +95468,7 @@ var ScreenshotsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -96195,7 +96406,7 @@ var ThumbnailsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -96727,7 +96938,7 @@ var DisplayServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -97143,7 +97354,7 @@ var ClipboardServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -97569,7 +97780,7 @@ var WindowsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -99196,7 +99407,7 @@ var MouseServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -100097,7 +100308,7 @@ var KeyboardServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -100729,7 +100940,7 @@ var InputServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -101785,7 +101996,7 @@ var ExecServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -102118,7 +102329,7 @@ var ScriptsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -103913,7 +104124,7 @@ var MagicCommentsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -104631,7 +104842,7 @@ var TemplatesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -105331,7 +105542,7 @@ var OpsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -105647,7 +105858,7 @@ var EnvServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -106068,7 +106279,7 @@ var TestsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -106594,7 +106805,7 @@ var LogsServiceBase2 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -107522,7 +107733,7 @@ var CacheServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -107838,7 +108049,7 @@ var StoreServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -108276,7 +108487,7 @@ var RoutesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -108711,7 +108922,7 @@ var KitServiceBase6 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -109306,7 +109517,7 @@ var ModulesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -109739,7 +109950,7 @@ var PackagesManifestServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -110166,7 +110377,7 @@ var PackagesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -110595,7 +110806,7 @@ var OpenapiServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -111269,7 +111480,7 @@ var SdksServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -111799,7 +112010,7 @@ var NamespacesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -112110,7 +112321,7 @@ var SdkTypesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -112459,7 +112670,7 @@ var SchedulesServiceBase2 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -113020,7 +113231,7 @@ var ExtractionsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -113559,7 +113770,7 @@ var BackendsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -117196,7 +117407,7 @@ var BackendsProvidersServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -117606,7 +117817,7 @@ var DownloadsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -118660,7 +118871,7 @@ var FilesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -120137,11 +120348,11 @@ var FilesServiceBase = class {
   /**
    * Delete file or directory
    *
-   * Delete a file or directory from the server or remote backend
+   * Delete a file or directory from the server or remote backend. A directory is deleted with everything in it. To delete only what you expect to be there, name its type in `expect_type`: when something else has taken its place, nothing is deleted.
    */
   async delete(path, options, _templateVars) {
     var _a2, _b;
-    const { backend, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    const { backend, expect_type, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
     this._refuseTemplateVarsIn(options, "options", "files.delete");
     if (path === void 0 || path === null) {
       throw new ValidationError("path is required", "path");
@@ -120153,10 +120364,18 @@ var FilesServiceBase = class {
     }
     if (backend !== void 0 && backend !== null) {
     }
+    if (expect_type !== void 0 && expect_type !== null) {
+      if (!["file", "dir", "symlink", "fifo", "socket", "device"].includes(expect_type)) {
+        throw new ValidationError("expect_type must be one of: file, dir, symlink, fifo, socket, device", "expect_type");
+      }
+    }
     const requestData = {};
     requestData.query = {};
     if (backend !== void 0) {
       requestData.query["backend"] = backend;
+    }
+    if (expect_type !== void 0) {
+      requestData.query["expect_type"] = expect_type;
     }
     let requestUrl = this.buildTemplateUrl(`/api/v1/files/{path}`, _templateVars || {}, requestData.query, { "path": path });
     const __filesPathText = `/api/v1/files/{path}`;
@@ -120249,7 +120468,7 @@ var FilesServiceBase = class {
   /**
    * Search directory
    *
-   * Search for files matching query. Returns HTML by default, or JSON when using ?json. With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
+   * Search for files matching query. Returns HTML by default, or JSON when using ?json. One search returns at most 10000 matches, looks at no more than 100000 entries and goes at most 50 folders deep; `truncated` in the JSON is true when it stopped at one of these limits, so there may be more matches (search a smaller folder, or for a longer text). With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
    */
   async search(directory, options, _templateVars) {
     var _a2, _b;
@@ -121611,6 +121830,7 @@ var FilesServiceBase = class {
     if (maxResponseBytes !== void 0) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersEtag = true;
     requestData.bodyAsData = true;
     return this.http.get(requestUrl, requestData);
   }
@@ -122181,7 +122401,7 @@ var KitServiceBase7 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -122548,7 +122768,7 @@ var JournalServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -123199,7 +123419,7 @@ var MountsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -123890,7 +124110,7 @@ var UploadsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -124830,7 +125050,7 @@ var ArchivesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -125786,7 +126006,7 @@ var UiServiceBase2 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -126279,6 +126499,7 @@ var UiServiceBase2 = class {
     if (maxResponseBytes !== void 0) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersEtag = true;
     requestData.bodyAsData = true;
     return this.http.get(requestUrl, requestData);
   }
@@ -126408,7 +126629,7 @@ var WebdavServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -127592,7 +127813,7 @@ var FtpServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -127991,7 +128212,7 @@ var S3ServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -128401,7 +128622,7 @@ var SshServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -128976,7 +129197,7 @@ var ImagesServiceBase2 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -130876,7 +131097,7 @@ var NotificationsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -131882,7 +132103,7 @@ var KitServiceBase8 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -132251,7 +132472,7 @@ var IconsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -132600,7 +132821,7 @@ var PushServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -132969,7 +133190,7 @@ var PushSubscriptionsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -133446,7 +133667,7 @@ var KvServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -134453,6 +134674,7 @@ var KvServiceBase = class {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.losslessIntegers = true;
+    requestData.answersEtag = true;
     requestData.bodyAsData = true;
     return this.http.get(requestUrl, requestData);
   }
@@ -136435,7 +136657,7 @@ var SqlServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -136882,7 +137104,7 @@ var DatabasesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -137465,7 +137687,7 @@ var KitServiceBase9 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -137846,7 +138068,7 @@ var HistoryServiceBase2 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -138663,7 +138885,7 @@ var KvArraysServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -139342,7 +139564,7 @@ var KvTableServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -140015,7 +140237,7 @@ var KitServiceBase10 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -140438,7 +140660,7 @@ var CommandsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -142636,7 +142858,7 @@ var SessionsServiceBase2 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -144307,7 +144529,7 @@ var ProcessesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -144914,7 +145136,7 @@ var SystemServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -145663,7 +145885,7 @@ var WorkloadsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -146091,7 +146313,7 @@ var KeysServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -146402,7 +146624,7 @@ var DropsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -147008,7 +147230,7 @@ var KitServiceBase11 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -147319,7 +147541,7 @@ var WatchersServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -149488,7 +149710,7 @@ var EventsServiceBase3 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -150301,7 +150523,7 @@ var CrontabsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -150786,6 +151008,7 @@ var CrontabsServiceBase = class {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
     requestData.answersJson = true;
+    requestData.answersEtag = true;
     requestData.bodyAsData = true;
     return this.http.get(requestUrl, requestData);
   }
@@ -151007,7 +151230,7 @@ var EntriesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -153812,7 +154035,7 @@ var EventsServiceBase4 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -154309,7 +154532,7 @@ var KitServiceBase12 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -154676,7 +154899,7 @@ var RunsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -155039,7 +155262,7 @@ var KitServiceBase13 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -155503,7 +155726,7 @@ var PipeServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -156600,6 +156823,7 @@ var PipeService = class extends PipeServiceBase {
 var notes_exports = {};
 __export(notes_exports, {
   AvatarsService: () => AvatarsService,
+  ChangesService: () => ChangesService,
   CollaboratorsService: () => CollaboratorsService,
   CommentsService: () => CommentsService,
   DocumentService: () => DocumentService,
@@ -156615,7 +156839,9 @@ __export(notes_exports, {
   ReactionsService: () => ReactionsService,
   RecordsService: () => RecordsService,
   SocketsService: () => SocketsService,
-  VersionsService: () => VersionsService
+  TrashService: () => TrashService,
+  VersionsService: () => VersionsService,
+  ViewsService: () => ViewsService
 });
 
 // generated/notes/kit.service.generated.ts
@@ -156737,7 +156963,7 @@ var KitServiceBase14 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -157104,7 +157330,7 @@ var NotesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -158837,7 +159063,7 @@ var SocketsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -159295,7 +159521,7 @@ var AvatarsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -159428,66 +159654,78 @@ var AvatarsServiceBase = class {
    * Upload an avatar image
    *
    * Uploads one raw image (JPEG, PNG or WebP, at most 10 MiB, 10,485,760 bytes) as the request body, not multipart. Content-Type must be the image type (a Blob carries it; for raw bytes set the header). The image is resized to fit 500×500 and stored as JPEG; the returned id is what the avatar download reads.
-   * @param requestOptions.contentType - Content-Type of the request body (the bytes sent): 'image/jpeg' | 'image/png' | 'image/webp', default 'image/jpeg'.
+   * @param options.contentType - Content-Type of the request body (the bytes sent): 'image/jpeg' | 'image/png' | 'image/webp', default 'image/jpeg'.
    */
-  async upload(data, _templateVars, requestOptions) {
-    this._refuseTemplateVarsIn(requestOptions, "requestOptions", "notes.avatars.upload");
+  async upload(data, options, _templateVars) {
+    const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    refuseRetiredOptions(options, "notes.avatars.upload", [["XIdempotencyKey", "idempotencyKey"]]);
+    this._refuseTemplateVarsIn(options, "options", "notes.avatars.upload");
     if (data === void 0 || data === null) {
       throw new ValidationError("data is required", "data");
+    }
+    if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+      if (typeof idempotencyKey === "string" && idempotencyKey.length > 256) {
+        throw new ValidationError("idempotencyKey must be at most 256 characters", "idempotencyKey");
+      }
     }
     const requestData = {};
     requestData.body = data;
     if (typeof data === "string") requestData.body = new TextEncoder().encode(data);
     let requestUrl = this.buildTemplateUrl(`/api/v1/notes/avatars`, _templateVars || {}, requestData.query, void 0, requestData.body);
-    this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
+    requestData.headers = requestData.headers || {};
+    if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+      requestData.headers["X-Idempotency-Key"] = String(idempotencyKey);
+    }
+    requestData.declaredIdempotencyKeyHeader = "X-Idempotency-Key";
+    this._mergeCallHeaders(requestData, __callHeaders);
     if (typeof data === "string" || data instanceof Blob || data instanceof ArrayBuffer || ArrayBuffer.isView(data) || typeof ReadableStream !== "undefined" && data instanceof ReadableStream) {
       const __blobType = data instanceof Blob ? (data.type.split(";")[0] ?? "").trim() : "";
       const __blobDeclared = __blobType !== "" && ["image/jpeg", "image/png", "image/webp"].some((range) => range === __blobType || range === "*/*" || range.endsWith("/*") && __blobType.startsWith(range.slice(0, -1)));
-      const __contentType = (requestOptions == null ? void 0 : requestOptions.contentType) ?? (__blobDeclared ? data.type : "image/jpeg");
+      const __contentType = (options == null ? void 0 : options.contentType) ?? (__blobDeclared ? data.type : "image/jpeg");
       const __declared = Object.keys(requestData.headers ?? {}).some((name) => name.toLowerCase() === "content-type");
       if (!__declared) requestData.headers = { ...requestData.headers ?? {}, "Content-Type": __contentType };
     }
-    if (requestOptions == null ? void 0 : requestOptions.signal) {
-      requestData.signal = requestOptions.signal;
+    if (signal) {
+      requestData.signal = signal;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.timeoutMs) !== void 0) {
-      requestData.timeoutMs = requestOptions.timeoutMs;
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.retries) !== void 0) {
-      requestData.retries = requestOptions.retries;
+    if (retries !== void 0) {
+      requestData.retries = retries;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.retryDelayMs) !== void 0) {
-      requestData.retryDelayMs = requestOptions.retryDelayMs;
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.retryOnStatuses) !== void 0) {
-      requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.middlewareContext) !== void 0) {
-      requestData.middlewareContext = requestOptions.middlewareContext;
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.authRetry) !== void 0) {
-      requestData.authRetry = requestOptions.authRetry;
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.cache) !== void 0) {
-      requestData.cache = requestOptions.cache;
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.rawResponse) !== void 0) {
-      requestData.rawResponse = requestOptions.rawResponse;
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.responseType) !== void 0) {
-      requestData.responseType = requestOptions.responseType;
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.responseIsFinal) === true) {
+    if (responseIsFinal === true) {
       requestData.responseIsFinal = true;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.keyedInProgressWait) !== void 0) {
-      requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.redactBodyKeys) !== void 0) {
-      requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
-      requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
     requestData.bodyAsData = true;
@@ -159703,7 +159941,7 @@ var NotebooksServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -159893,57 +160131,69 @@ var NotebooksServiceBase = class {
    *
    * Creates a new notebook with the given name, description, and avatar. Send the body as `application/json`, at most 10 MiB: a larger body is refused with 413, and a content type the server cannot parse with 415.
    */
-  async create(data, _templateVars, requestOptions) {
-    this._refuseTemplateVarsIn(requestOptions, "requestOptions", "notes.notebooks.create");
+  async create(data, options, _templateVars) {
+    const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    refuseRetiredOptions(options, "notes.notebooks.create", [["XIdempotencyKey", "idempotencyKey"]]);
+    this._refuseTemplateVarsIn(options, "options", "notes.notebooks.create");
     if (data === void 0 || data === null) {
       throw new ValidationError("data is required", "data");
+    }
+    if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+      if (typeof idempotencyKey === "string" && idempotencyKey.length > 256) {
+        throw new ValidationError("idempotencyKey must be at most 256 characters", "idempotencyKey");
+      }
     }
     const requestData = {};
     requestData.body = data;
     if (typeof data === "string") requestData.jsonStringBody = true;
     let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks`, _templateVars || {}, requestData.query, void 0, requestData.body);
-    this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
-    if (requestOptions == null ? void 0 : requestOptions.signal) {
-      requestData.signal = requestOptions.signal;
+    requestData.headers = requestData.headers || {};
+    if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+      requestData.headers["X-Idempotency-Key"] = String(idempotencyKey);
     }
-    if ((requestOptions == null ? void 0 : requestOptions.timeoutMs) !== void 0) {
-      requestData.timeoutMs = requestOptions.timeoutMs;
+    requestData.declaredIdempotencyKeyHeader = "X-Idempotency-Key";
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.retries) !== void 0) {
-      requestData.retries = requestOptions.retries;
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.retryDelayMs) !== void 0) {
-      requestData.retryDelayMs = requestOptions.retryDelayMs;
+    if (retries !== void 0) {
+      requestData.retries = retries;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.retryOnStatuses) !== void 0) {
-      requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.middlewareContext) !== void 0) {
-      requestData.middlewareContext = requestOptions.middlewareContext;
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.authRetry) !== void 0) {
-      requestData.authRetry = requestOptions.authRetry;
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.cache) !== void 0) {
-      requestData.cache = requestOptions.cache;
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.rawResponse) !== void 0) {
-      requestData.rawResponse = requestOptions.rawResponse;
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.responseType) !== void 0) {
-      requestData.responseType = requestOptions.responseType;
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.responseIsFinal) === true) {
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
       requestData.responseIsFinal = true;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.keyedInProgressWait) !== void 0) {
-      requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.redactBodyKeys) !== void 0) {
-      requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
     }
-    if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
-      requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
     requestData.bodyAsData = true;
@@ -160448,7 +160698,7 @@ var NodesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -160580,10 +160830,10 @@ var NodesServiceBase = class {
   /**
    * List recently changed pages
    *
-   * Returns the pages of the notebook whose title or text changed most recently, newest first, with where a new page can be added. Only notebook owners and admins can call it; anyone else gets 403 `forbidden`. At most two run at once: another call gets 503 `notes_busy` with `Retry-After` at once, without waiting. The answer can be `partial` on a notebook with a lot of recent activity.
+   * Returns the pages of the notebook whose title or text changed most recently, newest first, with where a new page can be added. Every member can call it and gets the pages they can open. With `since`, only pages changed from then on. At most two run at once: another call gets 503 `notes_busy` with `Retry-After` at once, without waiting. The answer can be `partial` on a notebook with a lot of recent activity.
    */
   async listRecent(notebookId, options, _templateVars) {
-    const { limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    const { limit, since, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
     this._refuseTemplateVarsIn(options, "options", "notes.nodes.listRecent");
     if (notebookId === void 0 || notebookId === null) {
       throw new ValidationError("notebookId is required", "notebookId");
@@ -160603,9 +160853,14 @@ var NodesServiceBase = class {
         if (limit2 < 1) {
           throw new ValidationError("limit must be >= 1", "limit");
         }
-        if (limit2 > 20) {
-          throw new ValidationError("limit must be <= 20", "limit");
+        if (limit2 > 100) {
+          throw new ValidationError("limit must be <= 100", "limit");
         }
+      }
+    }
+    if (since !== void 0 && since !== null) {
+      if (typeof since === "string" && !new RegExp("^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$").test(since)) {
+        throw new ValidationError("since must match pattern: ^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$", "since");
       }
     }
     const requestData = {};
@@ -160613,7 +160868,445 @@ var NodesServiceBase = class {
     if (limit !== void 0) {
       requestData.query["limit"] = limit;
     }
+    if (since !== void 0) {
+      requestData.query["since"] = since;
+    }
     let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/recent`, _templateVars || {}, requestData.query, { "notebookId": notebookId });
+    requestUrl = requestUrl.replace("{notebookId}", () => {
+      const v = String(notebookId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("notebookId must not be empty", "notebookId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('notebookId must not be a "." or ".." path segment', "notebookId");
+      }
+      return encodeURIComponent(v);
+    });
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.get(requestUrl, requestData);
+  }
+  /**
+   * Search a notebook
+   *
+   * Finds pages, table entries, comments, and the names of tables, folders, files, channels and sections. Every word of `q` must occur, in any order, also inside longer words. Words in double quotes must stand together. Upper and lower case and accents make no difference; every other character is taken as it is. Hits in the name come first, then the last changed. Only what the caller can open is found. Chat messages are not searched. Following `nextCursor` to the end gives every hit once, as long as nothing changes meanwhile. An entry that is edited, moved, or opened to the caller after the first call can be missing or come twice. The order holds within one answer; when an answer is `partial`, a later one can hold better hits.
+   */
+  async search(notebookId, options, _templateVars) {
+    const { q, type, limit, cursor, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    this._refuseTemplateVarsIn(options, "options", "notes.nodes.search");
+    if (notebookId === void 0 || notebookId === null) {
+      throw new ValidationError("notebookId is required", "notebookId");
+    }
+    if (typeof notebookId !== "string" && (typeof notebookId !== "number" || !Number.isFinite(notebookId))) {
+      throw new ValidationError("notes.nodes.search(notebookId): expected string, got " + (notebookId === null ? "null" : Array.isArray(notebookId) ? "array" : typeof notebookId === "number" ? "number " + notebookId : typeof notebookId), "notebookId");
+    }
+    if (notebookId !== void 0 && notebookId !== null) {
+    }
+    if (q === void 0 || q === null) {
+      throw new ValidationError("q is required", "q");
+    }
+    if (q !== void 0 && q !== null) {
+      if (typeof q === "string" && q.length < 1) {
+        throw new ValidationError("q must be at least 1 characters", "q");
+      }
+      if (typeof q === "string" && q.length > 200) {
+        throw new ValidationError("q must be at most 200 characters", "q");
+      }
+    }
+    if (type !== void 0 && type !== null) {
+      if (!["page", "record", "comment", "database", "folder", "file", "channel", "section"].includes(type)) {
+        throw new ValidationError("type must be one of: page, record, comment, database, folder, file, channel, section", "type");
+      }
+    }
+    if (limit !== void 0 && limit !== null) {
+      const __named = typeof limit === "string" && /^-?\d+$/.test(limit) ? Number(limit) : limit;
+      {
+        const limit2 = __named;
+        if (typeof limit2 !== "number" || !Number.isFinite(limit2) || !Number.isInteger(limit2)) {
+          throw new ValidationError("limit must be an integer", "limit");
+        }
+        if (limit2 < 1) {
+          throw new ValidationError("limit must be >= 1", "limit");
+        }
+        if (limit2 > 50) {
+          throw new ValidationError("limit must be <= 50", "limit");
+        }
+      }
+    }
+    if (cursor !== void 0 && cursor !== null) {
+    }
+    const requestData = {};
+    requestData.query = {};
+    if (q !== void 0) {
+      requestData.query["q"] = q;
+    }
+    if (type !== void 0) {
+      requestData.query["type"] = type;
+    }
+    if (limit !== void 0) {
+      requestData.query["limit"] = limit;
+    }
+    if (cursor !== void 0) {
+      requestData.query["cursor"] = cursor;
+    }
+    let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/search`, _templateVars || {}, requestData.query, { "notebookId": notebookId });
+    requestUrl = requestUrl.replace("{notebookId}", () => {
+      const v = String(notebookId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("notebookId must not be empty", "notebookId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('notebookId must not be a "." or ".." path segment', "notebookId");
+      }
+      return encodeURIComponent(v);
+    });
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.get(requestUrl, requestData);
+  }
+  /**
+   * Async iterator helper for paginated operation search.
+   * Advances option `cursor` (cursor); starts where the caller's arguments say.
+   */
+  async *searchIterator(...args) {
+    this._refuseTemplateVarsIn(args[1], "options", "notes.nodes.searchIterator");
+    const paginationType = "cursor";
+    const advanceMode = "cursor";
+    const itemsPath = "data.items";
+    const itemsFallbackPath = null;
+    const totalPath = null;
+    const nextCursorPath = "data.nextCursor";
+    const hasMorePath = null;
+    const advanceSlot = { kind: "options", index: 1, key: "cursor" };
+    const limitSlot = { kind: "options", index: 1, key: "limit" };
+    const defaultLimit = 20;
+    const maxPages = 1e3;
+    const requestArgs = [...args];
+    const readSlot = (slot) => {
+      const holder = requestArgs[slot.index];
+      return holder && typeof holder === "object" && !Array.isArray(holder) ? holder[slot.key] : void 0;
+    };
+    const writeSlot = (slot, value2) => {
+      var _a2;
+      const holder = requestArgs[slot.index];
+      const copy = {};
+      if (holder && typeof holder === "object" && !Array.isArray(holder)) {
+        const seen = /* @__PURE__ */ new Set();
+        for (let level = holder; level !== null && level !== Object.prototype; level = Object.getPrototypeOf(level)) {
+          for (const key of Object.getOwnPropertyNames(level)) {
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const value3 = holder[key];
+            if (value3 === void 0) continue;
+            if (typeof value3 === "function" && ((_a2 = Object.getOwnPropertyDescriptor(level, key)) == null ? void 0 : _a2.enumerable) !== true) continue;
+            copy[key] = value3;
+          }
+        }
+      }
+      if (value2 === void 0) delete copy[slot.key];
+      else copy[slot.key] = value2;
+      requestArgs[slot.index] = copy;
+    };
+    const asCount = (value2) => {
+      if (typeof value2 === "number" && Number.isFinite(value2)) return value2;
+      if (typeof value2 === "string" && /^\d+$/.test(value2.trim())) return Number(value2.trim());
+      return void 0;
+    };
+    const initialAdvance = advanceSlot === null ? void 0 : readSlot(advanceSlot);
+    let position = advanceMode === "page" ? asCount(initialAdvance) ?? 1 : asCount(initialAdvance) ?? 0;
+    const isCursor = (value2) => typeof value2 === "string" && value2.length > 0 || typeof value2 === "number" && Number.isFinite(value2);
+    let cursor = advanceMode === "cursor" && isCursor(initialAdvance) ? initialAdvance : void 0;
+    if (limitSlot !== null && defaultLimit !== null && readSlot(limitSlot) === void 0) {
+      writeSlot(limitSlot, defaultLimit);
+    }
+    const startPosition = position;
+    const startCursor = cursor;
+    let firstPageLength;
+    const sizePaths = limitSlot === null || advanceMode !== "page" ? [] : ["", "meta.", "pagination.", "data.", "data.meta.", "data.pagination."].map((prefix) => prefix + limitSlot.key);
+    let reportedSize;
+    let fetchedCount = 0;
+    const echoPaths = advanceSlot === null || advanceMode === "cursor" ? [] : ["", "meta.", "pagination.", "data.", "data.meta.", "data.pagination."].map((prefix) => prefix + advanceSlot.key);
+    let previousEcho;
+    let previousIdentities;
+    let largestTotal;
+    const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
+    for (let pageCount = 1; ; pageCount += 1) {
+      if (pageCount > maxPages) {
+        throw new Error(`searchIterator: stopped after ${maxPages} pages without reaching the end of the collection (paginationType ${paginationType}); narrow the request or page manually.`);
+      }
+      for (const maybeOpts of requestArgs) {
+        const sig = maybeOpts == null ? void 0 : maybeOpts.signal;
+        if (sig && sig.aborted) {
+          const reason = sig.reason;
+          throw reason instanceof Error ? reason : new Error("Paginator aborted before fetching next page.");
+        }
+      }
+      if (advanceSlot !== null) {
+        writeSlot(advanceSlot, advanceMode === "cursor" ? cursor : position);
+      }
+      const response = await this.search(...requestArgs);
+      let items = this.getPathValue(response, itemsPath);
+      if (!Array.isArray(items) && itemsFallbackPath !== null) {
+        const fallback = this.getPathValue(response, itemsFallbackPath);
+        if (Array.isArray(fallback)) items = fallback;
+      }
+      if (items !== void 0 && items !== null && !Array.isArray(items)) {
+        throw new Error(`searchIterator: the response field "${itemsPath}" is not a list, so this response is not a page of items.`);
+      }
+      const pageItems = Array.isArray(items) ? items : [];
+      const total = totalPath === null ? void 0 : this.getPathValue(response, totalPath);
+      if (advanceMode === "single" && typeof total === "number" && Number.isFinite(total) && pageItems.length < total) {
+        throw new Error(`searchIterator: the response holds ${pageItems.length} of ${total} items and the operation has no page, offset or cursor parameter to fetch the rest.`);
+      }
+      const totalCount = typeof total === "number" && Number.isFinite(total) ? total : void 0;
+      if (totalCount !== void 0) largestTotal = largestTotal === void 0 ? totalCount : Math.max(largestTotal, totalCount);
+      if (pageItems.length === 0) {
+        if (advanceMode === "cursor" && nextCursorPath !== null) {
+          const emptyHasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
+          const emptyNext = this.getPathValue(response, nextCursorPath);
+          const moved = isCursor(emptyNext) && emptyNext !== cursor;
+          if (emptyHasMore === true && !moved) {
+            throw new Error(`searchIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+          }
+          if (moved && emptyHasMore !== false) {
+            cursor = emptyNext;
+            continue;
+          }
+        }
+        if (advanceMode === "cursor" && fromFirstRow && totalCount !== void 0 && fetchedCount < totalCount) {
+          throw new Error(`searchIterator: the server returned an empty page but reports ${totalCount} items and only ${fetchedCount} have been returned.`);
+        }
+        return;
+      }
+      let echo;
+      for (const echoPath of echoPaths) {
+        echo = asCount(this.getPathValue(response, echoPath));
+        if (echo !== void 0) break;
+      }
+      if (echo !== void 0 && previousEcho !== void 0 && echo === previousEcho) {
+        throw new Error(`searchIterator: the server answered ${advanceSlot.key} ${echo} twice, so it does not honour ${advanceSlot.key}; stopping instead of returning duplicates.`);
+      }
+      previousEcho = echo;
+      const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
+      const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
+      if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        throw new Error(`searchIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
+      }
+      previousIdentities = identities;
+      fetchedCount += pageItems.length;
+      if (advanceMode !== "single" && fromFirstRow && largestTotal !== void 0 && fetchedCount > largestTotal) {
+        throw new Error(`searchIterator: the server has returned ${fetchedCount} rows but has reported at most ${largestTotal}, so it is not advancing through the collection.`);
+      }
+      if (firstPageLength === void 0) {
+        firstPageLength = pageItems.length;
+        for (const sizePath of sizePaths) {
+          const size = asCount(this.getPathValue(response, sizePath));
+          if (size !== void 0 && size > 0) {
+            reportedSize = size;
+            break;
+          }
+        }
+      }
+      for (const item of pageItems) {
+        yield item;
+      }
+      if (advanceMode === "single") return;
+      const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
+      const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
+      let hasNext;
+      if (typeof hasMore === "boolean") {
+        hasNext = hasMore;
+      } else if (advanceMode === "cursor") {
+        hasNext = isCursor(nextCursor);
+        if (!hasNext && startCursor === void 0 && typeof total === "number" && Number.isFinite(total) && fetchedCount < total) {
+          throw new Error(`searchIterator: the response carries no cursor at "${nextCursorPath}" but reports ${total} items and only ${fetchedCount} have been returned.`);
+        }
+      } else if (typeof total === "number" && Number.isFinite(total)) {
+        const servedSize = reportedSize ?? firstPageLength ?? 0;
+        const skipped = advanceMode === "page" ? (startPosition - 1) * servedSize : startPosition;
+        hasNext = skipped + fetchedCount < total;
+      } else {
+        hasNext = true;
+      }
+      if (!hasNext) return;
+      if (advanceMode === "cursor") {
+        if (!isCursor(nextCursor) || nextCursor === cursor) {
+          throw new Error(`searchIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+        }
+        cursor = nextCursor;
+      } else {
+        position += advanceMode === "page" ? 1 : pageItems.length;
+      }
+    }
+  }
+  /**
+   * Fetch every item across all pages for operation search, as one array.
+   * Use searchIterator to read page by page.
+   */
+  async searchAll(...args) {
+    this._refuseTemplateVarsIn(args[1], "options", "notes.nodes.searchAll");
+    const items = [];
+    for await (const item of this.searchIterator(...args)) {
+      items.push(item);
+    }
+    return items;
+  }
+  /**
+   * List the tree of a notebook
+   *
+   * Returns sections, pages, folders, tables, files and channels as one list in the order of the sidebar, each followed by what is under it. Only what the caller can open is listed. Table entries and messages are not: use the records and node lists for them.
+   */
+  async getTree(notebookId, options, _templateVars) {
+    const { depth, parentId, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    this._refuseTemplateVarsIn(options, "options", "notes.nodes.getTree");
+    if (notebookId === void 0 || notebookId === null) {
+      throw new ValidationError("notebookId is required", "notebookId");
+    }
+    if (typeof notebookId !== "string" && (typeof notebookId !== "number" || !Number.isFinite(notebookId))) {
+      throw new ValidationError("notes.nodes.getTree(notebookId): expected string, got " + (notebookId === null ? "null" : Array.isArray(notebookId) ? "array" : typeof notebookId === "number" ? "number " + notebookId : typeof notebookId), "notebookId");
+    }
+    if (notebookId !== void 0 && notebookId !== null) {
+    }
+    if (depth !== void 0 && depth !== null) {
+      const __named = typeof depth === "string" && /^-?\d+$/.test(depth) ? Number(depth) : depth;
+      {
+        const depth2 = __named;
+        if (typeof depth2 !== "number" || !Number.isFinite(depth2) || !Number.isInteger(depth2)) {
+          throw new ValidationError("depth must be an integer", "depth");
+        }
+        if (depth2 < 1) {
+          throw new ValidationError("depth must be >= 1", "depth");
+        }
+        if (depth2 > 20) {
+          throw new ValidationError("depth must be <= 20", "depth");
+        }
+      }
+    }
+    if (parentId !== void 0 && parentId !== null) {
+    }
+    if (limit !== void 0 && limit !== null) {
+      const __named = typeof limit === "string" && /^-?\d+$/.test(limit) ? Number(limit) : limit;
+      {
+        const limit2 = __named;
+        if (typeof limit2 !== "number" || !Number.isFinite(limit2) || !Number.isInteger(limit2)) {
+          throw new ValidationError("limit must be an integer", "limit");
+        }
+        if (limit2 < 1) {
+          throw new ValidationError("limit must be >= 1", "limit");
+        }
+        if (limit2 > 2e3) {
+          throw new ValidationError("limit must be <= 2000", "limit");
+        }
+      }
+    }
+    const requestData = {};
+    requestData.query = {};
+    if (depth !== void 0) {
+      requestData.query["depth"] = depth;
+    }
+    if (parentId !== void 0) {
+      requestData.query["parentId"] = parentId;
+    }
+    if (limit !== void 0) {
+      requestData.query["limit"] = limit;
+    }
+    let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/tree`, _templateVars || {}, requestData.query, { "notebookId": notebookId });
     requestUrl = requestUrl.replace("{notebookId}", () => {
       const v = String(notebookId);
       let d = v;
@@ -161405,7 +162098,7 @@ var NodesServiceBase = class {
   /**
    * Delete a node
    *
-   * Permanently deletes a node and its associated data (documents, files, reactions).
+   * Deletes a node with everything below it. A page, folder, database, record or file goes to the trash and can be restored for 30 days (`POST /notebooks/{notebookId}/trash/{nodeId}/restore`). A section, channel, message or database view is deleted for good, with everything in it, and so is a file whose upload is not finished. The answer says in `trashed` which of the two happened.
    */
   async delete(notebookId, nodeId, _templateVars, requestOptions) {
     this._refuseTemplateVarsIn(requestOptions, "requestOptions", "notes.nodes.delete");
@@ -161503,6 +162196,125 @@ var NodesServiceBase = class {
     requestData.answersJson = true;
     requestData.bodyAsData = true;
     return this.http.delete(requestUrl, requestData);
+  }
+  /**
+   * Move a node
+   *
+   * Puts a page, folder or database into a section, page or folder, or a file into a page or folder, with everything below it. All ids stay the same. It needs the right to change the node and to add one at the new place; into another section or channel, or out of a channel, also the right to delete it where it is. A folder or page that holds a channel with threads stays in its section, and does not go into or out of another channel there: `409` with code `threads_stay`. Who can read it follows from the new place: `gainedReaders` and `lostReaders` name the members for whom that changes. Send `dryRun` to learn this without moving it. In a section, `before` or `after` gives the position; without them it goes to the end, or stays where it is when it is in that section already. Pages and folders keep no order of their own. To undo a move, send `previous` of its answer, and as `fromParentId` the place it was moved to.
+   */
+  async move(notebookId, nodeId, data, options, _templateVars) {
+    const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    refuseRetiredOptions(options, "notes.nodes.move", [["XIdempotencyKey", "idempotencyKey"]]);
+    this._refuseTemplateVarsIn(options, "options", "notes.nodes.move");
+    if (notebookId === void 0 || notebookId === null) {
+      throw new ValidationError("notebookId is required", "notebookId");
+    }
+    if (typeof notebookId !== "string" && (typeof notebookId !== "number" || !Number.isFinite(notebookId))) {
+      throw new ValidationError("notes.nodes.move(notebookId): expected string, got " + (notebookId === null ? "null" : Array.isArray(notebookId) ? "array" : typeof notebookId === "number" ? "number " + notebookId : typeof notebookId), "notebookId");
+    }
+    if (notebookId !== void 0 && notebookId !== null) {
+    }
+    if (nodeId === void 0 || nodeId === null) {
+      throw new ValidationError("nodeId is required", "nodeId");
+    }
+    if (typeof nodeId !== "string" && (typeof nodeId !== "number" || !Number.isFinite(nodeId))) {
+      throw new ValidationError("notes.nodes.move(nodeId): expected string, got " + (nodeId === null ? "null" : Array.isArray(nodeId) ? "array" : typeof nodeId === "number" ? "number " + nodeId : typeof nodeId), "nodeId");
+    }
+    if (nodeId !== void 0 && nodeId !== null) {
+    }
+    if (data === void 0 || data === null) {
+      throw new ValidationError("data is required", "data");
+    }
+    if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+      if (typeof idempotencyKey === "string" && idempotencyKey.length > 256) {
+        throw new ValidationError("idempotencyKey must be at most 256 characters", "idempotencyKey");
+      }
+    }
+    const requestData = {};
+    requestData.body = data;
+    if (typeof data === "string") requestData.jsonStringBody = true;
+    let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/move`, _templateVars || {}, requestData.query, { "notebookId": notebookId, "nodeId": nodeId }, requestData.body);
+    requestUrl = requestUrl.replace("{notebookId}", () => {
+      const v = String(notebookId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("notebookId must not be empty", "notebookId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('notebookId must not be a "." or ".." path segment', "notebookId");
+      }
+      return encodeURIComponent(v);
+    });
+    requestUrl = requestUrl.replace("{nodeId}", () => {
+      const v = String(nodeId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("nodeId must not be empty", "nodeId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('nodeId must not be a "." or ".." path segment', "nodeId");
+      }
+      return encodeURIComponent(v);
+    });
+    requestData.headers = requestData.headers || {};
+    if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+      requestData.headers["X-Idempotency-Key"] = String(idempotencyKey);
+    }
+    requestData.declaredIdempotencyKeyHeader = "X-Idempotency-Key";
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.post(requestUrl, requestData);
   }
   /**
    * List child nodes
@@ -161826,6 +162638,331 @@ var NodesServiceBase = class {
     this._refuseTemplateVarsIn(args[2], "options", "notes.nodes.listChildrenAll");
     const items = [];
     for await (const item of this.listChildrenIterator(...args)) {
+      items.push(item);
+    }
+    return items;
+  }
+  /**
+   * List the links of a page
+   *
+   * Lists the pages that link to a node (`direction=in`), or what a page links to (`direction=out`). Each is listed once, the last changed first. Links go by id, so they stay when a page is renamed. Only what the caller can open is listed.
+   */
+  async listLinks(notebookId, nodeId, options, _templateVars) {
+    const { direction, limit, cursor, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    this._refuseTemplateVarsIn(options, "options", "notes.nodes.listLinks");
+    if (notebookId === void 0 || notebookId === null) {
+      throw new ValidationError("notebookId is required", "notebookId");
+    }
+    if (typeof notebookId !== "string" && (typeof notebookId !== "number" || !Number.isFinite(notebookId))) {
+      throw new ValidationError("notes.nodes.listLinks(notebookId): expected string, got " + (notebookId === null ? "null" : Array.isArray(notebookId) ? "array" : typeof notebookId === "number" ? "number " + notebookId : typeof notebookId), "notebookId");
+    }
+    if (notebookId !== void 0 && notebookId !== null) {
+    }
+    if (nodeId === void 0 || nodeId === null) {
+      throw new ValidationError("nodeId is required", "nodeId");
+    }
+    if (typeof nodeId !== "string" && (typeof nodeId !== "number" || !Number.isFinite(nodeId))) {
+      throw new ValidationError("notes.nodes.listLinks(nodeId): expected string, got " + (nodeId === null ? "null" : Array.isArray(nodeId) ? "array" : typeof nodeId === "number" ? "number " + nodeId : typeof nodeId), "nodeId");
+    }
+    if (nodeId !== void 0 && nodeId !== null) {
+    }
+    if (direction !== void 0 && direction !== null) {
+      if (!["in", "out"].includes(direction)) {
+        throw new ValidationError("direction must be one of: in, out", "direction");
+      }
+    }
+    if (limit !== void 0 && limit !== null) {
+      const __named = typeof limit === "string" && /^-?\d+$/.test(limit) ? Number(limit) : limit;
+      {
+        const limit2 = __named;
+        if (typeof limit2 !== "number" || !Number.isFinite(limit2) || !Number.isInteger(limit2)) {
+          throw new ValidationError("limit must be an integer", "limit");
+        }
+        if (limit2 < 1) {
+          throw new ValidationError("limit must be >= 1", "limit");
+        }
+        if (limit2 > 50) {
+          throw new ValidationError("limit must be <= 50", "limit");
+        }
+      }
+    }
+    if (cursor !== void 0 && cursor !== null) {
+      if (typeof cursor === "string" && cursor.length > 500) {
+        throw new ValidationError("cursor must be at most 500 characters", "cursor");
+      }
+    }
+    const requestData = {};
+    requestData.query = {};
+    if (direction !== void 0) {
+      requestData.query["direction"] = direction;
+    }
+    if (limit !== void 0) {
+      requestData.query["limit"] = limit;
+    }
+    if (cursor !== void 0) {
+      requestData.query["cursor"] = cursor;
+    }
+    let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/links`, _templateVars || {}, requestData.query, { "notebookId": notebookId, "nodeId": nodeId });
+    requestUrl = requestUrl.replace("{notebookId}", () => {
+      const v = String(notebookId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("notebookId must not be empty", "notebookId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('notebookId must not be a "." or ".." path segment', "notebookId");
+      }
+      return encodeURIComponent(v);
+    });
+    requestUrl = requestUrl.replace("{nodeId}", () => {
+      const v = String(nodeId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("nodeId must not be empty", "nodeId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('nodeId must not be a "." or ".." path segment', "nodeId");
+      }
+      return encodeURIComponent(v);
+    });
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.get(requestUrl, requestData);
+  }
+  /**
+   * Async iterator helper for paginated operation listLinks.
+   * Advances option `cursor` (cursor); starts where the caller's arguments say.
+   */
+  async *listLinksIterator(...args) {
+    this._refuseTemplateVarsIn(args[2], "options", "notes.nodes.listLinksIterator");
+    const paginationType = "cursor";
+    const advanceMode = "cursor";
+    const itemsPath = "data.items";
+    const itemsFallbackPath = null;
+    const totalPath = null;
+    const nextCursorPath = "data.nextCursor";
+    const hasMorePath = null;
+    const advanceSlot = { kind: "options", index: 2, key: "cursor" };
+    const limitSlot = { kind: "options", index: 2, key: "limit" };
+    const defaultLimit = 20;
+    const maxPages = 1e3;
+    const requestArgs = [...args];
+    const readSlot = (slot) => {
+      const holder = requestArgs[slot.index];
+      return holder && typeof holder === "object" && !Array.isArray(holder) ? holder[slot.key] : void 0;
+    };
+    const writeSlot = (slot, value2) => {
+      var _a2;
+      const holder = requestArgs[slot.index];
+      const copy = {};
+      if (holder && typeof holder === "object" && !Array.isArray(holder)) {
+        const seen = /* @__PURE__ */ new Set();
+        for (let level = holder; level !== null && level !== Object.prototype; level = Object.getPrototypeOf(level)) {
+          for (const key of Object.getOwnPropertyNames(level)) {
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const value3 = holder[key];
+            if (value3 === void 0) continue;
+            if (typeof value3 === "function" && ((_a2 = Object.getOwnPropertyDescriptor(level, key)) == null ? void 0 : _a2.enumerable) !== true) continue;
+            copy[key] = value3;
+          }
+        }
+      }
+      if (value2 === void 0) delete copy[slot.key];
+      else copy[slot.key] = value2;
+      requestArgs[slot.index] = copy;
+    };
+    const asCount = (value2) => {
+      if (typeof value2 === "number" && Number.isFinite(value2)) return value2;
+      if (typeof value2 === "string" && /^\d+$/.test(value2.trim())) return Number(value2.trim());
+      return void 0;
+    };
+    const initialAdvance = advanceSlot === null ? void 0 : readSlot(advanceSlot);
+    let position = advanceMode === "page" ? asCount(initialAdvance) ?? 1 : asCount(initialAdvance) ?? 0;
+    const isCursor = (value2) => typeof value2 === "string" && value2.length > 0 || typeof value2 === "number" && Number.isFinite(value2);
+    let cursor = advanceMode === "cursor" && isCursor(initialAdvance) ? initialAdvance : void 0;
+    if (limitSlot !== null && defaultLimit !== null && readSlot(limitSlot) === void 0) {
+      writeSlot(limitSlot, defaultLimit);
+    }
+    const startPosition = position;
+    const startCursor = cursor;
+    let firstPageLength;
+    const sizePaths = limitSlot === null || advanceMode !== "page" ? [] : ["", "meta.", "pagination.", "data.", "data.meta.", "data.pagination."].map((prefix) => prefix + limitSlot.key);
+    let reportedSize;
+    let fetchedCount = 0;
+    const echoPaths = advanceSlot === null || advanceMode === "cursor" ? [] : ["", "meta.", "pagination.", "data.", "data.meta.", "data.pagination."].map((prefix) => prefix + advanceSlot.key);
+    let previousEcho;
+    let previousIdentities;
+    let largestTotal;
+    const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
+    for (let pageCount = 1; ; pageCount += 1) {
+      if (pageCount > maxPages) {
+        throw new Error(`listLinksIterator: stopped after ${maxPages} pages without reaching the end of the collection (paginationType ${paginationType}); narrow the request or page manually.`);
+      }
+      for (const maybeOpts of requestArgs) {
+        const sig = maybeOpts == null ? void 0 : maybeOpts.signal;
+        if (sig && sig.aborted) {
+          const reason = sig.reason;
+          throw reason instanceof Error ? reason : new Error("Paginator aborted before fetching next page.");
+        }
+      }
+      if (advanceSlot !== null) {
+        writeSlot(advanceSlot, advanceMode === "cursor" ? cursor : position);
+      }
+      const response = await this.listLinks(...requestArgs);
+      let items = this.getPathValue(response, itemsPath);
+      if (!Array.isArray(items) && itemsFallbackPath !== null) {
+        const fallback = this.getPathValue(response, itemsFallbackPath);
+        if (Array.isArray(fallback)) items = fallback;
+      }
+      if (items !== void 0 && items !== null && !Array.isArray(items)) {
+        throw new Error(`listLinksIterator: the response field "${itemsPath}" is not a list, so this response is not a page of items.`);
+      }
+      const pageItems = Array.isArray(items) ? items : [];
+      const total = totalPath === null ? void 0 : this.getPathValue(response, totalPath);
+      if (advanceMode === "single" && typeof total === "number" && Number.isFinite(total) && pageItems.length < total) {
+        throw new Error(`listLinksIterator: the response holds ${pageItems.length} of ${total} items and the operation has no page, offset or cursor parameter to fetch the rest.`);
+      }
+      const totalCount = typeof total === "number" && Number.isFinite(total) ? total : void 0;
+      if (totalCount !== void 0) largestTotal = largestTotal === void 0 ? totalCount : Math.max(largestTotal, totalCount);
+      if (pageItems.length === 0) {
+        if (advanceMode === "cursor" && nextCursorPath !== null) {
+          const emptyHasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
+          const emptyNext = this.getPathValue(response, nextCursorPath);
+          const moved = isCursor(emptyNext) && emptyNext !== cursor;
+          if (emptyHasMore === true && !moved) {
+            throw new Error(`listLinksIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+          }
+          if (moved && emptyHasMore !== false) {
+            cursor = emptyNext;
+            continue;
+          }
+        }
+        if (advanceMode === "cursor" && fromFirstRow && totalCount !== void 0 && fetchedCount < totalCount) {
+          throw new Error(`listLinksIterator: the server returned an empty page but reports ${totalCount} items and only ${fetchedCount} have been returned.`);
+        }
+        return;
+      }
+      let echo;
+      for (const echoPath of echoPaths) {
+        echo = asCount(this.getPathValue(response, echoPath));
+        if (echo !== void 0) break;
+      }
+      if (echo !== void 0 && previousEcho !== void 0 && echo === previousEcho) {
+        throw new Error(`listLinksIterator: the server answered ${advanceSlot.key} ${echo} twice, so it does not honour ${advanceSlot.key}; stopping instead of returning duplicates.`);
+      }
+      previousEcho = echo;
+      const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
+      const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
+      if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        throw new Error(`listLinksIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
+      }
+      previousIdentities = identities;
+      fetchedCount += pageItems.length;
+      if (advanceMode !== "single" && fromFirstRow && largestTotal !== void 0 && fetchedCount > largestTotal) {
+        throw new Error(`listLinksIterator: the server has returned ${fetchedCount} rows but has reported at most ${largestTotal}, so it is not advancing through the collection.`);
+      }
+      if (firstPageLength === void 0) {
+        firstPageLength = pageItems.length;
+        for (const sizePath of sizePaths) {
+          const size = asCount(this.getPathValue(response, sizePath));
+          if (size !== void 0 && size > 0) {
+            reportedSize = size;
+            break;
+          }
+        }
+      }
+      for (const item of pageItems) {
+        yield item;
+      }
+      if (advanceMode === "single") return;
+      const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
+      const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
+      let hasNext;
+      if (typeof hasMore === "boolean") {
+        hasNext = hasMore;
+      } else if (advanceMode === "cursor") {
+        hasNext = isCursor(nextCursor);
+        if (!hasNext && startCursor === void 0 && typeof total === "number" && Number.isFinite(total) && fetchedCount < total) {
+          throw new Error(`listLinksIterator: the response carries no cursor at "${nextCursorPath}" but reports ${total} items and only ${fetchedCount} have been returned.`);
+        }
+      } else if (typeof total === "number" && Number.isFinite(total)) {
+        const servedSize = reportedSize ?? firstPageLength ?? 0;
+        const skipped = advanceMode === "page" ? (startPosition - 1) * servedSize : startPosition;
+        hasNext = skipped + fetchedCount < total;
+      } else {
+        hasNext = true;
+      }
+      if (!hasNext) return;
+      if (advanceMode === "cursor") {
+        if (!isCursor(nextCursor) || nextCursor === cursor) {
+          throw new Error(`listLinksIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+        }
+        cursor = nextCursor;
+      } else {
+        position += advanceMode === "page" ? 1 : pageItems.length;
+      }
+    }
+  }
+  /**
+   * Fetch every item across all pages for operation listLinks, as one array.
+   * Use listLinksIterator to read page by page.
+   */
+  async listLinksAll(...args) {
+    this._refuseTemplateVarsIn(args[2], "options", "notes.nodes.listLinksAll");
+    const items = [];
+    for await (const item of this.listLinksIterator(...args)) {
       items.push(item);
     }
     return items;
@@ -162194,7 +163331,7 @@ var FilesUploadsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -162962,7 +164099,7 @@ var FilesServiceBase2 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -163644,7 +164781,7 @@ var DocumentServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -163883,7 +165020,7 @@ var DocumentServiceBase = class {
   /**
    * Create or replace document
    *
-   * Creates a new document or fully replaces an existing document for a node.
+   * Creates a new document or fully replaces an existing document for a node. Blocks written another way are repaired when there is one right repair, and `repairs` in the answer says what was changed: another name for a type, text on a list item, a missing `parentId` or `index`, `root` as the parent, blocks written inside `children` of another block, a table written as `rows` (with `hasHeaderRow` or `headers`). What the app does not have becomes the nearest it has: a call-out a quote, a collapsible part a heading with its content after it (always open), a picture from an address a link to it, another color the nearest of the app. A task holds only text, so tasks inside a task become the next items of the same list; fields and attributes the app does not know are left out. Anything without one clear meaning, such as an unknown block type or a `parentId` that is not in the document, is refused: `400`, nothing is stored, and `problems` names each block and what to send instead. After a repair the result is compared with what was sent: `unsure` in the answer names a text, an address or a ticked task that was not found again. The write went through; look at the result and send that part again if it is missing.
    */
   async set(notebookId, nodeId, data, options, _templateVars) {
     const { ifMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -163998,7 +165135,7 @@ var DocumentServiceBase = class {
   /**
    * Merge document content
    *
-   * Merges content into the document; a page or record nobody has written yet counts as an empty one and gets its document. Top-level keys replace the stored ones; `blocks` (a map by block id, or a list of blocks with ids) merges by block id: a sent block replaces the stored block with that id, all other blocks are kept. Removing blocks takes a PUT.
+   * Merges content into the document; a page or record nobody has written yet counts as an empty one and gets its document. Top-level keys replace the stored ones; `blocks` (a map by block id, or a list of blocks with ids) merges by block id: a sent block replaces the stored block with that id, all other blocks are kept as they are. A sent block without `parentId` or `index` keeps the place it has; a new one goes to the end. Removing blocks takes a PUT. Blocks written another way are repaired when there is one right repair, and `repairs` in the answer says what was changed: another name for a type, text on a list item, a missing `parentId` or `index`, `root` as the parent, blocks written inside `children` of another block, a table written as `rows` (with `hasHeaderRow` or `headers`). What the app does not have becomes the nearest it has: a call-out a quote, a collapsible part a heading with its content after it (always open), a picture from an address a link to it, another color the nearest of the app. A task holds only text, so tasks inside a task become the next items of the same list; fields and attributes the app does not know are left out. Anything without one clear meaning, such as an unknown block type or a `parentId` that is not in the document, is refused: `400`, nothing is stored, and `problems` names each block and what to send instead. After a repair the result is compared with what was sent: `unsure` in the answer names a text, an address or a ticked task that was not found again. The write went through; look at the result and send that part again if it is missing.
    */
   async update(notebookId, nodeId, data, options, _templateVars) {
     const { ifMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -164187,6 +165324,118 @@ var DocumentServiceBase = class {
       requestData.headers["X-Idempotency-Key"] = String(idempotencyKey);
     }
     requestData.declaredIdempotencyKeyHeader = "X-Idempotency-Key";
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.post(requestUrl, requestData);
+  }
+  /**
+   * Repair a stored document
+   *
+   * Repairs a stored document that holds blocks the app cannot show, with the same rules as a write. The content as it was is first saved as a version, in the same transaction, and returned as `backup`. A block without one right repair stays as it is and is named in `problems` with what to send instead. With `dryRun` nothing is stored: the answer shows what a repair would do. Reading a document never repairs it.
+   */
+  async repair(notebookId, nodeId, data, options, _templateVars) {
+    const { ifMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    refuseRetiredOptions(options, "notes.document.repair", [["IfMatch", "ifMatch"]]);
+    this._refuseTemplateVarsIn(options, "options", "notes.document.repair");
+    if (notebookId === void 0 || notebookId === null) {
+      throw new ValidationError("notebookId is required", "notebookId");
+    }
+    if (typeof notebookId !== "string" && (typeof notebookId !== "number" || !Number.isFinite(notebookId))) {
+      throw new ValidationError("notes.document.repair(notebookId): expected string, got " + (notebookId === null ? "null" : Array.isArray(notebookId) ? "array" : typeof notebookId === "number" ? "number " + notebookId : typeof notebookId), "notebookId");
+    }
+    if (notebookId !== void 0 && notebookId !== null) {
+    }
+    if (nodeId === void 0 || nodeId === null) {
+      throw new ValidationError("nodeId is required", "nodeId");
+    }
+    if (typeof nodeId !== "string" && (typeof nodeId !== "number" || !Number.isFinite(nodeId))) {
+      throw new ValidationError("notes.document.repair(nodeId): expected string, got " + (nodeId === null ? "null" : Array.isArray(nodeId) ? "array" : typeof nodeId === "number" ? "number " + nodeId : typeof nodeId), "nodeId");
+    }
+    if (nodeId !== void 0 && nodeId !== null) {
+    }
+    if (ifMatch !== void 0 && ifMatch !== null) {
+    }
+    const requestData = {};
+    requestData.body = data;
+    if (typeof data === "string") requestData.jsonStringBody = true;
+    let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/repair`, _templateVars || {}, requestData.query, { "notebookId": notebookId, "nodeId": nodeId }, requestData.body);
+    requestUrl = requestUrl.replace("{notebookId}", () => {
+      const v = String(notebookId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("notebookId must not be empty", "notebookId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('notebookId must not be a "." or ".." path segment', "notebookId");
+      }
+      return encodeURIComponent(v);
+    });
+    requestUrl = requestUrl.replace("{nodeId}", () => {
+      const v = String(nodeId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("nodeId must not be empty", "nodeId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('nodeId must not be a "." or ".." path segment', "nodeId");
+      }
+      return encodeURIComponent(v);
+    });
+    requestData.headers = requestData.headers || {};
+    if (ifMatch !== void 0) {
+      requestData.headers["If-Match"] = String(ifMatch);
+    }
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
       requestData.signal = signal;
@@ -164527,6 +165776,7 @@ var DocumentServiceBase = class {
     if (requestData.responseType === void 0) {
       requestData.responseType = "text";
     }
+    requestData.answersEtag = true;
     requestData.bodyAsData = true;
     return this.http.get(requestUrl, requestData);
   }
@@ -164669,6 +165919,7 @@ var DocumentServiceBase = class {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
+    requestData.answersEtag = true;
     requestData.bodyAsData = true;
     return this.http.get(requestUrl, requestData);
   }
@@ -164813,7 +166064,7 @@ var CollaboratorsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -165545,7 +166796,7 @@ var ReactionsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -166147,7 +167398,7 @@ var CommentsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -167706,7 +168957,7 @@ var VersionsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -168782,7 +170033,7 @@ var RecordsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -169736,7 +170987,7 @@ var RecordsServiceBase = class {
   /**
    * Delete a database record
    *
-   * Permanently deletes a record from a database.
+   * Deletes a record from a database. It goes to the trash and can be restored for 30 days (`POST /notebooks/{notebookId}/trash/{recordId}/restore`).
    */
   async delete(notebookId, databaseId, recordId, _templateVars, requestOptions) {
     this._refuseTemplateVarsIn(requestOptions, "requestOptions", "notes.records.delete");
@@ -169865,6 +171116,861 @@ var RecordsService = class extends RecordsServiceBase {
   // Add custom properties here
 };
 
+// generated/notes/trash.service.generated.ts
+var TrashServiceBase = class {
+  constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
+    this.defaultUrlTemplateVariables = defaultUrlTemplateVariables;
+    __publicField(this, "http");
+    __publicField(this, "_kitNamespace");
+    __publicField(this, "urlTemplatePattern");
+    this._kitNamespace = namespace;
+    this.http = namespace ? this._wrapHttpClient(http, namespace) : http;
+    this.urlTemplatePattern = urlTemplatePattern;
+  }
+  /**
+   * Wrap HttpClient to auto-inject _kitNamespace into middlewareContext
+   */
+  _wrapHttpClient(http, ns) {
+    const dataIndexByMethod = {
+      get: 1,
+      post: 1,
+      put: 1,
+      patch: 1,
+      delete: 1,
+      head: 1,
+      options: 1,
+      mkcol: 1,
+      copy: 1,
+      move: 1,
+      lock: 1,
+      unlock: 1,
+      propfind: 1,
+      proppatch: 1,
+      checkauth: 1,
+      logout: 1,
+      prepareUpgrade: 1,
+      request: 2,
+      stream: 2,
+      streamEvents: 2
+    };
+    return new Proxy(http, {
+      get: (target, prop) => {
+        const val = target[prop];
+        if (typeof val === "function" && typeof prop === "string" && Object.prototype.hasOwnProperty.call(dataIndexByMethod, prop)) {
+          return (...args) => {
+            const dataIndex = dataIndexByMethod[prop];
+            const data = args[dataIndex] ? { ...args[dataIndex] } : {};
+            data.middlewareContext = { ...data.middlewareContext, _kitNamespace: ns };
+            args[dataIndex] = data;
+            return val.apply(target, args);
+          };
+        }
+        return typeof val === "function" ? val.bind(target) : val;
+      }
+    });
+  }
+  /**
+   * Refuse URL template variables given in the argument next to `_templateVars`. Where a method
+   * has an options bag, `_templateVars` comes after it; where it has none, before
+   * `requestOptions`. An operation that gains its first query or header parameter therefore moves
+   * `_templateVars` one argument right, and a call written for the old order
+   * (`delete(path, { computerId })`) put the target in the bag, which dropped it: the call ran
+   * on the client's own computer. The mirror of the request-option check in buildTemplateUrl.
+   *
+   * @param declared - The keys the operation itself takes as parameters (proxyLogs.list's
+   *   projectId filter): those name something in that argument and pass.
+   */
+  _refuseTemplateVarsIn(argument, slot, method, declared = []) {
+    if (argument === null || typeof argument !== "object") return;
+    const values = argument;
+    const misplaced = ["projectId", "computerId", "serviceIndex", "serverName", "server", "containerId"].filter((key) => values[key] !== void 0 && !declared.includes(key));
+    if (misplaced.length === 0) return;
+    const vars = "{ " + misplaced.join(", ") + " }";
+    throw new ValidationError(
+      method + ": " + misplaced.join(", ") + ": URL template variable" + (misplaced.length > 1 ? "s" : "") + " passed in " + (slot === "options" ? "the options argument. Pass them in the argument after it: (..., options, " + vars + ")" : "the request options argument. Pass them in the argument before it: (..., " + vars + ", requestOptions)"),
+      misplaced[0]
+    );
+  }
+  /**
+   * One layer of URL template variables (the client's defaults, or one call's) with each older
+   * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
+   * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
+   * is. The layer itself is never changed.
+   */
+  _currentTemplateVarNames(layer, source) {
+    const out = { ...layer };
+    for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+      const given = layer == null ? void 0 : layer[retired];
+      delete out[retired];
+      if (given === void 0) continue;
+      const named = out[current] ?? (layer == null ? void 0 : layer[current]);
+      if (named !== void 0 && String(named) !== String(given)) {
+        throw new ValidationError(
+          retired + " and " + current + " have different values in the " + (source === "client" ? "client" : "call") + "'s URL template variables (" + JSON.stringify(given) + ", " + JSON.stringify(named) + "): " + retired + " is the earlier name of " + current + ". Pass " + current + " only.",
+          retired
+        );
+      }
+      out[current] = named ?? given;
+    }
+    return out;
+  }
+  /**
+   * Build URL with template variables or fallback to baseURL
+   *
+   * @param path - API endpoint path
+   * @param variables - Method-level template variables to override defaults
+   * @param query - The request's query parameters. In template mode, a kit whose host index the
+   *   proxy enforces (terminal_id, browser_id, the display selectors, code's id) takes its
+   *   serviceIndex from the matching parameter, unless the call names a serviceIndex itself.
+   *   The terminal kit's `ephemeral` with no terminal id takes index 0, the proxy's
+   *   "no terminal id" host, where the kit can create the fresh session.
+   * @param pathParams - The request's path parameters. One that names the kit's index
+   *   (`/history/{terminal_id}`) picks the host before the query does.
+   * @param body - The request body. A field that names the kit's index (the terminal kit's
+   *   `/create` `terminal_id`) picks the host after the query.
+   * @returns Full URL (template mode) or path only (baseURL mode)
+   */
+  buildTemplateUrl(path, variables, query2, pathParams, body) {
+    var _a2, _b, _c;
+    const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
+    if (misplaced.length > 0) {
+      throw new ValidationError(
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
+        misplaced[0]
+      );
+    }
+    const urlPattern = this.urlTemplatePattern || "https://{projectId}-{computerId}-notes-{serviceIndex}.{serverName}.{computersDomain}";
+    const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, "client"), ...this._currentTemplateVarNames(variables, "call") };
+    if (Object.keys(allVariables).length > 0) {
+      const indexParam = findRequestServiceIndex(this._kitNamespace, query2, pathParams, body);
+      const conflict = serviceIndexConflict(this._kitNamespace, variables.serviceIndex, query2, pathParams, body);
+      if (conflict) {
+        throw new ValidationError(conflict, "serviceIndex");
+      }
+      if (indexParam && variables.serviceIndex === void 0) {
+        if (indexParam.index === void 0) {
+          throw new ValidationError(
+            indexParam.param + " " + JSON.stringify(indexParam.value) + " cannot be addressed: the kit host carries it as a non-negative integer index",
+            indexParam.param
+          );
+        }
+        allVariables.serviceIndex = indexParam.index;
+      }
+    }
+    if (variables.server !== void 0 && variables.serverName === void 0) allVariables.serverName = variables.server;
+    for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+      if (allVariables[current] !== void 0) allVariables[retired] = allVariables[current];
+    }
+    const hasVariables = Object.keys(allVariables).length > 0;
+    if (!hasVariables) {
+      return path;
+    }
+    let url2 = urlPattern;
+    for (const [key, value2] of Object.entries(allVariables)) {
+      if (value2 !== void 0) {
+        url2 = url2.replace(`{${key}}`, () => String(value2));
+      }
+    }
+    if (url2.includes("{") && url2.includes("}")) {
+      const processRef = globalThis.process;
+      if ((_a2 = processRef == null ? void 0 : processRef.env) == null ? void 0 : _a2.SDK_DEBUG) {
+        console.warn(`[Hoody SDK] URL template has unreplaced variables: ${url2}`);
+        console.warn(`[Hoody SDK] Falling back to baseURL mode.`);
+      }
+      return path;
+    }
+    const kitHost = ((_c = (_b = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(url2)) == null ? void 0 : _b[1]) == null ? void 0 : _c.replace(/:\d*$/, "")) ?? "";
+    if (kitHost.endsWith("]") || /\.(?:\d+|0x[0-9a-f]*)$/i.test(kitHost)) {
+      throw new ValidationError(
+        "The API base URL is an IP address, so no computer kit host can be built from it (kit hosts are subdomains of the API host). Use a DNS name for the base URL: localhost works for a local API.",
+        "baseURL"
+      );
+    }
+    const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url2);
+    if (hostLabel && hostLabel[2].length > 63) {
+      const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, "-t-$1");
+      url2 = hostLabel[1] + fitted + url2.slice(hostLabel[0].length);
+    }
+    return `${url2}${path}`;
+  }
+  /**
+   * The header names a credential given for ONE socket would travel in: a per-call kitAuth's own
+   * (password: Authorization; jwt or token: its `header`, else Authorization; computerClaim: both
+   * claim headers; a token read from a query parameter, or ip: none, it rides the URL or is absent),
+   * and the credential headers of the call. The WebSocket client refuses a browser connect when
+   * one of them would be dropped.
+   */
+  _wsCredentialHeaders(kitAuth, callHeaders) {
+    const names = [];
+    const auth = kitAuth;
+    if (auth !== void 0 && auth !== null && typeof auth === "object") {
+      if (auth.type === "password") {
+        names.push("Authorization");
+      } else if (auth.type === "jwt" || auth.type === "token") {
+        const viaQuery = auth.type === "token" && typeof auth.param === "string" && auth.param.trim() !== "";
+        if (!viaQuery) names.push(typeof auth.header === "string" && auth.header.trim() !== "" ? auth.header.trim() : "Authorization");
+      } else if (auth.type === "computerClaim") {
+        names.push("X-Hoody-Computer-Claim", "X-Hoody-Token");
+      }
+    }
+    for (const name of Object.keys(callHeaders ?? {})) {
+      if (/^(authorization|cookie|proxy-authorization|x-hoody-(token|computer-claim))$/i.test(name)) names.push(name);
+    }
+    return names;
+  }
+  /**
+   * Merge a call's `headers` option into requestData.headers. A name already set there (a
+   * declared header parameter that was passed) is kept, compared case-insensitively. The client
+   * folds header names by case, the last value winning, so a per-call Content-Type or Accept
+   * replaces its default. Authorization and X-Hoody-Client-ID / -Name are set by the client
+   * after these, so a per-call copy would be dropped without a word (or sent, with no token
+   * configured): they are refused, and credentials for another identity belong in another client.
+   */
+  _mergeCallHeaders(requestData, headers) {
+    if (!headers) return;
+    const merged = { ...requestData.headers ?? {} };
+    const present = new Set(Object.keys(merged).map((name) => name.toLowerCase()));
+    for (const [name, value2] of Object.entries(headers)) {
+      const lower = name.toLowerCase();
+      if (lower === "authorization" || lower === "x-hoody-client-id" || lower === "x-hoody-client-name") {
+        throw new TypeError(`headers: '${name}' is set by the client and cannot be passed per call`);
+      }
+      if (value2 === void 0 || present.has(lower)) continue;
+      merged[name] = String(value2);
+      present.add(lower);
+    }
+    requestData.headers = merged;
+  }
+  /**
+   * Read nested values from objects using dotted paths.
+   * Example: "data.items" or "data.pagination.total"
+   */
+  getPathValue(input, path) {
+    if (!path) return void 0;
+    const segments = path.split(".").filter(Boolean);
+    let current = input;
+    for (const segment of segments) {
+      if (current === void 0 || current === null) {
+        return void 0;
+      }
+      if (Array.isArray(current) && segment === "length") {
+        current = current.length;
+        continue;
+      }
+      if (typeof current !== "object") {
+        return void 0;
+      }
+      current = current[segment];
+    }
+    return current;
+  }
+  /**
+   * List the trash
+   *
+   * Returns the deleted pages, folders, databases, records and files you may restore, the last deleted first. One entry is one deletion: what was below the deleted node comes back with it and has no entry of its own, unless it was deleted before.
+   */
+  async list(notebookId, options, _templateVars) {
+    const { limit, cursor, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    this._refuseTemplateVarsIn(options, "options", "notes.trash.list");
+    if (notebookId === void 0 || notebookId === null) {
+      throw new ValidationError("notebookId is required", "notebookId");
+    }
+    if (typeof notebookId !== "string" && (typeof notebookId !== "number" || !Number.isFinite(notebookId))) {
+      throw new ValidationError("notes.trash.list(notebookId): expected string, got " + (notebookId === null ? "null" : Array.isArray(notebookId) ? "array" : typeof notebookId === "number" ? "number " + notebookId : typeof notebookId), "notebookId");
+    }
+    if (notebookId !== void 0 && notebookId !== null) {
+    }
+    if (limit !== void 0 && limit !== null) {
+      const __named = typeof limit === "string" && /^-?\d+$/.test(limit) ? Number(limit) : limit;
+      {
+        const limit2 = __named;
+        if (typeof limit2 !== "number" || !Number.isFinite(limit2) || !Number.isInteger(limit2)) {
+          throw new ValidationError("limit must be an integer", "limit");
+        }
+        if (limit2 < 1) {
+          throw new ValidationError("limit must be >= 1", "limit");
+        }
+        if (limit2 > 100) {
+          throw new ValidationError("limit must be <= 100", "limit");
+        }
+      }
+    }
+    if (cursor !== void 0 && cursor !== null) {
+    }
+    const requestData = {};
+    requestData.query = {};
+    if (limit !== void 0) {
+      requestData.query["limit"] = limit;
+    }
+    if (cursor !== void 0) {
+      requestData.query["cursor"] = cursor;
+    }
+    let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/trash`, _templateVars || {}, requestData.query, { "notebookId": notebookId });
+    requestUrl = requestUrl.replace("{notebookId}", () => {
+      const v = String(notebookId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("notebookId must not be empty", "notebookId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('notebookId must not be a "." or ".." path segment', "notebookId");
+      }
+      return encodeURIComponent(v);
+    });
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.get(requestUrl, requestData);
+  }
+  /**
+   * Async iterator helper for paginated operation list.
+   * Advances option `cursor` (cursor); starts where the caller's arguments say.
+   */
+  async *listIterator(...args) {
+    this._refuseTemplateVarsIn(args[1], "options", "notes.trash.listIterator");
+    const paginationType = "cursor";
+    const advanceMode = "cursor";
+    const itemsPath = "data.items";
+    const itemsFallbackPath = null;
+    const totalPath = null;
+    const nextCursorPath = "data.nextCursor";
+    const hasMorePath = null;
+    const advanceSlot = { kind: "options", index: 1, key: "cursor" };
+    const limitSlot = { kind: "options", index: 1, key: "limit" };
+    const defaultLimit = 50;
+    const maxPages = 1e3;
+    const requestArgs = [...args];
+    const readSlot = (slot) => {
+      const holder = requestArgs[slot.index];
+      return holder && typeof holder === "object" && !Array.isArray(holder) ? holder[slot.key] : void 0;
+    };
+    const writeSlot = (slot, value2) => {
+      var _a2;
+      const holder = requestArgs[slot.index];
+      const copy = {};
+      if (holder && typeof holder === "object" && !Array.isArray(holder)) {
+        const seen = /* @__PURE__ */ new Set();
+        for (let level = holder; level !== null && level !== Object.prototype; level = Object.getPrototypeOf(level)) {
+          for (const key of Object.getOwnPropertyNames(level)) {
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const value3 = holder[key];
+            if (value3 === void 0) continue;
+            if (typeof value3 === "function" && ((_a2 = Object.getOwnPropertyDescriptor(level, key)) == null ? void 0 : _a2.enumerable) !== true) continue;
+            copy[key] = value3;
+          }
+        }
+      }
+      if (value2 === void 0) delete copy[slot.key];
+      else copy[slot.key] = value2;
+      requestArgs[slot.index] = copy;
+    };
+    const asCount = (value2) => {
+      if (typeof value2 === "number" && Number.isFinite(value2)) return value2;
+      if (typeof value2 === "string" && /^\d+$/.test(value2.trim())) return Number(value2.trim());
+      return void 0;
+    };
+    const initialAdvance = advanceSlot === null ? void 0 : readSlot(advanceSlot);
+    let position = advanceMode === "page" ? asCount(initialAdvance) ?? 1 : asCount(initialAdvance) ?? 0;
+    const isCursor = (value2) => typeof value2 === "string" && value2.length > 0 || typeof value2 === "number" && Number.isFinite(value2);
+    let cursor = advanceMode === "cursor" && isCursor(initialAdvance) ? initialAdvance : void 0;
+    if (limitSlot !== null && defaultLimit !== null && readSlot(limitSlot) === void 0) {
+      writeSlot(limitSlot, defaultLimit);
+    }
+    const startPosition = position;
+    const startCursor = cursor;
+    let firstPageLength;
+    const sizePaths = limitSlot === null || advanceMode !== "page" ? [] : ["", "meta.", "pagination.", "data.", "data.meta.", "data.pagination."].map((prefix) => prefix + limitSlot.key);
+    let reportedSize;
+    let fetchedCount = 0;
+    const echoPaths = advanceSlot === null || advanceMode === "cursor" ? [] : ["", "meta.", "pagination.", "data.", "data.meta.", "data.pagination."].map((prefix) => prefix + advanceSlot.key);
+    let previousEcho;
+    let previousIdentities;
+    let largestTotal;
+    const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
+    for (let pageCount = 1; ; pageCount += 1) {
+      if (pageCount > maxPages) {
+        throw new Error(`listIterator: stopped after ${maxPages} pages without reaching the end of the collection (paginationType ${paginationType}); narrow the request or page manually.`);
+      }
+      for (const maybeOpts of requestArgs) {
+        const sig = maybeOpts == null ? void 0 : maybeOpts.signal;
+        if (sig && sig.aborted) {
+          const reason = sig.reason;
+          throw reason instanceof Error ? reason : new Error("Paginator aborted before fetching next page.");
+        }
+      }
+      if (advanceSlot !== null) {
+        writeSlot(advanceSlot, advanceMode === "cursor" ? cursor : position);
+      }
+      const response = await this.list(...requestArgs);
+      let items = this.getPathValue(response, itemsPath);
+      if (!Array.isArray(items) && itemsFallbackPath !== null) {
+        const fallback = this.getPathValue(response, itemsFallbackPath);
+        if (Array.isArray(fallback)) items = fallback;
+      }
+      if (items !== void 0 && items !== null && !Array.isArray(items)) {
+        throw new Error(`listIterator: the response field "${itemsPath}" is not a list, so this response is not a page of items.`);
+      }
+      const pageItems = Array.isArray(items) ? items : [];
+      const total = totalPath === null ? void 0 : this.getPathValue(response, totalPath);
+      if (advanceMode === "single" && typeof total === "number" && Number.isFinite(total) && pageItems.length < total) {
+        throw new Error(`listIterator: the response holds ${pageItems.length} of ${total} items and the operation has no page, offset or cursor parameter to fetch the rest.`);
+      }
+      const totalCount = typeof total === "number" && Number.isFinite(total) ? total : void 0;
+      if (totalCount !== void 0) largestTotal = largestTotal === void 0 ? totalCount : Math.max(largestTotal, totalCount);
+      if (pageItems.length === 0) {
+        if (advanceMode === "cursor" && nextCursorPath !== null) {
+          const emptyHasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
+          const emptyNext = this.getPathValue(response, nextCursorPath);
+          const moved = isCursor(emptyNext) && emptyNext !== cursor;
+          if (emptyHasMore === true && !moved) {
+            throw new Error(`listIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+          }
+          if (moved && emptyHasMore !== false) {
+            cursor = emptyNext;
+            continue;
+          }
+        }
+        if (advanceMode === "cursor" && fromFirstRow && totalCount !== void 0 && fetchedCount < totalCount) {
+          throw new Error(`listIterator: the server returned an empty page but reports ${totalCount} items and only ${fetchedCount} have been returned.`);
+        }
+        return;
+      }
+      let echo;
+      for (const echoPath of echoPaths) {
+        echo = asCount(this.getPathValue(response, echoPath));
+        if (echo !== void 0) break;
+      }
+      if (echo !== void 0 && previousEcho !== void 0 && echo === previousEcho) {
+        throw new Error(`listIterator: the server answered ${advanceSlot.key} ${echo} twice, so it does not honour ${advanceSlot.key}; stopping instead of returning duplicates.`);
+      }
+      previousEcho = echo;
+      const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
+      const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
+      if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        throw new Error(`listIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
+      }
+      previousIdentities = identities;
+      fetchedCount += pageItems.length;
+      if (advanceMode !== "single" && fromFirstRow && largestTotal !== void 0 && fetchedCount > largestTotal) {
+        throw new Error(`listIterator: the server has returned ${fetchedCount} rows but has reported at most ${largestTotal}, so it is not advancing through the collection.`);
+      }
+      if (firstPageLength === void 0) {
+        firstPageLength = pageItems.length;
+        for (const sizePath of sizePaths) {
+          const size = asCount(this.getPathValue(response, sizePath));
+          if (size !== void 0 && size > 0) {
+            reportedSize = size;
+            break;
+          }
+        }
+      }
+      for (const item of pageItems) {
+        yield item;
+      }
+      if (advanceMode === "single") return;
+      const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
+      const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
+      let hasNext;
+      if (typeof hasMore === "boolean") {
+        hasNext = hasMore;
+      } else if (advanceMode === "cursor") {
+        hasNext = isCursor(nextCursor);
+        if (!hasNext && startCursor === void 0 && typeof total === "number" && Number.isFinite(total) && fetchedCount < total) {
+          throw new Error(`listIterator: the response carries no cursor at "${nextCursorPath}" but reports ${total} items and only ${fetchedCount} have been returned.`);
+        }
+      } else if (typeof total === "number" && Number.isFinite(total)) {
+        const servedSize = reportedSize ?? firstPageLength ?? 0;
+        const skipped = advanceMode === "page" ? (startPosition - 1) * servedSize : startPosition;
+        hasNext = skipped + fetchedCount < total;
+      } else {
+        hasNext = true;
+      }
+      if (!hasNext) return;
+      if (advanceMode === "cursor") {
+        if (!isCursor(nextCursor) || nextCursor === cursor) {
+          throw new Error(`listIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+        }
+        cursor = nextCursor;
+      } else {
+        position += advanceMode === "page" ? 1 : pageItems.length;
+      }
+    }
+  }
+  /**
+   * Fetch every item across all pages for operation list, as one array.
+   * Use listIterator to read page by page.
+   */
+  async listAll(...args) {
+    this._refuseTemplateVarsIn(args[1], "options", "notes.trash.listAll");
+    const items = [];
+    for await (const item of this.listIterator(...args)) {
+      items.push(item);
+    }
+    return items;
+  }
+  /**
+   * Restore a node from the trash
+   *
+   * Puts a deleted node back where it was, with everything that was below it and everything that belongs to it: text, versions, comments, files, reactions and roles. All ids stay the same. When the node it was in is in the trash, gone, or in another section or channel now, the answer is `409` with code `trash_place_missing`: restore that first, or name a place with `parentId`. Another place than the old one needs the right to delete it where it was (`canDeleteForever` in the list). A channel with threads, and what holds one, stays in its section, and does not go into or out of another channel there: `409` with code `threads_stay`. Send an `X-Idempotency-Key` to repeat a request whose answer was lost.
+   */
+  async restore(notebookId, nodeId, data, options, _templateVars) {
+    const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    refuseRetiredOptions(options, "notes.trash.restore", [["XIdempotencyKey", "idempotencyKey"]]);
+    this._refuseTemplateVarsIn(options, "options", "notes.trash.restore");
+    if (notebookId === void 0 || notebookId === null) {
+      throw new ValidationError("notebookId is required", "notebookId");
+    }
+    if (typeof notebookId !== "string" && (typeof notebookId !== "number" || !Number.isFinite(notebookId))) {
+      throw new ValidationError("notes.trash.restore(notebookId): expected string, got " + (notebookId === null ? "null" : Array.isArray(notebookId) ? "array" : typeof notebookId === "number" ? "number " + notebookId : typeof notebookId), "notebookId");
+    }
+    if (notebookId !== void 0 && notebookId !== null) {
+    }
+    if (nodeId === void 0 || nodeId === null) {
+      throw new ValidationError("nodeId is required", "nodeId");
+    }
+    if (typeof nodeId !== "string" && (typeof nodeId !== "number" || !Number.isFinite(nodeId))) {
+      throw new ValidationError("notes.trash.restore(nodeId): expected string, got " + (nodeId === null ? "null" : Array.isArray(nodeId) ? "array" : typeof nodeId === "number" ? "number " + nodeId : typeof nodeId), "nodeId");
+    }
+    if (nodeId !== void 0 && nodeId !== null) {
+    }
+    if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+      if (typeof idempotencyKey === "string" && idempotencyKey.length > 256) {
+        throw new ValidationError("idempotencyKey must be at most 256 characters", "idempotencyKey");
+      }
+    }
+    const requestData = {};
+    requestData.body = data;
+    if (typeof data === "string") requestData.jsonStringBody = true;
+    let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/trash/{nodeId}/restore`, _templateVars || {}, requestData.query, { "notebookId": notebookId, "nodeId": nodeId }, requestData.body);
+    requestUrl = requestUrl.replace("{notebookId}", () => {
+      const v = String(notebookId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("notebookId must not be empty", "notebookId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('notebookId must not be a "." or ".." path segment', "notebookId");
+      }
+      return encodeURIComponent(v);
+    });
+    requestUrl = requestUrl.replace("{nodeId}", () => {
+      const v = String(nodeId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("nodeId must not be empty", "nodeId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('nodeId must not be a "." or ".." path segment', "nodeId");
+      }
+      return encodeURIComponent(v);
+    });
+    requestData.headers = requestData.headers || {};
+    if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+      requestData.headers["X-Idempotency-Key"] = String(idempotencyKey);
+    }
+    requestData.declaredIdempotencyKeyHeader = "X-Idempotency-Key";
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.post(requestUrl, requestData);
+  }
+  /**
+   * Delete a node in the trash for good
+   *
+   * Deletes a node that is in the trash for good, with everything that was deleted with it. This cannot be undone. It needs the right that deleting it from its place needed.
+   */
+  async delete(notebookId, nodeId, options, _templateVars) {
+    const { deletionId, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    this._refuseTemplateVarsIn(options, "options", "notes.trash.delete");
+    if (notebookId === void 0 || notebookId === null) {
+      throw new ValidationError("notebookId is required", "notebookId");
+    }
+    if (typeof notebookId !== "string" && (typeof notebookId !== "number" || !Number.isFinite(notebookId))) {
+      throw new ValidationError("notes.trash.delete(notebookId): expected string, got " + (notebookId === null ? "null" : Array.isArray(notebookId) ? "array" : typeof notebookId === "number" ? "number " + notebookId : typeof notebookId), "notebookId");
+    }
+    if (notebookId !== void 0 && notebookId !== null) {
+    }
+    if (nodeId === void 0 || nodeId === null) {
+      throw new ValidationError("nodeId is required", "nodeId");
+    }
+    if (typeof nodeId !== "string" && (typeof nodeId !== "number" || !Number.isFinite(nodeId))) {
+      throw new ValidationError("notes.trash.delete(nodeId): expected string, got " + (nodeId === null ? "null" : Array.isArray(nodeId) ? "array" : typeof nodeId === "number" ? "number " + nodeId : typeof nodeId), "nodeId");
+    }
+    if (nodeId !== void 0 && nodeId !== null) {
+    }
+    if (deletionId !== void 0 && deletionId !== null) {
+    }
+    const requestData = {};
+    requestData.query = {};
+    if (deletionId !== void 0) {
+      requestData.query["deletionId"] = deletionId;
+    }
+    let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/trash/{nodeId}`, _templateVars || {}, requestData.query, { "notebookId": notebookId, "nodeId": nodeId });
+    requestUrl = requestUrl.replace("{notebookId}", () => {
+      const v = String(notebookId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("notebookId must not be empty", "notebookId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('notebookId must not be a "." or ".." path segment', "notebookId");
+      }
+      return encodeURIComponent(v);
+    });
+    requestUrl = requestUrl.replace("{nodeId}", () => {
+      const v = String(nodeId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("nodeId must not be empty", "nodeId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('nodeId must not be a "." or ".." path segment', "nodeId");
+      }
+      return encodeURIComponent(v);
+    });
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.delete(requestUrl, requestData);
+  }
+  /**
+   * Empty the trash
+   *
+   * Deletes these entries of the trash for good. This cannot be undone. List the trash first, all pages, and send the `deletionId` of every entry with `canDeleteForever`: only what your user saw is deleted, nothing that came since. At most 1000 per request; send more in several requests.
+   */
+  async empty(notebookId, data, _templateVars, requestOptions) {
+    this._refuseTemplateVarsIn(requestOptions, "requestOptions", "notes.trash.empty");
+    if (notebookId === void 0 || notebookId === null) {
+      throw new ValidationError("notebookId is required", "notebookId");
+    }
+    if (typeof notebookId !== "string" && (typeof notebookId !== "number" || !Number.isFinite(notebookId))) {
+      throw new ValidationError("notes.trash.empty(notebookId): expected string, got " + (notebookId === null ? "null" : Array.isArray(notebookId) ? "array" : typeof notebookId === "number" ? "number " + notebookId : typeof notebookId), "notebookId");
+    }
+    if (notebookId !== void 0 && notebookId !== null) {
+    }
+    if (data === void 0 || data === null) {
+      throw new ValidationError("data is required", "data");
+    }
+    const requestData = {};
+    requestData.body = data;
+    if (typeof data === "string") requestData.jsonStringBody = true;
+    let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/trash/empty`, _templateVars || {}, requestData.query, { "notebookId": notebookId }, requestData.body);
+    requestUrl = requestUrl.replace("{notebookId}", () => {
+      const v = String(notebookId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("notebookId must not be empty", "notebookId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('notebookId must not be a "." or ".." path segment', "notebookId");
+      }
+      return encodeURIComponent(v);
+    });
+    this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
+    if (requestOptions == null ? void 0 : requestOptions.signal) {
+      requestData.signal = requestOptions.signal;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.timeoutMs) !== void 0) {
+      requestData.timeoutMs = requestOptions.timeoutMs;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.retries) !== void 0) {
+      requestData.retries = requestOptions.retries;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.retryDelayMs) !== void 0) {
+      requestData.retryDelayMs = requestOptions.retryDelayMs;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.retryOnStatuses) !== void 0) {
+      requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.middlewareContext) !== void 0) {
+      requestData.middlewareContext = requestOptions.middlewareContext;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.authRetry) !== void 0) {
+      requestData.authRetry = requestOptions.authRetry;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.cache) !== void 0) {
+      requestData.cache = requestOptions.cache;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.rawResponse) !== void 0) {
+      requestData.rawResponse = requestOptions.rawResponse;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.responseType) !== void 0) {
+      requestData.responseType = requestOptions.responseType;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.responseIsFinal) === true) {
+      requestData.responseIsFinal = true;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.keyedInProgressWait) !== void 0) {
+      requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.redactBodyKeys) !== void 0) {
+      requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
+      requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.post(requestUrl, requestData);
+  }
+};
+
+// generated/notes/trash.service.ts
+var TrashService = class extends TrashServiceBase {
+  // Add custom properties here
+};
+
 // generated/notes/members.service.generated.ts
 var MembersServiceBase = class {
   constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
@@ -169984,7 +172090,7 @@ var MembersServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -170430,7 +172536,7 @@ var MutationsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -170650,6 +172756,1289 @@ var MutationsService = class extends MutationsServiceBase {
   // Add custom properties here
 };
 
+// generated/notes/views.service.generated.ts
+var ViewsServiceBase = class {
+  constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
+    this.defaultUrlTemplateVariables = defaultUrlTemplateVariables;
+    __publicField(this, "http");
+    __publicField(this, "_kitNamespace");
+    __publicField(this, "urlTemplatePattern");
+    this._kitNamespace = namespace;
+    this.http = namespace ? this._wrapHttpClient(http, namespace) : http;
+    this.urlTemplatePattern = urlTemplatePattern;
+  }
+  /**
+   * Wrap HttpClient to auto-inject _kitNamespace into middlewareContext
+   */
+  _wrapHttpClient(http, ns) {
+    const dataIndexByMethod = {
+      get: 1,
+      post: 1,
+      put: 1,
+      patch: 1,
+      delete: 1,
+      head: 1,
+      options: 1,
+      mkcol: 1,
+      copy: 1,
+      move: 1,
+      lock: 1,
+      unlock: 1,
+      propfind: 1,
+      proppatch: 1,
+      checkauth: 1,
+      logout: 1,
+      prepareUpgrade: 1,
+      request: 2,
+      stream: 2,
+      streamEvents: 2
+    };
+    return new Proxy(http, {
+      get: (target, prop) => {
+        const val = target[prop];
+        if (typeof val === "function" && typeof prop === "string" && Object.prototype.hasOwnProperty.call(dataIndexByMethod, prop)) {
+          return (...args) => {
+            const dataIndex = dataIndexByMethod[prop];
+            const data = args[dataIndex] ? { ...args[dataIndex] } : {};
+            data.middlewareContext = { ...data.middlewareContext, _kitNamespace: ns };
+            args[dataIndex] = data;
+            return val.apply(target, args);
+          };
+        }
+        return typeof val === "function" ? val.bind(target) : val;
+      }
+    });
+  }
+  /**
+   * Refuse URL template variables given in the argument next to `_templateVars`. Where a method
+   * has an options bag, `_templateVars` comes after it; where it has none, before
+   * `requestOptions`. An operation that gains its first query or header parameter therefore moves
+   * `_templateVars` one argument right, and a call written for the old order
+   * (`delete(path, { computerId })`) put the target in the bag, which dropped it: the call ran
+   * on the client's own computer. The mirror of the request-option check in buildTemplateUrl.
+   *
+   * @param declared - The keys the operation itself takes as parameters (proxyLogs.list's
+   *   projectId filter): those name something in that argument and pass.
+   */
+  _refuseTemplateVarsIn(argument, slot, method, declared = []) {
+    if (argument === null || typeof argument !== "object") return;
+    const values = argument;
+    const misplaced = ["projectId", "computerId", "serviceIndex", "serverName", "server", "containerId"].filter((key) => values[key] !== void 0 && !declared.includes(key));
+    if (misplaced.length === 0) return;
+    const vars = "{ " + misplaced.join(", ") + " }";
+    throw new ValidationError(
+      method + ": " + misplaced.join(", ") + ": URL template variable" + (misplaced.length > 1 ? "s" : "") + " passed in " + (slot === "options" ? "the options argument. Pass them in the argument after it: (..., options, " + vars + ")" : "the request options argument. Pass them in the argument before it: (..., " + vars + ", requestOptions)"),
+      misplaced[0]
+    );
+  }
+  /**
+   * One layer of URL template variables (the client's defaults, or one call's) with each older
+   * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
+   * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
+   * is. The layer itself is never changed.
+   */
+  _currentTemplateVarNames(layer, source) {
+    const out = { ...layer };
+    for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+      const given = layer == null ? void 0 : layer[retired];
+      delete out[retired];
+      if (given === void 0) continue;
+      const named = out[current] ?? (layer == null ? void 0 : layer[current]);
+      if (named !== void 0 && String(named) !== String(given)) {
+        throw new ValidationError(
+          retired + " and " + current + " have different values in the " + (source === "client" ? "client" : "call") + "'s URL template variables (" + JSON.stringify(given) + ", " + JSON.stringify(named) + "): " + retired + " is the earlier name of " + current + ". Pass " + current + " only.",
+          retired
+        );
+      }
+      out[current] = named ?? given;
+    }
+    return out;
+  }
+  /**
+   * Build URL with template variables or fallback to baseURL
+   *
+   * @param path - API endpoint path
+   * @param variables - Method-level template variables to override defaults
+   * @param query - The request's query parameters. In template mode, a kit whose host index the
+   *   proxy enforces (terminal_id, browser_id, the display selectors, code's id) takes its
+   *   serviceIndex from the matching parameter, unless the call names a serviceIndex itself.
+   *   The terminal kit's `ephemeral` with no terminal id takes index 0, the proxy's
+   *   "no terminal id" host, where the kit can create the fresh session.
+   * @param pathParams - The request's path parameters. One that names the kit's index
+   *   (`/history/{terminal_id}`) picks the host before the query does.
+   * @param body - The request body. A field that names the kit's index (the terminal kit's
+   *   `/create` `terminal_id`) picks the host after the query.
+   * @returns Full URL (template mode) or path only (baseURL mode)
+   */
+  buildTemplateUrl(path, variables, query2, pathParams, body) {
+    var _a2, _b, _c;
+    const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
+    if (misplaced.length > 0) {
+      throw new ValidationError(
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
+        misplaced[0]
+      );
+    }
+    const urlPattern = this.urlTemplatePattern || "https://{projectId}-{computerId}-notes-{serviceIndex}.{serverName}.{computersDomain}";
+    const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, "client"), ...this._currentTemplateVarNames(variables, "call") };
+    if (Object.keys(allVariables).length > 0) {
+      const indexParam = findRequestServiceIndex(this._kitNamespace, query2, pathParams, body);
+      const conflict = serviceIndexConflict(this._kitNamespace, variables.serviceIndex, query2, pathParams, body);
+      if (conflict) {
+        throw new ValidationError(conflict, "serviceIndex");
+      }
+      if (indexParam && variables.serviceIndex === void 0) {
+        if (indexParam.index === void 0) {
+          throw new ValidationError(
+            indexParam.param + " " + JSON.stringify(indexParam.value) + " cannot be addressed: the kit host carries it as a non-negative integer index",
+            indexParam.param
+          );
+        }
+        allVariables.serviceIndex = indexParam.index;
+      }
+    }
+    if (variables.server !== void 0 && variables.serverName === void 0) allVariables.serverName = variables.server;
+    for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+      if (allVariables[current] !== void 0) allVariables[retired] = allVariables[current];
+    }
+    const hasVariables = Object.keys(allVariables).length > 0;
+    if (!hasVariables) {
+      return path;
+    }
+    let url2 = urlPattern;
+    for (const [key, value2] of Object.entries(allVariables)) {
+      if (value2 !== void 0) {
+        url2 = url2.replace(`{${key}}`, () => String(value2));
+      }
+    }
+    if (url2.includes("{") && url2.includes("}")) {
+      const processRef = globalThis.process;
+      if ((_a2 = processRef == null ? void 0 : processRef.env) == null ? void 0 : _a2.SDK_DEBUG) {
+        console.warn(`[Hoody SDK] URL template has unreplaced variables: ${url2}`);
+        console.warn(`[Hoody SDK] Falling back to baseURL mode.`);
+      }
+      return path;
+    }
+    const kitHost = ((_c = (_b = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(url2)) == null ? void 0 : _b[1]) == null ? void 0 : _c.replace(/:\d*$/, "")) ?? "";
+    if (kitHost.endsWith("]") || /\.(?:\d+|0x[0-9a-f]*)$/i.test(kitHost)) {
+      throw new ValidationError(
+        "The API base URL is an IP address, so no computer kit host can be built from it (kit hosts are subdomains of the API host). Use a DNS name for the base URL: localhost works for a local API.",
+        "baseURL"
+      );
+    }
+    const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url2);
+    if (hostLabel && hostLabel[2].length > 63) {
+      const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, "-t-$1");
+      url2 = hostLabel[1] + fitted + url2.slice(hostLabel[0].length);
+    }
+    return `${url2}${path}`;
+  }
+  /**
+   * The header names a credential given for ONE socket would travel in: a per-call kitAuth's own
+   * (password: Authorization; jwt or token: its `header`, else Authorization; computerClaim: both
+   * claim headers; a token read from a query parameter, or ip: none, it rides the URL or is absent),
+   * and the credential headers of the call. The WebSocket client refuses a browser connect when
+   * one of them would be dropped.
+   */
+  _wsCredentialHeaders(kitAuth, callHeaders) {
+    const names = [];
+    const auth = kitAuth;
+    if (auth !== void 0 && auth !== null && typeof auth === "object") {
+      if (auth.type === "password") {
+        names.push("Authorization");
+      } else if (auth.type === "jwt" || auth.type === "token") {
+        const viaQuery = auth.type === "token" && typeof auth.param === "string" && auth.param.trim() !== "";
+        if (!viaQuery) names.push(typeof auth.header === "string" && auth.header.trim() !== "" ? auth.header.trim() : "Authorization");
+      } else if (auth.type === "computerClaim") {
+        names.push("X-Hoody-Computer-Claim", "X-Hoody-Token");
+      }
+    }
+    for (const name of Object.keys(callHeaders ?? {})) {
+      if (/^(authorization|cookie|proxy-authorization|x-hoody-(token|computer-claim))$/i.test(name)) names.push(name);
+    }
+    return names;
+  }
+  /**
+   * Merge a call's `headers` option into requestData.headers. A name already set there (a
+   * declared header parameter that was passed) is kept, compared case-insensitively. The client
+   * folds header names by case, the last value winning, so a per-call Content-Type or Accept
+   * replaces its default. Authorization and X-Hoody-Client-ID / -Name are set by the client
+   * after these, so a per-call copy would be dropped without a word (or sent, with no token
+   * configured): they are refused, and credentials for another identity belong in another client.
+   */
+  _mergeCallHeaders(requestData, headers) {
+    if (!headers) return;
+    const merged = { ...requestData.headers ?? {} };
+    const present = new Set(Object.keys(merged).map((name) => name.toLowerCase()));
+    for (const [name, value2] of Object.entries(headers)) {
+      const lower = name.toLowerCase();
+      if (lower === "authorization" || lower === "x-hoody-client-id" || lower === "x-hoody-client-name") {
+        throw new TypeError(`headers: '${name}' is set by the client and cannot be passed per call`);
+      }
+      if (value2 === void 0 || present.has(lower)) continue;
+      merged[name] = String(value2);
+      present.add(lower);
+    }
+    requestData.headers = merged;
+  }
+  /**
+   * Read nested values from objects using dotted paths.
+   * Example: "data.items" or "data.pagination.total"
+   */
+  getPathValue(input, path) {
+    if (!path) return void 0;
+    const segments = path.split(".").filter(Boolean);
+    let current = input;
+    for (const segment of segments) {
+      if (current === void 0 || current === null) {
+        return void 0;
+      }
+      if (Array.isArray(current) && segment === "length") {
+        current = current.length;
+        continue;
+      }
+      if (typeof current !== "object") {
+        return void 0;
+      }
+      current = current[segment];
+    }
+    return current;
+  }
+  /**
+   * Read one open view
+   *
+   * One open tab with the type and title of what it shows. With `include=text` also the selected text, read from the stored document: only when the tab has saved everything and the document is still the one the selection was made in. Otherwise `text` is null and `textReason` says why; a wrong or shortened text is never returned. With `waitMs` the answer waits up to that long for the tab to save; when page or selection change meanwhile, it comes at once, without text and with the reason `changed`. A view that is closed, or shows a page the caller may not read, answers 404 `not_found`.
+   */
+  async get(notebookId, viewId, options, _templateVars) {
+    const { include, waitMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    this._refuseTemplateVarsIn(options, "options", "notes.views.get");
+    if (notebookId === void 0 || notebookId === null) {
+      throw new ValidationError("notebookId is required", "notebookId");
+    }
+    if (typeof notebookId !== "string" && (typeof notebookId !== "number" || !Number.isFinite(notebookId))) {
+      throw new ValidationError("notes.views.get(notebookId): expected string, got " + (notebookId === null ? "null" : Array.isArray(notebookId) ? "array" : typeof notebookId === "number" ? "number " + notebookId : typeof notebookId), "notebookId");
+    }
+    if (notebookId !== void 0 && notebookId !== null) {
+    }
+    if (viewId === void 0 || viewId === null) {
+      throw new ValidationError("viewId is required", "viewId");
+    }
+    if (typeof viewId !== "string" && (typeof viewId !== "number" || !Number.isFinite(viewId))) {
+      throw new ValidationError("notes.views.get(viewId): expected string, got " + (viewId === null ? "null" : Array.isArray(viewId) ? "array" : typeof viewId === "number" ? "number " + viewId : typeof viewId), "viewId");
+    }
+    if (viewId !== void 0 && viewId !== null) {
+      if (typeof viewId === "string" && !new RegExp("^[A-Za-z0-9_-]{16,64}$").test(viewId)) {
+        throw new ValidationError("viewId must match pattern: ^[A-Za-z0-9_-]{16,64}$", "viewId");
+      }
+    }
+    if (include !== void 0 && include !== null) {
+      if (!["text"].includes(include)) {
+        throw new ValidationError("include must be one of: text", "include");
+      }
+    }
+    if (waitMs !== void 0 && waitMs !== null) {
+      const __named = typeof waitMs === "string" && /^-?\d+$/.test(waitMs) ? Number(waitMs) : waitMs;
+      {
+        const waitMs2 = __named;
+        if (typeof waitMs2 !== "number" || !Number.isFinite(waitMs2) || !Number.isInteger(waitMs2)) {
+          throw new ValidationError("waitMs must be an integer", "waitMs");
+        }
+        if (waitMs2 > 5e3) {
+          throw new ValidationError("waitMs must be <= 5000", "waitMs");
+        }
+      }
+    }
+    const requestData = {};
+    requestData.query = {};
+    if (include !== void 0) {
+      requestData.query["include"] = include;
+    }
+    if (waitMs !== void 0) {
+      requestData.query["waitMs"] = waitMs;
+    }
+    let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/views/{viewId}`, _templateVars || {}, requestData.query, { "notebookId": notebookId, "viewId": viewId });
+    requestUrl = requestUrl.replace("{notebookId}", () => {
+      const v = String(notebookId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("notebookId must not be empty", "notebookId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('notebookId must not be a "." or ".." path segment', "notebookId");
+      }
+      return encodeURIComponent(v);
+    });
+    requestUrl = requestUrl.replace("{viewId}", () => {
+      const v = String(viewId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("viewId must not be empty", "viewId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('viewId must not be a "." or ".." path segment', "viewId");
+      }
+      return encodeURIComponent(v);
+    });
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.get(requestUrl, requestData);
+  }
+  /**
+   * Report what a tab shows
+   *
+   * An open Notes tab says which page it shows and what is selected in it. The Notes web app does this by itself; other programs read the views. It is kept in memory only: nothing is written to the notebook, so it also works in a read-only one. A view that is not reported again goes away: after 60 seconds when it is visible, after 180 seconds when it is not. Only the user whose view it is can report it. A notebook holds 200 views: another one gets 429 `too_many_requests`. The body is limited to 16 KB.
+   */
+  async report(notebookId, viewId, data, _templateVars, requestOptions) {
+    this._refuseTemplateVarsIn(requestOptions, "requestOptions", "notes.views.report");
+    if (notebookId === void 0 || notebookId === null) {
+      throw new ValidationError("notebookId is required", "notebookId");
+    }
+    if (typeof notebookId !== "string" && (typeof notebookId !== "number" || !Number.isFinite(notebookId))) {
+      throw new ValidationError("notes.views.report(notebookId): expected string, got " + (notebookId === null ? "null" : Array.isArray(notebookId) ? "array" : typeof notebookId === "number" ? "number " + notebookId : typeof notebookId), "notebookId");
+    }
+    if (notebookId !== void 0 && notebookId !== null) {
+    }
+    if (viewId === void 0 || viewId === null) {
+      throw new ValidationError("viewId is required", "viewId");
+    }
+    if (typeof viewId !== "string" && (typeof viewId !== "number" || !Number.isFinite(viewId))) {
+      throw new ValidationError("notes.views.report(viewId): expected string, got " + (viewId === null ? "null" : Array.isArray(viewId) ? "array" : typeof viewId === "number" ? "number " + viewId : typeof viewId), "viewId");
+    }
+    if (viewId !== void 0 && viewId !== null) {
+      if (typeof viewId === "string" && !new RegExp("^[A-Za-z0-9_-]{16,64}$").test(viewId)) {
+        throw new ValidationError("viewId must match pattern: ^[A-Za-z0-9_-]{16,64}$", "viewId");
+      }
+    }
+    if (data === void 0 || data === null) {
+      throw new ValidationError("data is required", "data");
+    }
+    const requestData = {};
+    requestData.body = data;
+    if (typeof data === "string") requestData.jsonStringBody = true;
+    let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/views/{viewId}`, _templateVars || {}, requestData.query, { "notebookId": notebookId, "viewId": viewId }, requestData.body);
+    requestUrl = requestUrl.replace("{notebookId}", () => {
+      const v = String(notebookId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("notebookId must not be empty", "notebookId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('notebookId must not be a "." or ".." path segment', "notebookId");
+      }
+      return encodeURIComponent(v);
+    });
+    requestUrl = requestUrl.replace("{viewId}", () => {
+      const v = String(viewId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("viewId must not be empty", "viewId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('viewId must not be a "." or ".." path segment', "viewId");
+      }
+      return encodeURIComponent(v);
+    });
+    this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
+    if (requestOptions == null ? void 0 : requestOptions.signal) {
+      requestData.signal = requestOptions.signal;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.timeoutMs) !== void 0) {
+      requestData.timeoutMs = requestOptions.timeoutMs;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.retries) !== void 0) {
+      requestData.retries = requestOptions.retries;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.retryDelayMs) !== void 0) {
+      requestData.retryDelayMs = requestOptions.retryDelayMs;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.retryOnStatuses) !== void 0) {
+      requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.middlewareContext) !== void 0) {
+      requestData.middlewareContext = requestOptions.middlewareContext;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.authRetry) !== void 0) {
+      requestData.authRetry = requestOptions.authRetry;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.cache) !== void 0) {
+      requestData.cache = requestOptions.cache;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.rawResponse) !== void 0) {
+      requestData.rawResponse = requestOptions.rawResponse;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.responseType) !== void 0) {
+      requestData.responseType = requestOptions.responseType;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.responseIsFinal) === true) {
+      requestData.responseIsFinal = true;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.keyedInProgressWait) !== void 0) {
+      requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.redactBodyKeys) !== void 0) {
+      requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
+      requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.put(requestUrl, requestData);
+  }
+  /**
+   * Take a view away
+   *
+   * The tab closes, or no longer reports itself. Answers 204 also when there is no such view. For three minutes a report with an equal or lower `seq` is ignored, so a late one does not bring the view back (the last 1,000 closed views of a notebook are remembered). Only the user whose view it is can take it away.
+   */
+  async close(notebookId, viewId, options, _templateVars) {
+    const { seq, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    this._refuseTemplateVarsIn(options, "options", "notes.views.close");
+    if (notebookId === void 0 || notebookId === null) {
+      throw new ValidationError("notebookId is required", "notebookId");
+    }
+    if (typeof notebookId !== "string" && (typeof notebookId !== "number" || !Number.isFinite(notebookId))) {
+      throw new ValidationError("notes.views.close(notebookId): expected string, got " + (notebookId === null ? "null" : Array.isArray(notebookId) ? "array" : typeof notebookId === "number" ? "number " + notebookId : typeof notebookId), "notebookId");
+    }
+    if (notebookId !== void 0 && notebookId !== null) {
+    }
+    if (viewId === void 0 || viewId === null) {
+      throw new ValidationError("viewId is required", "viewId");
+    }
+    if (typeof viewId !== "string" && (typeof viewId !== "number" || !Number.isFinite(viewId))) {
+      throw new ValidationError("notes.views.close(viewId): expected string, got " + (viewId === null ? "null" : Array.isArray(viewId) ? "array" : typeof viewId === "number" ? "number " + viewId : typeof viewId), "viewId");
+    }
+    if (viewId !== void 0 && viewId !== null) {
+      if (typeof viewId === "string" && !new RegExp("^[A-Za-z0-9_-]{16,64}$").test(viewId)) {
+        throw new ValidationError("viewId must match pattern: ^[A-Za-z0-9_-]{16,64}$", "viewId");
+      }
+    }
+    if (seq === void 0 || seq === null) {
+      throw new ValidationError("seq is required", "seq");
+    }
+    if (seq !== void 0 && seq !== null) {
+      const __named = typeof seq === "string" && /^-?\d+$/.test(seq) ? Number(seq) : seq;
+      {
+        const seq2 = __named;
+        if (typeof seq2 !== "number" || !Number.isFinite(seq2) || !Number.isInteger(seq2)) {
+          throw new ValidationError("seq must be an integer", "seq");
+        }
+        if (seq2 > 9007199254740991) {
+          throw new ValidationError("seq must be <= 9007199254740991", "seq");
+        }
+      }
+    }
+    const requestData = {};
+    requestData.query = {};
+    if (seq !== void 0) {
+      requestData.query["seq"] = seq;
+    }
+    let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/views/{viewId}`, _templateVars || {}, requestData.query, { "notebookId": notebookId, "viewId": viewId });
+    requestUrl = requestUrl.replace("{notebookId}", () => {
+      const v = String(notebookId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("notebookId must not be empty", "notebookId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('notebookId must not be a "." or ".." path segment', "notebookId");
+      }
+      return encodeURIComponent(v);
+    });
+    requestUrl = requestUrl.replace("{viewId}", () => {
+      const v = String(viewId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("viewId must not be empty", "viewId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('viewId must not be a "." or ".." path segment', "viewId");
+      }
+      return encodeURIComponent(v);
+    });
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.bodyAsData = true;
+    return this.http.delete(requestUrl, requestData);
+  }
+  /**
+   * List what is open in Notes
+   *
+   * Every open tab of the Notes web app in this notebook that reports itself, the one a person used last first: which page it shows and what is selected there. A view on a page the caller may not read is left out. A person can switch the reporting off in the settings of their browser. To follow changes, open the event stream instead of asking again and again.
+   */
+  async list(notebookId, options, _templateVars) {
+    const { label, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    this._refuseTemplateVarsIn(options, "options", "notes.views.list");
+    if (notebookId === void 0 || notebookId === null) {
+      throw new ValidationError("notebookId is required", "notebookId");
+    }
+    if (typeof notebookId !== "string" && (typeof notebookId !== "number" || !Number.isFinite(notebookId))) {
+      throw new ValidationError("notes.views.list(notebookId): expected string, got " + (notebookId === null ? "null" : Array.isArray(notebookId) ? "array" : typeof notebookId === "number" ? "number " + notebookId : typeof notebookId), "notebookId");
+    }
+    if (notebookId !== void 0 && notebookId !== null) {
+    }
+    if (label !== void 0 && label !== null) {
+      if (typeof label === "string" && !new RegExp("^[A-Za-z0-9_-]{1,64}$").test(label)) {
+        throw new ValidationError("label must match pattern: ^[A-Za-z0-9_-]{1,64}$", "label");
+      }
+    }
+    const requestData = {};
+    requestData.query = {};
+    if (label !== void 0) {
+      requestData.query["label"] = label;
+    }
+    let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/views`, _templateVars || {}, requestData.query, { "notebookId": notebookId });
+    requestUrl = requestUrl.replace("{notebookId}", () => {
+      const v = String(notebookId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("notebookId must not be empty", "notebookId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('notebookId must not be a "." or ".." path segment', "notebookId");
+      }
+      return encodeURIComponent(v);
+    });
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.get(requestUrl, requestData);
+  }
+  /**
+   * Follow the open views live
+   *
+   * A `text/event-stream` that stays open. The first event is `views.snapshot` with `{"views": [...]}`: every open view the caller may read, the last used first. After it, `view.changed` carries a whole view that is new or has changed, and `view.closed` carries `{"viewId": "..."}`. The events hold neither title nor text; read the single view for those. Changes that follow each other closely may arrive as one event with the newest state. Nothing is replayed: after a break, connect again and start from the new snapshot. A comment line is sent every 15 seconds. Rights are checked when an event is sent; a view on a page the caller may not read any more is told as `view.closed`. The stream ends when the caller loses the notebook, when rights change while something sent is still unread, and when nothing has been read for about a minute: connect again. The server keeps 64 streams open: another call gets 429 `too_many_requests` with `Retry-After`.
+   */
+  async stream(notebookId, options, _templateVars) {
+    const { label, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    this._refuseTemplateVarsIn(options, "options", "notes.views.stream");
+    if (notebookId === void 0 || notebookId === null) {
+      throw new ValidationError("notebookId is required", "notebookId");
+    }
+    if (typeof notebookId !== "string" && (typeof notebookId !== "number" || !Number.isFinite(notebookId))) {
+      throw new ValidationError("notes.views.stream(notebookId): expected string, got " + (notebookId === null ? "null" : Array.isArray(notebookId) ? "array" : typeof notebookId === "number" ? "number " + notebookId : typeof notebookId), "notebookId");
+    }
+    if (notebookId !== void 0 && notebookId !== null) {
+    }
+    if (label !== void 0 && label !== null) {
+      if (typeof label === "string" && !new RegExp("^[A-Za-z0-9_-]{1,64}$").test(label)) {
+        throw new ValidationError("label must match pattern: ^[A-Za-z0-9_-]{1,64}$", "label");
+      }
+    }
+    const requestData = {};
+    requestData.query = {};
+    if (label !== void 0) {
+      requestData.query["label"] = label;
+    }
+    let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/views/events`, _templateVars || {}, requestData.query, { "notebookId": notebookId });
+    requestUrl = requestUrl.replace("{notebookId}", () => {
+      const v = String(notebookId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("notebookId must not be empty", "notebookId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('notebookId must not be a "." or ".." path segment', "notebookId");
+      }
+      return encodeURIComponent(v);
+    });
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.bodyAsData = true;
+    return this.http.streamEvents("get", requestUrl, requestData);
+  }
+  /**
+   * Open a page in a tab
+   *
+   * Asks one open Notes tab to show a page, and with `blockId` to scroll to that block and mark it for a moment. Only the user whose view it is can ask, and only for something they may read. 202 means that the request was passed on, not that the page is open: while the person types in the tab, or something they wrote there is not saved or sent yet, it waits, and after 10 seconds it is dropped. A later request replaces one that waits. That the page is open can be read from the view: its `nodeId` changes. The tab does not come to the front, and its cursor is not moved.
+   */
+  async show(notebookId, viewId, data, _templateVars, requestOptions) {
+    this._refuseTemplateVarsIn(requestOptions, "requestOptions", "notes.views.show");
+    if (notebookId === void 0 || notebookId === null) {
+      throw new ValidationError("notebookId is required", "notebookId");
+    }
+    if (typeof notebookId !== "string" && (typeof notebookId !== "number" || !Number.isFinite(notebookId))) {
+      throw new ValidationError("notes.views.show(notebookId): expected string, got " + (notebookId === null ? "null" : Array.isArray(notebookId) ? "array" : typeof notebookId === "number" ? "number " + notebookId : typeof notebookId), "notebookId");
+    }
+    if (notebookId !== void 0 && notebookId !== null) {
+    }
+    if (viewId === void 0 || viewId === null) {
+      throw new ValidationError("viewId is required", "viewId");
+    }
+    if (typeof viewId !== "string" && (typeof viewId !== "number" || !Number.isFinite(viewId))) {
+      throw new ValidationError("notes.views.show(viewId): expected string, got " + (viewId === null ? "null" : Array.isArray(viewId) ? "array" : typeof viewId === "number" ? "number " + viewId : typeof viewId), "viewId");
+    }
+    if (viewId !== void 0 && viewId !== null) {
+      if (typeof viewId === "string" && !new RegExp("^[A-Za-z0-9_-]{16,64}$").test(viewId)) {
+        throw new ValidationError("viewId must match pattern: ^[A-Za-z0-9_-]{16,64}$", "viewId");
+      }
+    }
+    if (data === void 0 || data === null) {
+      throw new ValidationError("data is required", "data");
+    }
+    const requestData = {};
+    requestData.body = data;
+    if (typeof data === "string") requestData.jsonStringBody = true;
+    let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/views/{viewId}/show`, _templateVars || {}, requestData.query, { "notebookId": notebookId, "viewId": viewId }, requestData.body);
+    requestUrl = requestUrl.replace("{notebookId}", () => {
+      const v = String(notebookId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("notebookId must not be empty", "notebookId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('notebookId must not be a "." or ".." path segment', "notebookId");
+      }
+      return encodeURIComponent(v);
+    });
+    requestUrl = requestUrl.replace("{viewId}", () => {
+      const v = String(viewId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("viewId must not be empty", "viewId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('viewId must not be a "." or ".." path segment', "viewId");
+      }
+      return encodeURIComponent(v);
+    });
+    this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
+    if (requestOptions == null ? void 0 : requestOptions.signal) {
+      requestData.signal = requestOptions.signal;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.timeoutMs) !== void 0) {
+      requestData.timeoutMs = requestOptions.timeoutMs;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.retries) !== void 0) {
+      requestData.retries = requestOptions.retries;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.retryDelayMs) !== void 0) {
+      requestData.retryDelayMs = requestOptions.retryDelayMs;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.retryOnStatuses) !== void 0) {
+      requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.middlewareContext) !== void 0) {
+      requestData.middlewareContext = requestOptions.middlewareContext;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.authRetry) !== void 0) {
+      requestData.authRetry = requestOptions.authRetry;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.cache) !== void 0) {
+      requestData.cache = requestOptions.cache;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.rawResponse) !== void 0) {
+      requestData.rawResponse = requestOptions.rawResponse;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.responseType) !== void 0) {
+      requestData.responseType = requestOptions.responseType;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.responseIsFinal) === true) {
+      requestData.responseIsFinal = true;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.keyedInProgressWait) !== void 0) {
+      requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.redactBodyKeys) !== void 0) {
+      requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
+      requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.post(requestUrl, requestData);
+  }
+};
+
+// generated/notes/views.service.ts
+var ViewsService = class extends ViewsServiceBase {
+  // Add custom properties here
+};
+
+// generated/notes/changes.service.generated.ts
+var ChangesServiceBase = class {
+  constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
+    this.defaultUrlTemplateVariables = defaultUrlTemplateVariables;
+    __publicField(this, "http");
+    __publicField(this, "_kitNamespace");
+    __publicField(this, "urlTemplatePattern");
+    this._kitNamespace = namespace;
+    this.http = namespace ? this._wrapHttpClient(http, namespace) : http;
+    this.urlTemplatePattern = urlTemplatePattern;
+  }
+  /**
+   * Wrap HttpClient to auto-inject _kitNamespace into middlewareContext
+   */
+  _wrapHttpClient(http, ns) {
+    const dataIndexByMethod = {
+      get: 1,
+      post: 1,
+      put: 1,
+      patch: 1,
+      delete: 1,
+      head: 1,
+      options: 1,
+      mkcol: 1,
+      copy: 1,
+      move: 1,
+      lock: 1,
+      unlock: 1,
+      propfind: 1,
+      proppatch: 1,
+      checkauth: 1,
+      logout: 1,
+      prepareUpgrade: 1,
+      request: 2,
+      stream: 2,
+      streamEvents: 2
+    };
+    return new Proxy(http, {
+      get: (target, prop) => {
+        const val = target[prop];
+        if (typeof val === "function" && typeof prop === "string" && Object.prototype.hasOwnProperty.call(dataIndexByMethod, prop)) {
+          return (...args) => {
+            const dataIndex = dataIndexByMethod[prop];
+            const data = args[dataIndex] ? { ...args[dataIndex] } : {};
+            data.middlewareContext = { ...data.middlewareContext, _kitNamespace: ns };
+            args[dataIndex] = data;
+            return val.apply(target, args);
+          };
+        }
+        return typeof val === "function" ? val.bind(target) : val;
+      }
+    });
+  }
+  /**
+   * Refuse URL template variables given in the argument next to `_templateVars`. Where a method
+   * has an options bag, `_templateVars` comes after it; where it has none, before
+   * `requestOptions`. An operation that gains its first query or header parameter therefore moves
+   * `_templateVars` one argument right, and a call written for the old order
+   * (`delete(path, { computerId })`) put the target in the bag, which dropped it: the call ran
+   * on the client's own computer. The mirror of the request-option check in buildTemplateUrl.
+   *
+   * @param declared - The keys the operation itself takes as parameters (proxyLogs.list's
+   *   projectId filter): those name something in that argument and pass.
+   */
+  _refuseTemplateVarsIn(argument, slot, method, declared = []) {
+    if (argument === null || typeof argument !== "object") return;
+    const values = argument;
+    const misplaced = ["projectId", "computerId", "serviceIndex", "serverName", "server", "containerId"].filter((key) => values[key] !== void 0 && !declared.includes(key));
+    if (misplaced.length === 0) return;
+    const vars = "{ " + misplaced.join(", ") + " }";
+    throw new ValidationError(
+      method + ": " + misplaced.join(", ") + ": URL template variable" + (misplaced.length > 1 ? "s" : "") + " passed in " + (slot === "options" ? "the options argument. Pass them in the argument after it: (..., options, " + vars + ")" : "the request options argument. Pass them in the argument before it: (..., " + vars + ", requestOptions)"),
+      misplaced[0]
+    );
+  }
+  /**
+   * One layer of URL template variables (the client's defaults, or one call's) with each older
+   * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
+   * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
+   * is. The layer itself is never changed.
+   */
+  _currentTemplateVarNames(layer, source) {
+    const out = { ...layer };
+    for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+      const given = layer == null ? void 0 : layer[retired];
+      delete out[retired];
+      if (given === void 0) continue;
+      const named = out[current] ?? (layer == null ? void 0 : layer[current]);
+      if (named !== void 0 && String(named) !== String(given)) {
+        throw new ValidationError(
+          retired + " and " + current + " have different values in the " + (source === "client" ? "client" : "call") + "'s URL template variables (" + JSON.stringify(given) + ", " + JSON.stringify(named) + "): " + retired + " is the earlier name of " + current + ". Pass " + current + " only.",
+          retired
+        );
+      }
+      out[current] = named ?? given;
+    }
+    return out;
+  }
+  /**
+   * Build URL with template variables or fallback to baseURL
+   *
+   * @param path - API endpoint path
+   * @param variables - Method-level template variables to override defaults
+   * @param query - The request's query parameters. In template mode, a kit whose host index the
+   *   proxy enforces (terminal_id, browser_id, the display selectors, code's id) takes its
+   *   serviceIndex from the matching parameter, unless the call names a serviceIndex itself.
+   *   The terminal kit's `ephemeral` with no terminal id takes index 0, the proxy's
+   *   "no terminal id" host, where the kit can create the fresh session.
+   * @param pathParams - The request's path parameters. One that names the kit's index
+   *   (`/history/{terminal_id}`) picks the host before the query does.
+   * @param body - The request body. A field that names the kit's index (the terminal kit's
+   *   `/create` `terminal_id`) picks the host after the query.
+   * @returns Full URL (template mode) or path only (baseURL mode)
+   */
+  buildTemplateUrl(path, variables, query2, pathParams, body) {
+    var _a2, _b, _c;
+    const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
+    if (misplaced.length > 0) {
+      throw new ValidationError(
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
+        misplaced[0]
+      );
+    }
+    const urlPattern = this.urlTemplatePattern || "https://{projectId}-{computerId}-notes-{serviceIndex}.{serverName}.{computersDomain}";
+    const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, "client"), ...this._currentTemplateVarNames(variables, "call") };
+    if (Object.keys(allVariables).length > 0) {
+      const indexParam = findRequestServiceIndex(this._kitNamespace, query2, pathParams, body);
+      const conflict = serviceIndexConflict(this._kitNamespace, variables.serviceIndex, query2, pathParams, body);
+      if (conflict) {
+        throw new ValidationError(conflict, "serviceIndex");
+      }
+      if (indexParam && variables.serviceIndex === void 0) {
+        if (indexParam.index === void 0) {
+          throw new ValidationError(
+            indexParam.param + " " + JSON.stringify(indexParam.value) + " cannot be addressed: the kit host carries it as a non-negative integer index",
+            indexParam.param
+          );
+        }
+        allVariables.serviceIndex = indexParam.index;
+      }
+    }
+    if (variables.server !== void 0 && variables.serverName === void 0) allVariables.serverName = variables.server;
+    for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+      if (allVariables[current] !== void 0) allVariables[retired] = allVariables[current];
+    }
+    const hasVariables = Object.keys(allVariables).length > 0;
+    if (!hasVariables) {
+      return path;
+    }
+    let url2 = urlPattern;
+    for (const [key, value2] of Object.entries(allVariables)) {
+      if (value2 !== void 0) {
+        url2 = url2.replace(`{${key}}`, () => String(value2));
+      }
+    }
+    if (url2.includes("{") && url2.includes("}")) {
+      const processRef = globalThis.process;
+      if ((_a2 = processRef == null ? void 0 : processRef.env) == null ? void 0 : _a2.SDK_DEBUG) {
+        console.warn(`[Hoody SDK] URL template has unreplaced variables: ${url2}`);
+        console.warn(`[Hoody SDK] Falling back to baseURL mode.`);
+      }
+      return path;
+    }
+    const kitHost = ((_c = (_b = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(url2)) == null ? void 0 : _b[1]) == null ? void 0 : _c.replace(/:\d*$/, "")) ?? "";
+    if (kitHost.endsWith("]") || /\.(?:\d+|0x[0-9a-f]*)$/i.test(kitHost)) {
+      throw new ValidationError(
+        "The API base URL is an IP address, so no computer kit host can be built from it (kit hosts are subdomains of the API host). Use a DNS name for the base URL: localhost works for a local API.",
+        "baseURL"
+      );
+    }
+    const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url2);
+    if (hostLabel && hostLabel[2].length > 63) {
+      const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, "-t-$1");
+      url2 = hostLabel[1] + fitted + url2.slice(hostLabel[0].length);
+    }
+    return `${url2}${path}`;
+  }
+  /**
+   * The header names a credential given for ONE socket would travel in: a per-call kitAuth's own
+   * (password: Authorization; jwt or token: its `header`, else Authorization; computerClaim: both
+   * claim headers; a token read from a query parameter, or ip: none, it rides the URL or is absent),
+   * and the credential headers of the call. The WebSocket client refuses a browser connect when
+   * one of them would be dropped.
+   */
+  _wsCredentialHeaders(kitAuth, callHeaders) {
+    const names = [];
+    const auth = kitAuth;
+    if (auth !== void 0 && auth !== null && typeof auth === "object") {
+      if (auth.type === "password") {
+        names.push("Authorization");
+      } else if (auth.type === "jwt" || auth.type === "token") {
+        const viaQuery = auth.type === "token" && typeof auth.param === "string" && auth.param.trim() !== "";
+        if (!viaQuery) names.push(typeof auth.header === "string" && auth.header.trim() !== "" ? auth.header.trim() : "Authorization");
+      } else if (auth.type === "computerClaim") {
+        names.push("X-Hoody-Computer-Claim", "X-Hoody-Token");
+      }
+    }
+    for (const name of Object.keys(callHeaders ?? {})) {
+      if (/^(authorization|cookie|proxy-authorization|x-hoody-(token|computer-claim))$/i.test(name)) names.push(name);
+    }
+    return names;
+  }
+  /**
+   * Merge a call's `headers` option into requestData.headers. A name already set there (a
+   * declared header parameter that was passed) is kept, compared case-insensitively. The client
+   * folds header names by case, the last value winning, so a per-call Content-Type or Accept
+   * replaces its default. Authorization and X-Hoody-Client-ID / -Name are set by the client
+   * after these, so a per-call copy would be dropped without a word (or sent, with no token
+   * configured): they are refused, and credentials for another identity belong in another client.
+   */
+  _mergeCallHeaders(requestData, headers) {
+    if (!headers) return;
+    const merged = { ...requestData.headers ?? {} };
+    const present = new Set(Object.keys(merged).map((name) => name.toLowerCase()));
+    for (const [name, value2] of Object.entries(headers)) {
+      const lower = name.toLowerCase();
+      if (lower === "authorization" || lower === "x-hoody-client-id" || lower === "x-hoody-client-name") {
+        throw new TypeError(`headers: '${name}' is set by the client and cannot be passed per call`);
+      }
+      if (value2 === void 0 || present.has(lower)) continue;
+      merged[name] = String(value2);
+      present.add(lower);
+    }
+    requestData.headers = merged;
+  }
+  /**
+   * Read nested values from objects using dotted paths.
+   * Example: "data.items" or "data.pagination.total"
+   */
+  getPathValue(input, path) {
+    if (!path) return void 0;
+    const segments = path.split(".").filter(Boolean);
+    let current = input;
+    for (const segment of segments) {
+      if (current === void 0 || current === null) {
+        return void 0;
+      }
+      if (Array.isArray(current) && segment === "length") {
+        current = current.length;
+        continue;
+      }
+      if (typeof current !== "object") {
+        return void 0;
+      }
+      current = current[segment];
+    }
+    return current;
+  }
+  /**
+     * Follow the changes of a notebook live
+     *
+     * A `text/event-stream` that stays open. It says which pages and other nodes of the notebook have a new state, after it is stored: read them again. It does not tell every step in between: writes that follow each other may arrive as one event, and the same state may be told twice. No event holds content.
+  
+  The first event is `changes.open` with `{"id": ...}`, the place the stream starts from. After it, each event is named `change`, has an `id:` line, and JSON with `id`, `time` (of the latest write), `nodeId`, `nodeType`, `parentId`, `revision` (of the node itself) and `kinds`, what was written:
+  
+  - `node`: the node is new, or its name or another of its fields changed.
+  - `document`: its content. The event then has `documentRevision`. Somebody typing causes about one a second.
+  - `comment`: a comment on it was written, edited, resolved, deleted, or follows its text to another place. Read the comments of the page.
+  - `file`: its file has been uploaded.
+  - `moved`: it lies under another parent, `parentId`, and everything under it moved along without an event of its own. Read it and all that is under it, with content and comments: you may not have it, or not any more.
+  - `deleted`: it is gone. Forget the node and everything under it, which is not told one by one. There is no `revision`. Those who could read it before are told.
+  
+  To keep a copy of a notebook, connect without `since_id` first. Read the notebook while you take what the stream tells, and apply that afterwards, in its order. Nodes may be deleted while you read the list of nodes: let each page of it start with the last node of the page before, and go back a page when it starts with another one (compare `id` and `createdAt`). Then, once and before you apply what the stream told meanwhile, forget nodes whose parent you do not have, with everything under them.
+  
+  When you read a node because of an event, store it first. If you do not have its parent, read that too, with content and comments, and so on up to one you have. When a node answers 404, on this way too, forget it and everything under it, the node you came from included.
+  
+  Two known limits: when a client gives a new node the id of a deleted one, what was under the old one can stay in your copy; and one made again with its id within the same millisecond looks like the same node in the list.
+  
+  After a break, connect again with `since_id`, the last id received: everything new since then comes first. Ids grow, also across a restart of the server; numbers left out mean nothing. The server remembers the latest 2,000 changes per notebook, in memory, where writes of one kind to one node count once. When something since `since_id` may be missing, which is also so after a restart, it answers 409 `history_gap`: make the copy again, as at first. The event `lag`, with the same ids, ends a stream that can no longer tell everything: its reader was too slow, or a page was moved under one that has been deleted since. Make the copy again here too.
+  
+  Rights are checked when an event is sent. A page the caller may not read then is not told, not even that it was taken from them. The event `end` with `{"reason": "shutdown"}` or `{"reason": "no-access"}` closes the stream when the server stops or the caller loses the notebook. It also ends when rights change while something sent is still unread, and when nothing has been read for about a minute: connect again with the last id. A comment line is sent every 15 seconds. The server keeps 64 streams open: another call gets 429 `too_many_requests` with `Retry-After`.
+     */
+  async stream(notebookId, options, _templateVars) {
+    const { since_id, kinds, lastEventId, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    refuseRetiredOptions(options, "notes.changes.stream", [["LastEventID", "lastEventId"]]);
+    this._refuseTemplateVarsIn(options, "options", "notes.changes.stream");
+    if (notebookId === void 0 || notebookId === null) {
+      throw new ValidationError("notebookId is required", "notebookId");
+    }
+    if (typeof notebookId !== "string" && (typeof notebookId !== "number" || !Number.isFinite(notebookId))) {
+      throw new ValidationError("notes.changes.stream(notebookId): expected string, got " + (notebookId === null ? "null" : Array.isArray(notebookId) ? "array" : typeof notebookId === "number" ? "number " + notebookId : typeof notebookId), "notebookId");
+    }
+    if (notebookId !== void 0 && notebookId !== null) {
+    }
+    if (since_id !== void 0 && since_id !== null) {
+      if (typeof since_id === "string" && !new RegExp("^\\d{1,15}$").test(since_id)) {
+        throw new ValidationError("since_id must match pattern: ^\\d{1,15}$", "since_id");
+      }
+    }
+    if (kinds !== void 0 && kinds !== null) {
+    }
+    if (lastEventId !== void 0 && lastEventId !== null) {
+      if (typeof lastEventId === "string" && !new RegExp("^\\d{1,15}$").test(lastEventId)) {
+        throw new ValidationError("lastEventId must match pattern: ^\\d{1,15}$", "lastEventId");
+      }
+    }
+    const requestData = {};
+    requestData.query = {};
+    if (since_id !== void 0) {
+      requestData.query["since_id"] = since_id;
+    }
+    if (kinds !== void 0) {
+      requestData.query["kinds"] = kinds;
+    }
+    let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/changes/events`, _templateVars || {}, requestData.query, { "notebookId": notebookId });
+    requestUrl = requestUrl.replace("{notebookId}", () => {
+      const v = String(notebookId);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("notebookId must not be empty", "notebookId");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('notebookId must not be a "." or ".." path segment', "notebookId");
+      }
+      return encodeURIComponent(v);
+    });
+    requestData.headers = requestData.headers || {};
+    if (lastEventId !== void 0) {
+      requestData.headers["Last-Event-ID"] = String(lastEventId);
+    }
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.bodyAsData = true;
+    return this.http.streamEvents("get", requestUrl, requestData);
+  }
+};
+
+// generated/notes/changes.service.ts
+var ChangesService = class extends ChangesServiceBase {
+  // Add custom properties here
+};
+
 // generated/tunnel/index.ts
 var tunnel_exports = {};
 __export(tunnel_exports, {
@@ -170778,7 +174167,7 @@ var BindingsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -171089,7 +174478,7 @@ var KitServiceBase15 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -171458,7 +174847,7 @@ var SessionsServiceBase3 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -171862,7 +175251,7 @@ var TunnelServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -172180,7 +175569,7 @@ var KitServiceBase16 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -172491,7 +175880,7 @@ var UpstreamServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -173022,7 +176411,7 @@ var KitServiceBase17 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -173445,7 +176834,7 @@ var CatalogServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -173765,7 +177154,7 @@ var RunServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -174450,7 +177839,7 @@ var JobsServiceBase2 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -175018,7 +178407,7 @@ var SourcesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -175767,7 +179156,7 @@ var ProfilesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -176381,7 +179770,7 @@ var RecipesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -177168,7 +180557,7 @@ var ProxyLogsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -178345,7 +181734,7 @@ var VmsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -180182,7 +183571,7 @@ var SnapshotsServiceBase2 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -180837,7 +184226,7 @@ var SnapshotsExportServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -181456,7 +184845,7 @@ var IsosServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -182240,7 +185629,7 @@ var IsosDownloadsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -182790,7 +186179,7 @@ var OsinfoServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -183116,7 +186505,7 @@ var ImportsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -183902,7 +187291,7 @@ var GuestAgentServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -184321,7 +187710,7 @@ var UnidentifiedRunsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -184724,7 +188113,7 @@ var ConsoleServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -185164,7 +188553,7 @@ var EventsServiceBase5 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -185587,7 +188976,7 @@ var KitServiceBase18 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -186018,7 +189407,7 @@ var TemplatesServiceBase2 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -186227,14 +189616,16 @@ __export(agent_exports, {
   BotsPeersService: () => BotsPeersService,
   BotsService: () => BotsService,
   BotsWatchService: () => BotsWatchService,
-  ChangesService: () => ChangesService,
+  ChangesService: () => ChangesService2,
   CompletionsService: () => CompletionsService,
   ComputersService: () => ComputersService2,
   DefinitionsService: () => DefinitionsService,
   FeedsBotsService: () => FeedsBotsService,
   FeedsCardsService: () => FeedsCardsService,
   FeedsCostsService: () => FeedsCostsService,
+  FeedsDirectionService: () => FeedsDirectionService,
   FeedsMadeService: () => FeedsMadeService,
+  FeedsMakingService: () => FeedsMakingService,
   FeedsMapService: () => FeedsMapService,
   FeedsModelsService: () => FeedsModelsService,
   FeedsService: () => FeedsService,
@@ -186285,6 +189676,7 @@ __export(agent_exports, {
   SettingsService: () => SettingsService,
   SkillsHubService: () => SkillsHubService,
   SkillsService: () => SkillsService,
+  TimersService: () => TimersService,
   TodosProposalsService: () => TodosProposalsService,
   TodosService: () => TodosService,
   ToolsService: () => ToolsService,
@@ -186432,7 +189824,7 @@ var AcpServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -186827,7 +190219,7 @@ var AcpServiceBase = class {
   /**
    * Preview copying Claude Code files to another computer.
    *
-   * Plans copying one file or a directory below the home folder from a source computer onto a target computer, and writes nothing. Credential files and Claude Code state that carries logins or conversations are never copied; a directory sync of ~/.claude copies only its configuration (settings.json, CLAUDE.md, keybindings.json, agents, commands, skills, output-styles, hooks). At most 200 files, 8 MiB in all and 2 MiB per file. The reply lists each file with its size and whether it already exists on the target, and a preview_token the apply takes. Apply it with POST /api/v1/agent/acp/agents/{agent}/file-syncs/apply, the token in the body. Access is decided by the computer's proxy permission policy. Both computers must be in the request's realm. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+   * Plans copying one file or a directory below the home folder from a source computer onto a target computer, and writes nothing. Credential files and Claude Code state that carries logins or conversations are never copied; a directory sync of ~/.claude copies only its configuration (settings.json, CLAUDE.md, keybindings.json, agents, commands, skills, output-styles, hooks). A key, token or password written in any other file, such as settings.json, a hook, a skill or a .env file, is copied with it: files_with_keys names the planned files that look like they hold one. At most 200 files, 8 MiB in all and 2 MiB per file. The reply lists each file with its size and whether it already exists on the target, and a preview_token the apply takes. Apply it with POST /api/v1/agent/acp/agents/{agent}/file-syncs/apply, the token in the body. Access is decided by the computer's proxy permission policy. Both computers must be in the request's realm. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
    */
   async previewFileSync(agent, data, options, _templateVars) {
     const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -187575,7 +190967,7 @@ var FilesServiceBase3 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -188120,7 +191512,7 @@ var DefinitionsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -189891,7 +193283,7 @@ var AudioServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -195300,7 +198692,7 @@ var BotsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -198897,7 +202289,7 @@ var BotsChannelsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -199508,7 +202900,7 @@ var BotsChannelsServiceBase = class {
   /**
    * Connect a Bot to a chat app.
    *
-   * Checks the credentials with the chat app and stores them; a channel created on, while the Bot's channels are not paused, also takes the bot account for this channel. A channel created off, or while the Bot's channels are paused, is only checked: the bot account is not taken and nothing runs it until it is turned on and the channels run. The credentials are never returned. With dm_policy owner (the default) the answer carries the owner's enrolment code once; send it to the bot in a direct message to pair yourself. Slack needs token (xoxb-) and app_token (xapp-); a Slack bot token missing a scope the channel needs is refused 422 channel_credentials_invalid (reason missing_scope). A Telegram bot with a webhook is refused 409 channel_conflict (reason webhook_set), whether the channel is created on or off, unless delete_webhook is true, which removes the webhook (also for a channel created off, which then keeps nothing taken). While the Bot's channels are paused, delete_webhook is refused 409 channel_conflict (reason bot_paused) and nothing is created: resume the channels, then send it again. Discord's intents are not checked at create: once the channel connects, a refused message content intent reads state degraded (state_reason message_content_missing) and refused intents read auth_failed (state_reason missing_intent). With an Idempotency-Key the same create sent again returns the same channel and creates nothing twice. A channel connects the Bot to one bot account in a chat app; people paired with it talk to the Bot there. 503 service_unavailable means the Bot's channels are being handed over or their store is not available right now: send the request again, after Retry-After when it is set. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+   * Checks the bot token with the chat app and stores the credentials (of Slack's app_token only its form and the app id in it: Slack accepts or refuses it when the channel starts); a channel created on, while the Bot's channels are not paused, also takes the bot account for this channel. A channel created off, or while the Bot's channels are paused, is only checked: the bot account is not taken and nothing runs it until it is turned on and the channels run. The credentials are never returned. With dm_policy owner (the default) the answer carries the owner's enrolment code once; send it to the bot in a direct message to pair yourself. Slack needs token (xoxb-) and app_token (xapp-); a Slack bot token missing a scope the channel needs is refused 422 channel_credentials_invalid (reason missing_scope). A Telegram bot with a webhook is refused 409 channel_conflict (reason webhook_set), whether the channel is created on or off, unless delete_webhook is true, which removes the webhook (also for a channel created off, which then keeps nothing taken). While the Bot's channels are paused, delete_webhook is refused 409 channel_conflict (reason bot_paused) and nothing is created: resume the channels, then send it again. Discord's intents are not checked at create: once the channel connects, a refused message content intent reads state degraded for a moment, then connected without it (state_reason and note message_content_missing), and refused intents read auth_failed (state_reason missing_intent). With an Idempotency-Key the same create sent again returns the same channel and creates nothing twice. A channel connects the Bot to one bot account in a chat app; people paired with it talk to the Bot there. 503 service_unavailable means the Bot's channels are being handed over or their store is not available right now: send the request again, after Retry-After when it is set. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
    */
   async create(id, data, options, _templateVars) {
     const { idempotencyKey, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -200311,7 +203703,7 @@ var BotsChannelsServiceBase = class {
   /**
    * Replace a channel&#x27;s credentials.
    *
-   * Checks the new credentials with the chat app and stores them. They must belong to the same bot account: credentials of another account are refused 409 channel_identity_changed and nothing changes. On a Slack channel an omitted app_token keeps the stored one and only the bot token is replaced; a given app_token replaces it and is checked like on create. The credentials are never returned. A channel connects the Bot to one bot account in a chat app; people paired with it talk to the Bot there. 503 service_unavailable means the Bot's channels are being handed over or their store is not available right now: send the request again, after Retry-After when it is set. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+   * Checks the new bot token with the chat app and stores the new credentials. They must belong to the same bot account: credentials of another account are refused 409 channel_identity_changed and nothing changes. On a Slack channel an omitted app_token keeps the stored one and only the bot token is replaced; a given app_token replaces it, and as on create only its form and the app id in it are checked: Slack accepts or refuses it when the channel starts. The credentials are never returned. A channel connects the Bot to one bot account in a chat app; people paired with it talk to the Bot there. 503 service_unavailable means the Bot's channels are being handed over or their store is not available right now: send the request again, after Retry-After when it is set. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
    */
   async setCredentials(id, cid, data, options, _templateVars) {
     const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -201154,7 +204546,7 @@ var BotsFilesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -202174,7 +205566,7 @@ var BotsMessagesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -202733,7 +206125,7 @@ var BotsNoticedServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -203398,7 +206790,7 @@ var BotsPeersServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -204230,7 +207622,7 @@ var BotsWatchServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -204552,7 +207944,7 @@ var BotsWatchService = class extends BotsWatchServiceBase {
 };
 
 // generated/agent/changes.service.generated.ts
-var ChangesServiceBase = class {
+var ChangesServiceBase2 = class {
   constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
     this.defaultUrlTemplateVariables = defaultUrlTemplateVariables;
     __publicField(this, "http");
@@ -204670,7 +208062,7 @@ var ChangesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -204953,7 +208345,7 @@ var ChangesServiceBase = class {
 };
 
 // generated/agent/changes.service.ts
-var ChangesService = class extends ChangesServiceBase {
+var ChangesService2 = class extends ChangesServiceBase2 {
   // Add custom properties here
 };
 
@@ -205076,7 +208468,7 @@ var ComputersServiceBase2 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -205621,7 +209013,7 @@ var FeedsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -206148,7 +209540,7 @@ var FeedsServiceBase = class {
   /**
    * Pause a Feed.
    *
-   * Asks no model any more. A call already under way is still finished and counted. The cards that wait can still be read and answered. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+   * Asks no model any more, and sends the Bot nothing more. A call already under way is still finished and counted, and so is what the Bot has begun. The cards that wait can still be read and answered. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
    */
   async pause(feed, options, _templateVars) {
     const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -206233,9 +209625,96 @@ var FeedsServiceBase = class {
     return this.http.post(requestUrl, requestData);
   }
   /**
+   * Send the decisions to the Bot now.
+   *
+   * Decisions go to the first Bot of the Feed by themselves, a few seconds after the last one. This sends what waits without that pause, and tries a message that did not get through at once. A Bot that is busy reads it when its own turn is over. It approves nothing the Bot has asked for: spending money, publishing, writing to others and deleting still need your own yes. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+   */
+  async sendDecisions(feed, options, _templateVars) {
+    const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    refuseRetiredOptions(options, "agent.feeds.sendDecisions", [["realm", "agentRealm"], ["XHoodyRealm", "agentRealm"]]);
+    this._refuseTemplateVarsIn(options, "options", "agent.feeds.sendDecisions");
+    if (feed === void 0 || feed === null) {
+      throw new ValidationError("feed is required", "feed");
+    }
+    if (typeof feed !== "string" && (typeof feed !== "number" || !Number.isFinite(feed))) {
+      throw new ValidationError("agent.feeds.sendDecisions(feed): expected string, got " + (feed === null ? "null" : Array.isArray(feed) ? "array" : typeof feed === "number" ? "number " + feed : typeof feed), "feed");
+    }
+    if (feed !== void 0 && feed !== null) {
+    }
+    if (agentRealm !== void 0 && agentRealm !== null) {
+    }
+    const requestData = {};
+    let requestUrl = this.buildTemplateUrl(`/api/v1/agent/feeds/{feed}/send-now`, _templateVars || {}, requestData.query, { "feed": feed });
+    requestUrl = requestUrl.replace("{feed}", () => {
+      const v = String(feed);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("feed must not be empty", "feed");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('feed must not be a "." or ".." path segment', "feed");
+      }
+      return encodeURIComponent(v);
+    });
+    requestData.headers = requestData.headers || {};
+    if (agentRealm !== void 0) {
+      requestData.headers["X-Hoody-Realm"] = String(agentRealm);
+    }
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.post(requestUrl, requestData);
+  }
+  /**
    * Start a Feed.
    *
-   * Starts the Feed, or goes on after a pause. This is what begins cost: from here on models are asked for it. Pressed while the Feed has a problem, it tries again; on the problem daily_limit with a time in until it allows the same amount once more today. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+   * Starts the Feed, or goes on after a pause. This is what begins cost: from here on models are asked for it, and with dispatch auto its first Bot works on what you decide. Pressed while the Feed has a problem, it tries again; on the problem daily_limit with a time in until it allows the same amount once more today. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
    */
   async start(feed, options, _templateVars) {
     const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -206445,7 +209924,7 @@ var FeedsModelsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -206764,7 +210243,7 @@ var FeedsSettingsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -207136,7 +210615,7 @@ var FeedsBotsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -207506,7 +210985,7 @@ var FeedsCardsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -207641,7 +211120,7 @@ var FeedsCardsServiceBase = class {
    * Reads the first cards that wait, and which cards were withdrawn. With since and wait_seconds the answer comes as soon as the Feed's revision is another one than since, at the latest after wait_seconds. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
    */
   async list(feed, options, _templateVars) {
-    const { ahead, since, wait_seconds, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    const { ahead, bot, since, wait_seconds, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
     refuseRetiredOptions(options, "agent.feeds.cards.list", [["realm", "agentRealm"], ["XHoodyRealm", "agentRealm"]]);
     this._refuseTemplateVarsIn(options, "options", "agent.feeds.cards.list");
     if (feed === void 0 || feed === null) {
@@ -207660,6 +211139,8 @@ var FeedsCardsServiceBase = class {
           throw new ValidationError("ahead must be an integer", "ahead");
         }
       }
+    }
+    if (bot !== void 0 && bot !== null) {
     }
     if (since !== void 0 && since !== null) {
       const __named = typeof since === "string" && /^-?\d+$/.test(since) ? Number(since) : since;
@@ -207685,6 +211166,9 @@ var FeedsCardsServiceBase = class {
     requestData.query = {};
     if (ahead !== void 0) {
       requestData.query["ahead"] = ahead;
+    }
+    if (bot !== void 0) {
+      requestData.query["bot"] = bot;
     }
     if (since !== void 0) {
       requestData.query["since"] = since;
@@ -207872,7 +211356,7 @@ var FeedsCardsServiceBase = class {
   /**
    * Answer a card.
    *
-   * Books the person's answer to one card. choice picks an answer, own gives your own words, skip goes on and leaves the question open, unsure shows the suggested answer and decides nothing, good has an idea made or keeps a result, not_for_me turns it down. On a card of kind take, take_all takes every suggested answer and one_by_one asks each question on a card of its own. On a card of kind for_you, all_fine keeps what was answered for you. In a running Feed an answer may set new work free, which may cost. It approves nothing outside the Feed. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+   * Books the person's answer to one card. choice picks an answer, own gives your own words, skip goes on and leaves the question open, unsure shows the suggested answer and decides nothing, good has an idea made or keeps a result, not_for_me turns it down. On a card of kind take, take_all takes every suggested answer and one_by_one asks each question on a card of its own. On a card of kind for_you, all_fine keeps what was answered for you. On a card of kind outcome, good says that you have seen it, and not_for_me tells the Bot what should be different: reason says it, and choice names the point it is about, or all of the card when it is omitted. ignore is for a card you do not want, of every kind but approval: it goes and does not come back, also not in other words, and later cards take note. It decides nothing, and no Bot is told of it. The place of its question becomes ignored on the map. Undo takes all of it back. A skipped card still takes every answer it had, except an approval, as long as it fits what is decided; an ignored question still takes choice and own, and an ignored idea good. can is empty then all the same. A card whose wants is photo or file also takes files with choice or own: put each into the chat of the card's bot with POST /api/v1/agent/bots/{id}/files first, then send the ids. They go into the Feed's folder under the name in save_as, never over another file, and the Bot gets them with the answer; undo takes them out again. In a running Feed an answer may set new work free, which may cost. It approves nothing outside the Feed. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
    */
   async answer(feed, card, data, options, _templateVars) {
     const { idempotencyKey, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -207991,9 +211475,326 @@ var FeedsCardsServiceBase = class {
     return this.http.post(requestUrl, requestData);
   }
   /**
+   * Read a file of a card.
+   *
+   * Reads a file that stands on a card of kind outcome, or the one a question of a Bot is about, from the folder of the Feed and as it is now. On an outcome, point is the decision's number on the card and number the place of the file in its files, from 0; on a question, both are in show. A Bot wrote it: show a page only in a frame of its own that may run nothing. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+   */
+  async getFile(feed, card, point, number, options, _templateVars) {
+    const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    refuseRetiredOptions(options, "agent.feeds.cards.getFile", [["realm", "agentRealm"], ["XHoodyRealm", "agentRealm"]]);
+    this._refuseTemplateVarsIn(options, "options", "agent.feeds.cards.getFile");
+    if (feed === void 0 || feed === null) {
+      throw new ValidationError("feed is required", "feed");
+    }
+    if (typeof feed !== "string" && (typeof feed !== "number" || !Number.isFinite(feed))) {
+      throw new ValidationError("agent.feeds.cards.getFile(feed): expected string, got " + (feed === null ? "null" : Array.isArray(feed) ? "array" : typeof feed === "number" ? "number " + feed : typeof feed), "feed");
+    }
+    if (feed !== void 0 && feed !== null) {
+    }
+    if (card === void 0 || card === null) {
+      throw new ValidationError("card is required", "card");
+    }
+    if (typeof card !== "string" && (typeof card !== "number" || !Number.isFinite(card))) {
+      throw new ValidationError("agent.feeds.cards.getFile(card): expected string, got " + (card === null ? "null" : Array.isArray(card) ? "array" : typeof card === "number" ? "number " + card : typeof card), "card");
+    }
+    if (card !== void 0 && card !== null) {
+    }
+    if (point === void 0 || point === null) {
+      throw new ValidationError("point is required", "point");
+    }
+    if (typeof point !== "string" && (typeof point !== "number" || !Number.isFinite(point))) {
+      throw new ValidationError("agent.feeds.cards.getFile(point): expected string, got " + (point === null ? "null" : Array.isArray(point) ? "array" : typeof point === "number" ? "number " + point : typeof point), "point");
+    }
+    if (point !== void 0 && point !== null) {
+    }
+    if (number === void 0 || number === null) {
+      throw new ValidationError("number is required", "number");
+    }
+    if (typeof number !== "string" && (typeof number !== "number" || !Number.isFinite(number))) {
+      throw new ValidationError("agent.feeds.cards.getFile(number): expected string, got " + (number === null ? "null" : Array.isArray(number) ? "array" : typeof number === "number" ? "number " + number : typeof number), "number");
+    }
+    if (number !== void 0 && number !== null) {
+    }
+    if (agentRealm !== void 0 && agentRealm !== null) {
+    }
+    const requestData = {};
+    let requestUrl = this.buildTemplateUrl(`/api/v1/agent/feeds/{feed}/cards/{card}/files/{point}/{number}`, _templateVars || {}, requestData.query, { "feed": feed, "card": card, "point": point, "number": number });
+    requestUrl = requestUrl.replace("{feed}", () => {
+      const v = String(feed);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("feed must not be empty", "feed");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('feed must not be a "." or ".." path segment', "feed");
+      }
+      return encodeURIComponent(v);
+    });
+    requestUrl = requestUrl.replace("{card}", () => {
+      const v = String(card);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("card must not be empty", "card");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('card must not be a "." or ".." path segment', "card");
+      }
+      return encodeURIComponent(v);
+    });
+    requestUrl = requestUrl.replace("{point}", () => {
+      const v = String(point);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("point must not be empty", "point");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('point must not be a "." or ".." path segment', "point");
+      }
+      return encodeURIComponent(v);
+    });
+    requestUrl = requestUrl.replace("{number}", () => {
+      const v = String(number);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("number must not be empty", "number");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('number must not be a "." or ".." path segment', "number");
+      }
+      return encodeURIComponent(v);
+    });
+    requestData.headers = requestData.headers || {};
+    if (agentRealm !== void 0) {
+      requestData.headers["X-Hoody-Realm"] = String(agentRealm);
+    }
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.get(requestUrl, requestData);
+  }
+  /**
+   * Say what is wrong with a finished sheet.
+   *
+   * For a page that shows the cards: it draws a sheet whose measure is true before the card comes up, and sends the faults it found, none when there is none. With faults the thing goes back to the Bot once, as measured and not as your words: its card leaves the line and comes back with the new version. The second time, or once you have answered the card, the faults are only noted. The first measurement counts. One of another text than the file has now changes nothing. point and number are those of GET /api/v1/agent/feeds/{feed}/cards/{card}/files/{point}/{number}. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+   */
+  async reportMeasurement(feed, card, point, number, data, options, _templateVars) {
+    const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    refuseRetiredOptions(options, "agent.feeds.cards.reportMeasurement", [["realm", "agentRealm"], ["XHoodyRealm", "agentRealm"]]);
+    this._refuseTemplateVarsIn(options, "options", "agent.feeds.cards.reportMeasurement");
+    if (feed === void 0 || feed === null) {
+      throw new ValidationError("feed is required", "feed");
+    }
+    if (typeof feed !== "string" && (typeof feed !== "number" || !Number.isFinite(feed))) {
+      throw new ValidationError("agent.feeds.cards.reportMeasurement(feed): expected string, got " + (feed === null ? "null" : Array.isArray(feed) ? "array" : typeof feed === "number" ? "number " + feed : typeof feed), "feed");
+    }
+    if (feed !== void 0 && feed !== null) {
+    }
+    if (card === void 0 || card === null) {
+      throw new ValidationError("card is required", "card");
+    }
+    if (typeof card !== "string" && (typeof card !== "number" || !Number.isFinite(card))) {
+      throw new ValidationError("agent.feeds.cards.reportMeasurement(card): expected string, got " + (card === null ? "null" : Array.isArray(card) ? "array" : typeof card === "number" ? "number " + card : typeof card), "card");
+    }
+    if (card !== void 0 && card !== null) {
+    }
+    if (point === void 0 || point === null) {
+      throw new ValidationError("point is required", "point");
+    }
+    if (typeof point !== "string" && (typeof point !== "number" || !Number.isFinite(point))) {
+      throw new ValidationError("agent.feeds.cards.reportMeasurement(point): expected string, got " + (point === null ? "null" : Array.isArray(point) ? "array" : typeof point === "number" ? "number " + point : typeof point), "point");
+    }
+    if (point !== void 0 && point !== null) {
+    }
+    if (number === void 0 || number === null) {
+      throw new ValidationError("number is required", "number");
+    }
+    if (typeof number !== "string" && (typeof number !== "number" || !Number.isFinite(number))) {
+      throw new ValidationError("agent.feeds.cards.reportMeasurement(number): expected string, got " + (number === null ? "null" : Array.isArray(number) ? "array" : typeof number === "number" ? "number " + number : typeof number), "number");
+    }
+    if (number !== void 0 && number !== null) {
+    }
+    if (data === void 0 || data === null) {
+      throw new ValidationError("data is required", "data");
+    }
+    if (agentRealm !== void 0 && agentRealm !== null) {
+    }
+    const requestData = {};
+    requestData.body = data;
+    if (typeof data === "string") requestData.jsonStringBody = true;
+    let requestUrl = this.buildTemplateUrl(`/api/v1/agent/feeds/{feed}/cards/{card}/files/{point}/{number}/measured`, _templateVars || {}, requestData.query, { "feed": feed, "card": card, "point": point, "number": number }, requestData.body);
+    requestUrl = requestUrl.replace("{feed}", () => {
+      const v = String(feed);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("feed must not be empty", "feed");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('feed must not be a "." or ".." path segment', "feed");
+      }
+      return encodeURIComponent(v);
+    });
+    requestUrl = requestUrl.replace("{card}", () => {
+      const v = String(card);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("card must not be empty", "card");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('card must not be a "." or ".." path segment', "card");
+      }
+      return encodeURIComponent(v);
+    });
+    requestUrl = requestUrl.replace("{point}", () => {
+      const v = String(point);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("point must not be empty", "point");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('point must not be a "." or ".." path segment', "point");
+      }
+      return encodeURIComponent(v);
+    });
+    requestUrl = requestUrl.replace("{number}", () => {
+      const v = String(number);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("number must not be empty", "number");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('number must not be a "." or ".." path segment', "number");
+      }
+      return encodeURIComponent(v);
+    });
+    requestData.headers = requestData.headers || {};
+    if (agentRealm !== void 0) {
+      requestData.headers["X-Hoody-Realm"] = String(agentRealm);
+    }
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.post(requestUrl, requestData);
+  }
+  /**
    * Undo the last answer.
    *
-   * Takes back the last answer, or the last decision on the map: its card waits again and the map is as it was before. The drafts it started are gone too; what was already used stays used. Older answers cannot be undone. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+   * Takes back the last answer, the last decision on the map, or the last change of the line (PUT /api/v1/agent/feeds/{feed}/direction, POST /api/v1/agent/feeds/{feed}/direction/tell): its card waits again and the map is as it was before. The drafts it started are gone too; what was already used stays used. Older answers cannot be undone. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
    */
   async undo(feed, data, options, _templateVars) {
     const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -208205,7 +212006,7 @@ var FeedsCostsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -208428,6 +212229,452 @@ var FeedsCostsService = class extends FeedsCostsServiceBase {
   // Add custom properties here
 };
 
+// generated/agent/feeds-direction.service.generated.ts
+var FeedsDirectionServiceBase = class {
+  constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
+    this.defaultUrlTemplateVariables = defaultUrlTemplateVariables;
+    __publicField(this, "http");
+    __publicField(this, "_kitNamespace");
+    __publicField(this, "urlTemplatePattern");
+    this._kitNamespace = namespace;
+    this.http = namespace ? this._wrapHttpClient(http, namespace) : http;
+    this.urlTemplatePattern = urlTemplatePattern;
+  }
+  /**
+   * Wrap HttpClient to auto-inject _kitNamespace into middlewareContext
+   */
+  _wrapHttpClient(http, ns) {
+    const dataIndexByMethod = {
+      get: 1,
+      post: 1,
+      put: 1,
+      patch: 1,
+      delete: 1,
+      head: 1,
+      options: 1,
+      mkcol: 1,
+      copy: 1,
+      move: 1,
+      lock: 1,
+      unlock: 1,
+      propfind: 1,
+      proppatch: 1,
+      checkauth: 1,
+      logout: 1,
+      prepareUpgrade: 1,
+      request: 2,
+      stream: 2,
+      streamEvents: 2
+    };
+    return new Proxy(http, {
+      get: (target, prop) => {
+        const val = target[prop];
+        if (typeof val === "function" && typeof prop === "string" && Object.prototype.hasOwnProperty.call(dataIndexByMethod, prop)) {
+          return (...args) => {
+            const dataIndex = dataIndexByMethod[prop];
+            const data = args[dataIndex] ? { ...args[dataIndex] } : {};
+            data.middlewareContext = { ...data.middlewareContext, _kitNamespace: ns };
+            args[dataIndex] = data;
+            return val.apply(target, args);
+          };
+        }
+        return typeof val === "function" ? val.bind(target) : val;
+      }
+    });
+  }
+  /**
+   * Refuse URL template variables given in the argument next to `_templateVars`. Where a method
+   * has an options bag, `_templateVars` comes after it; where it has none, before
+   * `requestOptions`. An operation that gains its first query or header parameter therefore moves
+   * `_templateVars` one argument right, and a call written for the old order
+   * (`delete(path, { computerId })`) put the target in the bag, which dropped it: the call ran
+   * on the client's own computer. The mirror of the request-option check in buildTemplateUrl.
+   *
+   * @param declared - The keys the operation itself takes as parameters (proxyLogs.list's
+   *   projectId filter): those name something in that argument and pass.
+   */
+  _refuseTemplateVarsIn(argument, slot, method, declared = []) {
+    if (argument === null || typeof argument !== "object") return;
+    const values = argument;
+    const misplaced = ["projectId", "computerId", "serviceIndex", "serverName", "server", "containerId"].filter((key) => values[key] !== void 0 && !declared.includes(key));
+    if (misplaced.length === 0) return;
+    const vars = "{ " + misplaced.join(", ") + " }";
+    throw new ValidationError(
+      method + ": " + misplaced.join(", ") + ": URL template variable" + (misplaced.length > 1 ? "s" : "") + " passed in " + (slot === "options" ? "the options argument. Pass them in the argument after it: (..., options, " + vars + ")" : "the request options argument. Pass them in the argument before it: (..., " + vars + ", requestOptions)"),
+      misplaced[0]
+    );
+  }
+  /**
+   * One layer of URL template variables (the client's defaults, or one call's) with each older
+   * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
+   * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
+   * is. The layer itself is never changed.
+   */
+  _currentTemplateVarNames(layer, source) {
+    const out = { ...layer };
+    for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+      const given = layer == null ? void 0 : layer[retired];
+      delete out[retired];
+      if (given === void 0) continue;
+      const named = out[current] ?? (layer == null ? void 0 : layer[current]);
+      if (named !== void 0 && String(named) !== String(given)) {
+        throw new ValidationError(
+          retired + " and " + current + " have different values in the " + (source === "client" ? "client" : "call") + "'s URL template variables (" + JSON.stringify(given) + ", " + JSON.stringify(named) + "): " + retired + " is the earlier name of " + current + ". Pass " + current + " only.",
+          retired
+        );
+      }
+      out[current] = named ?? given;
+    }
+    return out;
+  }
+  /**
+   * Build URL with template variables or fallback to baseURL
+   *
+   * @param path - API endpoint path
+   * @param variables - Method-level template variables to override defaults
+   * @param query - The request's query parameters. In template mode, a kit whose host index the
+   *   proxy enforces (terminal_id, browser_id, the display selectors, code's id) takes its
+   *   serviceIndex from the matching parameter, unless the call names a serviceIndex itself.
+   *   The terminal kit's `ephemeral` with no terminal id takes index 0, the proxy's
+   *   "no terminal id" host, where the kit can create the fresh session.
+   * @param pathParams - The request's path parameters. One that names the kit's index
+   *   (`/history/{terminal_id}`) picks the host before the query does.
+   * @param body - The request body. A field that names the kit's index (the terminal kit's
+   *   `/create` `terminal_id`) picks the host after the query.
+   * @returns Full URL (template mode) or path only (baseURL mode)
+   */
+  buildTemplateUrl(path, variables, query2, pathParams, body) {
+    var _a2, _b, _c;
+    const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
+    if (misplaced.length > 0) {
+      throw new ValidationError(
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
+        misplaced[0]
+      );
+    }
+    const urlPattern = this.urlTemplatePattern || "https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}";
+    const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, "client"), ...this._currentTemplateVarNames(variables, "call") };
+    if (Object.keys(allVariables).length > 0) {
+      const indexParam = findRequestServiceIndex(this._kitNamespace, query2, pathParams, body);
+      const conflict = serviceIndexConflict(this._kitNamespace, variables.serviceIndex, query2, pathParams, body);
+      if (conflict) {
+        throw new ValidationError(conflict, "serviceIndex");
+      }
+      if (indexParam && variables.serviceIndex === void 0) {
+        if (indexParam.index === void 0) {
+          throw new ValidationError(
+            indexParam.param + " " + JSON.stringify(indexParam.value) + " cannot be addressed: the kit host carries it as a non-negative integer index",
+            indexParam.param
+          );
+        }
+        allVariables.serviceIndex = indexParam.index;
+      }
+    }
+    if (variables.server !== void 0 && variables.serverName === void 0) allVariables.serverName = variables.server;
+    for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+      if (allVariables[current] !== void 0) allVariables[retired] = allVariables[current];
+    }
+    const hasVariables = Object.keys(allVariables).length > 0;
+    if (!hasVariables) {
+      return path;
+    }
+    let url2 = urlPattern;
+    for (const [key, value2] of Object.entries(allVariables)) {
+      if (value2 !== void 0) {
+        url2 = url2.replace(`{${key}}`, () => String(value2));
+      }
+    }
+    if (url2.includes("{") && url2.includes("}")) {
+      const processRef = globalThis.process;
+      if ((_a2 = processRef == null ? void 0 : processRef.env) == null ? void 0 : _a2.SDK_DEBUG) {
+        console.warn(`[Hoody SDK] URL template has unreplaced variables: ${url2}`);
+        console.warn(`[Hoody SDK] Falling back to baseURL mode.`);
+      }
+      return path;
+    }
+    const kitHost = ((_c = (_b = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(url2)) == null ? void 0 : _b[1]) == null ? void 0 : _c.replace(/:\d*$/, "")) ?? "";
+    if (kitHost.endsWith("]") || /\.(?:\d+|0x[0-9a-f]*)$/i.test(kitHost)) {
+      throw new ValidationError(
+        "The API base URL is an IP address, so no computer kit host can be built from it (kit hosts are subdomains of the API host). Use a DNS name for the base URL: localhost works for a local API.",
+        "baseURL"
+      );
+    }
+    const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url2);
+    if (hostLabel && hostLabel[2].length > 63) {
+      const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, "-t-$1");
+      url2 = hostLabel[1] + fitted + url2.slice(hostLabel[0].length);
+    }
+    return `${url2}${path}`;
+  }
+  /**
+   * The header names a credential given for ONE socket would travel in: a per-call kitAuth's own
+   * (password: Authorization; jwt or token: its `header`, else Authorization; computerClaim: both
+   * claim headers; a token read from a query parameter, or ip: none, it rides the URL or is absent),
+   * and the credential headers of the call. The WebSocket client refuses a browser connect when
+   * one of them would be dropped.
+   */
+  _wsCredentialHeaders(kitAuth, callHeaders) {
+    const names = [];
+    const auth = kitAuth;
+    if (auth !== void 0 && auth !== null && typeof auth === "object") {
+      if (auth.type === "password") {
+        names.push("Authorization");
+      } else if (auth.type === "jwt" || auth.type === "token") {
+        const viaQuery = auth.type === "token" && typeof auth.param === "string" && auth.param.trim() !== "";
+        if (!viaQuery) names.push(typeof auth.header === "string" && auth.header.trim() !== "" ? auth.header.trim() : "Authorization");
+      } else if (auth.type === "computerClaim") {
+        names.push("X-Hoody-Computer-Claim", "X-Hoody-Token");
+      }
+    }
+    for (const name of Object.keys(callHeaders ?? {})) {
+      if (/^(authorization|cookie|proxy-authorization|x-hoody-(token|computer-claim))$/i.test(name)) names.push(name);
+    }
+    return names;
+  }
+  /**
+   * Merge a call's `headers` option into requestData.headers. A name already set there (a
+   * declared header parameter that was passed) is kept, compared case-insensitively. The client
+   * folds header names by case, the last value winning, so a per-call Content-Type or Accept
+   * replaces its default. Authorization and X-Hoody-Client-ID / -Name are set by the client
+   * after these, so a per-call copy would be dropped without a word (or sent, with no token
+   * configured): they are refused, and credentials for another identity belong in another client.
+   */
+  _mergeCallHeaders(requestData, headers) {
+    if (!headers) return;
+    const merged = { ...requestData.headers ?? {} };
+    const present = new Set(Object.keys(merged).map((name) => name.toLowerCase()));
+    for (const [name, value2] of Object.entries(headers)) {
+      const lower = name.toLowerCase();
+      if (lower === "authorization" || lower === "x-hoody-client-id" || lower === "x-hoody-client-name") {
+        throw new TypeError(`headers: '${name}' is set by the client and cannot be passed per call`);
+      }
+      if (value2 === void 0 || present.has(lower)) continue;
+      merged[name] = String(value2);
+      present.add(lower);
+    }
+    requestData.headers = merged;
+  }
+  /**
+   * Read nested values from objects using dotted paths.
+   * Example: "data.items" or "data.pagination.total"
+   */
+  getPathValue(input, path) {
+    if (!path) return void 0;
+    const segments = path.split(".").filter(Boolean);
+    let current = input;
+    for (const segment of segments) {
+      if (current === void 0 || current === null) {
+        return void 0;
+      }
+      if (Array.isArray(current) && segment === "length") {
+        current = current.length;
+        continue;
+      }
+      if (typeof current !== "object") {
+        return void 0;
+      }
+      current = current[segment];
+    }
+    return current;
+  }
+  /**
+   * Say what you want to be asked about next.
+   *
+   * Sets the one line that says what you want to be asked about next, such as "More about finding users". It changes what is asked and nothing else: no Bot is told of it, now or later, and nothing is decided. To have your Bot told, use POST /api/v1/agent/feeds/{feed}/direction/tell. The newest line takes the place of the old one, and an empty text takes it away. In a running Feed one card is ordered at once, which may cost. It stands right behind the first card, and its goes_on_from says direction; while it is being made, working names the key of this request. When none came, no_card of the direction says why, and your next answers order it again, at most twice. Waiting cards that the line rules out are withdrawn, but never the first one. Questions that were being written for another line are thrown away. Undo takes it back like an answer. The same text again changes nothing. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+   */
+  async set(feed, data, options, _templateVars) {
+    const { idempotencyKey, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    refuseRetiredOptions(options, "agent.feeds.direction.set", [["realm", "agentRealm"], ["IdempotencyKey", "idempotencyKey"], ["XHoodyRealm", "agentRealm"]]);
+    this._refuseTemplateVarsIn(options, "options", "agent.feeds.direction.set");
+    if (feed === void 0 || feed === null) {
+      throw new ValidationError("feed is required", "feed");
+    }
+    if (typeof feed !== "string" && (typeof feed !== "number" || !Number.isFinite(feed))) {
+      throw new ValidationError("agent.feeds.direction.set(feed): expected string, got " + (feed === null ? "null" : Array.isArray(feed) ? "array" : typeof feed === "number" ? "number " + feed : typeof feed), "feed");
+    }
+    if (feed !== void 0 && feed !== null) {
+    }
+    if (data === void 0 || data === null) {
+      throw new ValidationError("data is required", "data");
+    }
+    if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+    }
+    if (agentRealm !== void 0 && agentRealm !== null) {
+    }
+    const requestData = {};
+    requestData.body = data;
+    if (typeof data === "string") requestData.jsonStringBody = true;
+    let requestUrl = this.buildTemplateUrl(`/api/v1/agent/feeds/{feed}/direction`, _templateVars || {}, requestData.query, { "feed": feed }, requestData.body);
+    requestUrl = requestUrl.replace("{feed}", () => {
+      const v = String(feed);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("feed must not be empty", "feed");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('feed must not be a "." or ".." path segment', "feed");
+      }
+      return encodeURIComponent(v);
+    });
+    requestData.headers = requestData.headers || {};
+    if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+      requestData.headers["Idempotency-Key"] = String(idempotencyKey);
+    }
+    if (agentRealm !== void 0) {
+      requestData.headers["X-Hoody-Realm"] = String(agentRealm);
+    }
+    requestData.declaredIdempotencyKeyHeader = "Idempotency-Key";
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.put(requestUrl, requestData);
+  }
+  /**
+   * Tell your Bot the line.
+   *
+   * Makes the line that stands (PUT /api/v1/agent/feeds/{feed}/direction) a decision of yours: it stands on the map, and your Bot hears it with the next message, like every other decision. It stays when the line is changed or taken away. Undo takes it back. nothing_to_send: no line stands, or it was told already. answer_not_allowed: the Feed only asks (dispatch off), so it tells your Bot nothing. too_many: the map is full. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+   */
+  async tell(feed, options, _templateVars) {
+    const { idempotencyKey, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    refuseRetiredOptions(options, "agent.feeds.direction.tell", [["realm", "agentRealm"], ["IdempotencyKey", "idempotencyKey"], ["XHoodyRealm", "agentRealm"]]);
+    this._refuseTemplateVarsIn(options, "options", "agent.feeds.direction.tell");
+    if (feed === void 0 || feed === null) {
+      throw new ValidationError("feed is required", "feed");
+    }
+    if (typeof feed !== "string" && (typeof feed !== "number" || !Number.isFinite(feed))) {
+      throw new ValidationError("agent.feeds.direction.tell(feed): expected string, got " + (feed === null ? "null" : Array.isArray(feed) ? "array" : typeof feed === "number" ? "number " + feed : typeof feed), "feed");
+    }
+    if (feed !== void 0 && feed !== null) {
+    }
+    if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+    }
+    if (agentRealm !== void 0 && agentRealm !== null) {
+    }
+    const requestData = {};
+    let requestUrl = this.buildTemplateUrl(`/api/v1/agent/feeds/{feed}/direction/tell`, _templateVars || {}, requestData.query, { "feed": feed });
+    requestUrl = requestUrl.replace("{feed}", () => {
+      const v = String(feed);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("feed must not be empty", "feed");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('feed must not be a "." or ".." path segment', "feed");
+      }
+      return encodeURIComponent(v);
+    });
+    requestData.headers = requestData.headers || {};
+    if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+      requestData.headers["Idempotency-Key"] = String(idempotencyKey);
+    }
+    if (agentRealm !== void 0) {
+      requestData.headers["X-Hoody-Realm"] = String(agentRealm);
+    }
+    requestData.declaredIdempotencyKeyHeader = "Idempotency-Key";
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.post(requestUrl, requestData);
+  }
+};
+
+// generated/agent/feeds-direction.service.ts
+var FeedsDirectionService = class extends FeedsDirectionServiceBase {
+  // Add custom properties here
+};
+
 // generated/agent/feeds-made.service.generated.ts
 var FeedsMadeServiceBase = class {
   constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
@@ -208547,7 +212794,7 @@ var FeedsMadeServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -209098,7 +213345,7 @@ var FeedsMadeServiceBase = class {
   /**
    * Take a made thing out of the folder.
    *
-   * Removes the file that was put in, only while it is unchanged. The draft stays in the Feed. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+   * Removes the file that was put in, only while it is unchanged. A file that was in the folder before (put_in.was_there) stays, and note says so. The draft stays in the Feed. When the folder or the file was moved, renamed or deleted meanwhile, nothing is removed, the draft counts as taken out, and note says so. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
    */
   async withdraw(feed, made, options, _templateVars) {
     const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -209209,6 +213456,469 @@ var FeedsMadeServiceBase = class {
 
 // generated/agent/feeds-made.service.ts
 var FeedsMadeService = class extends FeedsMadeServiceBase {
+  // Add custom properties here
+};
+
+// generated/agent/feeds-making.service.generated.ts
+var FeedsMakingServiceBase = class {
+  constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
+    this.defaultUrlTemplateVariables = defaultUrlTemplateVariables;
+    __publicField(this, "http");
+    __publicField(this, "_kitNamespace");
+    __publicField(this, "urlTemplatePattern");
+    this._kitNamespace = namespace;
+    this.http = namespace ? this._wrapHttpClient(http, namespace) : http;
+    this.urlTemplatePattern = urlTemplatePattern;
+  }
+  /**
+   * Wrap HttpClient to auto-inject _kitNamespace into middlewareContext
+   */
+  _wrapHttpClient(http, ns) {
+    const dataIndexByMethod = {
+      get: 1,
+      post: 1,
+      put: 1,
+      patch: 1,
+      delete: 1,
+      head: 1,
+      options: 1,
+      mkcol: 1,
+      copy: 1,
+      move: 1,
+      lock: 1,
+      unlock: 1,
+      propfind: 1,
+      proppatch: 1,
+      checkauth: 1,
+      logout: 1,
+      prepareUpgrade: 1,
+      request: 2,
+      stream: 2,
+      streamEvents: 2
+    };
+    return new Proxy(http, {
+      get: (target, prop) => {
+        const val = target[prop];
+        if (typeof val === "function" && typeof prop === "string" && Object.prototype.hasOwnProperty.call(dataIndexByMethod, prop)) {
+          return (...args) => {
+            const dataIndex = dataIndexByMethod[prop];
+            const data = args[dataIndex] ? { ...args[dataIndex] } : {};
+            data.middlewareContext = { ...data.middlewareContext, _kitNamespace: ns };
+            args[dataIndex] = data;
+            return val.apply(target, args);
+          };
+        }
+        return typeof val === "function" ? val.bind(target) : val;
+      }
+    });
+  }
+  /**
+   * Refuse URL template variables given in the argument next to `_templateVars`. Where a method
+   * has an options bag, `_templateVars` comes after it; where it has none, before
+   * `requestOptions`. An operation that gains its first query or header parameter therefore moves
+   * `_templateVars` one argument right, and a call written for the old order
+   * (`delete(path, { computerId })`) put the target in the bag, which dropped it: the call ran
+   * on the client's own computer. The mirror of the request-option check in buildTemplateUrl.
+   *
+   * @param declared - The keys the operation itself takes as parameters (proxyLogs.list's
+   *   projectId filter): those name something in that argument and pass.
+   */
+  _refuseTemplateVarsIn(argument, slot, method, declared = []) {
+    if (argument === null || typeof argument !== "object") return;
+    const values = argument;
+    const misplaced = ["projectId", "computerId", "serviceIndex", "serverName", "server", "containerId"].filter((key) => values[key] !== void 0 && !declared.includes(key));
+    if (misplaced.length === 0) return;
+    const vars = "{ " + misplaced.join(", ") + " }";
+    throw new ValidationError(
+      method + ": " + misplaced.join(", ") + ": URL template variable" + (misplaced.length > 1 ? "s" : "") + " passed in " + (slot === "options" ? "the options argument. Pass them in the argument after it: (..., options, " + vars + ")" : "the request options argument. Pass them in the argument before it: (..., " + vars + ", requestOptions)"),
+      misplaced[0]
+    );
+  }
+  /**
+   * One layer of URL template variables (the client's defaults, or one call's) with each older
+   * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
+   * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
+   * is. The layer itself is never changed.
+   */
+  _currentTemplateVarNames(layer, source) {
+    const out = { ...layer };
+    for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+      const given = layer == null ? void 0 : layer[retired];
+      delete out[retired];
+      if (given === void 0) continue;
+      const named = out[current] ?? (layer == null ? void 0 : layer[current]);
+      if (named !== void 0 && String(named) !== String(given)) {
+        throw new ValidationError(
+          retired + " and " + current + " have different values in the " + (source === "client" ? "client" : "call") + "'s URL template variables (" + JSON.stringify(given) + ", " + JSON.stringify(named) + "): " + retired + " is the earlier name of " + current + ". Pass " + current + " only.",
+          retired
+        );
+      }
+      out[current] = named ?? given;
+    }
+    return out;
+  }
+  /**
+   * Build URL with template variables or fallback to baseURL
+   *
+   * @param path - API endpoint path
+   * @param variables - Method-level template variables to override defaults
+   * @param query - The request's query parameters. In template mode, a kit whose host index the
+   *   proxy enforces (terminal_id, browser_id, the display selectors, code's id) takes its
+   *   serviceIndex from the matching parameter, unless the call names a serviceIndex itself.
+   *   The terminal kit's `ephemeral` with no terminal id takes index 0, the proxy's
+   *   "no terminal id" host, where the kit can create the fresh session.
+   * @param pathParams - The request's path parameters. One that names the kit's index
+   *   (`/history/{terminal_id}`) picks the host before the query does.
+   * @param body - The request body. A field that names the kit's index (the terminal kit's
+   *   `/create` `terminal_id`) picks the host after the query.
+   * @returns Full URL (template mode) or path only (baseURL mode)
+   */
+  buildTemplateUrl(path, variables, query2, pathParams, body) {
+    var _a2, _b, _c;
+    const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
+    if (misplaced.length > 0) {
+      throw new ValidationError(
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
+        misplaced[0]
+      );
+    }
+    const urlPattern = this.urlTemplatePattern || "https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}";
+    const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, "client"), ...this._currentTemplateVarNames(variables, "call") };
+    if (Object.keys(allVariables).length > 0) {
+      const indexParam = findRequestServiceIndex(this._kitNamespace, query2, pathParams, body);
+      const conflict = serviceIndexConflict(this._kitNamespace, variables.serviceIndex, query2, pathParams, body);
+      if (conflict) {
+        throw new ValidationError(conflict, "serviceIndex");
+      }
+      if (indexParam && variables.serviceIndex === void 0) {
+        if (indexParam.index === void 0) {
+          throw new ValidationError(
+            indexParam.param + " " + JSON.stringify(indexParam.value) + " cannot be addressed: the kit host carries it as a non-negative integer index",
+            indexParam.param
+          );
+        }
+        allVariables.serviceIndex = indexParam.index;
+      }
+    }
+    if (variables.server !== void 0 && variables.serverName === void 0) allVariables.serverName = variables.server;
+    for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+      if (allVariables[current] !== void 0) allVariables[retired] = allVariables[current];
+    }
+    const hasVariables = Object.keys(allVariables).length > 0;
+    if (!hasVariables) {
+      return path;
+    }
+    let url2 = urlPattern;
+    for (const [key, value2] of Object.entries(allVariables)) {
+      if (value2 !== void 0) {
+        url2 = url2.replace(`{${key}}`, () => String(value2));
+      }
+    }
+    if (url2.includes("{") && url2.includes("}")) {
+      const processRef = globalThis.process;
+      if ((_a2 = processRef == null ? void 0 : processRef.env) == null ? void 0 : _a2.SDK_DEBUG) {
+        console.warn(`[Hoody SDK] URL template has unreplaced variables: ${url2}`);
+        console.warn(`[Hoody SDK] Falling back to baseURL mode.`);
+      }
+      return path;
+    }
+    const kitHost = ((_c = (_b = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(url2)) == null ? void 0 : _b[1]) == null ? void 0 : _c.replace(/:\d*$/, "")) ?? "";
+    if (kitHost.endsWith("]") || /\.(?:\d+|0x[0-9a-f]*)$/i.test(kitHost)) {
+      throw new ValidationError(
+        "The API base URL is an IP address, so no computer kit host can be built from it (kit hosts are subdomains of the API host). Use a DNS name for the base URL: localhost works for a local API.",
+        "baseURL"
+      );
+    }
+    const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url2);
+    if (hostLabel && hostLabel[2].length > 63) {
+      const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, "-t-$1");
+      url2 = hostLabel[1] + fitted + url2.slice(hostLabel[0].length);
+    }
+    return `${url2}${path}`;
+  }
+  /**
+   * The header names a credential given for ONE socket would travel in: a per-call kitAuth's own
+   * (password: Authorization; jwt or token: its `header`, else Authorization; computerClaim: both
+   * claim headers; a token read from a query parameter, or ip: none, it rides the URL or is absent),
+   * and the credential headers of the call. The WebSocket client refuses a browser connect when
+   * one of them would be dropped.
+   */
+  _wsCredentialHeaders(kitAuth, callHeaders) {
+    const names = [];
+    const auth = kitAuth;
+    if (auth !== void 0 && auth !== null && typeof auth === "object") {
+      if (auth.type === "password") {
+        names.push("Authorization");
+      } else if (auth.type === "jwt" || auth.type === "token") {
+        const viaQuery = auth.type === "token" && typeof auth.param === "string" && auth.param.trim() !== "";
+        if (!viaQuery) names.push(typeof auth.header === "string" && auth.header.trim() !== "" ? auth.header.trim() : "Authorization");
+      } else if (auth.type === "computerClaim") {
+        names.push("X-Hoody-Computer-Claim", "X-Hoody-Token");
+      }
+    }
+    for (const name of Object.keys(callHeaders ?? {})) {
+      if (/^(authorization|cookie|proxy-authorization|x-hoody-(token|computer-claim))$/i.test(name)) names.push(name);
+    }
+    return names;
+  }
+  /**
+   * Merge a call's `headers` option into requestData.headers. A name already set there (a
+   * declared header parameter that was passed) is kept, compared case-insensitively. The client
+   * folds header names by case, the last value winning, so a per-call Content-Type or Accept
+   * replaces its default. Authorization and X-Hoody-Client-ID / -Name are set by the client
+   * after these, so a per-call copy would be dropped without a word (or sent, with no token
+   * configured): they are refused, and credentials for another identity belong in another client.
+   */
+  _mergeCallHeaders(requestData, headers) {
+    if (!headers) return;
+    const merged = { ...requestData.headers ?? {} };
+    const present = new Set(Object.keys(merged).map((name) => name.toLowerCase()));
+    for (const [name, value2] of Object.entries(headers)) {
+      const lower = name.toLowerCase();
+      if (lower === "authorization" || lower === "x-hoody-client-id" || lower === "x-hoody-client-name") {
+        throw new TypeError(`headers: '${name}' is set by the client and cannot be passed per call`);
+      }
+      if (value2 === void 0 || present.has(lower)) continue;
+      merged[name] = String(value2);
+      present.add(lower);
+    }
+    requestData.headers = merged;
+  }
+  /**
+   * Read nested values from objects using dotted paths.
+   * Example: "data.items" or "data.pagination.total"
+   */
+  getPathValue(input, path) {
+    if (!path) return void 0;
+    const segments = path.split(".").filter(Boolean);
+    let current = input;
+    for (const segment of segments) {
+      if (current === void 0 || current === null) {
+        return void 0;
+      }
+      if (Array.isArray(current) && segment === "length") {
+        current = current.length;
+        continue;
+      }
+      if (typeof current !== "object") {
+        return void 0;
+      }
+      current = current[segment];
+    }
+    return current;
+  }
+  /**
+   * Say something about what the Bot is making.
+   *
+   * Brings your words about the thing that work.making of the Feed names to its Bot. It reads them when its running turn is over; what it reports as finished before that goes back to it once, with your words. Is the thing finished already, they count as not_for_me with that reason. They approve nothing the Bot has asked for. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+   */
+  async tell(feed, data, options, _templateVars) {
+    const { idempotencyKey, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    refuseRetiredOptions(options, "agent.feeds.making.tell", [["realm", "agentRealm"], ["IdempotencyKey", "idempotencyKey"], ["XHoodyRealm", "agentRealm"]]);
+    this._refuseTemplateVarsIn(options, "options", "agent.feeds.making.tell");
+    if (feed === void 0 || feed === null) {
+      throw new ValidationError("feed is required", "feed");
+    }
+    if (typeof feed !== "string" && (typeof feed !== "number" || !Number.isFinite(feed))) {
+      throw new ValidationError("agent.feeds.making.tell(feed): expected string, got " + (feed === null ? "null" : Array.isArray(feed) ? "array" : typeof feed === "number" ? "number " + feed : typeof feed), "feed");
+    }
+    if (feed !== void 0 && feed !== null) {
+    }
+    if (data === void 0 || data === null) {
+      throw new ValidationError("data is required", "data");
+    }
+    if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+    }
+    if (agentRealm !== void 0 && agentRealm !== null) {
+    }
+    const requestData = {};
+    requestData.body = data;
+    if (typeof data === "string") requestData.jsonStringBody = true;
+    let requestUrl = this.buildTemplateUrl(`/api/v1/agent/feeds/{feed}/making/words`, _templateVars || {}, requestData.query, { "feed": feed }, requestData.body);
+    requestUrl = requestUrl.replace("{feed}", () => {
+      const v = String(feed);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("feed must not be empty", "feed");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('feed must not be a "." or ".." path segment', "feed");
+      }
+      return encodeURIComponent(v);
+    });
+    requestData.headers = requestData.headers || {};
+    if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+      requestData.headers["Idempotency-Key"] = String(idempotencyKey);
+    }
+    if (agentRealm !== void 0) {
+      requestData.headers["X-Hoody-Realm"] = String(agentRealm);
+    }
+    requestData.declaredIdempotencyKeyHeader = "Idempotency-Key";
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.post(requestUrl, requestData);
+  }
+  /**
+   * Read what the Bot is making.
+   *
+   * Reads the page that work.making.show of the Feed names: a sheet, one HTML file with data-sheet on its html element, as it was when it was last found whole. point is work.making.point. A Bot wrote it: show it only in a frame of its own that may run nothing. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+   */
+  async get(feed, point, options, _templateVars) {
+    const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+    refuseRetiredOptions(options, "agent.feeds.making.get", [["realm", "agentRealm"], ["XHoodyRealm", "agentRealm"]]);
+    this._refuseTemplateVarsIn(options, "options", "agent.feeds.making.get");
+    if (feed === void 0 || feed === null) {
+      throw new ValidationError("feed is required", "feed");
+    }
+    if (typeof feed !== "string" && (typeof feed !== "number" || !Number.isFinite(feed))) {
+      throw new ValidationError("agent.feeds.making.get(feed): expected string, got " + (feed === null ? "null" : Array.isArray(feed) ? "array" : typeof feed === "number" ? "number " + feed : typeof feed), "feed");
+    }
+    if (feed !== void 0 && feed !== null) {
+    }
+    if (point === void 0 || point === null) {
+      throw new ValidationError("point is required", "point");
+    }
+    if (typeof point !== "string" && (typeof point !== "number" || !Number.isFinite(point))) {
+      throw new ValidationError("agent.feeds.making.get(point): expected string, got " + (point === null ? "null" : Array.isArray(point) ? "array" : typeof point === "number" ? "number " + point : typeof point), "point");
+    }
+    if (point !== void 0 && point !== null) {
+    }
+    if (agentRealm !== void 0 && agentRealm !== null) {
+    }
+    const requestData = {};
+    let requestUrl = this.buildTemplateUrl(`/api/v1/agent/feeds/{feed}/making/{point}`, _templateVars || {}, requestData.query, { "feed": feed, "point": point });
+    requestUrl = requestUrl.replace("{feed}", () => {
+      const v = String(feed);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("feed must not be empty", "feed");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('feed must not be a "." or ".." path segment', "feed");
+      }
+      return encodeURIComponent(v);
+    });
+    requestUrl = requestUrl.replace("{point}", () => {
+      const v = String(point);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("point must not be empty", "point");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('point must not be a "." or ".." path segment', "point");
+      }
+      return encodeURIComponent(v);
+    });
+    requestData.headers = requestData.headers || {};
+    if (agentRealm !== void 0) {
+      requestData.headers["X-Hoody-Realm"] = String(agentRealm);
+    }
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== void 0) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== void 0) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== void 0) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== void 0) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== void 0) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== void 0) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache2 !== void 0) {
+      requestData.cache = cache2;
+    }
+    if (rawResponse !== void 0) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== void 0) {
+      requestData.responseType = responseType;
+    }
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== void 0) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== void 0) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== void 0) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.get(requestUrl, requestData);
+  }
+};
+
+// generated/agent/feeds-making.service.ts
+var FeedsMakingService = class extends FeedsMakingServiceBase {
   // Add custom properties here
 };
 
@@ -209331,7 +214041,7 @@ var FeedsMapServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -209663,9 +214373,9 @@ var FeedsMapServiceBase = class {
     return this.http.put(requestUrl, requestData);
   }
   /**
-   * Take back an answer given for you.
+   * Take back an answer given for you, or something told directly.
    *
-   * Undoes one answer that was given for you: the place is open again, and its question comes as a card. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+   * Undoes one answer that was given for you: the place is open again, and its question comes as a card. With a place from told_directly of the Feed it takes back what you told the Bot with POST /api/v1/agent/feeds/{feed}/direction/tell, however long ago: the place leaves the map, and the Bot hears that it does not hold any more. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
    */
   async reopen(feed, place, options, _templateVars) {
     const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -209898,7 +214608,7 @@ var FeedsWishesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -210375,7 +215085,7 @@ var GatesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -211276,7 +215986,7 @@ var GithubServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -212237,7 +216947,7 @@ var GithubAuthServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -212804,7 +217514,7 @@ var GithubBranchesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -213494,7 +218204,7 @@ var GithubReposServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -214094,7 +218804,7 @@ var GithubCommitsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -214696,7 +219406,7 @@ var GithubPrsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -215314,7 +220024,7 @@ var GithubWorktreesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -215816,7 +220526,7 @@ var KitServiceBase19 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -216405,7 +221115,7 @@ var AgentServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -216996,7 +221706,7 @@ var RealmsServiceBase2 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -217597,7 +222307,7 @@ var RealmsTokensServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -218008,7 +222718,7 @@ var HooksServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -219279,7 +223989,7 @@ var JevServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -220011,7 +224721,7 @@ var JobsServiceBase3 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -220504,7 +225214,7 @@ var LogsServiceBase3 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -221659,7 +226369,7 @@ var LoopsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -222758,7 +227468,7 @@ var McpServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -223819,7 +228529,7 @@ var MemoryServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -225302,7 +230012,7 @@ var MemoryItemsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -226235,7 +230945,7 @@ var ModelsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -226877,7 +231587,7 @@ var ProvidersServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -227876,7 +232586,7 @@ var ProvidersAuthServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -228373,7 +233083,7 @@ var ProvidersAccountsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -229302,7 +234012,7 @@ var ProvidersOauthServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -230037,7 +234747,7 @@ var RealmsSecretsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -230465,7 +235175,7 @@ var ScriptsServiceBase2 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -230975,7 +235685,7 @@ var ScriptsTemplatesServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -232881,7 +237591,7 @@ var SessionsServiceBase4 = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -234571,7 +239281,7 @@ var SessionsServiceBase4 = class {
   /**
    * Set reasoning effort.
    *
-   * Live reasoning-effort change (low|medium|high|xhigh, or "" for the model default). With model_settings (or agent frontmatter) thinking: the effort is ignored while thinking is disabled or names its own effort, and supplies the level when thinking is enabled without one, on models that take a level. On a Claude Code (delegated) session it is Claude Code's --effort and applies from the next turn (a change sent during a turn applies when it ends), under the same precedence: an explicit model_settings thinking effort wins and thinking disabled ignores it; "" is Claude Code's own default, kept over a configured default; the state's effort reads back the effort Claude Code runs with; an installed Claude Code bridge too old to change it mid-session is refused 409 delegated_session and the effort does not change; while the session is still connecting the change is accepted and then refused with an error event (code delegated_session), the effort stays unchanged, so read the session state back. On an Antigravity session it is Antigravity's thinking level (low, medium, high or xhigh), applied the same way; max is refused 400 unsupported_setting and the effort does not change.
+   * Live reasoning-effort change (low|medium|high|xhigh|max, or "" for the default: the agent's own level, else the model's). It counts from the next turn, also when it is sent while a turn runs or waits for an approval or an answer (the last change counts), and is saved with the session: at the latest when the running turn is over, so a restart of the agent in the middle of a reply can lose it; a model switch clears it on a session that is not delegated. A level set here counts over everything the session or its agent was made with: over model_settings thinking disabled or an effort it names, and over an agent's frontmatter that disables thinking or names an effort; "" goes back to those. Where thinking is disabled it stays off on a model known not to take the level. On a Claude Code (delegated) session it is Claude Code's --effort and applies from the next turn (a change sent during a turn applies when it ends), under the same precedence; a level that is only the configured default never lifts thinking disabled; "" goes back to the session's model_settings thinking, else to Claude Code's own default, kept over a configured default; the state's effort reads back the effort Claude Code runs with; an installed Claude Code bridge too old to change it mid-session is refused 409 delegated_session and the effort does not change; while the session is still connecting the change is accepted and then refused with an error event (code delegated_session), the effort stays unchanged, so read the session state back. On an Antigravity session it is Antigravity's thinking level (low, medium, high or xhigh), applied the same way; max is refused 400 unsupported_setting and the effort does not change.
    */
   async setEffort(id, data, options, _templateVars) {
     const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -234584,6 +239294,9 @@ var SessionsServiceBase4 = class {
       throw new ValidationError("agent.sessions.setEffort(id): expected string, got " + (id === null ? "null" : Array.isArray(id) ? "array" : typeof id === "number" ? "number " + id : typeof id), "id");
     }
     if (id !== void 0 && id !== null) {
+    }
+    if (data === void 0 || data === null) {
+      throw new ValidationError("data is required", "data");
     }
     if (cwd !== void 0 && cwd !== null) {
     }
@@ -237460,7 +242173,7 @@ var SessionsServiceBase4 = class {
   /**
    * Turn Allow everything on or off for this chat.
    *
-   * Flips the session's YOLO auto-approve on or off, including clearing actions the agent otherwise reserves for a person (a caller that can reach this API is treated as having that permission). Answered from the daemon's own acknowledgement. Arming is refused with 409 approval_policy_locked on a locked policy and 409 approval_policy_active on an "always" policy. Disarming is permitted under either policy. Returns the applied {yolo}. Emits event.yolo_mode.
+   * Flips the session's YOLO auto-approve on or off, including clearing actions the agent otherwise reserves for a person (a caller that can reach this API is treated as having that permission). Spending from the wallet is not covered: when the agent sends the order itself, as a hoody command or as a request in a shell command, its card still waits for a person. Answered from the daemon's own acknowledgement. Arming is refused with 409 approval_policy_locked on a locked policy and 409 approval_policy_active on an "always" policy. Disarming is permitted under either policy. Returns the applied {yolo}. Emits event.yolo_mode.
    */
   async __setSessionYolo(id, data, options, _templateVars) {
     const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -237754,7 +242467,7 @@ var SessionsApprovalServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -237982,6 +242695,7 @@ var SessionsApprovalServiceBase = class {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
+    requestData.answersEtag = true;
     requestData.bodyAsData = true;
     return this.http.get(requestUrl, requestData);
   }
@@ -238485,7 +243199,7 @@ var SessionsApproverLeaseServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -239063,7 +243777,7 @@ var SessionsAttachmentsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -239694,7 +244408,7 @@ var SessionsAutoReplyServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -240183,7 +244897,7 @@ var SessionsAutoReviewServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -240687,7 +245401,7 @@ var SessionsTurnsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -240929,7 +245643,7 @@ var SessionsTurnsServiceBase = class {
   /**
    * Dispatch a turn and block until it ends (no reply text: read it from the transcript)
    *
-   * Dispatches a turn and blocks until agent_done. The response carries the outcome (status, turn_id), not the assistant's reply: read the reply with GET /api/v1/agent/sessions/{id}/transcript (hoody agent sessions transcript get --id <id>) or from the stream. By default (interactive posture) it returns {pending_gate} the moment a turn parks: it NEVER auto-approves implicitly. Repeated prompt:sync against a parked session returns the SAME pending_gate (no duplicate parked turns). The explicit X-Hoody-Gate-Policy: auto_approve header (or ?policy=auto_approve) adopts the headless posture and auto-answers confirm gates with approved=true, except a gate a tool-call rule raised (the confirm_request carries rules: a check-in, or rules that could not be checked) and a destructive-shape gate (gate_cause static_stakes: a recursive force delete, curl piped to a shell, sudo, a force push...), which it answers approved=false; a human_only gate is never answered automatically: it returns as {pending_gate} for a person, as under the interactive posture, off by default. Under auto_approve the request answers, and returns as {pending_gate}, only the gates of the turn it dispatched: a gate another turn parked (one running ahead of this request's turn included), or one that names no turn, is left for a person (/api/v1/agent/sessions/{id}/confirm, or read it from GET /api/v1/agent/sessions/{id}), and the request keeps waiting for its own turn, so while such a gate blocks the session the request ends without a pending_gate: 503 at its timeout, or when the client goes away first. The interactive posture returns whichever gate blocks the session as {pending_gate}, for a person to judge; the gateway asks for no separate credentials to use it; access is decided by the computer's proxy permission policy. The request waits at most 290 seconds (the gateway's prompt-sync timeout, under the 300-second response-header limit of Node's fetch): a turn still running then answers 503 service_unavailable with details.turn_id and details.turn_running:true, or {pending_gate} when a gate needs a person (under auto_approve, only a gate of this turn). The turn is not cancelled: follow it on the stream or with GET /api/v1/agent/sessions/{id}/turns/{turn_id}. Under auto_approve the posture is bound to the TURN, not the request: once the request has ended (timeout, or the client went away) the gateway keeps auto-answering that turn's confirm gates until it ends (details.auto_approve:"until_turn_end"); question and plan gates still wait for /api/v1/agent/sessions/{id}/answer or /plan. The session must be open. The agent closes a session after five minutes without a client or running work (later when a question that is kept still waits), and a restart of the agent closes all of them. A session with at least one turn is saved: its transcript stays readable, and POST /api/v1/agent/sessions {"attach": "<id>"} (hoody agent sessions create --attach-session-id <id>) opens it again; then send the message again. Until then this call answers 404 not_found "session not found", the same answer as for an unknown id.
+   * Dispatches a turn and blocks until agent_done. The response carries the outcome (status, turn_id), not the assistant's reply: read the reply with GET /api/v1/agent/sessions/{id}/transcript (hoody agent sessions transcript get --id <id>) or from the stream. By default (interactive posture) it returns {pending_gate} the moment a turn parks: it NEVER auto-approves implicitly. Repeated prompt:sync against a parked session returns the SAME pending_gate (no duplicate parked turns). The explicit X-Hoody-Gate-Policy: auto_approve header (or ?policy=auto_approve) adopts the headless posture and auto-answers confirm gates with approved=true, except a gate a tool-call rule raised (the confirm_request carries rules: a check-in, or rules that could not be checked) and a destructive-shape gate (gate_cause static_stakes: a recursive force delete, curl piped to a shell, sudo, a force push...), which it answers approved=false; a human_only gate is never answered automatically: it returns as {pending_gate} for a person, as under the interactive posture, off by default. Under auto_approve the request answers, and returns as {pending_gate}, only the gates of the turn it dispatched: a gate another turn parked (one running ahead of this request's turn included), or one that names no turn, is left for a person (/api/v1/agent/sessions/{id}/confirm, or read it from GET /api/v1/agent/sessions/{id}), and the request keeps waiting for its own turn, so while such a gate blocks the session the request ends without a pending_gate: 503 at its timeout, or when the client goes away first. The interactive posture returns whichever gate blocks the session as {pending_gate}, for a person to judge; the gateway asks for no separate credentials to use it; access is decided by the computer's proxy permission policy. The request waits at most 290 seconds (the gateway's prompt-sync timeout, under the 300-second response-header limit of Node's fetch): a turn still running then answers 503 service_unavailable with details.turn_id and details.turn_running:true, or {pending_gate} when a gate needs a person (under auto_approve, only a gate of this turn). The turn is not cancelled: follow it on the stream or with GET /api/v1/agent/sessions/{id}/turns/{turn_id}. Under auto_approve the posture is bound to the TURN, not the request: once the request has ended (timeout, or the client went away) the gateway keeps auto-answering that turn's confirm gates until it ends (details.auto_approve:"until_turn_end"); a question still waits for /api/v1/agent/sessions/{id}/answer. The session must be open. The agent closes a session after five minutes without a client or running work (later when a question that is kept still waits), and a restart of the agent closes all of them. A session with at least one turn is saved: its transcript stays readable, and POST /api/v1/agent/sessions {"attach": "<id>"} (hoody agent sessions create --attach-session-id <id>) opens it again; then send the message again. Until then this call answers 404 not_found "session not found", the same answer as for an unknown id.
    */
   async run(id, data, options, _templateVars) {
     const { gatePolicy, idempotencyKey, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -241162,7 +245876,7 @@ var SessionsTurnsServiceBase = class {
   /**
    * Dispatch a turn (retry-safe).
    *
-   * Dispatches a user turn and returns 202 {turn_id, job_id, state, result_url, stream_url} once the agent has recorded it. Send a standard Idempotency-Key header to make the create RETRY-SAFE: a retry with the SAME key returns the SAME receipt (duplicate:true) and never runs the turn twice, including while the original is still running (the receipt is looked up before any busy refusal); the same key with a DIFFERENT request is 422 idempotency_key_reused. That verdict is only returned once the recorded turn has actually been COMPARED against this request: if the recorded turn's session can no longer be resolved the retry is neither acknowledged as a duplicate nor dispatched: the busy refusal stands (409) and nothing runs, because an unverified match is not a match. Retry once the session is readable, or read the receipt directly with GET /api/v1/agent/sessions/{id}/turns/{turn_id}. Refuses a new turn when the session has a parked gate (409 gate_parked) or a turn already running (409 turn_in_flight): single-writer; a busy refusal records nothing. If the daemon does not acknowledge within the wait the answer is 503 admission_unconfirmed carrying turn_id/result_url: the turn may still have been accepted, so poll result_url before retrying (acceptance is never invented and never rolled back). If the turn cannot be recorded, the request is refused with 503 admission_write_failed and the turn does not run. A turn interrupted by a daemon restart replays as state interrupted with effects_may_have_occurred and is never re-run. The optional X-Hoody-Gate-Policy: auto_approve header (or ?policy=auto_approve) auto-answers the admitted turn's confirm gates until it ends, as prompt:sync does once its request has ended; question and plan gates still wait for /api/v1/agent/sessions/{id}/answer or /plan. The policy is part of the request: the same Idempotency-Key with a different policy is 422 idempotency_key_reused, a duplicate's replay changes no posture, and a session whose approval policy is "always" refuses it 409 approval_policy_active before anything runs. The session must be open. The agent closes a session after five minutes without a client or running work (later when a question that is kept still waits), and a restart of the agent closes all of them. A session with at least one turn is saved: its transcript stays readable, and POST /api/v1/agent/sessions {"attach": "<id>"} (hoody agent sessions create --attach-session-id <id>) opens it again; then send the message again. Until then this call answers 404 not_found "session not found", the same answer as for an unknown id.
+   * Dispatches a user turn and returns 202 {turn_id, job_id, state, result_url, stream_url} once the agent has recorded it. Send a standard Idempotency-Key header to make the create RETRY-SAFE: a retry with the SAME key returns the SAME receipt (duplicate:true) and never runs the turn twice, including while the original is still running (the receipt is looked up before any busy refusal); the same key with a DIFFERENT request is 422 idempotency_key_reused. That verdict is only returned once the recorded turn has actually been COMPARED against this request: if the recorded turn's session can no longer be resolved the retry is neither acknowledged as a duplicate nor dispatched: the busy refusal stands (409) and nothing runs, because an unverified match is not a match. Retry once the session is readable, or read the receipt directly with GET /api/v1/agent/sessions/{id}/turns/{turn_id}. Refuses a new turn when the session has a parked gate (409 gate_parked) or a turn already running (409 turn_in_flight): single-writer; a busy refusal records nothing. If the daemon does not acknowledge within the wait the answer is 503 admission_unconfirmed carrying turn_id/result_url: the turn may still have been accepted, so poll result_url before retrying (acceptance is never invented and never rolled back). If the turn cannot be recorded, the request is refused with 503 admission_write_failed and the turn does not run. A turn interrupted by a daemon restart replays as state interrupted with effects_may_have_occurred and is never re-run. The optional X-Hoody-Gate-Policy: auto_approve header (or ?policy=auto_approve) auto-answers the admitted turn's confirm gates until it ends, as prompt:sync does once its request has ended; a question still waits for /api/v1/agent/sessions/{id}/answer. The policy is part of the request: the same Idempotency-Key with a different policy is 422 idempotency_key_reused, a duplicate's replay changes no posture, and a session whose approval policy is "always" refuses it 409 approval_policy_active before anything runs. The session must be open. The agent closes a session after five minutes without a client or running work (later when a question that is kept still waits), and a restart of the agent closes all of them. A session with at least one turn is saved: its transcript stays readable, and POST /api/v1/agent/sessions {"attach": "<id>"} (hoody agent sessions create --attach-session-id <id>) opens it again; then send the message again. Until then this call answers 404 not_found "session not found", the same answer as for an unknown id.
    */
   async create(id, data, options, _templateVars) {
     const { gatePolicy, idempotencyKey, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -242038,7 +246752,7 @@ var SessionsCommandsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -242170,7 +246884,7 @@ var SessionsCommandsServiceBase = class {
   /**
    * Send a message, an interrupt or a stop to a session.
    *
-   * Sends a command to a live session, whether it is working or idle, and returns 202 with its receipt once the agent has recorded it. The Idempotency-Key header is required: a retry with the same key and the same command returns the stored receipt (duplicate true) and admits nothing; the same key with a different command is 422 idempotency_key_reused. A key is remembered while its command waits and for 24 hours after the command settled (committed, superseded, refused or failed); after that its receipt is gone (GET is 404) and the same key admits a new command. A session remembers at most 4096 keys: a command with a new key beyond that is 429 idempotency_keys_exhausted. A stop is never refused because of the remembered-key limit, and its key is remembered like any other. kind message: the text reaches the session at its next step: before its next model request, before its next tool call (a tool call the model asked for in the same response and that has not started is not run, and its result says so), or when the turn would end. An idle session starts a turn for it; a session whose model cannot run (no API key or login for its provider) keeps it queued, says why on the session stream (event.error no_credentials or session_unconfigured), and delivers it once a key is stored or the session switches to a model that can run. Commands that are waiting when the session reaches a step are delivered together, in the order they were sent, as one user message. on_gate deny (the default) declines a confirmation or question the session is waiting on ("declined: the user sent a new message") so the message is read at once; on_gate wait leaves it waiting, and the message waits behind it. A Claude Code session reads the message only when its turn ends (command_capability turn_end); on_gate deny still declines its confirmations, and every confirmation it asks for while the message waits, so the turn ends and the message is read. A fusion model, or a turn started by a loop or a finished background task, also reads the message when the turn ends, and on_gate deny does not decline what that turn is waiting on. kind interrupt: stops the work the session was running when the interrupt was sent, then delivers the text as a new turn; background tasks, background workflow runs and background shells keep running (a stop ends them). Its receipt says whether work was running (interrupted); one sent just after a turn ended can still answer interrupted true. kind stop: stops all of the session's work, pauses its loops, and supersedes every message and interrupt sent before it that has not been delivered; its receipt lists what it stopped (stopped). With close true the session is then closed, and later commands are 409 session_closed. A stop carries no text. order (optional) orders one caller's commands: a message or interrupt with a lower order than a stop already received is superseded at once. A new message or interrupt whose text starts with a slash command of the session (a name GET /api/v1/agent/sessions/{id}/slash-commands returns, such as /clear, /compact or a skill, or /exit) is 400 slash_command_unsupported and nothing is admitted: send a command the agent runs with POST /api/v1/agent/sessions/{id}/turns in its own syntax (a bare /clear, say; the agent runs no tui_only one). Each text is at most 32 KiB (more is 400 bad_request); the text waiting on one session is at most 128 KiB (more is 429 command_queue_full with Retry-After). A configured UserPromptSubmit hook sees each message before delivery and can refuse it (state refused, reason hook). event.command_committed announces delivered commands on the session stream and event.command_settled the ones that ended otherwise; GET /api/v1/agent/sessions/{id}/commands/{command_id} reads a receipt. Commands reach live sessions only: a closed session is 409 session_closed and an unknown one 404; a headless or internal session is 409 command_unsupported.
+   * Sends a command to a live session, whether it is working or idle, and returns 202 with its receipt once the agent has recorded it. The Idempotency-Key header is required: a retry with the same key and the same command returns the stored receipt (duplicate true) and admits nothing; the same key with a different command is 422 idempotency_key_reused. A key is remembered while its command waits and for 24 hours after the command settled (committed, superseded, refused or failed); after that its receipt is gone (GET is 404) and the same key admits a new command. A session remembers at most 4096 keys: a command with a new key beyond that is 429 idempotency_keys_exhausted. A stop is never refused because of the remembered-key limit, and its key is remembered like any other. kind message: the text reaches the session at its next step: before its next model request, before its next tool call (a tool call the model asked for in the same response and that has not started is not run, and its result says so), or when the turn would end. An idle session starts a turn for it; a session whose model cannot run (no API key or login for its provider) keeps it queued, says why on the session stream (event.error no_credentials or session_unconfigured), and delivers it once a key is stored or the session switches to a model that can run. Commands that are waiting when the session reaches a step are delivered together, in the order they were sent, as one user message. on_gate deny (the default) declines a confirmation or question the session is waiting on ("declined: the user sent a new message") so the message is read at once; on_gate wait leaves it waiting, and the message waits behind it. A Claude Code session reads the message only when its turn ends (command_capability turn_end); on_gate deny still declines its confirmations, and every confirmation it asks for while the message waits, so the turn ends and the message is read. A fusion model, or a turn started by a loop or a finished background task, also reads the message when the turn ends, and on_gate deny does not decline what that turn is waiting on. kind interrupt: stops the work the session was running when the interrupt was sent, then delivers the text as a new turn; background tasks, background workflow runs and background shells keep running (a stop ends them). Its receipt says whether work was running (interrupted); one sent just after a turn ended can still answer interrupted true. kind stop: stops all of the session's work, pauses its loops, and supersedes every message and interrupt sent before it that has not been delivered; its receipt lists what it stopped (stopped). With close true the session is then closed, and later commands are 409 session_closed. A stop carries no text. order (optional) orders one caller's commands: a message or interrupt with a lower order than a stop already received is superseded at once. A new message or interrupt whose text starts with a slash command of the session (a name GET /api/v1/agent/sessions/{id}/slash-commands returns, such as /clear, /compact or a skill, or /exit) is 400 slash_command_unsupported and nothing is admitted: send a command the agent runs with POST /api/v1/agent/sessions/{id}/turns in its own syntax (a bare /clear, say; the agent runs no tui_only one). Each text is at most 32 KiB (more is 400 bad_request); the text waiting on one session is at most 128 KiB (more is 429 command_queue_full with Retry-After). A configured UserPromptSubmit hook sees each message before delivery and can refuse it (state refused, reason hook). event.command_committed announces delivered commands on the session stream and event.command_settled the ones that ended otherwise; GET /api/v1/agent/sessions/{id}/commands/{command_id} reads a receipt. Commands reach live sessions only: a closed session is 409 session_closed and an unknown one 404; a headless or internal session is 409 command_unsupported. Only the wake of a hoody-timer timer that was made in the session, on this computer, opens a closed one first, in its own realm and with the rights it had.
    */
   async send(id, data, options, _templateVars) {
     const { idempotencyKey, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -242534,7 +247248,7 @@ var SessionsCommandsServiceBase = class {
   /**
    * Get a command&#x27;s receipt.
    *
-   * Returns the receipt of a command sent to this session (see POST /api/v1/agent/sessions/{id}/commands for the states). The session must be live: a closed session is 409 session_closed. A command id this session never admitted is 404, and so is one whose receipt is no longer kept: a receipt is kept while its command waits and for 24 hours after it settled. Cache-Control: no-store.
+   * Returns the receipt of a command sent to this session (see POST /api/v1/agent/sessions/{id}/commands for the states). The session must be live: a closed session is 409 session_closed, unless a hoody-timer timer made in it on this computer still waits for this command: its session is then opened, in its own realm and with the rights it had. A command id this session never admitted is 404, and so is one whose receipt is no longer kept: a receipt is kept while its command waits and for 24 hours after it settled. Cache-Control: no-store.
    */
   async get(id, command_id, options, _templateVars) {
     const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -242907,7 +247621,7 @@ var SessionsParallelHelpersServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -243271,7 +247985,7 @@ var SessionsTasksServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -243993,7 +248707,7 @@ var SessionsToolsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -245027,7 +249741,7 @@ var SessionsWaitersServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -245757,7 +250471,7 @@ var WorkflowsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -246591,7 +251305,7 @@ var WorkflowsServiceBase = class {
   /**
    * Run a workflow in a new session.
    *
-   * Opens a new session and dispatches the named workflow onto it in one call, returning 202 {job_id, session_id, run_id, turn_id}. Equivalent to POST /api/v1/agent/sessions followed by POST /api/v1/agent/sessions/{id}/workflows/{name}/runs: the run's events flow on that session's stream, a gate it parks is answered through that session, and job.run_id is null until the workflow loop registers the run. Once the run ends, the job carries its result: GET /api/v1/agent/jobs/{job_id}/result returns the run's status, output, declared outputs and per-step outcomes. The name is checked against the new session's own realm and project: an unknown name is a 404 and the session is closed without being recorded. The check is best-effort: if the workflow list cannot be read the run is dispatched anyway and an unknown name fails on the session stream. An Idempotency-Key header is refused (400): workflow runs are not deduplicated, so before retrying a run whose response was lost, check GET /api/v1/agent/workflows/runs for it. The session is an ordinary session: it stays listed, and the gateway releases it once it is idle with no attached client, and a parked gate counts as idle, so a run that parks a gate while nobody is attached is cancelled after the idle timeout (5 minutes). Attach to the session's stream to answer its gates, or start it with headless:true to have them decided without a human. With headless:true a question step does not wait either: it takes the step's next_steps, and fails the run when it has none. If the request ends after the run was sent but before the daemon confirmed it, the session is closed (cancelling the run) since its ids were never returned. The POST /api/v1/agent/sessions fields attach, fork, fork_turn_idx, backend, delegated_agent, approval, expected_binding, prompt_blocks, model_settings, helper_gates, outcome_claims, frame_tools, follow_realm_backend and origin are refused (400) when present, even as false or null, never ignored: create the session first and use POST /api/v1/agent/sessions/{id}/workflows/{name}/runs.
+   * Opens a new session and dispatches the named workflow onto it in one call, returning 202 {job_id, session_id, run_id, turn_id}. Equivalent to POST /api/v1/agent/sessions followed by POST /api/v1/agent/sessions/{id}/workflows/{name}/runs: the run's events flow on that session's stream, a gate it parks is answered through that session, and job.run_id is null until the workflow loop registers the run. Once the run ends, the job carries its result: GET /api/v1/agent/jobs/{job_id}/result returns the run's status, output, declared outputs and per-step outcomes. The name is checked against the new session's own realm and project: an unknown name is a 404 and the session is closed without being recorded. The check is best-effort: if the workflow list cannot be read the run is dispatched anyway and an unknown name fails on the session stream. An Idempotency-Key header is refused (400): workflow runs are not deduplicated, so before retrying a run whose response was lost, check GET /api/v1/agent/workflows/runs for it. The session is an ordinary session: it stays listed, and the gateway releases it once it is idle with no attached client, and a parked gate counts as idle, so a run that parks a gate while nobody is attached is cancelled after the idle timeout (5 minutes). Attach to the session's stream to answer its gates, or start it with headless:true to have them decided without a human. With headless:true a question step does not wait either: it takes the step's next_steps, and fails the run when it has none. If the request ends after the run was sent but before the daemon confirmed it, the session is closed (cancelling the run) since its ids were never returned. The POST /api/v1/agent/sessions fields attach, fork, fork_turn_idx, backend, delegated_agent, approval, expected_binding, prompt_blocks, model_settings, effort, helper_gates, outcome_claims, frame_tools, follow_realm_backend and origin are refused (400) when present, even as false or null, never ignored: create the session first and use POST /api/v1/agent/sessions/{id}/workflows/{name}/runs.
    */
   async start(name, data, options, _templateVars) {
     const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -247045,7 +251759,7 @@ var SettingsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -248559,7 +253273,7 @@ var FusionsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -249507,7 +254221,7 @@ var SkillsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -250833,7 +255547,7 @@ var SkillsHubServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -251484,7 +256198,7 @@ var UsageServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -251864,6 +256578,340 @@ var UsageService = class extends UsageServiceBase {
   // Add custom properties here
 };
 
+// generated/agent/timers.service.generated.ts
+var TimersServiceBase = class {
+  constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
+    this.defaultUrlTemplateVariables = defaultUrlTemplateVariables;
+    __publicField(this, "http");
+    __publicField(this, "_kitNamespace");
+    __publicField(this, "urlTemplatePattern");
+    this._kitNamespace = namespace;
+    this.http = namespace ? this._wrapHttpClient(http, namespace) : http;
+    this.urlTemplatePattern = urlTemplatePattern;
+  }
+  /**
+   * Wrap HttpClient to auto-inject _kitNamespace into middlewareContext
+   */
+  _wrapHttpClient(http, ns) {
+    const dataIndexByMethod = {
+      get: 1,
+      post: 1,
+      put: 1,
+      patch: 1,
+      delete: 1,
+      head: 1,
+      options: 1,
+      mkcol: 1,
+      copy: 1,
+      move: 1,
+      lock: 1,
+      unlock: 1,
+      propfind: 1,
+      proppatch: 1,
+      checkauth: 1,
+      logout: 1,
+      prepareUpgrade: 1,
+      request: 2,
+      stream: 2,
+      streamEvents: 2
+    };
+    return new Proxy(http, {
+      get: (target, prop) => {
+        const val = target[prop];
+        if (typeof val === "function" && typeof prop === "string" && Object.prototype.hasOwnProperty.call(dataIndexByMethod, prop)) {
+          return (...args) => {
+            const dataIndex = dataIndexByMethod[prop];
+            const data = args[dataIndex] ? { ...args[dataIndex] } : {};
+            data.middlewareContext = { ...data.middlewareContext, _kitNamespace: ns };
+            args[dataIndex] = data;
+            return val.apply(target, args);
+          };
+        }
+        return typeof val === "function" ? val.bind(target) : val;
+      }
+    });
+  }
+  /**
+   * Refuse URL template variables given in the argument next to `_templateVars`. Where a method
+   * has an options bag, `_templateVars` comes after it; where it has none, before
+   * `requestOptions`. An operation that gains its first query or header parameter therefore moves
+   * `_templateVars` one argument right, and a call written for the old order
+   * (`delete(path, { computerId })`) put the target in the bag, which dropped it: the call ran
+   * on the client's own computer. The mirror of the request-option check in buildTemplateUrl.
+   *
+   * @param declared - The keys the operation itself takes as parameters (proxyLogs.list's
+   *   projectId filter): those name something in that argument and pass.
+   */
+  _refuseTemplateVarsIn(argument, slot, method, declared = []) {
+    if (argument === null || typeof argument !== "object") return;
+    const values = argument;
+    const misplaced = ["projectId", "computerId", "serviceIndex", "serverName", "server", "containerId"].filter((key) => values[key] !== void 0 && !declared.includes(key));
+    if (misplaced.length === 0) return;
+    const vars = "{ " + misplaced.join(", ") + " }";
+    throw new ValidationError(
+      method + ": " + misplaced.join(", ") + ": URL template variable" + (misplaced.length > 1 ? "s" : "") + " passed in " + (slot === "options" ? "the options argument. Pass them in the argument after it: (..., options, " + vars + ")" : "the request options argument. Pass them in the argument before it: (..., " + vars + ", requestOptions)"),
+      misplaced[0]
+    );
+  }
+  /**
+   * One layer of URL template variables (the client's defaults, or one call's) with each older
+   * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
+   * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
+   * is. The layer itself is never changed.
+   */
+  _currentTemplateVarNames(layer, source) {
+    const out = { ...layer };
+    for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+      const given = layer == null ? void 0 : layer[retired];
+      delete out[retired];
+      if (given === void 0) continue;
+      const named = out[current] ?? (layer == null ? void 0 : layer[current]);
+      if (named !== void 0 && String(named) !== String(given)) {
+        throw new ValidationError(
+          retired + " and " + current + " have different values in the " + (source === "client" ? "client" : "call") + "'s URL template variables (" + JSON.stringify(given) + ", " + JSON.stringify(named) + "): " + retired + " is the earlier name of " + current + ". Pass " + current + " only.",
+          retired
+        );
+      }
+      out[current] = named ?? given;
+    }
+    return out;
+  }
+  /**
+   * Build URL with template variables or fallback to baseURL
+   *
+   * @param path - API endpoint path
+   * @param variables - Method-level template variables to override defaults
+   * @param query - The request's query parameters. In template mode, a kit whose host index the
+   *   proxy enforces (terminal_id, browser_id, the display selectors, code's id) takes its
+   *   serviceIndex from the matching parameter, unless the call names a serviceIndex itself.
+   *   The terminal kit's `ephemeral` with no terminal id takes index 0, the proxy's
+   *   "no terminal id" host, where the kit can create the fresh session.
+   * @param pathParams - The request's path parameters. One that names the kit's index
+   *   (`/history/{terminal_id}`) picks the host before the query does.
+   * @param body - The request body. A field that names the kit's index (the terminal kit's
+   *   `/create` `terminal_id`) picks the host after the query.
+   * @returns Full URL (template mode) or path only (baseURL mode)
+   */
+  buildTemplateUrl(path, variables, query2, pathParams, body) {
+    var _a2, _b, _c;
+    const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
+    if (misplaced.length > 0) {
+      throw new ValidationError(
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
+        misplaced[0]
+      );
+    }
+    const urlPattern = this.urlTemplatePattern || "https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}";
+    const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, "client"), ...this._currentTemplateVarNames(variables, "call") };
+    if (Object.keys(allVariables).length > 0) {
+      const indexParam = findRequestServiceIndex(this._kitNamespace, query2, pathParams, body);
+      const conflict = serviceIndexConflict(this._kitNamespace, variables.serviceIndex, query2, pathParams, body);
+      if (conflict) {
+        throw new ValidationError(conflict, "serviceIndex");
+      }
+      if (indexParam && variables.serviceIndex === void 0) {
+        if (indexParam.index === void 0) {
+          throw new ValidationError(
+            indexParam.param + " " + JSON.stringify(indexParam.value) + " cannot be addressed: the kit host carries it as a non-negative integer index",
+            indexParam.param
+          );
+        }
+        allVariables.serviceIndex = indexParam.index;
+      }
+    }
+    if (variables.server !== void 0 && variables.serverName === void 0) allVariables.serverName = variables.server;
+    for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+      if (allVariables[current] !== void 0) allVariables[retired] = allVariables[current];
+    }
+    const hasVariables = Object.keys(allVariables).length > 0;
+    if (!hasVariables) {
+      return path;
+    }
+    let url2 = urlPattern;
+    for (const [key, value2] of Object.entries(allVariables)) {
+      if (value2 !== void 0) {
+        url2 = url2.replace(`{${key}}`, () => String(value2));
+      }
+    }
+    if (url2.includes("{") && url2.includes("}")) {
+      const processRef = globalThis.process;
+      if ((_a2 = processRef == null ? void 0 : processRef.env) == null ? void 0 : _a2.SDK_DEBUG) {
+        console.warn(`[Hoody SDK] URL template has unreplaced variables: ${url2}`);
+        console.warn(`[Hoody SDK] Falling back to baseURL mode.`);
+      }
+      return path;
+    }
+    const kitHost = ((_c = (_b = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(url2)) == null ? void 0 : _b[1]) == null ? void 0 : _c.replace(/:\d*$/, "")) ?? "";
+    if (kitHost.endsWith("]") || /\.(?:\d+|0x[0-9a-f]*)$/i.test(kitHost)) {
+      throw new ValidationError(
+        "The API base URL is an IP address, so no computer kit host can be built from it (kit hosts are subdomains of the API host). Use a DNS name for the base URL: localhost works for a local API.",
+        "baseURL"
+      );
+    }
+    const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url2);
+    if (hostLabel && hostLabel[2].length > 63) {
+      const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, "-t-$1");
+      url2 = hostLabel[1] + fitted + url2.slice(hostLabel[0].length);
+    }
+    return `${url2}${path}`;
+  }
+  /**
+   * The header names a credential given for ONE socket would travel in: a per-call kitAuth's own
+   * (password: Authorization; jwt or token: its `header`, else Authorization; computerClaim: both
+   * claim headers; a token read from a query parameter, or ip: none, it rides the URL or is absent),
+   * and the credential headers of the call. The WebSocket client refuses a browser connect when
+   * one of them would be dropped.
+   */
+  _wsCredentialHeaders(kitAuth, callHeaders) {
+    const names = [];
+    const auth = kitAuth;
+    if (auth !== void 0 && auth !== null && typeof auth === "object") {
+      if (auth.type === "password") {
+        names.push("Authorization");
+      } else if (auth.type === "jwt" || auth.type === "token") {
+        const viaQuery = auth.type === "token" && typeof auth.param === "string" && auth.param.trim() !== "";
+        if (!viaQuery) names.push(typeof auth.header === "string" && auth.header.trim() !== "" ? auth.header.trim() : "Authorization");
+      } else if (auth.type === "computerClaim") {
+        names.push("X-Hoody-Computer-Claim", "X-Hoody-Token");
+      }
+    }
+    for (const name of Object.keys(callHeaders ?? {})) {
+      if (/^(authorization|cookie|proxy-authorization|x-hoody-(token|computer-claim))$/i.test(name)) names.push(name);
+    }
+    return names;
+  }
+  /**
+   * Merge a call's `headers` option into requestData.headers. A name already set there (a
+   * declared header parameter that was passed) is kept, compared case-insensitively. The client
+   * folds header names by case, the last value winning, so a per-call Content-Type or Accept
+   * replaces its default. Authorization and X-Hoody-Client-ID / -Name are set by the client
+   * after these, so a per-call copy would be dropped without a word (or sent, with no token
+   * configured): they are refused, and credentials for another identity belong in another client.
+   */
+  _mergeCallHeaders(requestData, headers) {
+    if (!headers) return;
+    const merged = { ...requestData.headers ?? {} };
+    const present = new Set(Object.keys(merged).map((name) => name.toLowerCase()));
+    for (const [name, value2] of Object.entries(headers)) {
+      const lower = name.toLowerCase();
+      if (lower === "authorization" || lower === "x-hoody-client-id" || lower === "x-hoody-client-name") {
+        throw new TypeError(`headers: '${name}' is set by the client and cannot be passed per call`);
+      }
+      if (value2 === void 0 || present.has(lower)) continue;
+      merged[name] = String(value2);
+      present.add(lower);
+    }
+    requestData.headers = merged;
+  }
+  /**
+   * Read nested values from objects using dotted paths.
+   * Example: "data.items" or "data.pagination.total"
+   */
+  getPathValue(input, path) {
+    if (!path) return void 0;
+    const segments = path.split(".").filter(Boolean);
+    let current = input;
+    for (const segment of segments) {
+      if (current === void 0 || current === null) {
+        return void 0;
+      }
+      if (Array.isArray(current) && segment === "length") {
+        current = current.length;
+        continue;
+      }
+      if (typeof current !== "object") {
+        return void 0;
+      }
+      current = current[segment];
+    }
+    return current;
+  }
+  /**
+   * Get a reminder, watch or repeating job.
+   *
+   * Returns one timer made with the hoody-timer skill: which session it wakes and what became of its last run. timer_id is the name of the timer's folder, which the command of its cron entry carries: its name, a dash and 12 hexadecimal digits. It changes nothing. 404 not_found when there is no such timer any more. Process-wide: every scope header is 400 realm_scope_unsupported.
+   */
+  async get(timer_id, _templateVars, requestOptions) {
+    this._refuseTemplateVarsIn(requestOptions, "requestOptions", "agent.timers.get");
+    if (timer_id === void 0 || timer_id === null) {
+      throw new ValidationError("timer_id is required", "timer_id");
+    }
+    if (typeof timer_id !== "string" && (typeof timer_id !== "number" || !Number.isFinite(timer_id))) {
+      throw new ValidationError("agent.timers.get(timer_id): expected string, got " + (timer_id === null ? "null" : Array.isArray(timer_id) ? "array" : typeof timer_id === "number" ? "number " + timer_id : typeof timer_id), "timer_id");
+    }
+    if (timer_id !== void 0 && timer_id !== null) {
+    }
+    const requestData = {};
+    let requestUrl = this.buildTemplateUrl(`/api/v1/agent/timers/{timer_id}`, _templateVars || {}, requestData.query, { "timer_id": timer_id });
+    requestUrl = requestUrl.replace("{timer_id}", () => {
+      const v = String(timer_id);
+      let d = v;
+      try {
+        d = decodeURIComponent(v);
+      } catch {
+      }
+      if (v === "") {
+        throw new ValidationError("timer_id must not be empty", "timer_id");
+      }
+      if (v === "." || v === ".." || d === "." || d === "..") {
+        throw new ValidationError('timer_id must not be a "." or ".." path segment', "timer_id");
+      }
+      return encodeURIComponent(v);
+    });
+    this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
+    if (requestOptions == null ? void 0 : requestOptions.signal) {
+      requestData.signal = requestOptions.signal;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.timeoutMs) !== void 0) {
+      requestData.timeoutMs = requestOptions.timeoutMs;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.retries) !== void 0) {
+      requestData.retries = requestOptions.retries;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.retryDelayMs) !== void 0) {
+      requestData.retryDelayMs = requestOptions.retryDelayMs;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.retryOnStatuses) !== void 0) {
+      requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.middlewareContext) !== void 0) {
+      requestData.middlewareContext = requestOptions.middlewareContext;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.authRetry) !== void 0) {
+      requestData.authRetry = requestOptions.authRetry;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.cache) !== void 0) {
+      requestData.cache = requestOptions.cache;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.rawResponse) !== void 0) {
+      requestData.rawResponse = requestOptions.rawResponse;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.responseType) !== void 0) {
+      requestData.responseType = requestOptions.responseType;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.responseIsFinal) === true) {
+      requestData.responseIsFinal = true;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.keyedInProgressWait) !== void 0) {
+      requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.redactBodyKeys) !== void 0) {
+      requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+    }
+    if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
+      requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    requestData.bodyAsData = true;
+    return this.http.get(requestUrl, requestData);
+  }
+};
+
+// generated/agent/timers.service.ts
+var TimersService = class extends TimersServiceBase {
+  // Add custom properties here
+};
+
 // generated/agent/todos.service.generated.ts
 var TodosServiceBase = class {
   constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
@@ -251983,7 +257031,7 @@ var TodosServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -254196,7 +259244,7 @@ var TodosProposalsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -254598,7 +259646,7 @@ var ToolsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -255910,7 +260958,7 @@ var WorkflowsRunsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -256776,7 +261824,7 @@ var CompletionsServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -257212,7 +262260,7 @@ var HeadlessServiceBase = class {
     const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
     if (misplaced.length > 0) {
       throw new ValidationError(
-        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+        misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass { " + misplaced.join(", ") + " } in the options argument of the method instead: it stands directly after these variables, or before them when the method has options of its own.",
         misplaced[0]
       );
     }
@@ -257545,7 +262593,7 @@ var HeadlessService = class extends HeadlessServiceBase {
 };
 
 // generated/version.ts
-var SDK_VERSION = "1.0.9";
+var SDK_VERSION = "1.0.10";
 
 // lib/http-wire.ts
 var RETRY_SAFE_CODES2 = ["FILE_PATH_BUSY", "PATH_BUSY"];
@@ -258886,7 +263934,7 @@ var HttpClient = class {
     const url2 = isFullUrl ? this.buildUrlFromFull(path, data.query) : this.buildUrl(path, data.query);
     const isExternalUrl = this.isExternalDestination(isFullUrl, url2);
     const isGet = upperMethod === "GET";
-    const cacheShape = isGet ? (data.rawResponse === true ? "R" : "E") + ":" + (data.responseType || "auto") + (data.losslessIntegers === true ? ":L" : "") + (data.bodyAsData === true ? ":B" : "") : "";
+    const cacheShape = isGet ? (data.rawResponse === true ? "R" : "E") + ":" + (data.responseType || "auto") + (data.losslessIntegers === true ? ":L" : "") + (data.bodyAsData === true ? ":B" : "") + (data.answersEtag === true ? ":T" : "") : "";
     const cacheEnabled = this.config.cache.enabled === true;
     const requestCache = isExternalUrl ? false : data.cache !== void 0 ? data.cache : cacheEnabled;
     const ttl = typeof requestCache === "number" ? requestCache : this.config.cache.ttl ?? 5e3;
@@ -259040,7 +264088,8 @@ var HttpClient = class {
           parsedResult,
           response.status,
           response.statusText,
-          data.bodyAsData === true
+          data.bodyAsData === true,
+          data.answersEtag === true ? response.headers.get("etag") : null
         );
         const middlewareResponse = await this.applyResponseMiddleware({
           ...middlewareRequest,
@@ -261046,7 +266095,7 @@ var HttpClient = class {
    * may be absent (`{statusCode, data}`, the API's `/auth/available-regions`); it is filled in
    * from the status text. The generated types (RESPONSE_ENVELOPE_FIELDS) follow the same rule.
    */
-  normalizeResponseEnvelope(payload, statusCode, statusText, bodyAsData = false) {
+  normalizeResponseEnvelope(payload, statusCode, statusText, bodyAsData = false, etag = null) {
     const fallbackMessage = statusText || (statusCode >= 200 && statusCode < 300 ? "OK" : "Request completed");
     if (!bodyAsData && payload && typeof payload === "object" && !Array.isArray(payload)) {
       const record = payload;
@@ -261057,6 +266106,7 @@ var HttpClient = class {
           statusCode: envelopeStatus,
           message: typeof message === "string" ? message : fallbackMessage,
           data,
+          ...etag ? { etag } : {},
           ...siblings
         };
       }
@@ -261064,7 +266114,8 @@ var HttpClient = class {
     return {
       statusCode,
       message: fallbackMessage,
-      data: payload ?? null
+      data: payload ?? null,
+      ...etag ? { etag } : {}
     };
   }
 };
@@ -261784,7 +266835,7 @@ var _HoodyClient = class _HoodyClient {
     __publicField(this, "proxyLogs");
     __publicField(this, "vm");
     __publicField(this, "agent");
-    var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R, _S, _T, _U, _V, _W, _X, _Y, _Z, __, _$, _aa, _ba, _ca, _da, _ea, _fa, _ga, _ha, _ia, _ja, _ka, _la, _ma, _na, _oa, _pa, _qa, _ra, _sa, _ta, _ua, _va, _wa, _xa, _ya, _za, _Aa, _Ba, _Ca, _Da, _Ea, _Fa, _Ga, _Ha, _Ia, _Ja, _Ka, _La, _Ma, _Na, _Oa, _Pa, _Qa, _Ra, _Sa, _Ta, _Ua, _Va, _Wa, _Xa, _Ya, _Za, __a, _$a, _ab, _bb, _cb, _db, _eb, _fb, _gb, _hb, _ib, _jb, _kb, _lb, _mb, _nb, _ob, _pb, _qb, _rb, _sb, _tb, _ub, _vb, _wb, _xb, _yb, _zb, _Ab, _Bb, _Cb, _Db, _Eb, _Fb, _Gb, _Hb, _Ib, _Jb, _Kb, _Lb, _Mb, _Nb, _Ob, _Pb, _Qb, _Rb, _Sb, _Tb, _Ub, _Vb, _Wb, _Xb, _Yb, _Zb, __b, _$b, _ac, _bc, _cc, _dc, _ec, _fc, _gc, _hc, _ic, _jc, _kc, _lc, _mc, _nc, _oc, _pc, _qc, _rc, _sc, _tc, _uc, _vc, _wc, _xc, _yc, _zc, _Ac, _Bc, _Cc, _Dc, _Ec, _Fc, _Gc, _Hc, _Ic, _Jc, _Kc, _Lc, _Mc, _Nc, _Oc, _Pc, _Qc, _Rc, _Sc, _Tc, _Uc, _Vc, _Wc, _Xc, _Yc, _Zc, __c, _$c, _ad, _bd, _cd, _dd, _ed, _fd, _gd, _hd, _id2, _jd, _kd, _ld;
+    var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R, _S, _T, _U, _V, _W, _X, _Y, _Z, __, _$, _aa, _ba, _ca, _da, _ea, _fa, _ga, _ha, _ia, _ja, _ka, _la, _ma, _na, _oa, _pa, _qa, _ra, _sa, _ta, _ua, _va, _wa, _xa, _ya, _za, _Aa, _Ba, _Ca, _Da, _Ea, _Fa, _Ga, _Ha, _Ia, _Ja, _Ka, _La, _Ma, _Na, _Oa, _Pa, _Qa, _Ra, _Sa, _Ta, _Ua, _Va, _Wa, _Xa, _Ya, _Za, __a, _$a, _ab, _bb, _cb, _db, _eb, _fb, _gb, _hb, _ib, _jb, _kb, _lb, _mb, _nb, _ob, _pb, _qb, _rb, _sb, _tb, _ub, _vb, _wb, _xb, _yb, _zb, _Ab, _Bb, _Cb, _Db, _Eb, _Fb, _Gb, _Hb, _Ib, _Jb, _Kb, _Lb, _Mb, _Nb, _Ob, _Pb, _Qb, _Rb, _Sb, _Tb, _Ub, _Vb, _Wb, _Xb, _Yb, _Zb, __b, _$b, _ac, _bc, _cc, _dc, _ec, _fc, _gc, _hc, _ic, _jc, _kc, _lc, _mc, _nc, _oc, _pc, _qc, _rc, _sc, _tc, _uc, _vc, _wc, _xc, _yc, _zc, _Ac, _Bc, _Cc, _Dc, _Ec, _Fc, _Gc, _Hc, _Ic, _Jc, _Kc, _Lc, _Mc, _Nc, _Oc, _Pc, _Qc, _Rc, _Sc, _Tc, _Uc, _Vc, _Wc, _Xc, _Yc, _Zc, __c, _$c, _ad, _bd, _cd, _dd, _ed, _fd, _gd, _hd, _id2, _jd, _kd, _ld, _md, _nd, _od, _pd, _qd, _rd;
     refuseRetiredOptions(config, "HoodyClient", [["forceIPv4", "forceIpv4"], ["forceIPv4Cache", "forceIpv4Cache"]]);
     this.ownCredentials = config.credentials ? config.credentials : void 0;
     this.session = _SESSION_HANDOFF.get(config) ?? _newSessionState(this.ownCredentials);
@@ -262167,141 +267218,147 @@ var _HoodyClient = class _HoodyClient {
     });
     this.notes = Object.assign(new NotesService(kitHttp("notes"), "notes", (_db = this.urlTemplates) == null ? void 0 : _db["notes"], this.getKitUrlTemplatePattern("notes")), {
       avatars: new AvatarsService(kitHttp("notes"), "notes", (_eb = this.urlTemplates) == null ? void 0 : _eb["notes"], this.getKitUrlTemplatePattern("notes")),
-      collaborators: new CollaboratorsService(kitHttp("notes"), "notes", (_fb = this.urlTemplates) == null ? void 0 : _fb["notes"], this.getKitUrlTemplatePattern("notes")),
-      comments: new CommentsService(kitHttp("notes"), "notes", (_gb = this.urlTemplates) == null ? void 0 : _gb["notes"], this.getKitUrlTemplatePattern("notes")),
-      document: new DocumentService(kitHttp("notes"), "notes", (_hb = this.urlTemplates) == null ? void 0 : _hb["notes"], this.getKitUrlTemplatePattern("notes")),
-      files: Object.assign(new FilesService2(kitHttp("notes"), "notes", (_ib = this.urlTemplates) == null ? void 0 : _ib["notes"], this.getKitUrlTemplatePattern("notes")), {
-        uploads: new FilesUploadsService(kitHttp("notes"), "notes", (_jb = this.urlTemplates) == null ? void 0 : _jb["notes"], this.getKitUrlTemplatePattern("notes"))
+      changes: new ChangesService(kitHttp("notes"), "notes", (_fb = this.urlTemplates) == null ? void 0 : _fb["notes"], this.getKitUrlTemplatePattern("notes")),
+      collaborators: new CollaboratorsService(kitHttp("notes"), "notes", (_gb = this.urlTemplates) == null ? void 0 : _gb["notes"], this.getKitUrlTemplatePattern("notes")),
+      comments: new CommentsService(kitHttp("notes"), "notes", (_hb = this.urlTemplates) == null ? void 0 : _hb["notes"], this.getKitUrlTemplatePattern("notes")),
+      document: new DocumentService(kitHttp("notes"), "notes", (_ib = this.urlTemplates) == null ? void 0 : _ib["notes"], this.getKitUrlTemplatePattern("notes")),
+      files: Object.assign(new FilesService2(kitHttp("notes"), "notes", (_jb = this.urlTemplates) == null ? void 0 : _jb["notes"], this.getKitUrlTemplatePattern("notes")), {
+        uploads: new FilesUploadsService(kitHttp("notes"), "notes", (_kb = this.urlTemplates) == null ? void 0 : _kb["notes"], this.getKitUrlTemplatePattern("notes"))
       }),
-      kit: new KitService14(kitHttp("notes"), "notes", (_kb = this.urlTemplates) == null ? void 0 : _kb["notes"], this.getKitUrlTemplatePattern("notes")),
-      members: new MembersService(kitHttp("notes"), "notes", (_lb = this.urlTemplates) == null ? void 0 : _lb["notes"], this.getKitUrlTemplatePattern("notes")),
-      mutations: new MutationsService(kitHttp("notes"), "notes", (_mb = this.urlTemplates) == null ? void 0 : _mb["notes"], this.getKitUrlTemplatePattern("notes")),
-      nodes: new NodesService(kitHttp("notes"), "notes", (_nb = this.urlTemplates) == null ? void 0 : _nb["notes"], this.getKitUrlTemplatePattern("notes")),
-      notebooks: new NotebooksService(kitHttp("notes"), "notes", (_ob = this.urlTemplates) == null ? void 0 : _ob["notes"], this.getKitUrlTemplatePattern("notes")),
-      reactions: new ReactionsService(kitHttp("notes"), "notes", (_pb = this.urlTemplates) == null ? void 0 : _pb["notes"], this.getKitUrlTemplatePattern("notes")),
-      records: new RecordsService(kitHttp("notes"), "notes", (_qb = this.urlTemplates) == null ? void 0 : _qb["notes"], this.getKitUrlTemplatePattern("notes")),
-      sockets: new SocketsService(kitHttp("notes"), "notes", (_rb = this.urlTemplates) == null ? void 0 : _rb["notes"], this.getKitUrlTemplatePattern("notes")),
-      versions: new VersionsService(kitHttp("notes"), "notes", (_sb = this.urlTemplates) == null ? void 0 : _sb["notes"], this.getKitUrlTemplatePattern("notes"))
+      kit: new KitService14(kitHttp("notes"), "notes", (_lb = this.urlTemplates) == null ? void 0 : _lb["notes"], this.getKitUrlTemplatePattern("notes")),
+      members: new MembersService(kitHttp("notes"), "notes", (_mb = this.urlTemplates) == null ? void 0 : _mb["notes"], this.getKitUrlTemplatePattern("notes")),
+      mutations: new MutationsService(kitHttp("notes"), "notes", (_nb = this.urlTemplates) == null ? void 0 : _nb["notes"], this.getKitUrlTemplatePattern("notes")),
+      nodes: new NodesService(kitHttp("notes"), "notes", (_ob = this.urlTemplates) == null ? void 0 : _ob["notes"], this.getKitUrlTemplatePattern("notes")),
+      notebooks: new NotebooksService(kitHttp("notes"), "notes", (_pb = this.urlTemplates) == null ? void 0 : _pb["notes"], this.getKitUrlTemplatePattern("notes")),
+      reactions: new ReactionsService(kitHttp("notes"), "notes", (_qb = this.urlTemplates) == null ? void 0 : _qb["notes"], this.getKitUrlTemplatePattern("notes")),
+      records: new RecordsService(kitHttp("notes"), "notes", (_rb = this.urlTemplates) == null ? void 0 : _rb["notes"], this.getKitUrlTemplatePattern("notes")),
+      sockets: new SocketsService(kitHttp("notes"), "notes", (_sb = this.urlTemplates) == null ? void 0 : _sb["notes"], this.getKitUrlTemplatePattern("notes")),
+      trash: new TrashService(kitHttp("notes"), "notes", (_tb = this.urlTemplates) == null ? void 0 : _tb["notes"], this.getKitUrlTemplatePattern("notes")),
+      versions: new VersionsService(kitHttp("notes"), "notes", (_ub = this.urlTemplates) == null ? void 0 : _ub["notes"], this.getKitUrlTemplatePattern("notes")),
+      views: new ViewsService(kitHttp("notes"), "notes", (_vb = this.urlTemplates) == null ? void 0 : _vb["notes"], this.getKitUrlTemplatePattern("notes"))
     });
-    this.tunnel = Object.assign(new TunnelService(kitHttp("tunnel"), "tunnel", (_tb = this.urlTemplates) == null ? void 0 : _tb["tunnel"], this.getKitUrlTemplatePattern("tunnel")), {
-      bindings: new BindingsService(kitHttp("tunnel"), "tunnel", (_ub = this.urlTemplates) == null ? void 0 : _ub["tunnel"], this.getKitUrlTemplatePattern("tunnel")),
-      kit: new KitService15(kitHttp("tunnel"), "tunnel", (_vb = this.urlTemplates) == null ? void 0 : _vb["tunnel"], this.getKitUrlTemplatePattern("tunnel")),
-      sessions: new SessionsService3(kitHttp("tunnel"), "tunnel", (_wb = this.urlTemplates) == null ? void 0 : _wb["tunnel"], this.getKitUrlTemplatePattern("tunnel"))
+    this.tunnel = Object.assign(new TunnelService(kitHttp("tunnel"), "tunnel", (_wb = this.urlTemplates) == null ? void 0 : _wb["tunnel"], this.getKitUrlTemplatePattern("tunnel")), {
+      bindings: new BindingsService(kitHttp("tunnel"), "tunnel", (_xb = this.urlTemplates) == null ? void 0 : _xb["tunnel"], this.getKitUrlTemplatePattern("tunnel")),
+      kit: new KitService15(kitHttp("tunnel"), "tunnel", (_yb = this.urlTemplates) == null ? void 0 : _yb["tunnel"], this.getKitUrlTemplatePattern("tunnel")),
+      sessions: new SessionsService3(kitHttp("tunnel"), "tunnel", (_zb = this.urlTemplates) == null ? void 0 : _zb["tunnel"], this.getKitUrlTemplatePattern("tunnel"))
     });
     this.egress = {
-      kit: new KitService16(kitHttp("egress"), "egress", (_xb = this.urlTemplates) == null ? void 0 : _xb["egress"], this.getKitUrlTemplatePattern("egress")),
-      upstream: new UpstreamService(kitHttp("egress"), "egress", (_yb = this.urlTemplates) == null ? void 0 : _yb["egress"], this.getKitUrlTemplatePattern("egress"))
+      kit: new KitService16(kitHttp("egress"), "egress", (_Ab = this.urlTemplates) == null ? void 0 : _Ab["egress"], this.getKitUrlTemplatePattern("egress")),
+      upstream: new UpstreamService(kitHttp("egress"), "egress", (_Bb = this.urlTemplates) == null ? void 0 : _Bb["egress"], this.getKitUrlTemplatePattern("egress"))
     };
-    this.run = Object.assign(new RunService(kitHttp("run"), "run", (_zb = this.urlTemplates) == null ? void 0 : _zb["run"], this.getKitUrlTemplatePattern("run")), {
-      catalog: new CatalogService(kitHttp("run"), "run", (_Ab = this.urlTemplates) == null ? void 0 : _Ab["run"], this.getKitUrlTemplatePattern("run")),
-      jobs: new JobsService2(kitHttp("run"), "run", (_Bb = this.urlTemplates) == null ? void 0 : _Bb["run"], this.getKitUrlTemplatePattern("run")),
-      kit: new KitService17(kitHttp("run"), "run", (_Cb = this.urlTemplates) == null ? void 0 : _Cb["run"], this.getKitUrlTemplatePattern("run")),
-      profiles: new ProfilesService(kitHttp("run"), "run", (_Db = this.urlTemplates) == null ? void 0 : _Db["run"], this.getKitUrlTemplatePattern("run")),
-      recipes: new RecipesService(kitHttp("run"), "run", (_Eb = this.urlTemplates) == null ? void 0 : _Eb["run"], this.getKitUrlTemplatePattern("run")),
-      sources: new SourcesService(kitHttp("run"), "run", (_Fb = this.urlTemplates) == null ? void 0 : _Fb["run"], this.getKitUrlTemplatePattern("run"))
+    this.run = Object.assign(new RunService(kitHttp("run"), "run", (_Cb = this.urlTemplates) == null ? void 0 : _Cb["run"], this.getKitUrlTemplatePattern("run")), {
+      catalog: new CatalogService(kitHttp("run"), "run", (_Db = this.urlTemplates) == null ? void 0 : _Db["run"], this.getKitUrlTemplatePattern("run")),
+      jobs: new JobsService2(kitHttp("run"), "run", (_Eb = this.urlTemplates) == null ? void 0 : _Eb["run"], this.getKitUrlTemplatePattern("run")),
+      kit: new KitService17(kitHttp("run"), "run", (_Fb = this.urlTemplates) == null ? void 0 : _Fb["run"], this.getKitUrlTemplatePattern("run")),
+      profiles: new ProfilesService(kitHttp("run"), "run", (_Gb = this.urlTemplates) == null ? void 0 : _Gb["run"], this.getKitUrlTemplatePattern("run")),
+      recipes: new RecipesService(kitHttp("run"), "run", (_Hb = this.urlTemplates) == null ? void 0 : _Hb["run"], this.getKitUrlTemplatePattern("run")),
+      sources: new SourcesService(kitHttp("run"), "run", (_Ib = this.urlTemplates) == null ? void 0 : _Ib["run"], this.getKitUrlTemplatePattern("run"))
     });
-    this.proxyLogs = new ProxyLogsService(kitHttp("proxyLogs"), "proxyLogs", (_Gb = this.urlTemplates) == null ? void 0 : _Gb["proxyLogs"], this.getKitUrlTemplatePattern("proxyLogs"));
+    this.proxyLogs = new ProxyLogsService(kitHttp("proxyLogs"), "proxyLogs", (_Jb = this.urlTemplates) == null ? void 0 : _Jb["proxyLogs"], this.getKitUrlTemplatePattern("proxyLogs"));
     this.vm = {
-      console: new ConsoleService(kitHttp("vm"), "vm", (_Hb = this.urlTemplates) == null ? void 0 : _Hb["vm"], this.getKitUrlTemplatePattern("vm")),
-      events: new EventsService5(kitHttp("vm"), "vm", (_Ib = this.urlTemplates) == null ? void 0 : _Ib["vm"], this.getKitUrlTemplatePattern("vm")),
-      guestAgent: new GuestAgentService(kitHttp("vm"), "vm", (_Jb = this.urlTemplates) == null ? void 0 : _Jb["vm"], this.getKitUrlTemplatePattern("vm")),
-      imports: new ImportsService(kitHttp("vm"), "vm", (_Kb = this.urlTemplates) == null ? void 0 : _Kb["vm"], this.getKitUrlTemplatePattern("vm")),
-      isos: Object.assign(new IsosService(kitHttp("vm"), "vm", (_Lb = this.urlTemplates) == null ? void 0 : _Lb["vm"], this.getKitUrlTemplatePattern("vm")), {
-        downloads: new IsosDownloadsService(kitHttp("vm"), "vm", (_Mb = this.urlTemplates) == null ? void 0 : _Mb["vm"], this.getKitUrlTemplatePattern("vm"))
+      console: new ConsoleService(kitHttp("vm"), "vm", (_Kb = this.urlTemplates) == null ? void 0 : _Kb["vm"], this.getKitUrlTemplatePattern("vm")),
+      events: new EventsService5(kitHttp("vm"), "vm", (_Lb = this.urlTemplates) == null ? void 0 : _Lb["vm"], this.getKitUrlTemplatePattern("vm")),
+      guestAgent: new GuestAgentService(kitHttp("vm"), "vm", (_Mb = this.urlTemplates) == null ? void 0 : _Mb["vm"], this.getKitUrlTemplatePattern("vm")),
+      imports: new ImportsService(kitHttp("vm"), "vm", (_Nb = this.urlTemplates) == null ? void 0 : _Nb["vm"], this.getKitUrlTemplatePattern("vm")),
+      isos: Object.assign(new IsosService(kitHttp("vm"), "vm", (_Ob = this.urlTemplates) == null ? void 0 : _Ob["vm"], this.getKitUrlTemplatePattern("vm")), {
+        downloads: new IsosDownloadsService(kitHttp("vm"), "vm", (_Pb = this.urlTemplates) == null ? void 0 : _Pb["vm"], this.getKitUrlTemplatePattern("vm"))
       }),
-      kit: new KitService18(kitHttp("vm"), "vm", (_Nb = this.urlTemplates) == null ? void 0 : _Nb["vm"], this.getKitUrlTemplatePattern("vm")),
-      osinfo: new OsinfoService(kitHttp("vm"), "vm", (_Ob = this.urlTemplates) == null ? void 0 : _Ob["vm"], this.getKitUrlTemplatePattern("vm")),
-      snapshots: Object.assign(new SnapshotsService2(kitHttp("vm"), "vm", (_Pb = this.urlTemplates) == null ? void 0 : _Pb["vm"], this.getKitUrlTemplatePattern("vm")), {
-        export: new SnapshotsExportService(kitHttp("vm"), "vm", (_Qb = this.urlTemplates) == null ? void 0 : _Qb["vm"], this.getKitUrlTemplatePattern("vm"))
+      kit: new KitService18(kitHttp("vm"), "vm", (_Qb = this.urlTemplates) == null ? void 0 : _Qb["vm"], this.getKitUrlTemplatePattern("vm")),
+      osinfo: new OsinfoService(kitHttp("vm"), "vm", (_Rb = this.urlTemplates) == null ? void 0 : _Rb["vm"], this.getKitUrlTemplatePattern("vm")),
+      snapshots: Object.assign(new SnapshotsService2(kitHttp("vm"), "vm", (_Sb = this.urlTemplates) == null ? void 0 : _Sb["vm"], this.getKitUrlTemplatePattern("vm")), {
+        export: new SnapshotsExportService(kitHttp("vm"), "vm", (_Tb = this.urlTemplates) == null ? void 0 : _Tb["vm"], this.getKitUrlTemplatePattern("vm"))
       }),
-      templates: new TemplatesService2(kitHttp("vm"), "vm", (_Rb = this.urlTemplates) == null ? void 0 : _Rb["vm"], this.getKitUrlTemplatePattern("vm")),
-      unidentifiedRuns: new UnidentifiedRunsService(kitHttp("vm"), "vm", (_Sb = this.urlTemplates) == null ? void 0 : _Sb["vm"], this.getKitUrlTemplatePattern("vm")),
-      vms: new VmsService(kitHttp("vm"), "vm", (_Tb = this.urlTemplates) == null ? void 0 : _Tb["vm"], this.getKitUrlTemplatePattern("vm"))
+      templates: new TemplatesService2(kitHttp("vm"), "vm", (_Ub = this.urlTemplates) == null ? void 0 : _Ub["vm"], this.getKitUrlTemplatePattern("vm")),
+      unidentifiedRuns: new UnidentifiedRunsService(kitHttp("vm"), "vm", (_Vb = this.urlTemplates) == null ? void 0 : _Vb["vm"], this.getKitUrlTemplatePattern("vm")),
+      vms: new VmsService(kitHttp("vm"), "vm", (_Wb = this.urlTemplates) == null ? void 0 : _Wb["vm"], this.getKitUrlTemplatePattern("vm"))
     };
-    this.agent = Object.assign(new AgentService(kitHttp("agent"), "agent", (_Ub = this.urlTemplates) == null ? void 0 : _Ub["agent"], this.getKitUrlTemplatePattern("agent")), {
-      acp: new AcpService(kitHttp("agent"), "agent", (_Vb = this.urlTemplates) == null ? void 0 : _Vb["agent"], this.getKitUrlTemplatePattern("agent")),
-      audio: new AudioService(kitHttp("agent"), "agent", (_Wb = this.urlTemplates) == null ? void 0 : _Wb["agent"], this.getKitUrlTemplatePattern("agent")),
-      bots: Object.assign(new BotsService(kitHttp("agent"), "agent", (_Xb = this.urlTemplates) == null ? void 0 : _Xb["agent"], this.getKitUrlTemplatePattern("agent")), {
-        channels: new BotsChannelsService(kitHttp("agent"), "agent", (_Yb = this.urlTemplates) == null ? void 0 : _Yb["agent"], this.getKitUrlTemplatePattern("agent")),
-        files: new BotsFilesService(kitHttp("agent"), "agent", (_Zb = this.urlTemplates) == null ? void 0 : _Zb["agent"], this.getKitUrlTemplatePattern("agent")),
-        messages: new BotsMessagesService(kitHttp("agent"), "agent", (__b = this.urlTemplates) == null ? void 0 : __b["agent"], this.getKitUrlTemplatePattern("agent")),
-        noticed: new BotsNoticedService(kitHttp("agent"), "agent", (_$b = this.urlTemplates) == null ? void 0 : _$b["agent"], this.getKitUrlTemplatePattern("agent")),
-        peers: new BotsPeersService(kitHttp("agent"), "agent", (_ac = this.urlTemplates) == null ? void 0 : _ac["agent"], this.getKitUrlTemplatePattern("agent")),
-        watch: new BotsWatchService(kitHttp("agent"), "agent", (_bc = this.urlTemplates) == null ? void 0 : _bc["agent"], this.getKitUrlTemplatePattern("agent"))
+    this.agent = Object.assign(new AgentService(kitHttp("agent"), "agent", (_Xb = this.urlTemplates) == null ? void 0 : _Xb["agent"], this.getKitUrlTemplatePattern("agent")), {
+      acp: new AcpService(kitHttp("agent"), "agent", (_Yb = this.urlTemplates) == null ? void 0 : _Yb["agent"], this.getKitUrlTemplatePattern("agent")),
+      audio: new AudioService(kitHttp("agent"), "agent", (_Zb = this.urlTemplates) == null ? void 0 : _Zb["agent"], this.getKitUrlTemplatePattern("agent")),
+      bots: Object.assign(new BotsService(kitHttp("agent"), "agent", (__b = this.urlTemplates) == null ? void 0 : __b["agent"], this.getKitUrlTemplatePattern("agent")), {
+        channels: new BotsChannelsService(kitHttp("agent"), "agent", (_$b = this.urlTemplates) == null ? void 0 : _$b["agent"], this.getKitUrlTemplatePattern("agent")),
+        files: new BotsFilesService(kitHttp("agent"), "agent", (_ac = this.urlTemplates) == null ? void 0 : _ac["agent"], this.getKitUrlTemplatePattern("agent")),
+        messages: new BotsMessagesService(kitHttp("agent"), "agent", (_bc = this.urlTemplates) == null ? void 0 : _bc["agent"], this.getKitUrlTemplatePattern("agent")),
+        noticed: new BotsNoticedService(kitHttp("agent"), "agent", (_cc = this.urlTemplates) == null ? void 0 : _cc["agent"], this.getKitUrlTemplatePattern("agent")),
+        peers: new BotsPeersService(kitHttp("agent"), "agent", (_dc = this.urlTemplates) == null ? void 0 : _dc["agent"], this.getKitUrlTemplatePattern("agent")),
+        watch: new BotsWatchService(kitHttp("agent"), "agent", (_ec = this.urlTemplates) == null ? void 0 : _ec["agent"], this.getKitUrlTemplatePattern("agent"))
       }),
-      changes: new ChangesService(kitHttp("agent"), "agent", (_cc = this.urlTemplates) == null ? void 0 : _cc["agent"], this.getKitUrlTemplatePattern("agent")),
-      completions: new CompletionsService(kitHttp("agent"), "agent", (_dc = this.urlTemplates) == null ? void 0 : _dc["agent"], this.getKitUrlTemplatePattern("agent")),
-      computers: new ComputersService2(kitHttp("agent"), "agent", (_ec = this.urlTemplates) == null ? void 0 : _ec["agent"], this.getKitUrlTemplatePattern("agent")),
-      definitions: new DefinitionsService(kitHttp("agent"), "agent", (_fc = this.urlTemplates) == null ? void 0 : _fc["agent"], this.getKitUrlTemplatePattern("agent")),
-      feeds: Object.assign(new FeedsService(kitHttp("agent"), "agent", (_gc = this.urlTemplates) == null ? void 0 : _gc["agent"], this.getKitUrlTemplatePattern("agent")), {
-        bots: new FeedsBotsService(kitHttp("agent"), "agent", (_hc = this.urlTemplates) == null ? void 0 : _hc["agent"], this.getKitUrlTemplatePattern("agent")),
-        cards: new FeedsCardsService(kitHttp("agent"), "agent", (_ic = this.urlTemplates) == null ? void 0 : _ic["agent"], this.getKitUrlTemplatePattern("agent")),
-        costs: new FeedsCostsService(kitHttp("agent"), "agent", (_jc = this.urlTemplates) == null ? void 0 : _jc["agent"], this.getKitUrlTemplatePattern("agent")),
-        made: new FeedsMadeService(kitHttp("agent"), "agent", (_kc = this.urlTemplates) == null ? void 0 : _kc["agent"], this.getKitUrlTemplatePattern("agent")),
-        map: new FeedsMapService(kitHttp("agent"), "agent", (_lc = this.urlTemplates) == null ? void 0 : _lc["agent"], this.getKitUrlTemplatePattern("agent")),
-        models: new FeedsModelsService(kitHttp("agent"), "agent", (_mc = this.urlTemplates) == null ? void 0 : _mc["agent"], this.getKitUrlTemplatePattern("agent")),
-        settings: new FeedsSettingsService(kitHttp("agent"), "agent", (_nc = this.urlTemplates) == null ? void 0 : _nc["agent"], this.getKitUrlTemplatePattern("agent")),
-        wishes: new FeedsWishesService(kitHttp("agent"), "agent", (_oc = this.urlTemplates) == null ? void 0 : _oc["agent"], this.getKitUrlTemplatePattern("agent"))
+      changes: new ChangesService2(kitHttp("agent"), "agent", (_fc = this.urlTemplates) == null ? void 0 : _fc["agent"], this.getKitUrlTemplatePattern("agent")),
+      completions: new CompletionsService(kitHttp("agent"), "agent", (_gc = this.urlTemplates) == null ? void 0 : _gc["agent"], this.getKitUrlTemplatePattern("agent")),
+      computers: new ComputersService2(kitHttp("agent"), "agent", (_hc = this.urlTemplates) == null ? void 0 : _hc["agent"], this.getKitUrlTemplatePattern("agent")),
+      definitions: new DefinitionsService(kitHttp("agent"), "agent", (_ic = this.urlTemplates) == null ? void 0 : _ic["agent"], this.getKitUrlTemplatePattern("agent")),
+      feeds: Object.assign(new FeedsService(kitHttp("agent"), "agent", (_jc = this.urlTemplates) == null ? void 0 : _jc["agent"], this.getKitUrlTemplatePattern("agent")), {
+        bots: new FeedsBotsService(kitHttp("agent"), "agent", (_kc = this.urlTemplates) == null ? void 0 : _kc["agent"], this.getKitUrlTemplatePattern("agent")),
+        cards: new FeedsCardsService(kitHttp("agent"), "agent", (_lc = this.urlTemplates) == null ? void 0 : _lc["agent"], this.getKitUrlTemplatePattern("agent")),
+        costs: new FeedsCostsService(kitHttp("agent"), "agent", (_mc = this.urlTemplates) == null ? void 0 : _mc["agent"], this.getKitUrlTemplatePattern("agent")),
+        direction: new FeedsDirectionService(kitHttp("agent"), "agent", (_nc = this.urlTemplates) == null ? void 0 : _nc["agent"], this.getKitUrlTemplatePattern("agent")),
+        made: new FeedsMadeService(kitHttp("agent"), "agent", (_oc = this.urlTemplates) == null ? void 0 : _oc["agent"], this.getKitUrlTemplatePattern("agent")),
+        making: new FeedsMakingService(kitHttp("agent"), "agent", (_pc = this.urlTemplates) == null ? void 0 : _pc["agent"], this.getKitUrlTemplatePattern("agent")),
+        map: new FeedsMapService(kitHttp("agent"), "agent", (_qc = this.urlTemplates) == null ? void 0 : _qc["agent"], this.getKitUrlTemplatePattern("agent")),
+        models: new FeedsModelsService(kitHttp("agent"), "agent", (_rc = this.urlTemplates) == null ? void 0 : _rc["agent"], this.getKitUrlTemplatePattern("agent")),
+        settings: new FeedsSettingsService(kitHttp("agent"), "agent", (_sc = this.urlTemplates) == null ? void 0 : _sc["agent"], this.getKitUrlTemplatePattern("agent")),
+        wishes: new FeedsWishesService(kitHttp("agent"), "agent", (_tc = this.urlTemplates) == null ? void 0 : _tc["agent"], this.getKitUrlTemplatePattern("agent"))
       }),
-      files: new FilesService3(kitHttp("agent"), "agent", (_pc = this.urlTemplates) == null ? void 0 : _pc["agent"], this.getKitUrlTemplatePattern("agent")),
-      fusions: new FusionsService(kitHttp("agent"), "agent", (_qc = this.urlTemplates) == null ? void 0 : _qc["agent"], this.getKitUrlTemplatePattern("agent")),
-      gates: new GatesService(kitHttp("agent"), "agent", (_rc = this.urlTemplates) == null ? void 0 : _rc["agent"], this.getKitUrlTemplatePattern("agent")),
-      github: Object.assign(new GithubService(kitHttp("agent"), "agent", (_sc = this.urlTemplates) == null ? void 0 : _sc["agent"], this.getKitUrlTemplatePattern("agent")), {
-        auth: new GithubAuthService(kitHttp("agent"), "agent", (_tc = this.urlTemplates) == null ? void 0 : _tc["agent"], this.getKitUrlTemplatePattern("agent")),
-        branches: new GithubBranchesService(kitHttp("agent"), "agent", (_uc = this.urlTemplates) == null ? void 0 : _uc["agent"], this.getKitUrlTemplatePattern("agent")),
-        commits: new GithubCommitsService(kitHttp("agent"), "agent", (_vc = this.urlTemplates) == null ? void 0 : _vc["agent"], this.getKitUrlTemplatePattern("agent")),
-        prs: new GithubPrsService(kitHttp("agent"), "agent", (_wc = this.urlTemplates) == null ? void 0 : _wc["agent"], this.getKitUrlTemplatePattern("agent")),
-        repos: new GithubReposService(kitHttp("agent"), "agent", (_xc = this.urlTemplates) == null ? void 0 : _xc["agent"], this.getKitUrlTemplatePattern("agent")),
-        worktrees: new GithubWorktreesService(kitHttp("agent"), "agent", (_yc = this.urlTemplates) == null ? void 0 : _yc["agent"], this.getKitUrlTemplatePattern("agent"))
+      files: new FilesService3(kitHttp("agent"), "agent", (_uc = this.urlTemplates) == null ? void 0 : _uc["agent"], this.getKitUrlTemplatePattern("agent")),
+      fusions: new FusionsService(kitHttp("agent"), "agent", (_vc = this.urlTemplates) == null ? void 0 : _vc["agent"], this.getKitUrlTemplatePattern("agent")),
+      gates: new GatesService(kitHttp("agent"), "agent", (_wc = this.urlTemplates) == null ? void 0 : _wc["agent"], this.getKitUrlTemplatePattern("agent")),
+      github: Object.assign(new GithubService(kitHttp("agent"), "agent", (_xc = this.urlTemplates) == null ? void 0 : _xc["agent"], this.getKitUrlTemplatePattern("agent")), {
+        auth: new GithubAuthService(kitHttp("agent"), "agent", (_yc = this.urlTemplates) == null ? void 0 : _yc["agent"], this.getKitUrlTemplatePattern("agent")),
+        branches: new GithubBranchesService(kitHttp("agent"), "agent", (_zc = this.urlTemplates) == null ? void 0 : _zc["agent"], this.getKitUrlTemplatePattern("agent")),
+        commits: new GithubCommitsService(kitHttp("agent"), "agent", (_Ac = this.urlTemplates) == null ? void 0 : _Ac["agent"], this.getKitUrlTemplatePattern("agent")),
+        prs: new GithubPrsService(kitHttp("agent"), "agent", (_Bc = this.urlTemplates) == null ? void 0 : _Bc["agent"], this.getKitUrlTemplatePattern("agent")),
+        repos: new GithubReposService(kitHttp("agent"), "agent", (_Cc = this.urlTemplates) == null ? void 0 : _Cc["agent"], this.getKitUrlTemplatePattern("agent")),
+        worktrees: new GithubWorktreesService(kitHttp("agent"), "agent", (_Dc = this.urlTemplates) == null ? void 0 : _Dc["agent"], this.getKitUrlTemplatePattern("agent"))
       }),
-      headless: new HeadlessService(kitHttp("agent"), "agent", (_zc = this.urlTemplates) == null ? void 0 : _zc["agent"], this.getKitUrlTemplatePattern("agent")),
-      hooks: new HooksService(kitHttp("agent"), "agent", (_Ac = this.urlTemplates) == null ? void 0 : _Ac["agent"], this.getKitUrlTemplatePattern("agent")),
-      jev: new JevService(kitHttp("agent"), "agent", (_Bc = this.urlTemplates) == null ? void 0 : _Bc["agent"], this.getKitUrlTemplatePattern("agent")),
-      jobs: new JobsService3(kitHttp("agent"), "agent", (_Cc = this.urlTemplates) == null ? void 0 : _Cc["agent"], this.getKitUrlTemplatePattern("agent")),
-      kit: new KitService19(kitHttp("agent"), "agent", (_Dc = this.urlTemplates) == null ? void 0 : _Dc["agent"], this.getKitUrlTemplatePattern("agent")),
-      logs: new LogsService3(kitHttp("agent"), "agent", (_Ec = this.urlTemplates) == null ? void 0 : _Ec["agent"], this.getKitUrlTemplatePattern("agent")),
-      loops: new LoopsService(kitHttp("agent"), "agent", (_Fc = this.urlTemplates) == null ? void 0 : _Fc["agent"], this.getKitUrlTemplatePattern("agent")),
-      mcp: new McpService(kitHttp("agent"), "agent", (_Gc = this.urlTemplates) == null ? void 0 : _Gc["agent"], this.getKitUrlTemplatePattern("agent")),
-      memory: Object.assign(new MemoryService(kitHttp("agent"), "agent", (_Hc = this.urlTemplates) == null ? void 0 : _Hc["agent"], this.getKitUrlTemplatePattern("agent")), {
-        items: new MemoryItemsService(kitHttp("agent"), "agent", (_Ic = this.urlTemplates) == null ? void 0 : _Ic["agent"], this.getKitUrlTemplatePattern("agent"))
+      headless: new HeadlessService(kitHttp("agent"), "agent", (_Ec = this.urlTemplates) == null ? void 0 : _Ec["agent"], this.getKitUrlTemplatePattern("agent")),
+      hooks: new HooksService(kitHttp("agent"), "agent", (_Fc = this.urlTemplates) == null ? void 0 : _Fc["agent"], this.getKitUrlTemplatePattern("agent")),
+      jev: new JevService(kitHttp("agent"), "agent", (_Gc = this.urlTemplates) == null ? void 0 : _Gc["agent"], this.getKitUrlTemplatePattern("agent")),
+      jobs: new JobsService3(kitHttp("agent"), "agent", (_Hc = this.urlTemplates) == null ? void 0 : _Hc["agent"], this.getKitUrlTemplatePattern("agent")),
+      kit: new KitService19(kitHttp("agent"), "agent", (_Ic = this.urlTemplates) == null ? void 0 : _Ic["agent"], this.getKitUrlTemplatePattern("agent")),
+      logs: new LogsService3(kitHttp("agent"), "agent", (_Jc = this.urlTemplates) == null ? void 0 : _Jc["agent"], this.getKitUrlTemplatePattern("agent")),
+      loops: new LoopsService(kitHttp("agent"), "agent", (_Kc = this.urlTemplates) == null ? void 0 : _Kc["agent"], this.getKitUrlTemplatePattern("agent")),
+      mcp: new McpService(kitHttp("agent"), "agent", (_Lc = this.urlTemplates) == null ? void 0 : _Lc["agent"], this.getKitUrlTemplatePattern("agent")),
+      memory: Object.assign(new MemoryService(kitHttp("agent"), "agent", (_Mc = this.urlTemplates) == null ? void 0 : _Mc["agent"], this.getKitUrlTemplatePattern("agent")), {
+        items: new MemoryItemsService(kitHttp("agent"), "agent", (_Nc = this.urlTemplates) == null ? void 0 : _Nc["agent"], this.getKitUrlTemplatePattern("agent"))
       }),
-      models: new ModelsService(kitHttp("agent"), "agent", (_Jc = this.urlTemplates) == null ? void 0 : _Jc["agent"], this.getKitUrlTemplatePattern("agent")),
-      providers: Object.assign(new ProvidersService(kitHttp("agent"), "agent", (_Kc = this.urlTemplates) == null ? void 0 : _Kc["agent"], this.getKitUrlTemplatePattern("agent")), {
-        accounts: new ProvidersAccountsService(kitHttp("agent"), "agent", (_Lc = this.urlTemplates) == null ? void 0 : _Lc["agent"], this.getKitUrlTemplatePattern("agent")),
-        auth: new ProvidersAuthService(kitHttp("agent"), "agent", (_Mc = this.urlTemplates) == null ? void 0 : _Mc["agent"], this.getKitUrlTemplatePattern("agent")),
-        oauth: new ProvidersOauthService(kitHttp("agent"), "agent", (_Nc = this.urlTemplates) == null ? void 0 : _Nc["agent"], this.getKitUrlTemplatePattern("agent"))
+      models: new ModelsService(kitHttp("agent"), "agent", (_Oc = this.urlTemplates) == null ? void 0 : _Oc["agent"], this.getKitUrlTemplatePattern("agent")),
+      providers: Object.assign(new ProvidersService(kitHttp("agent"), "agent", (_Pc = this.urlTemplates) == null ? void 0 : _Pc["agent"], this.getKitUrlTemplatePattern("agent")), {
+        accounts: new ProvidersAccountsService(kitHttp("agent"), "agent", (_Qc = this.urlTemplates) == null ? void 0 : _Qc["agent"], this.getKitUrlTemplatePattern("agent")),
+        auth: new ProvidersAuthService(kitHttp("agent"), "agent", (_Rc = this.urlTemplates) == null ? void 0 : _Rc["agent"], this.getKitUrlTemplatePattern("agent")),
+        oauth: new ProvidersOauthService(kitHttp("agent"), "agent", (_Sc = this.urlTemplates) == null ? void 0 : _Sc["agent"], this.getKitUrlTemplatePattern("agent"))
       }),
-      realms: Object.assign(new RealmsService2(kitHttp("agent"), "agent", (_Oc = this.urlTemplates) == null ? void 0 : _Oc["agent"], this.getKitUrlTemplatePattern("agent")), {
-        secrets: new RealmsSecretsService(kitHttp("agent"), "agent", (_Pc = this.urlTemplates) == null ? void 0 : _Pc["agent"], this.getKitUrlTemplatePattern("agent")),
-        tokens: new RealmsTokensService(kitHttp("agent"), "agent", (_Qc = this.urlTemplates) == null ? void 0 : _Qc["agent"], this.getKitUrlTemplatePattern("agent"))
+      realms: Object.assign(new RealmsService2(kitHttp("agent"), "agent", (_Tc = this.urlTemplates) == null ? void 0 : _Tc["agent"], this.getKitUrlTemplatePattern("agent")), {
+        secrets: new RealmsSecretsService(kitHttp("agent"), "agent", (_Uc = this.urlTemplates) == null ? void 0 : _Uc["agent"], this.getKitUrlTemplatePattern("agent")),
+        tokens: new RealmsTokensService(kitHttp("agent"), "agent", (_Vc = this.urlTemplates) == null ? void 0 : _Vc["agent"], this.getKitUrlTemplatePattern("agent"))
       }),
-      scripts: Object.assign(new ScriptsService2(kitHttp("agent"), "agent", (_Rc = this.urlTemplates) == null ? void 0 : _Rc["agent"], this.getKitUrlTemplatePattern("agent")), {
-        templates: new ScriptsTemplatesService(kitHttp("agent"), "agent", (_Sc = this.urlTemplates) == null ? void 0 : _Sc["agent"], this.getKitUrlTemplatePattern("agent"))
+      scripts: Object.assign(new ScriptsService2(kitHttp("agent"), "agent", (_Wc = this.urlTemplates) == null ? void 0 : _Wc["agent"], this.getKitUrlTemplatePattern("agent")), {
+        templates: new ScriptsTemplatesService(kitHttp("agent"), "agent", (_Xc = this.urlTemplates) == null ? void 0 : _Xc["agent"], this.getKitUrlTemplatePattern("agent"))
       }),
-      sessions: Object.assign(new SessionsService4(kitHttp("agent"), "agent", (_Tc = this.urlTemplates) == null ? void 0 : _Tc["agent"], this.getKitUrlTemplatePattern("agent")), {
-        approval: new SessionsApprovalService(kitHttp("agent"), "agent", (_Uc = this.urlTemplates) == null ? void 0 : _Uc["agent"], this.getKitUrlTemplatePattern("agent")),
-        approverLease: new SessionsApproverLeaseService(kitHttp("agent"), "agent", (_Vc = this.urlTemplates) == null ? void 0 : _Vc["agent"], this.getKitUrlTemplatePattern("agent")),
-        attachments: new SessionsAttachmentsService(kitHttp("agent"), "agent", (_Wc = this.urlTemplates) == null ? void 0 : _Wc["agent"], this.getKitUrlTemplatePattern("agent")),
-        autoReply: new SessionsAutoReplyService(kitHttp("agent"), "agent", (_Xc = this.urlTemplates) == null ? void 0 : _Xc["agent"], this.getKitUrlTemplatePattern("agent")),
-        autoReview: new SessionsAutoReviewService(kitHttp("agent"), "agent", (_Yc = this.urlTemplates) == null ? void 0 : _Yc["agent"], this.getKitUrlTemplatePattern("agent")),
-        commands: new SessionsCommandsService(kitHttp("agent"), "agent", (_Zc = this.urlTemplates) == null ? void 0 : _Zc["agent"], this.getKitUrlTemplatePattern("agent")),
-        parallelHelpers: new SessionsParallelHelpersService(kitHttp("agent"), "agent", (__c = this.urlTemplates) == null ? void 0 : __c["agent"], this.getKitUrlTemplatePattern("agent")),
-        tasks: new SessionsTasksService(kitHttp("agent"), "agent", (_$c = this.urlTemplates) == null ? void 0 : _$c["agent"], this.getKitUrlTemplatePattern("agent")),
-        tools: new SessionsToolsService(kitHttp("agent"), "agent", (_ad = this.urlTemplates) == null ? void 0 : _ad["agent"], this.getKitUrlTemplatePattern("agent")),
-        turns: new SessionsTurnsService(kitHttp("agent"), "agent", (_bd = this.urlTemplates) == null ? void 0 : _bd["agent"], this.getKitUrlTemplatePattern("agent")),
-        waiters: new SessionsWaitersService(kitHttp("agent"), "agent", (_cd = this.urlTemplates) == null ? void 0 : _cd["agent"], this.getKitUrlTemplatePattern("agent"))
+      sessions: Object.assign(new SessionsService4(kitHttp("agent"), "agent", (_Yc = this.urlTemplates) == null ? void 0 : _Yc["agent"], this.getKitUrlTemplatePattern("agent")), {
+        approval: new SessionsApprovalService(kitHttp("agent"), "agent", (_Zc = this.urlTemplates) == null ? void 0 : _Zc["agent"], this.getKitUrlTemplatePattern("agent")),
+        approverLease: new SessionsApproverLeaseService(kitHttp("agent"), "agent", (__c = this.urlTemplates) == null ? void 0 : __c["agent"], this.getKitUrlTemplatePattern("agent")),
+        attachments: new SessionsAttachmentsService(kitHttp("agent"), "agent", (_$c = this.urlTemplates) == null ? void 0 : _$c["agent"], this.getKitUrlTemplatePattern("agent")),
+        autoReply: new SessionsAutoReplyService(kitHttp("agent"), "agent", (_ad = this.urlTemplates) == null ? void 0 : _ad["agent"], this.getKitUrlTemplatePattern("agent")),
+        autoReview: new SessionsAutoReviewService(kitHttp("agent"), "agent", (_bd = this.urlTemplates) == null ? void 0 : _bd["agent"], this.getKitUrlTemplatePattern("agent")),
+        commands: new SessionsCommandsService(kitHttp("agent"), "agent", (_cd = this.urlTemplates) == null ? void 0 : _cd["agent"], this.getKitUrlTemplatePattern("agent")),
+        parallelHelpers: new SessionsParallelHelpersService(kitHttp("agent"), "agent", (_dd = this.urlTemplates) == null ? void 0 : _dd["agent"], this.getKitUrlTemplatePattern("agent")),
+        tasks: new SessionsTasksService(kitHttp("agent"), "agent", (_ed = this.urlTemplates) == null ? void 0 : _ed["agent"], this.getKitUrlTemplatePattern("agent")),
+        tools: new SessionsToolsService(kitHttp("agent"), "agent", (_fd = this.urlTemplates) == null ? void 0 : _fd["agent"], this.getKitUrlTemplatePattern("agent")),
+        turns: new SessionsTurnsService(kitHttp("agent"), "agent", (_gd = this.urlTemplates) == null ? void 0 : _gd["agent"], this.getKitUrlTemplatePattern("agent")),
+        waiters: new SessionsWaitersService(kitHttp("agent"), "agent", (_hd = this.urlTemplates) == null ? void 0 : _hd["agent"], this.getKitUrlTemplatePattern("agent"))
       }),
-      settings: new SettingsService(kitHttp("agent"), "agent", (_dd = this.urlTemplates) == null ? void 0 : _dd["agent"], this.getKitUrlTemplatePattern("agent")),
-      skills: Object.assign(new SkillsService(kitHttp("agent"), "agent", (_ed = this.urlTemplates) == null ? void 0 : _ed["agent"], this.getKitUrlTemplatePattern("agent")), {
-        hub: new SkillsHubService(kitHttp("agent"), "agent", (_fd = this.urlTemplates) == null ? void 0 : _fd["agent"], this.getKitUrlTemplatePattern("agent"))
+      settings: new SettingsService(kitHttp("agent"), "agent", (_id2 = this.urlTemplates) == null ? void 0 : _id2["agent"], this.getKitUrlTemplatePattern("agent")),
+      skills: Object.assign(new SkillsService(kitHttp("agent"), "agent", (_jd = this.urlTemplates) == null ? void 0 : _jd["agent"], this.getKitUrlTemplatePattern("agent")), {
+        hub: new SkillsHubService(kitHttp("agent"), "agent", (_kd = this.urlTemplates) == null ? void 0 : _kd["agent"], this.getKitUrlTemplatePattern("agent"))
       }),
-      todos: Object.assign(new TodosService(kitHttp("agent"), "agent", (_gd = this.urlTemplates) == null ? void 0 : _gd["agent"], this.getKitUrlTemplatePattern("agent")), {
-        proposals: new TodosProposalsService(kitHttp("agent"), "agent", (_hd = this.urlTemplates) == null ? void 0 : _hd["agent"], this.getKitUrlTemplatePattern("agent"))
+      timers: new TimersService(kitHttp("agent"), "agent", (_ld = this.urlTemplates) == null ? void 0 : _ld["agent"], this.getKitUrlTemplatePattern("agent")),
+      todos: Object.assign(new TodosService(kitHttp("agent"), "agent", (_md = this.urlTemplates) == null ? void 0 : _md["agent"], this.getKitUrlTemplatePattern("agent")), {
+        proposals: new TodosProposalsService(kitHttp("agent"), "agent", (_nd = this.urlTemplates) == null ? void 0 : _nd["agent"], this.getKitUrlTemplatePattern("agent"))
       }),
-      tools: new ToolsService(kitHttp("agent"), "agent", (_id2 = this.urlTemplates) == null ? void 0 : _id2["agent"], this.getKitUrlTemplatePattern("agent")),
-      usage: new UsageService(kitHttp("agent"), "agent", (_jd = this.urlTemplates) == null ? void 0 : _jd["agent"], this.getKitUrlTemplatePattern("agent")),
-      workflows: Object.assign(new WorkflowsService(kitHttp("agent"), "agent", (_kd = this.urlTemplates) == null ? void 0 : _kd["agent"], this.getKitUrlTemplatePattern("agent")), {
-        runs: new WorkflowsRunsService(kitHttp("agent"), "agent", (_ld = this.urlTemplates) == null ? void 0 : _ld["agent"], this.getKitUrlTemplatePattern("agent"))
+      tools: new ToolsService(kitHttp("agent"), "agent", (_od = this.urlTemplates) == null ? void 0 : _od["agent"], this.getKitUrlTemplatePattern("agent")),
+      usage: new UsageService(kitHttp("agent"), "agent", (_pd = this.urlTemplates) == null ? void 0 : _pd["agent"], this.getKitUrlTemplatePattern("agent")),
+      workflows: Object.assign(new WorkflowsService(kitHttp("agent"), "agent", (_qd = this.urlTemplates) == null ? void 0 : _qd["agent"], this.getKitUrlTemplatePattern("agent")), {
+        runs: new WorkflowsRunsService(kitHttp("agent"), "agent", (_rd = this.urlTemplates) == null ? void 0 : _rd["agent"], this.getKitUrlTemplatePattern("agent"))
       })
     });
     this.installAuthLifecycleHooks();
@@ -265959,7 +271016,51 @@ function patchFilesService(proto, includeFilesKitHelpers) {
       };
     }
   }
+  {
+    const origDelete = proto.delete;
+    if (typeof origDelete === "function") {
+      const checksType = /* @__PURE__ */ new WeakMap();
+      proto.delete = async function(path, options, templateVars) {
+        var _a2;
+        if (EXPECT_TYPES.has(options == null ? void 0 : options.expect_type)) {
+          options = { ...options };
+          if (templateVars) templateVars = { ...templateVars };
+          const transport = this.http;
+          const at = String(this.buildTemplateUrl("/api/v1/version", templateVars || {}));
+          let known = checksType.get(transport);
+          if (!known) checksType.set(transport, known = /* @__PURE__ */ new Set());
+          if (!known.has(at)) {
+            const kit = new KitService7(this.http, this._kitNamespace, this.defaultUrlTemplateVariables, this.urlTemplatePattern);
+            let features;
+            try {
+              const answer = await kit.getVersion(templateVars, pickCallOptions(options));
+              features = ((_a2 = answer == null ? void 0 : answer.data) == null ? void 0 : _a2.features) ?? (answer == null ? void 0 : answer.features);
+            } catch (err) {
+              if (!isApiError(err) || err.status !== 404) throw err;
+            }
+            if (!Array.isArray(features) || !features.includes("delete_expect_type")) {
+              throw new ApiError({
+                message: "files.delete: the file service of this computer doesn't know expect_type yet and would delete whatever is at the path. Nothing was deleted. Restart the computer to get a newer file service, then call it again. Without expect_type nothing checks the type: first look with files.stat (with the same backend, if you gave one).",
+                code: "EXPECT_TYPE_NOT_SUPPORTED",
+                method: "DELETE",
+                outcome: "not_sent",
+                attempts: 0
+              });
+            }
+            known.add(at);
+          }
+        }
+        return origDelete.call(this, path, options, templateVars);
+      };
+    }
+  }
   proto[FILES_PATCH_MARKER] = true;
+}
+var EXPECT_TYPES = /* @__PURE__ */ new Set(["file", "dir", "symlink", "fifo", "socket", "device"]);
+function pickCallOptions(options) {
+  const out = {};
+  for (const key of ["signal", "timeoutMs", "headers", "middlewareContext", "authRetry"]) if (options[key] !== void 0) out[key] = options[key];
+  return out;
 }
 function patchImagesService(proto) {
   if (proto[IMAGE_PATCH_MARKER]) return;
@@ -275397,8 +280498,9 @@ var HoodyClient2 = class _HoodyClient2 extends HoodyClient {
   /**
    * Log this client's session out locally: the access token, refresh token,
    * stored credentials and `kitAuth` are dropped for this client and every
-   * client sharing its session. No session is revoked on the server; use
-   * `logoutAll()` for that. The events stream's session ends with it: its
+   * client sharing its session. No session is revoked on the server: call
+   * `api.auth.sessions.revoke('current')` first to end only this one, or use
+   * `logoutAll()` to end all of them. The events stream's session ends with it: its
    * socket closes and the buffers and cursors of the old session are dropped.
    * Other streams and sockets the caller opened stay open.
    */
@@ -293470,6 +298572,7 @@ function resolveView(kit, name) {
   if (v === void 0 || v.kit !== kit) fail("VIEW_UNKNOWN", `unknown view ${JSON.stringify(name)} for ${kit}`, "view");
   return v;
 }
+var TERMINAL_AGENT_BAND = { min: 4501, max: 5e3 };
 function buildEmbedUrl(kit, target, opts = {}, ctx = {}) {
   var _a2, _b;
   const view = resolveView(kit, opts.view);
@@ -293491,6 +298594,9 @@ function buildEmbedUrl(kit, target, opts = {}, ctx = {}) {
     const requested = opts.index ?? (alias !== void 0 ? alias.index : bounds.default);
     if (typeof requested !== "number" || !Number.isInteger(requested) || requested < bounds.min || requested > bounds.max) {
       fail("INDEX_OUT_OF_RANGE", `${view.service} index must be ${bounds.min}-${bounds.max}`, "index");
+    }
+    if (view.service === "terminal" && requested >= TERMINAL_AGENT_BAND.min && requested <= TERMINAL_AGENT_BAND.max) {
+      fail("INDEX_RESERVED", `terminal ${requested} is an agent session (${TERMINAL_AGENT_BAND.min}-${TERMINAL_AGENT_BAND.max}) and has no terminal URL`, "index");
     }
     index = requested;
   }
