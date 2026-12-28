@@ -123,8 +123,8 @@ export class FeedsServiceBase {
             && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
         if (misplaced.length > 0) {
             throw new ValidationError(misplaced.join(', ') + ': request option' + (misplaced.length > 1 ? 's' : '') + ' passed as URL template variables '
-                + '(projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: '
-                + '(..., undefined, { ' + misplaced.join(', ') + ' })', misplaced[0]);
+                + '(projectId, computerId, serviceIndex, serverName). Pass { ' + misplaced.join(', ') + ' } in the options argument of the method instead: '
+                + 'it stands directly after these variables, or before them when the method has options of its own.', misplaced[0]);
         }
         // Get URL pattern: client override > default template pattern
         const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}';
@@ -754,7 +754,7 @@ export class FeedsServiceBase {
     /**
      * Pause a Feed.
      *
-     * Asks no model any more. A call already under way is still finished and counted. The cards that wait can still be read and answered. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     * Asks no model any more, and sends the Bot nothing more. A call already under way is still finished and counted, and so is what the Bot has begun. The cards that wait can still be read and answered. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
      */
     async pause(feed, options, _templateVars) {
         const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -854,9 +854,111 @@ export class FeedsServiceBase {
         return this.http.post(requestUrl, requestData);
     }
     /**
+     * Send the decisions to the Bot now.
+     *
+     * Decisions go to the first Bot of the Feed by themselves, a few seconds after the last one. This sends what waits without that pause, and tries a message that did not get through at once. A Bot that is busy reads it when its own turn is over. It approves nothing the Bot has asked for: spending money, publishing, writing to others and deleting still need your own yes. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     */
+    async sendDecisions(feed, options, _templateVars) {
+        const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Retired option names are refused by name, never dropped.
+        refuseRetiredOptions(options, 'agent.feeds.sendDecisions', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
+        this._refuseTemplateVarsIn(options, 'options', 'agent.feeds.sendDecisions');
+        // Validate required parameter: feed
+        if (feed === undefined || feed === null) {
+            throw new ValidationError('feed is required', 'feed');
+        }
+        // Path parameter feed reaches the URL through String(): refuse any other type than its own.
+        if (typeof feed !== 'string' && (typeof feed !== 'number' || !Number.isFinite(feed))) {
+            throw new ValidationError('agent.feeds.sendDecisions(feed): expected string, got ' + (feed === null ? 'null' : Array.isArray(feed) ? 'array' : typeof feed === 'number' ? 'number ' + feed : typeof feed), 'feed');
+        }
+        // Runtime constraint validation for feed
+        if (feed !== undefined && feed !== null) {
+        }
+        // Runtime constraint validation for agentRealm
+        if (agentRealm !== undefined && agentRealm !== null) {
+        }
+        const requestData = {};
+        // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+        // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+        // the query or the body, picks the host.
+        let requestUrl = this.buildTemplateUrl(`/api/v1/agent/feeds/{feed}/send-now`, _templateVars || {}, requestData.query, { 'feed': feed });
+        // Replace path parameters
+        requestUrl = requestUrl.replace('{' + 'feed' + '}', () => {
+            const v = String(feed);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('feed must not be empty', 'feed');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('feed must not be a "." or ".." path segment', 'feed');
+            }
+            return encodeURIComponent(v);
+        });
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (agentRealm !== undefined) {
+            requestData.headers['X-Hoody-Realm'] = String(agentRealm);
+        }
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        requestData.answersJson = true;
+        // Another party's body: `data` is that body, never unwrapped as an envelope.
+        requestData.bodyAsData = true;
+        return this.http.post(requestUrl, requestData);
+    }
+    /**
      * Start a Feed.
      *
-     * Starts the Feed, or goes on after a pause. This is what begins cost: from here on models are asked for it. Pressed while the Feed has a problem, it tries again; on the problem daily_limit with a time in until it allows the same amount once more today. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     * Starts the Feed, or goes on after a pause. This is what begins cost: from here on models are asked for it, and with dispatch auto its first Bot works on what you decide. Pressed while the Feed has a problem, it tries again; on the problem daily_limit with a time in until it allows the same amount once more today. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
      */
     async start(feed, options, _templateVars) {
         const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

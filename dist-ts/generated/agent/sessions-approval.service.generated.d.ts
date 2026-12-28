@@ -107,7 +107,9 @@ export declare abstract class SessionsApprovalServiceBase {
         serviceIndex?: string | number;
         serverName?: string;
         server?: string;
-    }): Promise<AgentSessionsApprovalGetResponse>;
+    }): Promise<AgentSessionsApprovalGetResponse & {
+        etag?: string;
+    }>;
     /**
      * Set a session&#x27;s approval mode and lock.
      *

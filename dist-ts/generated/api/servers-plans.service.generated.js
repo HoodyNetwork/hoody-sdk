@@ -291,7 +291,7 @@ export class ServersPlansServiceBase {
     /**
      * List subserver plans available to you
      *
-     * Paid subserver plans you can buy: the public ones plus plans offered only to signed-in users. Texts are translated per field with an English fallback. An auth token needs the financial.server_rental.view_marketplace permission.
+     * Paid subserver plans you can buy: the public ones plus plans offered only to signed-in users. With a discount code in your account a plan shows its reduced price (`sale`). Texts are translated per field with an English fallback. An auth token needs the financial.server_rental.view_marketplace permission.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async list(options) {

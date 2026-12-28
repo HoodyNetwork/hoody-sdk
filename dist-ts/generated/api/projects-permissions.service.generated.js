@@ -870,7 +870,7 @@ export class ProjectsPermissionsServiceBase {
     /**
      * Revoke project access
      *
-     * Revoke a user's access to a project. The user will immediately lose all access. You must own the project or have at least "edit" permission, and you cannot remove a member above your level. Send it on the base API host with credentials that are not limited to realms; an auth token also needs `projects.members.remove`.
+     * Revoke a user's access to a project. The user will immediately lose all access. To remove somebody else you must own the project or have at least "edit" permission, and you cannot remove a member above your level. A member of any level may remove their own permission to leave the project; the owner stays the owner. Send it on the base API host with credentials that are not limited to realms; an auth token also needs `projects.members.remove`.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async remove(id, permissionId, options) {

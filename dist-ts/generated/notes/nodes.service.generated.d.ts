@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in NodesService.
  */
 import { HttpClient } from '../http-client.js';
-import type { NotesNodesListRecentResponse, NotesNodesListResponse, NotesNodesCreateRequest, NotesNodesCreateResponse, NotesNodesResolveResponse, NotesNodesGetResponse, NotesNodesUpdateRequest, NotesNodesUpdateResponse, NotesNodesDeleteResponse, NotesNodesListChildrenResponse, NotesNodesMarkSeenRequest, NotesNodesMarkSeenResponse, NotesNodesMarkOpenedRequest, NotesNodesMarkOpenedResponse } from '../types.js';
+import type { NotesNodesListRecentResponse, NotesNodesSearchResponse, NotesNodesGetTreeResponse, NotesNodesListResponse, NotesNodesCreateRequest, NotesNodesCreateResponse, NotesNodesResolveResponse, NotesNodesGetResponse, NotesNodesUpdateRequest, NotesNodesUpdateResponse, NotesNodesDeleteResponse, NotesNodesMoveRequest, NotesNodesMoveResponse, NotesNodesListChildrenResponse, NotesNodesListLinksResponse, NotesNodesMarkSeenRequest, NotesNodesMarkSeenResponse, NotesNodesMarkOpenedRequest, NotesNodesMarkOpenedResponse } from '../types.js';
 export declare abstract class NodesServiceBase {
     private defaultUrlTemplateVariables?;
     protected readonly http: HttpClient;
@@ -79,10 +79,11 @@ export declare abstract class NodesServiceBase {
     /**
      * List recently changed pages
      *
-     * Returns the pages of the notebook whose title or text changed most recently, newest first, with where a new page can be added. Only notebook owners and admins can call it; anyone else gets 403 `forbidden`. At most two run at once: another call gets 503 `notes_busy` with `Retry-After` at once, without waiting. The answer can be `partial` on a notebook with a lot of recent activity.
+     * Returns the pages of the notebook whose title or text changed most recently, newest first, with where a new page can be added. Every member can call it and gets the pages they can open. With `since`, only pages changed from then on. At most two run at once: another call gets 503 `notes_busy` with `Retry-After` at once, without waiting. The answer can be `partial` on a notebook with a lot of recent activity.
      */
     listRecent(notebookId: string, options?: {
         limit?: number;
+        since?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -105,6 +106,87 @@ export declare abstract class NodesServiceBase {
         serverName?: string;
         server?: string;
     }): Promise<NotesNodesListRecentResponse>;
+    /**
+     * Search a notebook
+     *
+     * Finds pages, table entries, comments, and the names of tables, folders, files, channels and sections. Every word of `q` must occur, in any order, also inside longer words. Words in double quotes must stand together. Upper and lower case and accents make no difference; every other character is taken as it is. Hits in the name come first, then the last changed. Only what the caller can open is found. Chat messages are not searched. Following `nextCursor` to the end gives every hit once, as long as nothing changes meanwhile. An entry that is edited, moved, or opened to the caller after the first call can be missing or come twice. The order holds within one answer; when an answer is `partial`, a later one can hold better hits.
+     */
+    search(notebookId: string, options: {
+        q: string;
+        type?: "page" | "record" | "comment" | "database" | "folder" | "file" | "channel" | "section";
+        limit?: number;
+        cursor?: string;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<NotesNodesSearchResponse>;
+    /**
+     * Async iterator helper for paginated operation search.
+     * Advances option `cursor` (cursor); starts where the caller's arguments say.
+     */
+    searchIterator(...args: Parameters<NodesServiceBase['search']>): AsyncGenerator<(NonNullable<NotesNodesSearchResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends {
+        items?: infer T1;
+    } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown), void, unknown>;
+    /**
+     * Fetch every item across all pages for operation search, as one array.
+     * Use searchIterator to read page by page.
+     */
+    searchAll(...args: Parameters<NodesServiceBase['search']>): Promise<(NonNullable<NotesNodesSearchResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends {
+        items?: infer T1;
+    } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]>;
+    /**
+     * List the tree of a notebook
+     *
+     * Returns sections, pages, folders, tables, files and channels as one list in the order of the sidebar, each followed by what is under it. Only what the caller can open is listed. Table entries and messages are not: use the records and node lists for them.
+     */
+    getTree(notebookId: string, options?: {
+        depth?: number;
+        parentId?: string;
+        limit?: number;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<NotesNodesGetTreeResponse>;
     /**
      * List nodes
      *
@@ -274,7 +356,7 @@ export declare abstract class NodesServiceBase {
     /**
      * Delete a node
      *
-     * Permanently deletes a node and its associated data (documents, files, reactions).
+     * Deletes a node with everything below it. A page, folder, database, record or file goes to the trash and can be restored for 30 days (`POST /notebooks/{notebookId}/trash/{nodeId}/restore`). A section, channel, message or database view is deleted for good, with everything in it, and so is a file whose upload is not finished. The answer says in `trashed` which of the two happened.
      */
     delete(notebookId: string, nodeId: string, _templateVars?: {
         projectId?: string;
@@ -299,6 +381,35 @@ export declare abstract class NodesServiceBase {
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
     }): Promise<NotesNodesDeleteResponse>;
+    /**
+     * Move a node
+     *
+     * Puts a page, folder or database into a section, page or folder, or a file into a page or folder, with everything below it. All ids stay the same. It needs the right to change the node and to add one at the new place; into another section or channel, or out of a channel, also the right to delete it where it is. A folder or page that holds a channel with threads stays in its section, and does not go into or out of another channel there: `409` with code `threads_stay`. Who can read it follows from the new place: `gainedReaders` and `lostReaders` name the members for whom that changes. Send `dryRun` to learn this without moving it. In a section, `before` or `after` gives the position; without them it goes to the end, or stays where it is when it is in that section already. Pages and folders keep no order of their own. To undo a move, send `previous` of its answer, and as `fromParentId` the place it was moved to.
+     */
+    move(notebookId: string, nodeId: string, data: NotesNodesMoveRequest, options?: {
+        idempotencyKey?: string;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<NotesNodesMoveResponse>;
     /**
      * List child nodes
      *
@@ -348,6 +459,55 @@ export declare abstract class NodesServiceBase {
         data?: infer T0;
     } ? (NonNullable<T0> extends {
         nodes?: infer T1;
+    } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]>;
+    /**
+     * List the links of a page
+     *
+     * Lists the pages that link to a node (`direction=in`), or what a page links to (`direction=out`). Each is listed once, the last changed first. Links go by id, so they stay when a page is renamed. Only what the caller can open is listed.
+     */
+    listLinks(notebookId: string, nodeId: string, options?: {
+        direction?: "in" | "out";
+        limit?: number;
+        cursor?: string;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<NotesNodesListLinksResponse>;
+    /**
+     * Async iterator helper for paginated operation listLinks.
+     * Advances option `cursor` (cursor); starts where the caller's arguments say.
+     */
+    listLinksIterator(...args: Parameters<NodesServiceBase['listLinks']>): AsyncGenerator<(NonNullable<NotesNodesListLinksResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends {
+        items?: infer T1;
+    } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown), void, unknown>;
+    /**
+     * Fetch every item across all pages for operation listLinks, as one array.
+     * Use listLinksIterator to read page by page.
+     */
+    listLinksAll(...args: Parameters<NodesServiceBase['listLinks']>): Promise<(NonNullable<NotesNodesListLinksResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends {
+        items?: infer T1;
     } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]>;
     /**
      * Mark node as seen

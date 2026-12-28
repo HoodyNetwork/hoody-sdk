@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in ProjectsProxyService.
  */
 import { HttpClient } from '../http-client.js';
-import type { ApiProjectsProxyGetUsageResponse, ApiProjectsProxyGetPermissionsResponse, ApiProjectsProxySetPermissionsRequest, ApiProjectsProxySetPermissionsResponse, ApiProjectsProxyDeletePermissionsResponse, ApiProjectsProxySetDefaultRequest, ApiProjectsProxySetDefaultResponse, ApiProjectsProxyDeleteGroupResponse, ApiProjectsProxySetJwtGroupRequest, ApiProjectsProxySetJwtGroupResponse, ApiProjectsProxySetPasswordGroupRequest, ApiProjectsProxySetPasswordGroupResponse, ApiProjectsProxySetIpGroupRequest, ApiProjectsProxySetIpGroupResponse, ApiProjectsProxySetTokenGroupRequest, ApiProjectsProxySetTokenGroupResponse, ApiProjectsProxySetGroupPermissionRequest, ApiProjectsProxySetGroupPermissionResponse, ApiProjectsProxyClearGroupPermissionsResponse, ApiProjectsProxyDeleteGroupPermissionResponse } from '../types.js';
+import type { ApiProjectsProxyGetUsageResponse, ApiProjectsProxyGetPermissionsResponse, ApiProjectsProxySetPermissionsRequest, ApiProjectsProxySetPermissionsResponse, ApiProjectsProxyDeletePermissionsResponse, ApiProjectsProxyChangePermissionsRequest, ApiProjectsProxyChangePermissionsResponse, ApiProjectsProxySetDefaultRequest, ApiProjectsProxySetDefaultResponse, ApiProjectsProxyDeleteGroupResponse, ApiProjectsProxySetJwtGroupRequest, ApiProjectsProxySetJwtGroupResponse, ApiProjectsProxySetPasswordGroupRequest, ApiProjectsProxySetPasswordGroupResponse, ApiProjectsProxySetIpGroupRequest, ApiProjectsProxySetIpGroupResponse, ApiProjectsProxySetTokenGroupRequest, ApiProjectsProxySetTokenGroupResponse, ApiProjectsProxySetGroupPermissionRequest, ApiProjectsProxySetGroupPermissionResponse, ApiProjectsProxyClearGroupPermissionsResponse, ApiProjectsProxyDeleteGroupPermissionResponse } from '../types.js';
 import type { UpdateProjectProxyStateRequest, UpdateProjectProxyStateResponse } from '../types.internal.js';
 import type { FacadeWithout } from '../facade-types.js';
 export declare abstract class ProjectsProxyServiceBase {
@@ -115,7 +115,9 @@ export declare abstract class ProjectsProxyServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
-    }): Promise<ApiProjectsProxyGetPermissionsResponse>;
+    }): Promise<ApiProjectsProxyGetPermissionsResponse & {
+        etag?: string;
+    }>;
     /**
      * Replace project proxy permissions JSON
      *
@@ -166,6 +168,31 @@ export declare abstract class ProjectsProxyServiceBase {
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
     }): Promise<ApiProjectsProxyDeletePermissionsResponse>;
+    /**
+     * Change several project groups in one write
+     *
+     * Add, replace and remove groups with all their programs and set the default, as one new version of the project's document: all of it is saved or nothing. Other groups, their credentials and enable_proxy stay and are never sent. Requires If-Match: file:v<N> (428 when absent, 412 when stale: read the document again and think the whole change through). Each computer of the project also has its own rules: GET /computers/{id}/proxy/permissions/effective says what applies there and when.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    changePermissions(id: string, data: ApiProjectsProxyChangePermissionsRequest, options: {
+        ifMatch: string;
+        _realm?: string | null;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<ApiProjectsProxyChangePermissionsResponse>;
     /**
      * Update project default proxy permission policy
      *

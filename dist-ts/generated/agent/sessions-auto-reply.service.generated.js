@@ -145,8 +145,8 @@ export class SessionsAutoReplyServiceBase {
             && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
         if (misplaced.length > 0) {
             throw new ValidationError(misplaced.join(', ') + ': request option' + (misplaced.length > 1 ? 's' : '') + ' passed as URL template variables '
-                + '(projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: '
-                + '(..., undefined, { ' + misplaced.join(', ') + ' })', misplaced[0]);
+                + '(projectId, computerId, serviceIndex, serverName). Pass { ' + misplaced.join(', ') + ' } in the options argument of the method instead: '
+                + 'it stands directly after these variables, or before them when the method has options of its own.', misplaced[0]);
         }
         // Get URL pattern: client override > default template pattern
         const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}';

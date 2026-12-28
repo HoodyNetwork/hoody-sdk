@@ -123,8 +123,8 @@ export class FeedsCardsServiceBase {
             && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
         if (misplaced.length > 0) {
             throw new ValidationError(misplaced.join(', ') + ': request option' + (misplaced.length > 1 ? 's' : '') + ' passed as URL template variables '
-                + '(projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: '
-                + '(..., undefined, { ' + misplaced.join(', ') + ' })', misplaced[0]);
+                + '(projectId, computerId, serviceIndex, serverName). Pass { ' + misplaced.join(', ') + ' } in the options argument of the method instead: '
+                + 'it stands directly after these variables, or before them when the method has options of its own.', misplaced[0]);
         }
         // Get URL pattern: client override > default template pattern
         const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}';
@@ -290,7 +290,7 @@ export class FeedsCardsServiceBase {
      * Reads the first cards that wait, and which cards were withdrawn. With since and wait_seconds the answer comes as soon as the Feed's revision is another one than since, at the latest after wait_seconds. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
      */
     async list(feed, options, _templateVars) {
-        const { ahead, since, wait_seconds, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { ahead, bot, since, wait_seconds, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'agent.feeds.cards.list', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.feeds.cards.list');
@@ -317,6 +317,9 @@ export class FeedsCardsServiceBase {
                     throw new ValidationError('ahead must be an integer', 'ahead');
                 }
             }
+        }
+        // Runtime constraint validation for bot
+        if (bot !== undefined && bot !== null) {
         }
         // Runtime constraint validation for since
         if (since !== undefined && since !== null) {
@@ -352,6 +355,9 @@ export class FeedsCardsServiceBase {
         requestData.query = {};
         if (ahead !== undefined) {
             requestData.query['ahead'] = ahead;
+        }
+        if (bot !== undefined) {
+            requestData.query['bot'] = bot;
         }
         if (since !== undefined) {
             requestData.query['since'] = since;
@@ -568,7 +574,7 @@ export class FeedsCardsServiceBase {
     /**
      * Answer a card.
      *
-     * Books the person's answer to one card. choice picks an answer, own gives your own words, skip goes on and leaves the question open, unsure shows the suggested answer and decides nothing, good has an idea made or keeps a result, not_for_me turns it down. On a card of kind take, take_all takes every suggested answer and one_by_one asks each question on a card of its own. On a card of kind for_you, all_fine keeps what was answered for you. In a running Feed an answer may set new work free, which may cost. It approves nothing outside the Feed. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     * Books the person's answer to one card. choice picks an answer, own gives your own words, skip goes on and leaves the question open, unsure shows the suggested answer and decides nothing, good has an idea made or keeps a result, not_for_me turns it down. On a card of kind take, take_all takes every suggested answer and one_by_one asks each question on a card of its own. On a card of kind for_you, all_fine keeps what was answered for you. On a card of kind outcome, good says that you have seen it, and not_for_me tells the Bot what should be different: reason says it, and choice names the point it is about, or all of the card when it is omitted. ignore is for a card you do not want, of every kind but approval: it goes and does not come back, also not in other words, and later cards take note. It decides nothing, and no Bot is told of it. The place of its question becomes ignored on the map. Undo takes all of it back. A skipped card still takes every answer it had, except an approval, as long as it fits what is decided; an ignored question still takes choice and own, and an ignored idea good. can is empty then all the same. A card whose wants is photo or file also takes files with choice or own: put each into the chat of the card's bot with POST /api/v1/agent/bots/{id}/files first, then send the ids. They go into the Feed's folder under the name in save_as, never over another file, and the Bot gets them with the answer; undo takes them out again. In a running Feed an answer may set new work free, which may cost. It approves nothing outside the Feed. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
      */
     async answer(feed, card, data, options, _templateVars) {
         const { idempotencyKey, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -712,9 +718,384 @@ export class FeedsCardsServiceBase {
         return this.http.post(requestUrl, requestData);
     }
     /**
+     * Read a file of a card.
+     *
+     * Reads a file that stands on a card of kind outcome, or the one a question of a Bot is about, from the folder of the Feed and as it is now. On an outcome, point is the decision's number on the card and number the place of the file in its files, from 0; on a question, both are in show. A Bot wrote it: show a page only in a frame of its own that may run nothing. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     */
+    async getFile(feed, card, point, number, options, _templateVars) {
+        const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Retired option names are refused by name, never dropped.
+        refuseRetiredOptions(options, 'agent.feeds.cards.getFile', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
+        this._refuseTemplateVarsIn(options, 'options', 'agent.feeds.cards.getFile');
+        // Validate required parameter: feed
+        if (feed === undefined || feed === null) {
+            throw new ValidationError('feed is required', 'feed');
+        }
+        // Path parameter feed reaches the URL through String(): refuse any other type than its own.
+        if (typeof feed !== 'string' && (typeof feed !== 'number' || !Number.isFinite(feed))) {
+            throw new ValidationError('agent.feeds.cards.getFile(feed): expected string, got ' + (feed === null ? 'null' : Array.isArray(feed) ? 'array' : typeof feed === 'number' ? 'number ' + feed : typeof feed), 'feed');
+        }
+        // Runtime constraint validation for feed
+        if (feed !== undefined && feed !== null) {
+        }
+        // Validate required parameter: card
+        if (card === undefined || card === null) {
+            throw new ValidationError('card is required', 'card');
+        }
+        // Path parameter card reaches the URL through String(): refuse any other type than its own.
+        if (typeof card !== 'string' && (typeof card !== 'number' || !Number.isFinite(card))) {
+            throw new ValidationError('agent.feeds.cards.getFile(card): expected string, got ' + (card === null ? 'null' : Array.isArray(card) ? 'array' : typeof card === 'number' ? 'number ' + card : typeof card), 'card');
+        }
+        // Runtime constraint validation for card
+        if (card !== undefined && card !== null) {
+        }
+        // Validate required parameter: point
+        if (point === undefined || point === null) {
+            throw new ValidationError('point is required', 'point');
+        }
+        // Path parameter point reaches the URL through String(): refuse any other type than its own.
+        if (typeof point !== 'string' && (typeof point !== 'number' || !Number.isFinite(point))) {
+            throw new ValidationError('agent.feeds.cards.getFile(point): expected string, got ' + (point === null ? 'null' : Array.isArray(point) ? 'array' : typeof point === 'number' ? 'number ' + point : typeof point), 'point');
+        }
+        // Runtime constraint validation for point
+        if (point !== undefined && point !== null) {
+        }
+        // Validate required parameter: number
+        if (number === undefined || number === null) {
+            throw new ValidationError('number is required', 'number');
+        }
+        // Path parameter number reaches the URL through String(): refuse any other type than its own.
+        if (typeof number !== 'string' && (typeof number !== 'number' || !Number.isFinite(number))) {
+            throw new ValidationError('agent.feeds.cards.getFile(number): expected string, got ' + (number === null ? 'null' : Array.isArray(number) ? 'array' : typeof number === 'number' ? 'number ' + number : typeof number), 'number');
+        }
+        // Runtime constraint validation for number
+        if (number !== undefined && number !== null) {
+        }
+        // Runtime constraint validation for agentRealm
+        if (agentRealm !== undefined && agentRealm !== null) {
+        }
+        const requestData = {};
+        // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+        // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+        // the query or the body, picks the host.
+        let requestUrl = this.buildTemplateUrl(`/api/v1/agent/feeds/{feed}/cards/{card}/files/{point}/{number}`, _templateVars || {}, requestData.query, { 'feed': feed, 'card': card, 'point': point, 'number': number });
+        // Replace path parameters
+        requestUrl = requestUrl.replace('{' + 'feed' + '}', () => {
+            const v = String(feed);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('feed must not be empty', 'feed');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('feed must not be a "." or ".." path segment', 'feed');
+            }
+            return encodeURIComponent(v);
+        });
+        requestUrl = requestUrl.replace('{' + 'card' + '}', () => {
+            const v = String(card);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('card must not be empty', 'card');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('card must not be a "." or ".." path segment', 'card');
+            }
+            return encodeURIComponent(v);
+        });
+        requestUrl = requestUrl.replace('{' + 'point' + '}', () => {
+            const v = String(point);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('point must not be empty', 'point');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('point must not be a "." or ".." path segment', 'point');
+            }
+            return encodeURIComponent(v);
+        });
+        requestUrl = requestUrl.replace('{' + 'number' + '}', () => {
+            const v = String(number);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('number must not be empty', 'number');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('number must not be a "." or ".." path segment', 'number');
+            }
+            return encodeURIComponent(v);
+        });
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (agentRealm !== undefined) {
+            requestData.headers['X-Hoody-Realm'] = String(agentRealm);
+        }
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        requestData.answersJson = true;
+        // Another party's body: `data` is that body, never unwrapped as an envelope.
+        requestData.bodyAsData = true;
+        return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Say what is wrong with a finished sheet.
+     *
+     * For a page that shows the cards: it draws a sheet whose measure is true before the card comes up, and sends the faults it found, none when there is none. With faults the thing goes back to the Bot once, as measured and not as your words: its card leaves the line and comes back with the new version. The second time, or once you have answered the card, the faults are only noted. The first measurement counts. One of another text than the file has now changes nothing. point and number are those of GET /api/v1/agent/feeds/{feed}/cards/{card}/files/{point}/{number}. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     */
+    async reportMeasurement(feed, card, point, number, data, options, _templateVars) {
+        const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Retired option names are refused by name, never dropped.
+        refuseRetiredOptions(options, 'agent.feeds.cards.reportMeasurement', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
+        this._refuseTemplateVarsIn(options, 'options', 'agent.feeds.cards.reportMeasurement');
+        // Validate required parameter: feed
+        if (feed === undefined || feed === null) {
+            throw new ValidationError('feed is required', 'feed');
+        }
+        // Path parameter feed reaches the URL through String(): refuse any other type than its own.
+        if (typeof feed !== 'string' && (typeof feed !== 'number' || !Number.isFinite(feed))) {
+            throw new ValidationError('agent.feeds.cards.reportMeasurement(feed): expected string, got ' + (feed === null ? 'null' : Array.isArray(feed) ? 'array' : typeof feed === 'number' ? 'number ' + feed : typeof feed), 'feed');
+        }
+        // Runtime constraint validation for feed
+        if (feed !== undefined && feed !== null) {
+        }
+        // Validate required parameter: card
+        if (card === undefined || card === null) {
+            throw new ValidationError('card is required', 'card');
+        }
+        // Path parameter card reaches the URL through String(): refuse any other type than its own.
+        if (typeof card !== 'string' && (typeof card !== 'number' || !Number.isFinite(card))) {
+            throw new ValidationError('agent.feeds.cards.reportMeasurement(card): expected string, got ' + (card === null ? 'null' : Array.isArray(card) ? 'array' : typeof card === 'number' ? 'number ' + card : typeof card), 'card');
+        }
+        // Runtime constraint validation for card
+        if (card !== undefined && card !== null) {
+        }
+        // Validate required parameter: point
+        if (point === undefined || point === null) {
+            throw new ValidationError('point is required', 'point');
+        }
+        // Path parameter point reaches the URL through String(): refuse any other type than its own.
+        if (typeof point !== 'string' && (typeof point !== 'number' || !Number.isFinite(point))) {
+            throw new ValidationError('agent.feeds.cards.reportMeasurement(point): expected string, got ' + (point === null ? 'null' : Array.isArray(point) ? 'array' : typeof point === 'number' ? 'number ' + point : typeof point), 'point');
+        }
+        // Runtime constraint validation for point
+        if (point !== undefined && point !== null) {
+        }
+        // Validate required parameter: number
+        if (number === undefined || number === null) {
+            throw new ValidationError('number is required', 'number');
+        }
+        // Path parameter number reaches the URL through String(): refuse any other type than its own.
+        if (typeof number !== 'string' && (typeof number !== 'number' || !Number.isFinite(number))) {
+            throw new ValidationError('agent.feeds.cards.reportMeasurement(number): expected string, got ' + (number === null ? 'null' : Array.isArray(number) ? 'array' : typeof number === 'number' ? 'number ' + number : typeof number), 'number');
+        }
+        // Runtime constraint validation for number
+        if (number !== undefined && number !== null) {
+        }
+        // Validate required parameter: data
+        if (data === undefined || data === null) {
+            throw new ValidationError('data is required', 'data');
+        }
+        // Runtime constraint validation for agentRealm
+        if (agentRealm !== undefined && agentRealm !== null) {
+        }
+        const requestData = {};
+        requestData.body = data;
+        // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+        // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+        if (typeof data === 'string')
+            requestData.jsonStringBody = true;
+        // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+        // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+        // the query or the body, picks the host.
+        let requestUrl = this.buildTemplateUrl(`/api/v1/agent/feeds/{feed}/cards/{card}/files/{point}/{number}/measured`, _templateVars || {}, requestData.query, { 'feed': feed, 'card': card, 'point': point, 'number': number }, requestData.body);
+        // Replace path parameters
+        requestUrl = requestUrl.replace('{' + 'feed' + '}', () => {
+            const v = String(feed);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('feed must not be empty', 'feed');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('feed must not be a "." or ".." path segment', 'feed');
+            }
+            return encodeURIComponent(v);
+        });
+        requestUrl = requestUrl.replace('{' + 'card' + '}', () => {
+            const v = String(card);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('card must not be empty', 'card');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('card must not be a "." or ".." path segment', 'card');
+            }
+            return encodeURIComponent(v);
+        });
+        requestUrl = requestUrl.replace('{' + 'point' + '}', () => {
+            const v = String(point);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('point must not be empty', 'point');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('point must not be a "." or ".." path segment', 'point');
+            }
+            return encodeURIComponent(v);
+        });
+        requestUrl = requestUrl.replace('{' + 'number' + '}', () => {
+            const v = String(number);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('number must not be empty', 'number');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('number must not be a "." or ".." path segment', 'number');
+            }
+            return encodeURIComponent(v);
+        });
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (agentRealm !== undefined) {
+            requestData.headers['X-Hoody-Realm'] = String(agentRealm);
+        }
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        requestData.answersJson = true;
+        // Another party's body: `data` is that body, never unwrapped as an envelope.
+        requestData.bodyAsData = true;
+        return this.http.post(requestUrl, requestData);
+    }
+    /**
      * Undo the last answer.
      *
-     * Takes back the last answer, or the last decision on the map: its card waits again and the map is as it was before. The drafts it started are gone too; what was already used stays used. Older answers cannot be undone. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     * Takes back the last answer, the last decision on the map, or the last change of the line (PUT /api/v1/agent/feeds/{feed}/direction, POST /api/v1/agent/feeds/{feed}/direction/tell): its card waits again and the map is as it was before. The drafts it started are gone too; what was already used stays used. Older answers cannot be undone. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
      */
     async undo(feed, data, options, _templateVars) {
         const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

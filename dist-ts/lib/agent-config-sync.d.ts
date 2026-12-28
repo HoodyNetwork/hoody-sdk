@@ -11,9 +11,9 @@
  * Design:
  *   - Filesystem-only transport. No vault. We send the file bytes over the
  *     files kit (capability-URL, HTTPS) and harden perms in-computer.
- *   - "Whole dir with excludes" by default: everything EXCEPT history/cache.
- *     Intelligent category flags let you narrow to e.g. credentials-only or
- *     skills-only.
+ *   - Only named files by default: sign-in, config and skills. Everything else
+ *     (history, cache, other) stays behind unless asked for. Category flags let
+ *     you narrow to e.g. credentials-only or skills-only.
  *   - Uses the PROPER raw-byte write path: `files.upload(path, Buffer)`. Passing a
  *     Buffer/Uint8Array sends the body verbatim (http-client.browser.ts), unlike
  *     `files.upload(path, {content})` which stores the JSON envelope.
@@ -33,8 +33,12 @@
  *
  * All three require a computer-scoped client (call `withComputer()` first).
  */
-export type SyncCategory = 'credentials' | 'config' | 'skills' | 'history' | 'cache';
-/** Categories synced by default ("whole dir minus history+cache"). */
+/** `other`: every file the tool's lists below don't name, such as pasted text or backups of edited files. */
+export type SyncCategory = 'credentials' | 'config' | 'skills' | 'history' | 'cache' | 'other';
+/**
+ * Categories synced by default: only files the tool's lists below name as sign-in, config or skills.
+ * Keys written in a named file go along, for example in `settings.json`, in Gemini's `.env` or inside a skill.
+ */
 export declare const DEFAULT_SYNC_CATEGORIES: SyncCategory[];
 export interface AgentRoot {
     /** Local path, may start with `~`. A directory unless `isFile`. */
@@ -53,7 +57,7 @@ export interface AgentConfigToolSpec {
     roots: AgentRoot[];
     /** Glob patterns (relative to a dir-root) classifying files into categories. */
     categories: Partial<Record<SyncCategory, string[]>>;
-    /** Category assigned to files matching no glob (default 'config'). */
+    /** Category assigned to files matching no glob (default 'other', which is not copied unless asked for). */
     defaultCategory?: SyncCategory;
 }
 export interface AgentConfigSyncOptions {
@@ -141,7 +145,7 @@ declare module '../generated/agent/agent.service.js' {
          *
          * @example
          * const box = await client.withComputer(computer);
-         * await box.agent.importLocalConfig('codex');                    // whole dir minus history/cache
+         * await box.agent.importLocalConfig('codex');                    // sign-in, config and skills; see them first with { dryRun: true }
          * await box.agent.importLocalConfig('claude', { only: 'credentials' });
          * await box.agent.importLocalConfig('gemini', { source: '/custom/.gemini', dryRun: true });
          */

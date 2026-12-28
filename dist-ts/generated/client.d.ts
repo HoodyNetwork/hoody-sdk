@@ -491,6 +491,7 @@ export declare class HoodyClient {
     };
     readonly notes: notes.NotesService & {
         avatars: notes.AvatarsService;
+        changes: notes.ChangesService;
         collaborators: notes.CollaboratorsService;
         comments: notes.CommentsService;
         document: notes.DocumentService;
@@ -505,7 +506,9 @@ export declare class HoodyClient {
         reactions: notes.ReactionsService;
         records: notes.RecordsService;
         sockets: notes.SocketsService;
+        trash: notes.TrashService;
         versions: notes.VersionsService;
+        views: notes.ViewsService;
     };
     readonly tunnel: tunnel.TunnelService & {
         bindings: tunnel.BindingsService;
@@ -561,7 +564,9 @@ export declare class HoodyClient {
             bots: agent.FeedsBotsService;
             cards: agent.FeedsCardsService;
             costs: agent.FeedsCostsService;
+            direction: agent.FeedsDirectionService;
             made: agent.FeedsMadeService;
+            making: agent.FeedsMakingService;
             map: agent.FeedsMapService;
             models: agent.FeedsModelsService;
             settings: agent.FeedsSettingsService;
@@ -619,6 +624,7 @@ export declare class HoodyClient {
         skills: agent.SkillsService & {
             hub: agent.SkillsHubService;
         };
+        timers: agent.TimersService;
         todos: agent.TodosService & {
             proposals: agent.TodosProposalsService;
         };

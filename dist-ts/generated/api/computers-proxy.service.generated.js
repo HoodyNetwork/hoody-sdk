@@ -455,6 +455,7 @@ export class ComputersProxyServiceBase {
             requestData.maxResponseBytes = maxResponseBytes;
         }
         requestData.answersJson = true;
+        requestData.answersEtag = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -777,6 +778,123 @@ export class ComputersProxyServiceBase {
         }
         requestData.answersJson = true;
         return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Change several computer groups in one write
+     *
+     * Add, replace and remove groups with all their programs and set the default, as one new version of the computer's document: all of it is saved or nothing. Other groups, their credentials, hooks and enable_proxy stay and are never sent. Requires If-Match: file:v<N> (428 when absent, 412 when stale: read the document again and think the whole change through). Saved is not kept out: rules of the project can still let somebody in, and the change takes a moment to count. data.effective says what applies and until when it is on its way.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async changePermissions(id, data, options) {
+        const { ifMatch, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Validate required parameter: id
+        if (id === undefined || id === null) {
+            throw new ValidationError('id is required', 'id');
+        }
+        // Path parameter id reaches the URL through String(): refuse any other type than its own.
+        if (typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) {
+            throw new ValidationError('api.computers.proxy.changePermissions(id): expected string, got ' + (id === null ? 'null' : Array.isArray(id) ? 'array' : typeof id === 'number' ? 'number ' + id : typeof id), 'id');
+        }
+        // Runtime constraint validation for id
+        if (id !== undefined && id !== null) {
+            if (typeof id === 'string' && !new RegExp('^[0-9a-f]{24}$').test(id)) {
+                throw new ValidationError('id must match pattern: ^[0-9a-f]{24}$', 'id');
+            }
+        }
+        // Validate required parameter: data
+        if (data === undefined || data === null) {
+            throw new ValidationError('data is required', 'data');
+        }
+        // Validate required parameter: ifMatch
+        if (ifMatch === undefined || ifMatch === null) {
+            throw new ValidationError('ifMatch is required', 'ifMatch');
+        }
+        // Runtime constraint validation for ifMatch
+        if (ifMatch !== undefined && ifMatch !== null) {
+        }
+        // Build URL with realm support (host scope + optional operation override)
+        let requestUrl = this.buildRealmUrl(`/api/v1/computers/{id}/proxy/permissions/groups`, _realm, {
+            optional: true,
+            baseDomain: 'api.hoody.com',
+            subdomainPattern: '{realm}.api.hoody.com',
+            parameterName: 'realm_id',
+        });
+        // Replace path parameters
+        requestUrl = requestUrl.replace('{' + 'id' + '}', () => {
+            const v = String(id);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('id must not be empty', 'id');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('id must not be a "." or ".." path segment', 'id');
+            }
+            return encodeURIComponent(v);
+        });
+        const requestData = {};
+        requestData.body = data;
+        // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+        // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+        if (typeof data === 'string')
+            requestData.jsonStringBody = true;
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (ifMatch !== undefined) {
+            requestData.headers['if-match'] = String(ifMatch);
+        }
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        requestData.answersJson = true;
+        return this.http.patch(requestUrl, requestData);
     }
     /**
      * Update computer default proxy permission policy
@@ -2276,6 +2394,7 @@ export class ComputersProxyServiceBase {
             requestData.maxResponseBytes = maxResponseBytes;
         }
         requestData.answersJson = true;
+        requestData.answersEtag = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -2717,6 +2836,7 @@ export class ComputersProxyServiceBase {
             requestData.maxResponseBytes = maxResponseBytes;
         }
         requestData.answersJson = true;
+        requestData.answersEtag = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -3335,6 +3455,7 @@ export class ComputersProxyServiceBase {
             requestData.maxResponseBytes = maxResponseBytes;
         }
         requestData.answersJson = true;
+        requestData.answersEtag = true;
         return this.http.get(requestUrl, requestData);
     }
     /**

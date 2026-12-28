@@ -450,10 +450,11 @@ export declare abstract class FilesServiceBase {
     /**
      * Delete file or directory
      *
-     * Delete a file or directory from the server or remote backend
+     * Delete a file or directory from the server or remote backend. A directory is deleted with everything in it. To delete only what you expect to be there, name its type in `expect_type`: when something else has taken its place, nothing is deleted.
      */
     delete(path: string, options?: {
         backend?: string;
+        expect_type?: "file" | "dir" | "symlink" | "fifo" | "socket" | "device";
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -479,7 +480,7 @@ export declare abstract class FilesServiceBase {
     /**
      * Search directory
      *
-     * Search for files matching query. Returns HTML by default, or JSON when using ?json. With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
+     * Search for files matching query. Returns HTML by default, or JSON when using ?json. One search returns at most 10000 matches, looks at no more than 100000 entries and goes at most 50 folders deep; `truncated` in the JSON is true when it stopped at one of these limits, so there may be more matches (search a smaller folder, or for a longer text). With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
      */
     search(directory: string, options: {
         q: string;
@@ -731,7 +732,9 @@ export declare abstract class FilesServiceBase {
         serviceIndex?: string | number;
         serverName?: string;
         server?: string;
-    }): Promise<ApiResponse<ArrayBuffer> | GetFileResponse>;
+    }): Promise<(ApiResponse<ArrayBuffer> | GetFileResponse) & {
+        etag?: string;
+    }>;
     /**
      * File operations
      *

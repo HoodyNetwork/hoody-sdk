@@ -146,8 +146,8 @@ export class SessionsServiceBase {
             && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
         if (misplaced.length > 0) {
             throw new ValidationError(misplaced.join(', ') + ': request option' + (misplaced.length > 1 ? 's' : '') + ' passed as URL template variables '
-                + '(projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: '
-                + '(..., undefined, { ' + misplaced.join(', ') + ' })', misplaced[0]);
+                + '(projectId, computerId, serviceIndex, serverName). Pass { ' + misplaced.join(', ') + ' } in the options argument of the method instead: '
+                + 'it stands directly after these variables, or before them when the method has options of its own.', misplaced[0]);
         }
         // Get URL pattern: client override > default template pattern
         const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}';
@@ -2194,7 +2194,7 @@ export class SessionsServiceBase {
     /**
      * Set reasoning effort.
      *
-     * Live reasoning-effort change (low|medium|high|xhigh, or "" for the model default). With model_settings (or agent frontmatter) thinking: the effort is ignored while thinking is disabled or names its own effort, and supplies the level when thinking is enabled without one, on models that take a level. On a Claude Code (delegated) session it is Claude Code's --effort and applies from the next turn (a change sent during a turn applies when it ends), under the same precedence: an explicit model_settings thinking effort wins and thinking disabled ignores it; "" is Claude Code's own default, kept over a configured default; the state's effort reads back the effort Claude Code runs with; an installed Claude Code bridge too old to change it mid-session is refused 409 delegated_session and the effort does not change; while the session is still connecting the change is accepted and then refused with an error event (code delegated_session), the effort stays unchanged, so read the session state back. On an Antigravity session it is Antigravity's thinking level (low, medium, high or xhigh), applied the same way; max is refused 400 unsupported_setting and the effort does not change.
+     * Live reasoning-effort change (low|medium|high|xhigh|max, or "" for the default: the agent's own level, else the model's). It counts from the next turn, also when it is sent while a turn runs or waits for an approval or an answer (the last change counts), and is saved with the session: at the latest when the running turn is over, so a restart of the agent in the middle of a reply can lose it; a model switch clears it on a session that is not delegated. A level set here counts over everything the session or its agent was made with: over model_settings thinking disabled or an effort it names, and over an agent's frontmatter that disables thinking or names an effort; "" goes back to those. Where thinking is disabled it stays off on a model known not to take the level. On a Claude Code (delegated) session it is Claude Code's --effort and applies from the next turn (a change sent during a turn applies when it ends), under the same precedence; a level that is only the configured default never lifts thinking disabled; "" goes back to the session's model_settings thinking, else to Claude Code's own default, kept over a configured default; the state's effort reads back the effort Claude Code runs with; an installed Claude Code bridge too old to change it mid-session is refused 409 delegated_session and the effort does not change; while the session is still connecting the change is accepted and then refused with an error event (code delegated_session), the effort stays unchanged, so read the session state back. On an Antigravity session it is Antigravity's thinking level (low, medium, high or xhigh), applied the same way; max is refused 400 unsupported_setting and the effort does not change.
      */
     async setEffort(id, data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -2211,6 +2211,10 @@ export class SessionsServiceBase {
         }
         // Runtime constraint validation for id
         if (id !== undefined && id !== null) {
+        }
+        // Validate required parameter: data
+        if (data === undefined || data === null) {
+            throw new ValidationError('data is required', 'data');
         }
         // Runtime constraint validation for cwd
         if (cwd !== undefined && cwd !== null) {
@@ -5761,7 +5765,7 @@ export class SessionsServiceBase {
     /**
      * Turn Allow everything on or off for this chat.
      *
-     * Flips the session's YOLO auto-approve on or off, including clearing actions the agent otherwise reserves for a person (a caller that can reach this API is treated as having that permission). Answered from the daemon's own acknowledgement. Arming is refused with 409 approval_policy_locked on a locked policy and 409 approval_policy_active on an "always" policy. Disarming is permitted under either policy. Returns the applied {yolo}. Emits event.yolo_mode.
+     * Flips the session's YOLO auto-approve on or off, including clearing actions the agent otherwise reserves for a person (a caller that can reach this API is treated as having that permission). Spending from the wallet is not covered: when the agent sends the order itself, as a hoody command or as a request in a shell command, its card still waits for a person. Answered from the daemon's own acknowledgement. Arming is refused with 409 approval_policy_locked on a locked policy and 409 approval_policy_active on an "always" policy. Disarming is permitted under either policy. Returns the applied {yolo}. Emits event.yolo_mode.
      */
     async __setSessionYolo(id, data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

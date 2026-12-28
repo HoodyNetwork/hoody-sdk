@@ -1253,6 +1253,7 @@ export class HoodyClient {
         });
         this.notes = Object.assign(new notes.NotesService(kitHttp('notes'), 'notes', this.urlTemplates?.['notes'], this.getKitUrlTemplatePattern('notes')), {
             avatars: new notes.AvatarsService(kitHttp('notes'), 'notes', this.urlTemplates?.['notes'], this.getKitUrlTemplatePattern('notes')),
+            changes: new notes.ChangesService(kitHttp('notes'), 'notes', this.urlTemplates?.['notes'], this.getKitUrlTemplatePattern('notes')),
             collaborators: new notes.CollaboratorsService(kitHttp('notes'), 'notes', this.urlTemplates?.['notes'], this.getKitUrlTemplatePattern('notes')),
             comments: new notes.CommentsService(kitHttp('notes'), 'notes', this.urlTemplates?.['notes'], this.getKitUrlTemplatePattern('notes')),
             document: new notes.DocumentService(kitHttp('notes'), 'notes', this.urlTemplates?.['notes'], this.getKitUrlTemplatePattern('notes')),
@@ -1267,7 +1268,9 @@ export class HoodyClient {
             reactions: new notes.ReactionsService(kitHttp('notes'), 'notes', this.urlTemplates?.['notes'], this.getKitUrlTemplatePattern('notes')),
             records: new notes.RecordsService(kitHttp('notes'), 'notes', this.urlTemplates?.['notes'], this.getKitUrlTemplatePattern('notes')),
             sockets: new notes.SocketsService(kitHttp('notes'), 'notes', this.urlTemplates?.['notes'], this.getKitUrlTemplatePattern('notes')),
+            trash: new notes.TrashService(kitHttp('notes'), 'notes', this.urlTemplates?.['notes'], this.getKitUrlTemplatePattern('notes')),
             versions: new notes.VersionsService(kitHttp('notes'), 'notes', this.urlTemplates?.['notes'], this.getKitUrlTemplatePattern('notes')),
+            views: new notes.ViewsService(kitHttp('notes'), 'notes', this.urlTemplates?.['notes'], this.getKitUrlTemplatePattern('notes')),
         });
         this.tunnel = Object.assign(new tunnel.TunnelService(kitHttp('tunnel'), 'tunnel', this.urlTemplates?.['tunnel'], this.getKitUrlTemplatePattern('tunnel')), {
             bindings: new tunnel.BindingsService(kitHttp('tunnel'), 'tunnel', this.urlTemplates?.['tunnel'], this.getKitUrlTemplatePattern('tunnel')),
@@ -1323,7 +1326,9 @@ export class HoodyClient {
                 bots: new agent.FeedsBotsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')),
                 cards: new agent.FeedsCardsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')),
                 costs: new agent.FeedsCostsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')),
+                direction: new agent.FeedsDirectionService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')),
                 made: new agent.FeedsMadeService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')),
+                making: new agent.FeedsMakingService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')),
                 map: new agent.FeedsMapService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')),
                 models: new agent.FeedsModelsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')),
                 settings: new agent.FeedsSettingsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')),
@@ -1381,6 +1386,7 @@ export class HoodyClient {
             skills: Object.assign(new agent.SkillsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')), {
                 hub: new agent.SkillsHubService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')),
             }),
+            timers: new agent.TimersService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')),
             todos: Object.assign(new agent.TodosService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')), {
                 proposals: new agent.TodosProposalsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')),
             }),

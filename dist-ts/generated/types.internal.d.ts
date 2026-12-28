@@ -659,6 +659,7 @@ export interface AgentPromptStreamEvents {
         gate_id: number;
         gate_cause?: string;
         limit?: string;
+        limit_model?: string;
         risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown";
         human_only: boolean;
         generation?: number;
@@ -717,6 +718,10 @@ export interface AgentPromptStreamEvents {
         reason?: string;
         retry_after_secs?: number;
         retry_at?: string;
+        version?: string;
+        min_version?: string;
+        install_hint?: string;
+        cli_path?: string;
         spend_cap_usd?: number;
         spent_usd?: number;
         resume_run_id?: string;
@@ -1546,6 +1551,7 @@ export interface AgentPromptStreamFrames {
                 gate_id: number;
                 gate_cause?: string;
                 limit?: string;
+                limit_model?: string;
                 risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown";
                 human_only: boolean;
                 generation?: number;
@@ -1674,6 +1680,10 @@ export interface AgentPromptStreamFrames {
                 reason?: string;
                 retry_after_secs?: number;
                 retry_at?: string;
+                version?: string;
+                min_version?: string;
+                install_hint?: string;
+                cli_path?: string;
                 spend_cap_usd?: number;
                 spent_usd?: number;
                 resume_run_id?: string;
@@ -3388,7 +3398,7 @@ export interface AgentTrustSkillResponse {
     data: Record<string, unknown>;
 }
 /** The error codes api_manageComputer documents (x-error-codes); see isApiErrorCode. */
-export type ApiManageComputerErrorCode = "OPERATION_STATE_CONFLICT" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ACCESS_SUSPENDED" | "COMPUTER_NOT_FOUND" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "SUBSERVER_DORMANT" | "COMPUTER_START_COOLDOWN" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR" | "COMPUTER_HOST_COMMAND_FAILED" | "COMPUTER_HOST_TIMEOUT";
+export type ApiManageComputerErrorCode = "OPERATION_STATE_CONFLICT" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ACCESS_SUSPENDED" | "COMPUTER_NOT_FOUND" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "SUBSERVER_DORMANT" | "RENTAL_ON_HOLD" | "COMPUTER_START_COOLDOWN" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR" | "COMPUTER_HOST_COMMAND_FAILED" | "COMPUTER_HOST_TIMEOUT";
 /** The error codes api_setComputerKvm documents (x-error-codes); see isApiErrorCode. */
 export type ApiSetComputerKvmErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "COMPUTER_OPERATION_IN_PROGRESS" | "OPERATION_STATE_CONFLICT" | "COMPUTER_EXPIRED" | "COMPUTER_CHANGED_DURING_REQUEST" | "KVM_HOST_UPGRADE_REQUIRED" | "KVM_NOT_AVAILABLE" | "KVM_HOST_STATE_UNKNOWN" | "KVM_CHANGE_IN_PROGRESS" | "KVM_CHANGE_TIMED_OUT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_setDomainAutoRenew documents (x-error-codes); see isApiErrorCode. */
@@ -3689,9 +3699,9 @@ export interface ExtractArchiveResponse {
 /** The error codes files_downloadDirectoryAsZip documents (x-error-codes); see isApiErrorCode. */
 export type FilesDownloadDirectoryAsZipErrorCode = "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "ARCHIVE_TOO_LARGE";
 /** The error codes files_downloadFromUrl documents (x-error-codes); see isApiErrorCode. */
-export type FilesDownloadFromUrlErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "PATH_CONFLICT" | "JOB_COUNT_LIMIT";
+export type FilesDownloadFromUrlErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "OWNER_NOT_APPLIED" | "PATH_CONFLICT" | "JOB_COUNT_LIMIT";
 /** The error codes files_extractArchive documents (x-error-codes); see isApiErrorCode. */
-export type FilesExtractArchiveErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "JOB_COUNT_LIMIT";
+export type FilesExtractArchiveErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "OWNER_NOT_APPLIED" | "JOB_COUNT_LIMIT";
 /** The error codes files_getDownloadHistory documents (x-error-codes); see isApiErrorCode. */
 export type FilesGetDownloadHistoryErrorCode = "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND";
 /** The error codes files_getExtractionHistory documents (x-error-codes); see isApiErrorCode. */
@@ -3703,11 +3713,11 @@ export type FilesListActiveDownloadsErrorCode = "INVALID_PATH" | "ACCESS_FORBIDD
 /** The error codes files_patchFile documents (x-error-codes); see isApiErrorCode. */
 export type FilesPatchFileErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "OWNER_NOT_APPLIED" | "PATH_CONFLICT" | "PERMISSIONS_NOT_APPLIED" | "PRECONDITION_FAILED" | "PAYLOAD_TOO_LARGE";
 /** The error codes files_postFileOperation documents (x-error-codes); see isApiErrorCode. */
-export type FilesPostFileOperationErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "ACCESS_FORBIDDEN" | "BACKEND_READ_ONLY" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "FILE_MOVE_CROSSES_DEVICES" | "MOUNT_PATH_RESERVED" | "COPY_INCOMPLETE" | "DESTINATION_EXISTS" | "DOWNLOAD_ID_EXISTS" | "PATH_CONFLICT" | "JOB_COUNT_LIMIT" | "MOUNT_STORAGE_UNAVAILABLE" | "SERVICE_STOPPING";
+export type FilesPostFileOperationErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "ACCESS_FORBIDDEN" | "BACKEND_READ_ONLY" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "FILE_MOVE_CROSSES_DEVICES" | "MOUNT_PATH_RESERVED" | "COPY_INCOMPLETE" | "DESTINATION_EXISTS" | "DOWNLOAD_ID_EXISTS" | "OWNER_NOT_APPLIED" | "PATH_CONFLICT" | "JOB_COUNT_LIMIT" | "MOUNT_STORAGE_UNAVAILABLE" | "SERVICE_STOPPING";
 /** The error codes files_processImage documents (x-error-codes); see isApiErrorCode. */
 export type FilesProcessImageErrorCode = "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND";
 /** The error codes files_touchFile documents (x-error-codes); see isApiErrorCode. */
-export type FilesTouchFileErrorCode = "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "PATH_CONFLICT" | "FILE_PATH_BUSY";
+export type FilesTouchFileErrorCode = "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "OWNER_NOT_APPLIED" | "PATH_CONFLICT" | "FILE_PATH_BUSY";
 export interface GetDisplayLatestScreenshotMetadataResponse {
     statusCode: number;
     message: string;
@@ -4567,7 +4577,7 @@ export interface SetProxyAliasStateResponse {
     };
 }
 export interface SetSubserverSubscriptionAutoRenewRequest {
-    /** true renews the subscription from the wallet at the end of each paid period; false lets it stop when the current period ends. Only the account owner (signed in personally) or an auth token can turn it on. */
+    /** true renews the subscription from the wallet at the end of each paid period, and within about a minute when that end has passed and hold_stop_at is set; false lets it stop one day after the current period ends. Only the account owner (signed in personally) or an auth token can turn it on. */
     auto_renew: boolean;
 }
 export interface SetSubserverSubscriptionAutoRenewResponse {
@@ -4607,6 +4617,7 @@ export interface SetSubserverSubscriptionAutoRenewResponse {
             renews_at?: string | null;
         } | null;
         active_operation_id?: string | null;
+        hold_stop_at?: string | null;
         delete_at?: string | null;
         plan?: {
             family_id?: string;

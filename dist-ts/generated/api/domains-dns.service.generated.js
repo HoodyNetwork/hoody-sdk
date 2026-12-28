@@ -397,6 +397,7 @@ export class DomainsDnsServiceBase {
             requestData.maxResponseBytes = maxResponseBytes;
         }
         requestData.answersJson = true;
+        requestData.answersEtag = true;
         return this.http.get(requestUrl, requestData);
     }
     /**
@@ -741,6 +742,7 @@ export class DomainsDnsServiceBase {
             requestData.maxResponseBytes = maxResponseBytes;
         }
         requestData.answersJson = true;
+        requestData.answersEtag = true;
         return this.http.get(requestUrl, requestData);
     }
     /**

@@ -1327,6 +1327,7 @@ export class ComputersServiceBase {
             requestData.maxResponseBytes = maxResponseBytes;
         }
         requestData.answersJson = true;
+        requestData.answersEtag = true;
         return this.http.get(requestUrl, requestData);
     }
     /**

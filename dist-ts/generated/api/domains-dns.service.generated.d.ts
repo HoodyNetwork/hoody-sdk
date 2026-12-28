@@ -95,7 +95,9 @@ export declare abstract class DomainsDnsServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
-    }): Promise<ApiDomainsDnsListResponse>;
+    }): Promise<ApiDomainsDnsListResponse & {
+        etag?: string;
+    }>;
     /**
      * Add a DNS record
      *
@@ -163,7 +165,9 @@ export declare abstract class DomainsDnsServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
-    }): Promise<ApiDomainsDnsGetResponse>;
+    }): Promise<ApiDomainsDnsGetResponse & {
+        etag?: string;
+    }>;
     /**
      * Change a DNS record
      *

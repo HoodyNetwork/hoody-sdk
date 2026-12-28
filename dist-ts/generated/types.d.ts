@@ -2680,7 +2680,7 @@ export interface ApiComputersCreateRequest {
      * @maxLength 16000
      */
     comment?: string | null;
-    /** Enable all Hoody Kit features: extra package sources, a package download cache, basic and developer packages, extra shells, the Hoody daemon, sudo setup, snapd removal, web view, desktop, a default user, a web terminal, and VM tooling (about 185 MiB; running VMs additionally needs the separate kvm grant). */
+    /** Enable all Hoody Kit features: extra package sources, a package download cache, basic and developer packages, extra shells, the Hoody daemon, sudo setup, snapd removal, web view, desktop, a default user, a web terminal, and VM tooling (about 185 MiB; running VMs additionally needs the separate kvm grant). Cannot be changed after creation. An auth token without `computers.features.hoody_kit` must send false: left out it counts as true and is refused with 403. With false the computer is created (201), and the answer says that it is made without them. */
     hoody_kit?: boolean;
     /** Enable dev_kit development tools in the computer. Defaults to true when hoody_kit is true, false when hoody_kit is false (unless explicitly set). Cannot be updated after creation. */
     dev_kit?: boolean;
@@ -4871,6 +4871,59 @@ export interface ApiProjectsProxyDeletePermissionsResponse {
         retained_count?: number;
     };
 }
+/**
+ * At least one of groups, permissions and default. What is not named stays as it is, hooks and enable_proxy included.
+ */
+export interface ApiProjectsProxyChangePermissionsRequest {
+    /** Sign-ins to add or replace, by group name; null removes the group and its permissions. A replaced sign-in keeps its permissions unless they are named too. */
+    groups?: Record<string, {
+        type: "jwt" | "password" | "ip" | "token";
+        secret?: string;
+        algorithm?: "HS256" | "RS256" | "ES256" | "sha256";
+        sources?: string[];
+        claims?: Record<string, string | number | boolean>;
+        header_authoritative?: boolean;
+        username?: string;
+        password?: string;
+        salt?: string;
+        range?: string;
+        header?: string;
+        cookie?: string;
+        param?: string;
+        value?: string;
+    } | null>;
+    /** The complete programs of a group in this document, by group name: programs you leave out are taken away, {} takes all away. */
+    permissions?: Record<string, Record<string, boolean | number | number[] | string | "*">>;
+    /** What applies to a request that no group decides */
+    default?: "allow" | "deny";
+}
+export interface ApiProjectsProxyChangePermissionsResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        file_version: number;
+        etag: string;
+        default: "allow" | "deny";
+        groups_set: string[];
+        groups_removed: string[];
+        permissions_set: string[];
+    };
+    /** Publication status of this setting. `applied` means publication completed; it does not confirm that the proxy already enforces it. Changes can take several seconds or longer to take effect. */
+    propagation?: {
+        committed?: boolean;
+        complete?: boolean;
+        state?: "pending" | "applied" | "failed" | "unknown" | "superseded";
+        status_scope?: "current";
+        generation?: number;
+        action?: "upsert" | "delete" | "unknown";
+        file_version?: number;
+        succeeded_count?: number;
+        failed_count?: number;
+        pending_count?: number;
+        target_count?: number;
+        retained_count?: number;
+    };
+}
 export interface ApiProjectsProxySetDefaultRequest {
     /** Default access policy for unmatched requests */
     default: "allow" | "deny";
@@ -5394,9 +5447,87 @@ export interface ApiComputersProxyGetEffectivePermissionsResponse {
         })[];
         computer_rules: "none" | "in_force" | "on_the_way" | "not_in_force";
         project_rules: "none" | "in_force" | "on_the_way" | "not_in_force";
+        on_the_way_until: string | null;
         version: string;
         file_version: number;
         etag: string;
+    };
+    /** Publication status of this setting. `applied` means publication completed; it does not confirm that the proxy already enforces it. Changes can take several seconds or longer to take effect. */
+    propagation?: {
+        committed?: boolean;
+        complete?: boolean;
+        state?: "pending" | "applied" | "failed" | "unknown" | "superseded";
+        status_scope?: "current";
+        generation?: number;
+        action?: "upsert" | "delete" | "unknown";
+        file_version?: number;
+        succeeded_count?: number;
+        failed_count?: number;
+        pending_count?: number;
+        target_count?: number;
+        retained_count?: number;
+    };
+}
+/**
+ * At least one of groups, permissions and default. What is not named stays as it is, hooks and enable_proxy included.
+ */
+export interface ApiComputersProxyChangePermissionsRequest {
+    /** Sign-ins to add or replace, by group name; null removes the group and its permissions. A replaced sign-in keeps its permissions unless they are named too. */
+    groups?: Record<string, {
+        type: "jwt" | "password" | "ip" | "token";
+        secret?: string;
+        algorithm?: "HS256" | "RS256" | "ES256" | "sha256";
+        sources?: string[];
+        claims?: Record<string, string | number | boolean>;
+        header_authoritative?: boolean;
+        username?: string;
+        password?: string;
+        salt?: string;
+        range?: string;
+        header?: string;
+        cookie?: string;
+        param?: string;
+        value?: string;
+    } | null>;
+    /** The complete programs of a group in this document, by group name: programs you leave out are taken away, {} takes all away. A group of the computer's project can be named too (on a realm host only a name this document already uses). */
+    permissions?: Record<string, Record<string, boolean | number | number[] | string | "*">>;
+    /** What applies to a request that no group decides; inherit follows the project */
+    default?: "allow" | "deny" | "inherit";
+}
+export interface ApiComputersProxyChangePermissionsResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        file_version: number;
+        etag: string;
+        default: "allow" | "deny" | "inherit";
+        groups_set: string[];
+        groups_removed: string[];
+        permissions_set: string[];
+        effective?: {
+            computer: string;
+            default: "allow" | "deny";
+            enable_proxy: boolean;
+            groups: ({
+                name: string | null;
+                source: "computer" | "project";
+                methods: ({
+                    type: "jwt" | "password" | "ip" | "token" | "hoody-identity" | "unknown";
+                    range?: string;
+                    range_hidden?: boolean;
+                    everyone?: boolean;
+                })[];
+                permissions: Record<string, unknown>;
+                permissions_from_project: string[];
+                in_project: boolean | null;
+            })[];
+            computer_rules: "none" | "in_force" | "on_the_way" | "not_in_force";
+            project_rules: "none" | "in_force" | "on_the_way" | "not_in_force";
+            on_the_way_until: string | null;
+            version: string;
+            file_version: number;
+            etag: string;
+        } | null;
     };
     /** Publication status of this setting. `applied` means publication completed; it does not confirm that the proxy already enforces it. Changes can take several seconds or longer to take effect. */
     propagation?: {
@@ -11626,6 +11757,26 @@ export interface ApiServersPlansListResponse {
                 type_label?: string;
                 features?: string;
             };
+            sale?: {
+                percent_off?: number;
+                list_price_cents_per_month?: number;
+                list_billing_terms?: {
+                    term_months?: number;
+                    billed_months?: number;
+                    free_months?: number;
+                    discount_percent?: number;
+                    list_cents?: number;
+                    charge_cents?: number;
+                    savings_cents?: number;
+                    effective_cents_per_month?: number;
+                }[];
+                code?: string | null;
+            } | null;
+        })[];
+        codes?: ({
+            code?: string;
+            state?: "usable" | "used" | "ended" | "unavailable";
+            used_at?: string | null;
         })[];
     };
 }
@@ -13168,6 +13319,7 @@ export interface ApiServersSubscriptionsListResponse {
             renews_at?: string | null;
         } | null;
         active_operation_id?: string | null;
+        hold_stop_at?: string | null;
         delete_at?: string | null;
         plan?: {
             family_id?: string;
@@ -13289,6 +13441,7 @@ export interface ApiServersSubscriptionsBuyResponse {
                 renews_at?: string | null;
             } | null;
             active_operation_id?: string | null;
+            hold_stop_at?: string | null;
             delete_at?: string | null;
             plan?: {
                 family_id?: string;
@@ -13338,6 +13491,21 @@ export interface ApiServersPlansQuoteResponse {
         kind?: string;
         charge_cents?: number;
         price_cents_per_month?: number;
+        resources?: {
+            cpu_cores?: number;
+            ram_gb?: number;
+            disk_limit_gb?: number;
+            disk_io_read_mib?: number;
+            disk_io_write_mib?: number;
+            network_limit_mbps?: number;
+            max_computers?: number;
+            snapshots_per_computer?: number;
+            ai_multiplier?: number;
+        };
+        max_proxy_aliases?: number;
+        max_bot_urls?: number;
+        max_storage_shares?: number;
+        ai_tier?: "free" | "plus" | "pro";
         term_months?: number;
         billed_months?: number;
         free_months?: number;
@@ -13414,6 +13582,7 @@ export interface ApiServersSubscriptionsGetResponse {
             renews_at?: string | null;
         } | null;
         active_operation_id?: string | null;
+        hold_stop_at?: string | null;
         delete_at?: string | null;
         plan?: {
             family_id?: string;
@@ -13512,6 +13681,21 @@ export interface ApiServersSubscriptionsQuoteResponse {
         kind?: string;
         charge_cents?: number;
         price_cents_per_month?: number;
+        resources?: {
+            cpu_cores?: number;
+            ram_gb?: number;
+            disk_limit_gb?: number;
+            disk_io_read_mib?: number;
+            disk_io_write_mib?: number;
+            network_limit_mbps?: number;
+            max_computers?: number;
+            snapshots_per_computer?: number;
+            ai_multiplier?: number;
+        };
+        max_proxy_aliases?: number;
+        max_bot_urls?: number;
+        max_storage_shares?: number;
+        ai_tier?: "free" | "plus" | "pro";
         term_months?: number;
         billed_months?: number;
         free_months?: number;
@@ -13610,6 +13794,7 @@ export interface ApiServersSubscriptionsUpgradeResponse {
                 renews_at?: string | null;
             } | null;
             active_operation_id?: string | null;
+            hold_stop_at?: string | null;
             delete_at?: string | null;
             plan?: {
                 family_id?: string;
@@ -13718,6 +13903,7 @@ export interface ApiServersSubscriptionsPayResponse {
                 renews_at?: string | null;
             } | null;
             active_operation_id?: string | null;
+            hold_stop_at?: string | null;
             delete_at?: string | null;
             plan?: {
                 family_id?: string;
@@ -13802,6 +13988,7 @@ export interface ApiServersSubscriptionsSetBillingTermResponse {
             renews_at?: string | null;
         } | null;
         active_operation_id?: string | null;
+        hold_stop_at?: string | null;
         delete_at?: string | null;
         plan?: {
             family_id?: string;
@@ -13876,6 +14063,7 @@ export interface ApiServersSubscriptionsCancelResponse {
             renews_at?: string | null;
         } | null;
         active_operation_id?: string | null;
+        hold_stop_at?: string | null;
         delete_at?: string | null;
         plan?: {
             family_id?: string;
@@ -16627,7 +16815,9 @@ export interface BrowserPageEvaluateRequest {
 export interface BrowserPageEvaluateResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        result?: unknown | null;
+    };
 }
 export interface BrowserInstancesGetResponse {
     statusCode: number;
@@ -22313,7 +22503,22 @@ export interface ExecOpenapiGetSchemaResponse {
 export interface ExecOpenapiGetResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        openapi: string;
+        info: {
+            title: string;
+            description: string;
+            version: string;
+        };
+        servers: {
+            url: string;
+            description?: string;
+        }[];
+        paths: Record<string, unknown>;
+        tags?: {
+            name: string;
+        }[];
+    };
 }
 /**
  * The documents to merge: directories to generate from, documents to include, or both. Every field is optional: `null` takes the default, as does an empty string for a text field, and a value of the wrong type is refused with a 400.
@@ -28617,6 +28822,7 @@ export interface FilesSearchResponse {
             dir: string;
             path: string;
         } | null;
+        truncated?: boolean;
         uri_prefix?: string;
         user?: string | null;
     };
@@ -28640,6 +28846,7 @@ export interface FilesUiGetPageResponse {
             dir: string;
             path: string;
         } | null;
+        truncated?: boolean;
         uri_prefix?: string;
         user?: string | null;
     };
@@ -29202,7 +29409,10 @@ export interface TerminalKitGetHealthResponse {
         service: string;
         built?: string | null;
         started: string;
-        memory?: Record<string, unknown> | null;
+        memory?: {
+            rss: number;
+            heap: number | null;
+        } | null;
         fds?: number | null;
         pid: number;
         ip: string;
@@ -29273,7 +29483,24 @@ export interface TerminalCommandsRunResponse {
         incarnation?: string | null;
         uid?: number | null;
         replayed?: boolean;
-        workload?: Record<string, unknown> | null;
+        workload?: {
+            terminal_id: string;
+            incarnation: string;
+            command_id: string;
+            track_label: string | null;
+            state: string;
+            exit_code: number | null;
+            signal: string | null;
+            reason: string | null;
+            admitted_at: number;
+            started_at: number | null;
+            gone_at: number | null;
+            user: string | null;
+            uid: number | null;
+            members: number[];
+            members_truncated: boolean;
+            signalled: boolean;
+        } | null;
     };
 }
 export interface TerminalSessionsCreateRequest {
@@ -29378,7 +29605,17 @@ export interface TerminalCommandsListResponse {
     data: {
         terminal_id: string;
         command_count: number;
-        commands: Record<string, unknown>[];
+        commands: ({
+            command_id: string;
+            command: string;
+            status: string;
+            start_time: number;
+            exit_code: number | null;
+            completion: string | null;
+            timed_out: boolean;
+            cancelled: boolean;
+            started: boolean;
+        })[];
     };
 }
 export interface TerminalSessionsDeleteResponse {
@@ -29401,7 +29638,11 @@ export interface TerminalProcessesSignalRequest {
 export interface TerminalProcessesSignalResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        success: boolean;
+        message: string;
+        affected_pids: number[];
+    };
 }
 export interface TerminalProcessesPauseRequest {
     /** Process ID to freeze (mutually exclusive with name). PIDs 1 (init), 2 (kthreadd), the server's own PID, and the server's parent PID are guarded (freezing them would wedge the host or the daemon) and are rejected with 403. */
@@ -29414,7 +29655,18 @@ export interface TerminalProcessesPauseRequest {
 export interface TerminalProcessesPauseResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        success: boolean;
+        operation: string;
+        signal: string;
+        affected_pids: number[];
+        skipped: {
+            pid: number;
+            error: string;
+        }[];
+        frozen_count: number;
+        message: string;
+    };
 }
 export interface TerminalProcessesResumeRequest {
     /** Process ID to unfreeze (mutually exclusive with name). The guarded-PID set (1, 2, self, parent) is the same as for freeze; calling unfreeze on a guarded PID returns 403. */
@@ -29427,7 +29679,18 @@ export interface TerminalProcessesResumeRequest {
 export interface TerminalProcessesResumeResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        success: boolean;
+        operation: string;
+        signal: string;
+        affected_pids: number[];
+        skipped: {
+            pid: number;
+            error: string;
+        }[];
+        unfrozen_count: number;
+        message: string;
+    };
 }
 export interface TerminalSessionsWriteRequest {
     /** The text to type into the terminal */
@@ -29438,17 +29701,31 @@ export interface TerminalSessionsWriteRequest {
 export interface TerminalSessionsWriteResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        success: boolean;
+        terminal_id: string;
+        bytes_written: number;
+    };
 }
 export interface TerminalSystemShutdownResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        success: boolean;
+        message: string;
+        delay_seconds: number;
+        effective_minutes: number;
+    };
 }
 export interface TerminalSystemRebootResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        success: boolean;
+        message: string;
+        delay_seconds: number;
+        effective_minutes: number;
+    };
 }
 export interface TerminalCommandsCancelRequest {
     /** Send SIGKILL to process group instead of SIGINT (default: false) */
@@ -29462,14 +29739,45 @@ export interface TerminalCommandsCancelRequest {
 export interface TerminalCommandsCancelResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        terminal_id: string;
+        command_id: string;
+        command: string;
+        status: string;
+        stdout: string;
+        stderr: string;
+        stdout_truncated: boolean;
+        stderr_truncated: boolean;
+        exit_code: number | null;
+        completion: string | null;
+        timed_out: boolean;
+        cancelled: boolean;
+        started: boolean;
+        ephemeral?: boolean;
+        pid: number;
+        shell_pid: number | null;
+        cwd: string | null;
+        created_at: number;
+        shell: string;
+        user: string | null;
+        home: string | null;
+        incarnation?: string | null;
+        uid?: number | null;
+        message: string;
+    };
 }
 export interface TerminalKitGetCapabilitiesResponse {
     statusCode: number;
     message: string;
     data: {
         service: string;
-        features: Record<string, unknown>;
+        features: {
+            exclusive_create: boolean;
+            require_staged: boolean;
+            incarnation: boolean;
+            tracked_exec: boolean;
+            effective_uid: boolean;
+        };
     };
 }
 export interface TerminalWorkloadsListResponse {
@@ -29477,7 +29785,24 @@ export interface TerminalWorkloadsListResponse {
     message: string;
     data: {
         terminal_id: string;
-        workloads: Record<string, unknown>[];
+        workloads: ({
+            terminal_id: string;
+            incarnation: string;
+            command_id: string;
+            track_label: string | null;
+            state: string;
+            exit_code: number | null;
+            signal: string | null;
+            reason: string | null;
+            admitted_at: number;
+            started_at: number | null;
+            gone_at: number | null;
+            user: string | null;
+            uid: number | null;
+            members: number[];
+            members_truncated: boolean;
+            signalled: boolean;
+        })[];
     };
 }
 export interface TerminalWorkloadsSignalRequest {
@@ -29489,20 +29814,104 @@ export interface TerminalWorkloadsSignalRequest {
 export type TerminalWorkloadsSignalResponse = {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        delivered: number;
+        failed: ({
+            pid: number;
+            errno: number | null;
+            reason: string;
+        })[];
+        members_truncated: boolean;
+        workload: {
+            terminal_id: string;
+            incarnation: string;
+            command_id: string;
+            track_label: string | null;
+            state: string;
+            exit_code: number | null;
+            signal: string | null;
+            reason: string | null;
+            admitted_at: number;
+            started_at: number | null;
+            gone_at: number | null;
+            user: string | null;
+            uid: number | null;
+            members: number[];
+            members_truncated: boolean;
+            signalled: boolean;
+        };
+    };
 } | {
     statusCode: number;
     message: string;
     data: {
         delivered: number;
-        failed: Record<string, unknown>[];
-        workload: Record<string, unknown>;
+        failed: ({
+            pid: number;
+            errno: number | null;
+            reason: string;
+        })[];
+        members_truncated: boolean;
+        workload: {
+            terminal_id: string;
+            incarnation: string;
+            command_id: string;
+            track_label: string | null;
+            state: string;
+            exit_code: number | null;
+            signal: string | null;
+            reason: string | null;
+            admitted_at: number;
+            started_at: number | null;
+            gone_at: number | null;
+            user: string | null;
+            uid: number | null;
+            members: number[];
+            members_truncated: boolean;
+            signalled: boolean;
+        };
     };
 };
 export interface TerminalSessionsListResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>[];
+    data: ({
+        id: string;
+        terminal_id: string;
+        pid: number;
+        shell_pid: number | null;
+        created_at: number | null;
+        shell: string | null;
+        is_active: boolean;
+        cols: number | null;
+        rows: number | null;
+        daemon_program: boolean;
+        daemon: {
+            program_id: number | null;
+            program_name: string | null;
+            user: string | null;
+            enabled: boolean | null;
+            running: boolean;
+            connected: boolean;
+            ended: boolean;
+        } | null;
+        incarnation: string | null;
+        user: string | null;
+        uid: number | null;
+        is_ephemeral: boolean;
+        desktop_mode: boolean;
+        is_ssh: boolean;
+        client_count: number;
+        last_activity: number | null;
+        display_id: number | null;
+        cwd: string | null;
+        initial_cwd: string | null;
+        ssh_host: string | null;
+        ssh_user: string | null;
+        ssh_port: string | null;
+        dbus_address: string | null;
+        command_history: ((string | number)[])[];
+    })[];
 }
 export interface TerminalSystemListDisplaysResponse {
     statusCode: number;
@@ -29512,12 +29921,31 @@ export interface TerminalSystemListDisplaysResponse {
 export interface TerminalSystemStopDisplayResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        display: number;
+        stopped: boolean;
+        pid: number;
+        x_server_pid: number;
+        xpra: boolean;
+        forced: boolean;
+        message: string;
+    };
 }
 export interface TerminalSystemListPortsResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>[];
+    data: {
+        protocol: string;
+        port: number;
+        ip: string;
+        pid: number;
+        user: string;
+        program: string;
+        cmdline: string;
+        cwd?: string;
+        is_http: boolean;
+        hoody_kit: boolean;
+    }[];
 }
 export interface TerminalSystemListDaemonProgramsResponse {
     statusCode: number;
@@ -29535,12 +29963,34 @@ export interface TerminalSessionsReportDiagnosticsRequest {
 export interface TerminalSessionsReportDiagnosticsResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        status: string;
+    };
 }
 export interface TerminalSessionsGetSnapshotResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        terminal_id: string;
+        cols: number;
+        rows: number;
+        lines: string[];
+        colored_lines?: string[];
+        cursor: {
+            row: number;
+            col: number;
+            visible: boolean;
+        } | null;
+        title: string;
+        is_fullscreen: boolean;
+        scroll_offset: number;
+        seq: number;
+        highlights?: {
+            row: number;
+            col: number;
+            length: number;
+        }[];
+    };
 }
 export interface TerminalSessionsSearchResponse {
     statusCode: number;
@@ -29548,7 +29998,13 @@ export interface TerminalSessionsSearchResponse {
     data: {
         pattern: string;
         scope: string;
-        hits: Record<string, unknown>[];
+        hits: {
+            row: number;
+            col: number;
+            length: number;
+            text: string;
+            scrollback?: boolean;
+        }[];
         total: number;
         truncated: boolean;
         deadline_exceeded: boolean;
@@ -29565,7 +30021,10 @@ export interface TerminalSessionsPressKeysRequest {
 export interface TerminalSessionsPressKeysResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        status: string;
+        bytes_written: number;
+    };
 }
 export type TerminalSessionsSendMouseEventsRequest = {
     event?: TerminalMouseEvent;
@@ -29582,7 +30041,11 @@ export type TerminalSessionsSendMouseEventsRequest = {
 export interface TerminalSessionsSendMouseEventsResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        status: string;
+        events_sent: number;
+        bytes_written: number;
+    };
 }
 export interface TerminalSessionsPasteRequest {
     /** Text to paste (UTF-8, not empty: an empty string is refused with 400) */
@@ -29593,7 +30056,12 @@ export interface TerminalSessionsPasteRequest {
 export interface TerminalSessionsPasteResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        status: string;
+        bytes_written: number;
+        bracketed_active: boolean;
+        esc_neutralized: number;
+    };
 }
 export interface TerminalSessionsWaitRequest {
     /** Wait mode: stable, regex, or either. Default: stable */
@@ -29618,32 +30086,100 @@ export interface TerminalSessionsWaitRequest {
 export interface TerminalSessionsWaitResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        status: string;
+        elapsed_ms: number;
+        match?: {
+            row: number;
+            col: number;
+            length: number;
+            text: string;
+            scrollback?: boolean;
+        };
+        snapshot?: {
+            terminal_id: string;
+            cols: number;
+            rows: number;
+            lines: string[];
+            colored_lines?: string[];
+            cursor: {
+                row: number;
+                col: number;
+                visible: boolean;
+            } | null;
+            title: string;
+            is_fullscreen: boolean;
+            scroll_offset: number;
+            seq: number;
+            highlights?: {
+                row: number;
+                col: number;
+                length: number;
+            }[];
+        };
+        after_seq?: number;
+        search_error?: boolean;
+        search_error_code?: number;
+    };
 }
 export interface TerminalKitGetAutomationStatsResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        vterm_sessions_active: number;
+        vterm_memory_mb_used: number;
+        vterm_memory_bytes_used: number;
+        vterm_memory_mb_cap: number;
+        wait_waiters_active: number;
+        wait_max_waiters_per_session: number;
+        vterm_idle_ttl_sec: number;
+    };
 }
 export interface TerminalKeysListResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        keys: string[];
+        count: number;
+        notes: string;
+    };
 }
 export interface TerminalSessionsGetAutomationStatusResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        terminal_id: string;
+        vterm_active: boolean;
+        waiter_count: number;
+        cols?: number;
+        rows?: number;
+        update_seq?: number;
+        last_damage_ms_ago?: number;
+        alt_screen?: boolean;
+        title?: string;
+        estimated_memory_kb?: number;
+        scrollback_count?: number;
+        scrollback_capacity?: number;
+        vterm_pending_teardown?: boolean;
+    };
 }
 export interface TerminalDropsCreateResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        drop_id: string;
+        drop_token: string;
+        max_slice: number;
+    };
 }
 export interface TerminalDropsWriteChunkResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        status: string;
+        bytes_written: number;
+        offset: number;
+    };
 }
 export interface TerminalDropsFinalizeRequest {
     /** Drop context: `drop` for a drag-and-drop, `paste` for a clipboard paste */
@@ -29666,7 +30202,12 @@ export interface TerminalDropsFinalizeRequest {
 export interface TerminalDropsFinalizeResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        status: string;
+        drop_id: string;
+        mh: string;
+        n: number;
+    };
 }
 export interface TerminalDropsSendRequest {
     /** Drop context: `drop` for a drag-and-drop, `paste` for a clipboard paste */
@@ -29686,22 +30227,114 @@ export interface TerminalDropsSendRequest {
 export interface TerminalDropsSendResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        status: string;
+        drop_id: string;
+        mh: string;
+        n: number;
+    };
 }
 export interface TerminalProcessesListResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        process_count: number;
+        total_processes: number;
+        processes: {
+            pid: number;
+            name: string;
+            cmdline: string;
+            state: string;
+            ppid: number;
+            user: string;
+            threads: number;
+            cpu_percent: number;
+            mem_percent: number;
+            vsize: number;
+            rss: number;
+            priority: number;
+            nice: number;
+            output_type: string;
+        }[];
+    };
 }
 export interface TerminalProcessesGetResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        pid: number;
+        name: string;
+        cmdline: string;
+        state: string;
+        ppid: number;
+        pgrp: number;
+        session: number;
+        tty_nr: number;
+        user: string;
+        uid: number;
+        threads: number;
+        priority: number;
+        nice: number;
+        cpu_percent: number;
+        mem_percent: number;
+        vsize: number;
+        rss: number;
+        utime: number;
+        stime: number;
+        starttime: number;
+        output_type: string;
+        pty?: string;
+        env?: Record<string, unknown>;
+    };
 }
 export interface TerminalSystemGetStatsResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        memory: {
+            total_kb: number;
+            free_kb: number;
+            available_kb: number;
+            buffers_kb: number;
+            cached_kb: number;
+            swap_total_kb: number;
+            swap_free_kb: number;
+            swap_cached_kb: number;
+            used_kb: number;
+            used_percent: number;
+        };
+        cpu: {
+            usage_percent: number;
+            load_1min: number;
+            load_5min: number;
+            load_15min: number;
+            user: number;
+            nice: number;
+            system: number;
+            idle: number;
+            iowait: number;
+        };
+        uptime: {
+            uptime_seconds: number | null;
+            idle_seconds: number | null;
+        };
+        network?: {
+            name: string;
+            rx_bytes: number;
+            rx_packets: number;
+            rx_errors: number;
+            tx_bytes: number;
+            tx_packets: number;
+            tx_errors: number;
+        }[];
+        disk?: {
+            device: string;
+            reads: number;
+            writes: number;
+            read_sectors: number;
+            write_sectors: number;
+        }[];
+    };
 }
 export interface WatchKitGetHealthResponse {
     statusCode: number;
@@ -30231,6 +30864,46 @@ export interface NotesNodesListRecentResponse {
         } | null;
     };
 }
+/**
+ * SearchNotebookOutput
+ */
+export interface NotesNodesSearchResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        items: ({
+            type: "page" | "record" | "comment" | "database" | "folder" | "file" | "channel" | "section";
+            nodeId: string;
+            commentId: string | null;
+            name: string;
+            path: string;
+            blockId: string | null;
+            excerpt: string | null;
+            changedAt: string;
+        })[];
+        nextCursor: string | null;
+        partial: boolean;
+    };
+}
+/**
+ * NotebookTreeOutput
+ */
+export interface NotesNodesGetTreeResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        items: ({
+            nodeId: string;
+            type: "section" | "channel" | "page" | "folder" | "database" | "file";
+            name: string;
+            parentId: string | null;
+            depth: number;
+            changedAt: string;
+            more: boolean;
+        })[];
+        truncated: boolean;
+    };
+}
 export interface NotesFilesUploadsCreateResponse {
     statusCode: number;
     message: string;
@@ -30584,12 +31257,13 @@ export interface NotesNodesListResponse {
     };
 }
 export interface NotesNodesCreateRequest {
+    /** @minLength 1 */
     id?: string;
     /** The node type: `page`, `folder`, `database`, `database_view`, `record`, `channel`, `message`, `file` or `section`. */
     type: string;
     /** The id of the node this one goes under. Every type except `section` needs one. A page, folder, database or channel can go under the notebook's Home section (every new notebook starts with one; it can be renamed or deleted later, then use another section you can edit). A `section` sits at the root and takes no `parentId`. */
     parentId?: string;
-    /** The node's attributes, checked against its type: `name` for a page, folder, channel, database or section, `fields` as well for a database (`{}` while it has no columns), and `subtype` (`standard`, `question` or `answer`) for a message. Attributes that do not fit the type answer `400` with code `validation_error`, and `details` names each field. */
+    /** The node's attributes, checked against its type: `name` for a page, folder, channel, database or section, `fields` as well for a database (`{}` while it has no columns), and `subtype` (`standard`, `question` or `answer`) for a message. The `content` of a message holds blocks as in a document, by block id; leave `parentId` out for its top-level blocks. Attributes that do not fit the type answer `400` with code `validation_error`, and `details` names each field. */
     attributes: Record<string, unknown>;
 }
 export interface NotesNodesCreateResponse {
@@ -30933,6 +31607,350 @@ export interface NotesNodesDeleteResponse {
     message: string;
     data: {
         success: boolean;
+        trashed: boolean;
+        deletionId?: string;
+        expiresAt?: string;
+        restore?: string;
+    };
+}
+export interface NotesNodesMoveRequest {
+    /** The section, page or folder it goes into. The one it is in, to change only its position. */
+    parentId: string;
+    /** In a section: the id of the node it goes in front of. Not together with `after`. */
+    before?: string;
+    /** In a section: the id of the node it goes behind. */
+    after?: string;
+    /** Move it only if it is still in this place; otherwise the answer is `409` with code `node_moved`. */
+    fromParentId?: string;
+    /** Only check the move and say who could read it then. Nothing is changed. */
+    dryRun?: boolean;
+}
+export interface NotesNodesMoveResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        node: {
+            id: string;
+            rootId: string;
+            parentId: string | null;
+            createdAt: string;
+            createdBy: string;
+            updatedAt: string | null;
+            updatedBy: string | null;
+            type?: unknown;
+        } | {
+            type: "section";
+            name: string;
+            description?: string | null;
+            avatar?: string | null;
+            collaborators: Record<string, "admin" | "editor" | "collaborator" | "viewer">;
+            visibility?: "public" | "private";
+            children?: Record<string, {
+                id: string;
+                index?: string | null;
+            }>;
+            id: string;
+            rootId: string;
+            parentId: string | null;
+            createdAt: string;
+            createdBy: string;
+            updatedAt: string | null;
+            updatedBy: string | null;
+        } | {
+            type: "channel";
+            name: string;
+            avatar?: string | null;
+            parentId: string | null;
+            collaborators?: Record<string, "admin" | "editor" | "collaborator" | "viewer">;
+            parentMessageId?: string;
+            parentChannelId?: string;
+            id: string;
+            rootId: string;
+            createdAt: string;
+            createdBy: string;
+            updatedAt: string | null;
+            updatedBy: string | null;
+        } | {
+            type: "folder";
+            name: string;
+            avatar?: string | null;
+            parentId: string | null;
+            id: string;
+            rootId: string;
+            createdAt: string;
+            createdBy: string;
+            updatedAt: string | null;
+            updatedBy: string | null;
+        } | {
+            type: "page";
+            name: string;
+            avatar?: string | null;
+            parentId: string | null;
+            alias?: string | null;
+            appearance?: {
+                themeMode?: "auto" | "light" | "dark";
+                background?: {
+                    mode: "none" | "preset" | "solid" | "gradient";
+                    presetId?: "paper" | "sunrise" | "ocean" | "forest" | "lavender" | "sand";
+                    solid?: string;
+                    gradient?: {
+                        type: "linear";
+                        angle: number;
+                        stops: {
+                            color: string;
+                            position: number;
+                        }[];
+                    };
+                    texture?: "none" | "paper" | "dots" | "grid";
+                    overlayOpacity?: number;
+                };
+                contentSurface?: "default" | "elevated" | "flat";
+                contentWidth?: "default" | "wide" | "full";
+            };
+            id: string;
+            rootId: string;
+            createdAt: string;
+            createdBy: string;
+            updatedAt: string | null;
+            updatedBy: string | null;
+        } | {
+            type: "database";
+            name: string;
+            avatar?: string | null;
+            parentId: string | null;
+            fields: Record<string, {
+                id: string;
+                type: "boolean";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "collaborator";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "created_at";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "created_by";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "date";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "file";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "multi_select";
+                name: string;
+                index: string;
+                options?: Record<string, {
+                    id: string;
+                    name: string;
+                    color: string;
+                    index: string;
+                }>;
+            } | {
+                id: string;
+                type: "number";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "phone";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "relation";
+                name: string;
+                index: string;
+                databaseId?: string | null;
+            } | {
+                id: string;
+                type: "rollup";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "select";
+                name: string;
+                index: string;
+                options?: Record<string, {
+                    id: string;
+                    name: string;
+                    color: string;
+                    index: string;
+                }>;
+            } | {
+                id: string;
+                type: "text";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "url";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "updated_at";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "updated_by";
+                name: string;
+                index: string;
+            }>;
+            nameField?: {
+                name?: string | null;
+            } | null;
+            locked?: boolean | null;
+            id: string;
+            rootId: string;
+            createdAt: string;
+            createdBy: string;
+            updatedAt: string | null;
+            updatedBy: string | null;
+        } | {
+            type: "database_view";
+            parentId: string | null;
+            layout: "table" | "board" | "calendar";
+            name: string;
+            avatar?: string | null;
+            index: string;
+            fields?: Record<string, {
+                id: string;
+                width?: number | null;
+                display?: boolean | null;
+                index?: string | null;
+            }> | null;
+            filters?: Record<string, {
+                id: string;
+                fieldId: string;
+                type: "field";
+                operator: string;
+                value?: string | number | boolean | string[] | null;
+            } | {
+                id: string;
+                type: "group";
+                operator: "and" | "or";
+                filters: ({
+                    id: string;
+                    fieldId: string;
+                    type: "field";
+                    operator: string;
+                    value?: string | number | boolean | string[] | null;
+                })[];
+            }> | null;
+            sorts?: Record<string, {
+                id: string;
+                fieldId: string;
+                direction: "asc" | "desc";
+            }> | null;
+            recordOrder?: Record<string, string> | null;
+            groupBy?: string | null;
+            nameWidth?: number | null;
+            id: string;
+            rootId: string;
+            createdAt: string;
+            createdBy: string;
+            updatedAt: string | null;
+            updatedBy: string | null;
+        } | {
+            type: "record";
+            parentId: string | null;
+            databaseId: string;
+            name: string;
+            avatar?: string | null;
+            fields: Record<string, {
+                type: "boolean";
+                value: boolean;
+            } | {
+                type: "string";
+                value: string;
+            } | {
+                type: "string_array";
+                value: string[];
+            } | {
+                type: "number";
+                value: number;
+            } | {
+                type: "text";
+                value: string;
+            }>;
+            id: string;
+            rootId: string;
+            createdAt: string;
+            createdBy: string;
+            updatedAt: string | null;
+            updatedBy: string | null;
+        } | {
+            type: "message";
+            subtype: "standard" | "question" | "answer";
+            name?: string;
+            parentId: string | null;
+            referenceId?: string | null;
+            content?: Record<string, {
+                id: string;
+                type: string;
+                parentId: string;
+                content?: ({
+                    type: string;
+                    text?: string | null;
+                    attrs?: Record<string, unknown> | null;
+                    marks?: ({
+                        type: string;
+                        attrs?: Record<string, unknown> | null;
+                    })[] | null;
+                })[] | null;
+                attrs?: Record<string, unknown> | null;
+                index: string;
+            }> | null;
+            selectedContextNodeIds?: string[] | null;
+            id: string;
+            rootId: string;
+            createdAt: string;
+            createdBy: string;
+            updatedAt: string | null;
+            updatedBy: string | null;
+        } | {
+            type: "file";
+            subtype: "image" | "video" | "audio" | "pdf" | "other";
+            parentId: string | null;
+            index?: string;
+            name: string;
+            originalName: string;
+            mimeType: string;
+            extension: string;
+            size: number;
+            version: string;
+            status: number;
+            id: string;
+            rootId: string;
+            createdAt: string;
+            createdBy: string;
+            updatedAt: string | null;
+            updatedBy: string | null;
+        };
+        moved: boolean;
+        previous: {
+            parentId: string;
+            before?: string;
+            after?: string;
+        };
+        gainedReaders: string[];
+        lostReaders: string[];
     };
 }
 export interface NotesNodesListChildrenResponse {
@@ -30941,6 +31959,30 @@ export interface NotesNodesListChildrenResponse {
     data: {
         nodes: Record<string, unknown>[];
         total: number;
+    };
+}
+/**
+ * NodeLinksOutput
+ */
+export interface NotesNodesListLinksResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        items: ({
+            nodeId: string;
+            type: string;
+            name: string;
+            path: string;
+            blocks: ({
+                blockId: string;
+                kind: "block" | "grid" | "link";
+            })[];
+            excerpt: string | null;
+            changedAt: string;
+        })[];
+        nextCursor: string | null;
+        unavailable: string[];
+        partial: boolean;
     };
 }
 export interface NotesDocumentCreateExportTicketRequest {
@@ -30975,6 +32017,20 @@ export interface NotesDocumentSetResponse {
         createdBy: string;
         updatedAt: string | null;
         updatedBy: string | null;
+        repairs?: {
+            rule: string;
+            did: string;
+            count: number;
+            blocks: string[];
+        }[];
+        repairsTotal?: number;
+        unsure?: ({
+            block: string;
+            missing: "text" | "address" | "tick";
+            text: string;
+            fix: string;
+        })[];
+        unsureTotal?: number;
     };
 }
 export interface NotesDocumentUpdateRequest {
@@ -30990,6 +32046,20 @@ export interface NotesDocumentUpdateResponse {
         createdBy: string;
         updatedAt: string | null;
         updatedBy: string | null;
+        repairs?: {
+            rule: string;
+            did: string;
+            count: number;
+            blocks: string[];
+        }[];
+        repairsTotal?: number;
+        unsure?: ({
+            block: string;
+            missing: "text" | "address" | "tick";
+            text: string;
+            fix: string;
+        })[];
+        unsureTotal?: number;
     };
 }
 export type NotesDocumentAppendRequest = {
@@ -31021,6 +32091,55 @@ export interface NotesDocumentAppendResponse {
         updatedAt: string | null;
         updatedBy: string | null;
         appendedBlockIds: string[];
+        repairs?: {
+            rule: string;
+            did: string;
+            count: number;
+            blocks: string[];
+        }[];
+        repairsTotal?: number;
+        unsure?: ({
+            block: string;
+            missing: "text" | "address" | "tick";
+            text: string;
+            fix: string;
+        })[];
+        unsureTotal?: number;
+    };
+}
+export interface NotesDocumentRepairRequest {
+    /** Only answer what would be repaired; store nothing. */
+    dryRun?: boolean;
+}
+export interface NotesDocumentRepairResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        id: string;
+        content: Record<string, unknown>;
+        createdAt: string;
+        createdBy: string;
+        updatedAt: string | null;
+        updatedBy: string | null;
+        changed: boolean;
+        backup: {
+            id: string;
+            revision: number;
+            createdAt: string;
+        } | null;
+        repairs?: {
+            rule: string;
+            did: string;
+            count: number;
+            blocks: string[];
+        }[];
+        repairsTotal?: number;
+        problems?: ({
+            block: string | null;
+            problem: string;
+            fix: string;
+        })[];
+        problemsTotal?: number;
     };
 }
 export interface NotesCollaboratorsListResponse {
@@ -31449,6 +32568,7 @@ export interface NotesRecordsListResponse {
     };
 }
 export interface NotesRecordsCreateRequest {
+    /** @minLength 1 */
     id?: string;
     name?: string;
     avatar?: string | null;
@@ -31517,6 +32637,391 @@ export interface NotesRecordsDeleteResponse {
     message: string;
     data: {
         success: boolean;
+        trashed: boolean;
+        deletionId?: string;
+        expiresAt?: string;
+        restore?: string;
+    };
+}
+export interface NotesTrashListResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        items: ({
+            id: string;
+            deletionId: string;
+            type: string;
+            name: string;
+            avatar: string | null;
+            deletedAt: string;
+            deletedBy: string;
+            deletedByName: string | null;
+            expiresAt: string;
+            parentId: string | null;
+            parentType: string | null;
+            place: "live" | "trash" | "gone";
+            path: {
+                id: string;
+                name: string;
+            }[];
+            nodeCount: number | null;
+            fileBytes: number | null;
+            canDeleteForever: boolean;
+        })[];
+        nextCursor: string | null;
+    };
+}
+export interface NotesTrashRestoreRequest {
+    /** Restore it here instead: a section, page or folder; for a file, a page or folder; for a record, a database. */
+    parentId?: string;
+    /** Restore only this deletion, as listed. When the node was restored and deleted again since, the answer is `409` with code `trash_deleted_again`. */
+    deletionId?: string;
+}
+export interface NotesTrashRestoreResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        node: {
+            id: string;
+            rootId: string;
+            parentId: string | null;
+            createdAt: string;
+            createdBy: string;
+            updatedAt: string | null;
+            updatedBy: string | null;
+            type?: unknown;
+        } | {
+            type: "section";
+            name: string;
+            description?: string | null;
+            avatar?: string | null;
+            collaborators: Record<string, "admin" | "editor" | "collaborator" | "viewer">;
+            visibility?: "public" | "private";
+            children?: Record<string, {
+                id: string;
+                index?: string | null;
+            }>;
+            id: string;
+            rootId: string;
+            parentId: string | null;
+            createdAt: string;
+            createdBy: string;
+            updatedAt: string | null;
+            updatedBy: string | null;
+        } | {
+            type: "channel";
+            name: string;
+            avatar?: string | null;
+            parentId: string | null;
+            collaborators?: Record<string, "admin" | "editor" | "collaborator" | "viewer">;
+            parentMessageId?: string;
+            parentChannelId?: string;
+            id: string;
+            rootId: string;
+            createdAt: string;
+            createdBy: string;
+            updatedAt: string | null;
+            updatedBy: string | null;
+        } | {
+            type: "folder";
+            name: string;
+            avatar?: string | null;
+            parentId: string | null;
+            id: string;
+            rootId: string;
+            createdAt: string;
+            createdBy: string;
+            updatedAt: string | null;
+            updatedBy: string | null;
+        } | {
+            type: "page";
+            name: string;
+            avatar?: string | null;
+            parentId: string | null;
+            alias?: string | null;
+            appearance?: {
+                themeMode?: "auto" | "light" | "dark";
+                background?: {
+                    mode: "none" | "preset" | "solid" | "gradient";
+                    presetId?: "paper" | "sunrise" | "ocean" | "forest" | "lavender" | "sand";
+                    solid?: string;
+                    gradient?: {
+                        type: "linear";
+                        angle: number;
+                        stops: {
+                            color: string;
+                            position: number;
+                        }[];
+                    };
+                    texture?: "none" | "paper" | "dots" | "grid";
+                    overlayOpacity?: number;
+                };
+                contentSurface?: "default" | "elevated" | "flat";
+                contentWidth?: "default" | "wide" | "full";
+            };
+            id: string;
+            rootId: string;
+            createdAt: string;
+            createdBy: string;
+            updatedAt: string | null;
+            updatedBy: string | null;
+        } | {
+            type: "database";
+            name: string;
+            avatar?: string | null;
+            parentId: string | null;
+            fields: Record<string, {
+                id: string;
+                type: "boolean";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "collaborator";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "created_at";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "created_by";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "date";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "file";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "multi_select";
+                name: string;
+                index: string;
+                options?: Record<string, {
+                    id: string;
+                    name: string;
+                    color: string;
+                    index: string;
+                }>;
+            } | {
+                id: string;
+                type: "number";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "phone";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "relation";
+                name: string;
+                index: string;
+                databaseId?: string | null;
+            } | {
+                id: string;
+                type: "rollup";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "select";
+                name: string;
+                index: string;
+                options?: Record<string, {
+                    id: string;
+                    name: string;
+                    color: string;
+                    index: string;
+                }>;
+            } | {
+                id: string;
+                type: "text";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "url";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "updated_at";
+                name: string;
+                index: string;
+            } | {
+                id: string;
+                type: "updated_by";
+                name: string;
+                index: string;
+            }>;
+            nameField?: {
+                name?: string | null;
+            } | null;
+            locked?: boolean | null;
+            id: string;
+            rootId: string;
+            createdAt: string;
+            createdBy: string;
+            updatedAt: string | null;
+            updatedBy: string | null;
+        } | {
+            type: "database_view";
+            parentId: string | null;
+            layout: "table" | "board" | "calendar";
+            name: string;
+            avatar?: string | null;
+            index: string;
+            fields?: Record<string, {
+                id: string;
+                width?: number | null;
+                display?: boolean | null;
+                index?: string | null;
+            }> | null;
+            filters?: Record<string, {
+                id: string;
+                fieldId: string;
+                type: "field";
+                operator: string;
+                value?: string | number | boolean | string[] | null;
+            } | {
+                id: string;
+                type: "group";
+                operator: "and" | "or";
+                filters: ({
+                    id: string;
+                    fieldId: string;
+                    type: "field";
+                    operator: string;
+                    value?: string | number | boolean | string[] | null;
+                })[];
+            }> | null;
+            sorts?: Record<string, {
+                id: string;
+                fieldId: string;
+                direction: "asc" | "desc";
+            }> | null;
+            recordOrder?: Record<string, string> | null;
+            groupBy?: string | null;
+            nameWidth?: number | null;
+            id: string;
+            rootId: string;
+            createdAt: string;
+            createdBy: string;
+            updatedAt: string | null;
+            updatedBy: string | null;
+        } | {
+            type: "record";
+            parentId: string | null;
+            databaseId: string;
+            name: string;
+            avatar?: string | null;
+            fields: Record<string, {
+                type: "boolean";
+                value: boolean;
+            } | {
+                type: "string";
+                value: string;
+            } | {
+                type: "string_array";
+                value: string[];
+            } | {
+                type: "number";
+                value: number;
+            } | {
+                type: "text";
+                value: string;
+            }>;
+            id: string;
+            rootId: string;
+            createdAt: string;
+            createdBy: string;
+            updatedAt: string | null;
+            updatedBy: string | null;
+        } | {
+            type: "message";
+            subtype: "standard" | "question" | "answer";
+            name?: string;
+            parentId: string | null;
+            referenceId?: string | null;
+            content?: Record<string, {
+                id: string;
+                type: string;
+                parentId: string;
+                content?: ({
+                    type: string;
+                    text?: string | null;
+                    attrs?: Record<string, unknown> | null;
+                    marks?: ({
+                        type: string;
+                        attrs?: Record<string, unknown> | null;
+                    })[] | null;
+                })[] | null;
+                attrs?: Record<string, unknown> | null;
+                index: string;
+            }> | null;
+            selectedContextNodeIds?: string[] | null;
+            id: string;
+            rootId: string;
+            createdAt: string;
+            createdBy: string;
+            updatedAt: string | null;
+            updatedBy: string | null;
+        } | {
+            type: "file";
+            subtype: "image" | "video" | "audio" | "pdf" | "other";
+            parentId: string | null;
+            index?: string;
+            name: string;
+            originalName: string;
+            mimeType: string;
+            extension: string;
+            size: number;
+            version: string;
+            status: number;
+            id: string;
+            rootId: string;
+            createdAt: string;
+            createdBy: string;
+            updatedAt: string | null;
+            updatedBy: string | null;
+        };
+        droppedAliases: {
+            id: string;
+            alias: string;
+        }[];
+    };
+}
+export interface NotesTrashDeleteResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        success: boolean;
+    };
+}
+export interface NotesTrashEmptyRequest {
+    /**
+     * `deletionId` of each entry, as listed.
+     * @minItems 1
+     * @maxItems 1000
+     */
+    deletionIds: string[];
+}
+export interface NotesTrashEmptyResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        deleted: number;
+        kept: number;
     };
 }
 export interface NotesMembersInviteRequest {
@@ -31597,6 +33102,7 @@ export interface NotesMutationsSyncRequest {
             nodeId: string;
             rootId: string;
             deletedAt: string;
+            nodeType?: string;
         };
     } | {
         id: string;
@@ -31656,6 +33162,171 @@ export interface NotesMutationsSyncResponse {
             id: string;
             status: 200 | 201 | 400 | 401 | 403 | 404 | 409 | 405 | 500;
         })[];
+    };
+}
+/**
+ * ViewDetailOutput
+ */
+export interface NotesViewsGetResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        viewId: string;
+        label: string | null;
+        nodeId: string | null;
+        hostNodeId: string | null;
+        selection: {
+            type: "caret";
+            blockId: string;
+        } | {
+            type: "text";
+            startBlockId: string;
+            startOffset: number;
+            endBlockId: string;
+            endOffset: number;
+        } | {
+            type: "blocks";
+            blockIds: string[];
+            truncated?: true;
+        } | {
+            type: "cells";
+            tableId: string;
+            cellIds: string[];
+            truncated?: true;
+        } | {
+            type: "all";
+        } | null;
+        revision: string | null;
+        saved: boolean;
+        visible: boolean;
+        focused: boolean;
+        userId: string;
+        usedAt: string | null;
+        nodeType: string | null;
+        title: string | null;
+        text?: string | null;
+        textReason?: "not-saved" | "changed" | "no-text" | "too-long" | null;
+    };
+}
+export interface NotesViewsReportRequest {
+    label: string | null;
+    /** The page, database, folder or other node shown; null when none is */
+    nodeId: string | null;
+    /** The page around `nodeId`, when that is embedded in it or open in a dialog over it; null otherwise */
+    hostNodeId: string | null;
+    /** What is selected in `nodeId`; null when nothing is */
+    selection: {
+        type: "caret";
+        blockId: string;
+    } | {
+        type: "text";
+        startBlockId: string;
+        startOffset: number;
+        endBlockId: string;
+        endOffset: number;
+    } | {
+        type: "blocks";
+        blockIds: string[];
+        truncated?: true;
+    } | {
+        type: "cells";
+        tableId: string;
+        cellIds: string[];
+        truncated?: true;
+    } | {
+        type: "all";
+    } | null;
+    /** Revision of the document the tab shows; null when it has none */
+    revision: string | null;
+    /** False while the tab holds changes the server has not confirmed */
+    saved: boolean;
+    /** Whether the tab is on screen, not behind another one */
+    visible: boolean;
+    /** Whether typing would go to the tab */
+    focused: boolean;
+    /**
+     * Counts up with every report of the tab. A report with an equal or lower number changes nothing
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+    seq: number;
+}
+/**
+ * ViewReportOutput
+ */
+export interface NotesViewsReportResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        viewId: string;
+        seq: number;
+        applied: boolean;
+    };
+}
+/**
+ * ViewListOutput
+ */
+export interface NotesViewsListResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        views: ({
+            viewId: string;
+            label: string | null;
+            nodeId: string | null;
+            hostNodeId: string | null;
+            selection: {
+                type: "caret";
+                blockId: string;
+            } | {
+                type: "text";
+                startBlockId: string;
+                startOffset: number;
+                endBlockId: string;
+                endOffset: number;
+            } | {
+                type: "blocks";
+                blockIds: string[];
+                truncated?: true;
+            } | {
+                type: "cells";
+                tableId: string;
+                cellIds: string[];
+                truncated?: true;
+            } | {
+                type: "all";
+            } | null;
+            revision: string | null;
+            saved: boolean;
+            visible: boolean;
+            focused: boolean;
+            userId: string;
+            usedAt: string | null;
+        })[];
+    };
+}
+export interface NotesViewsShowRequest {
+    /**
+     * What to open: a page, section, folder, database, record, channel, message or file of this notebook
+     * @minLength 1
+     */
+    nodeId: string;
+    /**
+     * A block of that page or record to scroll to. It is marked for a moment. When the document has no such block, the page opens as usual
+     * @minLength 1
+     */
+    blockId?: string;
+}
+/**
+ * ViewShowOutput
+ */
+export interface NotesViewsShowResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        viewId: string;
+        nodeId: string;
+        blockId: string | null;
     };
 }
 export interface TunnelBindingsListResponse {
@@ -32915,11 +34586,11 @@ export interface AgentAcpApplyCredentialImportResponse {
     };
 }
 export interface AgentAcpPreviewFileSyncRequest {
-    /** file copies one file; dir copies the eligible files below a directory. Credential files, logins, conversations and symlinks are never copied, and a directory sync of .claude copies only its configuration (settings.json, CLAUDE.md, keybindings.json, agents, commands, skills, output-styles, hooks). */
+    /** file copies one file; dir copies the eligible files below a directory. The agent's sign-in files, conversations and symlinks are never copied, and a directory sync of .claude copies only its configuration (settings.json, CLAUDE.md, keybindings.json, agents, commands, skills, output-styles, hooks). A key written in one of the copied files goes along with it. */
     mode: "file" | "dir";
     /** The path below the home folder, for example .claude or .claude/settings.json. No leading / and no .. segment. */
     path: string;
-    /** Also leave out the agent's registered credential file in a directory sync. Credential files are never copied either way. */
+    /** Also leave out the agent's registered credential file in a directory sync. That file is never copied either way; a key written in another file is. */
     exclude_creds?: boolean;
     /** Where the files are read from. kind host reads them on the computer this agent runs on (the default when source is omitted); kind computer reads them on another computer of the same realm, named by computer. */
     source?: {
@@ -32946,6 +34617,7 @@ export interface AgentAcpPreviewFileSyncResponse {
             size: number;
             target_state: "absent" | "present" | "unknown";
         })[];
+        files_with_keys: string[];
     };
 }
 export interface AgentAcpApplyFileSyncRequest {
@@ -33396,6 +35068,7 @@ export interface AgentBotsListResponse {
             backend?: "llm" | "acp";
             delegated_agent?: "claude" | "antigravity";
             delegated_model?: string;
+            effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
             session_backend?: "acp";
             session_delegated_agent?: "antigravity";
             guardrails: string;
@@ -33552,7 +35225,7 @@ export interface AgentBotsCreateRequest {
     allowed_agents?: string[];
     /** Run every delegate with YOLO approvals granted without asking. The web_fetch address screen still applies to Bot turns. Default false. */
     yolo?: boolean;
-    /** How the Bot's dispatches and delegate messages are checked against its guardrails before they go out. The check can miss a breach. Approvals and permissions stay the real limits. strict: work that may break a guardrail waits for your approval (the whole step, allow once or deny), and is refused where nobody can be asked, such as on a schedule or for a visitor; the Bot's log then says why. Work whose check cannot be completed is refused too (the Bot tells you, and tries again later only when that can help). The check uses the guardrail checker (Jev). While the provider of jev.model has no API key, it uses the Claude Code sign-in of this computer instead, which uses up your own Claude plan: about 1,100 tokens for each check of a short task (the Bot's guardrail_claude counts them). hoody-ai/hoody-decide needs no key (it is set explicitly in jev.model, it is not the default). Without any of them strict refuses every dispatch and delegate message of a Bot that has guardrails, and the Bot says what is missing. With hoody-ai/hoody-decide, while a decision limit of this AI server's plan is used up, strict refuses until the reset time the Bot names. lenient: as strict for work that may break a guardrail; when the check cannot be completed, the work goes ahead unchecked. off: no check. A Bot with no guardrails is never checked. Default strict. */
+    /** How the Bot's dispatches and delegate messages are checked against its guardrails before they go out. The check can miss a breach. Approvals and permissions stay the real limits. strict: work that may break a guardrail waits for your approval (the whole step, allow once or deny); a step that follows a delegate's report waits five minutes and is then not done, until you tell the Bot to go on and it asks you again. It is refused where nobody can be asked, such as for a visitor or another Bot; the Bot's log then says why. Work whose check cannot be completed is refused too (the Bot tells you, and tries again later only when that can help). The check uses the guardrail checker (Jev). While the provider of jev.model has no API key, it asks Claude Sonnet 5.5 through the Claude Code sign-in of this computer instead, which uses up your own Claude plan: about 2,600 tokens for each check of a short task, so 100 checks are worth about 71 cents at Claude's list prices (the Bot's guardrail_claude counts them). Where Claude Code cannot answer, the best model of the Bot's own provider is asked. Such a model also reads your newest 6 messages to the Bot, with what the Bot said before each, to see whether you said yes; never those of visitors, guests or other Bots. hoody-ai/hoody-decide needs no key (it is set explicitly in jev.model, it is not the default). Without any of them strict refuses every dispatch and delegate message of a Bot that has guardrails, and the Bot says what is missing. With hoody-ai/hoody-decide, while a decision limit of this AI server's plan is used up, strict refuses until the reset time the Bot names. lenient: as strict for work that may break a guardrail; when the check cannot be completed, the work goes ahead unchecked. off: no check. A Bot with no guardrails is never checked. Default strict. */
     guardrail_check?: "strict" | "lenient" | "off";
     /** true: answers on the OpenAI, Anthropic and MCP URLs come at once; false: one waits up to wait_seconds for delegates its reply started. Default false. */
     async?: boolean;
@@ -33584,22 +35257,24 @@ export interface AgentBotsCreateRequest {
     allowed_worker_backends?: string[] | null;
     /** The model an acp delegate starts on: for claude a Claude alias such as sonnet or a Claude model id (422 model_unavailable, details.reason not_claude, for another); for antigravity an Antigravity model id (details.reason not_antigravity for another value). Whether Antigravity offers it is not checked here (a delegate may run on another computer): a dispatch is refused when the models already read from the delegate's computer lack it, and otherwise the delegate checks it when it starts (its turn then fails model_unavailable). Empty or null: the Bot's own delegated_model while its workers follow its backend (worker_backend not set), else the configured model of the agent when the delegate starts, else its own default. */
     worker_delegated_model?: string | null;
-    /** The effort an acp delegate starts with: low, medium, high, xhigh or max for claude; low, medium, high or xhigh for antigravity. Empty or null: the agent's own. Fixed for a delegate when it is opened. */
+    /** The effort an acp delegate starts with: low, medium, high, xhigh or max for claude; low, medium, high or xhigh for antigravity. Empty or null: the agent's own. With no other worker setting stored it is a level on the Bot's own delegated agent, which the delegates go on following: refused 400 naming the field on a Bot with backend llm, and cleared when the Bot changes to backend llm or to an agent that does not take it. Fixed for a delegate when it is opened. */
     worker_delegated_effort?: "" | "low" | "medium" | "high" | "xhigh" | "max" | null;
     /** The model a Hoody (llm) delegate starts on when no routing tier applies; it wins over the agent's own model pin. Setting it on a Bot with backend acp and no worker_backend makes its delegates run on Hoody. Empty or null: the Bot's own model while workers_follow_bot is true and its backend is llm, unless the delegate's agent is pinned to a model other than the free one or the Bot's model is a fusion composite; else the agent's model. A model no session could start with is refused 422 model_unavailable with details.field worker_model; a fusion composite is refused 400. Fixed for a delegate when it is opened. */
     worker_model?: string | null;
-    /** The thinking of worker_model: off, on, or an effort (low, medium, high, xhigh, max). Empty or null: the cheapest thinking the model takes, whatever thinking or effort the agent sets (off where the model can turn thinking fully off, else its lowest effort, else the model's default); on turns thinking on at the model's default level, which an effort the agent sets still changes. Needs worker_model, and a value the model cannot take is refused 400 naming the field (for an OpenAI model whose provider offers the ChatGPT sign-in, only a value both an API key and that sign-in can send, so not off); clearing worker_model clears it. */
+    /** The thinking of worker_model, or without one of the Bot's own model while its delegates follow it: off, on, or an effort (low, medium, high, xhigh, max). Empty or null: with worker_model the cheapest thinking the model takes, whatever thinking or effort the agent sets (off where the model can turn thinking fully off, else its lowest effort, else the model's default), without it the agent's own; on turns thinking on at the model's default level, which an effort the agent sets still changes. Refused 400 naming the field when the model cannot take it (for an OpenAI model whose provider offers the ChatGPT sign-in, only a value both an API key and that sign-in can send, so not off), or when there is no such model: another worker setting is stored, routing is suggest (its delegates run on their agent's model), or the Bot runs on a delegated agent, the free model, a fusion composite or no model of its own. Clearing worker_model clears it, and so does a change after which the delegates follow no model or one that does not take it. A delegate whose agent is pinned to another model starts with it only if that model takes it. Fixed for a delegate when it is opened. */
     worker_thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" | null;
     /** How the helpers (spawn_agent) inside each worker session this Bot dispatches run: auto (the default) at the same time, up to max_parallel_helpers when that is set; off one at a time. Frozen onto each dispatch when it starts; it does not limit how many dispatches run at once. null: unset. */
     parallel_helpers?: "auto" | "off" | null;
     /** The most helpers that run at once inside each worker session under auto, 0 to 16; 0 is no limit of its own. Frozen onto each dispatch when it starts. null: unset. */
     max_parallel_helpers?: number | null;
-    /** What the Bot's own session runs on: llm (Hoody, the default) or acp (the delegated agent delegated_agent; Claude Code takes the Bot's own system prompt with thinking requested off and can still think on some turns, never in the reply; Antigravity takes the Bot's prompt after its own and thinks at its lowest level, as it has no off). null: llm. Applies from the Bot's next session. */
+    /** What the Bot's own session runs on: llm (Hoody, the default) or acp (the delegated agent delegated_agent; Claude Code takes the Bot's own system prompt with thinking requested off and can still think on some turns, never in the reply; Antigravity takes the Bot's prompt after its own and thinks at its lowest level, as it has no off; effort sets a level on either). null: llm. Applies from the Bot's next session. */
     backend?: "llm" | "acp" | null;
     /** The delegated agent of an acp session: claude (Claude Code) or antigravity (Antigravity). Empty or null: claude. Changing it while a delegated_model is kept is refused 422 model_unavailable: send delegated_model with it (or null). Applies from the Bot's next session. */
     delegated_agent?: "" | "claude" | "antigravity" | null;
     /** The model of an acp session: for claude a Claude alias such as sonnet or a Claude model id; for antigravity an Antigravity model id the agent has read from Antigravity on this computer (GET /api/v1/agent/acp/agents; 422 model_unavailable with details.reason catalogue_unknown until it has, which needs Antigravity installed and signed in on this computer). Empty or null: the configured model of the agent, else its own default. Applies from the Bot's next session. */
     delegated_model?: string | null;
+    /** How much the Bot itself thinks in its own conversation: low, medium, high, xhigh or max, on whatever it runs on (backend). Empty or null: the default, thinking off, which Claude Code runs at its own default level and Antigravity at its lowest. It counts from the Bot's next message, also in a running conversation: no reset. A level the Bot's model or delegated agent does not take is refused 400 naming the field, as is any level for a fusion composite; a change of model, backend or delegated_agent to one that does not take the stored level clears it. The Bot's delegates have their own (worker_thinking, worker_delegated_effort). */
+    effort?: "" | "low" | "medium" | "high" | "xhigh" | "max" | null;
     /** Speech settings for spoken messages and spoken replies. Omitted: none. An unknown model, one without the needed capability, or one the model catalogue marks unavailable is refused 422 model_unavailable naming the field; a missing key or relay is not checked here (GET /api/v1/agent/bots/{id}/voice/check reports whether the speech settings are ready). A voice, language, speed, prompt or limit the models cannot take is refused 400 bad_request. */
     speech?: {
         tts_model?: string;
@@ -33654,6 +35329,7 @@ export interface AgentBotsCreateResponse {
         backend?: "llm" | "acp";
         delegated_agent?: "claude" | "antigravity";
         delegated_model?: string;
+        effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
         session_backend?: "acp";
         session_delegated_agent?: "antigravity";
         guardrails: string;
@@ -33825,6 +35501,7 @@ export interface AgentBotsGetResponse {
         backend?: "llm" | "acp";
         delegated_agent?: "claude" | "antigravity";
         delegated_model?: string;
+        effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
         session_backend?: "acp";
         session_delegated_agent?: "antigravity";
         guardrails: string;
@@ -33989,7 +35666,7 @@ export interface AgentBotsUpdateRequest {
     allowed_agents?: string[];
     /** Run every delegate with YOLO approvals granted without asking. The web_fetch address screen still applies to Bot turns. */
     yolo?: boolean;
-    /** How the Bot's dispatches and delegate messages are checked against its guardrails before they go out. The check can miss a breach. Approvals and permissions stay the real limits. strict: work that may break a guardrail waits for your approval (the whole step, allow once or deny), and is refused where nobody can be asked, such as on a schedule or for a visitor; the Bot's log then says why. Work whose check cannot be completed is refused too (the Bot tells you, and tries again later only when that can help). The check uses the guardrail checker (Jev). While the provider of jev.model has no API key, it uses the Claude Code sign-in of this computer instead, which uses up your own Claude plan: about 1,100 tokens for each check of a short task (the Bot's guardrail_claude counts them). hoody-ai/hoody-decide needs no key (it is set explicitly in jev.model, it is not the default). Without any of them strict refuses every dispatch and delegate message of a Bot that has guardrails, and the Bot says what is missing. With hoody-ai/hoody-decide, while a decision limit of this AI server's plan is used up, strict refuses until the reset time the Bot names. lenient: as strict for work that may break a guardrail; when the check cannot be completed, the work goes ahead unchecked. off: no check. A Bot with no guardrails is never checked. */
+    /** How the Bot's dispatches and delegate messages are checked against its guardrails before they go out. The check can miss a breach. Approvals and permissions stay the real limits. strict: work that may break a guardrail waits for your approval (the whole step, allow once or deny); a step that follows a delegate's report waits five minutes and is then not done, until you tell the Bot to go on and it asks you again. It is refused where nobody can be asked, such as for a visitor or another Bot; the Bot's log then says why. Work whose check cannot be completed is refused too (the Bot tells you, and tries again later only when that can help). The check uses the guardrail checker (Jev). While the provider of jev.model has no API key, it asks Claude Sonnet 5.5 through the Claude Code sign-in of this computer instead, which uses up your own Claude plan: about 2,600 tokens for each check of a short task, so 100 checks are worth about 71 cents at Claude's list prices (the Bot's guardrail_claude counts them). Where Claude Code cannot answer, the best model of the Bot's own provider is asked. Such a model also reads your newest 6 messages to the Bot, with what the Bot said before each, to see whether you said yes; never those of visitors, guests or other Bots. hoody-ai/hoody-decide needs no key (it is set explicitly in jev.model, it is not the default). Without any of them strict refuses every dispatch and delegate message of a Bot that has guardrails, and the Bot says what is missing. With hoody-ai/hoody-decide, while a decision limit of this AI server's plan is used up, strict refuses until the reset time the Bot names. lenient: as strict for work that may break a guardrail; when the check cannot be completed, the work goes ahead unchecked. off: no check. A Bot with no guardrails is never checked. */
     guardrail_check?: "strict" | "lenient" | "off";
     /** true: answers on the OpenAI, Anthropic and MCP URLs come at once; false: one waits up to wait_seconds for delegates its reply started. Default false. */
     async?: boolean;
@@ -34021,22 +35698,24 @@ export interface AgentBotsUpdateRequest {
     allowed_worker_backends?: string[] | null;
     /** The model an acp delegate starts on: for claude a Claude alias such as sonnet or a Claude model id (422 model_unavailable, details.reason not_claude, for another); for antigravity an Antigravity model id (details.reason not_antigravity for another value). Whether Antigravity offers it is not checked here (a delegate may run on another computer): a dispatch is refused when the models already read from the delegate's computer lack it, and otherwise the delegate checks it when it starts (its turn then fails model_unavailable). Empty or null: the Bot's own delegated_model while its workers follow its backend (worker_backend not set), else the configured model of the agent when the delegate starts, else its own default. */
     worker_delegated_model?: string | null;
-    /** The effort an acp delegate starts with: low, medium, high, xhigh or max for claude; low, medium, high or xhigh for antigravity. Empty or null: the agent's own. Fixed for a delegate when it is opened. */
+    /** The effort an acp delegate starts with: low, medium, high, xhigh or max for claude; low, medium, high or xhigh for antigravity. Empty or null: the agent's own. With no other worker setting stored it is a level on the Bot's own delegated agent, which the delegates go on following: refused 400 naming the field on a Bot with backend llm, and cleared when the Bot changes to backend llm or to an agent that does not take it. Fixed for a delegate when it is opened. */
     worker_delegated_effort?: "" | "low" | "medium" | "high" | "xhigh" | "max" | null;
     /** The model a Hoody (llm) delegate starts on when no routing tier applies; it wins over the agent's own model pin. Setting it on a Bot with backend acp and no worker_backend makes its delegates run on Hoody. Empty or null: the Bot's own model while workers_follow_bot is true and its backend is llm, unless the delegate's agent is pinned to a model other than the free one or the Bot's model is a fusion composite; else the agent's model. A model no session could start with is refused 422 model_unavailable with details.field worker_model; a fusion composite is refused 400. Fixed for a delegate when it is opened. */
     worker_model?: string | null;
-    /** The thinking of worker_model: off, on, or an effort (low, medium, high, xhigh, max). Empty or null: the cheapest thinking the model takes, whatever thinking or effort the agent sets (off where the model can turn thinking fully off, else its lowest effort, else the model's default); on turns thinking on at the model's default level, which an effort the agent sets still changes. Needs worker_model, and a value the model cannot take is refused 400 naming the field (for an OpenAI model whose provider offers the ChatGPT sign-in, only a value both an API key and that sign-in can send, so not off); clearing worker_model clears it. */
+    /** The thinking of worker_model, or without one of the Bot's own model while its delegates follow it: off, on, or an effort (low, medium, high, xhigh, max). Empty or null: with worker_model the cheapest thinking the model takes, whatever thinking or effort the agent sets (off where the model can turn thinking fully off, else its lowest effort, else the model's default), without it the agent's own; on turns thinking on at the model's default level, which an effort the agent sets still changes. Refused 400 naming the field when the model cannot take it (for an OpenAI model whose provider offers the ChatGPT sign-in, only a value both an API key and that sign-in can send, so not off), or when there is no such model: another worker setting is stored, routing is suggest (its delegates run on their agent's model), or the Bot runs on a delegated agent, the free model, a fusion composite or no model of its own. Clearing worker_model clears it, and so does a change after which the delegates follow no model or one that does not take it. A delegate whose agent is pinned to another model starts with it only if that model takes it. Fixed for a delegate when it is opened. */
     worker_thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" | null;
     /** How the helpers (spawn_agent) inside each worker session this Bot dispatches run: auto (the default) at the same time, up to max_parallel_helpers when that is set; off one at a time. Frozen onto each dispatch when it starts; it does not limit how many dispatches run at once. null: unset. */
     parallel_helpers?: "auto" | "off" | null;
     /** The most helpers that run at once inside each worker session under auto, 0 to 16; 0 is no limit of its own. Frozen onto each dispatch when it starts. null: unset. */
     max_parallel_helpers?: number | null;
-    /** What the Bot's own session runs on: llm (Hoody, the default) or acp (the delegated agent delegated_agent; Claude Code takes the Bot's own system prompt with thinking requested off and can still think on some turns, never in the reply; Antigravity takes the Bot's prompt after its own and thinks at its lowest level, as it has no off). null: llm. Applies from the Bot's next session. */
+    /** What the Bot's own session runs on: llm (Hoody, the default) or acp (the delegated agent delegated_agent; Claude Code takes the Bot's own system prompt with thinking requested off and can still think on some turns, never in the reply; Antigravity takes the Bot's prompt after its own and thinks at its lowest level, as it has no off; effort sets a level on either). null: llm. Applies from the Bot's next session. */
     backend?: "llm" | "acp" | null;
     /** The delegated agent of an acp session: claude (Claude Code) or antigravity (Antigravity). Empty or null: claude. Changing it while a delegated_model is kept is refused 422 model_unavailable: send delegated_model with it (or null). Applies from the Bot's next session. */
     delegated_agent?: "" | "claude" | "antigravity" | null;
     /** The model of an acp session: for claude a Claude alias such as sonnet or a Claude model id; for antigravity an Antigravity model id the agent has read from Antigravity on this computer (GET /api/v1/agent/acp/agents; 422 model_unavailable with details.reason catalogue_unknown until it has, which needs Antigravity installed and signed in on this computer). Empty or null: the configured model of the agent, else its own default. Applies from the Bot's next session. */
     delegated_model?: string | null;
+    /** How much the Bot itself thinks in its own conversation: low, medium, high, xhigh or max, on whatever it runs on (backend). Empty or null: the default, thinking off, which Claude Code runs at its own default level and Antigravity at its lowest. It counts from the Bot's next message, also in a running conversation: no reset. A level the Bot's model or delegated agent does not take is refused 400 naming the field, as is any level for a fusion composite; a change of model, backend or delegated_agent to one that does not take the stored level clears it. The Bot's delegates have their own (worker_thinking, worker_delegated_effort). */
+    effort?: "" | "low" | "medium" | "high" | "xhigh" | "max" | null;
     /** How many Realtime user items the Bot may record, from the larger of 1 and the number already recorded (realtime_items.used) to 16777216; 1048576 until changed. A lower value, null or anything but a whole number is refused 400 bad_request with details.field realtime_max_items, and nothing changes. A new value applies to the next item. */
     realtime_max_items?: number;
     /** Speech settings. The object replaces the Bot's speech settings whole; null removes them. A refused value changes nothing. An unknown model, one without the needed capability, or one the model catalogue marks unavailable is refused 422 model_unavailable naming the field; a missing key or relay is not checked here (GET /api/v1/agent/bots/{id}/voice/check reports whether the speech settings are ready). A voice, language, speed, prompt or limit the models cannot take is refused 400 bad_request. */
@@ -34104,6 +35783,7 @@ export interface AgentBotsUpdateResponse {
         backend?: "llm" | "acp";
         delegated_agent?: "claude" | "antigravity";
         delegated_model?: string;
+        effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
         session_backend?: "acp";
         session_delegated_agent?: "antigravity";
         guardrails: string;
@@ -34718,7 +36398,7 @@ export interface AgentBotsChannelsCreateRequest {
     label?: string;
     /** The bot token. */
     token: string;
-    /** Slack only, required there: the app-level token (xapp-). */
+    /** Slack only, required there: the app-level token (xapp-). Only its form and the app id in it are checked here. Slack accepts or refuses it when the channel connects: until then the channel's state is connecting, and a refused one reads auth_failed. */
     app_token?: string;
     /** Settings for the new channel; the rest inherit. Unknown names are refused. home_chat is set later by an update, once the chat exists. */
     settings?: {
@@ -35749,7 +37429,7 @@ export interface AgentBotsChannelsDeleteChatResponse {
 export interface AgentBotsChannelsSetCredentialsRequest {
     /** The bot token. */
     token: string;
-    /** Slack only: the new app-level token (xapp-). Omitted, the stored one is kept. */
+    /** Slack only: the new app-level token (xapp-). Omitted, the stored one is kept. Only its form and the app id in it are checked here. Slack accepts or refuses it when the channel connects: until then the channel's state is connecting, and a refused one reads auth_failed. */
     app_token?: string;
 }
 /**
@@ -36169,6 +37849,7 @@ export interface AgentBotsSetGuardrailsResponse {
         backend?: "llm" | "acp";
         delegated_agent?: "claude" | "antigravity";
         delegated_model?: string;
+        effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
         session_backend?: "acp";
         session_delegated_agent?: "antigravity";
         guardrails: string;
@@ -36931,6 +38612,7 @@ export interface AgentFeedsListResponse {
                 bot: string;
                 cards_day: number | null;
                 cards_today: number;
+                waiting: number;
             })[];
             settings: {
                 tone: "lively" | "plain" | "warm" | "expert";
@@ -36950,6 +38632,8 @@ export interface AgentFeedsListResponse {
                         via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
                     } | null;
                     checks: boolean;
+                    questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                    work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
                 };
                 limit: "auto" | "off" | "amount";
                 limit_usd: number;
@@ -36958,6 +38642,7 @@ export interface AgentFeedsListResponse {
                     text: string;
                     at: string;
                 }[];
+                dispatch: "auto" | "off";
             };
             state: "new" | "running" | "paused";
             created_at: string;
@@ -36981,16 +38666,43 @@ export interface AgentFeedsListResponse {
                 kind: "cards" | "draft";
                 title: string;
                 made?: string;
+                answers: string[];
                 since: string;
             })[];
+            direction: {
+                text: string;
+                at: string;
+                no_card: {
+                    answers: string[];
+                    code: "fell" | "nothing_new" | "failed";
+                    message: string;
+                    at: string;
+                } | null;
+            } | null;
+            told_directly: {
+                place: string;
+                text: string;
+                at: string;
+            }[];
             problem: {
                 code: string;
                 message: string;
                 until: string | null;
                 at: string;
             } | null;
+            no_card: {
+                answers: string[];
+                code: "fell" | "nothing_new" | "failed";
+                message: string;
+                at: string;
+            } | null;
             checks_out: {
                 until: string | null;
+            } | null;
+            unread: {
+                folder: boolean;
+                bots: string[];
+                since: string;
             } | null;
             match: ({
                 topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
@@ -37004,6 +38716,110 @@ export interface AgentFeedsListResponse {
                 of: number;
                 enough: boolean;
             };
+            work: {
+                state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                bot: string;
+                sends_at: string | null;
+                trouble: string;
+                waiting: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                sent: ({
+                    id: string;
+                    message: string;
+                    at: string;
+                    items: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    state: "sent" | "working" | "answered" | "over";
+                    turn: string;
+                    reply: number;
+                    text: string;
+                    text_cut: boolean;
+                    helps: boolean;
+                    why: "" | "signed_out" | "limit" | "failed";
+                    began_at: string | null;
+                    ended_at: string | null;
+                })[];
+                on_the_way: number;
+                quiet: {
+                    since: string;
+                    reason: "question" | "approval" | "helper" | "bot" | "queued" | "";
+                    card: string;
+                    session_id: string;
+                    gate_id: string;
+                    helper: string;
+                    helpers: number;
+                    began_at: string | null;
+                } | null;
+                making: {
+                    point: number;
+                    title: string;
+                    what: string;
+                    show: {
+                        kind: "page";
+                        sum: string;
+                    } | null;
+                    can: "own"[];
+                } | null;
+            } | null;
+            ready: ({
+                card: string;
+                name: string;
+                file: number;
+                point: number;
+                state: "done" | "not_done" | "said";
+                question: string;
+                value: string;
+                title: string;
+                text: string;
+                text_cut: boolean;
+                needs: string;
+                link: string;
+                link_answers: string;
+                reply: number;
+                files: ({
+                    path: string;
+                    change: "new" | "changed" | "deleted";
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    measure: boolean;
+                    measured: "" | "fine" | "still_faulty" | "unmeasured";
+                })[];
+                files_more: number;
+                place: string;
+                other: {
+                    choice: string;
+                    text: string;
+                } | null;
+            })[];
+            effort_notes: ({
+                field: "models.questions_effort" | "models.work_effort";
+                asked: string;
+                efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
+                message: string;
+            })[];
         })[];
     };
 }
@@ -37024,9 +38840,9 @@ export interface AgentFeedsCreateRequest {
     bots?: string[];
     /** How the cards sound: lively, plain, warm or expert (short, for people who know the subject). plain when omitted. */
     tone?: "lively" | "plain" | "warm" | "expert";
-    /** When a suggested answer is shown. when_asked: only after "Not sure" was pressed on the card. every_card: on the card from the start, but on every fourth question only after "Not sure". by_itself: small questions are answered for you with it, and each such answer can be taken back; refused with 409 too_early until match_small.enough of the Feed is true. when_asked when omitted. */
+    /** When a suggested answer is shown. when_asked: only after "Not sure" was pressed on the card. every_card: on the card from the start, but on every fourth question only after "Not sure". by_itself: refused with 409 too_early at the moment, since the Feed answers nothing for you; a Feed that has it from before works like when_asked, and what was answered for you before can still be taken back. when_asked when omitted. */
     suggestions?: "when_asked" | "every_card" | "by_itself";
-    /** Which model asks, which one writes, and who pays: one of the setups of GET /api/v1/agent/feeds/model-choices sent back whole, or setup own with models you picked. checks is true when omitted. The object replaces the one there is. */
+    /** Which model asks, which one writes, and who pays: one of the setups of GET /api/v1/agent/feeds/model-choices sent back whole, or setup own with models you picked. checks is true when omitted, and an omitted level is none. The object replaces the one there is. */
     models: {
         setup: "auto" | "thrifty" | "best" | "own";
         questions: {
@@ -37042,11 +38858,15 @@ export interface AgentFeedsCreateRequest {
             via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
         } | null;
         checks?: boolean;
+        questions_effort?: "" | "low" | "medium" | "high" | "xhigh" | "max";
+        work_effort?: "" | "low" | "medium" | "high" | "xhigh" | "max";
     };
     /** The daily limit. auto: the agent sets one where you pay with a key. off: no limit. amount: limit_usd. auto when omitted. */
     limit?: "auto" | "off" | "amount";
     /** The amount for one day in US dollars, more than 0. Counts only with limit amount. Needed with limit amount, refused with another limit. */
     limit_usd?: number;
+    /** Whether the first Bot of the Feed gets your decisions by itself. auto: a few seconds after you decide, and it works on them. off: the Feed only asks, and no Bot hears of them. auto when omitted. */
+    dispatch?: "auto" | "off";
 }
 /**
  * The new Feed.
@@ -37064,6 +38884,7 @@ export interface AgentFeedsCreateResponse {
             bot: string;
             cards_day: number | null;
             cards_today: number;
+            waiting: number;
         })[];
         settings: {
             tone: "lively" | "plain" | "warm" | "expert";
@@ -37083,6 +38904,8 @@ export interface AgentFeedsCreateResponse {
                     via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
                 } | null;
                 checks: boolean;
+                questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
             };
             limit: "auto" | "off" | "amount";
             limit_usd: number;
@@ -37091,6 +38914,7 @@ export interface AgentFeedsCreateResponse {
                 text: string;
                 at: string;
             }[];
+            dispatch: "auto" | "off";
         };
         state: "new" | "running" | "paused";
         created_at: string;
@@ -37114,16 +38938,43 @@ export interface AgentFeedsCreateResponse {
             kind: "cards" | "draft";
             title: string;
             made?: string;
+            answers: string[];
             since: string;
         })[];
+        direction: {
+            text: string;
+            at: string;
+            no_card: {
+                answers: string[];
+                code: "fell" | "nothing_new" | "failed";
+                message: string;
+                at: string;
+            } | null;
+        } | null;
+        told_directly: {
+            place: string;
+            text: string;
+            at: string;
+        }[];
         problem: {
             code: string;
             message: string;
             until: string | null;
             at: string;
         } | null;
+        no_card: {
+            answers: string[];
+            code: "fell" | "nothing_new" | "failed";
+            message: string;
+            at: string;
+        } | null;
         checks_out: {
             until: string | null;
+        } | null;
+        unread: {
+            folder: boolean;
+            bots: string[];
+            since: string;
         } | null;
         match: ({
             topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
@@ -37137,6 +38988,110 @@ export interface AgentFeedsCreateResponse {
             of: number;
             enough: boolean;
         };
+        work: {
+            state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+            bot: string;
+            sends_at: string | null;
+            trouble: string;
+            waiting: ({
+                point: number;
+                state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                card: string;
+                note: string;
+                id: string;
+                what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                question: string;
+                value: string;
+                before: string;
+                file_ids: string;
+                asked_again: string;
+            })[];
+            sent: ({
+                id: string;
+                message: string;
+                at: string;
+                items: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                state: "sent" | "working" | "answered" | "over";
+                turn: string;
+                reply: number;
+                text: string;
+                text_cut: boolean;
+                helps: boolean;
+                why: "" | "signed_out" | "limit" | "failed";
+                began_at: string | null;
+                ended_at: string | null;
+            })[];
+            on_the_way: number;
+            quiet: {
+                since: string;
+                reason: "question" | "approval" | "helper" | "bot" | "queued" | "";
+                card: string;
+                session_id: string;
+                gate_id: string;
+                helper: string;
+                helpers: number;
+                began_at: string | null;
+            } | null;
+            making: {
+                point: number;
+                title: string;
+                what: string;
+                show: {
+                    kind: "page";
+                    sum: string;
+                } | null;
+                can: "own"[];
+            } | null;
+        } | null;
+        ready: ({
+            card: string;
+            name: string;
+            file: number;
+            point: number;
+            state: "done" | "not_done" | "said";
+            question: string;
+            value: string;
+            title: string;
+            text: string;
+            text_cut: boolean;
+            needs: string;
+            link: string;
+            link_answers: string;
+            reply: number;
+            files: ({
+                path: string;
+                change: "new" | "changed" | "deleted";
+                kind: "page" | "picture" | "text" | "other";
+                bytes: number;
+                sum: string;
+                measure: boolean;
+                measured: "" | "fine" | "still_faulty" | "unmeasured";
+            })[];
+            files_more: number;
+            place: string;
+            other: {
+                choice: string;
+                text: string;
+            } | null;
+        })[];
+        effort_notes: ({
+            field: "models.questions_effort" | "models.work_effort";
+            asked: string;
+            efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
+            message: string;
+        })[];
     };
 }
 /**
@@ -37150,7 +39105,7 @@ export interface AgentFeedsModelsListResponse {
             via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
             provider: string;
             ready: boolean;
-            code: "" | "not_checked" | "not_installed" | "not_signed_in" | "not_turned_on" | "not_available" | "no_models";
+            code: "" | "not_checked" | "not_installed" | "not_signed_in" | "not_turned_on" | "not_available" | "no_models" | "other_in_use";
             why: string;
             pays: "key" | "plan" | "free";
             setups: {
@@ -37169,6 +39124,8 @@ export interface AgentFeedsModelsListResponse {
                         via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
                     } | null;
                     checks: boolean;
+                    questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                    work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
                 } | null;
                 thrifty: {
                     setup: "auto" | "thrifty" | "best" | "own";
@@ -37185,6 +39142,8 @@ export interface AgentFeedsModelsListResponse {
                         via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
                     } | null;
                     checks: boolean;
+                    questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                    work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
                 } | null;
                 best: {
                     setup: "auto" | "thrifty" | "best" | "own";
@@ -37201,8 +39160,14 @@ export interface AgentFeedsModelsListResponse {
                         via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
                     } | null;
                     checks: boolean;
+                    questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                    work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
                 } | null;
             };
+            efforts: ({
+                model: string;
+                efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
+            })[];
         })[];
     };
 }
@@ -37248,6 +39213,7 @@ export interface AgentFeedsGetResponse {
             bot: string;
             cards_day: number | null;
             cards_today: number;
+            waiting: number;
         })[];
         settings: {
             tone: "lively" | "plain" | "warm" | "expert";
@@ -37267,6 +39233,8 @@ export interface AgentFeedsGetResponse {
                     via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
                 } | null;
                 checks: boolean;
+                questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
             };
             limit: "auto" | "off" | "amount";
             limit_usd: number;
@@ -37275,6 +39243,7 @@ export interface AgentFeedsGetResponse {
                 text: string;
                 at: string;
             }[];
+            dispatch: "auto" | "off";
         };
         state: "new" | "running" | "paused";
         created_at: string;
@@ -37298,16 +39267,43 @@ export interface AgentFeedsGetResponse {
             kind: "cards" | "draft";
             title: string;
             made?: string;
+            answers: string[];
             since: string;
         })[];
+        direction: {
+            text: string;
+            at: string;
+            no_card: {
+                answers: string[];
+                code: "fell" | "nothing_new" | "failed";
+                message: string;
+                at: string;
+            } | null;
+        } | null;
+        told_directly: {
+            place: string;
+            text: string;
+            at: string;
+        }[];
         problem: {
             code: string;
             message: string;
             until: string | null;
             at: string;
         } | null;
+        no_card: {
+            answers: string[];
+            code: "fell" | "nothing_new" | "failed";
+            message: string;
+            at: string;
+        } | null;
         checks_out: {
             until: string | null;
+        } | null;
+        unread: {
+            folder: boolean;
+            bots: string[];
+            since: string;
         } | null;
         match: ({
             topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
@@ -37321,6 +39317,110 @@ export interface AgentFeedsGetResponse {
             of: number;
             enough: boolean;
         };
+        work: {
+            state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+            bot: string;
+            sends_at: string | null;
+            trouble: string;
+            waiting: ({
+                point: number;
+                state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                card: string;
+                note: string;
+                id: string;
+                what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                question: string;
+                value: string;
+                before: string;
+                file_ids: string;
+                asked_again: string;
+            })[];
+            sent: ({
+                id: string;
+                message: string;
+                at: string;
+                items: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                state: "sent" | "working" | "answered" | "over";
+                turn: string;
+                reply: number;
+                text: string;
+                text_cut: boolean;
+                helps: boolean;
+                why: "" | "signed_out" | "limit" | "failed";
+                began_at: string | null;
+                ended_at: string | null;
+            })[];
+            on_the_way: number;
+            quiet: {
+                since: string;
+                reason: "question" | "approval" | "helper" | "bot" | "queued" | "";
+                card: string;
+                session_id: string;
+                gate_id: string;
+                helper: string;
+                helpers: number;
+                began_at: string | null;
+            } | null;
+            making: {
+                point: number;
+                title: string;
+                what: string;
+                show: {
+                    kind: "page";
+                    sum: string;
+                } | null;
+                can: "own"[];
+            } | null;
+        } | null;
+        ready: ({
+            card: string;
+            name: string;
+            file: number;
+            point: number;
+            state: "done" | "not_done" | "said";
+            question: string;
+            value: string;
+            title: string;
+            text: string;
+            text_cut: boolean;
+            needs: string;
+            link: string;
+            link_answers: string;
+            reply: number;
+            files: ({
+                path: string;
+                change: "new" | "changed" | "deleted";
+                kind: "page" | "picture" | "text" | "other";
+                bytes: number;
+                sum: string;
+                measure: boolean;
+                measured: "" | "fine" | "still_faulty" | "unmeasured";
+            })[];
+            files_more: number;
+            place: string;
+            other: {
+                choice: string;
+                text: string;
+            } | null;
+        })[];
+        effort_notes: ({
+            field: "models.questions_effort" | "models.work_effort";
+            asked: string;
+            efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
+            message: string;
+        })[];
     };
 }
 export interface AgentFeedsUpdateRequest {
@@ -37340,9 +39440,9 @@ export interface AgentFeedsUpdateRequest {
     bots?: string[];
     /** How the cards sound: lively, plain, warm or expert (short, for people who know the subject). */
     tone?: "lively" | "plain" | "warm" | "expert";
-    /** When a suggested answer is shown. when_asked: only after "Not sure" was pressed on the card. every_card: on the card from the start, but on every fourth question only after "Not sure". by_itself: small questions are answered for you with it, and each such answer can be taken back; refused with 409 too_early until match_small.enough of the Feed is true. */
+    /** When a suggested answer is shown. when_asked: only after "Not sure" was pressed on the card. every_card: on the card from the start, but on every fourth question only after "Not sure". by_itself: refused with 409 too_early at the moment, since the Feed answers nothing for you; a Feed that has it from before works like when_asked, and what was answered for you before can still be taken back. */
     suggestions?: "when_asked" | "every_card" | "by_itself";
-    /** Which model asks, which one writes, and who pays: one of the setups of GET /api/v1/agent/feeds/model-choices sent back whole, or setup own with models you picked. checks is true when omitted. The object replaces the one there is. */
+    /** Which model asks, which one writes, and who pays: one of the setups of GET /api/v1/agent/feeds/model-choices sent back whole, or setup own with models you picked. checks is true when omitted, and an omitted level is none. The object replaces the one there is. */
     models?: {
         setup: "auto" | "thrifty" | "best" | "own";
         questions: {
@@ -37358,11 +39458,15 @@ export interface AgentFeedsUpdateRequest {
             via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
         } | null;
         checks?: boolean;
+        questions_effort?: "" | "low" | "medium" | "high" | "xhigh" | "max";
+        work_effort?: "" | "low" | "medium" | "high" | "xhigh" | "max";
     };
     /** The daily limit. auto: the agent sets one where you pay with a key. off: no limit. amount: limit_usd. */
     limit?: "auto" | "off" | "amount";
     /** The amount for one day in US dollars, more than 0. Counts only with limit amount. Needed with limit amount, refused with another limit. */
     limit_usd?: number;
+    /** Whether the first Bot of the Feed gets your decisions by itself. auto: a few seconds after you decide, and it works on them. off: the Feed only asks, and no Bot hears of them. */
+    dispatch?: "auto" | "off";
 }
 /**
  * The Feed after the change.
@@ -37380,6 +39484,7 @@ export interface AgentFeedsUpdateResponse {
             bot: string;
             cards_day: number | null;
             cards_today: number;
+            waiting: number;
         })[];
         settings: {
             tone: "lively" | "plain" | "warm" | "expert";
@@ -37399,6 +39504,8 @@ export interface AgentFeedsUpdateResponse {
                     via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
                 } | null;
                 checks: boolean;
+                questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
             };
             limit: "auto" | "off" | "amount";
             limit_usd: number;
@@ -37407,6 +39514,7 @@ export interface AgentFeedsUpdateResponse {
                 text: string;
                 at: string;
             }[];
+            dispatch: "auto" | "off";
         };
         state: "new" | "running" | "paused";
         created_at: string;
@@ -37430,16 +39538,43 @@ export interface AgentFeedsUpdateResponse {
             kind: "cards" | "draft";
             title: string;
             made?: string;
+            answers: string[];
             since: string;
         })[];
+        direction: {
+            text: string;
+            at: string;
+            no_card: {
+                answers: string[];
+                code: "fell" | "nothing_new" | "failed";
+                message: string;
+                at: string;
+            } | null;
+        } | null;
+        told_directly: {
+            place: string;
+            text: string;
+            at: string;
+        }[];
         problem: {
             code: string;
             message: string;
             until: string | null;
             at: string;
         } | null;
+        no_card: {
+            answers: string[];
+            code: "fell" | "nothing_new" | "failed";
+            message: string;
+            at: string;
+        } | null;
         checks_out: {
             until: string | null;
+        } | null;
+        unread: {
+            folder: boolean;
+            bots: string[];
+            since: string;
         } | null;
         match: ({
             topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
@@ -37453,6 +39588,110 @@ export interface AgentFeedsUpdateResponse {
             of: number;
             enough: boolean;
         };
+        work: {
+            state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+            bot: string;
+            sends_at: string | null;
+            trouble: string;
+            waiting: ({
+                point: number;
+                state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                card: string;
+                note: string;
+                id: string;
+                what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                question: string;
+                value: string;
+                before: string;
+                file_ids: string;
+                asked_again: string;
+            })[];
+            sent: ({
+                id: string;
+                message: string;
+                at: string;
+                items: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                state: "sent" | "working" | "answered" | "over";
+                turn: string;
+                reply: number;
+                text: string;
+                text_cut: boolean;
+                helps: boolean;
+                why: "" | "signed_out" | "limit" | "failed";
+                began_at: string | null;
+                ended_at: string | null;
+            })[];
+            on_the_way: number;
+            quiet: {
+                since: string;
+                reason: "question" | "approval" | "helper" | "bot" | "queued" | "";
+                card: string;
+                session_id: string;
+                gate_id: string;
+                helper: string;
+                helpers: number;
+                began_at: string | null;
+            } | null;
+            making: {
+                point: number;
+                title: string;
+                what: string;
+                show: {
+                    kind: "page";
+                    sum: string;
+                } | null;
+                can: "own"[];
+            } | null;
+        } | null;
+        ready: ({
+            card: string;
+            name: string;
+            file: number;
+            point: number;
+            state: "done" | "not_done" | "said";
+            question: string;
+            value: string;
+            title: string;
+            text: string;
+            text_cut: boolean;
+            needs: string;
+            link: string;
+            link_answers: string;
+            reply: number;
+            files: ({
+                path: string;
+                change: "new" | "changed" | "deleted";
+                kind: "page" | "picture" | "text" | "other";
+                bytes: number;
+                sum: string;
+                measure: boolean;
+                measured: "" | "fine" | "still_faulty" | "unmeasured";
+            })[];
+            files_more: number;
+            place: string;
+            other: {
+                choice: string;
+                text: string;
+            } | null;
+        })[];
+        effort_notes: ({
+            field: "models.questions_effort" | "models.work_effort";
+            asked: string;
+            efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
+            message: string;
+        })[];
     };
 }
 export interface AgentFeedsBotsUpdateRequest {
@@ -37475,6 +39714,7 @@ export interface AgentFeedsBotsUpdateResponse {
             bot: string;
             cards_day: number | null;
             cards_today: number;
+            waiting: number;
         })[];
         settings: {
             tone: "lively" | "plain" | "warm" | "expert";
@@ -37494,6 +39734,8 @@ export interface AgentFeedsBotsUpdateResponse {
                     via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
                 } | null;
                 checks: boolean;
+                questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
             };
             limit: "auto" | "off" | "amount";
             limit_usd: number;
@@ -37502,6 +39744,7 @@ export interface AgentFeedsBotsUpdateResponse {
                 text: string;
                 at: string;
             }[];
+            dispatch: "auto" | "off";
         };
         state: "new" | "running" | "paused";
         created_at: string;
@@ -37525,16 +39768,43 @@ export interface AgentFeedsBotsUpdateResponse {
             kind: "cards" | "draft";
             title: string;
             made?: string;
+            answers: string[];
             since: string;
         })[];
+        direction: {
+            text: string;
+            at: string;
+            no_card: {
+                answers: string[];
+                code: "fell" | "nothing_new" | "failed";
+                message: string;
+                at: string;
+            } | null;
+        } | null;
+        told_directly: {
+            place: string;
+            text: string;
+            at: string;
+        }[];
         problem: {
             code: string;
             message: string;
             until: string | null;
             at: string;
         } | null;
+        no_card: {
+            answers: string[];
+            code: "fell" | "nothing_new" | "failed";
+            message: string;
+            at: string;
+        } | null;
         checks_out: {
             until: string | null;
+        } | null;
+        unread: {
+            folder: boolean;
+            bots: string[];
+            since: string;
         } | null;
         match: ({
             topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
@@ -37548,6 +39818,110 @@ export interface AgentFeedsBotsUpdateResponse {
             of: number;
             enough: boolean;
         };
+        work: {
+            state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+            bot: string;
+            sends_at: string | null;
+            trouble: string;
+            waiting: ({
+                point: number;
+                state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                card: string;
+                note: string;
+                id: string;
+                what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                question: string;
+                value: string;
+                before: string;
+                file_ids: string;
+                asked_again: string;
+            })[];
+            sent: ({
+                id: string;
+                message: string;
+                at: string;
+                items: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                state: "sent" | "working" | "answered" | "over";
+                turn: string;
+                reply: number;
+                text: string;
+                text_cut: boolean;
+                helps: boolean;
+                why: "" | "signed_out" | "limit" | "failed";
+                began_at: string | null;
+                ended_at: string | null;
+            })[];
+            on_the_way: number;
+            quiet: {
+                since: string;
+                reason: "question" | "approval" | "helper" | "bot" | "queued" | "";
+                card: string;
+                session_id: string;
+                gate_id: string;
+                helper: string;
+                helpers: number;
+                began_at: string | null;
+            } | null;
+            making: {
+                point: number;
+                title: string;
+                what: string;
+                show: {
+                    kind: "page";
+                    sum: string;
+                } | null;
+                can: "own"[];
+            } | null;
+        } | null;
+        ready: ({
+            card: string;
+            name: string;
+            file: number;
+            point: number;
+            state: "done" | "not_done" | "said";
+            question: string;
+            value: string;
+            title: string;
+            text: string;
+            text_cut: boolean;
+            needs: string;
+            link: string;
+            link_answers: string;
+            reply: number;
+            files: ({
+                path: string;
+                change: "new" | "changed" | "deleted";
+                kind: "page" | "picture" | "text" | "other";
+                bytes: number;
+                sum: string;
+                measure: boolean;
+                measured: "" | "fine" | "still_faulty" | "unmeasured";
+            })[];
+            files_more: number;
+            place: string;
+            other: {
+                choice: string;
+                text: string;
+            } | null;
+        })[];
+        effort_notes: ({
+            field: "models.questions_effort" | "models.work_effort";
+            asked: string;
+            efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
+            message: string;
+        })[];
     };
 }
 /**
@@ -37568,6 +39942,7 @@ export interface AgentFeedsCardsListResponse {
                 bot: string;
                 cards_day: number | null;
                 cards_today: number;
+                waiting: number;
             })[];
             settings: {
                 tone: "lively" | "plain" | "warm" | "expert";
@@ -37587,6 +39962,8 @@ export interface AgentFeedsCardsListResponse {
                         via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
                     } | null;
                     checks: boolean;
+                    questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                    work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
                 };
                 limit: "auto" | "off" | "amount";
                 limit_usd: number;
@@ -37595,6 +39972,7 @@ export interface AgentFeedsCardsListResponse {
                     text: string;
                     at: string;
                 }[];
+                dispatch: "auto" | "off";
             };
             state: "new" | "running" | "paused";
             created_at: string;
@@ -37618,16 +39996,43 @@ export interface AgentFeedsCardsListResponse {
                 kind: "cards" | "draft";
                 title: string;
                 made?: string;
+                answers: string[];
                 since: string;
             })[];
+            direction: {
+                text: string;
+                at: string;
+                no_card: {
+                    answers: string[];
+                    code: "fell" | "nothing_new" | "failed";
+                    message: string;
+                    at: string;
+                } | null;
+            } | null;
+            told_directly: {
+                place: string;
+                text: string;
+                at: string;
+            }[];
             problem: {
                 code: string;
                 message: string;
                 until: string | null;
                 at: string;
             } | null;
+            no_card: {
+                answers: string[];
+                code: "fell" | "nothing_new" | "failed";
+                message: string;
+                at: string;
+            } | null;
             checks_out: {
                 until: string | null;
+            } | null;
+            unread: {
+                folder: boolean;
+                bots: string[];
+                since: string;
             } | null;
             match: ({
                 topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
@@ -37641,13 +40046,117 @@ export interface AgentFeedsCardsListResponse {
                 of: number;
                 enough: boolean;
             };
+            work: {
+                state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                bot: string;
+                sends_at: string | null;
+                trouble: string;
+                waiting: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                sent: ({
+                    id: string;
+                    message: string;
+                    at: string;
+                    items: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    state: "sent" | "working" | "answered" | "over";
+                    turn: string;
+                    reply: number;
+                    text: string;
+                    text_cut: boolean;
+                    helps: boolean;
+                    why: "" | "signed_out" | "limit" | "failed";
+                    began_at: string | null;
+                    ended_at: string | null;
+                })[];
+                on_the_way: number;
+                quiet: {
+                    since: string;
+                    reason: "question" | "approval" | "helper" | "bot" | "queued" | "";
+                    card: string;
+                    session_id: string;
+                    gate_id: string;
+                    helper: string;
+                    helpers: number;
+                    began_at: string | null;
+                } | null;
+                making: {
+                    point: number;
+                    title: string;
+                    what: string;
+                    show: {
+                        kind: "page";
+                        sum: string;
+                    } | null;
+                    can: "own"[];
+                } | null;
+            } | null;
+            ready: ({
+                card: string;
+                name: string;
+                file: number;
+                point: number;
+                state: "done" | "not_done" | "said";
+                question: string;
+                value: string;
+                title: string;
+                text: string;
+                text_cut: boolean;
+                needs: string;
+                link: string;
+                link_answers: string;
+                reply: number;
+                files: ({
+                    path: string;
+                    change: "new" | "changed" | "deleted";
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    measure: boolean;
+                    measured: "" | "fine" | "still_faulty" | "unmeasured";
+                })[];
+                files_more: number;
+                place: string;
+                other: {
+                    choice: string;
+                    text: string;
+                } | null;
+            })[];
+            effort_notes: ({
+                field: "models.questions_effort" | "models.work_effort";
+                asked: string;
+                efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
+                message: string;
+            })[];
         };
         cards: ({
             id: string;
             feed: string;
             bot: string;
-            kind: "question" | "idea" | "result" | "notice" | "take" | "for_you";
-            from: "made" | "noticed" | "bot";
+            kind: "question" | "idea" | "result" | "notice" | "take" | "for_you" | "outcome" | "approval";
+            from: "made" | "noticed" | "bot" | "feed";
             title: string;
             body: string;
             why: string;
@@ -37660,7 +40169,7 @@ export interface AgentFeedsCardsListResponse {
             } | null;
             rests_on: string[];
             made: string;
-            can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine")[];
+            can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore")[];
             choices: {
                 id: string;
                 text: string;
@@ -37669,20 +40178,32 @@ export interface AgentFeedsCardsListResponse {
             spoken: string;
             state: "waiting" | "answered" | "skipped" | "withdrawn";
             answer: {
-                kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine";
+                kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore";
                 choice?: string;
                 text?: string;
+                files: ({
+                    id: string;
+                    bot: string;
+                    name: string;
+                    folder: string;
+                    path: string;
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    was_there: boolean;
+                })[];
                 reason?: string;
+                instead?: string;
                 at: string;
                 by: string;
                 said?: string;
                 led_all: ({
-                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you";
+                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
                     title: string;
                     count: number;
                 })[];
                 led: {
-                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you";
+                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
                     title: string;
                     count: number;
                 } | null;
@@ -37699,9 +40220,17 @@ export interface AgentFeedsCardsListResponse {
                 by: string;
                 sure: number;
                 proposal: boolean;
+                care: boolean;
             } | null;
             suggesting: boolean;
             unsure: boolean;
+            goes_on_from: {
+                what: "answer" | "bot" | "direction";
+                place: string;
+                question: string;
+                value: string;
+            } | null;
+            recommended: string;
             made_at: string;
             model: string;
             cost_usd: number;
@@ -37712,6 +40241,57 @@ export interface AgentFeedsCardsListResponse {
                 question: string;
                 value: string;
             }[];
+            outcomes: ({
+                point: number;
+                state: "done" | "not_done" | "said";
+                question: string;
+                value: string;
+                title: string;
+                text: string;
+                text_cut: boolean;
+                needs: string;
+                link: string;
+                link_answers: string;
+                reply: number;
+                files: ({
+                    path: string;
+                    change: "new" | "changed" | "deleted";
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    measure: boolean;
+                    measured: "" | "fine" | "still_faulty" | "unmeasured";
+                })[];
+                files_more: number;
+                place: string;
+                other: {
+                    choice: string;
+                    text: string;
+                } | null;
+            })[];
+            answers_point: number;
+            answered: string;
+            changed: string;
+            wants: "photo" | "file" | "";
+            save_as: string;
+            link: string;
+            show: {
+                kind: "page" | "picture" | "text";
+                sum: string;
+                point: number;
+                n: number;
+            } | null;
+            approval: {
+                session_id: string;
+                gate_id: string;
+                question: boolean;
+                helper: string;
+                tool: string;
+                summary: string;
+                cut: boolean;
+                state: "open" | "ended";
+                outcome: "approved" | "allowed_session" | "denied" | "answered" | "auto_approved" | "timed_out" | "superseded" | "withdrawn" | "unknown" | "";
+            } | null;
         })[];
         withdrawn: string[];
         for_you: {
@@ -37725,6 +40305,8 @@ export interface AgentFeedsCardsListResponse {
             title: string;
             count: number;
         } | null;
+        files_kept: string[];
+        waiting_elsewhere: number;
     };
 }
 /**
@@ -37737,8 +40319,8 @@ export interface AgentFeedsCardsGetResponse {
         id: string;
         feed: string;
         bot: string;
-        kind: "question" | "idea" | "result" | "notice" | "take" | "for_you";
-        from: "made" | "noticed" | "bot";
+        kind: "question" | "idea" | "result" | "notice" | "take" | "for_you" | "outcome" | "approval";
+        from: "made" | "noticed" | "bot" | "feed";
         title: string;
         body: string;
         why: string;
@@ -37751,7 +40333,7 @@ export interface AgentFeedsCardsGetResponse {
         } | null;
         rests_on: string[];
         made: string;
-        can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine")[];
+        can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore")[];
         choices: {
             id: string;
             text: string;
@@ -37760,20 +40342,32 @@ export interface AgentFeedsCardsGetResponse {
         spoken: string;
         state: "waiting" | "answered" | "skipped" | "withdrawn";
         answer: {
-            kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine";
+            kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore";
             choice?: string;
             text?: string;
+            files: ({
+                id: string;
+                bot: string;
+                name: string;
+                folder: string;
+                path: string;
+                kind: "page" | "picture" | "text" | "other";
+                bytes: number;
+                sum: string;
+                was_there: boolean;
+            })[];
             reason?: string;
+            instead?: string;
             at: string;
             by: string;
             said?: string;
             led_all: ({
-                what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you";
+                what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
                 title: string;
                 count: number;
             })[];
             led: {
-                what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you";
+                what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
                 title: string;
                 count: number;
             } | null;
@@ -37790,9 +40384,17 @@ export interface AgentFeedsCardsGetResponse {
             by: string;
             sure: number;
             proposal: boolean;
+            care: boolean;
         } | null;
         suggesting: boolean;
         unsure: boolean;
+        goes_on_from: {
+            what: "answer" | "bot" | "direction";
+            place: string;
+            question: string;
+            value: string;
+        } | null;
+        recommended: string;
         made_at: string;
         model: string;
         cost_usd: number;
@@ -37803,23 +40405,78 @@ export interface AgentFeedsCardsGetResponse {
             question: string;
             value: string;
         }[];
+        outcomes: ({
+            point: number;
+            state: "done" | "not_done" | "said";
+            question: string;
+            value: string;
+            title: string;
+            text: string;
+            text_cut: boolean;
+            needs: string;
+            link: string;
+            link_answers: string;
+            reply: number;
+            files: ({
+                path: string;
+                change: "new" | "changed" | "deleted";
+                kind: "page" | "picture" | "text" | "other";
+                bytes: number;
+                sum: string;
+                measure: boolean;
+                measured: "" | "fine" | "still_faulty" | "unmeasured";
+            })[];
+            files_more: number;
+            place: string;
+            other: {
+                choice: string;
+                text: string;
+            } | null;
+        })[];
+        answers_point: number;
+        answered: string;
+        changed: string;
+        wants: "photo" | "file" | "";
+        save_as: string;
+        link: string;
+        show: {
+            kind: "page" | "picture" | "text";
+            sum: string;
+            point: number;
+            n: number;
+        } | null;
+        approval: {
+            session_id: string;
+            gate_id: string;
+            question: boolean;
+            helper: string;
+            tool: string;
+            summary: string;
+            cut: boolean;
+            state: "open" | "ended";
+            outcome: "approved" | "allowed_session" | "denied" | "answered" | "auto_approved" | "timed_out" | "superseded" | "withdrawn" | "unknown" | "";
+        } | null;
     };
 }
 export interface AgentFeedsCardsAnswerRequest {
     /** What was pressed. The card lists what it takes in can. */
-    kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine";
-    /** The id of the answer. Needed with kind choice. */
+    kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore";
+    /** The id of the answer. Needed with kind choice. With not_for_me on a card of kind outcome: the point it is about. */
     choice?: string;
     /**
-     * Your own words. Needed with kind own.
+     * Your own words. Needed with kind own, unless files come with it.
      * @maxLength 2000
      */
     text?: string;
+    /** Ids of files in the chat of the card's bot, as POST /api/v1/agent/bots/{id}/files answers them; at most 4. Only on a card whose wants is not empty, with choice or own. With photo each has to be a picture, and the folder gets the picture as the chat has prepared it, without what a camera writes into it, such as the place. */
+    files?: string[];
     /**
      * With not_for_me: what is wrong. Not kept with another kind.
      * @maxLength 2000
      */
     reason?: string;
+    /** With not_for_me and choice on a card of kind outcome: the id in other of that result. The question is decided that way, and the Bot changes what it made; undo takes both back. */
+    instead?: string;
     /**
      * The Feed's revision you had when you answered. 0 or omitted: not known.
      * @minimum 0
@@ -37837,8 +40494,8 @@ export interface AgentFeedsCardsAnswerResponse {
             id: string;
             feed: string;
             bot: string;
-            kind: "question" | "idea" | "result" | "notice" | "take" | "for_you";
-            from: "made" | "noticed" | "bot";
+            kind: "question" | "idea" | "result" | "notice" | "take" | "for_you" | "outcome" | "approval";
+            from: "made" | "noticed" | "bot" | "feed";
             title: string;
             body: string;
             why: string;
@@ -37851,7 +40508,7 @@ export interface AgentFeedsCardsAnswerResponse {
             } | null;
             rests_on: string[];
             made: string;
-            can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine")[];
+            can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore")[];
             choices: {
                 id: string;
                 text: string;
@@ -37860,20 +40517,32 @@ export interface AgentFeedsCardsAnswerResponse {
             spoken: string;
             state: "waiting" | "answered" | "skipped" | "withdrawn";
             answer: {
-                kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine";
+                kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore";
                 choice?: string;
                 text?: string;
+                files: ({
+                    id: string;
+                    bot: string;
+                    name: string;
+                    folder: string;
+                    path: string;
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    was_there: boolean;
+                })[];
                 reason?: string;
+                instead?: string;
                 at: string;
                 by: string;
                 said?: string;
                 led_all: ({
-                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you";
+                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
                     title: string;
                     count: number;
                 })[];
                 led: {
-                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you";
+                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
                     title: string;
                     count: number;
                 } | null;
@@ -37890,9 +40559,17 @@ export interface AgentFeedsCardsAnswerResponse {
                 by: string;
                 sure: number;
                 proposal: boolean;
+                care: boolean;
             } | null;
             suggesting: boolean;
             unsure: boolean;
+            goes_on_from: {
+                what: "answer" | "bot" | "direction";
+                place: string;
+                question: string;
+                value: string;
+            } | null;
+            recommended: string;
             made_at: string;
             model: string;
             cost_usd: number;
@@ -37903,6 +40580,57 @@ export interface AgentFeedsCardsAnswerResponse {
                 question: string;
                 value: string;
             }[];
+            outcomes: ({
+                point: number;
+                state: "done" | "not_done" | "said";
+                question: string;
+                value: string;
+                title: string;
+                text: string;
+                text_cut: boolean;
+                needs: string;
+                link: string;
+                link_answers: string;
+                reply: number;
+                files: ({
+                    path: string;
+                    change: "new" | "changed" | "deleted";
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    measure: boolean;
+                    measured: "" | "fine" | "still_faulty" | "unmeasured";
+                })[];
+                files_more: number;
+                place: string;
+                other: {
+                    choice: string;
+                    text: string;
+                } | null;
+            })[];
+            answers_point: number;
+            answered: string;
+            changed: string;
+            wants: "photo" | "file" | "";
+            save_as: string;
+            link: string;
+            show: {
+                kind: "page" | "picture" | "text";
+                sum: string;
+                point: number;
+                n: number;
+            } | null;
+            approval: {
+                session_id: string;
+                gate_id: string;
+                question: boolean;
+                helper: string;
+                tool: string;
+                summary: string;
+                cut: boolean;
+                state: "open" | "ended";
+                outcome: "approved" | "allowed_session" | "denied" | "answered" | "auto_approved" | "timed_out" | "superseded" | "withdrawn" | "unknown" | "";
+            } | null;
         };
         page: {
             revision: number;
@@ -37916,6 +40644,7 @@ export interface AgentFeedsCardsAnswerResponse {
                     bot: string;
                     cards_day: number | null;
                     cards_today: number;
+                    waiting: number;
                 })[];
                 settings: {
                     tone: "lively" | "plain" | "warm" | "expert";
@@ -37935,6 +40664,8 @@ export interface AgentFeedsCardsAnswerResponse {
                             via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
                         } | null;
                         checks: boolean;
+                        questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                        work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
                     };
                     limit: "auto" | "off" | "amount";
                     limit_usd: number;
@@ -37943,6 +40674,7 @@ export interface AgentFeedsCardsAnswerResponse {
                         text: string;
                         at: string;
                     }[];
+                    dispatch: "auto" | "off";
                 };
                 state: "new" | "running" | "paused";
                 created_at: string;
@@ -37966,16 +40698,43 @@ export interface AgentFeedsCardsAnswerResponse {
                     kind: "cards" | "draft";
                     title: string;
                     made?: string;
+                    answers: string[];
                     since: string;
                 })[];
+                direction: {
+                    text: string;
+                    at: string;
+                    no_card: {
+                        answers: string[];
+                        code: "fell" | "nothing_new" | "failed";
+                        message: string;
+                        at: string;
+                    } | null;
+                } | null;
+                told_directly: {
+                    place: string;
+                    text: string;
+                    at: string;
+                }[];
                 problem: {
                     code: string;
                     message: string;
                     until: string | null;
                     at: string;
                 } | null;
+                no_card: {
+                    answers: string[];
+                    code: "fell" | "nothing_new" | "failed";
+                    message: string;
+                    at: string;
+                } | null;
                 checks_out: {
                     until: string | null;
+                } | null;
+                unread: {
+                    folder: boolean;
+                    bots: string[];
+                    since: string;
                 } | null;
                 match: ({
                     topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
@@ -37989,13 +40748,117 @@ export interface AgentFeedsCardsAnswerResponse {
                     of: number;
                     enough: boolean;
                 };
+                work: {
+                    state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                    bot: string;
+                    sends_at: string | null;
+                    trouble: string;
+                    waiting: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    sent: ({
+                        id: string;
+                        message: string;
+                        at: string;
+                        items: ({
+                            point: number;
+                            state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                            card: string;
+                            note: string;
+                            id: string;
+                            what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                            question: string;
+                            value: string;
+                            before: string;
+                            file_ids: string;
+                            asked_again: string;
+                        })[];
+                        state: "sent" | "working" | "answered" | "over";
+                        turn: string;
+                        reply: number;
+                        text: string;
+                        text_cut: boolean;
+                        helps: boolean;
+                        why: "" | "signed_out" | "limit" | "failed";
+                        began_at: string | null;
+                        ended_at: string | null;
+                    })[];
+                    on_the_way: number;
+                    quiet: {
+                        since: string;
+                        reason: "question" | "approval" | "helper" | "bot" | "queued" | "";
+                        card: string;
+                        session_id: string;
+                        gate_id: string;
+                        helper: string;
+                        helpers: number;
+                        began_at: string | null;
+                    } | null;
+                    making: {
+                        point: number;
+                        title: string;
+                        what: string;
+                        show: {
+                            kind: "page";
+                            sum: string;
+                        } | null;
+                        can: "own"[];
+                    } | null;
+                } | null;
+                ready: ({
+                    card: string;
+                    name: string;
+                    file: number;
+                    point: number;
+                    state: "done" | "not_done" | "said";
+                    question: string;
+                    value: string;
+                    title: string;
+                    text: string;
+                    text_cut: boolean;
+                    needs: string;
+                    link: string;
+                    link_answers: string;
+                    reply: number;
+                    files: ({
+                        path: string;
+                        change: "new" | "changed" | "deleted";
+                        kind: "page" | "picture" | "text" | "other";
+                        bytes: number;
+                        sum: string;
+                        measure: boolean;
+                        measured: "" | "fine" | "still_faulty" | "unmeasured";
+                    })[];
+                    files_more: number;
+                    place: string;
+                    other: {
+                        choice: string;
+                        text: string;
+                    } | null;
+                })[];
+                effort_notes: ({
+                    field: "models.questions_effort" | "models.work_effort";
+                    asked: string;
+                    efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
+                    message: string;
+                })[];
             };
             cards: ({
                 id: string;
                 feed: string;
                 bot: string;
-                kind: "question" | "idea" | "result" | "notice" | "take" | "for_you";
-                from: "made" | "noticed" | "bot";
+                kind: "question" | "idea" | "result" | "notice" | "take" | "for_you" | "outcome" | "approval";
+                from: "made" | "noticed" | "bot" | "feed";
                 title: string;
                 body: string;
                 why: string;
@@ -38008,7 +40871,7 @@ export interface AgentFeedsCardsAnswerResponse {
                 } | null;
                 rests_on: string[];
                 made: string;
-                can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine")[];
+                can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore")[];
                 choices: {
                     id: string;
                     text: string;
@@ -38017,20 +40880,32 @@ export interface AgentFeedsCardsAnswerResponse {
                 spoken: string;
                 state: "waiting" | "answered" | "skipped" | "withdrawn";
                 answer: {
-                    kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine";
+                    kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore";
                     choice?: string;
                     text?: string;
+                    files: ({
+                        id: string;
+                        bot: string;
+                        name: string;
+                        folder: string;
+                        path: string;
+                        kind: "page" | "picture" | "text" | "other";
+                        bytes: number;
+                        sum: string;
+                        was_there: boolean;
+                    })[];
                     reason?: string;
+                    instead?: string;
                     at: string;
                     by: string;
                     said?: string;
                     led_all: ({
-                        what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you";
+                        what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
                         title: string;
                         count: number;
                     })[];
                     led: {
-                        what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you";
+                        what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
                         title: string;
                         count: number;
                     } | null;
@@ -38047,9 +40922,17 @@ export interface AgentFeedsCardsAnswerResponse {
                     by: string;
                     sure: number;
                     proposal: boolean;
+                    care: boolean;
                 } | null;
                 suggesting: boolean;
                 unsure: boolean;
+                goes_on_from: {
+                    what: "answer" | "bot" | "direction";
+                    place: string;
+                    question: string;
+                    value: string;
+                } | null;
+                recommended: string;
                 made_at: string;
                 model: string;
                 cost_usd: number;
@@ -38060,6 +40943,57 @@ export interface AgentFeedsCardsAnswerResponse {
                     question: string;
                     value: string;
                 }[];
+                outcomes: ({
+                    point: number;
+                    state: "done" | "not_done" | "said";
+                    question: string;
+                    value: string;
+                    title: string;
+                    text: string;
+                    text_cut: boolean;
+                    needs: string;
+                    link: string;
+                    link_answers: string;
+                    reply: number;
+                    files: ({
+                        path: string;
+                        change: "new" | "changed" | "deleted";
+                        kind: "page" | "picture" | "text" | "other";
+                        bytes: number;
+                        sum: string;
+                        measure: boolean;
+                        measured: "" | "fine" | "still_faulty" | "unmeasured";
+                    })[];
+                    files_more: number;
+                    place: string;
+                    other: {
+                        choice: string;
+                        text: string;
+                    } | null;
+                })[];
+                answers_point: number;
+                answered: string;
+                changed: string;
+                wants: "photo" | "file" | "";
+                save_as: string;
+                link: string;
+                show: {
+                    kind: "page" | "picture" | "text";
+                    sum: string;
+                    point: number;
+                    n: number;
+                } | null;
+                approval: {
+                    session_id: string;
+                    gate_id: string;
+                    question: boolean;
+                    helper: string;
+                    tool: string;
+                    summary: string;
+                    cut: boolean;
+                    state: "open" | "ended";
+                    outcome: "approved" | "allowed_session" | "denied" | "answered" | "auto_approved" | "timed_out" | "superseded" | "withdrawn" | "unknown" | "";
+                } | null;
             })[];
             withdrawn: string[];
             for_you: {
@@ -38073,7 +41007,414 @@ export interface AgentFeedsCardsAnswerResponse {
                 title: string;
                 count: number;
             } | null;
+            files_kept: string[];
+            waiting_elsewhere: number;
         };
+    };
+}
+/**
+ * The file.
+ */
+export interface AgentFeedsCardsGetFileResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        path: string;
+        kind: "page" | "picture" | "text";
+        encoding: "utf-8" | "base64";
+        content: string;
+        same: boolean;
+    };
+}
+export interface AgentFeedsCardsReportMeasurementRequest {
+    /** The SHA-256 sum of the text that was measured, as in files. */
+    sum: string;
+    /** One short English sentence each; empty for none. The first 20 count, and 200 characters of each. */
+    faults: string[];
+}
+/**
+ * The Feed as it is now, with the first cards that wait.
+ */
+export interface AgentFeedsCardsReportMeasurementResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        revision: number;
+        feed: {
+            id: string;
+            name: string;
+            goal: string;
+            folder?: string;
+            bots: string[];
+            attached: ({
+                bot: string;
+                cards_day: number | null;
+                cards_today: number;
+                waiting: number;
+            })[];
+            settings: {
+                tone: "lively" | "plain" | "warm" | "expert";
+                suggestions: "when_asked" | "every_card" | "by_itself";
+                models: {
+                    setup: "auto" | "thrifty" | "best" | "own";
+                    questions: {
+                        model: string;
+                        via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
+                    };
+                    work: {
+                        model: string;
+                        via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
+                    };
+                    repair: {
+                        model: string;
+                        via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
+                    } | null;
+                    checks: boolean;
+                    questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                    work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                };
+                limit: "auto" | "off" | "amount";
+                limit_usd: number;
+                wishes: {
+                    id: string;
+                    text: string;
+                    at: string;
+                }[];
+                dispatch: "auto" | "off";
+            };
+            state: "new" | "running" | "paused";
+            created_at: string;
+            started_at: string | null;
+            revision: number;
+            counts: {
+                waiting: number;
+                new: number;
+                open: number;
+                decided: number;
+            };
+            today: {
+                day: string;
+                usd: number;
+                key_usd: number;
+                price_known: boolean;
+                limit_usd: number | null;
+                pays: "key" | "plan" | "free";
+            };
+            working: ({
+                kind: "cards" | "draft";
+                title: string;
+                made?: string;
+                answers: string[];
+                since: string;
+            })[];
+            direction: {
+                text: string;
+                at: string;
+                no_card: {
+                    answers: string[];
+                    code: "fell" | "nothing_new" | "failed";
+                    message: string;
+                    at: string;
+                } | null;
+            } | null;
+            told_directly: {
+                place: string;
+                text: string;
+                at: string;
+            }[];
+            problem: {
+                code: string;
+                message: string;
+                until: string | null;
+                at: string;
+            } | null;
+            no_card: {
+                answers: string[];
+                code: "fell" | "nothing_new" | "failed";
+                message: string;
+                at: string;
+            } | null;
+            checks_out: {
+                until: string | null;
+            } | null;
+            unread: {
+                folder: boolean;
+                bots: string[];
+                since: string;
+            } | null;
+            match: ({
+                topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
+                same: number;
+                of: number;
+                enough: boolean;
+            })[];
+            match_small: {
+                topic: string;
+                same: number;
+                of: number;
+                enough: boolean;
+            };
+            work: {
+                state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                bot: string;
+                sends_at: string | null;
+                trouble: string;
+                waiting: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                sent: ({
+                    id: string;
+                    message: string;
+                    at: string;
+                    items: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    state: "sent" | "working" | "answered" | "over";
+                    turn: string;
+                    reply: number;
+                    text: string;
+                    text_cut: boolean;
+                    helps: boolean;
+                    why: "" | "signed_out" | "limit" | "failed";
+                    began_at: string | null;
+                    ended_at: string | null;
+                })[];
+                on_the_way: number;
+                quiet: {
+                    since: string;
+                    reason: "question" | "approval" | "helper" | "bot" | "queued" | "";
+                    card: string;
+                    session_id: string;
+                    gate_id: string;
+                    helper: string;
+                    helpers: number;
+                    began_at: string | null;
+                } | null;
+                making: {
+                    point: number;
+                    title: string;
+                    what: string;
+                    show: {
+                        kind: "page";
+                        sum: string;
+                    } | null;
+                    can: "own"[];
+                } | null;
+            } | null;
+            ready: ({
+                card: string;
+                name: string;
+                file: number;
+                point: number;
+                state: "done" | "not_done" | "said";
+                question: string;
+                value: string;
+                title: string;
+                text: string;
+                text_cut: boolean;
+                needs: string;
+                link: string;
+                link_answers: string;
+                reply: number;
+                files: ({
+                    path: string;
+                    change: "new" | "changed" | "deleted";
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    measure: boolean;
+                    measured: "" | "fine" | "still_faulty" | "unmeasured";
+                })[];
+                files_more: number;
+                place: string;
+                other: {
+                    choice: string;
+                    text: string;
+                } | null;
+            })[];
+            effort_notes: ({
+                field: "models.questions_effort" | "models.work_effort";
+                asked: string;
+                efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
+                message: string;
+            })[];
+        };
+        cards: ({
+            id: string;
+            feed: string;
+            bot: string;
+            kind: "question" | "idea" | "result" | "notice" | "take" | "for_you" | "outcome" | "approval";
+            from: "made" | "noticed" | "bot" | "feed";
+            title: string;
+            body: string;
+            why: string;
+            topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" | "";
+            place: string;
+            progress: {
+                area: string;
+                done: number;
+                total: number;
+            } | null;
+            rests_on: string[];
+            made: string;
+            can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore")[];
+            choices: {
+                id: string;
+                text: string;
+                sub: string;
+            }[];
+            spoken: string;
+            state: "waiting" | "answered" | "skipped" | "withdrawn";
+            answer: {
+                kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore";
+                choice?: string;
+                text?: string;
+                files: ({
+                    id: string;
+                    bot: string;
+                    name: string;
+                    folder: string;
+                    path: string;
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    was_there: boolean;
+                })[];
+                reason?: string;
+                instead?: string;
+                at: string;
+                by: string;
+                said?: string;
+                led_all: ({
+                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
+                    title: string;
+                    count: number;
+                })[];
+                led: {
+                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
+                    title: string;
+                    count: number;
+                } | null;
+                note: {
+                    what: "only_suggested";
+                    topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
+                } | null;
+            } | null;
+            suggested: {
+                choice: string;
+                text: string;
+                reason: string;
+                source: string;
+                by: string;
+                sure: number;
+                proposal: boolean;
+                care: boolean;
+            } | null;
+            suggesting: boolean;
+            unsure: boolean;
+            goes_on_from: {
+                what: "answer" | "bot" | "direction";
+                place: string;
+                question: string;
+                value: string;
+            } | null;
+            recommended: string;
+            made_at: string;
+            model: string;
+            cost_usd: number;
+            small: boolean;
+            items: {
+                card: string;
+                place: string;
+                question: string;
+                value: string;
+            }[];
+            outcomes: ({
+                point: number;
+                state: "done" | "not_done" | "said";
+                question: string;
+                value: string;
+                title: string;
+                text: string;
+                text_cut: boolean;
+                needs: string;
+                link: string;
+                link_answers: string;
+                reply: number;
+                files: ({
+                    path: string;
+                    change: "new" | "changed" | "deleted";
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    measure: boolean;
+                    measured: "" | "fine" | "still_faulty" | "unmeasured";
+                })[];
+                files_more: number;
+                place: string;
+                other: {
+                    choice: string;
+                    text: string;
+                } | null;
+            })[];
+            answers_point: number;
+            answered: string;
+            changed: string;
+            wants: "photo" | "file" | "";
+            save_as: string;
+            link: string;
+            show: {
+                kind: "page" | "picture" | "text";
+                sum: string;
+                point: number;
+                n: number;
+            } | null;
+            approval: {
+                session_id: string;
+                gate_id: string;
+                question: boolean;
+                helper: string;
+                tool: string;
+                summary: string;
+                cut: boolean;
+                state: "open" | "ended";
+                outcome: "approved" | "allowed_session" | "denied" | "answered" | "auto_approved" | "timed_out" | "superseded" | "withdrawn" | "unknown" | "";
+            } | null;
+        })[];
+        withdrawn: string[];
+        for_you: {
+            card: string;
+            place: string;
+            question: string;
+            value: string;
+        }[];
+        undone: {
+            what: "stopped" | "discarded" | "nothing";
+            title: string;
+            count: number;
+        } | null;
+        files_kept: string[];
+        waiting_elsewhere: number;
     };
 }
 /**
@@ -38101,6 +41442,783 @@ export interface AgentFeedsCostsListResponse {
             stopped?: boolean;
             ms: number;
         })[];
+    };
+}
+export interface AgentFeedsDirectionSetRequest {
+    /**
+     * What you want to be asked about next, in your words. Empty: nothing in particular.
+     * @maxLength 200
+     */
+    text: string;
+}
+/**
+ * The Feed as it is now, with the first cards that wait.
+ */
+export interface AgentFeedsDirectionSetResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        revision: number;
+        feed: {
+            id: string;
+            name: string;
+            goal: string;
+            folder?: string;
+            bots: string[];
+            attached: ({
+                bot: string;
+                cards_day: number | null;
+                cards_today: number;
+                waiting: number;
+            })[];
+            settings: {
+                tone: "lively" | "plain" | "warm" | "expert";
+                suggestions: "when_asked" | "every_card" | "by_itself";
+                models: {
+                    setup: "auto" | "thrifty" | "best" | "own";
+                    questions: {
+                        model: string;
+                        via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
+                    };
+                    work: {
+                        model: string;
+                        via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
+                    };
+                    repair: {
+                        model: string;
+                        via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
+                    } | null;
+                    checks: boolean;
+                    questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                    work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                };
+                limit: "auto" | "off" | "amount";
+                limit_usd: number;
+                wishes: {
+                    id: string;
+                    text: string;
+                    at: string;
+                }[];
+                dispatch: "auto" | "off";
+            };
+            state: "new" | "running" | "paused";
+            created_at: string;
+            started_at: string | null;
+            revision: number;
+            counts: {
+                waiting: number;
+                new: number;
+                open: number;
+                decided: number;
+            };
+            today: {
+                day: string;
+                usd: number;
+                key_usd: number;
+                price_known: boolean;
+                limit_usd: number | null;
+                pays: "key" | "plan" | "free";
+            };
+            working: ({
+                kind: "cards" | "draft";
+                title: string;
+                made?: string;
+                answers: string[];
+                since: string;
+            })[];
+            direction: {
+                text: string;
+                at: string;
+                no_card: {
+                    answers: string[];
+                    code: "fell" | "nothing_new" | "failed";
+                    message: string;
+                    at: string;
+                } | null;
+            } | null;
+            told_directly: {
+                place: string;
+                text: string;
+                at: string;
+            }[];
+            problem: {
+                code: string;
+                message: string;
+                until: string | null;
+                at: string;
+            } | null;
+            no_card: {
+                answers: string[];
+                code: "fell" | "nothing_new" | "failed";
+                message: string;
+                at: string;
+            } | null;
+            checks_out: {
+                until: string | null;
+            } | null;
+            unread: {
+                folder: boolean;
+                bots: string[];
+                since: string;
+            } | null;
+            match: ({
+                topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
+                same: number;
+                of: number;
+                enough: boolean;
+            })[];
+            match_small: {
+                topic: string;
+                same: number;
+                of: number;
+                enough: boolean;
+            };
+            work: {
+                state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                bot: string;
+                sends_at: string | null;
+                trouble: string;
+                waiting: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                sent: ({
+                    id: string;
+                    message: string;
+                    at: string;
+                    items: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    state: "sent" | "working" | "answered" | "over";
+                    turn: string;
+                    reply: number;
+                    text: string;
+                    text_cut: boolean;
+                    helps: boolean;
+                    why: "" | "signed_out" | "limit" | "failed";
+                    began_at: string | null;
+                    ended_at: string | null;
+                })[];
+                on_the_way: number;
+                quiet: {
+                    since: string;
+                    reason: "question" | "approval" | "helper" | "bot" | "queued" | "";
+                    card: string;
+                    session_id: string;
+                    gate_id: string;
+                    helper: string;
+                    helpers: number;
+                    began_at: string | null;
+                } | null;
+                making: {
+                    point: number;
+                    title: string;
+                    what: string;
+                    show: {
+                        kind: "page";
+                        sum: string;
+                    } | null;
+                    can: "own"[];
+                } | null;
+            } | null;
+            ready: ({
+                card: string;
+                name: string;
+                file: number;
+                point: number;
+                state: "done" | "not_done" | "said";
+                question: string;
+                value: string;
+                title: string;
+                text: string;
+                text_cut: boolean;
+                needs: string;
+                link: string;
+                link_answers: string;
+                reply: number;
+                files: ({
+                    path: string;
+                    change: "new" | "changed" | "deleted";
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    measure: boolean;
+                    measured: "" | "fine" | "still_faulty" | "unmeasured";
+                })[];
+                files_more: number;
+                place: string;
+                other: {
+                    choice: string;
+                    text: string;
+                } | null;
+            })[];
+            effort_notes: ({
+                field: "models.questions_effort" | "models.work_effort";
+                asked: string;
+                efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
+                message: string;
+            })[];
+        };
+        cards: ({
+            id: string;
+            feed: string;
+            bot: string;
+            kind: "question" | "idea" | "result" | "notice" | "take" | "for_you" | "outcome" | "approval";
+            from: "made" | "noticed" | "bot" | "feed";
+            title: string;
+            body: string;
+            why: string;
+            topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" | "";
+            place: string;
+            progress: {
+                area: string;
+                done: number;
+                total: number;
+            } | null;
+            rests_on: string[];
+            made: string;
+            can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore")[];
+            choices: {
+                id: string;
+                text: string;
+                sub: string;
+            }[];
+            spoken: string;
+            state: "waiting" | "answered" | "skipped" | "withdrawn";
+            answer: {
+                kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore";
+                choice?: string;
+                text?: string;
+                files: ({
+                    id: string;
+                    bot: string;
+                    name: string;
+                    folder: string;
+                    path: string;
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    was_there: boolean;
+                })[];
+                reason?: string;
+                instead?: string;
+                at: string;
+                by: string;
+                said?: string;
+                led_all: ({
+                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
+                    title: string;
+                    count: number;
+                })[];
+                led: {
+                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
+                    title: string;
+                    count: number;
+                } | null;
+                note: {
+                    what: "only_suggested";
+                    topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
+                } | null;
+            } | null;
+            suggested: {
+                choice: string;
+                text: string;
+                reason: string;
+                source: string;
+                by: string;
+                sure: number;
+                proposal: boolean;
+                care: boolean;
+            } | null;
+            suggesting: boolean;
+            unsure: boolean;
+            goes_on_from: {
+                what: "answer" | "bot" | "direction";
+                place: string;
+                question: string;
+                value: string;
+            } | null;
+            recommended: string;
+            made_at: string;
+            model: string;
+            cost_usd: number;
+            small: boolean;
+            items: {
+                card: string;
+                place: string;
+                question: string;
+                value: string;
+            }[];
+            outcomes: ({
+                point: number;
+                state: "done" | "not_done" | "said";
+                question: string;
+                value: string;
+                title: string;
+                text: string;
+                text_cut: boolean;
+                needs: string;
+                link: string;
+                link_answers: string;
+                reply: number;
+                files: ({
+                    path: string;
+                    change: "new" | "changed" | "deleted";
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    measure: boolean;
+                    measured: "" | "fine" | "still_faulty" | "unmeasured";
+                })[];
+                files_more: number;
+                place: string;
+                other: {
+                    choice: string;
+                    text: string;
+                } | null;
+            })[];
+            answers_point: number;
+            answered: string;
+            changed: string;
+            wants: "photo" | "file" | "";
+            save_as: string;
+            link: string;
+            show: {
+                kind: "page" | "picture" | "text";
+                sum: string;
+                point: number;
+                n: number;
+            } | null;
+            approval: {
+                session_id: string;
+                gate_id: string;
+                question: boolean;
+                helper: string;
+                tool: string;
+                summary: string;
+                cut: boolean;
+                state: "open" | "ended";
+                outcome: "approved" | "allowed_session" | "denied" | "answered" | "auto_approved" | "timed_out" | "superseded" | "withdrawn" | "unknown" | "";
+            } | null;
+        })[];
+        withdrawn: string[];
+        for_you: {
+            card: string;
+            place: string;
+            question: string;
+            value: string;
+        }[];
+        undone: {
+            what: "stopped" | "discarded" | "nothing";
+            title: string;
+            count: number;
+        } | null;
+        files_kept: string[];
+        waiting_elsewhere: number;
+    };
+}
+/**
+ * The Feed as it is now, with the first cards that wait.
+ */
+export interface AgentFeedsDirectionTellResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        revision: number;
+        feed: {
+            id: string;
+            name: string;
+            goal: string;
+            folder?: string;
+            bots: string[];
+            attached: ({
+                bot: string;
+                cards_day: number | null;
+                cards_today: number;
+                waiting: number;
+            })[];
+            settings: {
+                tone: "lively" | "plain" | "warm" | "expert";
+                suggestions: "when_asked" | "every_card" | "by_itself";
+                models: {
+                    setup: "auto" | "thrifty" | "best" | "own";
+                    questions: {
+                        model: string;
+                        via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
+                    };
+                    work: {
+                        model: string;
+                        via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
+                    };
+                    repair: {
+                        model: string;
+                        via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
+                    } | null;
+                    checks: boolean;
+                    questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                    work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                };
+                limit: "auto" | "off" | "amount";
+                limit_usd: number;
+                wishes: {
+                    id: string;
+                    text: string;
+                    at: string;
+                }[];
+                dispatch: "auto" | "off";
+            };
+            state: "new" | "running" | "paused";
+            created_at: string;
+            started_at: string | null;
+            revision: number;
+            counts: {
+                waiting: number;
+                new: number;
+                open: number;
+                decided: number;
+            };
+            today: {
+                day: string;
+                usd: number;
+                key_usd: number;
+                price_known: boolean;
+                limit_usd: number | null;
+                pays: "key" | "plan" | "free";
+            };
+            working: ({
+                kind: "cards" | "draft";
+                title: string;
+                made?: string;
+                answers: string[];
+                since: string;
+            })[];
+            direction: {
+                text: string;
+                at: string;
+                no_card: {
+                    answers: string[];
+                    code: "fell" | "nothing_new" | "failed";
+                    message: string;
+                    at: string;
+                } | null;
+            } | null;
+            told_directly: {
+                place: string;
+                text: string;
+                at: string;
+            }[];
+            problem: {
+                code: string;
+                message: string;
+                until: string | null;
+                at: string;
+            } | null;
+            no_card: {
+                answers: string[];
+                code: "fell" | "nothing_new" | "failed";
+                message: string;
+                at: string;
+            } | null;
+            checks_out: {
+                until: string | null;
+            } | null;
+            unread: {
+                folder: boolean;
+                bots: string[];
+                since: string;
+            } | null;
+            match: ({
+                topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
+                same: number;
+                of: number;
+                enough: boolean;
+            })[];
+            match_small: {
+                topic: string;
+                same: number;
+                of: number;
+                enough: boolean;
+            };
+            work: {
+                state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                bot: string;
+                sends_at: string | null;
+                trouble: string;
+                waiting: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                sent: ({
+                    id: string;
+                    message: string;
+                    at: string;
+                    items: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    state: "sent" | "working" | "answered" | "over";
+                    turn: string;
+                    reply: number;
+                    text: string;
+                    text_cut: boolean;
+                    helps: boolean;
+                    why: "" | "signed_out" | "limit" | "failed";
+                    began_at: string | null;
+                    ended_at: string | null;
+                })[];
+                on_the_way: number;
+                quiet: {
+                    since: string;
+                    reason: "question" | "approval" | "helper" | "bot" | "queued" | "";
+                    card: string;
+                    session_id: string;
+                    gate_id: string;
+                    helper: string;
+                    helpers: number;
+                    began_at: string | null;
+                } | null;
+                making: {
+                    point: number;
+                    title: string;
+                    what: string;
+                    show: {
+                        kind: "page";
+                        sum: string;
+                    } | null;
+                    can: "own"[];
+                } | null;
+            } | null;
+            ready: ({
+                card: string;
+                name: string;
+                file: number;
+                point: number;
+                state: "done" | "not_done" | "said";
+                question: string;
+                value: string;
+                title: string;
+                text: string;
+                text_cut: boolean;
+                needs: string;
+                link: string;
+                link_answers: string;
+                reply: number;
+                files: ({
+                    path: string;
+                    change: "new" | "changed" | "deleted";
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    measure: boolean;
+                    measured: "" | "fine" | "still_faulty" | "unmeasured";
+                })[];
+                files_more: number;
+                place: string;
+                other: {
+                    choice: string;
+                    text: string;
+                } | null;
+            })[];
+            effort_notes: ({
+                field: "models.questions_effort" | "models.work_effort";
+                asked: string;
+                efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
+                message: string;
+            })[];
+        };
+        cards: ({
+            id: string;
+            feed: string;
+            bot: string;
+            kind: "question" | "idea" | "result" | "notice" | "take" | "for_you" | "outcome" | "approval";
+            from: "made" | "noticed" | "bot" | "feed";
+            title: string;
+            body: string;
+            why: string;
+            topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" | "";
+            place: string;
+            progress: {
+                area: string;
+                done: number;
+                total: number;
+            } | null;
+            rests_on: string[];
+            made: string;
+            can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore")[];
+            choices: {
+                id: string;
+                text: string;
+                sub: string;
+            }[];
+            spoken: string;
+            state: "waiting" | "answered" | "skipped" | "withdrawn";
+            answer: {
+                kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore";
+                choice?: string;
+                text?: string;
+                files: ({
+                    id: string;
+                    bot: string;
+                    name: string;
+                    folder: string;
+                    path: string;
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    was_there: boolean;
+                })[];
+                reason?: string;
+                instead?: string;
+                at: string;
+                by: string;
+                said?: string;
+                led_all: ({
+                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
+                    title: string;
+                    count: number;
+                })[];
+                led: {
+                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
+                    title: string;
+                    count: number;
+                } | null;
+                note: {
+                    what: "only_suggested";
+                    topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
+                } | null;
+            } | null;
+            suggested: {
+                choice: string;
+                text: string;
+                reason: string;
+                source: string;
+                by: string;
+                sure: number;
+                proposal: boolean;
+                care: boolean;
+            } | null;
+            suggesting: boolean;
+            unsure: boolean;
+            goes_on_from: {
+                what: "answer" | "bot" | "direction";
+                place: string;
+                question: string;
+                value: string;
+            } | null;
+            recommended: string;
+            made_at: string;
+            model: string;
+            cost_usd: number;
+            small: boolean;
+            items: {
+                card: string;
+                place: string;
+                question: string;
+                value: string;
+            }[];
+            outcomes: ({
+                point: number;
+                state: "done" | "not_done" | "said";
+                question: string;
+                value: string;
+                title: string;
+                text: string;
+                text_cut: boolean;
+                needs: string;
+                link: string;
+                link_answers: string;
+                reply: number;
+                files: ({
+                    path: string;
+                    change: "new" | "changed" | "deleted";
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    measure: boolean;
+                    measured: "" | "fine" | "still_faulty" | "unmeasured";
+                })[];
+                files_more: number;
+                place: string;
+                other: {
+                    choice: string;
+                    text: string;
+                } | null;
+            })[];
+            answers_point: number;
+            answered: string;
+            changed: string;
+            wants: "photo" | "file" | "";
+            save_as: string;
+            link: string;
+            show: {
+                kind: "page" | "picture" | "text";
+                sum: string;
+                point: number;
+                n: number;
+            } | null;
+            approval: {
+                session_id: string;
+                gate_id: string;
+                question: boolean;
+                helper: string;
+                tool: string;
+                summary: string;
+                cut: boolean;
+                state: "open" | "ended";
+                outcome: "approved" | "allowed_session" | "denied" | "answered" | "auto_approved" | "timed_out" | "superseded" | "withdrawn" | "unknown" | "";
+            } | null;
+        })[];
+        withdrawn: string[];
+        for_you: {
+            card: string;
+            place: string;
+            question: string;
+            value: string;
+        }[];
+        undone: {
+            what: "stopped" | "discarded" | "nothing";
+            title: string;
+            count: number;
+        } | null;
+        files_kept: string[];
+        waiting_elsewhere: number;
     };
 }
 /**
@@ -38133,12 +42251,15 @@ export interface AgentFeedsMadeListResponse {
             }[];
             why: string;
             seen: boolean;
+            unchecked: boolean;
             judged: boolean;
             at: string;
             put_in: {
                 path: string;
                 at: string;
+                was_there: boolean;
             } | null;
+            note: string;
             model: string;
             cost_usd: number;
         })[];
@@ -38174,12 +42295,15 @@ export interface AgentFeedsMadeGetResponse {
             }[];
             why: string;
             seen: boolean;
+            unchecked: boolean;
             judged: boolean;
             at: string;
             put_in: {
                 path: string;
                 at: string;
+                was_there: boolean;
             } | null;
+            note: string;
             model: string;
             cost_usd: number;
         };
@@ -38187,7 +42311,7 @@ export interface AgentFeedsMadeGetResponse {
     };
 }
 /**
- * The new version, which is being written or waits for its turn.
+ * The new version, which is being written or waits for its turn. Sent twice, both answers name the same version, which may be finished by then.
  */
 export interface AgentFeedsMadeRemakeResponse {
     statusCode: number;
@@ -38215,12 +42339,15 @@ export interface AgentFeedsMadeRemakeResponse {
         }[];
         why: string;
         seen: boolean;
+        unchecked: boolean;
         judged: boolean;
         at: string;
         put_in: {
             path: string;
             at: string;
+            was_there: boolean;
         } | null;
+        note: string;
         model: string;
         cost_usd: number;
     };
@@ -38258,12 +42385,15 @@ export interface AgentFeedsMadeExportResponse {
         }[];
         why: string;
         seen: boolean;
+        unchecked: boolean;
         judged: boolean;
         at: string;
         put_in: {
             path: string;
             at: string;
+            was_there: boolean;
         } | null;
+        note: string;
         model: string;
         cost_usd: number;
     };
@@ -38297,14 +42427,425 @@ export interface AgentFeedsMadeWithdrawResponse {
         }[];
         why: string;
         seen: boolean;
+        unchecked: boolean;
         judged: boolean;
         at: string;
         put_in: {
             path: string;
             at: string;
+            was_there: boolean;
         } | null;
+        note: string;
         model: string;
         cost_usd: number;
+    };
+}
+export interface AgentFeedsMakingTellRequest {
+    /** The number, as in work.making; 1 or more. */
+    point: number;
+    /**
+     * What you want to say about it.
+     * @maxLength 2000
+     */
+    text: string;
+}
+/**
+ * The Feed as it is now, with the first cards that wait.
+ */
+export interface AgentFeedsMakingTellResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        revision: number;
+        feed: {
+            id: string;
+            name: string;
+            goal: string;
+            folder?: string;
+            bots: string[];
+            attached: ({
+                bot: string;
+                cards_day: number | null;
+                cards_today: number;
+                waiting: number;
+            })[];
+            settings: {
+                tone: "lively" | "plain" | "warm" | "expert";
+                suggestions: "when_asked" | "every_card" | "by_itself";
+                models: {
+                    setup: "auto" | "thrifty" | "best" | "own";
+                    questions: {
+                        model: string;
+                        via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
+                    };
+                    work: {
+                        model: string;
+                        via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
+                    };
+                    repair: {
+                        model: string;
+                        via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
+                    } | null;
+                    checks: boolean;
+                    questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                    work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                };
+                limit: "auto" | "off" | "amount";
+                limit_usd: number;
+                wishes: {
+                    id: string;
+                    text: string;
+                    at: string;
+                }[];
+                dispatch: "auto" | "off";
+            };
+            state: "new" | "running" | "paused";
+            created_at: string;
+            started_at: string | null;
+            revision: number;
+            counts: {
+                waiting: number;
+                new: number;
+                open: number;
+                decided: number;
+            };
+            today: {
+                day: string;
+                usd: number;
+                key_usd: number;
+                price_known: boolean;
+                limit_usd: number | null;
+                pays: "key" | "plan" | "free";
+            };
+            working: ({
+                kind: "cards" | "draft";
+                title: string;
+                made?: string;
+                answers: string[];
+                since: string;
+            })[];
+            direction: {
+                text: string;
+                at: string;
+                no_card: {
+                    answers: string[];
+                    code: "fell" | "nothing_new" | "failed";
+                    message: string;
+                    at: string;
+                } | null;
+            } | null;
+            told_directly: {
+                place: string;
+                text: string;
+                at: string;
+            }[];
+            problem: {
+                code: string;
+                message: string;
+                until: string | null;
+                at: string;
+            } | null;
+            no_card: {
+                answers: string[];
+                code: "fell" | "nothing_new" | "failed";
+                message: string;
+                at: string;
+            } | null;
+            checks_out: {
+                until: string | null;
+            } | null;
+            unread: {
+                folder: boolean;
+                bots: string[];
+                since: string;
+            } | null;
+            match: ({
+                topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
+                same: number;
+                of: number;
+                enough: boolean;
+            })[];
+            match_small: {
+                topic: string;
+                same: number;
+                of: number;
+                enough: boolean;
+            };
+            work: {
+                state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                bot: string;
+                sends_at: string | null;
+                trouble: string;
+                waiting: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                sent: ({
+                    id: string;
+                    message: string;
+                    at: string;
+                    items: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    state: "sent" | "working" | "answered" | "over";
+                    turn: string;
+                    reply: number;
+                    text: string;
+                    text_cut: boolean;
+                    helps: boolean;
+                    why: "" | "signed_out" | "limit" | "failed";
+                    began_at: string | null;
+                    ended_at: string | null;
+                })[];
+                on_the_way: number;
+                quiet: {
+                    since: string;
+                    reason: "question" | "approval" | "helper" | "bot" | "queued" | "";
+                    card: string;
+                    session_id: string;
+                    gate_id: string;
+                    helper: string;
+                    helpers: number;
+                    began_at: string | null;
+                } | null;
+                making: {
+                    point: number;
+                    title: string;
+                    what: string;
+                    show: {
+                        kind: "page";
+                        sum: string;
+                    } | null;
+                    can: "own"[];
+                } | null;
+            } | null;
+            ready: ({
+                card: string;
+                name: string;
+                file: number;
+                point: number;
+                state: "done" | "not_done" | "said";
+                question: string;
+                value: string;
+                title: string;
+                text: string;
+                text_cut: boolean;
+                needs: string;
+                link: string;
+                link_answers: string;
+                reply: number;
+                files: ({
+                    path: string;
+                    change: "new" | "changed" | "deleted";
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    measure: boolean;
+                    measured: "" | "fine" | "still_faulty" | "unmeasured";
+                })[];
+                files_more: number;
+                place: string;
+                other: {
+                    choice: string;
+                    text: string;
+                } | null;
+            })[];
+            effort_notes: ({
+                field: "models.questions_effort" | "models.work_effort";
+                asked: string;
+                efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
+                message: string;
+            })[];
+        };
+        cards: ({
+            id: string;
+            feed: string;
+            bot: string;
+            kind: "question" | "idea" | "result" | "notice" | "take" | "for_you" | "outcome" | "approval";
+            from: "made" | "noticed" | "bot" | "feed";
+            title: string;
+            body: string;
+            why: string;
+            topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" | "";
+            place: string;
+            progress: {
+                area: string;
+                done: number;
+                total: number;
+            } | null;
+            rests_on: string[];
+            made: string;
+            can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore")[];
+            choices: {
+                id: string;
+                text: string;
+                sub: string;
+            }[];
+            spoken: string;
+            state: "waiting" | "answered" | "skipped" | "withdrawn";
+            answer: {
+                kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore";
+                choice?: string;
+                text?: string;
+                files: ({
+                    id: string;
+                    bot: string;
+                    name: string;
+                    folder: string;
+                    path: string;
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    was_there: boolean;
+                })[];
+                reason?: string;
+                instead?: string;
+                at: string;
+                by: string;
+                said?: string;
+                led_all: ({
+                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
+                    title: string;
+                    count: number;
+                })[];
+                led: {
+                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
+                    title: string;
+                    count: number;
+                } | null;
+                note: {
+                    what: "only_suggested";
+                    topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
+                } | null;
+            } | null;
+            suggested: {
+                choice: string;
+                text: string;
+                reason: string;
+                source: string;
+                by: string;
+                sure: number;
+                proposal: boolean;
+                care: boolean;
+            } | null;
+            suggesting: boolean;
+            unsure: boolean;
+            goes_on_from: {
+                what: "answer" | "bot" | "direction";
+                place: string;
+                question: string;
+                value: string;
+            } | null;
+            recommended: string;
+            made_at: string;
+            model: string;
+            cost_usd: number;
+            small: boolean;
+            items: {
+                card: string;
+                place: string;
+                question: string;
+                value: string;
+            }[];
+            outcomes: ({
+                point: number;
+                state: "done" | "not_done" | "said";
+                question: string;
+                value: string;
+                title: string;
+                text: string;
+                text_cut: boolean;
+                needs: string;
+                link: string;
+                link_answers: string;
+                reply: number;
+                files: ({
+                    path: string;
+                    change: "new" | "changed" | "deleted";
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    measure: boolean;
+                    measured: "" | "fine" | "still_faulty" | "unmeasured";
+                })[];
+                files_more: number;
+                place: string;
+                other: {
+                    choice: string;
+                    text: string;
+                } | null;
+            })[];
+            answers_point: number;
+            answered: string;
+            changed: string;
+            wants: "photo" | "file" | "";
+            save_as: string;
+            link: string;
+            show: {
+                kind: "page" | "picture" | "text";
+                sum: string;
+                point: number;
+                n: number;
+            } | null;
+            approval: {
+                session_id: string;
+                gate_id: string;
+                question: boolean;
+                helper: string;
+                tool: string;
+                summary: string;
+                cut: boolean;
+                state: "open" | "ended";
+                outcome: "approved" | "allowed_session" | "denied" | "answered" | "auto_approved" | "timed_out" | "superseded" | "withdrawn" | "unknown" | "";
+            } | null;
+        })[];
+        withdrawn: string[];
+        for_you: {
+            card: string;
+            place: string;
+            question: string;
+            value: string;
+        }[];
+        undone: {
+            what: "stopped" | "discarded" | "nothing";
+            title: string;
+            count: number;
+        } | null;
+        files_kept: string[];
+        waiting_elsewhere: number;
+    };
+}
+/**
+ * The page.
+ */
+export interface AgentFeedsMakingGetResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        path: string;
+        kind: "page" | "picture" | "text";
+        encoding: "utf-8" | "base64";
+        content: string;
+        same: boolean;
     };
 }
 /**
@@ -38318,7 +42859,7 @@ export interface AgentFeedsMapGetResponse {
             id: string;
             area: string;
             question: string;
-            state: "open" | "decided" | "made" | "for_you";
+            state: "open" | "decided" | "made" | "for_you" | "ignored";
             value: string;
             short: string;
             bot: string;
@@ -38330,6 +42871,17 @@ export interface AgentFeedsMapGetResponse {
                 value: string;
                 at: string;
             }[];
+            files: ({
+                id: string;
+                bot: string;
+                name: string;
+                folder: string;
+                path: string;
+                kind: "page" | "picture" | "text" | "other";
+                bytes: number;
+                sum: string;
+                was_there: boolean;
+            })[];
         })[];
     };
 }
@@ -38351,7 +42903,7 @@ export interface AgentFeedsMapDecideResponse {
             id: string;
             area: string;
             question: string;
-            state: "open" | "decided" | "made" | "for_you";
+            state: "open" | "decided" | "made" | "for_you" | "ignored";
             value: string;
             short: string;
             bot: string;
@@ -38363,6 +42915,17 @@ export interface AgentFeedsMapDecideResponse {
                 value: string;
                 at: string;
             }[];
+            files: ({
+                id: string;
+                bot: string;
+                name: string;
+                folder: string;
+                path: string;
+                kind: "page" | "picture" | "text" | "other";
+                bytes: number;
+                sum: string;
+                was_there: boolean;
+            })[];
         };
         page: {
             revision: number;
@@ -38376,6 +42939,7 @@ export interface AgentFeedsMapDecideResponse {
                     bot: string;
                     cards_day: number | null;
                     cards_today: number;
+                    waiting: number;
                 })[];
                 settings: {
                     tone: "lively" | "plain" | "warm" | "expert";
@@ -38395,6 +42959,8 @@ export interface AgentFeedsMapDecideResponse {
                             via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
                         } | null;
                         checks: boolean;
+                        questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                        work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
                     };
                     limit: "auto" | "off" | "amount";
                     limit_usd: number;
@@ -38403,6 +42969,7 @@ export interface AgentFeedsMapDecideResponse {
                         text: string;
                         at: string;
                     }[];
+                    dispatch: "auto" | "off";
                 };
                 state: "new" | "running" | "paused";
                 created_at: string;
@@ -38426,16 +42993,43 @@ export interface AgentFeedsMapDecideResponse {
                     kind: "cards" | "draft";
                     title: string;
                     made?: string;
+                    answers: string[];
                     since: string;
                 })[];
+                direction: {
+                    text: string;
+                    at: string;
+                    no_card: {
+                        answers: string[];
+                        code: "fell" | "nothing_new" | "failed";
+                        message: string;
+                        at: string;
+                    } | null;
+                } | null;
+                told_directly: {
+                    place: string;
+                    text: string;
+                    at: string;
+                }[];
                 problem: {
                     code: string;
                     message: string;
                     until: string | null;
                     at: string;
                 } | null;
+                no_card: {
+                    answers: string[];
+                    code: "fell" | "nothing_new" | "failed";
+                    message: string;
+                    at: string;
+                } | null;
                 checks_out: {
                     until: string | null;
+                } | null;
+                unread: {
+                    folder: boolean;
+                    bots: string[];
+                    since: string;
                 } | null;
                 match: ({
                     topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
@@ -38449,13 +43043,117 @@ export interface AgentFeedsMapDecideResponse {
                     of: number;
                     enough: boolean;
                 };
+                work: {
+                    state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                    bot: string;
+                    sends_at: string | null;
+                    trouble: string;
+                    waiting: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    sent: ({
+                        id: string;
+                        message: string;
+                        at: string;
+                        items: ({
+                            point: number;
+                            state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                            card: string;
+                            note: string;
+                            id: string;
+                            what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                            question: string;
+                            value: string;
+                            before: string;
+                            file_ids: string;
+                            asked_again: string;
+                        })[];
+                        state: "sent" | "working" | "answered" | "over";
+                        turn: string;
+                        reply: number;
+                        text: string;
+                        text_cut: boolean;
+                        helps: boolean;
+                        why: "" | "signed_out" | "limit" | "failed";
+                        began_at: string | null;
+                        ended_at: string | null;
+                    })[];
+                    on_the_way: number;
+                    quiet: {
+                        since: string;
+                        reason: "question" | "approval" | "helper" | "bot" | "queued" | "";
+                        card: string;
+                        session_id: string;
+                        gate_id: string;
+                        helper: string;
+                        helpers: number;
+                        began_at: string | null;
+                    } | null;
+                    making: {
+                        point: number;
+                        title: string;
+                        what: string;
+                        show: {
+                            kind: "page";
+                            sum: string;
+                        } | null;
+                        can: "own"[];
+                    } | null;
+                } | null;
+                ready: ({
+                    card: string;
+                    name: string;
+                    file: number;
+                    point: number;
+                    state: "done" | "not_done" | "said";
+                    question: string;
+                    value: string;
+                    title: string;
+                    text: string;
+                    text_cut: boolean;
+                    needs: string;
+                    link: string;
+                    link_answers: string;
+                    reply: number;
+                    files: ({
+                        path: string;
+                        change: "new" | "changed" | "deleted";
+                        kind: "page" | "picture" | "text" | "other";
+                        bytes: number;
+                        sum: string;
+                        measure: boolean;
+                        measured: "" | "fine" | "still_faulty" | "unmeasured";
+                    })[];
+                    files_more: number;
+                    place: string;
+                    other: {
+                        choice: string;
+                        text: string;
+                    } | null;
+                })[];
+                effort_notes: ({
+                    field: "models.questions_effort" | "models.work_effort";
+                    asked: string;
+                    efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
+                    message: string;
+                })[];
             };
             cards: ({
                 id: string;
                 feed: string;
                 bot: string;
-                kind: "question" | "idea" | "result" | "notice" | "take" | "for_you";
-                from: "made" | "noticed" | "bot";
+                kind: "question" | "idea" | "result" | "notice" | "take" | "for_you" | "outcome" | "approval";
+                from: "made" | "noticed" | "bot" | "feed";
                 title: string;
                 body: string;
                 why: string;
@@ -38468,7 +43166,7 @@ export interface AgentFeedsMapDecideResponse {
                 } | null;
                 rests_on: string[];
                 made: string;
-                can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine")[];
+                can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore")[];
                 choices: {
                     id: string;
                     text: string;
@@ -38477,20 +43175,32 @@ export interface AgentFeedsMapDecideResponse {
                 spoken: string;
                 state: "waiting" | "answered" | "skipped" | "withdrawn";
                 answer: {
-                    kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine";
+                    kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore";
                     choice?: string;
                     text?: string;
+                    files: ({
+                        id: string;
+                        bot: string;
+                        name: string;
+                        folder: string;
+                        path: string;
+                        kind: "page" | "picture" | "text" | "other";
+                        bytes: number;
+                        sum: string;
+                        was_there: boolean;
+                    })[];
                     reason?: string;
+                    instead?: string;
                     at: string;
                     by: string;
                     said?: string;
                     led_all: ({
-                        what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you";
+                        what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
                         title: string;
                         count: number;
                     })[];
                     led: {
-                        what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you";
+                        what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
                         title: string;
                         count: number;
                     } | null;
@@ -38507,9 +43217,17 @@ export interface AgentFeedsMapDecideResponse {
                     by: string;
                     sure: number;
                     proposal: boolean;
+                    care: boolean;
                 } | null;
                 suggesting: boolean;
                 unsure: boolean;
+                goes_on_from: {
+                    what: "answer" | "bot" | "direction";
+                    place: string;
+                    question: string;
+                    value: string;
+                } | null;
+                recommended: string;
                 made_at: string;
                 model: string;
                 cost_usd: number;
@@ -38520,6 +43238,57 @@ export interface AgentFeedsMapDecideResponse {
                     question: string;
                     value: string;
                 }[];
+                outcomes: ({
+                    point: number;
+                    state: "done" | "not_done" | "said";
+                    question: string;
+                    value: string;
+                    title: string;
+                    text: string;
+                    text_cut: boolean;
+                    needs: string;
+                    link: string;
+                    link_answers: string;
+                    reply: number;
+                    files: ({
+                        path: string;
+                        change: "new" | "changed" | "deleted";
+                        kind: "page" | "picture" | "text" | "other";
+                        bytes: number;
+                        sum: string;
+                        measure: boolean;
+                        measured: "" | "fine" | "still_faulty" | "unmeasured";
+                    })[];
+                    files_more: number;
+                    place: string;
+                    other: {
+                        choice: string;
+                        text: string;
+                    } | null;
+                })[];
+                answers_point: number;
+                answered: string;
+                changed: string;
+                wants: "photo" | "file" | "";
+                save_as: string;
+                link: string;
+                show: {
+                    kind: "page" | "picture" | "text";
+                    sum: string;
+                    point: number;
+                    n: number;
+                } | null;
+                approval: {
+                    session_id: string;
+                    gate_id: string;
+                    question: boolean;
+                    helper: string;
+                    tool: string;
+                    summary: string;
+                    cut: boolean;
+                    state: "open" | "ended";
+                    outcome: "approved" | "allowed_session" | "denied" | "answered" | "auto_approved" | "timed_out" | "superseded" | "withdrawn" | "unknown" | "";
+                } | null;
             })[];
             withdrawn: string[];
             for_you: {
@@ -38533,6 +43302,8 @@ export interface AgentFeedsMapDecideResponse {
                 title: string;
                 count: number;
             } | null;
+            files_kept: string[];
+            waiting_elsewhere: number;
         };
     };
 }
@@ -38547,7 +43318,7 @@ export interface AgentFeedsMapReopenResponse {
             id: string;
             area: string;
             question: string;
-            state: "open" | "decided" | "made" | "for_you";
+            state: "open" | "decided" | "made" | "for_you" | "ignored";
             value: string;
             short: string;
             bot: string;
@@ -38559,6 +43330,17 @@ export interface AgentFeedsMapReopenResponse {
                 value: string;
                 at: string;
             }[];
+            files: ({
+                id: string;
+                bot: string;
+                name: string;
+                folder: string;
+                path: string;
+                kind: "page" | "picture" | "text" | "other";
+                bytes: number;
+                sum: string;
+                was_there: boolean;
+            })[];
         };
         page: {
             revision: number;
@@ -38572,6 +43354,7 @@ export interface AgentFeedsMapReopenResponse {
                     bot: string;
                     cards_day: number | null;
                     cards_today: number;
+                    waiting: number;
                 })[];
                 settings: {
                     tone: "lively" | "plain" | "warm" | "expert";
@@ -38591,6 +43374,8 @@ export interface AgentFeedsMapReopenResponse {
                             via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
                         } | null;
                         checks: boolean;
+                        questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                        work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
                     };
                     limit: "auto" | "off" | "amount";
                     limit_usd: number;
@@ -38599,6 +43384,7 @@ export interface AgentFeedsMapReopenResponse {
                         text: string;
                         at: string;
                     }[];
+                    dispatch: "auto" | "off";
                 };
                 state: "new" | "running" | "paused";
                 created_at: string;
@@ -38622,16 +43408,43 @@ export interface AgentFeedsMapReopenResponse {
                     kind: "cards" | "draft";
                     title: string;
                     made?: string;
+                    answers: string[];
                     since: string;
                 })[];
+                direction: {
+                    text: string;
+                    at: string;
+                    no_card: {
+                        answers: string[];
+                        code: "fell" | "nothing_new" | "failed";
+                        message: string;
+                        at: string;
+                    } | null;
+                } | null;
+                told_directly: {
+                    place: string;
+                    text: string;
+                    at: string;
+                }[];
                 problem: {
                     code: string;
                     message: string;
                     until: string | null;
                     at: string;
                 } | null;
+                no_card: {
+                    answers: string[];
+                    code: "fell" | "nothing_new" | "failed";
+                    message: string;
+                    at: string;
+                } | null;
                 checks_out: {
                     until: string | null;
+                } | null;
+                unread: {
+                    folder: boolean;
+                    bots: string[];
+                    since: string;
                 } | null;
                 match: ({
                     topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
@@ -38645,13 +43458,117 @@ export interface AgentFeedsMapReopenResponse {
                     of: number;
                     enough: boolean;
                 };
+                work: {
+                    state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                    bot: string;
+                    sends_at: string | null;
+                    trouble: string;
+                    waiting: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    sent: ({
+                        id: string;
+                        message: string;
+                        at: string;
+                        items: ({
+                            point: number;
+                            state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                            card: string;
+                            note: string;
+                            id: string;
+                            what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                            question: string;
+                            value: string;
+                            before: string;
+                            file_ids: string;
+                            asked_again: string;
+                        })[];
+                        state: "sent" | "working" | "answered" | "over";
+                        turn: string;
+                        reply: number;
+                        text: string;
+                        text_cut: boolean;
+                        helps: boolean;
+                        why: "" | "signed_out" | "limit" | "failed";
+                        began_at: string | null;
+                        ended_at: string | null;
+                    })[];
+                    on_the_way: number;
+                    quiet: {
+                        since: string;
+                        reason: "question" | "approval" | "helper" | "bot" | "queued" | "";
+                        card: string;
+                        session_id: string;
+                        gate_id: string;
+                        helper: string;
+                        helpers: number;
+                        began_at: string | null;
+                    } | null;
+                    making: {
+                        point: number;
+                        title: string;
+                        what: string;
+                        show: {
+                            kind: "page";
+                            sum: string;
+                        } | null;
+                        can: "own"[];
+                    } | null;
+                } | null;
+                ready: ({
+                    card: string;
+                    name: string;
+                    file: number;
+                    point: number;
+                    state: "done" | "not_done" | "said";
+                    question: string;
+                    value: string;
+                    title: string;
+                    text: string;
+                    text_cut: boolean;
+                    needs: string;
+                    link: string;
+                    link_answers: string;
+                    reply: number;
+                    files: ({
+                        path: string;
+                        change: "new" | "changed" | "deleted";
+                        kind: "page" | "picture" | "text" | "other";
+                        bytes: number;
+                        sum: string;
+                        measure: boolean;
+                        measured: "" | "fine" | "still_faulty" | "unmeasured";
+                    })[];
+                    files_more: number;
+                    place: string;
+                    other: {
+                        choice: string;
+                        text: string;
+                    } | null;
+                })[];
+                effort_notes: ({
+                    field: "models.questions_effort" | "models.work_effort";
+                    asked: string;
+                    efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
+                    message: string;
+                })[];
             };
             cards: ({
                 id: string;
                 feed: string;
                 bot: string;
-                kind: "question" | "idea" | "result" | "notice" | "take" | "for_you";
-                from: "made" | "noticed" | "bot";
+                kind: "question" | "idea" | "result" | "notice" | "take" | "for_you" | "outcome" | "approval";
+                from: "made" | "noticed" | "bot" | "feed";
                 title: string;
                 body: string;
                 why: string;
@@ -38664,7 +43581,7 @@ export interface AgentFeedsMapReopenResponse {
                 } | null;
                 rests_on: string[];
                 made: string;
-                can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine")[];
+                can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore")[];
                 choices: {
                     id: string;
                     text: string;
@@ -38673,20 +43590,32 @@ export interface AgentFeedsMapReopenResponse {
                 spoken: string;
                 state: "waiting" | "answered" | "skipped" | "withdrawn";
                 answer: {
-                    kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine";
+                    kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore";
                     choice?: string;
                     text?: string;
+                    files: ({
+                        id: string;
+                        bot: string;
+                        name: string;
+                        folder: string;
+                        path: string;
+                        kind: "page" | "picture" | "text" | "other";
+                        bytes: number;
+                        sum: string;
+                        was_there: boolean;
+                    })[];
                     reason?: string;
+                    instead?: string;
                     at: string;
                     by: string;
                     said?: string;
                     led_all: ({
-                        what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you";
+                        what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
                         title: string;
                         count: number;
                     })[];
                     led: {
-                        what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you";
+                        what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
                         title: string;
                         count: number;
                     } | null;
@@ -38703,9 +43632,17 @@ export interface AgentFeedsMapReopenResponse {
                     by: string;
                     sure: number;
                     proposal: boolean;
+                    care: boolean;
                 } | null;
                 suggesting: boolean;
                 unsure: boolean;
+                goes_on_from: {
+                    what: "answer" | "bot" | "direction";
+                    place: string;
+                    question: string;
+                    value: string;
+                } | null;
+                recommended: string;
                 made_at: string;
                 model: string;
                 cost_usd: number;
@@ -38716,6 +43653,57 @@ export interface AgentFeedsMapReopenResponse {
                     question: string;
                     value: string;
                 }[];
+                outcomes: ({
+                    point: number;
+                    state: "done" | "not_done" | "said";
+                    question: string;
+                    value: string;
+                    title: string;
+                    text: string;
+                    text_cut: boolean;
+                    needs: string;
+                    link: string;
+                    link_answers: string;
+                    reply: number;
+                    files: ({
+                        path: string;
+                        change: "new" | "changed" | "deleted";
+                        kind: "page" | "picture" | "text" | "other";
+                        bytes: number;
+                        sum: string;
+                        measure: boolean;
+                        measured: "" | "fine" | "still_faulty" | "unmeasured";
+                    })[];
+                    files_more: number;
+                    place: string;
+                    other: {
+                        choice: string;
+                        text: string;
+                    } | null;
+                })[];
+                answers_point: number;
+                answered: string;
+                changed: string;
+                wants: "photo" | "file" | "";
+                save_as: string;
+                link: string;
+                show: {
+                    kind: "page" | "picture" | "text";
+                    sum: string;
+                    point: number;
+                    n: number;
+                } | null;
+                approval: {
+                    session_id: string;
+                    gate_id: string;
+                    question: boolean;
+                    helper: string;
+                    tool: string;
+                    summary: string;
+                    cut: boolean;
+                    state: "open" | "ended";
+                    outcome: "approved" | "allowed_session" | "denied" | "answered" | "auto_approved" | "timed_out" | "superseded" | "withdrawn" | "unknown" | "";
+                } | null;
             })[];
             withdrawn: string[];
             for_you: {
@@ -38729,6 +43717,8 @@ export interface AgentFeedsMapReopenResponse {
                 title: string;
                 count: number;
             } | null;
+            files_kept: string[];
+            waiting_elsewhere: number;
         };
     };
 }
@@ -38748,6 +43738,7 @@ export interface AgentFeedsPauseResponse {
             bot: string;
             cards_day: number | null;
             cards_today: number;
+            waiting: number;
         })[];
         settings: {
             tone: "lively" | "plain" | "warm" | "expert";
@@ -38767,6 +43758,8 @@ export interface AgentFeedsPauseResponse {
                     via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
                 } | null;
                 checks: boolean;
+                questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
             };
             limit: "auto" | "off" | "amount";
             limit_usd: number;
@@ -38775,6 +43768,7 @@ export interface AgentFeedsPauseResponse {
                 text: string;
                 at: string;
             }[];
+            dispatch: "auto" | "off";
         };
         state: "new" | "running" | "paused";
         created_at: string;
@@ -38798,16 +43792,43 @@ export interface AgentFeedsPauseResponse {
             kind: "cards" | "draft";
             title: string;
             made?: string;
+            answers: string[];
             since: string;
         })[];
+        direction: {
+            text: string;
+            at: string;
+            no_card: {
+                answers: string[];
+                code: "fell" | "nothing_new" | "failed";
+                message: string;
+                at: string;
+            } | null;
+        } | null;
+        told_directly: {
+            place: string;
+            text: string;
+            at: string;
+        }[];
         problem: {
             code: string;
             message: string;
             until: string | null;
             at: string;
         } | null;
+        no_card: {
+            answers: string[];
+            code: "fell" | "nothing_new" | "failed";
+            message: string;
+            at: string;
+        } | null;
         checks_out: {
             until: string | null;
+        } | null;
+        unread: {
+            folder: boolean;
+            bots: string[];
+            since: string;
         } | null;
         match: ({
             topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
@@ -38821,6 +43842,495 @@ export interface AgentFeedsPauseResponse {
             of: number;
             enough: boolean;
         };
+        work: {
+            state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+            bot: string;
+            sends_at: string | null;
+            trouble: string;
+            waiting: ({
+                point: number;
+                state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                card: string;
+                note: string;
+                id: string;
+                what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                question: string;
+                value: string;
+                before: string;
+                file_ids: string;
+                asked_again: string;
+            })[];
+            sent: ({
+                id: string;
+                message: string;
+                at: string;
+                items: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                state: "sent" | "working" | "answered" | "over";
+                turn: string;
+                reply: number;
+                text: string;
+                text_cut: boolean;
+                helps: boolean;
+                why: "" | "signed_out" | "limit" | "failed";
+                began_at: string | null;
+                ended_at: string | null;
+            })[];
+            on_the_way: number;
+            quiet: {
+                since: string;
+                reason: "question" | "approval" | "helper" | "bot" | "queued" | "";
+                card: string;
+                session_id: string;
+                gate_id: string;
+                helper: string;
+                helpers: number;
+                began_at: string | null;
+            } | null;
+            making: {
+                point: number;
+                title: string;
+                what: string;
+                show: {
+                    kind: "page";
+                    sum: string;
+                } | null;
+                can: "own"[];
+            } | null;
+        } | null;
+        ready: ({
+            card: string;
+            name: string;
+            file: number;
+            point: number;
+            state: "done" | "not_done" | "said";
+            question: string;
+            value: string;
+            title: string;
+            text: string;
+            text_cut: boolean;
+            needs: string;
+            link: string;
+            link_answers: string;
+            reply: number;
+            files: ({
+                path: string;
+                change: "new" | "changed" | "deleted";
+                kind: "page" | "picture" | "text" | "other";
+                bytes: number;
+                sum: string;
+                measure: boolean;
+                measured: "" | "fine" | "still_faulty" | "unmeasured";
+            })[];
+            files_more: number;
+            place: string;
+            other: {
+                choice: string;
+                text: string;
+            } | null;
+        })[];
+        effort_notes: ({
+            field: "models.questions_effort" | "models.work_effort";
+            asked: string;
+            efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
+            message: string;
+        })[];
+    };
+}
+/**
+ * The Feed as it is now, with the first cards that wait.
+ */
+export interface AgentFeedsSendDecisionsResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        revision: number;
+        feed: {
+            id: string;
+            name: string;
+            goal: string;
+            folder?: string;
+            bots: string[];
+            attached: ({
+                bot: string;
+                cards_day: number | null;
+                cards_today: number;
+                waiting: number;
+            })[];
+            settings: {
+                tone: "lively" | "plain" | "warm" | "expert";
+                suggestions: "when_asked" | "every_card" | "by_itself";
+                models: {
+                    setup: "auto" | "thrifty" | "best" | "own";
+                    questions: {
+                        model: string;
+                        via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
+                    };
+                    work: {
+                        model: string;
+                        via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
+                    };
+                    repair: {
+                        model: string;
+                        via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
+                    } | null;
+                    checks: boolean;
+                    questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                    work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                };
+                limit: "auto" | "off" | "amount";
+                limit_usd: number;
+                wishes: {
+                    id: string;
+                    text: string;
+                    at: string;
+                }[];
+                dispatch: "auto" | "off";
+            };
+            state: "new" | "running" | "paused";
+            created_at: string;
+            started_at: string | null;
+            revision: number;
+            counts: {
+                waiting: number;
+                new: number;
+                open: number;
+                decided: number;
+            };
+            today: {
+                day: string;
+                usd: number;
+                key_usd: number;
+                price_known: boolean;
+                limit_usd: number | null;
+                pays: "key" | "plan" | "free";
+            };
+            working: ({
+                kind: "cards" | "draft";
+                title: string;
+                made?: string;
+                answers: string[];
+                since: string;
+            })[];
+            direction: {
+                text: string;
+                at: string;
+                no_card: {
+                    answers: string[];
+                    code: "fell" | "nothing_new" | "failed";
+                    message: string;
+                    at: string;
+                } | null;
+            } | null;
+            told_directly: {
+                place: string;
+                text: string;
+                at: string;
+            }[];
+            problem: {
+                code: string;
+                message: string;
+                until: string | null;
+                at: string;
+            } | null;
+            no_card: {
+                answers: string[];
+                code: "fell" | "nothing_new" | "failed";
+                message: string;
+                at: string;
+            } | null;
+            checks_out: {
+                until: string | null;
+            } | null;
+            unread: {
+                folder: boolean;
+                bots: string[];
+                since: string;
+            } | null;
+            match: ({
+                topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
+                same: number;
+                of: number;
+                enough: boolean;
+            })[];
+            match_small: {
+                topic: string;
+                same: number;
+                of: number;
+                enough: boolean;
+            };
+            work: {
+                state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                bot: string;
+                sends_at: string | null;
+                trouble: string;
+                waiting: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                sent: ({
+                    id: string;
+                    message: string;
+                    at: string;
+                    items: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    state: "sent" | "working" | "answered" | "over";
+                    turn: string;
+                    reply: number;
+                    text: string;
+                    text_cut: boolean;
+                    helps: boolean;
+                    why: "" | "signed_out" | "limit" | "failed";
+                    began_at: string | null;
+                    ended_at: string | null;
+                })[];
+                on_the_way: number;
+                quiet: {
+                    since: string;
+                    reason: "question" | "approval" | "helper" | "bot" | "queued" | "";
+                    card: string;
+                    session_id: string;
+                    gate_id: string;
+                    helper: string;
+                    helpers: number;
+                    began_at: string | null;
+                } | null;
+                making: {
+                    point: number;
+                    title: string;
+                    what: string;
+                    show: {
+                        kind: "page";
+                        sum: string;
+                    } | null;
+                    can: "own"[];
+                } | null;
+            } | null;
+            ready: ({
+                card: string;
+                name: string;
+                file: number;
+                point: number;
+                state: "done" | "not_done" | "said";
+                question: string;
+                value: string;
+                title: string;
+                text: string;
+                text_cut: boolean;
+                needs: string;
+                link: string;
+                link_answers: string;
+                reply: number;
+                files: ({
+                    path: string;
+                    change: "new" | "changed" | "deleted";
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    measure: boolean;
+                    measured: "" | "fine" | "still_faulty" | "unmeasured";
+                })[];
+                files_more: number;
+                place: string;
+                other: {
+                    choice: string;
+                    text: string;
+                } | null;
+            })[];
+            effort_notes: ({
+                field: "models.questions_effort" | "models.work_effort";
+                asked: string;
+                efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
+                message: string;
+            })[];
+        };
+        cards: ({
+            id: string;
+            feed: string;
+            bot: string;
+            kind: "question" | "idea" | "result" | "notice" | "take" | "for_you" | "outcome" | "approval";
+            from: "made" | "noticed" | "bot" | "feed";
+            title: string;
+            body: string;
+            why: string;
+            topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other" | "";
+            place: string;
+            progress: {
+                area: string;
+                done: number;
+                total: number;
+            } | null;
+            rests_on: string[];
+            made: string;
+            can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore")[];
+            choices: {
+                id: string;
+                text: string;
+                sub: string;
+            }[];
+            spoken: string;
+            state: "waiting" | "answered" | "skipped" | "withdrawn";
+            answer: {
+                kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore";
+                choice?: string;
+                text?: string;
+                files: ({
+                    id: string;
+                    bot: string;
+                    name: string;
+                    folder: string;
+                    path: string;
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    was_there: boolean;
+                })[];
+                reason?: string;
+                instead?: string;
+                at: string;
+                by: string;
+                said?: string;
+                led_all: ({
+                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
+                    title: string;
+                    count: number;
+                })[];
+                led: {
+                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
+                    title: string;
+                    count: number;
+                } | null;
+                note: {
+                    what: "only_suggested";
+                    topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
+                } | null;
+            } | null;
+            suggested: {
+                choice: string;
+                text: string;
+                reason: string;
+                source: string;
+                by: string;
+                sure: number;
+                proposal: boolean;
+                care: boolean;
+            } | null;
+            suggesting: boolean;
+            unsure: boolean;
+            goes_on_from: {
+                what: "answer" | "bot" | "direction";
+                place: string;
+                question: string;
+                value: string;
+            } | null;
+            recommended: string;
+            made_at: string;
+            model: string;
+            cost_usd: number;
+            small: boolean;
+            items: {
+                card: string;
+                place: string;
+                question: string;
+                value: string;
+            }[];
+            outcomes: ({
+                point: number;
+                state: "done" | "not_done" | "said";
+                question: string;
+                value: string;
+                title: string;
+                text: string;
+                text_cut: boolean;
+                needs: string;
+                link: string;
+                link_answers: string;
+                reply: number;
+                files: ({
+                    path: string;
+                    change: "new" | "changed" | "deleted";
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    measure: boolean;
+                    measured: "" | "fine" | "still_faulty" | "unmeasured";
+                })[];
+                files_more: number;
+                place: string;
+                other: {
+                    choice: string;
+                    text: string;
+                } | null;
+            })[];
+            answers_point: number;
+            answered: string;
+            changed: string;
+            wants: "photo" | "file" | "";
+            save_as: string;
+            link: string;
+            show: {
+                kind: "page" | "picture" | "text";
+                sum: string;
+                point: number;
+                n: number;
+            } | null;
+            approval: {
+                session_id: string;
+                gate_id: string;
+                question: boolean;
+                helper: string;
+                tool: string;
+                summary: string;
+                cut: boolean;
+                state: "open" | "ended";
+                outcome: "approved" | "allowed_session" | "denied" | "answered" | "auto_approved" | "timed_out" | "superseded" | "withdrawn" | "unknown" | "";
+            } | null;
+        })[];
+        withdrawn: string[];
+        for_you: {
+            card: string;
+            place: string;
+            question: string;
+            value: string;
+        }[];
+        undone: {
+            what: "stopped" | "discarded" | "nothing";
+            title: string;
+            count: number;
+        } | null;
+        files_kept: string[];
+        waiting_elsewhere: number;
     };
 }
 /**
@@ -38839,6 +44349,7 @@ export interface AgentFeedsStartResponse {
             bot: string;
             cards_day: number | null;
             cards_today: number;
+            waiting: number;
         })[];
         settings: {
             tone: "lively" | "plain" | "warm" | "expert";
@@ -38858,6 +44369,8 @@ export interface AgentFeedsStartResponse {
                     via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
                 } | null;
                 checks: boolean;
+                questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
             };
             limit: "auto" | "off" | "amount";
             limit_usd: number;
@@ -38866,6 +44379,7 @@ export interface AgentFeedsStartResponse {
                 text: string;
                 at: string;
             }[];
+            dispatch: "auto" | "off";
         };
         state: "new" | "running" | "paused";
         created_at: string;
@@ -38889,16 +44403,43 @@ export interface AgentFeedsStartResponse {
             kind: "cards" | "draft";
             title: string;
             made?: string;
+            answers: string[];
             since: string;
         })[];
+        direction: {
+            text: string;
+            at: string;
+            no_card: {
+                answers: string[];
+                code: "fell" | "nothing_new" | "failed";
+                message: string;
+                at: string;
+            } | null;
+        } | null;
+        told_directly: {
+            place: string;
+            text: string;
+            at: string;
+        }[];
         problem: {
             code: string;
             message: string;
             until: string | null;
             at: string;
         } | null;
+        no_card: {
+            answers: string[];
+            code: "fell" | "nothing_new" | "failed";
+            message: string;
+            at: string;
+        } | null;
         checks_out: {
             until: string | null;
+        } | null;
+        unread: {
+            folder: boolean;
+            bots: string[];
+            since: string;
         } | null;
         match: ({
             topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
@@ -38912,6 +44453,110 @@ export interface AgentFeedsStartResponse {
             of: number;
             enough: boolean;
         };
+        work: {
+            state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+            bot: string;
+            sends_at: string | null;
+            trouble: string;
+            waiting: ({
+                point: number;
+                state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                card: string;
+                note: string;
+                id: string;
+                what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                question: string;
+                value: string;
+                before: string;
+                file_ids: string;
+                asked_again: string;
+            })[];
+            sent: ({
+                id: string;
+                message: string;
+                at: string;
+                items: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                state: "sent" | "working" | "answered" | "over";
+                turn: string;
+                reply: number;
+                text: string;
+                text_cut: boolean;
+                helps: boolean;
+                why: "" | "signed_out" | "limit" | "failed";
+                began_at: string | null;
+                ended_at: string | null;
+            })[];
+            on_the_way: number;
+            quiet: {
+                since: string;
+                reason: "question" | "approval" | "helper" | "bot" | "queued" | "";
+                card: string;
+                session_id: string;
+                gate_id: string;
+                helper: string;
+                helpers: number;
+                began_at: string | null;
+            } | null;
+            making: {
+                point: number;
+                title: string;
+                what: string;
+                show: {
+                    kind: "page";
+                    sum: string;
+                } | null;
+                can: "own"[];
+            } | null;
+        } | null;
+        ready: ({
+            card: string;
+            name: string;
+            file: number;
+            point: number;
+            state: "done" | "not_done" | "said";
+            question: string;
+            value: string;
+            title: string;
+            text: string;
+            text_cut: boolean;
+            needs: string;
+            link: string;
+            link_answers: string;
+            reply: number;
+            files: ({
+                path: string;
+                change: "new" | "changed" | "deleted";
+                kind: "page" | "picture" | "text" | "other";
+                bytes: number;
+                sum: string;
+                measure: boolean;
+                measured: "" | "fine" | "still_faulty" | "unmeasured";
+            })[];
+            files_more: number;
+            place: string;
+            other: {
+                choice: string;
+                text: string;
+            } | null;
+        })[];
+        effort_notes: ({
+            field: "models.questions_effort" | "models.work_effort";
+            asked: string;
+            efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
+            message: string;
+        })[];
     };
 }
 export interface AgentFeedsCardsUndoRequest {
@@ -38936,6 +44581,7 @@ export interface AgentFeedsCardsUndoResponse {
                 bot: string;
                 cards_day: number | null;
                 cards_today: number;
+                waiting: number;
             })[];
             settings: {
                 tone: "lively" | "plain" | "warm" | "expert";
@@ -38955,6 +44601,8 @@ export interface AgentFeedsCardsUndoResponse {
                         via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
                     } | null;
                     checks: boolean;
+                    questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                    work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
                 };
                 limit: "auto" | "off" | "amount";
                 limit_usd: number;
@@ -38963,6 +44611,7 @@ export interface AgentFeedsCardsUndoResponse {
                     text: string;
                     at: string;
                 }[];
+                dispatch: "auto" | "off";
             };
             state: "new" | "running" | "paused";
             created_at: string;
@@ -38986,16 +44635,43 @@ export interface AgentFeedsCardsUndoResponse {
                 kind: "cards" | "draft";
                 title: string;
                 made?: string;
+                answers: string[];
                 since: string;
             })[];
+            direction: {
+                text: string;
+                at: string;
+                no_card: {
+                    answers: string[];
+                    code: "fell" | "nothing_new" | "failed";
+                    message: string;
+                    at: string;
+                } | null;
+            } | null;
+            told_directly: {
+                place: string;
+                text: string;
+                at: string;
+            }[];
             problem: {
                 code: string;
                 message: string;
                 until: string | null;
                 at: string;
             } | null;
+            no_card: {
+                answers: string[];
+                code: "fell" | "nothing_new" | "failed";
+                message: string;
+                at: string;
+            } | null;
             checks_out: {
                 until: string | null;
+            } | null;
+            unread: {
+                folder: boolean;
+                bots: string[];
+                since: string;
             } | null;
             match: ({
                 topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
@@ -39009,13 +44685,117 @@ export interface AgentFeedsCardsUndoResponse {
                 of: number;
                 enough: boolean;
             };
+            work: {
+                state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                bot: string;
+                sends_at: string | null;
+                trouble: string;
+                waiting: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                sent: ({
+                    id: string;
+                    message: string;
+                    at: string;
+                    items: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    state: "sent" | "working" | "answered" | "over";
+                    turn: string;
+                    reply: number;
+                    text: string;
+                    text_cut: boolean;
+                    helps: boolean;
+                    why: "" | "signed_out" | "limit" | "failed";
+                    began_at: string | null;
+                    ended_at: string | null;
+                })[];
+                on_the_way: number;
+                quiet: {
+                    since: string;
+                    reason: "question" | "approval" | "helper" | "bot" | "queued" | "";
+                    card: string;
+                    session_id: string;
+                    gate_id: string;
+                    helper: string;
+                    helpers: number;
+                    began_at: string | null;
+                } | null;
+                making: {
+                    point: number;
+                    title: string;
+                    what: string;
+                    show: {
+                        kind: "page";
+                        sum: string;
+                    } | null;
+                    can: "own"[];
+                } | null;
+            } | null;
+            ready: ({
+                card: string;
+                name: string;
+                file: number;
+                point: number;
+                state: "done" | "not_done" | "said";
+                question: string;
+                value: string;
+                title: string;
+                text: string;
+                text_cut: boolean;
+                needs: string;
+                link: string;
+                link_answers: string;
+                reply: number;
+                files: ({
+                    path: string;
+                    change: "new" | "changed" | "deleted";
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    measure: boolean;
+                    measured: "" | "fine" | "still_faulty" | "unmeasured";
+                })[];
+                files_more: number;
+                place: string;
+                other: {
+                    choice: string;
+                    text: string;
+                } | null;
+            })[];
+            effort_notes: ({
+                field: "models.questions_effort" | "models.work_effort";
+                asked: string;
+                efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
+                message: string;
+            })[];
         };
         cards: ({
             id: string;
             feed: string;
             bot: string;
-            kind: "question" | "idea" | "result" | "notice" | "take" | "for_you";
-            from: "made" | "noticed" | "bot";
+            kind: "question" | "idea" | "result" | "notice" | "take" | "for_you" | "outcome" | "approval";
+            from: "made" | "noticed" | "bot" | "feed";
             title: string;
             body: string;
             why: string;
@@ -39028,7 +44808,7 @@ export interface AgentFeedsCardsUndoResponse {
             } | null;
             rests_on: string[];
             made: string;
-            can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine")[];
+            can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore")[];
             choices: {
                 id: string;
                 text: string;
@@ -39037,20 +44817,32 @@ export interface AgentFeedsCardsUndoResponse {
             spoken: string;
             state: "waiting" | "answered" | "skipped" | "withdrawn";
             answer: {
-                kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine";
+                kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore";
                 choice?: string;
                 text?: string;
+                files: ({
+                    id: string;
+                    bot: string;
+                    name: string;
+                    folder: string;
+                    path: string;
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    was_there: boolean;
+                })[];
                 reason?: string;
+                instead?: string;
                 at: string;
                 by: string;
                 said?: string;
                 led_all: ({
-                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you";
+                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
                     title: string;
                     count: number;
                 })[];
                 led: {
-                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you";
+                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
                     title: string;
                     count: number;
                 } | null;
@@ -39067,9 +44859,17 @@ export interface AgentFeedsCardsUndoResponse {
                 by: string;
                 sure: number;
                 proposal: boolean;
+                care: boolean;
             } | null;
             suggesting: boolean;
             unsure: boolean;
+            goes_on_from: {
+                what: "answer" | "bot" | "direction";
+                place: string;
+                question: string;
+                value: string;
+            } | null;
+            recommended: string;
             made_at: string;
             model: string;
             cost_usd: number;
@@ -39080,6 +44880,57 @@ export interface AgentFeedsCardsUndoResponse {
                 question: string;
                 value: string;
             }[];
+            outcomes: ({
+                point: number;
+                state: "done" | "not_done" | "said";
+                question: string;
+                value: string;
+                title: string;
+                text: string;
+                text_cut: boolean;
+                needs: string;
+                link: string;
+                link_answers: string;
+                reply: number;
+                files: ({
+                    path: string;
+                    change: "new" | "changed" | "deleted";
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    measure: boolean;
+                    measured: "" | "fine" | "still_faulty" | "unmeasured";
+                })[];
+                files_more: number;
+                place: string;
+                other: {
+                    choice: string;
+                    text: string;
+                } | null;
+            })[];
+            answers_point: number;
+            answered: string;
+            changed: string;
+            wants: "photo" | "file" | "";
+            save_as: string;
+            link: string;
+            show: {
+                kind: "page" | "picture" | "text";
+                sum: string;
+                point: number;
+                n: number;
+            } | null;
+            approval: {
+                session_id: string;
+                gate_id: string;
+                question: boolean;
+                helper: string;
+                tool: string;
+                summary: string;
+                cut: boolean;
+                state: "open" | "ended";
+                outcome: "approved" | "allowed_session" | "denied" | "answered" | "auto_approved" | "timed_out" | "superseded" | "withdrawn" | "unknown" | "";
+            } | null;
         })[];
         withdrawn: string[];
         for_you: {
@@ -39093,6 +44944,8 @@ export interface AgentFeedsCardsUndoResponse {
             title: string;
             count: number;
         } | null;
+        files_kept: string[];
+        waiting_elsewhere: number;
     };
 }
 export interface AgentFeedsWishesAddRequest {
@@ -39120,6 +44973,7 @@ export interface AgentFeedsWishesAddResponse {
                 bot: string;
                 cards_day: number | null;
                 cards_today: number;
+                waiting: number;
             })[];
             settings: {
                 tone: "lively" | "plain" | "warm" | "expert";
@@ -39139,6 +44993,8 @@ export interface AgentFeedsWishesAddResponse {
                         via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
                     } | null;
                     checks: boolean;
+                    questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                    work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
                 };
                 limit: "auto" | "off" | "amount";
                 limit_usd: number;
@@ -39147,6 +45003,7 @@ export interface AgentFeedsWishesAddResponse {
                     text: string;
                     at: string;
                 }[];
+                dispatch: "auto" | "off";
             };
             state: "new" | "running" | "paused";
             created_at: string;
@@ -39170,16 +45027,43 @@ export interface AgentFeedsWishesAddResponse {
                 kind: "cards" | "draft";
                 title: string;
                 made?: string;
+                answers: string[];
                 since: string;
             })[];
+            direction: {
+                text: string;
+                at: string;
+                no_card: {
+                    answers: string[];
+                    code: "fell" | "nothing_new" | "failed";
+                    message: string;
+                    at: string;
+                } | null;
+            } | null;
+            told_directly: {
+                place: string;
+                text: string;
+                at: string;
+            }[];
             problem: {
                 code: string;
                 message: string;
                 until: string | null;
                 at: string;
             } | null;
+            no_card: {
+                answers: string[];
+                code: "fell" | "nothing_new" | "failed";
+                message: string;
+                at: string;
+            } | null;
             checks_out: {
                 until: string | null;
+            } | null;
+            unread: {
+                folder: boolean;
+                bots: string[];
+                since: string;
             } | null;
             match: ({
                 topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
@@ -39193,13 +45077,117 @@ export interface AgentFeedsWishesAddResponse {
                 of: number;
                 enough: boolean;
             };
+            work: {
+                state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                bot: string;
+                sends_at: string | null;
+                trouble: string;
+                waiting: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                sent: ({
+                    id: string;
+                    message: string;
+                    at: string;
+                    items: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    state: "sent" | "working" | "answered" | "over";
+                    turn: string;
+                    reply: number;
+                    text: string;
+                    text_cut: boolean;
+                    helps: boolean;
+                    why: "" | "signed_out" | "limit" | "failed";
+                    began_at: string | null;
+                    ended_at: string | null;
+                })[];
+                on_the_way: number;
+                quiet: {
+                    since: string;
+                    reason: "question" | "approval" | "helper" | "bot" | "queued" | "";
+                    card: string;
+                    session_id: string;
+                    gate_id: string;
+                    helper: string;
+                    helpers: number;
+                    began_at: string | null;
+                } | null;
+                making: {
+                    point: number;
+                    title: string;
+                    what: string;
+                    show: {
+                        kind: "page";
+                        sum: string;
+                    } | null;
+                    can: "own"[];
+                } | null;
+            } | null;
+            ready: ({
+                card: string;
+                name: string;
+                file: number;
+                point: number;
+                state: "done" | "not_done" | "said";
+                question: string;
+                value: string;
+                title: string;
+                text: string;
+                text_cut: boolean;
+                needs: string;
+                link: string;
+                link_answers: string;
+                reply: number;
+                files: ({
+                    path: string;
+                    change: "new" | "changed" | "deleted";
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    measure: boolean;
+                    measured: "" | "fine" | "still_faulty" | "unmeasured";
+                })[];
+                files_more: number;
+                place: string;
+                other: {
+                    choice: string;
+                    text: string;
+                } | null;
+            })[];
+            effort_notes: ({
+                field: "models.questions_effort" | "models.work_effort";
+                asked: string;
+                efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
+                message: string;
+            })[];
         };
         cards: ({
             id: string;
             feed: string;
             bot: string;
-            kind: "question" | "idea" | "result" | "notice" | "take" | "for_you";
-            from: "made" | "noticed" | "bot";
+            kind: "question" | "idea" | "result" | "notice" | "take" | "for_you" | "outcome" | "approval";
+            from: "made" | "noticed" | "bot" | "feed";
             title: string;
             body: string;
             why: string;
@@ -39212,7 +45200,7 @@ export interface AgentFeedsWishesAddResponse {
             } | null;
             rests_on: string[];
             made: string;
-            can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine")[];
+            can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore")[];
             choices: {
                 id: string;
                 text: string;
@@ -39221,20 +45209,32 @@ export interface AgentFeedsWishesAddResponse {
             spoken: string;
             state: "waiting" | "answered" | "skipped" | "withdrawn";
             answer: {
-                kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine";
+                kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore";
                 choice?: string;
                 text?: string;
+                files: ({
+                    id: string;
+                    bot: string;
+                    name: string;
+                    folder: string;
+                    path: string;
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    was_there: boolean;
+                })[];
                 reason?: string;
+                instead?: string;
                 at: string;
                 by: string;
                 said?: string;
                 led_all: ({
-                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you";
+                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
                     title: string;
                     count: number;
                 })[];
                 led: {
-                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you";
+                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
                     title: string;
                     count: number;
                 } | null;
@@ -39251,9 +45251,17 @@ export interface AgentFeedsWishesAddResponse {
                 by: string;
                 sure: number;
                 proposal: boolean;
+                care: boolean;
             } | null;
             suggesting: boolean;
             unsure: boolean;
+            goes_on_from: {
+                what: "answer" | "bot" | "direction";
+                place: string;
+                question: string;
+                value: string;
+            } | null;
+            recommended: string;
             made_at: string;
             model: string;
             cost_usd: number;
@@ -39264,6 +45272,57 @@ export interface AgentFeedsWishesAddResponse {
                 question: string;
                 value: string;
             }[];
+            outcomes: ({
+                point: number;
+                state: "done" | "not_done" | "said";
+                question: string;
+                value: string;
+                title: string;
+                text: string;
+                text_cut: boolean;
+                needs: string;
+                link: string;
+                link_answers: string;
+                reply: number;
+                files: ({
+                    path: string;
+                    change: "new" | "changed" | "deleted";
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    measure: boolean;
+                    measured: "" | "fine" | "still_faulty" | "unmeasured";
+                })[];
+                files_more: number;
+                place: string;
+                other: {
+                    choice: string;
+                    text: string;
+                } | null;
+            })[];
+            answers_point: number;
+            answered: string;
+            changed: string;
+            wants: "photo" | "file" | "";
+            save_as: string;
+            link: string;
+            show: {
+                kind: "page" | "picture" | "text";
+                sum: string;
+                point: number;
+                n: number;
+            } | null;
+            approval: {
+                session_id: string;
+                gate_id: string;
+                question: boolean;
+                helper: string;
+                tool: string;
+                summary: string;
+                cut: boolean;
+                state: "open" | "ended";
+                outcome: "approved" | "allowed_session" | "denied" | "answered" | "auto_approved" | "timed_out" | "superseded" | "withdrawn" | "unknown" | "";
+            } | null;
         })[];
         withdrawn: string[];
         for_you: {
@@ -39277,6 +45336,8 @@ export interface AgentFeedsWishesAddResponse {
             title: string;
             count: number;
         } | null;
+        files_kept: string[];
+        waiting_elsewhere: number;
     };
 }
 /**
@@ -39297,6 +45358,7 @@ export interface AgentFeedsWishesRemoveResponse {
                 bot: string;
                 cards_day: number | null;
                 cards_today: number;
+                waiting: number;
             })[];
             settings: {
                 tone: "lively" | "plain" | "warm" | "expert";
@@ -39316,6 +45378,8 @@ export interface AgentFeedsWishesRemoveResponse {
                         via: "claude-code" | "antigravity" | "chatgpt" | "hoody-ai" | "key";
                     } | null;
                     checks: boolean;
+                    questions_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+                    work_effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
                 };
                 limit: "auto" | "off" | "amount";
                 limit_usd: number;
@@ -39324,6 +45388,7 @@ export interface AgentFeedsWishesRemoveResponse {
                     text: string;
                     at: string;
                 }[];
+                dispatch: "auto" | "off";
             };
             state: "new" | "running" | "paused";
             created_at: string;
@@ -39347,16 +45412,43 @@ export interface AgentFeedsWishesRemoveResponse {
                 kind: "cards" | "draft";
                 title: string;
                 made?: string;
+                answers: string[];
                 since: string;
             })[];
+            direction: {
+                text: string;
+                at: string;
+                no_card: {
+                    answers: string[];
+                    code: "fell" | "nothing_new" | "failed";
+                    message: string;
+                    at: string;
+                } | null;
+            } | null;
+            told_directly: {
+                place: string;
+                text: string;
+                at: string;
+            }[];
             problem: {
                 code: string;
                 message: string;
                 until: string | null;
                 at: string;
             } | null;
+            no_card: {
+                answers: string[];
+                code: "fell" | "nothing_new" | "failed";
+                message: string;
+                at: string;
+            } | null;
             checks_out: {
                 until: string | null;
+            } | null;
+            unread: {
+                folder: boolean;
+                bots: string[];
+                since: string;
             } | null;
             match: ({
                 topic: "look" | "words" | "order" | "scope" | "offer" | "facts" | "other";
@@ -39370,13 +45462,117 @@ export interface AgentFeedsWishesRemoveResponse {
                 of: number;
                 enough: boolean;
             };
+            work: {
+                state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                bot: string;
+                sends_at: string | null;
+                trouble: string;
+                waiting: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                sent: ({
+                    id: string;
+                    message: string;
+                    at: string;
+                    items: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    state: "sent" | "working" | "answered" | "over";
+                    turn: string;
+                    reply: number;
+                    text: string;
+                    text_cut: boolean;
+                    helps: boolean;
+                    why: "" | "signed_out" | "limit" | "failed";
+                    began_at: string | null;
+                    ended_at: string | null;
+                })[];
+                on_the_way: number;
+                quiet: {
+                    since: string;
+                    reason: "question" | "approval" | "helper" | "bot" | "queued" | "";
+                    card: string;
+                    session_id: string;
+                    gate_id: string;
+                    helper: string;
+                    helpers: number;
+                    began_at: string | null;
+                } | null;
+                making: {
+                    point: number;
+                    title: string;
+                    what: string;
+                    show: {
+                        kind: "page";
+                        sum: string;
+                    } | null;
+                    can: "own"[];
+                } | null;
+            } | null;
+            ready: ({
+                card: string;
+                name: string;
+                file: number;
+                point: number;
+                state: "done" | "not_done" | "said";
+                question: string;
+                value: string;
+                title: string;
+                text: string;
+                text_cut: boolean;
+                needs: string;
+                link: string;
+                link_answers: string;
+                reply: number;
+                files: ({
+                    path: string;
+                    change: "new" | "changed" | "deleted";
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    measure: boolean;
+                    measured: "" | "fine" | "still_faulty" | "unmeasured";
+                })[];
+                files_more: number;
+                place: string;
+                other: {
+                    choice: string;
+                    text: string;
+                } | null;
+            })[];
+            effort_notes: ({
+                field: "models.questions_effort" | "models.work_effort";
+                asked: string;
+                efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
+                message: string;
+            })[];
         };
         cards: ({
             id: string;
             feed: string;
             bot: string;
-            kind: "question" | "idea" | "result" | "notice" | "take" | "for_you";
-            from: "made" | "noticed" | "bot";
+            kind: "question" | "idea" | "result" | "notice" | "take" | "for_you" | "outcome" | "approval";
+            from: "made" | "noticed" | "bot" | "feed";
             title: string;
             body: string;
             why: string;
@@ -39389,7 +45585,7 @@ export interface AgentFeedsWishesRemoveResponse {
             } | null;
             rests_on: string[];
             made: string;
-            can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine")[];
+            can: ("choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore")[];
             choices: {
                 id: string;
                 text: string;
@@ -39398,20 +45594,32 @@ export interface AgentFeedsWishesRemoveResponse {
             spoken: string;
             state: "waiting" | "answered" | "skipped" | "withdrawn";
             answer: {
-                kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine";
+                kind: "choice" | "own" | "skip" | "unsure" | "good" | "not_for_me" | "take_all" | "one_by_one" | "all_fine" | "ignore";
                 choice?: string;
                 text?: string;
+                files: ({
+                    id: string;
+                    bot: string;
+                    name: string;
+                    folder: string;
+                    path: string;
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    was_there: boolean;
+                })[];
                 reason?: string;
+                instead?: string;
                 at: string;
                 by: string;
                 said?: string;
                 led_all: ({
-                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you";
+                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
                     title: string;
                     count: number;
                 })[];
                 led: {
-                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "skipped" | "for_you";
+                    what: "started" | "waits" | "fell_away" | "out_of_date" | "on_map" | "draft" | "nothing" | "bot" | "skipped" | "for_you";
                     title: string;
                     count: number;
                 } | null;
@@ -39428,9 +45636,17 @@ export interface AgentFeedsWishesRemoveResponse {
                 by: string;
                 sure: number;
                 proposal: boolean;
+                care: boolean;
             } | null;
             suggesting: boolean;
             unsure: boolean;
+            goes_on_from: {
+                what: "answer" | "bot" | "direction";
+                place: string;
+                question: string;
+                value: string;
+            } | null;
+            recommended: string;
             made_at: string;
             model: string;
             cost_usd: number;
@@ -39441,6 +45657,57 @@ export interface AgentFeedsWishesRemoveResponse {
                 question: string;
                 value: string;
             }[];
+            outcomes: ({
+                point: number;
+                state: "done" | "not_done" | "said";
+                question: string;
+                value: string;
+                title: string;
+                text: string;
+                text_cut: boolean;
+                needs: string;
+                link: string;
+                link_answers: string;
+                reply: number;
+                files: ({
+                    path: string;
+                    change: "new" | "changed" | "deleted";
+                    kind: "page" | "picture" | "text" | "other";
+                    bytes: number;
+                    sum: string;
+                    measure: boolean;
+                    measured: "" | "fine" | "still_faulty" | "unmeasured";
+                })[];
+                files_more: number;
+                place: string;
+                other: {
+                    choice: string;
+                    text: string;
+                } | null;
+            })[];
+            answers_point: number;
+            answered: string;
+            changed: string;
+            wants: "photo" | "file" | "";
+            save_as: string;
+            link: string;
+            show: {
+                kind: "page" | "picture" | "text";
+                sum: string;
+                point: number;
+                n: number;
+            } | null;
+            approval: {
+                session_id: string;
+                gate_id: string;
+                question: boolean;
+                helper: string;
+                tool: string;
+                summary: string;
+                cut: boolean;
+                state: "open" | "ended";
+                outcome: "approved" | "allowed_session" | "denied" | "answered" | "auto_approved" | "timed_out" | "superseded" | "withdrawn" | "unknown" | "";
+            } | null;
         })[];
         withdrawn: string[];
         for_you: {
@@ -39454,6 +45721,8 @@ export interface AgentFeedsWishesRemoveResponse {
             title: string;
             count: number;
         } | null;
+        files_kept: string[];
+        waiting_elsewhere: number;
     };
 }
 /**
@@ -41985,6 +48254,8 @@ export interface AgentSessionsCreateRequest {
             strict?: boolean;
         };
     };
+    /** The reasoning effort the session starts with, on any backend: the same as PATCH /api/v1/agent/sessions/{id}/effort sent right after the create, so a later PATCH replaces it (model_settings.thinking is fixed for the session's life instead). "" is the default: the agent's own level, else the model's; on Claude Code its own default, also over a configured one. A fork that names none keeps its parent's while it runs the parent's model. Another value is 400 bad_request (details.field effort), as is effort beside model_settings.thinking or together with attach; max is refused 400 unsupported_setting on an Antigravity session. */
+    effort?: "" | "low" | "medium" | "high" | "xhigh" | "max";
     /** true parks a spawn_agent helper's approvals (a hook asking to confirm) and questions as gates on this session instead of failing them. Each is listed under pending_helper_gates and answered by its gate_id on /api/v1/agent/sessions/{id}/confirm or /api/v1/agent/sessions/{id}/answer, beside the lead's own gate. Fixed when the session starts: set it on the create, or on an attach that reopens a closed session (it is not saved, so that attach must send it again). On an attach to a live session, true for a session started without it is refused 400 helper_gates_unavailable; false or omitted changes nothing. Defaults to false. */
     helper_gates?: boolean;
     /** true gives the model the report_outcome tool and one prompt line asking it to call the tool last, alone, to say what it did and cite the tool calls that show it. A response whose every tool call is an accepted report_outcome ends the turn through the same end-of-turn checks as a normal finish (pending task notices, todo prompts, Stop hooks), and any of them can continue it; a later report replaces the earlier one. The turn then sends event.outcome_claims just before event.agent_done: the model's claims and, for each cited call, whether it is one of this turn's own calls and what it returned. The claims are the model's words; nothing says they are true. /replay keeps the report after the tool_result of its call. Once a report_outcome call has run, its input in the conversation history keeps only a report_ref (a refused call keeps an empty input), so the claims are not sent to the model again, carried into a fork or captured into memory; the report itself is kept beside the history. On backend acp the tool is on the agent's Hoody tool plane, and only the calls Hoody ran can be cited as the turn's own. There a report-only response does not end the turn at once: the agent makes one more model request, and Hoody runs no further tool call unless an end-of-turn check (a Stop hook, a todo prompt) continues the turn, whose new request then runs its tool calls as usual. The agent also keeps the claims in its own conversation, so they can reach its model again; Hoody's history still keeps only the report_ref. Fixed when the session starts, like helper_gates; on an attach to a live session, true for a session started without it is refused 400 outcome_claims_unavailable. Defaults to false. */
@@ -42856,19 +49127,17 @@ export interface AgentSessionsCommandsWithdrawResponse {
     };
 }
 export interface AgentSessionsSetEffortRequest {
-    /** low|medium|high|xhigh|max, or "" for the model default. Any other value is 400 bad_request (details.field effort). */
-    effort?: "" | "low" | "medium" | "high" | "xhigh" | "max";
+    /** low|medium|high|xhigh|max, or "" for the default: the agent's own level, else the model's. Required: any other value, null or no value is 400 bad_request (details.field effort). */
+    effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
 }
 /**
- * Gateway acknowledgement that the setting was forwarded to the live session. Composed by the gateway, not a daemon reply.
+ * Gateway acknowledgement that the setting was forwarded to the live session. Composed by the gateway, not a daemon reply. It applies while a gate is parked too.
  */
 export interface AgentSessionsSetEffortResponse {
     statusCode: number;
     message: string;
     data: {
         status?: string;
-        deferred?: boolean;
-        note?: string;
     };
 }
 export interface AgentJevDecideForSessionRequest {
@@ -43255,6 +49524,7 @@ export interface AgentSessionsGetSnapshotResponse {
             requested_dirs?: string[];
             gate_cause?: string;
             limit?: string;
+            limit_model?: string;
             risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown";
             human_only?: boolean;
             lease_required?: boolean;
@@ -43621,6 +49891,7 @@ export interface AgentSessionsTurnsListResponse {
             duplicate?: boolean;
             outcome?: string;
             error_code?: string;
+            error_reason?: string;
             retry_at?: string;
             retry_after_secs?: number;
             effects_may_have_occurred?: boolean;
@@ -43670,6 +49941,7 @@ export interface AgentSessionsTurnsCreateResponse {
         duplicate?: boolean;
         outcome?: string;
         error_code?: string;
+        error_reason?: string;
         retry_at?: string;
         retry_after_secs?: number;
         effects_may_have_occurred?: boolean;
@@ -43703,6 +49975,7 @@ export interface AgentSessionsTurnsGetByKeyResponse {
         duplicate?: boolean;
         outcome?: string;
         error_code?: string;
+        error_reason?: string;
         retry_at?: string;
         retry_after_secs?: number;
         effects_may_have_occurred?: boolean;
@@ -43739,6 +50012,7 @@ export interface AgentSessionsTurnsRetireKeyResponse {
             duplicate?: boolean;
             outcome?: string;
             error_code?: string;
+            error_reason?: string;
             retry_at?: string;
             retry_after_secs?: number;
             effects_may_have_occurred?: boolean;
@@ -43773,6 +50047,7 @@ export interface AgentSessionsTurnsGetResponse {
         duplicate?: boolean;
         outcome?: string;
         error_code?: string;
+        error_reason?: string;
         retry_at?: string;
         retry_after_secs?: number;
         effects_may_have_occurred?: boolean;
@@ -44950,6 +51225,31 @@ export interface AgentStopAllWorkResponse {
             reason: string;
             count?: number;
         })[];
+    };
+}
+/**
+ * The timer and its last run.
+ */
+export interface AgentTimersGetResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        timer_id: string;
+        label: string;
+        kind: "watch" | "job" | "reminder";
+        rings: boolean;
+        when: string;
+        session_id: string;
+        bot_id?: string;
+        last_run?: {
+            at: string;
+            result: "worked" | "failed" | "stopped" | "not_run" | "working" | "waiting" | "skipped";
+            error_code?: string;
+            error_reason?: string;
+            turn_id?: string;
+            say?: string;
+        };
+        sign_in?: string;
     };
 }
 /**
@@ -49813,6 +56113,8 @@ export interface FileListing {
         name_lossy?: boolean;
         reason: "unreadable" | "unresolvable";
     })[];
+    /** On a search (?q) only: true when it stopped at a limit before the whole folder was searched, so entries may not hold every match */
+    truncated?: boolean;
 }
 /**
  * File or directory metadata (stat)
@@ -50235,6 +56537,8 @@ export interface DirectoryListing {
         dir: string;
         path: string;
     } | null;
+    /** On a search (?q) only: true when it stopped at a limit before the whole folder was searched, so paths may not hold every match */
+    truncated?: boolean;
     uri_prefix?: string;
     user?: string | null;
 }
@@ -56694,6 +62998,7 @@ export interface AgentBotsStreamLogsEvents {
         backend?: "llm" | "acp";
         delegated_agent?: "claude" | "antigravity";
         delegated_model?: string;
+        effort?: "" | "low" | "medium" | "high" | "xhigh" | "max";
         session_backend?: "acp";
         session_delegated_agent?: "antigravity";
         guardrails?: string;
@@ -57317,6 +63622,7 @@ export interface AgentSessionsConnectEvents {
         gate_id: number;
         gate_cause?: string;
         limit?: string;
+        limit_model?: string;
         risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown";
         human_only: boolean;
         generation?: number;
@@ -57375,6 +63681,10 @@ export interface AgentSessionsConnectEvents {
         reason?: string;
         retry_after_secs?: number;
         retry_at?: string;
+        version?: string;
+        min_version?: string;
+        install_hint?: string;
+        cli_path?: string;
         spend_cap_usd?: number;
         spent_usd?: number;
         resume_run_id?: string;
@@ -58143,6 +64453,7 @@ export interface AgentSessionsStreamManyEvents {
                 gate_id: number;
                 gate_cause?: string;
                 limit?: string;
+                limit_model?: string;
                 risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown";
                 human_only: boolean;
                 generation?: number;
@@ -58251,6 +64562,10 @@ export interface AgentSessionsStreamManyEvents {
                 reason?: string;
                 retry_after_secs?: number;
                 retry_at?: string;
+                version?: string;
+                min_version?: string;
+                install_hint?: string;
+                cli_path?: string;
                 spend_cap_usd?: number;
                 spent_usd?: number;
                 resume_run_id?: string;
@@ -59768,6 +66083,7 @@ export interface AgentBotsStreamLogsFrames {
         backend?: "llm" | "acp";
         delegated_agent?: "claude" | "antigravity";
         delegated_model?: string;
+        effort?: "" | "low" | "medium" | "high" | "xhigh" | "max";
         session_backend?: "acp";
         session_delegated_agent?: "antigravity";
         guardrails?: string;
@@ -60412,6 +66728,7 @@ export interface AgentSessionsStreamFrames {
                 gate_id: number;
                 gate_cause?: string;
                 limit?: string;
+                limit_model?: string;
                 risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown";
                 human_only: boolean;
                 generation?: number;
@@ -60540,6 +66857,10 @@ export interface AgentSessionsStreamFrames {
                 reason?: string;
                 retry_after_secs?: number;
                 retry_at?: string;
+                version?: string;
+                min_version?: string;
+                install_hint?: string;
+                cli_path?: string;
                 spend_cap_usd?: number;
                 spent_usd?: number;
                 resume_run_id?: string;
@@ -62217,6 +68538,7 @@ export interface AgentSessionsStreamManyFrames {
                 gate_id: number;
                 gate_cause?: string;
                 limit?: string;
+                limit_model?: string;
                 risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown";
                 human_only: boolean;
                 generation?: number;
@@ -62325,6 +68647,10 @@ export interface AgentSessionsStreamManyFrames {
                 reason?: string;
                 retry_after_secs?: number;
                 retry_at?: string;
+                version?: string;
+                min_version?: string;
+                install_hint?: string;
+                cli_path?: string;
                 spend_cap_usd?: number;
                 spent_usd?: number;
                 resume_run_id?: string;
@@ -63489,19 +69815,19 @@ export type ApiProjectsPermissionsRemoveErrorCode = "MISSING_TOKEN" | "INVALID_T
 /** The error codes api_listProjectComputers documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersListByProjectErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RESOURCE_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_createProjectComputer documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersCreateErrorCode = "VALIDATION_ERROR" | "INVALID_COMPUTER_NAME" | "SERVER_COMPUTER_LIMIT" | "PROJECT_COMPUTER_LIMIT" | "REALM_LIMIT_REACHED" | "IDEMPOTENCY_KEY_INVALID" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RESOURCE_NOT_FOUND" | "COMPUTER_NAME_IN_USE" | "SSH_PUBLIC_KEY_IN_USE" | "COMPUTER_NAME_GENERATION_FAILED" | "SERVER_DELETION_IN_PROGRESS" | "PROJECT_SHARE_REVOKE_IN_PROGRESS" | "TARGET_SERVER_UNAVAILABLE" | "KVM_PROVISIONING_FAILED" | "KVM_NOT_AVAILABLE" | "KVM_HOST_UPGRADE_REQUIRED" | "KVM_CHANGE_IN_PROGRESS" | "SERVER_BUSY" | "SUBSERVER_OWNER_MISMATCH" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "COMPUTER_CREATE_INTERRUPTED" | "IDEMPOTENCY_KEY_REUSED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "COMPUTER_CREATE_DISPATCH_FAILED" | "COMPUTER_HOST_UNAVAILABLE" | "PROJECT_ACCESS_RULES_NOT_IN_PLACE" | "SERVER_NETWORK_LIMITS_PENDING";
+export type ApiComputersCreateErrorCode = "VALIDATION_ERROR" | "INVALID_COMPUTER_NAME" | "SERVER_COMPUTER_LIMIT" | "PROJECT_COMPUTER_LIMIT" | "REALM_LIMIT_REACHED" | "IDEMPOTENCY_KEY_INVALID" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RESOURCE_NOT_FOUND" | "COMPUTER_NAME_IN_USE" | "SSH_PUBLIC_KEY_IN_USE" | "COMPUTER_NAME_GENERATION_FAILED" | "RENTAL_ON_HOLD" | "SERVER_DELETION_IN_PROGRESS" | "PROJECT_SHARE_REVOKE_IN_PROGRESS" | "TARGET_SERVER_UNAVAILABLE" | "KVM_PROVISIONING_FAILED" | "KVM_NOT_AVAILABLE" | "KVM_HOST_UPGRADE_REQUIRED" | "KVM_CHANGE_IN_PROGRESS" | "SERVER_BUSY" | "SUBSERVER_OWNER_MISMATCH" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "COMPUTER_CREATE_INTERRUPTED" | "IDEMPOTENCY_KEY_REUSED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "COMPUTER_CREATE_DISPATCH_FAILED" | "COMPUTER_HOST_UNAVAILABLE" | "PROJECT_ACCESS_RULES_NOT_IN_PLACE" | "SERVER_NETWORK_LIMITS_PENDING";
 /** The error codes api_listComputers documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_getComputerById documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_updateComputer documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersUpdateErrorCode = "VALIDATION_ERROR" | "INVALID_COMPUTER_NAME" | "REALM_LIMIT_REACHED" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "COMPUTER_NAME_IN_USE" | "SSH_PUBLIC_KEY_IN_USE" | "COMPUTER_QUARANTINED" | "COMPUTER_CHANGED_DURING_REQUEST" | "ENV_REVISION_EXHAUSTED" | "COMPUTER_NETWORK_POLICY_MISSING" | "COMPUTER_ACCESS_SUSPENDED" | "COMPUTER_EXPIRED" | "COMPUTER_OPERATION_IN_PROGRESS" | "OPERATION_STATE_CONFLICT" | "REALM_IDS_UNREADABLE" | "PRECONDITION_FAILED" | "REALM_IDS_CHANGED" | "SSH_KEY_CHANGE_COOLDOWN" | "RAMDISK_CHANGE_COOLDOWN" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "COMPUTER_AUTOSTART_NOT_APPLIED" | "COMPUTER_AUTOSTART_UNCONFIRMED";
+export type ApiComputersUpdateErrorCode = "VALIDATION_ERROR" | "INVALID_COMPUTER_NAME" | "REALM_LIMIT_REACHED" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "COMPUTER_NAME_IN_USE" | "SSH_PUBLIC_KEY_IN_USE" | "COMPUTER_QUARANTINED" | "COMPUTER_CHANGED_DURING_REQUEST" | "ENV_REVISION_EXHAUSTED" | "COMPUTER_NETWORK_POLICY_MISSING" | "COMPUTER_ACCESS_SUSPENDED" | "RENTAL_ON_HOLD" | "COMPUTER_EXPIRED" | "COMPUTER_OPERATION_IN_PROGRESS" | "OPERATION_STATE_CONFLICT" | "REALM_IDS_UNREADABLE" | "PRECONDITION_FAILED" | "REALM_IDS_CHANGED" | "SSH_KEY_CHANGE_COOLDOWN" | "RAMDISK_CHANGE_COOLDOWN" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "COMPUTER_AUTOSTART_NOT_APPLIED" | "COMPUTER_AUTOSTART_UNCONFIRMED";
 /** The error codes api_deleteComputer documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_IS_DEFAULT" | "COMPUTER_NOT_FOUND" | "OPERATION_STATE_CONFLICT" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_CHANGED_DURING_REQUEST" | "COMPUTER_SERVER_MISSING" | "LAST_COMPUTER_ON_FREE_SERVER" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR" | "COMPUTER_DELETE_NO_ANSWER";
 /** The error codes api_getComputerStatusLogs documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersListStatusHistoryErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_copyComputer documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersCopyErrorCode = "VALIDATION_ERROR" | "SERVER_COMPUTER_LIMIT" | "PROJECT_COMPUTER_LIMIT" | "REALM_LIMIT_REACHED" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COPY_ACCESS_RULES_FORBIDDEN" | "SOURCE_COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "COMPUTER_NAME_IN_USE" | "SSH_PUBLIC_KEY_IN_USE" | "OPERATION_STATE_CONFLICT" | "COMPUTER_NETWORK_POLICY_MISSING" | "SERVER_DELETION_IN_PROGRESS" | "PROJECT_SHARE_REVOKE_IN_PROGRESS" | "TARGET_SERVER_UNAVAILABLE" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_CHANGED_DURING_REQUEST" | "KVM_NOT_AVAILABLE" | "KVM_HOST_UPGRADE_REQUIRED" | "KVM_CHANGE_IN_PROGRESS" | "SERVER_BUSY" | "SUBSERVER_OWNER_MISMATCH" | "SNAPSHOT_REPLACED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "COMPUTER_COPY_DISPATCH_FAILED" | "COMPUTER_COPY_CLEANUP_FAILED" | "COMPUTER_HOST_UNAVAILABLE" | "COPY_ACCESS_RULES_NOT_IN_PLACE" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
+export type ApiComputersCopyErrorCode = "VALIDATION_ERROR" | "SERVER_COMPUTER_LIMIT" | "PROJECT_COMPUTER_LIMIT" | "REALM_LIMIT_REACHED" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COPY_ACCESS_RULES_FORBIDDEN" | "SOURCE_COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "COMPUTER_NAME_IN_USE" | "SSH_PUBLIC_KEY_IN_USE" | "OPERATION_STATE_CONFLICT" | "COMPUTER_NETWORK_POLICY_MISSING" | "RENTAL_ON_HOLD" | "SERVER_DELETION_IN_PROGRESS" | "PROJECT_SHARE_REVOKE_IN_PROGRESS" | "TARGET_SERVER_UNAVAILABLE" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_CHANGED_DURING_REQUEST" | "KVM_NOT_AVAILABLE" | "KVM_HOST_UPGRADE_REQUIRED" | "KVM_CHANGE_IN_PROGRESS" | "SERVER_BUSY" | "SUBSERVER_OWNER_MISMATCH" | "SNAPSHOT_REPLACED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "COMPUTER_COPY_DISPATCH_FAILED" | "COMPUTER_COPY_CLEANUP_FAILED" | "COMPUTER_HOST_UNAVAILABLE" | "COPY_ACCESS_RULES_NOT_IN_PLACE" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
 /** The error codes api_syncComputer documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersSyncErrorCode = "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "COMPUTER_NOT_COPIED" | "OPERATION_STATE_CONFLICT" | "COMPUTER_SYNC_UNAVAILABLE" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_NETWORK_POLICY_MISSING" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_authorizeComputer documents (x-error-codes); see isApiErrorCode. */
@@ -63533,7 +69859,7 @@ export type ApiSnapshotsListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOK
 /** The error codes api_createComputerSnapshot documents (x-error-codes); see isApiErrorCode. */
 export type ApiSnapshotsCreateErrorCode = "COMPUTER_SNAPSHOT_LIMIT" | "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SNAPSHOT_OPERATION_IN_PROGRESS" | "computer_finalizing" | "COMPUTER_EXPIRED" | "RESOURCE_ALREADY_EXISTS" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
 /** The error codes api_restoreComputerSnapshot documents (x-error-codes); see isApiErrorCode. */
-export type ApiSnapshotsRestoreErrorCode = "SNAPSHOT_RESTORE_TAKES_NO_FIELDS" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NETWORK_POLICY_MISSING" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "OPERATION_STATE_CONFLICT" | "SUBSERVER_DORMANT" | "COMPUTER_ACCESS_SUSPENDED" | "COMPUTER_CHANGED_DURING_REQUEST" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "SNAPSHOT_RESTORE_OUTCOME_UNKNOWN" | "COMPUTER_SHARES_FOLDERS" | "SNAPSHOT_REPLACED" | "IDEMPOTENCY_KEY_REUSED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
+export type ApiSnapshotsRestoreErrorCode = "SNAPSHOT_RESTORE_TAKES_NO_FIELDS" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NETWORK_POLICY_MISSING" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "OPERATION_STATE_CONFLICT" | "SUBSERVER_DORMANT" | "COMPUTER_ACCESS_SUSPENDED" | "RENTAL_ON_HOLD" | "COMPUTER_CHANGED_DURING_REQUEST" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "SNAPSHOT_RESTORE_OUTCOME_UNKNOWN" | "COMPUTER_SHARES_FOLDERS" | "SNAPSHOT_REPLACED" | "IDEMPOTENCY_KEY_REUSED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
 /** The error codes api_deleteComputerSnapshot documents (x-error-codes); see isApiErrorCode. */
 export type ApiSnapshotsDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_updateSnapshotAlias documents (x-error-codes); see isApiErrorCode. */
@@ -63586,6 +69912,8 @@ export type ApiProjectsProxyGetPermissionsErrorCode = "MISSING_TOKEN" | "INVALID
 export type ApiProjectsProxySetPermissionsErrorCode = "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SERVER_REQUIRED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "INVALID_JWT_CONFIG" | "INVALID_IP_RANGE" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_deleteProjectProxyPermissions documents (x-error-codes); see isApiErrorCode. */
 export type ApiProjectsProxyDeletePermissionsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
+/** The error codes api_changeProjectProxyPermissions documents (x-error-codes); see isApiErrorCode. */
+export type ApiProjectsProxyChangePermissionsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SERVER_REQUIRED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_updateProjectProxyDefault documents (x-error-codes); see isApiErrorCode. */
 export type ApiProjectsProxySetDefaultErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "SERVER_REQUIRED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_removeProjectAuthGroup documents (x-error-codes); see isApiErrorCode. */
@@ -63612,6 +69940,8 @@ export type ApiComputersProxySetPermissionsErrorCode = "VALIDATION_ERROR" | "UPG
 export type ApiComputersProxyDeletePermissionsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_getComputerEffectiveProxyPermissions documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersProxyGetEffectivePermissionsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND";
+/** The error codes api_changeComputerProxyPermissions documents (x-error-codes); see isApiErrorCode. */
+export type ApiComputersProxyChangePermissionsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "computer_finalizing" | "PRECONDITION_FAILED" | "VALIDATION_ERROR" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_updateComputerProxyDefault documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersProxySetDefaultErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_removeComputerAuthGroup documents (x-error-codes); see isApiErrorCode. */
@@ -64771,29 +71101,29 @@ export type FilesDownloadsGetErrorCode = "INVALID_PARAMETER";
 /** The error codes files_listApiActiveExtractions documents (x-error-codes); see isApiErrorCode. */
 export type FilesExtractionsListErrorCode = "INVALID_PARAMETER";
 /** The error codes files_appendFile documents (x-error-codes); see isApiErrorCode. */
-export type FilesAppendErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "PATH_CONFLICT" | "PRECONDITION_FAILED";
+export type FilesAppendErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "OWNER_NOT_APPLIED" | "PATH_CONFLICT" | "PRECONDITION_FAILED";
 /** The error codes files_chmodFile documents (x-error-codes); see isApiErrorCode. */
 export type FilesChmodErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "PATH_CONFLICT" | "PERMISSIONS_NOT_APPLIED";
 /** The error codes files_chownFile documents (x-error-codes); see isApiErrorCode. */
 export type FilesChownErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "OWNER_NOT_APPLIED" | "PATH_CONFLICT";
 /** The error codes files_copyFile documents (x-error-codes); see isApiErrorCode. */
-export type FilesCopyErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "ACCESS_FORBIDDEN" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "COPY_INCOMPLETE" | "DESTINATION_EXISTS" | "PATH_CONFLICT" | "SERVICE_STOPPING";
+export type FilesCopyErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "ACCESS_FORBIDDEN" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "COPY_INCOMPLETE" | "DESTINATION_EXISTS" | "OWNER_NOT_APPLIED" | "PATH_CONFLICT" | "SERVICE_STOPPING";
 /** The error codes files_globFiles documents (x-error-codes); see isApiErrorCode. */
 export type FilesGlobErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH";
 /** The error codes files_grepFiles documents (x-error-codes); see isApiErrorCode. */
 export type FilesGrepErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH";
 /** The error codes files_moveFile documents (x-error-codes); see isApiErrorCode. */
-export type FilesMoveErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "FILE_MOVE_CROSSES_DEVICES" | "MOUNT_PATH_RESERVED" | "DESTINATION_EXISTS" | "PATH_CONFLICT";
+export type FilesMoveErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "FILE_MOVE_CROSSES_DEVICES" | "MOUNT_PATH_RESERVED" | "DESTINATION_EXISTS" | "OWNER_NOT_APPLIED" | "PATH_CONFLICT";
 /** The error codes files_realpathFile documents (x-error-codes); see isApiErrorCode. */
 export type FilesRealpathErrorCode = "INVALID_PATH" | "INVALID_PARAMETER" | "RESERVED_API_PATH" | "PATH_CONFLICT";
 /** The error codes files_statFile documents (x-error-codes); see isApiErrorCode. */
 export type FilesStatErrorCode = "INVALID_PATH" | "RESERVED_API_PATH" | "PATH_CONFLICT" | "BACKEND_UNREACHABLE" | "MOUNT_STORAGE_UNAVAILABLE";
 /** The error codes files_putFile documents (x-error-codes); see isApiErrorCode. */
-export type FilesUploadErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "ACCESS_FORBIDDEN" | "BACKEND_READ_ONLY" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "PATH_CONFLICT" | "PERMISSIONS_NOT_APPLIED" | "PRECONDITION_FAILED" | "REMOTE_UPLOAD_FAILED" | "MOUNT_STORAGE_UNAVAILABLE";
+export type FilesUploadErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "ACCESS_FORBIDDEN" | "BACKEND_READ_ONLY" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "OWNER_NOT_APPLIED" | "PATH_CONFLICT" | "PERMISSIONS_NOT_APPLIED" | "PRECONDITION_FAILED" | "REMOTE_UPLOAD_FAILED" | "MOUNT_STORAGE_UNAVAILABLE";
 /** The error codes files_patchFileApi documents (x-error-codes); see isApiErrorCode. */
 export type FilesUpdateErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "FILE_MOVE_CROSSES_DEVICES" | "MOUNT_PATH_RESERVED" | "DESTINATION_EXISTS" | "OWNER_NOT_APPLIED" | "PATH_CONFLICT" | "PERMISSIONS_NOT_APPLIED";
 /** The error codes files_deleteFile documents (x-error-codes); see isApiErrorCode. */
-export type FilesDeleteErrorCode = "INVALID_PATH" | "RESERVED_API_PATH" | "BACKEND_READ_ONLY" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "PATH_CONFLICT" | "MOUNT_STORAGE_UNAVAILABLE";
+export type FilesDeleteErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "BACKEND_READ_ONLY" | "ENTRY_TYPE_MISMATCH" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "PATH_CONFLICT" | "MOUNT_STORAGE_UNAVAILABLE";
 /** The error codes files_queryJournal documents (x-error-codes); see isApiErrorCode. */
 export type FilesJournalListErrorCode = "INVALID_PARAMETER";
 /** The error codes files_listMounts documents (x-error-codes); see isApiErrorCode. */
@@ -64823,7 +71153,7 @@ export type FilesUploadsListFilesErrorCode = "INVALID_PARAMETER" | "REMOTE_DISAB
 /** The error codes files_stopPendingUpload documents (x-error-codes); see isApiErrorCode. */
 export type FilesUploadsStopErrorCode = "REMOTE_DISABLED" | "PENDING_UPLOAD_NOT_FOUND" | "PENDING_UPLOAD_BUSY" | "PENDING_UPLOAD_PERSIST_FAILED";
 /** The error codes files_extractArchiveFile documents (x-error-codes); see isApiErrorCode. */
-export type FilesArchivesExtractMemberErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "JOB_COUNT_LIMIT";
+export type FilesArchivesExtractMemberErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "OWNER_NOT_APPLIED" | "JOB_COUNT_LIMIT";
 /** The error codes files_previewArchive documents (x-error-codes); see isApiErrorCode. */
 export type FilesArchivesPreviewErrorCode = "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND";
 /** The error codes files_viewArchiveFile documents (x-error-codes); see isApiErrorCode. */
@@ -64835,9 +71165,9 @@ export type FilesUiGetPageErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "AC
 /** The error codes files_getFileMetadata documents (x-error-codes); see isApiErrorCode. */
 export type FilesExistsErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "MOUNT_STORAGE_UNAVAILABLE";
 /** The error codes files_copyResource documents (x-error-codes); see isApiErrorCode. */
-export type FilesWebdavCopyErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "PATH_CONFLICT" | "OVERWRITE_REFUSED" | "FILE_PATH_BUSY";
+export type FilesWebdavCopyErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "OWNER_NOT_APPLIED" | "PATH_CONFLICT" | "OVERWRITE_REFUSED" | "FILE_PATH_BUSY";
 /** The error codes files_moveResource documents (x-error-codes); see isApiErrorCode. */
-export type FilesWebdavMoveErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "PATH_CONFLICT" | "OVERWRITE_REFUSED" | "FILE_PATH_BUSY";
+export type FilesWebdavMoveErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "OWNER_NOT_APPLIED" | "PATH_CONFLICT" | "OVERWRITE_REFUSED" | "FILE_PATH_BUSY";
 /** The error codes files_lockResource documents (x-error-codes); see isApiErrorCode. */
 export type FilesWebdavLockErrorCode = "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND";
 /** The error codes files_unlockResource documents (x-error-codes); see isApiErrorCode. */
@@ -65057,7 +71387,11 @@ export type NotesNotebooksUpdateErrorCode = "bad_request" | "validation_error" |
 /** The error codes notes_deleteNotebook documents (x-error-codes); see isApiErrorCode. */
 export type NotesNotebooksDeleteErrorCode = "bad_request" | "unauthorized" | "notebook_readonly" | "notebook_delete_not_allowed" | "notebook_no_access" | "notebook_not_found";
 /** The error codes notes_listRecentNodes documents (x-error-codes); see isApiErrorCode. */
-export type NotesNodesListRecentErrorCode = "bad_request" | "validation_error" | "unauthorized" | "forbidden" | "notebook_no_access" | "notebook_not_found" | "notes_busy";
+export type NotesNodesListRecentErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_no_access" | "notebook_not_found" | "notes_busy";
+/** The error codes notes_searchNotebook documents (x-error-codes); see isApiErrorCode. */
+export type NotesNodesSearchErrorCode = "cursor_expired" | "bad_request" | "validation_error" | "unauthorized" | "notebook_no_access" | "notebook_not_found" | "notes_busy";
+/** The error codes notes_getNotebookTree documents (x-error-codes); see isApiErrorCode. */
+export type NotesNodesGetTreeErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_no_access" | "notebook_not_found" | "notes_busy";
 /** The error codes notes_exportNotebook documents (x-error-codes); see isApiErrorCode. */
 export type NotesNotebooksExportErrorCode = "export_unsupported_scope" | "bad_request" | "validation_error" | "unauthorized" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found" | "export_too_large" | "export_busy";
 /** The error codes notes_tusCreateUpload documents (x-error-codes); see isApiErrorCode. */
@@ -65075,7 +71409,7 @@ export type NotesFilesListErrorCode = "bad_request" | "validation_error" | "unau
 /** The error codes notes_listNodes documents (x-error-codes); see isApiErrorCode. */
 export type NotesNodesListErrorCode = "bad_request" | "validation_error" | "unauthorized" | "forbidden" | "notebook_no_access" | "notebook_not_found";
 /** The error codes notes_createNode documents (x-error-codes); see isApiErrorCode. */
-export type NotesNodesCreateErrorCode = "bad_request" | "parent_required" | "validation_error" | "section_must_be_root" | "unauthorized" | "notebook_readonly" | "forbidden" | "notebook_no_access" | "notebook_not_found" | "unknown";
+export type NotesNodesCreateErrorCode = "bad_request" | "parent_required" | "validation_error" | "section_must_be_root" | "unauthorized" | "notebook_readonly" | "forbidden" | "notebook_no_access" | "notebook_not_found" | "node_in_trash" | "unknown";
 /** The error codes notes_getNodeByAlias documents (x-error-codes); see isApiErrorCode. */
 export type NotesNodesResolveErrorCode = "bad_request" | "unauthorized" | "notebook_no_access" | "notebook_not_found";
 /** The error codes notes_getNode documents (x-error-codes); see isApiErrorCode. */
@@ -65084,8 +71418,12 @@ export type NotesNodesGetErrorCode = "bad_request" | "unauthorized" | "forbidden
 export type NotesNodesUpdateErrorCode = "validation_error" | "bad_request" | "unauthorized" | "notebook_readonly" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found" | "unknown";
 /** The error codes notes_deleteNode documents (x-error-codes); see isApiErrorCode. */
 export type NotesNodesDeleteErrorCode = "bad_request" | "unauthorized" | "notebook_readonly" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found" | "unknown";
+/** The error codes notes_moveNode documents (x-error-codes); see isApiErrorCode. */
+export type NotesNodesMoveErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_readonly" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found" | "node_moved" | "move_place_missing" | "threads_stay" | "unknown";
 /** The error codes notes_listNodeChildren documents (x-error-codes); see isApiErrorCode. */
 export type NotesNodesListChildrenErrorCode = "bad_request" | "validation_error" | "unauthorized" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found";
+/** The error codes notes_listNodeLinks documents (x-error-codes); see isApiErrorCode. */
+export type NotesNodesListLinksErrorCode = "bad_request" | "validation_error" | "unauthorized" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found" | "notes_busy";
 /** The error codes notes_createNodeExportTicket documents (x-error-codes); see isApiErrorCode. */
 export type NotesDocumentCreateExportTicketErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_no_access" | "notebook_not_found";
 /** The error codes notes_putDocument documents (x-error-codes); see isApiErrorCode. */
@@ -65094,6 +71432,8 @@ export type NotesDocumentSetErrorCode = "bad_request" | "validation_error" | "un
 export type NotesDocumentUpdateErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_readonly" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found" | "version_conflict" | "unknown";
 /** The error codes notes_appendDocument documents (x-error-codes); see isApiErrorCode. */
 export type NotesDocumentAppendErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_readonly" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found" | "version_conflict" | "unknown";
+/** The error codes notes_repairDocument documents (x-error-codes); see isApiErrorCode. */
+export type NotesDocumentRepairErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_readonly" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found" | "version_conflict" | "unknown";
 /** The error codes notes_listCollaborators documents (x-error-codes); see isApiErrorCode. */
 export type NotesCollaboratorsListErrorCode = "bad_request" | "unauthorized" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found";
 /** The error codes notes_addCollaborator documents (x-error-codes); see isApiErrorCode. */
@@ -65141,7 +71481,7 @@ export type NotesVersionsRestoreErrorCode = "bad_request" | "unauthorized" | "no
 /** The error codes notes_listRecords documents (x-error-codes); see isApiErrorCode. */
 export type NotesRecordsListErrorCode = "bad_request" | "validation_error" | "unauthorized" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found";
 /** The error codes notes_createRecord documents (x-error-codes); see isApiErrorCode. */
-export type NotesRecordsCreateErrorCode = "validation_error" | "bad_request" | "unauthorized" | "notebook_readonly" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found" | "unknown";
+export type NotesRecordsCreateErrorCode = "validation_error" | "bad_request" | "unauthorized" | "notebook_readonly" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found" | "node_in_trash" | "unknown";
 /** The error codes notes_searchRecords documents (x-error-codes); see isApiErrorCode. */
 export type NotesRecordsSearchErrorCode = "bad_request" | "validation_error" | "unauthorized" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found";
 /** The error codes notes_getRecord documents (x-error-codes); see isApiErrorCode. */
@@ -65150,12 +71490,34 @@ export type NotesRecordsGetErrorCode = "bad_request" | "unauthorized" | "forbidd
 export type NotesRecordsUpdateErrorCode = "validation_error" | "bad_request" | "unauthorized" | "notebook_readonly" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found" | "unknown";
 /** The error codes notes_deleteRecord documents (x-error-codes); see isApiErrorCode. */
 export type NotesRecordsDeleteErrorCode = "bad_request" | "unauthorized" | "notebook_readonly" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found" | "unknown";
+/** The error codes notes_listTrash documents (x-error-codes); see isApiErrorCode. */
+export type NotesTrashListErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_no_access" | "notebook_not_found";
+/** The error codes notes_restoreFromTrash documents (x-error-codes); see isApiErrorCode. */
+export type NotesTrashRestoreErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_readonly" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found" | "trash_deleted_again" | "trash_place_missing" | "threads_stay";
+/** The error codes notes_deleteFromTrash documents (x-error-codes); see isApiErrorCode. */
+export type NotesTrashDeleteErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_readonly" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found" | "trash_deleted_again";
+/** The error codes notes_emptyTrash documents (x-error-codes); see isApiErrorCode. */
+export type NotesTrashEmptyErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_readonly" | "notebook_no_access" | "notebook_not_found";
 /** The error codes notes_createUsers documents (x-error-codes); see isApiErrorCode. */
 export type NotesMembersInviteErrorCode = "user_input_required" | "bad_request" | "validation_error" | "unauthorized" | "notebook_readonly" | "user_invite_no_access" | "notebook_no_access" | "notebook_not_found";
 /** The error codes notes_updateUserRole documents (x-error-codes); see isApiErrorCode. */
 export type NotesMembersSetRoleErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_readonly" | "user_update_no_access" | "notebook_no_access" | "user_not_found" | "notebook_not_found";
 /** The error codes notes_syncMutations documents (x-error-codes); see isApiErrorCode. */
 export type NotesMutationsSyncErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_readonly" | "notebook_no_access" | "notebook_not_found";
+/** The error codes notes_getView documents (x-error-codes); see isApiErrorCode. */
+export type NotesViewsGetErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_no_access" | "not_found" | "notebook_not_found";
+/** The error codes notes_reportView documents (x-error-codes); see isApiErrorCode. */
+export type NotesViewsReportErrorCode = "bad_request" | "validation_error" | "unauthorized" | "forbidden" | "notebook_no_access" | "notebook_not_found" | "too_many_requests";
+/** The error codes notes_closeView documents (x-error-codes); see isApiErrorCode. */
+export type NotesViewsCloseErrorCode = "bad_request" | "validation_error" | "unauthorized" | "forbidden" | "notebook_no_access" | "notebook_not_found";
+/** The error codes notes_listViews documents (x-error-codes); see isApiErrorCode. */
+export type NotesViewsListErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_no_access" | "notebook_not_found";
+/** The error codes notes_streamViews documents (x-error-codes); see isApiErrorCode. */
+export type NotesViewsStreamErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_no_access" | "notebook_not_found" | "too_many_requests";
+/** The error codes notes_showInView documents (x-error-codes); see isApiErrorCode. */
+export type NotesViewsShowErrorCode = "bad_request" | "validation_error" | "unauthorized" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found";
+/** The error codes notes_streamChanges documents (x-error-codes); see isApiErrorCode. */
+export type NotesChangesStreamErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_no_access" | "notebook_not_found" | "history_gap" | "too_many_requests";
 /** The error codes tunnel_killSession documents (x-error-codes); see isApiErrorCode. */
 export type TunnelSessionsCloseErrorCode = "INVALID_GRACE_MS" | "SESSION_NOT_FOUND";
 /** The error codes run_searchCandidatesPaged documents (x-error-codes); see isApiErrorCode. */
@@ -65371,13 +71733,13 @@ export type AgentAudioListVoicesErrorCode = "bad_request" | "realm_scope_unsuppo
 /** The error codes agent_listBots documents (x-error-codes); see isApiErrorCode. */
 export type AgentBotsListErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_createBot documents (x-error-codes); see isApiErrorCode. */
-export type AgentBotsCreateErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "upgrade_required" | "forbidden" | "not_found" | "bot_exists" | "realm_blocked" | "bot_owned_elsewhere" | "untrusted_setting" | "payload_too_large" | "model_unavailable" | "unsupported_setting" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentBotsCreateErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "upgrade_required" | "forbidden" | "not_found" | "bot_exists" | "delegated_version_unsupported" | "realm_blocked" | "bot_owned_elsewhere" | "untrusted_setting" | "payload_too_large" | "model_unavailable" | "unsupported_setting" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_resumeBots documents (x-error-codes); see isApiErrorCode. */
 export type AgentBotsResumeAllErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "realm_blocked" | "bot_owned_elsewhere" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_getBot documents (x-error-codes); see isApiErrorCode. */
 export type AgentBotsGetErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "realm_blocked" | "bot_owned_elsewhere" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_updateBot documents (x-error-codes); see isApiErrorCode. */
-export type AgentBotsUpdateErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "field_immutable" | "upgrade_required" | "forbidden" | "not_found" | "realm_blocked" | "bot_owned_elsewhere" | "untrusted_setting" | "bot_changed" | "revision_mismatch" | "payload_too_large" | "model_unavailable" | "unsupported_setting" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentBotsUpdateErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "field_immutable" | "upgrade_required" | "forbidden" | "not_found" | "realm_blocked" | "delegated_version_unsupported" | "bot_owned_elsewhere" | "untrusted_setting" | "bot_changed" | "revision_mismatch" | "payload_too_large" | "model_unavailable" | "unsupported_setting" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_deleteBot documents (x-error-codes); see isApiErrorCode. */
 export type AgentBotsDeleteErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "realm_blocked" | "bot_owned_elsewhere" | "bot_changed" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_getBotArchive documents (x-error-codes); see isApiErrorCode. */
@@ -65493,7 +71855,7 @@ export type AgentComputersListErrorCode = "bad_request" | "realm_scope_unsupport
 /** The error codes agent_listFeeds documents (x-error-codes); see isApiErrorCode. */
 export type AgentFeedsListErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_createFeed documents (x-error-codes); see isApiErrorCode. */
-export type AgentFeedsCreateErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "bot_has_visitors" | "bot_visitors_unknown" | "too_early" | "payload_too_large" | "feed_model_missing" | "rate_limited" | "too_many" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentFeedsCreateErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "bot_has_visitors" | "bot_visitors_unknown" | "too_early" | "disk_full" | "payload_too_large" | "feed_model_missing" | "rate_limited" | "too_many" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_listFeedModelChoices documents (x-error-codes); see isApiErrorCode. */
 export type AgentFeedsModelsListErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "untrusted_setting" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_getFeedsSettings documents (x-error-codes); see isApiErrorCode. */
@@ -65503,45 +71865,59 @@ export type AgentFeedsSettingsSetErrorCode = "bad_request" | "realm_scope_unsupp
 /** The error codes agent_getFeed documents (x-error-codes); see isApiErrorCode. */
 export type AgentFeedsGetErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_updateFeed documents (x-error-codes); see isApiErrorCode. */
-export type AgentFeedsUpdateErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "bot_has_visitors" | "bot_visitors_unknown" | "too_early" | "payload_too_large" | "feed_model_missing" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentFeedsUpdateErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "bot_has_visitors" | "bot_visitors_unknown" | "too_early" | "disk_full" | "payload_too_large" | "feed_model_missing" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_deleteFeed documents (x-error-codes); see isApiErrorCode. */
 export type AgentFeedsDeleteErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_updateFeedBot documents (x-error-codes); see isApiErrorCode. */
-export type AgentFeedsBotsUpdateErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "bot_not_attached" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentFeedsBotsUpdateErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "bot_not_attached" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "disk_full" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_listFeedCards documents (x-error-codes); see isApiErrorCode. */
-export type AgentFeedsCardsListErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentFeedsCardsListErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "bot_not_attached" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_getFeedCard documents (x-error-codes); see isApiErrorCode. */
 export type AgentFeedsCardsGetErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "card_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_answerFeedCard documents (x-error-codes); see isApiErrorCode. */
-export type AgentFeedsCardsAnswerErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "card_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "card_closed" | "card_withdrawn" | "answer_not_allowed" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentFeedsCardsAnswerErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "card_not_found" | "file_gone" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "card_closed" | "card_withdrawn" | "answer_not_allowed" | "file_exists" | "no_folder" | "disk_full" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+/** The error codes agent_getFeedCardFile documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsCardsGetFileErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "card_not_found" | "file_gone" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "file_not_shown" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+/** The error codes agent_measureFeedCardFile documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsCardsReportMeasurementErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "card_not_found" | "file_gone" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "disk_full" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_listFeedCosts documents (x-error-codes); see isApiErrorCode. */
 export type AgentFeedsCostsListErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+/** The error codes agent_setFeedDirection documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsDirectionSetErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "disk_full" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+/** The error codes agent_tellFeedDirection documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsDirectionTellErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "bot_not_attached" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "answer_not_allowed" | "nothing_to_send" | "disk_full" | "payload_too_large" | "rate_limited" | "too_many" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_listFeedMade documents (x-error-codes); see isApiErrorCode. */
 export type AgentFeedsMadeListErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_getFeedMade documents (x-error-codes); see isApiErrorCode. */
-export type AgentFeedsMadeGetErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "made_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "made_not_ready" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentFeedsMadeGetErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "made_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "made_not_ready" | "disk_full" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_remakeFeedMade documents (x-error-codes); see isApiErrorCode. */
-export type AgentFeedsMadeRemakeErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "made_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "made_not_ready" | "feed_not_started" | "payload_too_large" | "rate_limited" | "too_many" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentFeedsMadeRemakeErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "made_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "made_not_ready" | "feed_not_started" | "disk_full" | "payload_too_large" | "rate_limited" | "too_many" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_putInFeedMade documents (x-error-codes); see isApiErrorCode. */
-export type AgentFeedsMadeExportErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "made_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "made_not_ready" | "decided_since" | "file_exists" | "no_folder" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentFeedsMadeExportErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "made_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "made_not_ready" | "decided_since" | "file_exists" | "no_folder" | "disk_full" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_takeOutFeedMade documents (x-error-codes); see isApiErrorCode. */
-export type AgentFeedsMadeWithdrawErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "made_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "made_not_ready" | "file_exists" | "no_folder" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentFeedsMadeWithdrawErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "made_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "made_not_ready" | "file_exists" | "no_folder" | "disk_full" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+/** The error codes agent_tellFeedMaking documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsMakingTellErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "answer_not_allowed" | "card_closed" | "disk_full" | "payload_too_large" | "rate_limited" | "too_many" | "internal_error" | "service_unavailable" | "restriction_unknown";
+/** The error codes agent_getFeedMaking documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsMakingGetErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "file_gone" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_getFeedMap documents (x-error-codes); see isApiErrorCode. */
 export type AgentFeedsMapGetErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_decideFeedPlace documents (x-error-codes); see isApiErrorCode. */
-export type AgentFeedsMapDecideErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentFeedsMapDecideErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "disk_full" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_takeBackFeedPlace documents (x-error-codes); see isApiErrorCode. */
-export type AgentFeedsMapReopenErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "nothing_to_undo" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentFeedsMapReopenErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "nothing_to_undo" | "disk_full" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_pauseFeed documents (x-error-codes); see isApiErrorCode. */
-export type AgentFeedsPauseErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "feed_not_started" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentFeedsPauseErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "feed_not_started" | "disk_full" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+/** The error codes agent_sendFeedDecisions documents (x-error-codes); see isApiErrorCode. */
+export type AgentFeedsSendDecisionsErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "bot_not_attached" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "feed_not_started" | "answer_not_allowed" | "nothing_to_send" | "disk_full" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_startFeed documents (x-error-codes); see isApiErrorCode. */
-export type AgentFeedsStartErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "payload_too_large" | "feed_model_missing" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentFeedsStartErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "disk_full" | "payload_too_large" | "feed_model_missing" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_undoFeedAnswer documents (x-error-codes); see isApiErrorCode. */
-export type AgentFeedsCardsUndoErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "nothing_to_undo" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentFeedsCardsUndoErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "nothing_to_undo" | "disk_full" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_addFeedWish documents (x-error-codes); see isApiErrorCode. */
-export type AgentFeedsWishesAddErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "payload_too_large" | "rate_limited" | "too_many" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentFeedsWishesAddErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "disk_full" | "payload_too_large" | "rate_limited" | "too_many" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_removeFeedWish documents (x-error-codes); see isApiErrorCode. */
-export type AgentFeedsWishesRemoveErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentFeedsWishesRemoveErrorCode = "bad_request" | "invalid_realm" | "realm_scope_unsupported" | "forbidden" | "not_found" | "feed_not_found" | "feeds_off" | "feeds_other_account" | "realm_blocked" | "disk_full" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_listPendingGates documents (x-error-codes); see isApiErrorCode. */
 export type AgentGatesListErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "rate_limited" | "internal_error" | "restriction_unknown";
 /** The error codes agent_githubSetActiveAccount documents (x-error-codes); see isApiErrorCode. */
@@ -66006,6 +72382,8 @@ export type AgentSkillsSetSourceErrorCode = "bad_request" | "realm_scope_unsuppo
 export type AgentUsageGetStatsErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "rate_limited" | "internal_error" | "restriction_unknown";
 /** The error codes agent_stopAll documents (x-error-codes); see isApiErrorCode. */
 export type AgentStopAllWorkErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "restriction_unknown";
+/** The error codes agent_getTimer documents (x-error-codes); see isApiErrorCode. */
+export type AgentTimersGetErrorCode = "bad_request" | "realm_scope_unsupported" | "admin_unauthorized" | "forbidden" | "not_found" | "rate_limited" | "internal_error" | "store_failed";
 /** The error codes agent_listTodos documents (x-error-codes); see isApiErrorCode. */
 export type AgentTodosListErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "restriction_unknown";
 /** The error codes agent_createTodo documents (x-error-codes); see isApiErrorCode. */

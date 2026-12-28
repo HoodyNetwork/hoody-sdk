@@ -109,13 +109,8 @@ export declare abstract class NotebooksServiceBase {
      *
      * Creates a new notebook with the given name, description, and avatar. Send the body as `application/json`, at most 10 MiB: a larger body is refused with 413, and a content type the server cannot parse with 415.
      */
-    create(data: NotesNotebooksCreateRequest, _templateVars?: {
-        projectId?: string;
-        computerId?: string;
-        serviceIndex?: string | number;
-        serverName?: string;
-        server?: string;
-    }, requestOptions?: {
+    create(data: NotesNotebooksCreateRequest, options?: {
+        idempotencyKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -131,6 +126,12 @@ export declare abstract class NotebooksServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
     }): Promise<NotesNotebooksCreateResponse>;
     /**
      * Get notebook details

@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in FeedsCardsService.
  */
 import { HttpClient } from '../http-client.js';
-import type { AgentFeedsCardsListResponse, AgentFeedsCardsGetResponse, AgentFeedsCardsAnswerRequest, AgentFeedsCardsAnswerResponse, AgentFeedsCardsUndoRequest, AgentFeedsCardsUndoResponse } from '../types.js';
+import type { AgentFeedsCardsListResponse, AgentFeedsCardsGetResponse, AgentFeedsCardsAnswerRequest, AgentFeedsCardsAnswerResponse, AgentFeedsCardsGetFileResponse, AgentFeedsCardsReportMeasurementRequest, AgentFeedsCardsReportMeasurementResponse, AgentFeedsCardsUndoRequest, AgentFeedsCardsUndoResponse } from '../types.js';
 export declare abstract class FeedsCardsServiceBase {
     private defaultUrlTemplateVariables?;
     protected readonly http: HttpClient;
@@ -83,6 +83,7 @@ export declare abstract class FeedsCardsServiceBase {
      */
     list(feed: string, options?: {
         ahead?: number;
+        bot?: string;
         since?: number;
         wait_seconds?: number;
         agentRealm?: "global" | (string & {});
@@ -140,7 +141,7 @@ export declare abstract class FeedsCardsServiceBase {
     /**
      * Answer a card.
      *
-     * Books the person's answer to one card. choice picks an answer, own gives your own words, skip goes on and leaves the question open, unsure shows the suggested answer and decides nothing, good has an idea made or keeps a result, not_for_me turns it down. On a card of kind take, take_all takes every suggested answer and one_by_one asks each question on a card of its own. On a card of kind for_you, all_fine keeps what was answered for you. In a running Feed an answer may set new work free, which may cost. It approves nothing outside the Feed. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     * Books the person's answer to one card. choice picks an answer, own gives your own words, skip goes on and leaves the question open, unsure shows the suggested answer and decides nothing, good has an idea made or keeps a result, not_for_me turns it down. On a card of kind take, take_all takes every suggested answer and one_by_one asks each question on a card of its own. On a card of kind for_you, all_fine keeps what was answered for you. On a card of kind outcome, good says that you have seen it, and not_for_me tells the Bot what should be different: reason says it, and choice names the point it is about, or all of the card when it is omitted. ignore is for a card you do not want, of every kind but approval: it goes and does not come back, also not in other words, and later cards take note. It decides nothing, and no Bot is told of it. The place of its question becomes ignored on the map. Undo takes all of it back. A skipped card still takes every answer it had, except an approval, as long as it fits what is decided; an ignored question still takes choice and own, and an ignored idea good. can is empty then all the same. A card whose wants is photo or file also takes files with choice or own: put each into the chat of the card's bot with POST /api/v1/agent/bots/{id}/files first, then send the ids. They go into the Feed's folder under the name in save_as, never over another file, and the Bot gets them with the answer; undo takes them out again. In a running Feed an answer may set new work free, which may cost. It approves nothing outside the Feed. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
      */
     answer(feed: string, card: string, data: AgentFeedsCardsAnswerRequest, options?: {
         idempotencyKey?: string;
@@ -168,9 +169,67 @@ export declare abstract class FeedsCardsServiceBase {
         server?: string;
     }): Promise<AgentFeedsCardsAnswerResponse>;
     /**
+     * Read a file of a card.
+     *
+     * Reads a file that stands on a card of kind outcome, or the one a question of a Bot is about, from the folder of the Feed and as it is now. On an outcome, point is the decision's number on the card and number the place of the file in its files, from 0; on a question, both are in show. A Bot wrote it: show a page only in a frame of its own that may run nothing. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     */
+    getFile(feed: string, card: string, point: string, number: string, options?: {
+        agentRealm?: "global" | (string & {});
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentFeedsCardsGetFileResponse>;
+    /**
+     * Say what is wrong with a finished sheet.
+     *
+     * For a page that shows the cards: it draws a sheet whose measure is true before the card comes up, and sends the faults it found, none when there is none. With faults the thing goes back to the Bot once, as measured and not as your words: its card leaves the line and comes back with the new version. The second time, or once you have answered the card, the faults are only noted. The first measurement counts. One of another text than the file has now changes nothing. point and number are those of GET /api/v1/agent/feeds/{feed}/cards/{card}/files/{point}/{number}. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     */
+    reportMeasurement(feed: string, card: string, point: string, number: string, data: AgentFeedsCardsReportMeasurementRequest, options?: {
+        agentRealm?: "global" | (string & {});
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentFeedsCardsReportMeasurementResponse>;
+    /**
      * Undo the last answer.
      *
-     * Takes back the last answer, or the last decision on the map: its card waits again and the map is as it was before. The drafts it started are gone too; what was already used stays used. Older answers cannot be undone. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     * Takes back the last answer, the last decision on the map, or the last change of the line (PUT /api/v1/agent/feeds/{feed}/direction, POST /api/v1/agent/feeds/{feed}/direction/tell): its card waits again and the map is as it was before. The drafts it started are gone too; what was already used stays used. Older answers cannot be undone. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
      */
     undo(feed: string, data?: AgentFeedsCardsUndoRequest, options?: {
         agentRealm?: "global" | (string & {});

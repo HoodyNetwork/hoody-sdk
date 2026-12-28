@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in ComputersProxyService.
  */
 import { HttpClient } from '../http-client.js';
-import type { ApiComputersProxyGetUsageResponse, ApiComputersProxyGetPermissionsResponse, ApiComputersProxySetPermissionsRequest, ApiComputersProxySetPermissionsResponse, ApiComputersProxyDeletePermissionsResponse, ApiComputersProxyGetEffectivePermissionsResponse, ApiComputersProxySetDefaultRequest, ApiComputersProxySetDefaultResponse, ApiComputersProxyDeleteGroupResponse, ApiComputersProxySetJwtGroupRequest, ApiComputersProxySetJwtGroupResponse, ApiComputersProxySetPasswordGroupRequest, ApiComputersProxySetPasswordGroupResponse, ApiComputersProxySetIpGroupRequest, ApiComputersProxySetIpGroupResponse, ApiComputersProxySetTokenGroupRequest, ApiComputersProxySetTokenGroupResponse, ApiComputersProxySetGroupPermissionRequest, ApiComputersProxySetGroupPermissionResponse, ApiComputersProxyClearGroupPermissionsResponse, ApiComputersProxyDeleteGroupPermissionResponse, ApiComputersProxyListHooksResponse, ApiComputersProxyListHooksByServiceResponse, ApiComputersProxyCreateHookRequest, ApiComputersProxyCreateHookResponse, ApiComputersProxyClearHooksResponse, ApiComputersProxyGetHookResponse, ApiComputersProxySetHookRequest, ApiComputersProxySetHookResponse, ApiComputersProxyDeleteHookResponse, ApiComputersProxyMoveHookRequest, ApiComputersProxyMoveHookResponse, ApiComputersProxyGetSettingsResponse, ApiComputersProxyUpdateSettingsRequest, ApiComputersProxyUpdateSettingsResponse, ApiComputersProxyListGroupsResponse, ApiComputersProxyListServicesResponse, ApiComputersProxyGetServiceResponse } from '../types.js';
+import type { ApiComputersProxyGetUsageResponse, ApiComputersProxyGetPermissionsResponse, ApiComputersProxySetPermissionsRequest, ApiComputersProxySetPermissionsResponse, ApiComputersProxyDeletePermissionsResponse, ApiComputersProxyGetEffectivePermissionsResponse, ApiComputersProxyChangePermissionsRequest, ApiComputersProxyChangePermissionsResponse, ApiComputersProxySetDefaultRequest, ApiComputersProxySetDefaultResponse, ApiComputersProxyDeleteGroupResponse, ApiComputersProxySetJwtGroupRequest, ApiComputersProxySetJwtGroupResponse, ApiComputersProxySetPasswordGroupRequest, ApiComputersProxySetPasswordGroupResponse, ApiComputersProxySetIpGroupRequest, ApiComputersProxySetIpGroupResponse, ApiComputersProxySetTokenGroupRequest, ApiComputersProxySetTokenGroupResponse, ApiComputersProxySetGroupPermissionRequest, ApiComputersProxySetGroupPermissionResponse, ApiComputersProxyClearGroupPermissionsResponse, ApiComputersProxyDeleteGroupPermissionResponse, ApiComputersProxyListHooksResponse, ApiComputersProxyListHooksByServiceResponse, ApiComputersProxyCreateHookRequest, ApiComputersProxyCreateHookResponse, ApiComputersProxyClearHooksResponse, ApiComputersProxyGetHookResponse, ApiComputersProxySetHookRequest, ApiComputersProxySetHookResponse, ApiComputersProxyDeleteHookResponse, ApiComputersProxyMoveHookRequest, ApiComputersProxyMoveHookResponse, ApiComputersProxyGetSettingsResponse, ApiComputersProxyUpdateSettingsRequest, ApiComputersProxyUpdateSettingsResponse, ApiComputersProxyListGroupsResponse, ApiComputersProxyListServicesResponse, ApiComputersProxyGetServiceResponse } from '../types.js';
 import type { UpdateComputerProxyStateRequest, UpdateComputerProxyStateResponse } from '../types.internal.js';
 import type { FacadeWithout } from '../facade-types.js';
 export declare abstract class ComputersProxyServiceBase {
@@ -115,7 +115,9 @@ export declare abstract class ComputersProxyServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
-    }): Promise<ApiComputersProxyGetPermissionsResponse>;
+    }): Promise<ApiComputersProxyGetPermissionsResponse & {
+        etag?: string;
+    }>;
     /**
      * Replace computer proxy permissions JSON
      *
@@ -190,6 +192,31 @@ export declare abstract class ComputersProxyServiceBase {
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
     }): Promise<ApiComputersProxyGetEffectivePermissionsResponse>;
+    /**
+     * Change several computer groups in one write
+     *
+     * Add, replace and remove groups with all their programs and set the default, as one new version of the computer's document: all of it is saved or nothing. Other groups, their credentials, hooks and enable_proxy stay and are never sent. Requires If-Match: file:v<N> (428 when absent, 412 when stale: read the document again and think the whole change through). Saved is not kept out: rules of the project can still let somebody in, and the change takes a moment to count. data.effective says what applies and until when it is on its way.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    changePermissions(id: string, data: ApiComputersProxyChangePermissionsRequest, options: {
+        ifMatch: string;
+        _realm?: string | null;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<ApiComputersProxyChangePermissionsResponse>;
     /**
      * Update computer default proxy permission policy
      *
@@ -462,7 +489,9 @@ export declare abstract class ComputersProxyServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
-    }): Promise<ApiComputersProxyListHooksByServiceResponse>;
+    }): Promise<ApiComputersProxyListHooksByServiceResponse & {
+        etag?: string;
+    }>;
     /**
      * Append or insert a new hook
      *
@@ -536,7 +565,9 @@ export declare abstract class ComputersProxyServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
-    }): Promise<ApiComputersProxyGetHookResponse>;
+    }): Promise<ApiComputersProxyGetHookResponse & {
+        etag?: string;
+    }>;
     /**
      * Replace a hook in place
      *
@@ -635,7 +666,9 @@ export declare abstract class ComputersProxyServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
-    }): Promise<ApiComputersProxyGetSettingsResponse>;
+    }): Promise<ApiComputersProxyGetSettingsResponse & {
+        etag?: string;
+    }>;
     /**
      * Update computer proxy root settings
      *

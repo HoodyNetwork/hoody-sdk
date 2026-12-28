@@ -80,15 +80,10 @@ export declare abstract class AvatarsServiceBase {
      * Upload an avatar image
      *
      * Uploads one raw image (JPEG, PNG or WebP, at most 10 MiB, 10,485,760 bytes) as the request body, not multipart. Content-Type must be the image type (a Blob carries it; for raw bytes set the header). The image is resized to fit 500×500 and stored as JPEG; the returned id is what the avatar download reads.
-     * @param requestOptions.contentType - Content-Type of the request body (the bytes sent): 'image/jpeg' | 'image/png' | 'image/webp', default 'image/jpeg'.
+     * @param options.contentType - Content-Type of the request body (the bytes sent): 'image/jpeg' | 'image/png' | 'image/webp', default 'image/jpeg'.
      */
-    upload(data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, _templateVars?: {
-        projectId?: string;
-        computerId?: string;
-        serviceIndex?: string | number;
-        serverName?: string;
-        server?: string;
-    }, requestOptions?: {
+    upload(data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, options?: {
+        idempotencyKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -105,6 +100,12 @@ export declare abstract class AvatarsServiceBase {
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
         contentType?: 'image/jpeg' | 'image/png' | 'image/webp';
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
     }): Promise<NotesAvatarsUploadResponse>;
     /**
      * Download an avatar image

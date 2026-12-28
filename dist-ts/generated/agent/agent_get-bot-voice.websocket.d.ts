@@ -330,7 +330,7 @@ export interface TextClientMessage {
     type: 'text';
     /** The message. */
     text: string;
-    /** An idempotency key (1–255 printable ASCII, no whitespace; not starting with "compat:" or "chan:"), from the same set as the Idempotency-Key of POST /api/v1/agent/bots/{id}/messages and the Bot's other doors: the same key and text answer the first message again, and GET /api/v1/agent/bots/{id}/messages/by-key/{key} reads what became of it. */
+    /** An idempotency key (1–255 printable ASCII, no whitespace; not starting with "compat:", "chan:" or "feed:"), from the same set as the Idempotency-Key of POST /api/v1/agent/bots/{id}/messages and the Bot's other doors: the same key and text answer the first message again, and GET /api/v1/agent/bots/{id}/messages/by-key/{key} reads what became of it. */
     key?: string;
 }
 /** Answered with pong. */

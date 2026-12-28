@@ -246,7 +246,7 @@ export declare abstract class RecordsServiceBase {
     /**
      * Delete a database record
      *
-     * Permanently deletes a record from a database.
+     * Deletes a record from a database. It goes to the trash and can be restored for 30 days (`POST /notebooks/{notebookId}/trash/{recordId}/restore`).
      */
     delete(notebookId: string, databaseId: string, recordId: string, _templateVars?: {
         projectId?: string;

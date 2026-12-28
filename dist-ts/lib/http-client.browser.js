@@ -1086,7 +1086,7 @@ export class HttpClient {
         // parser (json/text/arrayBuffer/blob): a GET with `rawResponse:true`
         // followed by the same GET without it would otherwise cross-pollute shapes.
         const cacheShape = isGet
-            ? (data.rawResponse === true ? 'R' : 'E') + ':' + (data.responseType || 'auto') + (data.losslessIntegers === true ? ':L' : '') + (data.bodyAsData === true ? ':B' : '')
+            ? (data.rawResponse === true ? 'R' : 'E') + ':' + (data.responseType || 'auto') + (data.losslessIntegers === true ? ':L' : '') + (data.bodyAsData === true ? ':B' : '') + (data.answersEtag === true ? ':T' : '')
             : '';
         // Opt-in. A default-on cache answered repeated state reads and state-
         // changing kit GETs from memory for five seconds.
@@ -1334,7 +1334,7 @@ export class HttpClient {
                     : await this.parseResponseBody(response, responseType, upperMethod, data.losslessIntegers === true, data.answersJson === true);
                 const normalized = rawResponse
                     ? parsedResult
-                    : this.normalizeResponseEnvelope(parsedResult, response.status, response.statusText, data.bodyAsData === true);
+                    : this.normalizeResponseEnvelope(parsedResult, response.status, response.statusText, data.bodyAsData === true, data.answersEtag === true ? response.headers.get('etag') : null);
                 const middlewareResponse = await this.applyResponseMiddleware({
                     ...middlewareRequest,
                     response: this.replayResponse(received, chunks),
@@ -3762,7 +3762,7 @@ export class HttpClient {
      * may be absent (`{statusCode, data}`, the API's `/auth/available-regions`); it is filled in
      * from the status text. The generated types (RESPONSE_ENVELOPE_FIELDS) follow the same rule.
      */
-    normalizeResponseEnvelope(payload, statusCode, statusText, bodyAsData = false) {
+    normalizeResponseEnvelope(payload, statusCode, statusText, bodyAsData = false, etag = null) {
         const fallbackMessage = statusText || (statusCode >= 200 && statusCode < 300 ? 'OK' : 'Request completed');
         if (!bodyAsData && payload && typeof payload === 'object' && !Array.isArray(payload)) {
             const record = payload;
@@ -3778,6 +3778,7 @@ export class HttpClient {
                     statusCode: envelopeStatus,
                     message: typeof message === 'string' ? message : fallbackMessage,
                     data,
+                    ...(etag ? { etag } : {}),
                     ...siblings,
                 };
             }
@@ -3786,6 +3787,7 @@ export class HttpClient {
             statusCode,
             message: fallbackMessage,
             data: payload ?? null,
+            ...(etag ? { etag } : {}),
         };
     }
 }

@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in DocumentService.
  */
 import { HttpClient } from '../http-client.js';
-import type { ApiResponse, NotesDocumentCreateExportTicketRequest, NotesDocumentCreateExportTicketResponse, NotesDocumentSetRequest, NotesDocumentSetResponse, NotesDocumentUpdateRequest, NotesDocumentUpdateResponse, NotesDocumentAppendRequest, NotesDocumentAppendResponse } from '../types.js';
+import type { ApiResponse, NotesDocumentCreateExportTicketRequest, NotesDocumentCreateExportTicketResponse, NotesDocumentSetRequest, NotesDocumentSetResponse, NotesDocumentUpdateRequest, NotesDocumentUpdateResponse, NotesDocumentAppendRequest, NotesDocumentAppendResponse, NotesDocumentRepairRequest, NotesDocumentRepairResponse } from '../types.js';
 import type { NotesGetDocumentResponse } from '../types.internal.js';
 import type { FacadeWithout } from '../facade-types.js';
 export declare abstract class DocumentServiceBase {
@@ -121,7 +121,7 @@ export declare abstract class DocumentServiceBase {
     /**
      * Create or replace document
      *
-     * Creates a new document or fully replaces an existing document for a node.
+     * Creates a new document or fully replaces an existing document for a node. Blocks written another way are repaired when there is one right repair, and `repairs` in the answer says what was changed: another name for a type, text on a list item, a missing `parentId` or `index`, `root` as the parent, blocks written inside `children` of another block, a table written as `rows` (with `hasHeaderRow` or `headers`). What the app does not have becomes the nearest it has: a call-out a quote, a collapsible part a heading with its content after it (always open), a picture from an address a link to it, another color the nearest of the app. A task holds only text, so tasks inside a task become the next items of the same list; fields and attributes the app does not know are left out. Anything without one clear meaning, such as an unknown block type or a `parentId` that is not in the document, is refused: `400`, nothing is stored, and `problems` names each block and what to send instead. After a repair the result is compared with what was sent: `unsure` in the answer names a text, an address or a ticked task that was not found again. The write went through; look at the result and send that part again if it is missing.
      */
     set(notebookId: string, nodeId: string, data: NotesDocumentSetRequest, options?: {
         ifMatch?: string;
@@ -150,7 +150,7 @@ export declare abstract class DocumentServiceBase {
     /**
      * Merge document content
      *
-     * Merges content into the document; a page or record nobody has written yet counts as an empty one and gets its document. Top-level keys replace the stored ones; `blocks` (a map by block id, or a list of blocks with ids) merges by block id: a sent block replaces the stored block with that id, all other blocks are kept. Removing blocks takes a PUT.
+     * Merges content into the document; a page or record nobody has written yet counts as an empty one and gets its document. Top-level keys replace the stored ones; `blocks` (a map by block id, or a list of blocks with ids) merges by block id: a sent block replaces the stored block with that id, all other blocks are kept as they are. A sent block without `parentId` or `index` keeps the place it has; a new one goes to the end. Removing blocks takes a PUT. Blocks written another way are repaired when there is one right repair, and `repairs` in the answer says what was changed: another name for a type, text on a list item, a missing `parentId` or `index`, `root` as the parent, blocks written inside `children` of another block, a table written as `rows` (with `hasHeaderRow` or `headers`). What the app does not have becomes the nearest it has: a call-out a quote, a collapsible part a heading with its content after it (always open), a picture from an address a link to it, another color the nearest of the app. A task holds only text, so tasks inside a task become the next items of the same list; fields and attributes the app does not know are left out. Anything without one clear meaning, such as an unknown block type or a `parentId` that is not in the document, is refused: `400`, nothing is stored, and `problems` names each block and what to send instead. After a repair the result is compared with what was sent: `unsure` in the answer names a text, an address or a ticked task that was not found again. The write went through; look at the result and send that part again if it is missing.
      */
     update(notebookId: string, nodeId: string, data: NotesDocumentUpdateRequest, options?: {
         ifMatch?: string;
@@ -206,6 +206,35 @@ export declare abstract class DocumentServiceBase {
         serverName?: string;
         server?: string;
     }): Promise<NotesDocumentAppendResponse>;
+    /**
+     * Repair a stored document
+     *
+     * Repairs a stored document that holds blocks the app cannot show, with the same rules as a write. The content as it was is first saved as a version, in the same transaction, and returned as `backup`. A block without one right repair stays as it is and is named in `problems` with what to send instead. With `dryRun` nothing is stored: the answer shows what a repair would do. Reading a document never repairs it.
+     */
+    repair(notebookId: string, nodeId: string, data?: NotesDocumentRepairRequest, options?: {
+        ifMatch?: string;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<NotesDocumentRepairResponse>;
     /**
      * Export drawing block as SVG
      *
@@ -269,7 +298,9 @@ export declare abstract class DocumentServiceBase {
         serviceIndex?: string | number;
         serverName?: string;
         server?: string;
-    }): Promise<ApiResponse<string>>;
+    }): Promise<ApiResponse<string> & {
+        etag?: string;
+    }>;
     /**
      * Get document content
      *
@@ -303,7 +334,9 @@ export declare abstract class DocumentServiceBase {
         serviceIndex?: string | number;
         serverName?: string;
         server?: string;
-    }): Promise<NotesGetDocumentResponse>;
+    }): Promise<NotesGetDocumentResponse & {
+        etag?: string;
+    }>;
     /**
      * Read a notebook node's document. `output: 'md'` or `'html'` answers the rendered text; otherwise the document object.
      */

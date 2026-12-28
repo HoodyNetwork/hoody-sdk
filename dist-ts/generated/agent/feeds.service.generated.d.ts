@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in FeedsService.
  */
 import { HttpClient } from '../http-client.js';
-import type { ApiResponse, AgentFeedsListResponse, AgentFeedsCreateRequest, AgentFeedsCreateResponse, AgentFeedsGetResponse, AgentFeedsUpdateRequest, AgentFeedsUpdateResponse, AgentFeedsPauseResponse, AgentFeedsStartResponse } from '../types.js';
+import type { ApiResponse, AgentFeedsListResponse, AgentFeedsCreateRequest, AgentFeedsCreateResponse, AgentFeedsGetResponse, AgentFeedsUpdateRequest, AgentFeedsUpdateResponse, AgentFeedsPauseResponse, AgentFeedsSendDecisionsResponse, AgentFeedsStartResponse } from '../types.js';
 export declare abstract class FeedsServiceBase {
     private defaultUrlTemplateVariables?;
     protected readonly http: HttpClient;
@@ -224,7 +224,7 @@ export declare abstract class FeedsServiceBase {
     /**
      * Pause a Feed.
      *
-     * Asks no model any more. A call already under way is still finished and counted. The cards that wait can still be read and answered. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     * Asks no model any more, and sends the Bot nothing more. A call already under way is still finished and counted, and so is what the Bot has begun. The cards that wait can still be read and answered. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
      */
     pause(feed: string, options?: {
         agentRealm?: "global" | (string & {});
@@ -251,9 +251,38 @@ export declare abstract class FeedsServiceBase {
         server?: string;
     }): Promise<AgentFeedsPauseResponse>;
     /**
+     * Send the decisions to the Bot now.
+     *
+     * Decisions go to the first Bot of the Feed by themselves, a few seconds after the last one. This sends what waits without that pause, and tries a message that did not get through at once. A Bot that is busy reads it when its own turn is over. It approves nothing the Bot has asked for: spending money, publishing, writing to others and deleting still need your own yes. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     */
+    sendDecisions(feed: string, options?: {
+        agentRealm?: "global" | (string & {});
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentFeedsSendDecisionsResponse>;
+    /**
      * Start a Feed.
      *
-     * Starts the Feed, or goes on after a pause. This is what begins cost: from here on models are asked for it. Pressed while the Feed has a problem, it tries again; on the problem daily_limit with a time in until it allows the same amount once more today. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     * Starts the Feed, or goes on after a pause. This is what begins cost: from here on models are asked for it, and with dispatch auto its first Bot works on what you decide. Pressed while the Feed has a problem, it tries again; on the problem daily_limit with a time in until it allows the same amount once more today. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
      */
     start(feed: string, options?: {
         agentRealm?: "global" | (string & {});

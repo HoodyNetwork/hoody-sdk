@@ -230,6 +230,8 @@ function resolveView(kit, name) {
         fail('VIEW_UNKNOWN', `unknown view ${JSON.stringify(name)} for ${kit}`, 'view');
     return v;
 }
+/** Terminal numbers the computers proxy keeps for agent sessions: it serves no terminal there (the embeds table's `terminal` index). */
+const TERMINAL_AGENT_BAND = { min: 4501, max: 5000 };
 /**
  * Build the URL of one kit UI view.
  *
@@ -264,6 +266,9 @@ export function buildEmbedUrl(kit, target, opts = {}, ctx = {}) {
         const requested = opts.index ?? (alias !== undefined ? alias.index : bounds.default);
         if (typeof requested !== 'number' || !Number.isInteger(requested) || requested < bounds.min || requested > bounds.max) {
             fail('INDEX_OUT_OF_RANGE', `${view.service} index must be ${bounds.min}-${bounds.max}`, 'index');
+        }
+        if (view.service === 'terminal' && requested >= TERMINAL_AGENT_BAND.min && requested <= TERMINAL_AGENT_BAND.max) {
+            fail('INDEX_RESERVED', `terminal ${requested} is an agent session (${TERMINAL_AGENT_BAND.min}-${TERMINAL_AGENT_BAND.max}) and has no terminal URL`, 'index');
         }
         index = requested;
     }

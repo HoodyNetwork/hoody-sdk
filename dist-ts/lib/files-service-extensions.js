@@ -21,7 +21,8 @@
 import { FilesService } from '../generated/files/files.service.js';
 import { UiService as FilesUiService } from '../generated/files/ui.service.js';
 import { facadeOptions } from '../generated/facade-types.js';
-import { ValidationError, isApiError, refuseRetiredOptions } from '../generated/errors.js';
+import { ApiError, ValidationError, isApiError, refuseRetiredOptions } from '../generated/errors.js';
+import { KitService } from '../generated/files/kit.service.js';
 import { FilesService as NotesFilesService } from '../generated/notes/files.service.js';
 import { ImagesService } from '../generated/files/images.service.js';
 // Notes TUS upload helpers (upload / resumeUpload / uploads.getOffset /
@@ -397,7 +398,63 @@ function patchFilesService(proto, includeFilesKitHelpers) {
             };
         }
     }
+    // `delete` with `expect_type`: a file service that doesn't know the option ignores it and deletes whatever is there.
+    // So the service is asked once per address what it can do, and nothing is deleted unless it names the option.
+    {
+        const origDelete = proto.delete;
+        if (typeof origDelete === 'function') {
+            const checksType = new WeakMap();
+            proto.delete = async function (path, options, templateVars) {
+                if (EXPECT_TYPES.has(options?.expect_type)) {
+                    // The question and the delete go out with the same values, whatever the caller does with its objects meanwhile.
+                    options = { ...options };
+                    if (templateVars)
+                        templateVars = { ...templateVars };
+                    const transport = this.http;
+                    const at = String(this.buildTemplateUrl('/api/v1/version', templateVars || {}));
+                    let known = checksType.get(transport);
+                    if (!known)
+                        checksType.set(transport, known = new Set());
+                    if (!known.has(at)) {
+                        const kit = new KitService(this.http, this._kitNamespace, this.defaultUrlTemplateVariables, this.urlTemplatePattern);
+                        let features;
+                        try {
+                            const answer = await kit.getVersion(templateVars, pickCallOptions(options));
+                            features = answer?.data?.features ?? answer?.features;
+                        }
+                        catch (err) {
+                            if (!isApiError(err) || err.status !== 404)
+                                throw err;
+                        }
+                        if (!Array.isArray(features) || !features.includes('delete_expect_type')) {
+                            throw new ApiError({
+                                message: 'files.delete: the file service of this computer doesn\'t know expect_type yet and would delete whatever is at the path. '
+                                    + 'Nothing was deleted. Restart the computer to get a newer file service, then call it again. '
+                                    + 'Without expect_type nothing checks the type: first look with files.stat (with the same backend, if you gave one).',
+                                code: 'EXPECT_TYPE_NOT_SUPPORTED',
+                                method: 'DELETE',
+                                outcome: 'not_sent',
+                                attempts: 0,
+                            });
+                        }
+                        known.add(at);
+                    }
+                }
+                return origDelete.call(this, path, options, templateVars);
+            };
+        }
+    }
     proto[FILES_PATCH_MARKER] = true;
+}
+/** The values of `expect_type`; any other one is refused by the generated call itself. */
+const EXPECT_TYPES = new Set(['file', 'dir', 'symlink', 'fifo', 'socket', 'device']);
+/** What a call's own options say about reaching the service, for a question sent before it. */
+function pickCallOptions(options) {
+    const out = {};
+    for (const key of ['signal', 'timeoutMs', 'headers', 'middlewareContext', 'authRetry'])
+        if (options[key] !== undefined)
+            out[key] = options[key];
+    return out;
 }
 function patchImagesService(proto) {
     if (proto[IMAGE_PATCH_MARKER])

@@ -7,14 +7,15 @@
  * and password → a tunnel kit binding (`expose()`) gives it a public HTTPS URL
  * → the files kit connects a WebDAV backend to that URL and mounts it
  * (SHARE_VFS_CONFIG). A local hop (lib/share-hop.ts) sits between the tunnel
- * and rclone: it rewrites WebDAV `Destination` so renames work, and counts
- * the requests stop waits for.
+ * and rclone: it rewrites WebDAV `Destination` so renames work, puts an upload
+ * in place only when it is whole, lets a DELETE wait until the computer has
+ * nothing left to send, and counts the requests stop waits for.
  *
  * The computer mount caches writes (`cache_mode: "writes"`): a write lands
  * in the computer and is uploaded here within seconds. While this machine is
  * away (or the tunnel is down), reads and writes in the computer fail at once
- * with an I/O error: with no listing cache every lookup needs this machine.
- * Writes accepted before that may still be uploading, so stop drains: it waits until the
+ * with an I/O error; nothing is answered from a cache. Writes accepted
+ * before that may still be uploading, so stop drains: it waits until the
  * mount reports nothing left to upload, then deletes the mount with
  * `?uploads=wait`, still serving, and the files kit answers once the mount
  * holds nothing more (`delivered`). A stop without that answer keeps the
@@ -37,7 +38,7 @@
  */
 import { type ChildProcess, type SpawnOptions } from 'node:child_process';
 import type { ProxyAuth, ProxyAuthPolicy } from './proxy-auth.js';
-import { type ShareHop } from './share-hop.js';
+import { type ShareHop, type ShareHopDeletes, type ShareHopOptions } from './share-hop.js';
 import { type RcloneVersion } from './rclone-local.js';
 import { type LockFlavor } from './share-lock.js';
 import { type ShareJournal, type ShareKit, type ShareTargetRecord, type ShareVfsConfig } from './share-journal.js';
@@ -139,8 +140,8 @@ export interface ShareDeps {
     spawn(command: string, args: readonly string[], options: SpawnOptions): ChildProcess;
     requireVersion(rclonePath: string): Promise<RcloneVersion>;
     probe(port: number, user: string, pass: string): Promise<void>;
-    /** The local hop in front of rclone on `upstreamPort`. */
-    startHop(upstreamPort: number, now: () => number): Promise<ShareHop>;
+    /** The local hop in front of rclone on `upstreamPort`, which serves the folder `root`. */
+    startHop(upstreamPort: number, now: () => number, root: string, deletes?: ShareHopDeletes, say?: ShareHopOptions['say']): Promise<ShareHop>;
     sleep(ms: number, signal?: AbortSignal): Promise<void>;
     now(): number;
     /**
@@ -269,7 +270,14 @@ export declare function rcloneServeArgs(localPath: string, readOnly: boolean, pl
  * journal records it:
  *   - `writes`: in-place edits work; a write is uploaded within seconds,
  *     and stop drains what is not uploaded yet (`uploads.state`);
- *   - `dir_cache_time: 0`: no stale "does not exist" view of the folder;
+ *   - `dir_cache_time: 0`: what is created or changed here is seen there at the
+ *     next look. Not 1, although rclone then no longer fetches the whole folder
+ *     again for every single file it looks at: it puts the new length of a file
+ *     into the entry it has, the kernel goes on with the old one for up to a
+ *     second, and a program that reads a file just saved longer can get it cut
+ *     off without an error. With 0 it nearly always makes a new entry, and that
+ *     read fails; not while two programs look at the folder at the same moment,
+ *     or one keeps a new file open there;
  *   - `timeout`/`contimeout` (s) and `low_level_retries`: while this machine
  *     is away, reads and writes fail in seconds instead of hanging.
  */
@@ -306,9 +314,16 @@ export interface UploadsView {
     dirty: number | null;
     /** Files still open in the computer; null when not known. */
     openHandles: number | null;
+    /** Files kept unsent after a crash or a restart of the computer, which `dirty` leaves out; null when not known. */
+    kept?: number | null;
 }
 /** The mount's `uploads` field. Anything missing or malformed is `unknown`, never a made-up 0. */
 export declare function parseUploads(v: unknown): UploadsView;
+/**
+ * Said wherever `--force` is named, and before it: how to save what was not sent. While the folder is mounted the files
+ * are in it and not in the list; after a restart of the computer, or once the mount is removed, it is the other way round.
+ */
+export declare function beforeForceText(name: string, computerId?: string, mountPath?: string | null): string;
 /** "3 files not yet on this machine" (with what is still open), for a mount that is not idle. */
 export declare function pendingText(u: Pick<UploadsView, 'dirty' | 'openHandles'>): string;
 /** The files-kit feature a share's stop needs (`GET /api/v1/version` `features`). */
@@ -324,7 +339,8 @@ export declare function killRecordedChild(pid: number, identity: string | null |
 }): Promise<'gone' | 'killed' | 'identity-mismatch'>;
 /** The files kit's errors for a restored mount. */
 export declare const BACKEND_UNAVAILABLE = "backend unavailable";
-export declare const OWN_SETTINGS_NOT_STARTED = "the mount has settings of its own and was not started after the restart; update it to start it";
+/** The beginning of it: what follows, the advice to a person, has changed between versions of the kit. */
+export declare const OWN_SETTINGS_NOT_STARTED = "the mount has settings of its own and was not started after the restart";
 /**
  * Share `localPath` into the computer. Resolves once the folder is mounted
  * in the computer (`handle.mountPath`); the share then runs until

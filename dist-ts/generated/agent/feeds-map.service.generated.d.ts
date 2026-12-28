@@ -135,9 +135,9 @@ export declare abstract class FeedsMapServiceBase {
         server?: string;
     }): Promise<AgentFeedsMapDecideResponse>;
     /**
-     * Take back an answer given for you.
+     * Take back an answer given for you, or something told directly.
      *
-     * Undoes one answer that was given for you: the place is open again, and its question comes as a card. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     * Undoes one answer that was given for you: the place is open again, and its question comes as a card. With a place from told_directly of the Feed it takes back what you told the Bot with POST /api/v1/agent/feeds/{feed}/direction/tell, however long ago: the place leaves the map, and the Bot hears that it does not hold any more. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
      */
     reopen(feed: string, place: string, options?: {
         agentRealm?: "global" | (string & {});

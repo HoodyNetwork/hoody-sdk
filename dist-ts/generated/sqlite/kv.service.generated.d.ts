@@ -269,7 +269,9 @@ export declare abstract class KvServiceBase {
         serviceIndex?: string | number;
         serverName?: string;
         server?: string;
-    }): Promise<ApiResponse<ArrayBuffer> | SqliteKvGetResponse>;
+    }): Promise<(ApiResponse<ArrayBuffer> | SqliteKvGetResponse) & {
+        etag?: string;
+    }>;
     /**
      * Set value for key
      *

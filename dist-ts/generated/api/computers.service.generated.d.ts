@@ -228,7 +228,9 @@ export declare abstract class ComputersServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
-    }): Promise<ApiComputersGetResponse>;
+    }): Promise<ApiComputersGetResponse & {
+        etag?: string;
+    }>;
     /**
      * Update a computer
      *

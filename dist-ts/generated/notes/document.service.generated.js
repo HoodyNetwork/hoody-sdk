@@ -145,8 +145,8 @@ export class DocumentServiceBase {
             && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
         if (misplaced.length > 0) {
             throw new ValidationError(misplaced.join(', ') + ': request option' + (misplaced.length > 1 ? 's' : '') + ' passed as URL template variables '
-                + '(projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: '
-                + '(..., undefined, { ' + misplaced.join(', ') + ' })', misplaced[0]);
+                + '(projectId, computerId, serviceIndex, serverName). Pass { ' + misplaced.join(', ') + ' } in the options argument of the method instead: '
+                + 'it stands directly after these variables, or before them when the method has options of its own.', misplaced[0]);
         }
         // Get URL pattern: client override > default template pattern
         const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-notes-{serviceIndex}.{serverName}.{computersDomain}';
@@ -434,7 +434,7 @@ export class DocumentServiceBase {
     /**
      * Create or replace document
      *
-     * Creates a new document or fully replaces an existing document for a node.
+     * Creates a new document or fully replaces an existing document for a node. Blocks written another way are repaired when there is one right repair, and `repairs` in the answer says what was changed: another name for a type, text on a list item, a missing `parentId` or `index`, `root` as the parent, blocks written inside `children` of another block, a table written as `rows` (with `hasHeaderRow` or `headers`). What the app does not have becomes the nearest it has: a call-out a quote, a collapsible part a heading with its content after it (always open), a picture from an address a link to it, another color the nearest of the app. A task holds only text, so tasks inside a task become the next items of the same list; fields and attributes the app does not know are left out. Anything without one clear meaning, such as an unknown block type or a `parentId` that is not in the document, is refused: `400`, nothing is stored, and `problems` names each block and what to send instead. After a repair the result is compared with what was sent: `unsure` in the answer names a text, an address or a ticked task that was not found again. The write went through; look at the result and send that part again if it is missing.
      */
     async set(notebookId, nodeId, data, options, _templateVars) {
         const { ifMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -572,7 +572,7 @@ export class DocumentServiceBase {
     /**
      * Merge document content
      *
-     * Merges content into the document; a page or record nobody has written yet counts as an empty one and gets its document. Top-level keys replace the stored ones; `blocks` (a map by block id, or a list of blocks with ids) merges by block id: a sent block replaces the stored block with that id, all other blocks are kept. Removing blocks takes a PUT.
+     * Merges content into the document; a page or record nobody has written yet counts as an empty one and gets its document. Top-level keys replace the stored ones; `blocks` (a map by block id, or a list of blocks with ids) merges by block id: a sent block replaces the stored block with that id, all other blocks are kept as they are. A sent block without `parentId` or `index` keeps the place it has; a new one goes to the end. Removing blocks takes a PUT. Blocks written another way are repaired when there is one right repair, and `repairs` in the answer says what was changed: another name for a type, text on a list item, a missing `parentId` or `index`, `root` as the parent, blocks written inside `children` of another block, a table written as `rows` (with `hasHeaderRow` or `headers`). What the app does not have becomes the nearest it has: a call-out a quote, a collapsible part a heading with its content after it (always open), a picture from an address a link to it, another color the nearest of the app. A task holds only text, so tasks inside a task become the next items of the same list; fields and attributes the app does not know are left out. Anything without one clear meaning, such as an unknown block type or a `parentId` that is not in the document, is refused: `400`, nothing is stored, and `problems` names each block and what to send instead. After a repair the result is compared with what was sent: `unsure` in the answer names a text, an address or a ticked task that was not found again. The write went through; look at the result and send that part again if it is missing.
      */
     async update(notebookId, nodeId, data, options, _templateVars) {
         const { ifMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -805,6 +805,140 @@ export class DocumentServiceBase {
         }
         // The server deduplicates on this header: a request that sends a key is retry-safe.
         requestData.declaredIdempotencyKeyHeader = 'X-Idempotency-Key';
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        requestData.answersJson = true;
+        // Another party's body: `data` is that body, never unwrapped as an envelope.
+        requestData.bodyAsData = true;
+        return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * Repair a stored document
+     *
+     * Repairs a stored document that holds blocks the app cannot show, with the same rules as a write. The content as it was is first saved as a version, in the same transaction, and returned as `backup`. A block without one right repair stays as it is and is named in `problems` with what to send instead. With `dryRun` nothing is stored: the answer shows what a repair would do. Reading a document never repairs it.
+     */
+    async repair(notebookId, nodeId, data, options, _templateVars) {
+        const { ifMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Retired option names are refused by name, never dropped.
+        refuseRetiredOptions(options, 'notes.document.repair', [['IfMatch', 'ifMatch']]);
+        this._refuseTemplateVarsIn(options, 'options', 'notes.document.repair');
+        // Validate required parameter: notebookId
+        if (notebookId === undefined || notebookId === null) {
+            throw new ValidationError('notebookId is required', 'notebookId');
+        }
+        // Path parameter notebookId reaches the URL through String(): refuse any other type than its own.
+        if (typeof notebookId !== 'string' && (typeof notebookId !== 'number' || !Number.isFinite(notebookId))) {
+            throw new ValidationError('notes.document.repair(notebookId): expected string, got ' + (notebookId === null ? 'null' : Array.isArray(notebookId) ? 'array' : typeof notebookId === 'number' ? 'number ' + notebookId : typeof notebookId), 'notebookId');
+        }
+        // Runtime constraint validation for notebookId
+        if (notebookId !== undefined && notebookId !== null) {
+        }
+        // Validate required parameter: nodeId
+        if (nodeId === undefined || nodeId === null) {
+            throw new ValidationError('nodeId is required', 'nodeId');
+        }
+        // Path parameter nodeId reaches the URL through String(): refuse any other type than its own.
+        if (typeof nodeId !== 'string' && (typeof nodeId !== 'number' || !Number.isFinite(nodeId))) {
+            throw new ValidationError('notes.document.repair(nodeId): expected string, got ' + (nodeId === null ? 'null' : Array.isArray(nodeId) ? 'array' : typeof nodeId === 'number' ? 'number ' + nodeId : typeof nodeId), 'nodeId');
+        }
+        // Runtime constraint validation for nodeId
+        if (nodeId !== undefined && nodeId !== null) {
+        }
+        // Runtime constraint validation for ifMatch
+        if (ifMatch !== undefined && ifMatch !== null) {
+        }
+        const requestData = {};
+        requestData.body = data;
+        // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+        // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+        if (typeof data === 'string')
+            requestData.jsonStringBody = true;
+        // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+        // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+        // the query or the body, picks the host.
+        let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/repair`, _templateVars || {}, requestData.query, { 'notebookId': notebookId, 'nodeId': nodeId }, requestData.body);
+        // Replace path parameters
+        requestUrl = requestUrl.replace('{' + 'notebookId' + '}', () => {
+            const v = String(notebookId);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('notebookId must not be empty', 'notebookId');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('notebookId must not be a "." or ".." path segment', 'notebookId');
+            }
+            return encodeURIComponent(v);
+        });
+        requestUrl = requestUrl.replace('{' + 'nodeId' + '}', () => {
+            const v = String(nodeId);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('nodeId must not be empty', 'nodeId');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('nodeId must not be a "." or ".." path segment', 'nodeId');
+            }
+            return encodeURIComponent(v);
+        });
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (ifMatch !== undefined) {
+            requestData.headers['If-Match'] = String(ifMatch);
+        }
         // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
         this._mergeCallHeaders(requestData, __callHeaders);
         if (signal) {
@@ -1201,6 +1335,7 @@ export class DocumentServiceBase {
         if (requestData.responseType === undefined) {
             requestData.responseType = 'text';
         }
+        requestData.answersEtag = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -1368,6 +1503,7 @@ export class DocumentServiceBase {
             requestData.maxResponseBytes = maxResponseBytes;
         }
         requestData.answersJson = true;
+        requestData.answersEtag = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);

@@ -145,8 +145,8 @@ export class FilesServiceBase {
             && ['signal', 'timeoutMs', 'retries', 'retryDelayMs', 'retryOnStatuses', 'middlewareContext', 'authRetry', 'cache', 'rawResponse', 'responseType', 'responseIsFinal', 'keyedInProgressWait', 'redactBodyKeys', 'maxResponseBytes', 'headers', 'contentType'].includes(key));
         if (misplaced.length > 0) {
             throw new ValidationError(misplaced.join(', ') + ': request option' + (misplaced.length > 1 ? 's' : '') + ' passed as URL template variables '
-                + '(projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: '
-                + '(..., undefined, { ' + misplaced.join(', ') + ' })', misplaced[0]);
+                + '(projectId, computerId, serviceIndex, serverName). Pass { ' + misplaced.join(', ') + ' } in the options argument of the method instead: '
+                + 'it stands directly after these variables, or before them when the method has options of its own.', misplaced[0]);
         }
         // Get URL pattern: client override > default template pattern
         const urlPattern = this.urlTemplatePattern || 'https://{projectId}-{computerId}-files-{serviceIndex}.{serverName}.{computersDomain}';
@@ -1983,10 +1983,10 @@ export class FilesServiceBase {
     /**
      * Delete file or directory
      *
-     * Delete a file or directory from the server or remote backend
+     * Delete a file or directory from the server or remote backend. A directory is deleted with everything in it. To delete only what you expect to be there, name its type in `expect_type`: when something else has taken its place, nothing is deleted.
      */
     async delete(path, options, _templateVars) {
-        const { backend, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { backend, expect_type, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         this._refuseTemplateVarsIn(options, 'options', 'files.delete');
         // Validate required parameter: path
         if (path === undefined || path === null) {
@@ -2002,11 +2002,20 @@ export class FilesServiceBase {
         // Runtime constraint validation for backend
         if (backend !== undefined && backend !== null) {
         }
+        // Runtime constraint validation for expect_type
+        if (expect_type !== undefined && expect_type !== null) {
+            if (!['file', 'dir', 'symlink', 'fifo', 'socket', 'device'].includes(expect_type)) {
+                throw new ValidationError('expect_type must be one of: file, dir, symlink, fifo, socket, device', 'expect_type');
+            }
+        }
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
         requestData.query = {};
         if (backend !== undefined) {
             requestData.query['backend'] = backend;
+        }
+        if (expect_type !== undefined) {
+            requestData.query['expect_type'] = expect_type;
         }
         // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
@@ -2125,7 +2134,7 @@ export class FilesServiceBase {
     /**
      * Search directory
      *
-     * Search for files matching query. Returns HTML by default, or JSON when using ?json. With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
+     * Search for files matching query. Returns HTML by default, or JSON when using ?json. One search returns at most 10000 matches, looks at no more than 100000 entries and goes at most 50 folders deep; `truncated` in the JSON is true when it stopped at one of these limits, so there may be more matches (search a smaller folder, or for a longer text). With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
      */
     async search(directory, options, _templateVars) {
         const { q, json, colorScheme, font, fontSize, embedderOrigin, chromeless, borderless, hideHeader, hideSidebar, hidePreview, hideFooter, embedBg, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -3840,6 +3849,7 @@ export class FilesServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersEtag = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);

@@ -153,7 +153,9 @@ export declare abstract class CrontabsServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
-    }): Promise<CronCrontabsGetResponse>;
+    }): Promise<CronCrontabsGetResponse & {
+        etag?: string;
+    }>;
     /**
      * Replace a user&#x27;s raw crontab
      *

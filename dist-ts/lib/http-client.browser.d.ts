@@ -406,6 +406,11 @@ export interface IRequestData {
      */
     answersJson?: boolean;
     /**
+     * Put the answer's ETag header in `etag`, beside `data`; an answer without the header has no `etag`.
+     * Set by the generated reads whose resource a later call can change with `ifMatch`.
+     */
+    answersEtag?: boolean;
+    /**
      * Opaque tag a HoodyClient generated service attaches to its own request.
      * The transport hands it to the finalizers and to nothing else: request
      * middleware does not see it, so a middleware cannot copy it onto another

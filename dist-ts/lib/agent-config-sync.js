@@ -11,9 +11,9 @@
  * Design:
  *   - Filesystem-only transport. No vault. We send the file bytes over the
  *     files kit (capability-URL, HTTPS) and harden perms in-computer.
- *   - "Whole dir with excludes" by default: everything EXCEPT history/cache.
- *     Intelligent category flags let you narrow to e.g. credentials-only or
- *     skills-only.
+ *   - Only named files by default: sign-in, config and skills. Everything else
+ *     (history, cache, other) stays behind unless asked for. Category flags let
+ *     you narrow to e.g. credentials-only or skills-only.
  *   - Uses the PROPER raw-byte write path: `files.upload(path, Buffer)`. Passing a
  *     Buffer/Uint8Array sends the body verbatim (http-client.browser.ts), unlike
  *     `files.upload(path, {content})` which stores the JSON envelope.
@@ -38,7 +38,10 @@ import { homedir } from 'node:os';
 import * as nodePath from 'node:path';
 import { AgentService } from '../generated/agent/agent.service.js';
 import { ownerOf } from './service-owner.js';
-/** Categories synced by default ("whole dir minus history+cache"). */
+/**
+ * Categories synced by default: only files the tool's lists below name as sign-in, config or skills.
+ * Keys written in a named file go along, for example in `settings.json`, in Gemini's `.env` or inside a skill.
+ */
 export const DEFAULT_SYNC_CATEGORIES = ['credentials', 'config', 'skills'];
 // ---------------------------------------------------------------------------
 // Registry — best-effort per-CLI layout. Verify against each CLI's docs.
@@ -47,11 +50,10 @@ export const AGENT_CONFIG_TOOLS = {
     codex: {
         tool: 'codex',
         roots: [{ local: '~/.codex', remote: '~/.codex' }],
-        defaultCategory: 'config',
         categories: {
             credentials: ['auth.json', 'credentials.json'],
-            config: ['config.toml', 'config.json', 'AGENTS.md', 'instructions.md'],
-            skills: ['prompts/**', 'skills/**'],
+            config: ['config.toml', '*.config.toml', 'config.json', 'hooks.json', 'AGENTS.md', 'AGENTS.override.md', 'instructions.md'],
+            skills: ['prompts/**', 'skills/**', 'agents/**', 'rules/**', 'hooks/**'],
             history: [
                 'history.jsonl',
                 'session_index.jsonl',
@@ -70,11 +72,10 @@ export const AGENT_CONFIG_TOOLS = {
             { local: '~/.claude', remote: '~/.claude' },
             { local: '~/.claude.json', remote: '~/.claude.json', isFile: true, category: 'credentials' },
         ],
-        defaultCategory: 'config',
         categories: {
             credentials: ['.credentials.json'],
-            config: ['settings.json', 'settings.local.json', 'CLAUDE.md'],
-            skills: ['skills/**', 'agents/**', 'commands/**', 'plugins/**', 'hooks/**'],
+            config: ['settings.json', 'settings.local.json', 'keybindings.json', 'CLAUDE.md'],
+            skills: ['skills/**', 'agents/**', 'commands/**', 'plugins/**', 'hooks/**', 'output-styles/**', 'rules/**', 'themes/**'],
             history: [
                 'projects/**',
                 'todos/**',
@@ -92,7 +93,6 @@ export const AGENT_CONFIG_TOOLS = {
             { local: '~/.config/opencode', remote: '~/.config/opencode' },
             { local: '~/.local/share/opencode', remote: '~/.local/share/opencode' },
         ],
-        defaultCategory: 'config',
         categories: {
             credentials: ['auth.json'],
             config: ['opencode.json', 'opencode.jsonc', 'config.json', 'tui.json', 'AGENTS.md'],
@@ -114,11 +114,10 @@ export const AGENT_CONFIG_TOOLS = {
     gemini: {
         tool: 'gemini',
         roots: [{ local: '~/.gemini', remote: '~/.gemini' }],
-        defaultCategory: 'config',
         categories: {
             credentials: ['oauth_creds.json', 'access_tokens.json', 'google_accounts.json'],
-            config: ['settings.json', 'GEMINI.md', '.env'],
-            skills: ['commands/**', 'extensions/**'],
+            config: ['settings.json', 'keybindings.json', 'GEMINI.md', '.env'],
+            skills: ['commands/**', 'extensions/**', 'skills/**', 'agents/**', 'policies/**'],
             history: ['tmp/**', 'logs/**', 'sessions/**', 'history/**'],
             cache: ['cache/**'],
         },
@@ -198,7 +197,7 @@ function classify(relPath, spec) {
         if (matchesAny(relPath, spec.categories[cat]))
             return cat;
     }
-    return spec.defaultCategory ?? 'config';
+    return spec.defaultCategory ?? 'other';
 }
 function resolveCategories(opts) {
     if (opts.only) {

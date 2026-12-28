@@ -135,5 +135,7 @@ export declare abstract class UiServiceBase {
         serviceIndex?: string | number;
         serverName?: string;
         server?: string;
-    }): Promise<ApiResponse<ArrayBuffer> | FilesUiGetPageResponse>;
+    }): Promise<(ApiResponse<ArrayBuffer> | FilesUiGetPageResponse) & {
+        etag?: string;
+    }>;
 }
