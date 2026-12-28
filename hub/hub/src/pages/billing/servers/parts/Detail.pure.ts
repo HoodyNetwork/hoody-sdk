@@ -1,6 +1,6 @@
 // A listing's inspector words, shared by the web and the terminal (split out of Detail.tsx so the terminal build shares
 // them): the delivery sentence, the line under the title, the four-fact summary and the grouped detail.
-import { countryFlag, flagged, formatNumber, type Stat } from '@kit';
+import { countryFlag, flagged, formatNumber, keepUnits, type Stat } from '@kit';
 import { listingRules } from '@core';
 import { type Listing, buyable, delivery, factsOf } from '../logic';
 import type { T } from './words';
@@ -62,7 +62,7 @@ export function summaryStats(t: T, l: Listing): Stat[] {
   const { value, caption } = storageOf(l);
   if (value) out.push({ label: t('stat.storage'), value, detail: caption || undefined });
   if (l.bandwidthMbps !== null) {
-    const traffic = l.trafficUnlimited ? t('stat.traffic.unlimited') : l.trafficTb !== null ? t('stat.traffic.tb', { n: formatNumber(l.trafficTb) }) : undefined;
+    const traffic = l.trafficUnlimited ? t('stat.traffic.unlimited') : l.trafficTb !== null ? keepUnits(t('stat.traffic.tb', { n: formatNumber(l.trafficTb) })) : undefined;
     out.push({ label: t('stat.bandwidth'), value: listingRules.bandwidthLine(l.bandwidthMbps), detail: traffic });
   }
   return out;
@@ -75,7 +75,8 @@ export function summaryStats(t: T, l: Listing): Stat[] {
  *  does (one drive of the total's size, or a line equal to the total), so the Disks row would only repeat it. */
 function storageOf(l: Listing): { value: string; drives: string; caption: string; disksRow: boolean } {
   const total = l.diskGb === null ? '' : text(known(l).get('diskTotal')?.value);
-  const drives = l.disks.length > 0 ? listingRules.disksLine(factsOf(l)) : l.diskSummary.trim();
+  // The listing's own summary has plain spaces and the total has not (keepUnits): the two are compared below.
+  const drives = l.disks.length > 0 ? listingRules.disksLine(factsOf(l)) : keepUnits(l.diskSummary.trim());
   const value = total || drives;
   const oneDrive = l.disks.length === 0 || (l.disks.length === 1 && (l.disks[0]?.count ?? 1) === 1);
   // A summary-only listing may name its one drive with a count ("1 x 480 GB SAS"): compared without it.

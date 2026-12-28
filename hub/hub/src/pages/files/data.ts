@@ -23,9 +23,12 @@
 //     tabs can never both send (both may refuse).
 import { computerPresentation, type ServerPresentation, api, can, onAuthPurge, outcomeOf, computerDisplayState, computerState, coreSource, heldAttempts, heldChanges, nobodysHeld, pickComputer, portAddress, queryClient, realmSetOf, routingNode, readBackAll, sendingChanges, sourceReads, useAttemptsVersion, useCan, useChangesVersion, useComputersAll, useCore, useLockedChange, stringOrEmpty as str, type HeldAttempt, type HeldChange, type HeldRow, type SourceTable } from '@core';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { endFailure } from './chosen';
+import { noteStarts } from './justStarted';
 import { blockedPath, folderOf, joinPath, nameIn, parentOf, partsOf, rootListingOf, type Folder, type FreshFolder, type Rules } from './logic';
-import { copyDoneOf, copyJudge, deleteProved, mkdirProved, moveProved, presentAt, renameProved, transferDestOk, type CopyDone, type Listing, type MountRef, type Mounts } from './plan';
+import { copyDoneOf, copyJudge, deleteProved, mkdirProved, moveProved, placeOf, presentAt, renameProved, transferDestOk, type CopyDone, type Listing, type MountRef, type Mounts } from './plan';
 import { compareTrees, manifestOf, walkTree, type Compare, type Got, type Manifest, type Walk } from './tree';
+import { useWriteGuard } from './places/frame';
 import { metaOf as uploadMetaOf, type UploadMeta } from './upload';
 import { archiveListRoute, copyRoute, deleteRoute, extractHistoryRoute, extractRoute, folderRoute, hashRoute, mkdirRoute, mountsRoute, moveRoute, putRoute, realpathRoute, renameRoute, rootRoute } from './routes';
 import { doneFor, parseArchiveList, parseExtractFailed, type ArchiveList, type ExtractChanged, type ExtractDone } from './archive';
@@ -102,13 +105,16 @@ export function useFilesComputers(): FilesComputers {
   const ended = endedIn.current === scope;
   // Offline, a page still to come is not being read: that is a list that did not load, never one that keeps loading.
   const held = q.paused && q.more;
-  return useMemo(() => {
+  const all = useMemo(() => {
     const mine = (list: readonly unknown[]) => list.map(computerOf).filter((c): c is FilesComputer => c !== null && pickComputer([c], { realm, remembered: c.id }) === c);
     return {
       rows: q.rows ? mine(q.rows) : null, failed: q.failed || held, error: q.error, complete: q.complete, more: q.more && !held, capped: q.capped, unproven: q.unproven,
       ended, doubtful: mine(q.doubtful), loading: q.loading, retry: q.retry,
     };
   }, [q.rows, q.doubtful, q.failed, q.error, q.complete, q.more, q.capped, q.unproven, q.loading, q.retry, held, ended, realm]);
+  const { rows } = all;
+  useEffect(() => { if (rows) noteStarts(rows); }, [rows]);
+  return all;
 }
 
 /** running | stopped (paused too) | starting | attention: core's four buckets. */
@@ -210,10 +216,31 @@ export function useFolder(c: FilesComputer | undefined, path: string, enabled: b
   const n = partsOf(path).length;
   const ok = !!c && !blockedPath(path) && !!c.project_id && !!c.server_name;
   const p: FolderParams = { id: c?.id ?? '', project: c?.project_id ?? '', server: c?.server_name ?? '', path };
-  return source.useQuery<Listing, FolderParams>(ok && n > 0 ? 'folder' : 'folder0', p, { enabled: enabled && ok });
+  const q = source.useQuery<Listing, FolderParams>(ok && n > 0 ? 'folder' : 'folder0', p, { enabled: enabled && ok });
+  useReadWell(p.id, ok && q.data !== undefined && !q.isError ? [path] : []);
+  return q;
+}
+
+/** Every good read of a folder ends the mark a failed opening left on it (chosen.ts), whichever pane or dialog asked. */
+function useReadWell(id: string, paths: readonly string[]): void {
+  const good = JSON.stringify(paths);
+  useEffect(() => { for (const path of JSON.parse(good) as string[]) endFailure(id, path); }, [id, good]);
 }
 
 const paramsOf = (c: FilesComputer | undefined, path: string): FolderParams => ({ id: c?.id ?? '', project: c?.project_id ?? '', server: c?.server_name ?? '', path });
+
+/** Several folders of one computer (none of them blockedPath), the same reads as useFolder's: each is read when it joins
+ *  `paths`, and not again while it stays there. */
+export function useFolders(c: FilesComputer | undefined, paths: readonly string[]) {
+  const ok = !!c && !!c.project_id && !!c.server_name;
+  const deep = paths.filter((p) => p !== '/');
+  const top = paths.includes('/');
+  const deepReads = source.useQueries<Listing, FolderParams>('folder', deep.map((p) => paramsOf(c, p)), { enabled: ok });
+  const topRead = source.useQuery<Listing, FolderParams>('folder0', paramsOf(c, '/'), { enabled: ok && top });
+  const reads = new Map([...deep.map((p, i) => [p, deepReads[i]!] as const), ...(top ? [['/', topRead] as const] : [])]);
+  useReadWell(c?.id ?? '', [...reads].flatMap(([p, q]) => (ok && q.data !== undefined && !q.isError ? [p] : [])));
+  return reads;
+}
 
 /** A file's SHA-256 on one computer, read while `enabled`: { computer, path, hash }. */
 interface FileHash { readonly computer: string; readonly path: string; readonly hash: string }
@@ -254,20 +281,39 @@ export function usePlanReads(c: FilesComputer | undefined, paths: readonly strin
  *  A path that is gone (404) has nothing under it, so it is left out and a caller judges it by its own spelling; '/'
  *  is its own resolution. Any other failure fails the whole read: the path may be a link to a folder only its
  *  resolution would name. That includes a path the Hub cannot address (logic.ts blockedPath): it is never read, and
- *  fails the read at once. undefined until every read answered. */
-export type RealPaths = { readonly real: ReadonlyMap<string, string> } | { readonly failed: true; readonly error: unknown; readonly retry: () => void };
+ *  fails the read at once, for as long as it is among `paths`: `blocked` names these. undefined until every read answered. */
+export type RealPaths = { readonly real: ReadonlyMap<string, string> } | { readonly failed: true; readonly error: unknown; readonly blocked?: readonly string[]; readonly retry: () => void };
 export function useRealPaths(c: FilesComputer | undefined, paths: readonly string[], enabled: boolean): RealPaths | undefined {
   const named = paths.filter((p) => partsOf(p).length > 0);
   const readable = named.filter((p) => !blockedPath(p));
   const unaddressable = readable.length < named.length;
   const reals = source.useQueries<string, FolderParams>('real', readable.map((p) => paramsOf(c, p)), { enabled: enabled && !!c && !unaddressable });
   if (!enabled || !c) return undefined;
-  if (unaddressable) return { failed: true, error: undefined, retry: () => undefined };
+  if (unaddressable) return { failed: true, error: undefined, blocked: named.filter((p) => blockedPath(p) !== null), retry: () => undefined };
   if (reals.some((q) => !q?.isFetchedAfterMount)) return undefined;
   const gone = (q: (typeof reals)[number]) => q!.isError && obj(q!.error).status === 404;
   const bad = reals.find((q) => !gone(q) && (q!.isError || typeof q!.data !== 'string'));
   if (bad) return { failed: true, error: bad.isError ? bad.error : undefined, retry: () => { reals.forEach((q) => void q?.refetch()); } };
   return { real: new Map(readable.flatMap((p, i) => (gone(reals[i]!) ? [] : [[p, reals[i]!.data as string] as const]))) };
+}
+
+/** What the files program says of each of these folders (absolute paths the Hub can address) asked for under that very path, as
+ *  Browse would: it serves a folder of its own choice as the top one, so a path the computer knows may name nothing there, or
+ *  another folder. Read when a path joins the list; nothing is listed, so a slow storage is not waited for. `again`: every one
+ *  that did not answer well is asked for once more, and no other. Nothing calls it but what a person did. */
+export function useServed(c: { readonly id: string; readonly project_id: string; readonly server_name?: string } | undefined, paths: readonly string[]): { readonly of: ReadonlyMap<string, 'wait' | 'yes' | 'gone' | 'refused' | 'failed'>; readonly again: () => void } {
+  const p = { id: c?.id ?? '', project: c?.project_id ?? '', server: routingNode(c) };
+  const reals = source.useQueries<string, FolderParams>('real', paths.map((path) => ({ ...p, path })), { enabled: !!(p.id && p.project && p.server) });
+  const of = new Map(paths.map((path, i) => {
+    const q = reals[i]!;
+    if (q.isError) {
+      const st = q.error?.status;
+      return [path, st === 404 ? 'gone' : st === 403 ? 'refused' : 'failed'] as const;
+    }
+    // Where it resolves: the path itself, or what a link in it points at. One that ends with it lies below another top folder.
+    return [path, q.data === undefined ? 'wait' : q.data !== path && q.data.endsWith(path) ? 'gone' : 'yes'] as const;
+  }));
+  return { of, again: () => { for (const q of reals) if (q?.isError && !q.isFetching) void q.refetch(); } };
 }
 
 // ── Changes: new folder, rename, delete ─────────────────────────────────────────────────────────────
@@ -291,6 +337,9 @@ export interface ChangeVars {
   readonly dir?: boolean;
   readonly size?: number | null;
   readonly modified?: number | null;
+  /** How the item there now is compared with the one the person chose, right before the send (sameAsChosen): `name`: by its name and
+   *  kind alone, asked for in a second press after it had changed; `undated`: a folder in a storage, many of which keep no date for one. */
+  readonly match?: 'name' | 'undated' | undefined;
 }
 export interface ChangeIdentity { readonly kind: ChangeKind; readonly computer: string; readonly name: string; readonly path: string; readonly to?: string; readonly dest?: string; readonly op?: string; readonly dir?: boolean; readonly size?: number | null; readonly modified?: number | null }
 
@@ -468,7 +517,8 @@ async function sendExtract(v: ChangeVars, route: typeof extractRoute, ctx: NonNu
 // the band's), so leaving Browse, switching computer or closing the dialog's page mid-send never loses a result: the
 // send writes it here whether or not anything still shows it. A dialog showing its own result keeps it out of the
 // band. Session only; signing out clears it.
-export type ExtractWords = { readonly tone: 'ok' | 'warn'; readonly words: string };
+/** `dest`: the folder it wrote into, while its files are there to look at. */
+export type ExtractWords = { readonly tone: 'ok' | 'warn'; readonly words: string; readonly dest?: string };
 interface ExtractResult { readonly op: string; readonly words: ExtractWords }
 const extractResults = new Map<string, readonly ExtractResult[]>();
 const inDialog = new Set<string>();
@@ -476,9 +526,13 @@ const resultSubs = new Set<() => void>();
 let resultsVersion = 0;
 const resultsChanged = () => { resultsVersion++; resultSubs.forEach((f) => f()); };
 const resultsAt = (realm: string, computer: string) => `${realm}\u0000${computer}`;
-const clearResults = () => { extractResults.clear(); inDialog.clear(); resultsChanged(); };
+/** What a held copy or move came to when that is not "done": a read proved it was not made, or the person stopped tracking it.
+ *  Kept like an extract's result, by computer (a copy stays on its computer whatever realm is shown), until dismissed. */
+export interface ChangeNote { readonly id: ChangeIdentity; readonly words: string }
+const changeNotes = new Map<string, readonly ChangeNote[]>();
+const clearResults = () => { extractResults.clear(); inDialog.clear(); changeNotes.clear(); resultsChanged(); };
 onAuthPurge(clearResults);
-/** Tests only: a fresh tab's results (none). */
+/** Tests only: a fresh tab's results and notes (none). */
 export const clearExtractResultsForTest = clearResults;
 /** Keep an extract's result: `op` is its press's own id. */
 export function keepExtractResult(realm: string, computer: string, op: string, words: ExtractWords): void {
@@ -505,6 +559,31 @@ export function useExtractResults(realm: string, computer: string, band: boolean
   const v = useSyncExternalStore(subscribeResults, () => resultsVersion);
   return useMemo(() => (extractResults.get(resultsAt(realm, computer)) ?? []).filter((r) => !band || !inDialog.has(r.op)), [realm, computer, band, v]); // eslint-disable-line react-hooks/exhaustive-deps
 }
+/** Keep these notes on their computer: one for each send, the newest words. */
+export function keepChangeNotes(computer: string, add: readonly ChangeNote[]): void {
+  if (!add.length) return;
+  changeNotes.set(computer, [...(changeNotes.get(computer) ?? []).filter((x) => !add.some((a) => a.id.op === x.id.op)), ...add]);
+  resultsChanged();
+}
+/** The person dismissed this note. */
+export function dropChangeNote(computer: string, note: ChangeNote): void {
+  const left = (changeNotes.get(computer) ?? []).filter((x) => x !== note);
+  if (left.length) changeNotes.set(computer, left); else changeNotes.delete(computer);
+  resultsChanged();
+}
+const NO_NOTES: readonly ChangeNote[] = [];
+export function useChangeNotes(computer: string): readonly ChangeNote[] {
+  return useSyncExternalStore(subscribeResults, () => changeNotes.get(computer) ?? NO_NOTES);
+}
+/** Each computer with an extract's result (of this realm) or a note not read yet, and its name as far as they tell it. */
+export function useComputersWithResults(realm: string): ReadonlyMap<string, string> {
+  const v = useSyncExternalStore(subscribeResults, () => resultsVersion);
+  return useMemo(() => {
+    const at = resultsAt(realm, '');
+    const extracts = [...extractResults].filter(([k, rs]) => k.startsWith(at) && rs.some((r) => !inDialog.has(r.op))).map(([k]) => [k.slice(at.length), ''] as const);
+    return new Map<string, string>([...extracts, ...[...changeNotes].map(([id, ns]) => [id, ns[0]?.id.name ?? ''] as const)]);
+  }, [realm, v]); // eslint-disable-line react-hooks/exhaustive-deps
+}
 
 /** Whether extract is on for a computer's files program: its history read answers (true), 403s (false: off there),
  *  or has not answered yet (undefined: the dialog says it is checking and sends nothing). */
@@ -521,14 +600,68 @@ export function useArchiveList(c: FilesComputer | undefined, path: string, enabl
   const ok = !!c && n > 0 && !blockedPath(path) && !!c.project_id && !!c.server_name;
   return source.useQuery<ArchiveList, FolderParams>('arch', paramsOf(c, path), { enabled: enabled && ok });
 }
+// ── What was chosen is still there ──────────────────────────────────────────────────────────────────
+// A delete, a rename and a move name a path, and the person chose what they saw at it. The files program takes no condition with
+// them, so the folder is read once more right before the send: another size, date or kind, or nothing at all, stops it. What
+// changes between that read and the program's own start stays open until the program can be told which version is meant; a folder is
+// known by its own date, which says nothing of what lies deeper in it.
+/** How long one reading of a folder serves the next items of the same run: a run of many does not list its folder for each. */
+const SEEN_MS = 2_000;
+const seenNow = new Map<string, { at: number; folder: Promise<FreshFolder | 'failed'> }>();
+function folderNow(c: FilesComputer, folder: string): Promise<FreshFolder | 'failed'> {
+  const key = `${c.id}\u0000${folder}`;
+  const was = seenNow.get(key);
+  if (was && Date.now() - was.at < SEEN_MS) return was.folder;
+  for (const [k, x] of seenNow) if (Date.now() - x.at >= SEEN_MS) seenNow.delete(k);
+  const now = { at: Date.now(), folder: freshListing(c, folder) };
+  seenNow.set(key, now);
+  return now.folder;
+}
+/** Refuses the send (nothing leaves) unless the item is there as the person saw it. `CHANGED_SINCE`: it is another one, or gone;
+ *  `RECHECK_UNREAD`: its folder could not be read. Either way the folders shown are read again, so the person sees what is there. */
+async function sameAsChosen(v: ChangeVars): Promise<void> {
+  const folder = parentOf(v.path);
+  // What the listing they chose from did not say can't be compared.
+  const same = (was: number | null | undefined, is: number | null): boolean => was === null || was === undefined || was === is;
+  const key = `${v.c.id}\u0000${folder}`;
+  const there = (x: FreshFolder | 'failed'): boolean => {
+    const e = x === 'failed' ? undefined : x.entries.find((y) => joinPath(folder, y.name) === v.path);
+    return !!e && e.dir === (v.dir === true) && (v.match === 'name' || (same(v.size, e.size) && (v.match === 'undated' || same(v.modified, e.modified))));
+  };
+  const kept = seenNow.get(key);
+  let now = await folderNow(v.c, folder);
+  // A reading kept from a moment ago may be older than the person's own last change (a rename, then a delete): only a new one refuses.
+  if (!there(now) && kept !== undefined && seenNow.get(key) === kept) {
+    seenNow.delete(key);
+    now = await folderNow(v.c, folder);
+  }
+  if (there(now)) return;
+  seenNow.delete(key);
+  refreshFolders(v.c.id);
+  await refuse(now === 'failed' ? 'RECHECK_UNREAD' : CHANGED);
+}
+
+/** The code of a send that sameAsChosen refused because the item changed: nothing left, so the dialogs offer a second press (`match: 'name'`). */
+export const CHANGED = 'CHANGED_SINCE';
+/** How a chosen item is compared: a folder in a storage or another place that is not this computer's own disk, without its date. */
+export const matchOf = (dir: boolean, real: string | undefined, mounts: Mounts | null | undefined): ChangeVars['match'] =>
+  (dir && real !== undefined && placeOf(real, mounts?.items ?? []).key !== '' ? 'undated' : undefined);
+
 /** One change kind, through core's unknown-outcome lock: never sent twice; a lost answer is read back from the parent folder. */
 export function useFilesChange(kind: ChangeKind) {
+  // Beside the places list: whether this folder and this computer take a change now (places/frame.ts).
+  const guard = useWriteGuard();
+  // A reading serves the items of one run, never the next dialog's: what is there may have changed in between.
+  useEffect(() => seenNow.clear(), []);
   return useLockedChange<ChangeVars, unknown>(
     (v, _idem, ctx) => {
       // One route at every depth (`*parts`); a change is never at the top folder.
       const route = partsOf(v.path).length > 0 ? ROUTES[kind] : null;
       // Checked again at send: the session's capabilities may have changed since the button showed.
       if (!can('computers.actions.exec')) return refuse('CHANGES_OFF');
+      // A copy leaves its source as it is; everything else changes what it names.
+      const no = guard?.({ computer: v.c.id, ...(kind === 'copy' ? {} : { path: v.path }), ...(transfer(kind) ? { dest: v.dest } : {}) });
+      if (no) return refuse(no);
       // An upload batch sending a file on this computer, or holding files that may have gone through, holds every
       // Files change there (read after core stored this change's own hold).
       if (blockingUploadsOn(v.c.id).length) return refuse('HELD_OVERLAP');
@@ -550,7 +683,8 @@ export function useFilesChange(kind: ChangeKind) {
       const p = paramsOf(v.c, v.path);
       if (kind === 'copy') return sent(sendCopy(v, route as typeof copyRoute, p, ctx));
       const query = kind === 'mkdir' ? { mkdir: '' } : kind === 'move' ? { move_to: v.dest } : null;
-      return sent(api(route as never, { target: target(p), params: params(p), ctx, ...(query ? { query } : {}), ...(kind === 'rename' ? { body: { name: v.to } as never } : {}) }));
+      const go = () => api(route as never, { target: target(p), params: params(p), ctx, ...(query ? { query } : {}), ...(kind === 'rename' ? { body: { name: v.to } as never } : {}) });
+      return sent(kind === 'mkdir' ? go() : sameAsChosen(v).then(go));
     },
     // A copy's read-back also re-reads the SHA-256 reads and the folder trees held open for it now (copyReads); no
     // other change waits on them.

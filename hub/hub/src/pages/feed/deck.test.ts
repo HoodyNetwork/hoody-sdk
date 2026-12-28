@@ -169,10 +169,22 @@ describe('the outbox', () => {
     expect(r.deck.state().line).toBeNull();
   });
 
-  it('an answer to a question another device skipped is not lost: its words and its place are kept for the Map', async () => {
+  it('an answer to a question another device skipped counts', async () => {
     const r = rig();
     const c = r.current();
     r.engine.answer(r.feed, c.id, 'other-device', { kind: 'skip' });
+    r.deck.press(c.id, { kind: 'own', text: 'Only beeswax' });
+    await r.clock.pass(100);
+    expect(r.deck.state().note).toBeNull();
+    expect(r.engine.feeds[0]!.cards.find((x) => x.id === c.id)).toMatchObject({ state: 'answered', answer: { kind: 'own', text: 'Only beeswax' } });
+  });
+
+  it('and where it no longer fits it is not lost: its words and its place are kept for the Map', async () => {
+    const r = rig();
+    const c = r.current();
+    r.engine.answer(r.feed, c.id, 'other-device', { kind: 'skip' });
+    // What the question rests on does not hold any more, which this sample does not know of a question.
+    r.engine['takesLater'] = () => false;
     r.deck.press(c.id, { kind: 'own', text: 'Only beeswax' });
     await r.clock.pass(100);
     expect(c.place).not.toBe('');
@@ -484,6 +496,71 @@ describe('Undo', () => {
     expect(decided(r)).toBe(0);
   });
 
+  it('after a refusal that passes: the refused answer never goes out again, and its card is here', async () => {
+    const r = rig();
+    const c = r.current();
+    r.line.state = 'refused';
+    pressFirst(r);
+    await r.clock.pass(1500); // two tries, both refused
+    expect(answers(r)).toEqual(['key-1', 'key-1']);
+    expect(r.deck.undo()).toBe(true);
+    expect(r.current().id).toBe(c.id);
+    expect(r.deck.state()).toMatchObject({ outbox: [], marks: [], line: { type: 'undone' } });
+    r.line.state = 'ok';
+    await r.clock.pass(60_000);
+    expect(r.sent.map((s) => `${s.type} ${s.key}`)).toEqual(['answer key-1', 'answer key-1']);
+    expect(decided(r)).toBe(0);
+    // It can be answered anew.
+    pressFirst(r);
+    await r.clock.pass(100);
+    expect(decided(r)).toBe(1);
+  });
+
+  it('while such a refusal is still on its way: neither the answer nor the undo goes out after it', async () => {
+    const r = rig();
+    r.line.state = 'refused';
+    pressFirst(r);
+    r.deck.undo(); // the first try has left, and its refusal has not come yet
+    await r.clock.pass(100);
+    r.line.state = 'ok';
+    await r.clock.pass(60_000);
+    expect(r.sent.map((s) => `${s.type} ${s.key}`)).toEqual(['answer key-1']);
+    expect(r.deck.state()).toMatchObject({ outbox: [], marks: [], line: { type: 'undone' } });
+    expect(decided(r)).toBe(0);
+  });
+
+  it('a refusal after a lost try proves nothing: the answer gets its result first, also after a reload', async () => {
+    const r = rig();
+    r.line.state = 'answer_lost';
+    pressFirst(r);
+    await r.clock.pass(100);
+    expect(decided(r)).toBe(1);
+    r.line.state = 'refused';
+    await r.clock.pass(1000);
+    expect(savedOf(JSON.parse(JSON.stringify(r.saved.last)))?.outbox).toMatchObject([{ tries: 2, refused: 1 }]);
+    r.deck.undo();
+    r.line.state = 'ok';
+    await r.clock.pass(60_000);
+    expect(r.sent.at(-1)).toMatchObject({ type: 'undo', key: 'key-1' });
+    expect(decided(r)).toBe(0);
+  });
+
+  it('in another tab: an answer this deck only read from the storage is dropped once it is gone there', async () => {
+    const r = rig();
+    r.line.state = 'down';
+    pressFirst(r);
+    await r.clock.pass(100);
+    r.deck.stop();
+    r.line.state = 'ok';
+    r.sent.length = 0;
+    const after = r.again(savedOf(r.saved.last), { mayGo: () => false });
+    expect(after.state().marks).toHaveLength(1);
+    await r.clock.pass(60_000);
+    expect(r.sent).toEqual([]);
+    expect(after.state()).toMatchObject({ outbox: [], marks: [] });
+    expect(decided(r)).toBe(0);
+  });
+
   it('an undo whose own answer was lost is not called too late', async () => {
     const r = rig();
     pressFirst(r);
@@ -537,13 +614,13 @@ describe('Undo', () => {
   });
 
   describe('says what went with it', () => {
-    /** Answers until the refill page is being written: the scent is its question. */
+    /** Answers until the landing page is being written: the install command is its question. */
     const untilDraft = async (r: Rig): Promise<string> => {
-      for (let i = 0; i < 6 && r.current().place !== 'scent'; i++) pressFirst(r);
-      expect(r.current().place).toBe('scent');
+      for (let i = 0; i < 6 && r.current().place !== 'install'; i++) pressFirst(r);
+      expect(r.current().place).toBe('install');
       pressFirst(r);
       await r.clock.pass(100);
-      expect(r.engine.feeds[0]!.jobs.some((j) => j.made === 'refills.html')).toBe(true);
+      expect(r.engine.feeds[0]!.jobs.some((j) => j.made === 'landing.html')).toBe(true);
       return r.deck.state().seen.at(-1)!.key!;
     };
     const line = (r: Rig) => r.deck.state().line;
@@ -555,7 +632,7 @@ describe('Undo', () => {
       // Until the agent has answered nothing is claimed about any work.
       expect(line(r)).toMatchObject({ type: 'undone', undone: null });
       await r.clock.pass(100);
-      expect(line(r)).toMatchObject({ type: 'undone', undone: { what: 'stopped', title: 'Your refill page', count: 1 } });
+      expect(line(r)).toMatchObject({ type: 'undone', undone: { what: 'stopped', title: 'Your landing page', count: 1 } });
       await r.clock.pass(60_000);
       r.news();
       expect(r.engine.feeds[0]!.made).toHaveLength(0);
@@ -569,7 +646,7 @@ describe('Undo', () => {
       expect(r.engine.feeds[0]!.made).toHaveLength(1);
       r.deck.undo();
       await r.clock.pass(100);
-      expect(line(r)).toMatchObject({ undone: { what: 'discarded', title: 'Your refill page', count: 1 } });
+      expect(line(r)).toMatchObject({ undone: { what: 'discarded', title: 'Your landing page', count: 1 } });
       expect(r.engine.feeds[0]!.made).toHaveLength(0);
     });
 
@@ -591,7 +668,7 @@ describe('Undo', () => {
       r.deck.undo();
       await r.clock.pass(100);
       expect(r.deck.state()).toMatchObject({ line: null, shown: { settled: 'undo_put_in' } });
-      expect(r.engine.feeds[0]!.places.find((p) => p.id === 'scent')?.state).toBe('decided');
+      expect(r.engine.feeds[0]!.places.find((p) => p.id === 'install')?.state).toBe('decided');
     });
 
     it('somebody has pressed on since: it is said below the new line', async () => {

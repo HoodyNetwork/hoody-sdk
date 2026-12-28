@@ -10,6 +10,7 @@ import postcss from 'postcss';
 import stylelint from 'stylelint';
 import { describe, expect, it } from 'vitest';
 import { lintMs } from './conformance/budget';
+import { realConfig } from './conformance/stylelintConfig';
 
 const HUB = path.resolve(__dirname, '..', '..');
 const SRC = path.join(HUB, 'src');
@@ -49,7 +50,6 @@ const keyOf = (r: Pick<Row, 'file' | 'at' | 'selector' | 'prop' | 'value'>) => [
 
 const pluginFile = async () => (await import(path.join(HUB, 'scripts', 'lint', 'stylelint-hub.mjs'))) as { default: object[]; controlSizeKey: (file: string, decl: postcss.Declaration) => string };
 const plugins = async () => (await pluginFile()).default;
-const realConfig = async () => (await import(path.join(HUB, 'stylelint.config.mjs'))).default as object;
 /** The raw sizes the rule reports in a stylesheet, as the quoted value of each report; `debt: false` reports the rows too. */
 async function hits(code: string, file = KIT_FILE, opts: object = { debt: false }): Promise<string[]> {
   const { results } = await stylelint.lint({

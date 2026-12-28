@@ -6,7 +6,7 @@
 //   This Board's tools (a group, "Board tools"): the tile note, Even out tiles, Layout ▾, Focus, the Broadcast, a thin
 //   rule, then Add a program at the row's end (the strip's one primary, yellow; left out while the
 //   Board is empty, whose welcome has its own).
-// Every control is a toolbar control in the 32 toolbar scope (32 px, 44 on a coarse pointer, as Files): no
+// Every control is a framed toolbar control in the 32 toolbar scope (32 px, 44 on a coarse pointer, as Files): no
 // chip cells and no key caps in labels; keys are in tooltips and aria-keyshortcuts. The tile count heads the Layout menu.
 // One row at every width it is drawn: the tabs take what the controls leave as a
 // scrolling strip (the kit keeps the open tab in view, with chevrons at a side that has more), and the tools step
@@ -57,6 +57,8 @@ export interface StripProps {
   boardMenuOpen: boolean;
   onBoardMenuOpen: (open: boolean) => void;
   onFocus: () => void;
+  /** False: the Board's letter keys don't work here (BoardView), so no control names one. */
+  plainKeys?: boolean;
   /** The slot after Focus, before the rule, where the page moves its Broadcast while the strip is drawn. */
   endSlot?: (el: HTMLSpanElement | null) => void;
   /** Add a program: reason set while it cannot add (the Board is full); null while the Board is empty. */
@@ -84,7 +86,7 @@ interface FocusControlProps {
 /** Focus from step 2: an icon button named Focus, F in its tooltip. */
 function FocusIcon(p: FocusControlProps) {
   const t = useT();
-  return <IconButton icon="maximize" label={t('focus')} shortcut="F" aria-keyshortcuts="F" size="toolbar" {...p} />;
+  return <IconButton icon="maximize" label={t('focus')} shortcut="F" aria-keyshortcuts="F" variant="secondary" size="toolbar" {...p} />;
 }
 
 /** Focus below step 2: its icon and word, F in its tooltip (no key cap in the label). */
@@ -99,8 +101,17 @@ function FocusWords(p: FocusControlProps) {
   );
 }
 
+/** Focus where F does not work: the same two forms without the key. */
+function FocusPlain({ icon, ...p }: FocusControlProps & { icon: boolean }) {
+  const t = useT();
+  return icon
+    ? <IconButton icon="maximize" label={t('focus')} variant="secondary" size="toolbar" {...p} />
+    : <Button size="toolbar" icon="maximize" {...p}>{t('focus')}</Button>;
+}
+
 /** Focus at the step the row draws: its icon from step 2, its words before. */
-function FocusControl({ icon, ...p }: FocusControlProps & { icon: boolean }) {
+function FocusControl({ icon, plainKeys, ...p }: FocusControlProps & { icon: boolean; plainKeys: boolean }) {
+  if (!plainKeys) return <FocusPlain icon={icon} {...p} />;
   return icon ? <FocusIcon {...p} /> : <FocusWords {...p} />;
 }
 
@@ -257,6 +268,7 @@ export function Strip(p: StripProps) {
     }
   }, []);
   const full = p.add?.reason ?? null;
+  const plainKeys = p.plainKeys !== false;
   // Boards ▾ at the row's start: the Boards' one menu, with a word; from step 3 an icon named Boards. It drops
   // bottom start, over the first tile's name side, never over a tile's controls.
   const boardsMenu = (
@@ -268,7 +280,7 @@ export function Strip(p: StripProps) {
       onOpenChange={p.onBoardMenuOpen}
       trigger={
         boardsIcon ? (
-          <IconButton icon="board" id={boardsId} label={t('boards')} size="toolbar" />
+          <IconButton icon="board" id={boardsId} label={t('boards')} variant="secondary" size="toolbar" />
         ) : (
           <Button size="toolbar" icon="board" iconEnd="chevron-down" id={boardsId}>
             {t('boards')}
@@ -280,9 +292,9 @@ export function Strip(p: StripProps) {
   // New Board right after the last tab, an icon at every step: never leaving the row, it is where a tile is
   // dropped to make a Board of it. At 9 Boards it is soft-disabled: focusable, it says why.
   const newBoard = p.canCreate ? (
-    <IconButton icon="plus" label={t('board.new')} size="toolbar" onPress={p.onCreate} data-board-new-drop="" data-strip-new="" dropTarget={p.dropTarget === NEW_BOARD_DROP} />
+    <IconButton icon="plus" label={t('board.new')} variant="secondary" size="toolbar" onPress={p.onCreate} data-board-new-drop="" data-strip-new="" dropTarget={p.dropTarget === NEW_BOARD_DROP} />
   ) : (
-    <IconButton icon="plus" label={t('board.new')} size="toolbar" isDisabled disabledReason={p.createReason} data-strip-new="" />
+    <IconButton icon="plus" label={t('board.new')} variant="secondary" size="toolbar" isDisabled disabledReason={p.createReason} data-strip-new="" />
   );
   return (
     // The 32 toolbar scope: a box of its own with no layout (display: contents), so the row lays out as without it.
@@ -317,7 +329,7 @@ export function Strip(p: StripProps) {
             <span className={s.note}>{note.full}</span>
           ))}
           {p.onEven && !noteShort && (
-            <Tooltip content={t('overflow.even')} shortcut="=">
+            <Tooltip content={t('overflow.even')} {...(plainKeys ? { shortcut: '=' } : {})}>
               <Button size="toolbar" id={ids.even} onPress={p.onEven}>
                 {t('overflow.even')}
               </Button>
@@ -329,7 +341,7 @@ export function Strip(p: StripProps) {
               label={t('layout')}
               trigger={
                 wideNarrow ? (
-                  <IconButton icon="columns" id={ids.layout} label={t('layout')} size="toolbar" />
+                  <IconButton icon="columns" id={ids.layout} label={t('layout')} variant="secondary" size="toolbar" />
                 ) : (
                   <Button size="toolbar" icon="columns" iconEnd="chevron-down" id={ids.layout}>
                     {t('layout')}
@@ -341,7 +353,7 @@ export function Strip(p: StripProps) {
           {/* Leaving focus mode draws this strip again (the old button is gone): the shell puts the keyboard back here. Its
               name is its own label (Focus), so the name starts with what it shows (WCAG 2.5.3); F is in its tooltip and
               aria-keyshortcuts. From step 2 it is an icon button named Focus. */}
-          <FocusControl icon={wideNarrow} id={ids.focus} onPress={p.onFocus} data-hub-restore-focus="" />
+          <FocusControl icon={wideNarrow} plainKeys={plainKeys} id={ids.focus} onPress={p.onFocus} data-hub-restore-focus="" />
           {/* The Broadcast (a quiet video icon button; while live, its Live words beside the icon) sits with the other
               view tools, just before the rule. */}
           <span ref={slotRef} className={s.endSlot} data-strip-slot="" />
@@ -351,8 +363,8 @@ export function Strip(p: StripProps) {
               Tab order, a press does nothing, and it says its reason. */}
           {p.add && <span className={s.stripRule} aria-hidden="true" />}
           {p.add && (full === null ? (
-            <Tooltip content={t('board.addProgram')} shortcut="N">
-              <Button variant="primary" chip={false} size="toolbar" icon="plus" id={ids.add} aria-keyshortcuts="N" aria-label={addShort ? t('board.addProgram') : undefined} onPress={p.add.onPress}>
+            <Tooltip content={t('board.addProgram')} {...(plainKeys ? { shortcut: 'N' } : {})}>
+              <Button variant="primary" chip={false} size="toolbar" icon="plus" id={ids.add} {...(plainKeys ? { 'aria-keyshortcuts': 'N' } : {})} aria-label={addShort ? t('board.addProgram') : undefined} onPress={p.add.onPress}>
                 {addShort ? t('board.addShort') : t('board.addProgram')}
               </Button>
             </Tooltip>

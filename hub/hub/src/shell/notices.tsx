@@ -137,11 +137,13 @@ function pageShowsPending(key: string | null): boolean {
 type TokenAgain = Extract<TokenPanel, { panel: 'purgeFailed' }>['again'];
 // purge-failed: `again` set when a token session's end failed to purge (retry with that reason); unset when a
 // sign-out's purge failed (retry is logout() again).
+// `ended`: the account's session ended by itself. A token session's end is one too unless the person pressed Leave
+// (`again: 'leave'`). Then the panel says so: nobody signed out.
 // `boot`: the panel a live boot ended in (no sign-out of this page led to it, so it names no kept sends).
 // boot-failed: the account's identity read failed (not a 401) before anything else started (`error`: that failure);
 // Try again runs the boot again in place (retryBoot), never a reload: a Hub opened as a file keeps its session only in
 // memory, so a reload would sign it out.
-type Panel = { kind: 'suspended' } | { kind: 'purge-failed'; again?: TokenAgain; boot?: true } | { kind: 'offline'; network: boolean } | { kind: 'boot-failed'; error?: unknown; busy?: true } | null;
+type Panel = { kind: 'suspended' } | { kind: 'purge-failed'; again?: TokenAgain; boot?: true; ended?: true } | { kind: 'offline'; network: boolean } | { kind: 'boot-failed'; error?: unknown; busy?: true } | null;
 
 // A panel from boot (app/core-boot.ts hands bootLive()'s offline / purge-failed result here before
 // the shell mounts, so it is kept until CoreNotices reads it).
@@ -149,10 +151,10 @@ let bootPanel: Panel = null;
 const bootListeners = new Set<() => void>();
 
 /** For app/core-boot.ts: show the panel a live boot ended in ('offline', 'purge-failed', or 'failed': the identity read). */
-export function showBootPanel(result: { state: string; again?: TokenAgain; error?: unknown }): void {
+export function showBootPanel(result: { state: string; again?: TokenAgain; ended?: true; error?: unknown }): void {
   if (result.state === 'offline') bootPanel = { kind: 'offline', network: false };
   else if (result.state === 'failed') bootPanel = { kind: 'boot-failed', error: result.error };
-  else if (result.state === 'purge-failed') bootPanel = result.again ? { kind: 'purge-failed', again: result.again, boot: true } : { kind: 'purge-failed', boot: true };
+  else if (result.state === 'purge-failed') bootPanel = { kind: 'purge-failed', boot: true, ...(result.again ? { again: result.again } : {}), ...(result.ended ? { ended: true } : {}) };
   else return;
   for (const l of [...bootListeners]) l();
 }
@@ -257,7 +259,7 @@ export function CoreNotices({ path }: { path?: string } = {}) {
     });
     const offLife = onLifecycle((e: LifecycleEvent) => {
       if (e.kind === 'suspended') setPanel({ kind: 'suspended' });
-      else if (e.kind === 'purge-failed') setPanel({ kind: 'purge-failed' });
+      else if (e.kind === 'purge-failed') setPanel(e.ended ? { kind: 'purge-failed', ended: true } : { kind: 'purge-failed' });
       else if (e.kind === 'token-panel') {
         if (e.panel === 'purgeFailed') setPanel({ kind: 'purge-failed', again: e.again });
         else setPanel({ kind: 'offline', network: e.panel === 'network' });
@@ -327,6 +329,7 @@ export function CoreNotices({ path }: { path?: string } = {}) {
       </TopBanner>
     );
   const suspended = shown.kind === 'suspended';
+  const ended = shown.kind === 'purge-failed' && (shown.ended === true || (shown.again !== undefined && shown.again !== 'leave'));
   // The views the suspended screen links to inside the Hub: there it steps down to a banner.
   const opened = (l: PageLink | null) => !!l && path !== undefined && segment(path) === segment(l.href);
   if (suspended && (opened(inbox) || opened(sessions)))
@@ -341,9 +344,9 @@ export function CoreNotices({ path }: { path?: string } = {}) {
     );
   return (
     <NoticeScreen
-      title={suspended ? t('notice.suspendedTitle') : t('notice.purgeTitle')}
-      body={suspended ? t('notice.suspendedBody') : t('notice.purgeBody')}
-      extra={shown.kind === 'purge-failed' && !shown.again && !shown.boot && kept > 0 ? <p className={s.body}>{t('notice.sendsKept', { count: kept })}</p> : null}
+      title={suspended ? t('notice.suspendedTitle') : ended ? t('notice.endedTitle') : t('notice.purgeTitle')}
+      body={suspended ? t('notice.suspendedBody') : ended ? t('notice.endedBody') : t('notice.purgeBody')}
+      extra={shown.kind === 'purge-failed' && !ended && !shown.again && !shown.boot && kept > 0 ? <p className={s.body}>{t('notice.sendsKept', { count: kept })}</p> : null}
     >
       {suspended && inbox && <PageAnchor link={inbox} text={t('notice.openNotifications')} />}
       {suspended && sessions && <PageAnchor link={sessions} text={t('notice.openSessions')} />}

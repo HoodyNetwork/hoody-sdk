@@ -1,6 +1,6 @@
-// Playwright: on a phone (390 × 844, touch) the content area keeps the floating action button's room under its content
+// Playwright: on a phone (390 × 844, touch) a page keeps the floating action button's room under its content
 // only while a page draws that button. An open chat has none: its composer sits right on the bottom bar's strip, with
-// no empty band between them. A page that floats its primary action (billing) keeps the room (kit/layouts/fabroom.spec.ts
+// no empty band between them. A page that floats its primary action (Schedules) keeps the room (kit/layouts/fabroom.spec.ts
 // proves its last row stays above the button).
 import { type Page, expect, test } from '@playwright/test';
 import { gotoHub } from '@app/e2e';
@@ -46,9 +46,22 @@ test('an open chat (no action button) keeps only the bottom bar strip under it; 
 });
 
 test('a page with a floating action button keeps the button room under its content', async ({ page }) => {
-  await gotoHub(page, '/billing');
+  await gotoHub(page, '/schedules');
   await expect(page.locator('[data-hub-fab]')).toBeVisible({ timeout: 30_000 });
-  const r = await room(page);
-  expect(r.fab).toBe(true);
-  expect(r.pad - r.strip, `main pads ${r.pad} px over a ${r.strip} px bar strip`).toBeGreaterThanOrEqual(56);
+  expect((await room(page)).fab).toBe(true);
+  // The room may be the main area's end padding or the page's own: what counts is where the content ends at the scroll's end.
+  await expect(page.locator('#hub-main').getByRole('row').nth(1)).toBeVisible({ timeout: 30_000 }); // reason: a first row under the head, so the list is there
+  const end = await page.evaluate(() => {
+    const main = document.getElementById('hub-main') as HTMLElement;
+    main.scrollTop = main.scrollHeight;
+    const button = document.querySelector('[data-hub-fab]') as HTMLElement;
+    let content = 0;
+    for (const e of main.querySelectorAll('a, button, p, h1, h2, h3, [role="row"], [role="tab"]')) {
+      const r = e.getBoundingClientRect();
+      if (!button.contains(e) && r.width > 2 && r.height > 2) content = Math.max(content, r.bottom);
+    }
+    return { scrolled: main.scrollTop, room: button.getBoundingClientRect().top - content };
+  });
+  expect(end.scrolled, 'the page is longer than the window').toBeGreaterThan(0);
+  expect(end.room, 'the last content ends above the button').toBeGreaterThanOrEqual(8);
 });

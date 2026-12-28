@@ -11,9 +11,10 @@
 // which says what happened in a toast. The dialog closes itself then, one render AFTER it stopped showing the unknown
 // outcome: a dialog taken away while it still shows one would leave the kit's "may have gone through" toast behind.
 import { ConfirmDialog, TextButton, useStopQuestion, useStrings } from '@kit';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { RemoveApi } from '../api';
-import type { OnRemoveEnd, RemoveAttempts, RemoveTarget } from '../remove';
+import { clean } from '../logic';
+import { presentOf, type OnRemoveEnd, type RemoveAttempts, type RemoveTarget } from '../remove';
 import strings from '../strings.en.json';
 
 const PENDING = { kind: 'pending' } as const;
@@ -31,10 +32,26 @@ export interface DeleteNoteProps {
   onEnd: OnRemoveEnd;
 }
 
-export function DeleteNote({ target, api, attempts, allowed, onClose, onEnd }: DeleteNoteProps) {
+export function DeleteNote({ target: opened, api, attempts, allowed, onClose, onEnd }: DeleteNoteProps) {
   const t = useStrings(strings);
   useSyncExternalStore(attempts.subscribe, attempts.version, attempts.version);
-  const attempt = attempts.get(target.key);
+  const attempt = attempts.get(opened.key);
+  // The list may hold an older name (the note renamed in its own frame, or by somebody else): a new question reads the note
+  // once and names it as it is called now. No answer leaves the list's name; the delete itself goes by the note's id.
+  const [named, setNamed] = useState<string | null>(null);
+  const asksNew = useRef(attempt === undefined);
+  const { computer, nb, id } = opened;
+  useEffect(() => {
+    if (!asksNew.current) return;
+    let on = true;
+    void api.present(computer, nb, id).then((r) => {
+      const name = on && presentOf(r, id) === 'there' && r.ok ? (r.body as { name?: unknown }).name : undefined;
+      if (typeof name === 'string') setNamed(clean(name, 80));
+    }, () => undefined);
+    return () => { on = false; };
+  }, [api, computer, nb, id]);
+  // What a delete on record was sent for keeps the name it was asked with.
+  const target = useMemo<RemoveTarget>(() => attempt?.target ?? (named === null ? opened : { ...opened, title: named }), [attempt, named, opened]);
   const ok = allowed();
   const unknown = attempt?.phase === 'unknown';
   // This dialog showed an attempt (its own send, or one on record when it opened), and one of its own sends or reads ended.

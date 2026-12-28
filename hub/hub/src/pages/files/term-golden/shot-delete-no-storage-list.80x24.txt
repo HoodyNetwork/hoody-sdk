@@ -8,7 +8,7 @@
  / Search │ Couldn't read which storages are open on this computer,  │options ▾
    [ ] Nam│ so folders can't be deleted now. Try again in a moment.  │
    [ ] Fol│                                                          │3 AM    ⋯
-   [ ] Fol│                                                  [Close] │3 AM    ⋯
+   [ ] Fol│                                   [Close]   Check again  │3 AM    ⋯
    [ ] Fol└──────────────────────────────────────────────────────────┘3 AM    ⋯
    [ ] Text document bell\x07.txt               3 B  Oct 23, 2025, 4:13 AM    ⋯
    [ ] File hosts-link                        220 B  Oct 23, 2025, 3:13 AM    ⋯

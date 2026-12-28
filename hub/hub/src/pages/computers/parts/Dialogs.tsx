@@ -184,8 +184,13 @@ export function DeleteComputer({ c, expired = false, onClose, onDone, onRefused,
   const gone = useRemoveExpired();
   const remove = useRunner(expired ? gone : live, { lock: 'computer.remove', pick: (i) => i.computer === c?.id, vars: (i) => ({ id: String(i.computer ?? '') }) });
   const [disarmed, setDisarmed] = useState(false);
-  // Asked only of a running computer: nothing else can answer. It never holds up the dialog or its button.
-  const memoryHere = useMemoryHere(c, !expired && c !== null && bucket(c.status) === 'running');
+  // Asked only of a running computer: nothing else can answer. It never holds up the dialog or its button. Not known: the
+  // dialog says so, with the way to be sure where there is one. Nothing can start an expired computer: no word about it.
+  const state = c === null ? null : bucket(c.status);
+  const memoryHere = useMemoryHere(expired ? null : c, state === 'running');
+  const memoryLine = memoryHere === 'yes' ? t('delete.c3')
+    : memoryHere === 'unknown' ? t(state === 'stopped' ? 'delete.c3.maybeOff' : state === 'running' ? 'delete.c3.maybeOn' : 'delete.c3.maybe')
+    : null;
   useEffect(() => {
     if (c) remove.reset();
     setDisarmed(false);
@@ -225,7 +230,7 @@ export function DeleteComputer({ c, expired = false, onClose, onDone, onRefused,
         <Held kind="remove" name={c?.name ?? ''} onCheck={expired ? checkExpired : checkLive} onDismiss={remove.dismiss} />
       ) : t('delete.body')}
       confirmText={c?.name ?? ''}
-      consequences={remove.held ? [] : [t('delete.c1'), t('delete.c2'), ...(memoryHere ? [t('delete.c3')] : [])]}
+      consequences={remove.held ? [] : [t('delete.c1'), t('delete.c2'), ...(memoryLine ? [memoryLine] : [])]}
       consequenceIcons={['files', 'link', 'agent']}
       confirmIcon="trash"
       confirmLabel={t('delete.go')}

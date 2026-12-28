@@ -11,7 +11,6 @@ import strings from './strings.en.json';
 
 const ADA = '/files?a=atlas.00a1&ap=%2Fhome%2Fada';
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '');
-const paneA = () => screen.getByRole('region', { name: strings['pane.a'] });
 // The first render loads the page's chunks; under host load that alone can pass the 5 s default.
 const table = async () => within(await screen.findByRole('region', { name: strings['pane.a'] }, { timeout: 30_000 })).findByRole('table', { name: fill(strings['table.label'], { name: 'atlas' }) });
 const row = async (name: RegExp) => within(await table()).findByRole('row', { name });
@@ -32,7 +31,7 @@ describe('a listing that leaves out an entry proves no absence', () => {
     await renderPage(page, { path: ADA });
     await table();
     const stop = skipInListingWhile('/home/ada', 'lost');
-    await userEvent.click(within(paneA()).getByRole('button', { name: strings['action.newFolder'] }));
+    await userEvent.click(screen.getByRole('button', { name: strings['action.newFolder'] }));
     const d = await dialog();
     await userEvent.type(within(d).getByRole('textbox', { name: strings['name.label'] }), 'lost');
     await userEvent.click(within(d).getByRole('button', { name: strings['action.create'] }));
@@ -66,7 +65,7 @@ describe('a listing that leaves out an entry proves no absence', () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: strings['action.delete'] }));
     d = await dialog();
     await userEvent.click(within(d).getByRole('button', { name: strings['action.delete'] }));
-    expect(await within(d).findAllByText(/may have gone through/i)).not.toHaveLength(0);
+    expect(await within(d).findAllByText(/may have gone through/i, undefined, { timeout: 12_000 })).not.toHaveLength(0);
     await checkAgain();
     expect(held()).not.toHaveLength(0);
     stop();

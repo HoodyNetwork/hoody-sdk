@@ -4,12 +4,12 @@
 // claim or a check, on Home): the offers then hold no accent. Every other state sells first and keeps its quiet ways
 // (Check again, Open Support, the Guide while it waits). Nothing here claims, and only a press sends a code.
 import { hostEnv, policyChanged, redeemedWithoutServer } from '@core';
-import { Button, FieldRow, FreePlanAvailability, OutcomeBanner, Row, RowNote, TextButton, TextField, formatDateTime, useContainerNarrow, useStrings } from '@kit';
+import { Button, FieldRow, FreePlanAvailability, LinkButton, OutcomeBanner, Row, RowNote, TextButton, TextField, formatDateTime, useContainerNarrow, useStrings } from '@kit';
 import { useRef, useState } from 'react';
 import { useRedeem, type ZeroKind } from '../data';
 import strings from '../strings.en.json';
 import { availabilityLinks } from '../../billing/links';
-import { GetServer, useOfferWords, useSells } from '../../onboarding/links';
+import { GetServer, useFirstOffer, useOfferWords, useSells } from '../../onboarding/links';
 import { refusal, useRunner } from './runner';
 import type { useOut } from './useOut';
 import { CheckHandoff, HomeWay, Reread } from './ZeroBits';
@@ -122,12 +122,16 @@ export function NoServer({ kind, releaseAt, busy, again, invite, out }: NoServer
   const sells = useSells(true);
   const narrow = useContainerNarrow(640);
   const { haveCode } = useOfferWords();
+  const start = kind === 'invite' || kind === 'unavailable';
+  // On a web page the accent stands at the offers alone. In a terminal the state's words and controls push them down, so
+  // the first offer's button leads that row. Without such a row (a code asked for, no free server) it has no place.
+  const buy = useFirstOffer(hostEnv().browserPage !== true && sells && !start && !ON_HOME.includes(kind));
   // Neither a free nor a paid server here: the kit's line says so, and where to look.
   if (kind === 'unavailable' && !sells) return <FreePlanAvailability mode="unavailable" destinations={availabilityLinks} onRefresh={again} />;
-  const start = kind === 'invite' || kind === 'unavailable';
   // Asked for a code, or refused a free server: a code is a way in. With nothing on sale here it is the only one.
   const asked = kind === 'invite' || kind === 'reviewDenied';
   const controls = [
+    buy && <LinkButton key="buy" variant="primary" literal iconEnd="arrow-right" href={buy.href}>{buy.label}</LinkButton>,
     HOME.includes(kind) && <HomeWay key="home" kind={kind} primary={ON_HOME.includes(kind)} onHome={out.has.home ? () => out.home() : undefined} />,
     IN_LINE.includes(kind) && out.has.guide && <Button key="guide" variant="secondary" icon="guide" onPress={() => out.guide()}>{t('zero.waiting.guide')}</Button>,
     // A review or a refused check: questions go to Support.
@@ -140,7 +144,7 @@ export function NoServer({ kind, releaseAt, busy, again, invite, out }: NoServer
       title={t(start ? (sells ? 'zero.buy.title' : 'zero.invite.title') : `zero.${kind}.title`)}
       body={start ? undefined : kind === 'waiting' ? <>{t('zero.waiting.body')} {t('zero.waiting.email')}</> : t(`zero.${kind}.body`)}
       closed={kind === 'unavailable'}
-      accent={!ON_HOME.includes(kind)}
+      accent={!ON_HOME.includes(kind) && !buy}
       intro={IN_LINE.includes(kind) ? 'queue' : start || kind === 'reviewDenied' ? undefined : 'other'}
       invite={asked && !invite.held ? <InviteCode invite={invite} beside={sells} /> : undefined}
       inviteRefused={invite.refused}

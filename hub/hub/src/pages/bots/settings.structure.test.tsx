@@ -7,6 +7,7 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { act, cleanup, render, screen, userEvent, within } from '@app/testing';
 import { CoreQueryProvider, queryClient } from '@core';
 import { boot, settle } from '@core/test/env';
+import form from '@kit/forms/forms.strings.en.json';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { BotView, Change, SavedSettings, SettingsPatch } from './data';
 import { registerTargets } from './data';
@@ -194,11 +195,12 @@ describe('every field is a row of a setting group', () => {
   it('Helpers: the fold\'s fields are in titled groups; when a change applies is in view; the long story is one Why', async () => {
     await show('workers', botWith({ workers: { known: true, backend: 'llm', allowed: ['llm', 'acp'], agent: '', model: '', options } }));
     const el = sectionOf('bot-set-workers');
-    // When a saved change applies is shown, not behind the Why: new helpers only, helpers already working keep theirs, and
-    // the Bot hears of it with its next message.
+    // When a change applies is shown, not behind the Why: once it is saved, for new helpers only, never for helpers already working,
+    // and the Bot hears of it with its next message. The footer has its Save only once something is changed, so the line speaks of a
+    // change, never of a button that is not there yet.
     expect(within(el).getByText(strings['workers.applies'])).toBeVisible();
-    expect(strings['workers.applies']).toMatch(/new helpers after you save/);
-    expect(strings['workers.applies']).toMatch(/at work keep theirs/);
+    expect(screen.queryByRole('button', { name: form['form.save'] })).toBeNull();
+    expect(strings['workers.applies']).toMatch(/^Once saved, a change applies to new helpers, not to those at work\./);
     expect(strings['workers.applies']).toMatch(/next message/);
     expect(within(el).getByRole('button', { name: strings['workers.why.q'] })).toHaveAttribute('aria-expanded', 'false');
     expect(within(el).getByText(strings['workers.why.a'])).toBeInTheDocument();
@@ -216,6 +218,8 @@ describe('every field is a row of a setting group', () => {
     expect(within(el).queryByText(strings['workers.applies'])).toBeNull();
     await userEvent.click(within(el).getByRole('checkbox'));
     expect(within(el).getByText(strings['workers.applies'])).toBeVisible();
+    // Something is changed now: this is when the footer has its Save.
+    expect(screen.getByRole('button', { name: form['form.save'] })).toBeVisible();
   }, 30_000);
 
   it('Guardrails: rules + check and computers are two groups; "pick one" is the help of the list it is about', async () => {

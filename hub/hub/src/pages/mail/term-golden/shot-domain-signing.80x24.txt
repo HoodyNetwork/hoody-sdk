@@ -2,7 +2,7 @@
  Domains › news.example.test
  news.example.test  ● Setup incomplete                       [⋯]   ↻ Check now
  ┌───────────────────────────────────────────────────────────────────────────┐█
- │ SETUP                               2 OF 3 DONE · LAST CHECK: 19 DAYS AGO │█
+ │ SETUP                 2 OF 3 DONE · 0 ADDRESSES · LAST CHECK: 19 DAYS AGO │█
  │ Email arrives now. Add the signing records below to finish                │█
  │ setup.                                                                    │█
  │ Next: step 2, Sign email.                                                 │█

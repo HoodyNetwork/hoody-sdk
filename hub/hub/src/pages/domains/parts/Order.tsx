@@ -5,7 +5,7 @@
 // until the result is known. A registration or renewal still open after CONFIRMING_AFTER_MS says it is still being
 // confirmed with the registry (only once the registry's acceptance is recorded) or taking longer than usual (anything
 // else), and that a payment that fails is refunded. A refusal whose refund amount is not shown says only that it was refunded.
-import { AnatomySection, Band, Button, DetailPage, Facts, Icon, PageLinkTo, StatusPill, When, formatDateTime, maskId, useStrings, type Tone } from '@kit';
+import { AnatomySection, Band, Button, DetailPage, Facts, PageLinkTo, StatusPill, When, formatDateTime, maskId, useStrings, type Tone } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { invalidate, useDomain, useOrder } from '../data';
 import { links } from '../links';
@@ -151,7 +151,7 @@ export function OrderScreen({ id }: { id: string }) {
   const finishedDiffers = Boolean(o.completedAt && (!o.createdAt || formatDateTime(o.completedAt) !== formatDateTime(o.createdAt)));
   return (
     <DetailPage
-      header={{ title, appearance: 'display', leading: <Icon name="page-domains" />, breadcrumbs: crumbs, meta: <StatusPill plain tone={o.outcomePending ? 'info' : ORDER_TONE[o.status]} dot>{orderWord(t, o)}</StatusPill> }}
+      header={{ title, appearance: 'display', breadcrumbs: crumbs, meta: <StatusPill plain tone={o.outcomePending ? 'info' : ORDER_TONE[o.status]} dot>{orderWord(t, o)}</StatusPill> }}
       banner={band ?? undefined}
       state={{ kind: 'ready' }}
     >

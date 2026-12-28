@@ -160,6 +160,8 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
       size="lg"
       height={proposal ? 'full' : 'fit'}
       dirty={proposal !== null || (text.trim() !== '' && text !== prefill.current)}
+      // Not `tab`: Use this change opens the Code tab itself.
+      guardParams={['sel']}
       // One primary per state: Send until there is a proposal, then Use this change (Send stays as the way to ask again).
       // Close is the kit's Cancel, so it asks first over unsent words, as × and Esc do.
       cancel={t('ai.close')}

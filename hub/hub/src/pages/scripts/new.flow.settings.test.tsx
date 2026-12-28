@@ -1,17 +1,18 @@
 // Vitest (New script): the write-it-myself way keeps the magic-comment controls. The Script settings
 // disclosure shows the computer's own fields, filled from exec's reading of the code's header, and a changed setting is
 // put into the code by exec's print before Check. An answer that is not a known, matching edit list changes nothing.
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+type Printed = { outcome: string; data?: unknown; error?: unknown };
 const io = vi.hoisted(() => ({
   parse: [] as Array<{ text: string }>,
   print: [] as Array<{ text: string; set: Record<string, unknown> }>,
   parseAnswer: { outcome: 'done', data: { directives: [], problems: [] } } as { outcome: string; data?: unknown },
   // On: the parse hook holds a real pending flag over a short wait, as the live mutation does, so its own state changes re-render the flow.
   liveParse: false,
-  printAnswer: (_v: { text: string; set: Record<string, unknown> }): { outcome: string; data?: unknown; error?: unknown } => ({ outcome: 'pending' }),
+  printAnswer: (_v: { text: string; set: Record<string, unknown> }): Printed | Promise<Printed> => ({ outcome: 'pending' }),
 }));
 
 vi.mock('./data', async (orig) => {
@@ -133,6 +134,26 @@ describe('New script flow: Script settings on the write step', () => {
     await waitFor(() => expect(loc(r)).toMatch(/step=write$/));
     expect(codeBox().value).toBe(`// @label Notes\n${CODE}`);
   });
+
+  it('Back while the setting goes into the code: the answer does not move the flow on to Check', async () => {
+    const { r, user } = await toWrite();
+    await user.type(await screen.findByRole('textbox', { name: strings['magic.f.label'] }, SLOW), 'Notes');
+    let answer!: () => void;
+    const out = `// @label Notes\n${CODE}`;
+    io.printAnswer = () => new Promise((go) => {
+      answer = () => go({ outcome: 'done', data: { edits: [{ op: 'insert', line: 0, text: '// @label Notes' }], changed_lines: [1], removed_lines: [], verify: { lines: out.split('\n').length, sha256: sha(out) } } });
+    });
+    await user.click(screen.getByRole('button', { name: strings['flow.continue'] }));
+    await waitFor(() => expect(io.print).toHaveLength(1));
+    await act(async () => { r.router.history.back(); });
+    await waitFor(() => expect(loc(r)).toMatch(/step=where$/));
+    await act(async () => { answer(); await new Promise((z) => setTimeout(z, 300)); });
+    expect(loc(r)).toMatch(/step=where$/);
+    // The setting is in the code, as asked: Continue again shows it on the write step.
+    await user.click(screen.getByRole('button', { name: strings['flow.continue'] }));
+    await waitFor(() => expect(loc(r)).toMatch(/step=write$/));
+    expect(codeBox().value).toBe(out);
+  }, 40000);
 
   it('a setting changed after Check holds Write: browser Forward cannot skip putting it in the code', async () => {
     const { r, user } = await toWrite();

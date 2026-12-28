@@ -27,6 +27,9 @@ export interface StartOpts {
   /** Antigravity runs the chat: its model spec (`antigravity/<id>`), or '' for Antigravity's own default, and how hard it thinks
    *  (one of the efforts the computer's agent lists for it; absent: Antigravity's own default). Never beside `claude`. */
   antigravity?: { model: string; effort?: agent.AgyEffort };
+  /** How hard a Hoody model or Claude Code thinks in this chat; absent: the model's own setting. Only for an agent that says it takes
+   *  it (capability session_effort). Never beside `antigravity`, which carries its own. */
+  effort?: agent.Effort;
   /** An absolute folder on the computer; absent: the home folder. */
   cwd?: string;
   /** Strict approvals; false: Default. */
@@ -46,15 +49,17 @@ export interface StartAt { computer: ShownComputer; realm: string }
  *  nothing has left. `starting`: the create may be on its way. `unknown`: a chat may have been made; never shown as made or as not
  *  sent. `notSent`: the agent definitely made nothing (`why` in the host's words). `unknown` with `taken`: an unproven create of the
  *  place this page did not start (a reload while it was in flight, or the dock's own), taken up from what the journal holds; its
- *  text was never stored, so the page cannot show it. */
+ *  text was never stored, so the page cannot show it. `none` with `stopped`: the unknown start shown here was ended by Stop tracking in
+ *  another window of this browser. The page says what its own Stop tracking says, and gives back the words the start took. */
 export type StartPhase =
-  | { k: 'none' }
+  | { k: 'none'; stopped?: true }
   | { k: 'waiting' }
   | { k: 'starting' }
   /** `from`: the kind of page that made the start (StartOpts.from); absent for an unproven create taken up from the journal. */
   | { k: 'opened'; ref: ConvRef; from?: string }
-  /** `pick`: `why` asks for the start's computer to be picked in the top bar (ComposerNote.pick). */
-  | { k: 'notSent'; why: string; pick?: true }
+  /** `pick`: `why` asks for the start's computer to be picked in the top bar (ComposerNote.pick). `level`: the model does not have the
+   *  thinking level that was picked, so the page takes that pick back. */
+  | { k: 'notSent'; why: string; pick?: true; level?: true }
   | { k: 'unknown'; taken?: true };
 /** Whether a start may leave now: the activation prerequisites (journal, recovery, leases), or the one that is missing, in words. */
 export type StartDoor = { ok: true } | { ok: false; why: string };

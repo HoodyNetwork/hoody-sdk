@@ -24,8 +24,9 @@ export type ComputerBandState =
   | { k: 'renamed' }
   /** The link names a realm this sign-in cannot act in (a sign-in bound to one other realm), or no realm it can read. */
   | { k: 'otherRealm' }
-  /** `refused`: the last Start was refused (the computer stays stopped): said, in warn tone, with Start and Open computer kept. */
-  | { k: 'stopped'; computer: string; handle: string; start: (() => void) | null; starting: boolean; refused?: boolean }
+  /** `refused`: the last Start was refused (the computer stays stopped): said, in warn tone, with Start and Open computer kept.
+   *  `expired`: its server ended, so no Start: said with why. */
+  | { k: 'stopped'; computer: string; handle: string; start: (() => void) | null; starting: boolean; refused?: boolean; expired?: boolean }
   | { k: 'starting' | 'provisioning'; computer: string; handle: string }
   | { k: 'failed' | 'unreachable' | 'noSource'; computer: string; handle: string; retry: (() => void) | null };
 
@@ -56,8 +57,8 @@ function useWords(state: ComputerBandState) {
     case 'otherRealm': text = t('conv.at.otherRealm'); break;
     case 'stopped':
       // Its own icon (the computer), never the paused agents' band's.
-      if (state.refused && !state.starting) text = t('conv.at.startFailed', { computer: state.computer });
-      else { text = t('conv.at.stopped', { computer: state.computer }); tone = 'neutral'; icon = 'computer'; }
+      if (state.refused && !state.starting && !state.expired) text = t('conv.at.startFailed', { computer: state.computer });
+      else { text = t(state.expired ? 'conv.at.expired' : 'conv.at.stopped', { computer: state.computer }); tone = 'neutral'; icon = 'computer'; }
       add(t('conv.at.start', { computer: state.computer }), state.start, { literal: true, busy: state.starting });
       add(t('conv.at.open'), open);
       break;

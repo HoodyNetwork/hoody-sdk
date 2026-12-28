@@ -24,8 +24,8 @@ const api = new Proxy({} as Api, { get: (_t, call) => () => {
 const env = { sleep: () => Promise.resolve(), now: () => 0, hidden: () => false, visible: () => Promise.resolve(), newKey: () => 'idem-1', digest: () => Promise.resolve('fp-1'), alive: () => true };
 const reload = vi.fn();
 const connect = vi.fn();
-function tree(o: { device?: boolean; version?: 'loading' | 'error' | 'ok'; at?: number } = {}) {
-  const m = { caps: { [CAPS.device]: o.device ?? true }, bundle: { snap: null, at: o.at ?? 0, err: null }, loads: { version: o.version ?? 'ok' } };
+function tree(o: { device?: boolean; version?: 'loading' | 'error' | 'ok'; at?: number; ended?: number } = {}) {
+  const m = { caps: { [CAPS.device]: o.device ?? true }, bundle: { snap: null, at: o.at ?? 0, err: null, ended: o.ended ?? o.at ?? 0 }, loads: { version: o.version ?? 'ok' } };
   return <AiProvider value={{ m, api, env, reload, connect, goto: () => undefined } as unknown as AiCtx}><ChatGptSection /></AiProvider>;
 }
 const button = (name: string) => screen.queryByRole('button', { name });
@@ -99,5 +99,19 @@ describe('ChatGPT in "Your own plans"', () => {
     act(() => r.rerender(tree({ at: 1 })));
     expect(screen.queryByText(strings['gpt.reading'])).toBeNull();
     expect(await screen.findByText(strings['gpt.in'])).toBeInTheDocument();
+  });
+
+  it('the page\'s next read fails after a sign-in: the row reads its own all the same, and offers Check again when that fails too', async () => {
+    auth = stored(false);
+    const r = render(tree({ at: 1 }));
+    expect(await screen.findByText(strings['gpt.out'])).toBeInTheDocument();
+    // A failed run keeps the time of the last answer (`at`); only `ended` moves, with every one of them.
+    auth = stored(true);
+    act(() => r.rerender(tree({ at: 1, ended: 2 })));
+    expect(await screen.findByText(strings['gpt.in'])).toBeInTheDocument();
+    auth = failed;
+    act(() => r.rerender(tree({ at: 1, ended: 3 })));
+    expect(await screen.findByText(strings['gpt.unread'])).toBeInTheDocument();
+    expect(button(strings['claude.check'])).toBeInTheDocument();
   });
 });

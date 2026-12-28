@@ -12,6 +12,8 @@ export interface RowLike<T> {
 export interface TableGroup {
   id: string;
   label: string;
+  /** A plain header's heading level: 2 where the table stands right under the page's title (3 unless given). */
+  level?: 2 | 3;
   /** Names people gave that tell more of the group, shown on hover and on keyboard focus of its header, one a line: the
    *  server a computer runs on and its city (`useServerTips`). Empty while nothing is known: the header keeps its element
    *  and the focus when the answer comes. The terminal, a sheet and a touch screen show none. */

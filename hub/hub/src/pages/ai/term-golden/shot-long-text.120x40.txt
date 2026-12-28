@@ -33,8 +33,8 @@ Account                │  The AI providers this computer can use, and how each
  Account               │    A A provider display name…   Your key                 ● Ready              0 Bots     ⋯
                        │
  + Rent servers        │  ── Your own plans ───────────────────────────────────────────────────────────────────────
- Guide                 │  Sign in with your own Claude, Google or ChatGPT account. Its models then
- Support             2 │  answer on your own plan, not on Hoody AI credit.
+ Guide                 │  Sign in with your own Claude, Google or ChatGPT account. Its models can
+ Support             2 │  then answer on your own plan, not on Hoody AI credit.
                        │  ─────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -15,6 +15,7 @@ export const allow: PageAllow = {
   'layout.explainGap': {
     'view.tsx': 2, // 1 -> 2: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'sandbox/SandboxPanel.tsx': 1, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
+    'sandbox/NewProgram.tsx overlay:programs-new-program': 2, // AppHint, under the name and under the command, is loaded late (lazyPanel) and the rule does not follow that
   },
   'layout.screens': {
     'page.ts': 1,

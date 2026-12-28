@@ -5,7 +5,7 @@
 //   - a send refused for today's limit stops Send for a shared mailbox's editor too.
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { formatBytes } from '@kit';
+import { formatBytes, keepUnits } from '@kit';
 import { MB_MAIN, MB_SHARED, world } from './fixtures';
 import { encodedSize } from './logic';
 import page from './page';
@@ -33,7 +33,7 @@ describe('a forward\'s size counts the original', () => {
   it('m0001 (4,200 bytes) forwarded with no note: the size is the original\'s, never 0 B', async () => {
     await renderPage(page, { path: `/mail?fwd=${MB_MAIN}/m0001` });
     const d = await screen.findByRole('dialog', { name: strings['compose.forwardTitle'] }, WAIT);
-    const want = strings['usage.of'].replace('{{used}}', formatBytes(encodedSize(0, []) + 4200)).replace('{{max}}', strings['usage.mb'].replace('{{max}}', '25'));
+    const want = strings['usage.of'].replace('{{used}}', formatBytes(encodedSize(0, []) + 4200)).replace('{{max}}', keepUnits(strings['usage.mb'].replace('{{max}}', '25')));
     await waitFor(() => expect(d.textContent ?? '').toContain(want), WAIT);
   });
 });

@@ -61,7 +61,7 @@ async function computerUsage(page: Page, theme: Theme, widenList: boolean, px?: 
   await section.getByText(strings['usage.show'], { exact: true }).click();
   // The Disk tile's meter (the facts above the tiles have a Disk row of their own).
   await expect(section.getByRole('meter', { name: new RegExp(`^${strings['usage.disk'].split('{{')[0]}`) })).toBeVisible();
-  await expect(section.getByText(/ of \d+ GB$/).first()).toBeVisible(); // reason: any one size line shows the tiles have their readings
+  await expect(section.getByText(/ of \d+\sGB$/).first()).toBeVisible(); // reason: any one size line shows the tiles have their readings
   return section;
 }
 

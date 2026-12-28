@@ -9,6 +9,8 @@ import strings from './AgentHint.strings.en.json';
 export default scenarios('AgentHint', loose(AgentHint), {
   ignored: {
     size: 'control height (32 px / default): a terminal row is one cell high',
+    isOpen: 'the web Files page opens the drawer from its own menu; the terminal draws the button on every page',
+    onOpenChange: 'as isOpen',
   },
   unsupported: {},
   cases: [

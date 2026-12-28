@@ -7,6 +7,7 @@ import { chooseComputer, fixtureWorld } from '@core';
 import { ASK_ENABLED, setAskForFixtures, useAskDock } from '@kit';
 import page from './page';
 import strings from './strings.en.json';
+import { box, newWindow, pickKind } from './testNew';
 
 afterEach(() => { setAskForFixtures(false); });
 
@@ -29,15 +30,15 @@ describe('schedules: adding one', () => {
     expect(screen.queryByText(/At least 0/)).toBeNull();
     expect(newButtons()).toHaveLength(1);
     await userEvent.click(newButtons()[0]!);
-    expect(await screen.findByText(strings['new.pick'])).toBeInTheDocument();
+    expect(await newWindow()).toBeInTheDocument();
   });
 
-  it('opens the chooser from the only New schedule action when the list is empty', async () => {
+  it('opens the window from the only New schedule action when the list is empty', async () => {
     await renderPage(page, { state: 'empty' });
     await screen.findByText('No schedules on atlas yet');
     expect(newButtons()).toHaveLength(1);
     await userEvent.click(newButtons()[0]!);
-    expect(await screen.findByText(strings['new.pick'])).toBeInTheDocument();
+    expect(await newWindow()).toBeInTheDocument();
   });
 
   it('keeps New schedule in the header when a filter replaces the empty card', async () => {
@@ -46,7 +47,7 @@ describe('schedules: adding one', () => {
     expect(newButtons()).toHaveLength(1);
     expect(newButtons()[0]!.closest('header')).not.toBeNull();
     await userEvent.click(newButtons()[0]!);
-    expect(await screen.findByText(strings['new.pick'])).toBeInTheDocument();
+    expect(await newWindow()).toBeInTheDocument();
   });
 
   // The Ask-off fallback: only reachable in a build whose switch is off. ASK_ENABLED is on by default, and
@@ -54,8 +55,7 @@ describe('schedules: adding one', () => {
   it.skipIf(ASK_ENABLED).each(twoComputers.map((c) => [c.name, c] as const))('with Ask off, the agent way opens the Bots of the selected computer (%s)', async (_n, c) => {
     const { router } = await renderPage(page, { path: '/schedules?edit=new' });
     await act(async () => { chooseComputer(c); });
-    expect(await screen.findByText(strings['new.agentGoBots'])).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: new RegExp(strings['new.agent']) }));
+    await userEvent.click(await screen.findByRole('button', { name: strings['action.bots'] }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/bots'));
     expect(computerIn(router)).toBe(c.id);
     expect(renderHook(() => useAskDock()).result.current.isOpen).toBe(false);
@@ -67,13 +67,11 @@ describe('schedules: adding one', () => {
     expect(newButtons()).toHaveLength(0);
   });
 
-  // The step itself (words, examples, Send, Back) is agentstep.test.tsx; Ask off with the switch on is agentstep.askoff.test.tsx.
-  it('with Ask on, the agent way is a step of the drawer: it leaves neither the page nor opens the panel by itself', async () => {
+  // The window itself is new.window.test.tsx, its AI way new.ask.test.tsx; Ask off with the switch on is agentstep.askoff.test.tsx.
+  it('with Ask on, New schedule starts with an AI task: it leaves neither the page nor opens the panel by itself', async () => {
     setAskForFixtures(true);
     const { router } = await renderPage(page, { path: '/schedules?edit=new' });
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp(strings['new.agent']) }));
-    expect(await screen.findByRole('dialog', { name: strings['new.agentTitle'] })).toBeInTheDocument();
-    expect(screen.queryByText(strings['new.pick'])).toBeNull();
+    expect(box(await newWindow(), 'ai')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/schedules');
     expect(renderHook(() => useAskDock()).result.current.isOpen).toBe(false);
   });
@@ -95,28 +93,27 @@ describe('schedules: sources that were not read', () => {
     expect(router.state.location.pathname).toBe('/schedules');
   });
 
-  // A stopped Curl is never named here. Adding a web-request schedule starts Curl by itself, so the
-  // web request choice keeps its plain text (it opens Programs), and the page of a computer that may have no web-request
-  // schedule never blames Curl.
-  it('keeps the plain web request choice while Curl is stopped, and names Curl nowhere', async () => {
+  // A stopped Curl is never named here. Adding a web-request schedule starts Curl by itself, so a new web address is made in
+  // the window like any other, and the page of a computer that may have no web-request schedule never blames Curl.
+  it('makes a web address here while Curl is stopped, and names Curl nowhere', async () => {
     const { router } = await renderPage(page, { state: 'partial-empty' });
     await screen.findByText(strings['st.incomplete']);
     expect(screen.queryByText(strings['line.curl_stopped'])).toBeNull();
     expect(screen.queryByRole('button', { name: /Start it in Programs/ })).toBeNull();
     await userEvent.click(newButtons()[0]!);
-    const web = await screen.findByRole('button', { name: new RegExp(strings['new.web']) });
-    expect(web).toHaveTextContent(strings['new.webBody']);
-    expect(screen.queryByText(/Curl is stopped/)).toBeNull();
-    await userEvent.click(web);
-    await waitFor(() => expect(router.state.location.pathname).toBe('/programs'));
+    const d = await newWindow();
+    await pickKind(d, 'web');
+    expect(box(d, 'web')).toBeInTheDocument();
+    expect(d.textContent).not.toMatch(/Curl/);
+    expect(router.state.location.pathname).toBe('/schedules');
   });
 
-  it('keeps the plain web request choice while Curl runs', async () => {
+  it('names Curl nowhere in the window while Curl runs either', async () => {
     await renderPage(page, { state: 'empty' });
     await screen.findByText('No schedules on atlas yet');
     await userEvent.click(newButtons()[0]!);
-    const web = await screen.findByRole('button', { name: new RegExp(strings['new.web']) });
-    expect(web).toHaveTextContent(strings['new.webBody']);
-    expect(screen.queryByText(/Curl is stopped/)).toBeNull();
+    const d = await newWindow();
+    await pickKind(d, 'web');
+    expect(d.textContent).not.toMatch(/Curl/);
   });
 });

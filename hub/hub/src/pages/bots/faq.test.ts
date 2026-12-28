@@ -98,8 +98,10 @@ describe('bots pageFaq', () => {
     expect(byId.autoApprove.a).toContain('Deny rules still win.\n\nTurned off, file tool changes and some dangerous commands wait for your yes, unless your rules allow it. Other commands run and can change files.');
     expect(strings['allow.confirmIncludes']).toContain('stopping or deleting the computer a task runs on, and changing who can reach a computer');
     // What the switch does not reach at once: a task set to always ask, and a helper that has not taken the setting ("mixed").
-    expect(byId.autoApprove.a).toContain('Tasks set to always ask still ask.');
-    expect(byId.autoApprove.a).toMatch(/Mixed: some helpers have not taken the setting yet\.$/);
+    // Nor does it reach what a task buys with the wallet itself; programs and scripts it starts are not covered (allow.confirmExcept).
+    expect(byId.autoApprove.a).toContain('Their own purchases and tasks set to always ask still ask.');
+    expect(byId.autoApprove.a).toMatch(/Mixed: not all helpers have it\.$/);
+    expect(strings['allow.confirmExcept']).toMatch(/^Tasks still ask before they buy something with your wallet themselves\. Programs and scripts they start are not covered\./);
     // The confirm and the setting itself say the same where it is decided; questions and check-ins stand in the confirm alone.
     expect(strings['allow.confirmExcept']).toContain('A task set to always ask, or with its approval setting locked, keeps asking');
     expect(strings['allow.confirmExcept']).toContain('Questions and the Bot’s own check-ins still wait for you.');

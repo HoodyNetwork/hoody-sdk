@@ -61,8 +61,10 @@ describe('Files: a database opens in SQLite Studio without the right to run prog
     const link = await screen.findByRole('link', { name: /Open in SQLite Studio/ }, { timeout: 30_000 });
     expect(link.getAttribute('href')).toMatch(/-sqlite-1\..*\/\?db=%2Fhome%2Fada%2Fshop\.db$/);
     expect(link).toHaveAttribute('target', '_blank');
-    // Off the kit's way: it stays focusable and says why (aria-disabled), and a press does nothing.
-    expect(screen.getByRole('button', { name: strings['ow.openWith'] })).toHaveAttribute('aria-disabled', 'true');
+    // Off, and the line under the ways says why.
+    const choose = screen.getByRole('button', { name: strings['ow.openWith'] });
+    expect(choose).toBeDisabled();
+    expect(choose).toHaveAccessibleDescription(new RegExp(`^${esc(strings['ow.openWith'])} is off: `));
     await waitFor(() => expect(keys(r).some((k) => k.includes('ow-probe'))).toBe(false));
   });
 

@@ -6,7 +6,7 @@
   "login.subtitle": "O arquivo é copiado como está e só o proprietário pode lê-lo. Você vê o que vai mudar antes de qualquer gravação.",
   "login.subject": "a cópia do login para {{to}}",
   "files.row": "Configurações em outros computadores",
-  "files.help": "Copie as configurações, os agentes, os comandos e as skills do Claude para outro computador deste realm. Logins e chats nunca são copiados.",
+  "files.help": "Copie as configurações, os agentes, os comandos e as skills do Claude para outro computador deste realm. O arquivo de login e os chats não são copiados. Uma chave escrita em um arquivo de configuração, hook ou skill também é copiada.",
   "files.open": "Copiar configurações…",
   "files.title": "Copiar configurações do Claude",
   "files.subtitle": "Até 200 arquivos e 8 MiB. Você escolhe quais arquivos existentes serão substituídos.",

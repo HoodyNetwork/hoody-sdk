@@ -1,7 +1,7 @@
 // The Board's public hrefs and their parsers (split out of links.ts so the terminal build shares them). links.ts stays the
 // only file other pages import from this folder: it re-exports every name here and keeps hubOrigin and tileConv (they
 // read this Hub's own origin through core).
-import type { Target } from '@core';
+import { boardPairOn, pageOfLink, pairOnly, portPageOk, type Target } from '@core';
 import { computersDomain } from './computers';
 import { CATALOG, isTileProgram, oneSession, startView, TILE_PROGRAMS, type TileProgram } from './embed/catalog';
 import type { EmbedValue } from './embed/build';
@@ -157,8 +157,11 @@ export interface PortViewRef {
   readonly handle: string;
   readonly protocol: 'http' | 'exec';
   readonly port: number;
-  /** The script's route (`/`, `/orders/list`), for protocol 'exec'. */
+  /** The script's route (`/`, `/orders/list`), for protocol 'exec'. An HTTP port's plain path, as its tile has it, where the view
+   *  names a page (withViewPage). */
   readonly path?: string;
+  /** An HTTP port's whole page where `path` can't say it (pageFits). */
+  readonly page?: string;
 }
 
 export type ViewRef = ProgramViewRef | PortViewRef;
@@ -170,11 +173,35 @@ export const ROUTE_MAX = 200;
  *  most ROUTE_MAX characters. The picker offers, storage keeps and portViewPath links only these. */
 export const routeOk = (path: string): boolean => path === '/' || (path.length <= ROUTE_MAX && path.startsWith('/') && path.slice(1).split('/').every((p) => ROUTE_SEGMENT.test(p) && p !== '.' && p !== '..'));
 
+/** The page of a port's window beside its plain path (model/boards.ts PortTile): kept only when `path` cannot say it whole (a query, a
+ *  fragment, a path that is no plain route), and then `path` is the page's own plain path, or absent when it has none. So one address
+ *  has one value, and a Hub from before, which reads no `page`, opens the plain path. */
+export function pageFits(page: unknown, path: string | undefined, port: number): page is string {
+  if (!portPageOk(page, port)) return false;
+  const bare = page.split(/[?#]/, 1)[0] as string;
+  const plain = bare !== '/' && routeOk(bare) ? bare : undefined;
+  return page !== (path ?? '/') && plain === (path === '/' ? undefined : path);
+}
+
+/** A port's page as its tile holds it: the plain path where there is one, and the whole page where that can't say it. */
+export function pageParts(page: string): { readonly path?: string; readonly page?: string } {
+  const bare = page.split(/[?#]/, 1)[0] as string;
+  const path = bare !== '/' && routeOk(bare) ? bare : undefined;
+  return { ...(path !== undefined ? { path } : {}), ...(page !== (path ?? '/') ? { page } : {}) };
+}
+
 /** `/board/open/<handle>/port-<n>` for an HTTP port, `/board/open/<handle>/script/<route…>` for a script (the route's
- *  own segments; `/` is `…/script`). A route with other characters has no view: '' (link nothing then). */
+ *  own segments; `/` is `…/script`). A route with other characters has no view: '' (link nothing then).
+ *  Switch board_pair: an HTTP port's page rides along as `?page=<path, query and fragment>`; one that may not be kept (core
+ *  portPageOk) has no view, since the view would show another page. */
 export function portViewPath(r: PortViewRef): string {
   const base = `/board/open/${encodeURIComponent(r.handle)}/`;
-  if (r.protocol === 'http') return Number.isInteger(r.port) && r.port >= 1 && r.port <= 65535 ? `${base}port-${r.port}` : '';
+  if (r.protocol === 'http') {
+    if (!(Number.isInteger(r.port) && r.port >= 1 && r.port <= 65535)) return '';
+    const page = boardPairOn() ? r.page ?? r.path ?? '/' : '/';
+    if (page === '/') return `${base}port-${r.port}`;
+    return portPageOk(page, r.port) ? `${base}port-${r.port}?${new URLSearchParams({ page }).toString()}` : '';
+  }
   const path = r.path ?? '/';
   return routeOk(path) ? `${base}script${path === '/' ? '' : path}` : '';
 }
@@ -193,6 +220,13 @@ export function parseView(parts: readonly string[]): ViewRef | null {
   const m = parts.length === 3 ? /^port-([1-9][0-9]{0,4})$/.exec(parts[2] ?? '') : null;
   const port = m ? Number(m[1]) : 0;
   return port >= 1 && port <= 65535 ? { handle, protocol: 'http', port } : null;
+}
+
+/** A port's view with the page its address names (`page`, as the router reads it): the same view where there is none, or none that may be
+ *  kept. Every other view as it is, and all of them with the switch board_pair off. */
+export function withViewPage(r: ViewRef, page: unknown): ViewRef {
+  if (!boardPairOn() || !('protocol' in r) || r.protocol !== 'http' || !portPageOk(page, r.port)) return r;
+  return { handle: r.handle, protocol: r.protocol, port: r.port, ...pageParts(page) };
 }
 
 /** The sub-path below /board read back as a program view, or null. */
@@ -228,13 +262,13 @@ export type BoardOpen =
 /** A program board an Add link lands on (Open with): its key on that computer and the program's
  *  name ("Nano"), which names a new board "Nano · <computer>". */
 export interface BoardKey { readonly k: string; readonly label: string }
-export type BoardAddAt = { kind: TileProgram; session: number; open?: BoardOpen; board?: BoardKey } | { kind: 'terminal'; session: 'new' } | { kind: 'port'; port: number; path: string };
+export type BoardAddAt = { kind: TileProgram; session: number; open?: BoardOpen; board?: BoardKey } | { kind: 'terminal'; session: 'new' } | { kind: 'port'; port: number; path: string; page?: string };
 /** An Add link read back: the computer's id and the tile, a program session (with what it opens on, when
- *  the link names it) or an HTTP port (path absent: `/`). */
+ *  the link names it) or an HTTP port (path absent: `/`; `page`: the whole page, where the path alone cannot say it: pageFits). */
 export type BoardAddRef =
   | { readonly cid: string; readonly program: TileProgram; readonly session: number; readonly open?: BoardOpen; readonly board?: BoardKey }
   | NewTerminalRef
-  | { readonly cid: string; readonly protocol: 'http'; readonly port: number; readonly path?: string };
+  | { readonly cid: string; readonly protocol: 'http'; readonly port: number; readonly path?: string; readonly page?: string };
 
 /** An Add link for a new terminal, read back: the Board gives it its number (addNew.ts). */
 export type NewTerminalRef = { readonly cid: string; readonly program: 'terminal'; readonly session: 'new' };
@@ -289,7 +323,7 @@ function boardKeyOf(k: unknown, label: unknown): BoardKey | null {
 /** The Board putting one tile on its active Board, once: `/board?add=terminal-3&cid=<computer id>` (any tile program:
  *  files-1, browser-2, notes-1…; a files tile on one folder or file adds `&open=folder|editor&at=<path>`, a
  *  notes tile on one page `&open=node&user=<user id>&node=<node id>`), or `/board?add=port-8080&cid=<computer id>&path=<route>` (no path for
- *  `/`), or `/board?add=terminal-new&cid=<computer id>` (a new terminal: the Board gives it the next free number,
+ *  `/`; `&page=<path, query and fragment>` where the route cannot say it whole), or `/board?add=terminal-new&cid=<computer id>` (a new terminal: the Board gives it the next free number,
  *  addNew.ts). The Board drops it from the address at once, then finds the computer by that exact id in the realm's
  *  list when the list answers. '' when the session (addableSession), number, port or route is one the Board would not keep
  *  (routeOk) or the id is not one (link nothing then). */
@@ -306,9 +340,12 @@ export function boardAddPath(target: Target, at: BoardAddAt): string {
   const key = board ? boardKeyOf(board.k, board.label) : null;
   if (board && (!key || (at.kind !== 'port' && at.open))) return '';
   const path = at.kind === 'port' && at.path !== '' && at.path !== '/' ? at.path : undefined;
-  if (path !== undefined && !routeOk(path)) return '';
+  if (path !== undefined && (!routeOk(path) || (boardPairOn() && !portPageOk(path, n)))) return '';
+  const page = at.kind === 'port' ? pairOnly(at.page) : undefined;
+  if (page !== undefined && !pageFits(page, path, n)) return '';
   const q = new URLSearchParams({ add: at.kind + '-' + n, cid });
   if (path !== undefined) q.set('path', path);
+  if (page !== undefined) q.set('page', page);
   const open = at.kind !== 'port' ? at.open : undefined;
   if (open) {
     q.set('open', open.view);
@@ -323,6 +360,8 @@ export function boardAddPath(target: Target, at: BoardAddAt): string {
  *  then nothing is added. */
 export function parseBoardAdd(q: Readonly<Record<string, unknown>>): BoardAddRef | null {
   const { add, cid, path, open, at, user, node, for: forKey, label } = q;
+  // With the switch board_pair off no link has a page, and one that has is read as it always was: without it.
+  const page = pairOnly(q.page);
   if (typeof add !== 'string' || typeof cid !== 'string' || (path !== undefined && typeof path !== 'string')) return null;
   if ([open, at, user, node].some((v) => v !== undefined && typeof v !== 'string')) return null;
   const opens = open !== undefined || at !== undefined || user !== undefined || node !== undefined;
@@ -346,23 +385,34 @@ export function parseBoardAdd(q: Readonly<Record<string, unknown>>): BoardAddRef
     return o && openFits(program, o) ? { cid, program, session: n, open: o } : null;
   }
   if (opens || keyed) return null;
-  if (path === undefined || path === '' || path === '/') return { cid, protocol: 'http', port: n };
-  return routeOk(path) ? { cid, protocol: 'http', port: n, path } : null;
+  const route = path === undefined || path === '' || path === '/' ? undefined : path;
+  if (route !== undefined && (!routeOk(route) || (boardPairOn() && !portPageOk(route, n)))) return null;
+  if (page !== undefined && !pageFits(page, route, n)) return null;
+  return { cid, protocol: 'http', port: n, ...(route !== undefined ? { path: route } : {}), ...(page !== undefined ? { page } : {}) };
 }
 
 /** A chat's marked link (the kit's LinkHost.boardAdd): the Board's Add link for a program session or a web port
  *  of the chat's own computer, or '' for another computer, a tile the Board does not keep, or a terminal or display session the
- *  Board cannot address (BoardAddButton's own rules). A web port keeps its page when the path is a route the
- *  Board stores (routeOk); any other path, and the query, leave it at `/` (Open in a new tab keeps both). */
+ *  Board cannot address (BoardAddButton's own rules). Switch board_pair: a web port keeps the page of its address whole, path, query
+ *  and fragment, and one that may not be kept (a key or a personal value in it: core pageOfLink) is not put on a Board at all, not
+ *  even its path: '' (Open in a new tab opens it). Switch off: the path alone when it is a route the Board stores (routeOk), else `/`. */
 export function linkBoardAddPath(
   chat: { readonly id: string; readonly project: string; readonly server?: string | undefined },
-  at: { readonly computer: string; readonly project: string; readonly family: 'program' | 'port'; readonly name: string; readonly n: string; readonly path?: string | undefined },
+  at: { readonly computer: string; readonly project: string; readonly family: 'program' | 'port'; readonly name: string; readonly n: string; readonly path?: string | undefined; readonly href?: string | undefined },
 ): string {
   if (at.computer !== chat.id || at.project !== chat.project) return '';
   const n = Number(at.n);
   if (!Number.isInteger(n) || n < 1) return '';
   const target: Target = { project: { id: chat.project }, container: { id: chat.id, server_name: chat.server ?? '' } };
-  if (at.family === 'port') return boardAddPath(target, { kind: 'port', port: n, path: at.path !== undefined && routeOk(at.path) ? at.path : '/' });
+  if (at.family === 'port') {
+    if (boardPairOn() && at.href) {
+      // A port that speaks https itself: a Board's port window opens http only, which is another page.
+      const page = at.name === 'http' ? pageOfLink(at.href, n) : null;
+      return page === null ? '' : boardAddPath(target, { kind: 'port', port: n, path: '/', ...pageParts(page) });
+    }
+    const path = at.path !== undefined && routeOk(at.path) ? at.path : '/';
+    return boardAddPath(target, { kind: 'port', port: n, path });
+  }
   if (!isTileProgram(at.name)) return '';
   if ((at.name === 'terminal' || at.name === 'display') && !tileHostFits(at.name, n, { id: chat.id, project_id: chat.project, server_name: chat.server ?? '' })) return '';
   return boardAddPath(target, { kind: at.name, session: n });

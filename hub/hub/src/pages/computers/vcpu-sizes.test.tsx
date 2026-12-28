@@ -31,16 +31,16 @@ describe('cores by hardware', () => {
   });
 
   it('in words: "4 vCPU" shared, "8 dedicated cores" on a whole machine, "8 cores" or "1 core" when not known', () => {
-    expect(coresText(4, 'shared', t as never)).toBe('4 vCPU');
-    expect(coresText(8, 'dedicated', t as never)).toBe('8 dedicated cores');
-    expect(coresText(1, 'dedicated', t as never)).toBe('1 dedicated core');
-    expect(coresText(8, 'unknown', t as never)).toBe('8 cores');
-    expect(coresText(1, 'unknown', t as never)).toBe('1 core');
-    expect(sizeText({ cores: 2, ramGb: 4, kind: 'shared' }, t as never)).toBe('2 vCPU · 4 GB RAM');
-    expect(sizeText({ cores: 16, ramGb: 64, kind: 'dedicated' }, t as never)).toBe('16 dedicated cores · 64 GB RAM');
-    expect(sizeText({ cores: 16, ramGb: 64 }, t as never)).toBe('16 cores · 64 GB RAM');
-    expect(specsText(1, '4 GB', 'unknown', t as never)).toBe('1 core, 4 GB RAM');
-    expect(specsText(1, '4 GB', 'dedicated', t as never)).toBe('1 dedicated core, 4 GB RAM');
+    expect(coresText(4, 'shared', t as never)).toBe('4\u00a0vCPU');
+    expect(coresText(8, 'dedicated', t as never)).toBe('8\u00a0dedicated cores');
+    expect(coresText(1, 'dedicated', t as never)).toBe('1\u00a0dedicated core');
+    expect(coresText(8, 'unknown', t as never)).toBe('8\u00a0cores');
+    expect(coresText(1, 'unknown', t as never)).toBe('1\u00a0core');
+    expect(sizeText({ cores: 2, ramGb: 4, kind: 'shared' }, t as never)).toBe('2\u00a0vCPU · 4\u00a0GB RAM');
+    expect(sizeText({ cores: 16, ramGb: 64, kind: 'dedicated' }, t as never)).toBe('16\u00a0dedicated cores · 64\u00a0GB RAM');
+    expect(sizeText({ cores: 16, ramGb: 64 }, t as never)).toBe('16\u00a0cores · 64\u00a0GB RAM');
+    expect(specsText(1, '4 GB', 'unknown', t as never)).toBe('1\u00a0core, 4\u00a0GB RAM');
+    expect(specsText(1, '4 GB', 'dedicated', t as never)).toBe('1\u00a0dedicated core, 4\u00a0GB RAM');
   });
 
   it("a computer's size follows its server: a slice says vCPU, a whole machine dedicated cores, no kind plain cores", () => {
@@ -52,13 +52,13 @@ describe('cores by hardware', () => {
   });
 
   it('the new-computer server picker: vCPU on a shared server, dedicated cores on a whole machine, cores when not known', () => {
-    expect(desc({ kind: 'subserver' })).toBe('8 vCPU, 32 GB RAM');
-    expect(desc({ free: true, kind: 'free' })).toBe('8 vCPU, 32 GB RAM');
-    expect(desc({ kind: 'subserver', ram: null })).toBe('8 vCPU');
-    expect(desc({ kind: 'metal' })).toBe('8 dedicated cores, 32 GB RAM');
-    expect(desc({ kind: 'metal', ram: null })).toBe('8 dedicated cores');
-    expect(desc({ kind: null })).toBe('8 cores, 32 GB RAM');
-    expect(desc({ kind: null, cpu: 1 })).toBe('1 core, 32 GB RAM');
+    expect(desc({ kind: 'subserver' })).toBe('8\u00a0vCPU, 32\u00a0GB RAM');
+    expect(desc({ free: true, kind: 'free' })).toBe('8\u00a0vCPU, 32\u00a0GB RAM');
+    expect(desc({ kind: 'subserver', ram: null })).toBe('8\u00a0vCPU');
+    expect(desc({ kind: 'metal' })).toBe('8\u00a0dedicated cores, 32\u00a0GB RAM');
+    expect(desc({ kind: 'metal', ram: null })).toBe('8\u00a0dedicated cores');
+    expect(desc({ kind: null })).toBe('8\u00a0cores, 32\u00a0GB RAM');
+    expect(desc({ kind: null, cpu: 1 })).toBe('1\u00a0core, 32\u00a0GB RAM');
   });
 });
 

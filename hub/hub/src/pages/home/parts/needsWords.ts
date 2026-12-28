@@ -32,7 +32,7 @@ export function useNeedSentence(): (item: NeedItem) => string {
  *  sentence does not sit right beside it. */
 export function useNeedAction(item: NeedItem, o: { named?: boolean } = {}): { href: string; label: string } | null {
   const t = useStrings(strings);
-  const computer = usePageTarget('computers', item.handle ? computers.item(item.handle) : computers.list);
+  const computer = usePageTarget('computers', item.handle ? computers.item(item.handle) : computers.problems);
   const bot = usePageTarget('bots', bots.list);
   // A held change's Check: the place on its sender page where it is checked, only while this load serves that page. A
   // change of a known page opens that page where it lives (the path its manifest declares, as the shell links it:

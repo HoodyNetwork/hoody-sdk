@@ -1,7 +1,7 @@
 // Pure functions of the guide page (no React, no I/O): the door table, template filling, address
 // building and masking, section navigation, and the stored-state parser.
 import { cliCommand, currentPlatformHosts, platformText, type CodeLine, type PlatformHosts } from '@kit';
-import type { ComputerShownState } from '@core';
+import { hostSegment, type ComputerShownState } from '@core';
 import { KIT_PROGRAMS, type KitProgramKey } from '../computers/links';
 
 // ── Sections ───────────────────────────────────────────────────────────────────────
@@ -277,11 +277,12 @@ export const LINKS: readonly LinkRow[] = [
 /** Examples of programs Every link leaves out, for its "same pattern" note: none is in KIT_PROGRAMS. */
 export const MORE_LINK_SLUGS = ['run', 'tunnel'] as const;
 
-/** The address of a kit program on the computer, or '' when a fact is missing or malformed. */
+/** The address of a kit program on the computer (its name in it by core's hostSegment), or '' when a fact is missing or
+ *  malformed. */
 export function kitUrl(facts: Pick<GuideFacts, 'computer' | 'domain'>, slug: string, instance: number): string {
   const c = facts.computer;
   if (!c || !isHost(facts.domain)) return '';
-  const part = `${slug}-${instance}`;
+  const part = `${hostSegment(c.project, c.id, slug, String(instance))}-${instance}`;
   if (![c.project, c.id, c.node].every((v) => typeof v === 'string' && ID_RE.test(v)) || !/^[a-z0-9-]+$/.test(part)) return '';
   return `https://${c.project}-${c.id}-${part}.${c.node}.${facts.domain}`;
 }

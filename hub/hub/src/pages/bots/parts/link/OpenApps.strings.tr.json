@@ -1,0 +1,7 @@
+{
+  "direct": "{{app}} hâlâ açık: bu Bot'u bulan herkes ona yazabilir.",
+  "groups": "{{app}} hâlâ açık: bu Bot tüm grup sohbetlerinde yanıt verir.",
+  "go": "Kimin yazabileceğini değiştir",
+  "goFor": "Kimin yazabileceğini değiştir: {{app}}",
+  "unread": "Tüm sohbet uygulamalarının ayarları okunamadı. Biri hâlâ herkese açık olabilir."
+}

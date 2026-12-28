@@ -43,7 +43,7 @@
 //     the last four characters of their ids is the only way a handle names two.
 //   - `at` and `target` are the same objects while the computer's project, id, routing server and name are: a hold or a
 //     store keyed on them is not made again by a re-render or a change of status.
-import { computerHandle, computersByHandle, routingNode, stringOrEmpty as str, useComputersAll, useCore, type ComputerWire, type Target } from '@core';
+import { computerHandle, computersByHandle, routingNode, stringOrEmpty as str, useComputersAll, useCore, type ChatOrigin, type ComputerWire, type Target } from '@core';
 import { idTail } from '../links';
 import type { ShownComputer } from '@kit';
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
@@ -195,9 +195,13 @@ export function useChatComputer(handle: string, c: AiChats | null, chat = '', on
   }, [state, ids, id, status, retry]);
 }
 
-/** The chat's own row (title, folder, agent) read on its own computer, whatever the top bar shows. Null while unread, when the
+/** What the open chat's header takes from the chat's row. `origin`: the Bot it belongs to, null for a chat of no Bot, undefined
+ *  where the row does not say (an older agent's). */
+export interface ChatOwnRow { readonly title: string; readonly folder: string; readonly agent: string; readonly origin: ChatOrigin | null | undefined }
+
+/** The chat's own row read on its own computer, whatever the top bar shows. Null while unread, when the
  *  read fails, and for no target. Read again when this chat is renamed, closed or deleted (chatChanged). */
-export function useChatSessionRow(target: Target | null, realm: string, sid: string): { title: string; folder: string; agent: string } | null {
+export function useChatSessionRow(target: Target | null, realm: string, sid: string): ChatOwnRow | null {
   // The read's input is built even while it is off (the source reads it for the key); with no target it names none, and
   // nothing is sent.
   const input = useMemo<OneIn>(() => ({ at: { target: target as Target, realm }, realm, id: sid }), [target, realm, sid]);
@@ -231,5 +235,5 @@ export function useChatSessionRow(target: Target | null, realm: string, sid: str
     if (on.current) void refetch.current();
   }, [q.isFetching]);
   const s = target ? q.data : undefined;
-  return useMemo(() => (s ? { title: titleOf(s), folder: s.cwd, agent: s.agent ?? '' } : null), [s]);
+  return useMemo(() => (s ? { title: titleOf(s), folder: s.cwd, agent: s.agent ?? '', origin: s.origin ?? (s.state === undefined ? undefined : null) } : null), [s]);
 }

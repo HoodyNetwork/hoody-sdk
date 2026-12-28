@@ -1,8 +1,9 @@
 // What a person has typed to a Bot and not sent, per Bot: closing the Bot, another tab of it or another page keeps it. In memory
 // only, never stored: it goes with the message once sent, when the account goes (as ask/drafts.ts) and when the Hub closes.
-// Files of a draft are not kept (megabytes, and wiped on purpose when the page changes: Say).
+// The files of a draft are kept the same way (add/boxFiles.ts), under the same key.
 import { useCallback, useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { onBump, useCore } from '@core';
+import { dropBox, filesHeld } from './add/boxFiles';
 import type { SayDropped } from './data';
 
 /** What did not go: its words, and its files as one key (Say). */
@@ -33,12 +34,13 @@ const set = (key: string, text: string): void => {
   changed();
 };
 
-/** Whether words stand in any Bot's box: the terminal asks before it closes the Hub (term/shell/Prompts). A realm switch keeps
+/** Whether words or files stand in any Bot's box: the terminal asks before it closes the Hub (term/shell/Prompts). A realm switch keeps
  *  them, so this is no switch guard. */
-export const sayDraftHeld = (): boolean => [...drafts.values()].some((v) => v.trim() !== '');
+export const sayDraftHeld = (): boolean => filesHeld() || [...drafts.values()].some((v) => v.trim() !== '');
 
 const draftKey = (account: string | null | undefined, botKey: string, uid: string): string => `${account ?? ''}|${uid ? `${botKey.split('~')[0] ?? ''}~${uid}` : botKey}`;
-const useDraftKey = (botKey: string, uid: string): string => draftKey(useCore().account, botKey, uid);
+/** The key of a Bot's words, and of the files beside them (add/useFiles.tsx). */
+export const useDraftKey = (botKey: string, uid: string): string => draftKey(useCore().account, botKey, uid);
 
 /** Lets go of a deleted Bot's words: no box can show them again, and the terminal would ask about them each time it closes. */
 export function useDropDraft(): (botKey: string, uid: string) => void {
@@ -47,6 +49,7 @@ export function useDropDraft(): (botKey: string, uid: string) => void {
     const key = draftKey(account, botKey, uid);
     unknown.delete(key);
     refused.delete(key);
+    dropBox(key);
     set(key, '');
   }, [account]);
 }
@@ -90,5 +93,7 @@ export function useSayDraft(botKey: string, uid: string) {
   }, [key]);
   /** What the draft holds at this moment, also for a caller whose box was closed since. */
   const now = useCallback(() => drafts.get(key) ?? '', [key]);
-  return { text, setText, now, unsure, arrived, refusal, setRefusal };
+  /** Whether it still holds the words of `unsure`, and no others. */
+  const stillThose = useCallback(() => (drafts.get(key) ?? '').trim() === unknown.get(key), [key]);
+  return { text, setText, now, unsure, stillThose, arrived, refusal, setRefusal };
 }

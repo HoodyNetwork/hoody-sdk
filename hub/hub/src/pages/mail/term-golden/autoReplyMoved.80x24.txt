@@ -15,8 +15,8 @@
  ─────────────────────────────────────────────────────────────────────────────
 
  Plus addressing                                                      [■ on ]
- Add +anything before the @ (you+shop@…) and the email still reaches
- you, tagged so you can filter it.
+ Add +anything before the @ (you+github@…) and the email still
+ reaches you, tagged so you can filter it.
 
  ── AI filter ────────────────────────────────────────────────────────────────
  AI checks email by your rules. Uses AI credit.

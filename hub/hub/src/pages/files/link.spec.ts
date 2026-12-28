@@ -21,7 +21,7 @@ async function axeClean(page: Page) {
 async function send(page: Page, state?: string) {
   await gotoHub(page, TMP, state ? { state } : {});
   // Download from link is in the pane bar's More menu.
-  await paneA(page).getByRole('button', { name: strings['action.more'], exact: true }).click();
+  await page.locator('#hub-main').getByRole('button', { name: strings['action.more'], exact: true }).click();
   const b = page.getByRole('menuitem', { name: ls.action });
   await expect(b).toBeEnabled();
   await b.click();
@@ -41,7 +41,7 @@ test('download from link: accepted, followed to done, the file listed; the link 
   await expect(paneA(page).locator('tbody tr', { hasText: 'big.iso' })).toBeVisible();
   expect(await page.content()).not.toContain('SECRET');
   await page.getByRole('button', { name: ls['notice.open'] }).click();
-  await expect(page.getByRole('tab', { name: xs['tab.transfers'] })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('heading', { level: 1, name: xs['tab.transfers'] })).toBeVisible();
   await expect(page.getByRole('row', { name: /big\.iso → tmp/ }).getByText(xs['state.done'], { exact: true })).toBeVisible();
   await axeClean(page);
 });
@@ -62,6 +62,6 @@ test('download from link: a lost answer is held with Check again, which finds it
 test('download from link at phone width: the action stays reachable with its name', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await gotoHub(page, TMP);
-  await paneA(page).getByRole('button', { name: strings['action.more'], exact: true }).click();
+  await page.locator('#hub-main').getByRole('button', { name: strings['action.more'], exact: true }).click();
   await expect(page.getByRole('menuitem', { name: ls.action })).toBeVisible();
 });

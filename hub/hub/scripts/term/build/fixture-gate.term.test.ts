@@ -9,6 +9,8 @@ import { shipBuild } from '../build';
 const TMP = path.join(HUB, '.term-cache', 'tmp', `fixture-gate-${process.pid}`);
 fs.mkdirSync(TMP, { recursive: true });
 afterAll(() => { fs.rmSync(TMP, { recursive: true, force: true }); });
+/** One case runs a whole ship build: 70 to 97 s on one core of a quiet computer, more on a busy one. */
+const LIMIT_MS = 400_000;
 
 const entry = (name: string, body: string): string => {
   const f = path.join(TMP, name);
@@ -24,7 +26,7 @@ describe('ship build fixture gate', () => {
     const hit = r.refusals.find((x) => x.code === 'TERM_FIXTURE_INPUT');
     expect(hit?.message).toContain('src/core/run-open/fixtureKits.ts');
     expect(hit?.importers?.some((i) => i.endsWith('uses-fixture.ts'))).toBe(true);
-  }, 120_000);
+  }, LIMIT_MS);
 
   test('an import only a dead branch uses still fails (input, not survival, is the rule)', async () => {
     const e = entry('dead-branch.ts', `import { runOpenFixture } from ${JSON.stringify(path.join(HUB, 'src/core/run-open/fixtureKits.ts'))};\nexport const n = __HUB_FIXTURES__ ? runOpenFixture : null;\n`);
@@ -33,14 +35,14 @@ describe('ship build fixture gate', () => {
     // Tree shaking dropped it (no fixture finding in the artifact; a tiny entry has no React or engine, so ignore those findings).
     expect((r.artifact?.findings ?? ['no artifact']).filter((f) => !/copies in the bundle|native library|linked versions/.test(f))).toEqual([]);
     expect(r.ok).toBe(false);
-  }, 120_000);
+  }, LIMIT_MS);
 
   test('a fixture-free entry has no fixture refusal', async () => {
     const e = entry('clean.ts', 'export const n = 1;\n');
     const r = await shipBuild({ outdir: path.join(TMP, 'out-c'), entry: e });
     expect(r.refusals.filter((x) => x.code === 'TERM_FIXTURE_INPUT')).toEqual([]);
     expect(r.folded).toEqual([]);
-  }, 120_000);
+  }, LIMIT_MS);
 });
 
 describe('ship build stub gate', () => {

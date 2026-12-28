@@ -38,7 +38,7 @@ describe('the Bare metal list: processor and location', () => {
     await renderPage(page, { path: '/billing?view=servers' });
     const table = await listTable();
     const row = within(table).getByRole('row', { name: /AMD Ryzen 9 5950X/ });
-    expect(await tipOf(row, 'AMD Ryzen 9 5950X')).toContain('Geekbench multi-core: 46,000. 16 cores · 32 threads.');
+    expect(await tipOf(row, 'AMD Ryzen 9 5950X')).toContain('Geekbench multi-core: 46,000. 16\u00a0cores · 32\u00a0threads.');
   });
 
   it('pressing the open tip itself does not open the listing (the tip is not part of the row)', async () => {
@@ -59,7 +59,7 @@ describe('the Bare metal list: processor and location', () => {
     const table = await listTable();
     const row = within(table).getByRole('row', { name: /AMD EPYC 7443P/ });
     const text = await tipOf(row, 'AMD EPYC 7443P');
-    expect(text).toContain('24 cores · 48 threads.');
+    expect(text).toContain('24\u00a0cores · 48\u00a0threads.');
     expect(text).not.toMatch(/score|Geekbench|PassMark/i);
   });
 

@@ -35,7 +35,7 @@
   "count_other": "{{count}} Aufgaben",
   "noMatch": "Keine passende Aufgabe.",
   "empty.title": "Noch keine Aufgaben",
-  "empty.body": "Gut für später, etwa: Feiertagsbanner aktualisieren. Schreibe es auf oder bitte einen Agenten. Ist es Zeit, drücke „Ausführen“: Ein Agent macht es.",
+  "empty.body": "Gut für später, etwa: Abhängigkeiten aktualisieren. Schreibe es auf oder bitte einen Agenten. Ist es Zeit, drücke „Ausführen“: Ein Agent macht es.",
   "empty.open": "Es ist nichts mehr zu erledigen",
   "empty.waiting": "Nichts wartet auf dich",
   "empty.running": "Gerade arbeitet kein Agent an einer Aufgabe",

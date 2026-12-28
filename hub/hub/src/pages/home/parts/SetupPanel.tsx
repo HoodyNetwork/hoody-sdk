@@ -21,7 +21,7 @@ import strings from '../strings.en.json';
 import { useRedeemInvite, useRetrySetup, type Overview, type SetupKind } from '../data';
 import { links as billing } from '../../billing/links';
 import { links as computers } from '../../computers/links';
-import { Arrival, Offers, Opportunities, OrInvite, WaitDetails, sceneFor, useOfferWays, useOfferWords, useOnSale, type Stage } from '../../onboarding/links';
+import { Arrival, Offers, Opportunities, OrInvite, WaitDetails, sceneFor, useFirstOffer, useOfferWays, useOfferWords, useOnSale, type Stage } from '../../onboarding/links';
 import { links as guide } from '../../guide/links';
 import { CheckElsewhere } from './CheckElsewhere';
 import { policyChanged } from '@core';
@@ -68,6 +68,13 @@ interface Props {
   /** Whether the account waits for a free server (logic calmSetup) and all is calm: nothing on the panel is a refusal, a
    *  problem or a send without its answer (Home's star button). False again when the panel goes. */
   onCalm?: (calm: boolean) => void;
+}
+
+/** What already works before a computer is there, and the Hub's own app: the web's setup page ends with them. Both load
+ *  after the page is drawn, so nothing stands below them: whatever did was pushed down as they came. */
+export function AfterSetup({ kind, unknown = false }: { kind: PanelKind; unknown?: boolean | undefined }) {
+  if (hostEnv().browserPage !== true || unknown || kind === 'expired' || kind === 'reinstalled') return null;
+  return <Opportunities />;
 }
 
 /** Render the account setup panel for free-server checks, invites, holds, waiting, and provisioning. */
@@ -119,8 +126,6 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
   // that can be claimed is claimed there: the same press, lock and answer as the panel's own button, which then goes.
   const claim = claimOf(retry);
   const { prefs } = useWidgetPrefs();
-  const card = useStart({ ov, mode: 'setup', setup: kind, claim, stopped });
-  const start = card && !startHidden(prefs) ? <StartHere card={card} /> : null;
   const [emptyTried, setEmptyTried] = useState(false);
   const [editedAfterFail, setEditedAfterFail] = useState(false);
   // An error takes the focus to the field only after a press here. A code refused earlier stands beside its field when the
@@ -165,6 +170,12 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
   // An account asked for an invite code: the offers are the card's subject and the code is the quiet way under them,
   // where a refused one says so beside its field. With nothing on sale right now the code is what the card is about.
   const onSale = useOnSale(sells);
+  // The paid servers hold the page's accent unless the state's own next step does (a check, a claim). On a web page it
+  // stands at the offers alone, and the Start here card's first step has no button to buy. A terminal has that button in
+  // the first step, and the one at the offers is plain.
+  const paid = sells && !startable && kind !== 'heldClaim';
+  const card = useStart({ ov, mode: 'setup', setup: kind, claim, buy: useFirstOffer(paid && !web), stopped });
+  const start = card && !startHidden(prefs) ? <StartHere card={card} /> : null;
   const asked = kind === 'invite' || kind === 'inviteFailed';
   const offered = sells && onSale && asked;
   const asksCode = asked || (kind === 'reviewDenied' && inviteAllowed !== false) || !!inviteAllowed;
@@ -343,9 +354,9 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
             <Button variant={kind === 'capacity' && !sells ? 'primary' : 'secondary'} busy={checking} onPress={checkNow}>{t('setup.capacity.again')}</Button>
           </Row>
         )}
-        {/* The paid servers: the card's one accent, unless the state's own next step holds it (a check, a claim). */}
+        {/* The paid servers: the card's one accent while the state has no next step of its own. */}
         {sells && (
-          <Offers accent={!startable && kind !== 'heldClaim'}
+          <Offers accent={paid && (web || !start)}
             intro={kind === 'waiting' || kind === 'checkPassed' ? 'queue' : asked || kind === 'reviewDenied' || kind === 'mailbox' ? undefined : 'other'} />
         )}
         {sells && asksCode && (
@@ -393,7 +404,6 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
         <Arrival setupKind={kind} milestones={!start} title={title} description={claimProblem ? null : description} stage={stage} scene={offered ? 'offers' : sceneFor(stage)}>
           {body}
         </Arrival>
-        {kind !== 'expired' && kind !== 'reinstalled' && <Opportunities />}
       </>
     );
   }

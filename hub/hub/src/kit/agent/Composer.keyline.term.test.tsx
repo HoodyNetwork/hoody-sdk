@@ -5,6 +5,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { useState } from 'react';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { Box, FocusRoot, Text, useKeys } from '../../term/prim';
+import { queryAllByRole, semanticsOf } from '../../term/prim/semantics';
 import { Composer, type ComposerProps } from './Composer';
 
 let t: TestTerm | null = null;
@@ -33,6 +34,18 @@ test('commands only (a new chat with no folder chosen yet)', async () => {
 });
 test('while Talk listens "@" opens nothing', async () => {
   expect(await line({ slash, mention, talk: <Text>Listening</Text> })).toBe('Enter send · Alt+Enter or Ctrl+J new line · / commands · PgUp scroll');
+});
+// "+" stays while Talk listens in a chat that always has it (`addOff` given, null or a reason); the others keep Talk's own row.
+test('while Talk listens "+" stays where the host always shows it, and only there', async () => {
+  const shown = async (o: Partial<ComposerProps>): Promise<number> => {
+    await line({ onAddFiles: () => {}, addMenu: [{ id: 'notes', label: 'Notes', onAction: () => {} }], talk: <Text>Listening</Text>, ...o });
+    const n = queryAllByRole(semanticsOf(t!.renderer as never), 'button', { name: 'Add files' }).length;
+    t!.renderer.destroy();
+    return n;
+  };
+  expect(await shown({ addOff: null })).toBe(1);
+  expect(await shown({ addOff: { why: 'This Bot takes no files.' } })).toBe(1);
+  expect(await shown({})).toBe(0);
 });
 test('with words in the box "/" is text: only "@" is named', async () => {
   expect(await line({ slash, mention, draft: 'hello ' })).toBe('Enter send · Alt+Enter or Ctrl+J new line · @ files · PgUp scroll');

@@ -73,7 +73,7 @@ const WINDOW_MS: Record<string, number> = { '15m': 15 * 60_000, '1h': 60 * 60_00
 export default function LogsPage() {
   const t = useStrings(strings);
   const link = useLinkedComputer();
-  return link ? <LinkedComputerPage link={link} header={{ title: t('title') }} /> : <Logs />;
+  return link ? <LinkedComputerPage link={link} header={{ title: t('title'), subtitle: t('subtitle.none') }} /> : <Logs />;
 }
 
 function Logs() {
@@ -87,8 +87,8 @@ function Logs() {
   }
   const header = { title: t('title'), subtitle: t('subtitle') };
   if (computer.isError || (c && !api)) return <ComputerRequired state="failed" header={header} {...(computer.isError && 'listUnknown' in computer && computer.listUnknown ? { title: t('comp.failed') } : {})} onRetry={() => void computer.refetch()} />;
-  // No computer to name: the header keeps its title alone (the subtitle speaks of "this computer").
-  if (!c) return <ComputerRequired state="none" header={{ title: t('title') }} body={t('st.pick')} />;
+  // No computer to name: the subtitle speaks of "this computer", so another sentence says what the page is for.
+  if (!c) return <ComputerRequired state="none" header={{ title: t('title'), subtitle: t('subtitle.none') }} body={t('st.pick')} />;
   if (!c.running) return <ComputerRequired state="stopped" lifecycle={c.lifecycle} header={header} name={c.name} />;
   if (!api) return null;
   return <Loaded key={`${c.id}:${core.gen}`} computer={c} api={api} />;
@@ -299,12 +299,12 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
       : { label: t('act.seeFailed'), onPress: () => apply({ ...v, severity: 'failed' }) }
     : undefined;
   // A read that failed with no rows shows its error alone. When rows are kept alongside an error, Notes shows its
-  // warning band, so the subtitle stays calm (count only) and does not repeat the error.
+  // warning band, so the header's facts stay calm (count only) and do not repeat the error.
   const stripLineShown = stripClosed && isKit(v.source) && !(short && !!current);
   const onlyChanges = !!snap && isOnlyChanges(snap);
   const notesHasErr = !!snap?.err && (v.source === 'programs' ? !!snap.programs : snap.err.code !== 'scriptUpdate' && dataRows.length > 0);
   const rowsSpanBeyond = typeof v.window === 'string' && dataRows.length >= 2 && (dataRows[0]!.t - dataRows[dataRows.length - 1]!.t) > (WINDOW_MS[v.window] ?? Infinity);
-  const subtitleText = (() => {
+  const factsText = (() => {
     if (!snap) return t('st.loading');
     if (errorAlone(snap)) return undefined;
     if (v.source === 'programs') {
@@ -327,13 +327,14 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
       narrowed: view.chips.some((x) => (x.id === 'program' || x.id === 'script') && x.value !== undefined),
     });
   })();
-  const subtitle = v.source === 'scripts' && v.script && subtitleText && onScripts ? (
+  // The counts and failures stand in the header's context row; its subtitle always says what the page is for.
+  const facts = v.source === 'scripts' && v.script && factsText && onScripts ? (
     <>
-      {subtitleText}
+      {factsText}
       {' · '}
       <TextButton onPress={onScripts}>{t('sc.back')}</TextButton>
     </>
-  ) : subtitleText;
+  ) : factsText;
 
   // One source control: one radio group holding every source that can be chosen right now, the chosen
   // More source included as its own selected segment, and a More menu beside it for the rest. Exactly one item is
@@ -584,7 +585,7 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
         storageKey="logs"
         onClose={() => select(undefined)}
         inspectorWidth={480}
-        header={{ title: t('title'), subtitle, actions: <AgentHint page="logs" facts={agentFacts} />, primaryAsFab: false, /* quiet beside another accent: an open row's Explain, the open Around this moment form, the new-activity pill */ primaryQuiet: !!current || aroundOpen || (snap?.newCount ?? 0) > 0, ...(primary ? { primary } : {}) }}
+        header={{ title: t('title'), subtitle: t('subtitle'), ...(facts ? { context: facts } : {}), actions: <AgentHint page="logs" facts={agentFacts} />, primaryAsFab: false, /* quiet beside another accent: an open row's Explain, the open Around this moment form, the new-activity pill */ primaryQuiet: !!current || aroundOpen || (snap?.newCount ?? 0) > 0, ...(primary ? { primary } : {}) }}
         list={list}
         detail={current && logs ? (
           <Inspector
@@ -612,7 +613,8 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
         tone="danger"
         onConfirm={() => {
           setClearAsk(false);
-          showToast(logs?.clearViews() ? { title: t('v.cleared') } : { title: t('v.clearFail'), tone: 'warn' /* noDetails: the browser did not remove the saved views; there is no rejection */ });
+          // Only the views the question counted: one saved in another tab meanwhile stays.
+          showToast(logs?.clearViews((snap?.saved ?? []).flatMap((x) => x.name ?? [])) ? { title: t('v.cleared') } : { title: t('v.clearFail'), tone: 'warn' /* noDetails: the browser did not remove the saved views; there is no rejection */ });
         }}
       />
       {logs && <SaveViewDialog t={t} logs={logs} isOpen={saving} onClose={() => setSaving(false)} onSaved={(name) => showToast({ title: t('v.done', { name }) })} />}

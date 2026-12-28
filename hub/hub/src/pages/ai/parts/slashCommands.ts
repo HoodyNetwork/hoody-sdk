@@ -14,34 +14,63 @@
 //
 // The host can carry out a built-in itself (`runs`, by name): /clear asks first (it cannot be undone) and then sends
 // "/clear"; /memory consolidate and /memory wipe are never sent (the agent refuses them here) and point to the Memory page.
+//
+// A skill that is not trusted, or cannot be read, says what that means and is looked at first: the host opens it beside the
+// message (`doors`, slashSkills.tsx), where it can be trusted. Typed whole and sent it still goes to the agent as typed. The last
+// line makes a new skill the same way, and leads to all of them.
 import { useCallback, useMemo, useState } from 'react';
 import { useStrings, type ComposerProps, type StringKey } from '@kit';
 import { useSkillsIn, type SkillsIn } from '../knowledge/skills/data';
+import { isSkillLink } from '../knowledge/skills/link';
 import type { SkillList } from '../knowledge/skills/logic';
+import { skillNameFrom } from '../knowledge/skills/make';
 import { HOST_GATED, firstLine, useAgentSlash, type AgentBuiltin, type SlashCategory } from './slashData';
 import strings from './Conversation.strings.en.json';
 
 type Slash = NonNullable<ComposerProps['slash']>;
 export type SlashCommand = Slash['items'][number];
+type SlashEnd = NonNullable<Slash['end']>[number];
+type SlashBack = Parameters<SlashEnd['onPick']>[1];
+
+/** A skill as a read says it: from the bundled root, and with files changed since it was installed. */
+type SkillCommand = SlashCommand & { bundled?: true; changed?: true };
+
+/** What the host opens beside the message for the person's skills (slashSkills.tsx): a new one, one to look at, and the page of all
+ *  (absent: no link can say it). `back` ends it: with a name for the message, or one step back to the list. */
+export interface SkillDoors {
+  make: (name: string, back: SlashBack) => void;
+  look: (name: string, back: SlashBack) => void;
+  /** The skill a link leads to, pasted after the "/". */
+  link: (text: string, back: SlashBack) => void;
+  manage?: () => void;
+}
 
 /** Where a chat's list is read: its folder (the /skills read) and, for an open chat, its id (the agent's own list). */
 export interface SlashAt extends SkillsIn { sid?: string }
 
 /** The skills a "/" can call: the ones on (the copy a name resolves to; off, shadowed and broken ones are not), each name once,
  *  by name; the first line of each description. `bundled`: the copy in use is from the bundled root. */
-export function skillCommands(list: SkillList | undefined): (SlashCommand & { bundled?: true })[] {
+export function skillCommands(list: SkillList | undefined): SkillCommand[] {
   if (!list) return [];
   const seen = new Set<string>();
-  const out: (SlashCommand & { bundled?: true })[] = [];
+  const out: SkillCommand[] = [];
   for (const r of list.items) {
     if (r.state !== 'on' || !r.name || seen.has(r.name)) continue;
     seen.add(r.name);
     out.push({
       name: r.name, description: firstLine(r.description),
-      ...(r.trust === 'untrusted' || r.trust === 'changed' ? { untrusted: true } : {}), ...(r.root === 'bundled' ? { bundled: true } : {}),
+      ...(r.trust === 'untrusted' || r.trust === 'changed' ? { untrusted: true } : {}), ...(r.trust === 'changed' ? { changed: true } : {}), ...(r.root === 'bundled' ? { bundled: true } : {}),
     });
   }
   return out.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+}
+
+/** The names of skills whose SKILL.md cannot be read, where no other copy of the name is in use: they cannot be called, and the
+ *  menu says so instead of leaving them out without a word. */
+export function brokenSkills(list: SkillList | undefined): string[] {
+  const rows = list?.items ?? [];
+  const used = new Set(rows.filter((r) => r.state === 'on' || r.state === 'off').map((r) => r.name));
+  return [...new Set(rows.filter((r) => r.state === 'broken' && r.name && !/[\s/]/u.test(r.name) && !used.has(r.name)).map((r) => r.name))].sort();
 }
 
 /** The agent's daemon commands an open chat is offered when the agent's list cannot be read, in the agent's order. */
@@ -74,10 +103,15 @@ export interface MenuInput {
   skills: readonly (SlashCommand & { bundled?: true; source?: string })[];
   /** The /skills read, for the agent's list: the copy in use per name gives its mark and its root. */
   join: SkillList | undefined;
+  /** The skills that cannot be read (brokenSkills), last under Your skills. */
+  broken?: readonly string[];
   /** A built-in that does not run in a chat was picked or sent: the host says so. Absent: no host to say it. */
   terminalOnly?: (name: string) => void;
   /** The host's own way to carry out a built-in, by name (SlashCommand.run): it beats the terminal-only note. */
   runs?: HostRuns;
+  /** Opens a skill beside the message: one that is not trusted or cannot be read is looked at first. Absent: it is only marked, and
+   *  one that cannot be read is not listed. */
+  look?: SkillDoors['look'];
 }
 /** A built-in the host carries out itself, by name (SlashCommand.run: answer false to send the text as typed). */
 export type HostRuns = Readonly<Partial<Record<string, (args: string) => boolean | void>>>;
@@ -106,6 +140,7 @@ export function menuOf(m: MenuInput, t: (k: Key) => string): SlashCommand[] {
   }
   const taken = new Set(out.map((c) => c.name));
   const used = new Map(skillCommands(m.join).map((c) => [c.name, c]));
+  const { look } = m;
   const mine: SlashCommand[] = [];
   const hoody: SlashCommand[] = [];
   for (const s of m.skills) {
@@ -115,11 +150,37 @@ export function menuOf(m: MenuInput, t: (k: Key) => string): SlashCommand[] {
     const seen = s.source === undefined ? used.get(s.name) : undefined;
     const untrusted = s.untrusted === true || seen?.untrusted === true;
     const bundled = s.source === undefined ? s.bundled === true || seen?.bundled === true : s.source === 'bundled';
-    const c: SlashCommand = { name: s.name, description: s.description, hint: t('slash.hint.skill'), ...(untrusted ? { untrusted: true } : {}) };
+    // Words may follow any skill: nothing is said about that behind its name.
+    const c: SlashCommand = { name: s.name, description: s.description, ...(untrusted ? { untrusted: true } : {}) };
+    const changed = untrusted && (used.get(s.name)?.changed === true || (s as SkillCommand).changed === true);
+    if (untrusted && look) {
+      c.look = (back) => look(s.name, back);
+      c.why = t(changed ? 'slash.why.changed' : 'slash.why.untrusted');
+    }
+    if (changed) c.mark = t('slash.mark.changed');
     (bundled ? hoody : mine).push({ ...c, group: t(bundled ? 'slash.group.hoody' : 'slash.group.skills') });
+  }
+  if (look) {
+    for (const name of m.broken ?? []) {
+      if (taken.has(name)) continue;
+      mine.push({ name, description: '', mark: t('slash.mark.broken'), why: t('slash.why.broken'), look: (back) => look(name, back), group: t('slash.group.skills') });
+    }
   }
   return out.concat(mine, hoody);
 }
+
+/** The menu's last line: a new skill, named as typed, and quietly the page of all skills. */
+export function skillEnds(doors: SkillDoors, t: (k: Key, v?: Record<string, string>) => string): SlashEnd[] {
+  const { manage } = doors;
+  return [
+    { key: 'new', icon: 'plus', label: (q) => (q ? t('slash.newNamed', { name: skillNameFrom(q) }) : t('slash.new')), onPick: (q, back) => doors.make(q, back) },
+    ...(manage ? [{ key: 'manage', quiet: true, label: () => t('slash.manage'), onPick: () => manage() }] : []),
+  ];
+}
+
+/** A link after the "/" is offered as the skill behind it, also one nothing can be got from: the panel says why. */
+export const linkOffer = (doors: SkillDoors, t: (k: Key) => string) => (text: string): SlashEnd | null =>
+  (isSkillLink(text) ? { key: 'link', icon: 'link', label: () => t('slash.link'), onPick: (q, back) => doors.link(q, back) } : null);
 
 /** The host's runs the menu does not list yet (its list still being read, or an agent that does not list them) as hidden
  *  commands: a typed "/memory wipe" or "/clear" is the host's from the first keystroke, never text for the agent.
@@ -135,8 +196,10 @@ export function withHostRuns(items: SlashCommand[], runs: HostRuns | undefined):
 /** The menu for a chat at `at` (null: nothing to read, only the built-ins), the built-ins first. Nothing is read until the menu
  *  has opened in this composer (then kept fresh as any read). `builtins`: the host's own (the fallback list; a host-gated agent
  *  built-in such as /compact shows only when it is here too). `terminalOnly`: how the host says a terminal-only built-in does not
- *  run here (absent: those are not offered). `runs`: the built-ins the host carries out itself (MenuInput.runs). */
-export function useSlashCommands(at: SlashAt | null, builtins: readonly SlashCommand[], terminalOnly?: (name: string) => void, runs?: HostRuns): Slash {
+ *  run here (absent: those are not offered). `runs`: the built-ins the host carries out itself (MenuInput.runs). `doors`: what the
+ *  host opens beside the message for skills; the last line is there with it, whatever the reads say (but not with nowhere to read:
+ *  nothing could be made there either). */
+export function useSlashCommands(at: SlashAt | null, builtins: readonly SlashCommand[], terminalOnly?: (name: string) => void, runs?: HostRuns, doors?: SkillDoors): Slash {
   const t = useStrings(strings);
   const [asked, setAsked] = useState(false);
   const open = useCallback(() => setAsked(true), []);
@@ -153,18 +216,21 @@ export function useSlashCommands(at: SlashAt | null, builtins: readonly SlashCom
   const list = asked && at ? q.data : undefined;
   const reading = at !== null && !fromAgent && (!asked || !fallback || q.isPending);
   const failed = at !== null && asked && fallback && q.isError && !list;
+  const here = at !== null;
+  const end = useMemo(() => (doors && here ? { end: skillEnds(doors, t), offer: linkOffer(doors, t) } : {}), [doors, here, t]);
   return useMemo(() => {
+    const look = doors ? { look: doors.look } : {};
     const host = builtins.map((b): AgentBuiltin => ({ name: b.name, description: b.description, category: 'conversation', args: 'optional', terminal: false }));
     if (fromAgent) {
       const mine = fromAgent.builtins.filter((b) => !HOST_GATED.has(b.name) || builtins.some((h) => h.name === b.name));
       // A join whose last read failed is not believed (its cached rows may name an old root or trust): unproved, Your skills.
       const join = q.isError ? undefined : list;
-      const items = menuOf({ builtins: mine, skills: fromAgent.skills, join, ...(terminalOnly ? { terminalOnly } : {}), ...(runs ? { runs } : {}) }, t);
-      return { items: withHostRuns(items, runs), open, reading: false, failed: false };
+      const items = menuOf({ builtins: mine, skills: fromAgent.skills, join, broken: brokenSkills(join), ...look, ...(terminalOnly ? { terminalOnly } : {}), ...(runs ? { runs } : {}) }, t);
+      return { items: withHostRuns(items, runs), open, reading: false, failed: false, ...end };
     }
     // No agent list: the host's built-ins, and on an open chat the agent's long-standing daemon commands.
     const all = sid && agentFailed ? host.concat(FALLBACK_BUILTINS.filter((b) => !host.some((h) => h.name === b.name))) : host;
-    const items = menuOf({ builtins: all, skills: skillCommands(fallback ? list : undefined), join: undefined, ...(terminalOnly ? { terminalOnly } : {}), ...(runs ? { runs } : {}) }, t);
-    return { items: withHostRuns(items, runs), open, reading, failed };
-  }, [fromAgent, list, q.isError, builtins, reading, failed, open, sid, agentFailed, fallback, terminalOnly, runs, t]);
+    const items = menuOf({ builtins: all, skills: skillCommands(fallback ? list : undefined), join: undefined, broken: brokenSkills(fallback ? list : undefined), ...look, ...(terminalOnly ? { terminalOnly } : {}), ...(runs ? { runs } : {}) }, t);
+    return { items: withHostRuns(items, runs), open, reading, failed, ...end };
+  }, [fromAgent, list, q.isError, builtins, reading, failed, open, sid, agentFailed, fallback, terminalOnly, runs, doors, end, t]);
 }

@@ -1,6 +1,6 @@
 // Questions a day: one line per Bot of the Feed, its name at the left and the control beside it, and which Bots are in it.
 import { Outcome, SegmentedControl, SettingRow, Stack, TextButton, useStrings } from '@kit';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useBots } from '../bots';
 import { changes, refreshFeeds, useChange, type At } from '../data';
 import { refusedOf } from '../parse';
@@ -9,6 +9,7 @@ import { useSave, type Line } from '../useSave';
 import strings from '../strings.en.json';
 import s from '../feed.module.css';
 import { BotsField, refusalWords } from './AboutFields';
+import { BotSignIn } from './BotWaits';
 import { ChangeOutcome } from './ChangeOutcome';
 
 export function BotRows({ at, feed, line }: { at: At; feed: Feed; line: Line }) {
@@ -16,6 +17,12 @@ export function BotRows({ at, feed, line }: { at: At; feed: Feed; line: Line }) 
   const { nameOf } = useBots(at);
   const attached = feed.attached ?? [];
   const save = useSave(feed, line, t('start.bots'), (e) => refusalWords(e, t));
+  /** What was chosen last: a refusal takes it back from the boxes, and the same is asked for again after a sign-in. */
+  const tried = useRef<string[]>([]);
+  const set = (bots: string[]): void => {
+    tried.current = bots;
+    void save.set({ bots });
+  };
   // Without a Bot, and with an agent that says nothing about their questions, the list is all there is.
   const [choosing, setChoosing] = useState(attached.length === 0);
   return (
@@ -23,7 +30,7 @@ export function BotRows({ at, feed, line }: { at: At; feed: Feed; line: Line }) 
       <Stack gap={2}>
         {attached.map((a) => <DayRow key={a.bot} feed={feed.id} name={nameOf(a.bot) ?? t('set.day.deleted')} row={a} />)}
         {choosing
-          ? <BotsField at={at} named={attached.length === 0} value={save.sent.bots ?? feed.bots} error={save.refused} onChange={(bots) => void save.set({ bots })} />
+          ? <><BotsField at={at} named={attached.length === 0} value={save.sent.bots ?? feed.bots} error={save.refused} onChange={set} /><BotSignIn at={at} error={save.refused} onAgain={() => set(tried.current)} /></>
           : <div><TextButton aria-expanded={false} onPress={() => setChoosing(true)}>{t('set.bots')}</TextButton></div>}
       </Stack>
     </SettingRow>

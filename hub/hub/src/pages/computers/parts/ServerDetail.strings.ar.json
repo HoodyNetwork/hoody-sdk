@@ -240,7 +240,7 @@
   "sub.fact.termScheduled_other": "يتحول إلى الفوترة كل {{count}} شهر في {{date}}",
   "sub.fact.nextRenewal": "التجديد التالي",
   "sub.fact.renews": "يتجدد في",
-  "sub.fact.ends": "ينتهي في",
+  "sub.fact.ends": "يتوقف بعد يوم واحد من",
   "sub.fact.nextRenewalValue": "{{date}} · {{price}}",
   "sub.fact.nextRenewalFallback": "{{date}} · {{price}} (يتجدد شهريًا)",
   "sub.fact.unpaidSince": "غير مدفوع منذ",

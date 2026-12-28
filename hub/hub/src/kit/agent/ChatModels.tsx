@@ -16,6 +16,7 @@ import { formRows, type RowConnect } from '../pickers/planRows';
 import { RowSetup } from '../pickers/RowSetup';
 import { useModelCatalogue } from '../pickers/useModelCatalogue';
 import { useStrings } from '../strings';
+import type { ThinkLevelLineProps } from './ThinkLevel';
 import strings from './ChatModelDrawer.strings.en.json';
 
 /** The providers with a row of their own here (planRows): the whole list under them need not say how to connect these. */
@@ -41,6 +42,8 @@ export interface ChatModelsProps {
   /** A provider was connected here: the caller reads its own list again, once. `spec`: its model is the pick now (no `onPick` comes for it);
    *  null: a model chosen meanwhile stays the pick. */
   onConnected: (spec: string | null) => void;
+  /** How hard the model in use thinks: a line in its row. */
+  think?: ThinkLevelLineProps | null | undefined;
   /** The whole list, drawn under the rows once asked for. */
   all: ReactNode;
   /** Draw it at once (it says why the models could not be read). */
@@ -48,7 +51,7 @@ export interface ChatModelsProps {
   isDisabled?: boolean;
 }
 
-export function ChatModels({ target, computer, realm, label, value: inUse, onPick, onConnecting, onSetup, listPicks = 0, onConnected, all, allOpen = false, isDisabled = false }: ChatModelsProps) {
+export function ChatModels({ target, computer, realm, label, value: inUse, onPick, onConnecting, onSetup, listPicks = 0, onConnected, think, all, allOpen = false, isDisabled = false }: ChatModelsProps) {
   const t = useStrings(strings);
   const wanted = useMemo(() => (inUse ? [inUse] : []), [inUse]);
   const mc = useModelCatalogue(target, { realm, wanted });
@@ -96,6 +99,7 @@ export function ChatModels({ target, computer, realm, label, value: inUse, onPic
         value={value}
         onPick={press}
         setupOf={setup?.connect.provider}
+        think={setup ? null : think}
         under={setup ? (
           <RowSetup
             key={`${here}|${setup.connect.provider}`}

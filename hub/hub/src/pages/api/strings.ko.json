@@ -146,7 +146,7 @@
   "fact.countValue": "서비스 {{services}}개에 {{ops}}개",
   "computer.mine": "현재 컴퓨터",
   "agent.title": "Hoody 스킬 설정",
-  "agent.desc": "Claude Code, Codex, Cursor, Antigravity에서 사용할 수 있어요.",
+  "agent.desc": "Claude Code, Codex, Grok Build, Antigravity에서 사용할 수 있어요.",
   "agent.install": "Hoody 스킬 추가",
   "agent.guide": "스킬 가이드",
   "spec.title": "OpenAPI 설명",

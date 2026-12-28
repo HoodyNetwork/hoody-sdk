@@ -139,6 +139,23 @@ describe('sign-out controls ask first', () => {
     expect(screen.getByRole('alertdialog').textContent).toMatch(/1 change was still being sent: it stays on this browser and keeps the same change blocked until its answer comes back\./);
   });
 
+  it.each([
+    ['a session that ended by itself', { kind: 'purge-failed', ended: true }, 'Your session has ended'],
+    ['a shared access that ended', { kind: 'token-panel', panel: 'purgeFailed', again: 'ended' }, 'Your session has ended'],
+    ['a sign-out', { kind: 'purge-failed' }, "Sign-out didn't finish"],
+    ['leaving a shared access', { kind: 'token-panel', panel: 'purgeFailed', again: 'leave' }, "Sign-out didn't finish"],
+  ])('the panel says what happened: %s', async (_name, event, title) => {
+    render(<CoreNotices />);
+    await act(async () => life?.(event as never));
+    expect(screen.getByRole('alertdialog').textContent).toContain(title);
+  });
+
+  it('a boot whose expired session the browser would not remove says that the session ended', async () => {
+    showBootPanel({ state: 'purge-failed', ended: true });
+    render(<CoreNotices />);
+    expect((await screen.findByRole('alertdialog')).textContent).toMatch(/Your session has ended.*couldn't clear the old sign-in/);
+  });
+
   it('a boot that ended in a failed purge names no kept sends, whatever count this page holds', async () => {
     kept = 2;
     showBootPanel({ state: 'purge-failed' });

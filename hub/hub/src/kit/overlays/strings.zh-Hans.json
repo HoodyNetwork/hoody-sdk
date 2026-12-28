@@ -8,6 +8,7 @@
   "discardAsk": "要放弃更改吗？",
   "keepEditing": "继续编辑",
   "discard": "放弃",
+  "unsavedLoss": "此页面上未保存的更改不会保留。",
   "busyHint": "等待响应后再关闭",
   "typeToConfirm": "输入 {{text}} 以确认",
   "copied": "已复制",

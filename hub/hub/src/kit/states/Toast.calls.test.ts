@@ -274,12 +274,16 @@ const TONE_REVIEW: Record<string, string> = {
     'A send the API accepted, said by the state it is in now: warn while it waits for a check before it goes (it has not gone yet), ok for sent, on its way or accepted. A refused state never reaches this toast: the draft stays open with the reason.',
   "pages/mail/parts/common.tsx|title":
     "tell's own answer to a write: a refusal the page has words for is error with that sentence as body; every other answer goes to showErrorToast, whose tone is the kit's by outcome (failed error, pending unknown, not sent info). Its options are a conditional only to add Check again when the caller has a read.",
+  'pages/computers/parts/Firewall.tsx|stays?.title ?? at':
+    "sayEnd's toast for a change of several steps that stopped after its page was left: tone literal error; the spread adds only the button that opens the computer's Network tab, while that computer's realm is still the one shown.",
 };
 
 /** The known breaks, each with its owner and where it is tracked. `<rule>:<file>|<title>`. Only shrinks. */
 const KNOWN: Record<string, string> = {
   'read:pages/ai/models/claude/copyStore.ts|c.toast.title':
     "The read is Check again, spread in once the copy is 'unknown'. While it is 'out' a read cannot safely settle it, since the apply may still write afterward (eligibleOf / settleCopies in transfer.ts; copyStore.check refuses an 'out' copy), so no action is offered.",
+  'fix:pages/computers/parts/Firewall.tsx|stays?.title ?? at':
+    "The fix is the button Network (the tab shows the rules and any held change with its own Check again), spread in while the computer's realm is still shown. After a switch to another realm there is no button: the link would open in the realm shown now, where this computer is not. The body names the computer and what is in place.",
   'fix:pages/board/broadcast/Broadcast.tsx|link.removalFailed':
     'The fix is in the body; a button needs a navigation a press may make from a hidden page (kit/shell).',
   'read:pages/board/broadcast/Broadcast.tsx|link.removalUnknown':
@@ -321,6 +325,7 @@ const QUIET: Record<string, string> = {
   'kit/states/openOutside.ts|outside.webOnly': 'A page of the Hub\'s own site that is not a Hub route (sign-in, the token page) has no place in a host that is not a web page: with no web origin known, this toast IS the result (it says the page opens on the web; openOnWeb in openOutside.ts).',
   'shell/notices.tsx|notice.realmNotRestored': NO_PLACE,
   'pages/bots/parts/BotPane.tsx|delete.timerLeft': `${NO_PLACE} The Bot and its page are gone; its timer may not be.`,
+  'pages/bots/add/useAdd.tsx|add.left': `${NO_PLACE} The message box was closed (another Bot or page) while the Hub still read a file for it: the file goes into no message, and is named here. While the box is open the same words stand above it.`,
   'pages/feed/view.tsx|set.deleted': `${NO_PLACE} The Feed is deleted and the list of Feeds is shown.`,
   'shell/notices.tsx|notice.realmGone': NO_PLACE,
   'shell/notices.tsx|notice.tokenEnding': NO_PLACE,
@@ -330,6 +335,7 @@ const QUIET: Record<string, string> = {
   'shell/realmParam.shared.tsx|realmParam.unknown': NO_PLACE,
   'pages/computers/firstPick.ts|said.current': `${NO_PLACE} The Get a computer drawer has closed; the top bar shows the new current computer.`,
   'pages/billing/parts/ExtendDialog.tsx|ext.done|ext.doneCharged': `Two cases. A send that went through closes the Extend rental dialog (${NO_PLACE}): the new end shows as the server's Paid until in Computers > Servers, and the wallet shows the charge. An earlier send that another tab's newer send replaced is said while the dialog stays open on that newer one: the place the dialog has belongs to the newer send's outcome, and its Rental ends shows the new end.`,
+  'pages/computers/parts/Firewall.tsx|n.text': `${NO_PLACE} The change went on after its page was left; while the page shows, the firewall section says it instead (sayEnd).`,
   'pages/computers/parts/DefaultSwitch.tsx|mkdef.done': `Two cases, both also shown in place. The Make default confirm closes on a done switch (${NO_PLACE}): the Default badge moves to the computer in the list and the detail head. In the guided delete the dialog stays open and reads again right after: its own text then says the computer is no longer the default (gdel.after).`,
   'pages/computers/firstPick.ts|first.making': `${NO_PLACE} The Get a computer drawer has closed and the computer is not running yet; first.ready follows, on whatever page the person is by then.`,
   'pages/computers/firstPick.ts|first.ready': `Two cases. ${NO_PLACE} The Get a computer drawer has closed. The first computer is current at once and the top bar shows it; any later one is offered with Make current, a choice, not an Undo.`,
@@ -351,7 +357,9 @@ const QUIET: Record<string, string> = {
   'pages/notes/view.tsx|toast.deleteNoNotebook': `${NO_PLACE} The Delete note dialog has closed: Notes could not find the notebook, and the row shows nothing of that.`,
   'pages/ai/parts/EndpointStep.tsx|ep.holdNotKept': NO_PLACE,
   'pages/ai/parts/ReviewNowDialog.tsx|reviewNow.startedReport|reviewNow.startedFix': `${NO_PLACE} Review now's dialog closes once the agent says the review started; the review's own strip under the last turn follows it only when the chat's stream delivers its first frame, and a review cannot be taken back (Stop on that strip ends it), so the toast has no Undo.`,
-  'pages/ai/parts/trimItems.tsx|trim.done': `${NO_PLACE} A trim cannot be undone, so the toast has no Undo; the cut history is the result and the chat reloads onto it.`,
+  'pages/ai/parts/slashSkills.tsx|slash.added': 'The panel that added the skill has closed and its name stands in the message, but nothing there says that agents see only the name until the skill is trusted: the toast says it once and offers Review and trust, the way to do it.',
+  'pages/ai/parts/trimItems.tsx|trim.done':`${NO_PLACE} A trim cannot be undone, so the toast has no Undo; the cut history is the result and the chat reloads onto it.`,
+  'kit/agent/ForkPending.tsx|tm.wholeMade|tm.forkMade': `${NO_PLACE} A Check found the fork made, but the person went on to another chat meanwhile, so it is not opened over it: the toast says so and the chat list shows it.`,
   'kit/agent/ForkMenu.tsx|tm.forkNone': `${NO_PLACE} The reply has no fork and nothing is pending: the toast says so and offers Fork again.`,
   'kit/agent/ForkMenu.tsx|tm.forkRefused': `${NO_PLACE} A fork that ended with nothing made, or one that is busy or not tracked in this build, has no inline place: the toast says why and a person looks in the chat list.`,
   'kit/agent/ForkMenu.tsx|tm.forkMade': `${NO_PLACE} The fork is made but this view has nowhere to open it: the toast says so and the chat list shows it.`,
@@ -1134,6 +1142,16 @@ export function copyCalls(file: string, text: string, load: LoadJson, ownerJsons
 
 /** Titles with no interpolation that still name their subject: the subject they spell out. */
 const SUBJECT_OK: Record<string, string> = {
+  'pages/computers/parts/Firewall.tsx|n.text#fw.edit.done':
+    'Names the rule and that it changed; the body names the computer and Firewall.',
+  'pages/computers/parts/Firewall.tsx|n.text#ni.done.off':
+    'Names internet access and that it is allowed again; the body names the computer and Firewall.',
+  'pages/computers/parts/Firewall.tsx|n.text#ni.done.offSetting':
+    'Names the blocking rules and that they were removed; the body names the computer and Firewall.',
+  'pages/computers/parts/Firewall.tsx|stays?.title ?? at#ni.partlyState':
+    'Says the state internet access was left in; the body names the computer and how many of the blocking rules are in place.',
+  'pages/computers/parts/Firewall.tsx|stays?.title ?? at#fw.title':
+    "Never shown alone: the title is the computer's name, a dot and this word; the body says what happened.",
   "pages/ai/parts/ReviewNowDialog.tsx|reviewNow.startedReport|reviewNow.startedFix":
     "Names the review the person just asked for in this chat and where its findings or report go; it shows only while that chat's menu is still on screen with that same chat (an answer that lands after the person left shows no toast).",
   "pages/ai/parts/exportMd.term.ts|export.copied":
@@ -1156,6 +1174,8 @@ const SUBJECT_OK: Record<string, string> = {
     "The subject is the private address the person just chose to open (\"This private address\"); the toast never shows it, so no placeholder carries it (openOutside.ts).",
   "kit/states/openOutside.ts|outside.webOnly":
     "The subject is the page the person just chose to open (\"This page\"); with no web origin known there is no address to show (openOnWeb in openOutside.ts).",
+  "kit/agent/ForkPending.tsx|tm.wholeMade|tm.forkMade":
+    "Names the reply by its number, or this chat, the whole chat that was forked.",
   "kit/agent/ForkMenu.tsx|tm.wholeMade":
     "Names this chat, the whole chat that was (or was not) forked.",
   "kit/agent/ForkMenu.tsx|tm.wholeNone":
@@ -1378,6 +1398,8 @@ const SUBJECT_OK: Record<string, string> = {
     "Names this page and the key it shows.",
   "pages/keys/parts/KeysTab.tsx|outcomeText(t, r, nameOf(k), false)#out.refused.NO_STORAGE":
     "Names this browser and the request.",
+  "pages/keys/parts/KeysTab.tsx|outcomeText(t, r, nameOf(k), false)#out.refused.OFFLINE":
+    "Names the connection and the request: nothing was sent.",
   "pages/keys/parts/KeysTab.tsx|outcomeText(t, r, nameOf(k), false)#out.refused.REALM_SCOPE":
     "Names a key in this realm.",
   "pages/keys/parts/KeysTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(k), false)#out.refused.CHANGED":
@@ -1406,6 +1428,8 @@ const SUBJECT_OK: Record<string, string> = {
     "Names this page and the key it shows.",
   "pages/keys/parts/KeysTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(k), false)#out.refused.NO_STORAGE":
     "Names this browser and the request.",
+  "pages/keys/parts/KeysTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(k), false)#out.refused.OFFLINE":
+    "Names the connection and the request: nothing was sent.",
   "pages/keys/parts/KeysTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(k), false)#out.refused.REALM_SCOPE":
     "Names a key in this realm.",
   "pages/keys/parts/SharedTab.tsx|outcomeText(t, c, nameOf(r), false)#out.err.AUTH_TOKEN_LIMIT_REACHED":
@@ -1442,6 +1466,8 @@ const SUBJECT_OK: Record<string, string> = {
     "Names this page and the key it shows.",
   "pages/keys/parts/SharedTab.tsx|outcomeText(t, c, nameOf(r), false)#out.refused.NO_STORAGE":
     "Names this browser and the request.",
+  "pages/keys/parts/SharedTab.tsx|outcomeText(t, c, nameOf(r), false)#out.refused.OFFLINE":
+    "Names the connection and the request: nothing was sent.",
   "pages/keys/parts/SharedTab.tsx|outcomeText(t, c, nameOf(r), false)#out.refused.REALM_SCOPE":
     "Names a key in this realm.",
   "pages/keys/parts/SharedTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(r), false)#out.refused.CHANGED":
@@ -1470,6 +1496,8 @@ const SUBJECT_OK: Record<string, string> = {
     "Names this page and the key it shows.",
   "pages/keys/parts/SharedTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(r), false)#out.refused.NO_STORAGE":
     "Names this browser and the request.",
+  "pages/keys/parts/SharedTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(r), false)#out.refused.OFFLINE":
+    "Names the connection and the request: nothing was sent.",
   "pages/keys/parts/SharedTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(r), false)#out.refused.REALM_SCOPE":
     "Names a key in this realm.",
   "pages/scripts/parts/TestTab.tsx|doneText#test.removedToast":
@@ -1601,6 +1629,16 @@ interface Reviewed {
   why: string;
 }
 const COPY_REVIEW: Record<string, Reviewed> = {
+  'pages/computers/parts/Firewall.tsx|n.text': {
+    strings: 'pages/computers/parts/Firewall.strings.en.json',
+    keys: ['fw.edit.done', 'fw.preset.done', 'ni.done.on', 'ni.done.off', 'ni.done.offSetting'],
+    why: "sayEnd's neutral notices, the only ones shown as an ok toast: an edit that finished (fw.edit.done), a preset's rules added, internet access blocked or allowed again.",
+  },
+  'pages/computers/parts/Firewall.tsx|stays?.title ?? at': {
+    strings: 'pages/computers/parts/Firewall.strings.en.json',
+    keys: ['ni.partlyState', 'fw.title'],
+    why: "sayEnd's stopped change: 'Partly blocked' when only some of the blocking rules are in place, else the computer's name with fw.title behind it.",
+  },
   'pages/ai/models/claude/copyStore.ts|c.toast.title': {
     strings: 'pages/ai/models/claude/Transfer.strings.en.json',
     keys: ['toast.title'],

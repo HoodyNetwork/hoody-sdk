@@ -4,12 +4,13 @@
 // lines. For 2 to 5 choices worth seeing at once use RadioGroup; for computers, models and other entities with their
 // own rows use a kit/pickers picker.
 import { createContext, memo, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Button as AriaButton, ButtonContext, ComboBox, ComboBoxStateContext, Input, Header, ListBox, ListBoxItem, ListBoxSection, Popover, Select as AriaSelect, SelectValue, Text, useFilter } from 'react-aria-components';
+import { Button as AriaButton, ButtonContext, ComboBox, ComboBoxStateContext, Input, Header, ListBox, ListBoxItem, ListBoxSection, Popover, Select as AriaSelect, SelectStateContext, SelectValue, Text, useFilter } from 'react-aria-components';
 import { memoGroups, sameListProps } from '../listMemo';
 import { cx } from '../controls/Button';
 import { useDisabledPressRef } from '../controls/disabledPress';
 import { TextButton } from '../controls/Link';
 import { Icon } from '../icons';
+import { AddRow, type PickerAdd } from '../pickers/AddRow';
 import { unflagged } from '../format';
 import { ErrorDetails, errorSentence, pendingFacts, useErrorInfo } from '../states/ErrorDetails';
 import { Spinner } from '../states/States';
@@ -107,6 +108,32 @@ export interface SelectProps<V extends string> extends FieldChrome {
   /** Rows drawn at once (default SELECT_MAX_ROWS). A closed list a person scrolls through whole, such as every
    *  country, passes its own length so nothing is held back behind "more match". */
   maxRows?: number;
+  /** The list's last line "New ..." (AddRow), under the options and outside what scrolls: makes the one that is missing.
+   *  Give it a stable identity, as the other props of this field. */
+  add?: PickerAdd | undefined;
+}
+
+/** The "New ..." line in an open Select: no option, so it stands outside the listbox. The down arrow reaches it after the last
+ *  option, the up arrow goes back to the list. */
+function SelectAdd({ add, boxRef, toList }: { add: PickerAdd; boxRef: Ref<HTMLDivElement>; toList: () => void }) {
+  const state = useContext(SelectStateContext);
+  return (
+    // The Select hands every button inside it the trigger's own part: this one is a button of its own.
+    <ButtonContext.Provider value={{}}>
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- reason: ArrowUp from the line's button returns to the list */}
+      <div
+        ref={boxRef}
+        className={s.add}
+        onKeyDown={(e) => {
+          if (e.key !== 'ArrowUp') return;
+          e.preventDefault();
+          toList();
+        }}
+      >
+        <AddRow add={add} close={() => state?.close()} />
+      </div>
+    </ButtonContext.Provider>
+  );
 }
 
 const composing = (e: KeyboardEvent): boolean => isComposing(e);
@@ -150,7 +177,7 @@ MemoSelect.displayName = 'Select';
 /** Pick one option from a searchable list. A controlled choice stays visible within the row limit. */
 export const Select = MemoSelect as typeof SelectField;
 
-function SelectField<V extends string>({ label, description, errorMessage, className, options, value, onChange, placeholder, descriptionSlots = false, indicator, width, size = 'md', triggerRef, onOpen, maxRows, ...rest }: SelectProps<V>) {
+function SelectField<V extends string>({ label, description, errorMessage, className, options, value, onChange, placeholder, descriptionSlots = false, indicator, width, size = 'md', triggerRef, onOpen, maxRows, add, ...rest }: SelectProps<V>) {
   const t = useStrings(kitStrings);
   const isDisabled = useFieldLock(rest.isDisabled);
   const disabledKeys = useDisabledKeys(options);
@@ -168,6 +195,15 @@ function SelectField<V extends string>({ label, description, errorMessage, class
   const sections = useSections(rows);
   const picked = value === undefined ? undefined : options.find((o) => o.value === value);
   const toList = (): void => list.current?.focus();
+  const addBox = useRef<HTMLDivElement | null>(null);
+  /** The down arrow at the list's end (or in a list with no option) goes on to the "New ..." line. */
+  const toAdd = (at: Element | null): boolean => {
+    const line = addBox.current?.querySelector('button');
+    const last = [...(list.current?.querySelectorAll('[role="option"]:not([aria-disabled="true"])') ?? [])].at(-1);
+    if (!line || (last && last !== at)) return false;
+    line.focus();
+    return true;
+  };
   // The options shrank to the plain list while the search box had focus: the box is gone, so the keys go to the list.
   useEffect(() => {
     if (open && !searchable) list.current?.focus();
@@ -187,6 +223,11 @@ function SelectField<V extends string>({ label, description, errorMessage, class
       input.current?.focus();
       return;
     }
+    if (e.key === 'ArrowDown' && toAdd(e.target as Element)) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     if (!searchable || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.key === ' ') return;
     e.preventDefault();
     e.stopPropagation();
@@ -202,7 +243,7 @@ function SelectField<V extends string>({ label, description, errorMessage, class
     if (e.key === 'ArrowDown' || e.key === 'Enter') {
       e.preventDefault();
       e.stopPropagation();
-      toList();
+      if (rows.length > 0 || !toAdd(null)) toList();
     } else if (e.key === 'Escape' && query !== '') {
       e.preventDefault();
       e.stopPropagation();
@@ -222,6 +263,8 @@ function SelectField<V extends string>({ label, description, errorMessage, class
         if (!o) setQuery('');
       }}
       disabledKeys={disabledKeys}
+      // With nothing to pick yet, "New ..." is what the list is opened for.
+      {...(add ? { allowsEmptyCollection: true } : {})}
       isInvalid={errorMessage ? true : undefined}
       {...pageErrorProps(errorMessage)}
       placeholder={placeholder ?? t('select.placeholder')}
@@ -261,7 +304,7 @@ function SelectField<V extends string>({ label, description, errorMessage, class
           </div>
         )}
         <div className={s.listWrap} onKeyDownCapture={fromList}>
-          <ListBox ref={list} className={cx(s.listbox, indicator === 'radio' && s.singleChoice)} renderEmptyState={() => <div className={s.empty}>{t('combo.empty')}</div>}>
+          <ListBox ref={list} className={cx(s.listbox, indicator === 'radio' && s.singleChoice)} renderEmptyState={() => (options.length === 0 ? null : <div className={s.empty}>{t('combo.empty')}</div>)}>
             <DescriptionSlots.Provider value={descriptionSlots}>
               <Sections sections={sections} />
             </DescriptionSlots.Provider>
@@ -272,12 +315,13 @@ function SelectField<V extends string>({ label, description, errorMessage, class
             {t('select.more', { count: total - rows.length })}
           </div>
         )}
+        {add ? <SelectAdd add={add} boxRef={addBox} toList={toList} /> : null}
       </Popover>
     </AriaSelect>
   );
 }
 
-export interface ComboboxProps<V extends string> extends Omit<SelectProps<V>, 'triggerRef' | 'onOpen' | 'maxRows'> {
+export interface ComboboxProps<V extends string> extends Omit<SelectProps<V>, 'triggerRef' | 'onOpen' | 'maxRows' | 'add'> {
   /** Options are filtered by what the person types: an option matches on its label, its description or its group name. */
   emptyText?: string;
   /** The input itself, so a page can focus it without searching the DOM. */

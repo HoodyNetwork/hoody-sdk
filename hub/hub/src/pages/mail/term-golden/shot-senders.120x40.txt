@@ -1,17 +1,17 @@
  ▐━┓ HOODY HUB                                                 ◆ All realms ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ Senders                                            + Block a sender
- Computers             │     Mail                │  Blocked   Allowed   Unsubscribed
- Files                 │   @ Addresses           │ ━━━━━━━━━───────────────────────────────────────────────────────────
- Bots                  │     Domains             │
-▌Email               3 │     Forwarding          │ ── Block list ──────────────────────────────────────────────────────
- Domains               │     Webhooks            │ Rules that apply to every mailbox on your account.
- Board                 │  ▌  Senders             │ / Search             Filters ▾
- Demo                  │     Usage               │ 1 sender  [↻ Refresh]  View options ▾
- Vault                 │                         │
-                       │   Inboxes               │   Sender ↑                  Matches          Applies to
-On atlas ▾             │   A ada@hoody.email  2  │ ▌ spam.example.test         Domain           All mailboxes         ⋯
- Programs              │   A work@ada.hoody.… 1  │
- Schedules             │   O orders@hoodymail.…  │
+ Computers             │     Email               │ Block or allow people who write to you, and see who unsubscribed
+ Files                 │   @ Addresses           │ from your email.
+ Bots                  │     Domains             │  Blocked   Allowed   Unsubscribed
+▌Email               3 │     Forwarding          │ ━━━━━━━━━───────────────────────────────────────────────────────────
+ Domains               │     Webhooks            │
+ Board                 │  ▌  Senders             │ ── Block list ──────────────────────────────────────────────────────
+ Demo                  │     Usage               │ Rules that apply to every mailbox on your account.
+ Vault                 │                         │ / Search             Filters ▾
+                       │   Inboxes               │ 1 sender  [↻ Refresh]  View options ▾
+On atlas ▾             │   A ada@hoody.email  2  │
+ Programs & apps       │   A work@ada.hoody.… 1  │   Sender ↑                  Matches          Applies to
+ Schedules             │   O orders@hoodymail.…  │ ▌ spam.example.test         Domain           All mailboxes         ⋯
  Scripts               │                         │
  Logs                  │                         │
  Tunnels               │                         │

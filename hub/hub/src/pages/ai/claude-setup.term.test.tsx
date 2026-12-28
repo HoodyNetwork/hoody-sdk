@@ -197,6 +197,50 @@ for (const [name, label, code, sent, printed] of [
     // The field is empty again and still has the keyboard.
     expect(nodes('textbox', label)[0]!.states.focused, f).toBe(true);
   }, 60_000);
+
+  test(`${name}: the link that comes while a code is being typed leaves the cursor where it is`, async () => {
+    setProxyDomain('computers.cloud.test');
+    host = beginTermSession({ openExternal: () => undefined });
+    const typed: string[] = [];
+    // Until then the terminal shows the command alone.
+    let linked = false;
+    const api = {
+      termCaps: async () => ok(),
+      termCreate: async (n: number) => ok({ status: 'ok', terminal_id: String(n), incarnation: 'inc-1' }),
+      termWait: async () => ok(),
+      termWrite: async (_o: unknown, input: string) => { typed.push(input); return ok(); },
+      termSessions: async () => ok([]),
+      termRaw: async () => ok(linked ? printed : printed.slice(0, printed.indexOf('\r\n') + 2)),
+      termDelete: async () => ok(),
+      acp: async () => acpBody(),
+    } as unknown as Api;
+    const agy = name === 'Antigravity';
+    t = await drawTest(mounted(api, agy ? <AgySignInAssist term={{ owned: { n: 4242, inc: 'i1' }, api }} command={AGY} nap={(ms) => new Promise((r) => setTimeout(r, Math.max(100, Math.min(ms, 200))))} held={false} onUnknown={() => undefined} /> : undefined), { width: 120, height: 40 });
+    await t.settle();
+    const nodes = (role: Role, n: string | RegExp) => queryAllByRole(semanticsOf(t!.renderer as unknown as SemRoot), role, { name: n });
+    const until = async (done: () => boolean) => { for (let i = 0; i < 80 && !done(); i++) { await new Promise((r) => setTimeout(r, 100)); await t!.settle(); } };
+    if (!agy) act(nodes('button', strings['claude.signIn'])[0]!, 'click');
+    await until(() => nodes('textbox', label).length > 0);
+    const before = typed.length;
+    act(nodes('textbox', label)[0]!, 'focus');
+    await t.settle();
+    // The code without its second character, the cursor right after the first.
+    await t.mockInput.typeText(code[0]! + code.slice(2));
+    await t.settle();
+    for (let i = 0; i < code.length - 2; i++) t.mockInput.pressArrow('left');
+    await t.settle();
+    expect(nodes('link', strings['claude.linkOpen'])).toEqual([]);
+    linked = true;
+    await until(() => nodes('link', strings['claude.linkOpen']).length > 0);
+    const f = await t.settle();
+    expect(nodes('link', strings['claude.linkOpen']), f).toHaveLength(1);
+    expect(nodes('textbox', label)[0]!.states.focused, f).toBe(true);
+    await t.mockInput.typeText(code[1]!);
+    await t.settle();
+    t.mockInput.pressEnter();
+    await until(() => typed.length >= before + 2);
+    expect(typed.slice(before)).toEqual([code, '\r']);
+  }, 60_000);
 }
 
 // The connect drawer in a 120-column terminal Hub is 77 columns wide. Beside the masked code field, Send code was

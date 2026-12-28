@@ -98,7 +98,7 @@ describe('the ways-to-start strip', () => {
     expect(items[3]).toMatch(/<Block className=\{s\.sugDaily\}>/);
     expect(items[3]).not.toMatch(/<button/);
     expect(items[3]).toMatch(/<TextButton onPress=\{askDaily\}>/);
-    expect(items[3]).toMatch(/<Link variant="plain" href=\{links\.newTodo\}>/);
+    expect(items[3]).toMatch(/<PageLinkTo variant="plain" href=\{[^>]*schedules\.create\}>/);
   });
 
   it('one column: the same gap stays between cards, and each card tightens its inside padding', () => {

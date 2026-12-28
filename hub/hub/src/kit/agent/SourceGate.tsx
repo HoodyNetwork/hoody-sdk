@@ -5,7 +5,7 @@
 // very request when the card is drawn and again at the press.
 import { useContext } from 'react';
 import { GateCard } from './GateCard';
-import { GateDraftKey, GateDrafts } from './gateDraft';
+import { chatGateKey, GateDraftKey, GateDrafts } from './gateDraft';
 import { gateIdOf, isActive, type ActiveSource, type Answer, type ConversationSource, type ConvSnapshot, type GateEntry } from './source';
 import { useStrings } from '../strings';
 import { useApprovalHold } from './useApprovalHold';
@@ -57,8 +57,10 @@ export function SourceGate({ source, g, snap, stopping, canStop, typing, armed, 
   const dismissTok = active ? (source as ActiveSource).canDismiss(g.ref) : false;
   // Another request is another card: nothing typed or ticked for one stands on the next.
   const id = gateIdOf(g);
+  // The words not sent yet: in the host's store under the task's request, else in the one all chats share.
+  const draftKey = drafts === null ? chatGateKey(source.ref, g.ref) : 'sid' in source.ref ? `task:${source.ref.sid}:${g.ref.id}:${g.ref.generation}` : '';
   return (
-    <DraftKey value={drafts && 'sid' in source.ref ? `task:${source.ref.sid}:${g.ref.id}:${g.ref.generation}` : ''}>
+    <DraftKey value={draftKey}>
     <GateCard
       key={id}
       gate={g.gate}

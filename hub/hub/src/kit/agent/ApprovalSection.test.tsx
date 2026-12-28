@@ -207,7 +207,7 @@ describe('ApprovalSection', () => {
     await user.click(yolo()!);
     const dlg = await screen.findByRole('alertdialog');
     expect(dlg).toHaveTextContent('Allow everything in this chat?');
-    expect(dlg).toHaveTextContent('The Agent on atlas will run every action in this chat without asking you first, as you: commands, file changes and deletions, and some actions normally kept for a person. Deny rules still win. Questions, hooks that ask and connected tool servers that confirm each call still wait for you.');
+    expect(dlg).toHaveTextContent('The Agent on atlas will run every action in this chat without asking you first, as you: commands, file changes and deletions, and some actions normally kept for a person. It still asks before it buys something with your wallet itself. Programs and scripts it starts are not covered. Deny rules still win. Questions, hooks that ask and connected tool servers that confirm each call still wait for you.');
     await user.click(screen.getByRole('button', { name: /cancel/i }));
     expect(W.sent).toEqual([]);
     await user.click(yolo()!);

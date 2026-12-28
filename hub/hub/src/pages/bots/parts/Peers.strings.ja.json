@@ -233,7 +233,7 @@
   "peers.log.answerInNamed": "{{name}}への回答",
   "peers.log.askedOutNamed": "{{name}}への質問",
   "peers.log.mark": "人ではなくBotから",
-  "peers.private": "非公開：このBotのリンクで訪問者がオフになっているため、許可したあなたのほかのBotだけがこのBotに質問できます。「リンクとキー」タブでオンにできます。",
+  "peers.private": "このBotのリンクでは訪問者がオフです。リンクから質問できるのは、許可したあなたのほかのBotだけです。「リンクとキー」タブでオンにできます。",
   "peers.end.answererPrivate": "{{answerer}}は非公開です。許可したあなた自身のBotだけが質問できます。訪問者も使えるようにするには、そのBotの「リンクとキー」タブで訪問者をオンにしてください。",
   "peers.end.linkOffDone": "ペア設定が完了しました。",
   "peers.end.linkOffRestart": "メッセージ機能を使うには、{{name}}の会話をやり直してください（そのBotのページの「今すぐやり直す」）。",

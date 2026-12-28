@@ -6,7 +6,7 @@
   "new.mode.write": "Selbst schreiben",
   "new.mode.ask": "Agenten bitten",
   "f.title": "Titel",
-  "f.titleEx": "Zum Beispiel: Feiertagsbanner aktualisieren",
+  "f.titleEx": "Zum Beispiel: Abhängigkeiten aktualisieren",
   "f.title.empty": "Gib der Aufgabe einen Titel.",
   "f.title.long": "Verwende höchstens {{max}} Zeichen (aktuell {{n}}).",
   "f.details": "Details",

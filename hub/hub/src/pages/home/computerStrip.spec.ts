@@ -1,6 +1,6 @@
-// Home's "Your computer" programs are one launch strip. Wide: four joined cells in one row, a grey head
-// (no white) over a darker actions band, a new-tab mark, the accent edge on hover and on keyboard focus. Narrow: one
-// row per program with its actions on the right. The actions keep their names; their icons keep 3:1 on the band.
+// Home's "Your computer" programs are one launch strip. Wide: four joined cells in one row, each a head over its actions
+// band, both on the card's own ground, a new-tab mark, the accent edge on hover and on keyboard focus. Narrow: one
+// row per program with its actions on the right. The actions keep their names; their icons keep 3:1 on the card.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { gotoHub, noSideScroll } from '@app/e2e';
 
@@ -57,20 +57,20 @@ for (const theme of ['light', 'dark'] as const) {
     const tiles = PROGRAMS.map((n) => card.getByRole('button', { name: n, exact: true }));
     const [terminal, desktop] = [card.getByRole('button', { name: 'Terminal', exact: true }), card.getByRole('button', { name: 'Desktop', exact: true })];
     expect(await card.getByRole('button', { name: 'Agent', exact: true }).count()).toBe(0);
-    // One row: every tile starts at the same y, and none is white.
+    // One row: every tile starts at the same y. Neither the head nor its band has a fill of its own: they stand on the
+    // card, with hairlines between them.
     const ys = await Promise.all(tiles.map(async (t) => Math.round((await t.boundingBox())!.y)));
     expect(new Set(ys).size).toBe(1);
     const cell = terminal.locator('xpath=..');
     const band = card.getByRole('group', { name: /Terminal/ });
-    const [cellBg, bandBg] = [await bg(cell), await bg(band)];
-    expect(cellBg).not.toBe('rgb(255, 255, 255)');
-    expect(bandBg).not.toBe(cellBg);
-    expect(contrast(cellBg, bandBg)).toBeGreaterThan(1.05);
+    const NONE = 'rgba(0, 0, 0, 0)';
+    expect([await bg(cell), await bg(band)]).toEqual([NONE, NONE]);
+    const cardBg = await card.evaluate((el) => { let e: Element | null = el; while (e && getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)') e = e.parentElement; return e ? getComputedStyle(e).backgroundColor : ''; });
     // The new-tab mark: a second, decorative icon in every tile.
     for (const t of tiles) await expect(t.locator('svg[aria-hidden="true"]')).toHaveCount(2);
-    // The menu keeps its name and tooltip, and its icon keeps 3:1 on the band.
+    // The menu keeps its name and tooltip, and its icon keeps 3:1 on the card.
     const icon = band.getByRole('button', { name: 'Actions for Terminal', exact: true });
-    expect(contrast(await icon.evaluate((el) => getComputedStyle(el).color), bandBg)).toBeGreaterThanOrEqual(3);
+    expect(contrast(await icon.evaluate((el) => getComputedStyle(el).color), cardBg)).toBeGreaterThanOrEqual(3);
     // At rest neither surface is tinted; hovering any action tints the head and the band together.
     expect([await tint(terminal), await tint(band)]).toEqual(['none', 'none']);
     for (const name of ACTIONS('Terminal')) {

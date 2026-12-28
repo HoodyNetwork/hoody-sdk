@@ -1,5 +1,9 @@
 {
   "add": "Skill hinzufügen",
+  "way.own": "Selbst schreiben",
+  "way.own.line": "Ein Name, wofür er da ist, und die Anweisungen.",
+  "way.link": "Einen Link einfügen",
+  "way.link.line": "Zu einem Skill auf GitHub, skills.sh oder einer Website. Du liest ihn, bevor du ihn hinzufügst.",
   "way.hub": "Einen im Skill Hub finden",
   "way.hub.line": "Skills, die andere veröffentlicht haben. Du liest einen, bevor du ihn installierst.",
   "way.import": "Von Claude oder Codex übernehmen",

@@ -153,7 +153,9 @@ const POPOVERS: readonly (readonly [string, string])[] = [
   ['kit/data/DataTable.module.css', 'popover'],
   ['kit/qr/Qr.module.css', 'popover'],
   ['kit/overlays/InfoTip.module.css', 'pop'], // the InfoTip popover (no items)
+  ['kit/overlays/HoverCard.module.css', 'pop'], // the hover card (no items)
   ['kit/agent/SlashMenu.module.css', 'menu'], // the composer's "/" menu, drawn above the draft box (no trigger)
+  ['kit/lazyPanel.waits.module.css', 'waits'], // "Loading…" under the top bar while a drawer's code is on its way
 ];
 /** The focused-item rule each popover module with items must have. */
 const FOCUSED: readonly (readonly [string, string])[] = [

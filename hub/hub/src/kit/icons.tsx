@@ -116,7 +116,7 @@ const STROKE = {
   // A seedling: a stem in the ground with two leaves, the upper one larger. The Free plan's mark.
   sprout: <path d="M12 21v-9M12 12V8l3-3h4v4l-3 3zM12 16H9l-3-3v-3h3l3 3M8 21h8" />,
   grip: <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />,
-  // One meaning, one icon. A socket (a network port), a signpost (DNS records; `globe` is a domain name, `link` a web
+  // One meaning, one icon. A socket (a network port), a small table (DNS records; `globe` is a domain name, `link` a web
   // address), a pin (where a server stands), a shield (the firewall and its rules), a list of steps that runs (a
   // workflow), a magnifier with a cross (a thing that is not here any more: never a warning), an hourglass (a wait: starting,
   // reading, not confirmed yet; `clock` is a time), a clock turned back (recent things, older versions, bringing one back),
@@ -125,7 +125,7 @@ const STROKE = {
   // of an allowance is used), a bolt (speed: Performance mode), a laptop and a phone (the devices you signed in on;
   // `computer` is a Hoody computer).
   port: <path d="M4 20V10h4V5h8v5h4v10zM9 16v4M15 16v4" />,
-  dns: <path d="M12 3v2M5 5h11l4 3.5-4 3.5H5zM12 12v9M8 21h8" />,
+  dns: <path d="M3 4h18v16H3zM3 9h18M9 9v11M12 13h6M12 16.5h4" />,
   place: <path d="M9 3h6l4 4v6l-7 8-7-8V7zM10 8h4v4h-4z" />,
   shield: <path d="M12 3l8 3v7l-8 8-8-8V6z" />,
   workflow: <path d="M4 6h16M4 12h5M4 18h5M13 11v9l8-4.5z" />,
@@ -152,11 +152,11 @@ const FILLED = {
   logo: <path fillRule="evenodd" d={HUB_MARK_PATH} />,
   host: <path fillRule="evenodd" d="M1 1h14v9H1zm2 2v5h10V3zM1 12h9v3H1zm11 0h3v3h-3z" />,
   // The pages the brand set has no icon for, drawn to stand beside it in the side bar: solid shapes on the same 16 grid,
-  // whole pixels where the shape allows. A house, a letter, a name on a signpost, a padlock, a present, a speech sign with a question mark, the
+  // whole pixels where the shape allows. A house, a letter, a web page with a name and its dot, a padlock, a present, a speech sign with a question mark, the
   // feed sign. The Files page takes the official mark of the program Files (`page-files`, below with the programs).
   'page-home': <path d="M8 0 0 7v9h6v-5h4v5h6V7z" />,
   'page-mail': <path d="M0 2h16v1.8L8 9.6 0 3.8zM0 6.2l8 5.8 8-5.8V14H0z" />,
-  'page-domains': <path fillRule="evenodd" d="M0 0h11l5 5-5 5h-1v4h4v2H2v-2h4v-4H0zM2 4v2h2V4zM6 4v2h6V4z" />,
+  'page-domains': <path fillRule="evenodd" d="M0 1h16v14H0zM2 3v1h2V3zM5 3v1h2V3zM2 6v7h12V6zM4 7h1v2h3v1H5v1H4zM8 10h1v1H8zM5 11h3v1H5zM10 10h2v2h-2z" />,
   'page-vault': <path fillRule="evenodd" d="M3 6V5a5 5 0 0 1 10 0v1h2v10H1V6zM5 6h6V5a3 3 0 0 0-6 0zM7 9v4h2V9z" />,
   'page-referrals': <path d="M0 4h7v4H0zM9 4h7v4H9zM1 9h6v7H1zM9 9h6v7H9zM8 3 5 0H3v3zM8 3l3-3h2v3z" />,
   'page-support': <path fillRule="evenodd" d="M0 0h16v13H8l-4 3v-3H0zM5 2v2h4v1H7v3h2V7h2V2zM7 9v2h2V9z" />,

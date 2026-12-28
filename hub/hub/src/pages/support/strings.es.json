@@ -206,7 +206,7 @@
   "faq.secrets.q": "¿Qué no debo incluir nunca en un ticket?",
   "faq.secrets.a": "Contraseñas, códigos de un solo uso, claves y tokens. Soporte **nunca te los pide**.",
   "faq.text.q": "¿Por qué mi mensaje se ve sin formato?",
-  "faq.text.a": "Los tickets son texto sin formato, así que las marcas de formato se ven tal como las escribiste. Un ID largo se muestra abreviado, como 0123…4567.",
+  "faq.text.a": "Los tickets son texto sin formato, así que las marcas de formato se ven tal como las escribiste. Un ID largo se muestra abreviado, como 0123…4567. Escribe el ID en una sola línea; si no, todo el mensaje se muestra como puntos.",
   "faq.limits.q": "¿Por qué hay un límite de tickets?",
   "faq.limits.a": "Solo para evitar envíos masivos. **Las cuentas de pago** tienen más, y Nuevo ticket te avisa cuando te acercas.",
   "wait.seconds_one": "{{count}} segundo",

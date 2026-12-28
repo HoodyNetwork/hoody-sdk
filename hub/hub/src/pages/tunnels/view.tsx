@@ -68,7 +68,7 @@ export const clock = (ms: number): string => clockFmt().format(new Date(ms));
 export default function TunnelsPage() {
   const t = useStrings(strings);
   const link = useLinkedComputer();
-  return link ? <LinkedComputerPage link={link} header={{ title: t('title') }} /> : <Tunnels />;
+  return link ? <LinkedComputerPage link={link} header={{ title: t('title'), subtitle: t('subtitle.none') }} /> : <Tunnels />;
 }
 
 function Tunnels() {

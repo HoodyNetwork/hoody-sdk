@@ -1,0 +1,16 @@
+{
+  "group": "Bunları da kopyala",
+  "group.now": "Bunları da kopyala (snapshot anındaki değil, şu anki hâliyle)",
+  "firewall": "Güvenlik duvarı kuralları",
+  "firewall.on": "Engellenen internet erişimi kopyada da engelli kalır, yoksa kopyalama başarısız olur.",
+  "firewall.off": "Güvenlik duvarının engelledikleri, internet erişimi dahil, kopyada açıktır.",
+  "firewall.cannot": "Bu oturumla güvenlik duvarı kurallarını kopyalayamazsınız: engelledikleri kopyada açıktır.",
+  "network": "Ağ ayarı (proxy veya engel)",
+  "network.on": "Otomatik başlatma kapanır: kopya çalışınca açın. Ayar kopyalanamazsa kopya başlamaz.",
+  "network.off": "Kopya internete doğrudan bağlanır.",
+  "network.cannot": "Bu oturumla proxy veya engel kopyalayamazsınız: kopyada bunlar olmaz.",
+  "failed.again": "Yine başarısız olursa",
+  "failed.why": "Nedeni güvenlik duvarı kuralları olabilir: onlar olmadan kopyalayabilirsiniz, ancak kopyada ayarlayana kadar orada hiçbir şey engellenmez.",
+  "reading": "Ağ ayarı yükleniyor…",
+  "leave": "Burada yaptığınız değişiklikler saklanmaz. Yeni proje oluşturulduktan sonra bu form {{name}} kopyalamak için tekrar açılır."
+}

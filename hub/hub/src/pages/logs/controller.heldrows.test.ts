@@ -180,6 +180,36 @@ describe('Changes and account activity: one parser', () => {
   });
 });
 
+describe('Show newer', () => {
+  it('says it is loading from the press to the answer, and a second press meanwhile asks nothing', async () => {
+    const base = fixtureApi({ kit: kitRows(2300), delayMs: 0 });
+    let asked = 0;
+    let answer = () => {};
+    const api: LogsApi = {
+      ...base,
+      kit: (k, path, o) => {
+        if (k !== 'logs' || !/[?&]afterId=/.test(path)) return base.kit(k, path, o);
+        asked++;
+        return new Promise<void>((r) => { answer = r; }).then(() => base.kit(k, path, o));
+      },
+    };
+    const l = open(api, visits, fastClock());
+    await until(l, (x) => !x.loading && x.rows === 200);
+    await olderUntil(l, (x) => x.moreNewer);
+    const first = l.get().items.find(isData)?.k;
+    l.newer();
+    expect(l.get().newerBusy).toBe(true);
+    l.newer();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(asked).toBe(1);
+    expect(l.get().items.find(isData)?.k).toBe(first);
+    answer();
+    await until(l, (x) => !x.newerBusy);
+    expect(l.get().items.find(isData)?.k).not.toBe(first);
+    l.dispose();
+  });
+});
+
 describe('Jump to newest after a held window', () => {
   it('Live restarts from the reloaded list: a live row is never wiped by the late initial answer', async () => {
     const s = drivenStream();

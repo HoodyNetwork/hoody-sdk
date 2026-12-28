@@ -54,8 +54,8 @@ const world = (name: string) => fixtureWorld.computers.find((c) => c.name === na
 const addressOf = (name: string) => { const c = world(name); return `https://${c.project_id}-${c.id}-files-1.${c.server_name}.example.test`; };
 /** The Mount entry of the Use from your PC tab (the one entry in Files), for the tab's computer. */
 const pcMount = async () => {
-  const tab = await screen.findByRole('tabpanel', { name: pcs['tab.pc'] });
-  return within(tab).findByRole('button', { name: strings['mount.short'] }, { timeout: 8000 });
+  await screen.findByRole('heading', { level: 1, name: pcs['tab.pc'] });
+  return screen.findByRole('button', { name: strings['mount.short'] }, { timeout: 8000 });
 };
 async function openPanel(name = 'atlas', handle = 'atlas.00a1', realm?: string) {
   await renderPage(page, { path: links.pc(handle), ...(realm ? { realm } : {}) });
@@ -116,7 +116,7 @@ describe('Files: Mount on your device', () => {
   // Browse has no Mount of its own; the Use from your PC tab is the one entry (it has the dialog and
   // everything else: the command line, sharing and the SDK).
   it('Browse offers no Mount: neither pane, for a running computer either', async () => {
-    await renderPage(page, { path: `/files?a=atlas.00a1&ap=%2Fhome%2Fada&b=atlas.00a1&bp=%2F` });
+    await renderPage(page, { path: `/files?files=old&a=atlas.00a1&ap=%2Fhome%2Fada&b=atlas.00a1&bp=%2F` });
     for (const name of [files['pane.a'], files['pane.b']]) {
       const r = await screen.findByRole('region', { name });
       await within(r).findByRole('table', {}, { timeout: 8000 });
@@ -126,7 +126,7 @@ describe('Files: Mount on your device', () => {
   });
 
   it('a stopped computer offers no Mount in Browse (its address answers nothing)', async () => {
-    await renderPage(page, { path: '/files?a=cedar.00c3' });
+    await renderPage(page, { path: '/files?files=old&a=cedar.00c3' });
     const r = await screen.findByRole('region', { name: files['pane.a'] });
     await within(r).findByText(fill(files['st.stopped'], { name: 'cedar' }), {}, { timeout: 8000 });
     expect(within(r).queryByRole('button', { name: strings['mount.short'] })).toBeNull();

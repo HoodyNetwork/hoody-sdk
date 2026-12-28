@@ -34,7 +34,7 @@ On atlas ▾             │  ┌───────────────�
                        │  │ Call AI from your computers, no key │                                                                                                                                     █
                        │  └─────────────────────────────────────┘                                                                                                                                     █
                        │  ┌ Set up the Hoody skill ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── [Skills guide] ┐█
-Account                │  │ For Claude Code, Codex, Cursor or Antigravity.                                                                                                                           │█
+Account                │  │ For Claude Code, Codex, Grok Build or Antigravity.                                                                                                                       │█
  Plans & Billing       │  │  1  Install in your project with Node.js 22.20+                                                                                                                          │█
  Referrals             │  │                                                                                                                                                                          │█
  Keys and tokens       │  │                                                                                                                                                                  [copy]  │▀

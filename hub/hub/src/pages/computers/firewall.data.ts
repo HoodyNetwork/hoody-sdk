@@ -4,9 +4,9 @@
 // One lock for every firewall change of a computer; the lock key adds the rule, so changes of different rules can
 // run side by side while a second change of the same rule waits. A reset names no rule and the page lets it go only
 // while nothing is held on that computer (and nothing else while a reset is held).
-import { coreSource, defineRoute, type SourceTable } from '@core';
+import { coreSource, defineQuery, defineRoute, type SourceTable } from '@core';
 import { addProved, matchBodyOf, listOf, exactKey, removeProved, resetProved, ruleKey, shapeKey, toggleProved, type FwList, type FwRule, type RuleState } from './parts/Firewall.logic';
-import { networkSettingOf, type NetworkSetting, type SettingRead } from './parts/NetworkSetting.logic';
+import { networkSetOf, networkSettingOf, type NetworkSet, type NetworkSetting, type SettingRead } from './parts/NetworkSetting.logic';
 
 const RULE_BODY = ['action', 'protocol', 'description', 'destination_port', 'source_port', 'state', 'icmp_type', 'icmp_code'] as const;
 
@@ -98,6 +98,16 @@ export const firewallTable: SourceTable = {
       },
       staleTime: 0,
     },
+    networkSet: {
+      route: networkSettingRoute,
+      input: (p: FwVars) => ({ params: { id: p.computer } }),
+      select: (raw, p: FwVars): NetworkSet => {
+        const set = networkSetOf(raw, p.computer);
+        if (set === null) throw new Error('NETWORK_SETTING_UNREADABLE');
+        return { computer: p.computer, set };
+      },
+      staleTime: 0,
+    },
   },
   changes: {
     fwAddIn: add('ingress'),
@@ -124,6 +134,13 @@ export const firewallTable: SourceTable = {
 const source = coreSource('computers', firewallTable);
 export const firewallSource = source;
 export const useFirewall = (computer: string, enabled: boolean) => source.useQuery<FwList, FwVars>('fwRules', { computer }, { enabled: enabled && !!computer });
+const rulesQ = defineQuery<unknown, unknown, FwVars>(firewallRoutes.rules, { input: (p) => ({ params: { id: p.computer } }) });
+/** A computer's rules read now, by no section: for a change of several steps whose section went away between two of them (a
+ *  section's own read is cancelled with it). Undefined when the read did not answer or is no list of rules. */
+export async function readRules(computer: string): Promise<FwList | undefined> {
+  const got = await rulesQ.readFresh({ computer }, { own: true }).catch(() => null);
+  return (got && listOf(got.data, computer)) ?? undefined;
+}
 /** Whether the computer's network setting blocks its outgoing traffic, as far as it is known, and a new read of it. A failed read
  *  proves nothing: what was read before may be old. */
 export function useNetworkSetting(computer: string, enabled = true): { setting: SettingRead; busy: boolean; again: () => void } {
@@ -131,6 +148,15 @@ export function useNetworkSetting(computer: string, enabled = true): { setting: 
   const read = q.data?.computer === computer ? q.data : undefined;
   const setting = q.isError ? 'unread' : read ? (read.blocks ? 'blocks' : 'open') : q.fetchStatus === 'paused' ? 'unread' : 'reading';
   return { setting, busy: q.isFetching, again: () => void q.refetch() };
+}
+/** Whether the computer has a network setting at all, on or stopped. `unknown` = the read failed, can't be made (offline) or does
+ *  not tell. Only an answer read since the form named this computer counts: a setting made elsewhere after an earlier read
+ *  would be missed. */
+export function useNetworkSet(computer: string): 'set' | 'none' | 'reading' | 'unknown' {
+  const q = source.useQuery<NetworkSet, FwVars>('networkSet', { computer }, { enabled: !!computer });
+  if (!q.isFetchedAfterMount) return q.fetchStatus === 'paused' ? 'unknown' : 'reading';
+  if (q.isError || q.data?.computer !== computer) return 'unknown';
+  return q.data.set ? 'set' : 'none';
 }
 export const useAddRule = (dir: 'ingress' | 'egress') => source.useMutation<{ warnings: unknown[] } | undefined, RuleVars>(dir === 'ingress' ? 'fwAddIn' : 'fwAddOut');
 export const useRemoveRule = (dir: 'ingress' | 'egress') => source.useMutation<unknown, RuleVars>(dir === 'ingress' ? 'fwRemoveIn' : 'fwRemoveOut');

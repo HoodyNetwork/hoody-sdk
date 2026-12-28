@@ -6,8 +6,8 @@
 // result panel and the Apps list are the ones every launch has. No exact row: "not installed", nothing sent; no
 // answer: "couldn't check", nothing sent. While the list is shown each agent's program is read once for its badge
 // (agentBadge: Installed, Not installed, Checking…, Couldn't check); nothing is sent before Open.
-// In the picker (`pick`, Programs' drawer) the agents are rows with no Open: a press picks one, and the drawer's primary
-// (or Enter or a double click on the row) runs the same Open (`openRef`).
+// In the picker (`pick`, Programs' drawer) the agents are rows with no Open: a press or Enter runs the same Open, and
+// so does the drawer's primary for the row picked with Space (`openRef`).
 import type { Target } from '@core';
 import { Button, CardGrid, ExtLink, Icon, Notice, PickCard, StatusPill, createColumnHelper, openOutside, useStrings, type Tone } from '@kit';
 import type { LauncherCards } from './AppLauncher';

@@ -151,7 +151,10 @@ bun scripts/term/check.ts --page schedules --update    # write changed frames, s
 - the lockfile.
 
 A gate's own data (`graph/baseline.json`, kit classes, typecheck allowances, translator fixtures) selects no page. State is in `.term-cache/goldens-green.json`. |
-| `--jobs N` | Pages drawn at once. |
+| `--jobs N` | Processes at once: pages, or parts of a page with `--parts`. |
+| `--parts N` | Draws every page in N parts, each in a process of its own, and judges them together. The verdict is the one of a whole run; a part without a result fails the page. |
+| `--pages <id> --part k/n --out <file>` | Draws one part of one page and writes what its cases showed. Gives no verdict. The parts may run on different computers. |
+| `--join a,b,...` | The verdict on one page from the files of all of its parts. `-` reads them from standard input, one per line. Draws nothing. |
 | `--update` | Write. |
 | `--no-strict` | Refused (exit 2): every frame is drawn with the strict DOM-global traps. |
 | `--frames-out <dir>` | Also write every drawn frame to a directory. |

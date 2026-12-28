@@ -136,6 +136,15 @@ describe('the plan column helpers', () => {
     expect(serversOn(card, [sub({ plan_id: 'pro', plan: { family_id: 'pro' } })])).toBe(0);
     expect(serversOn(card, [sub({ plan_id: 'pro-v2', plan: { family_id: 'pro' } }), sub({ plan_id: 'pro-v1', plan: { family_id: 'pro' } })])).toBe(1);
   });
+  it('with the plans read: a server on another version of the one listed for its plan counts, unless that one is an upgrade', () => {
+    const card = { id: 'pro-v2', family: 'pro' };
+    const listed = (ram: number, id = 'pro-v2') => ({ id, family_id: 'pro', price_cents_per_month: 1000, hold_days: 7, resources: { ram_gb: ram } }) as never;
+    const old = sub({ plan_id: 'pro-v1', plan: { family_id: 'pro', resources: { ram_gb: 6 } } });
+    expect(serversOn(card, [old], [listed(6)])).toBe(1);
+    expect(serversOn(card, [old], [listed(8)])).toBe(0);
+    expect(serversOn(card, [old], [listed(6), listed(6, 'pro-v3')])).toBe(0);
+    expect(serversOn(card, [sub({ plan_id: 'pro', plan: { family_id: 'pro' } })], [listed(6)])).toBe(0);
+  });
   it('Upgrade a server offers only the servers that can upgrade now', () => {
     const ok = sub();
     expect(plansForSubs([ok, sub({ state: 'held' }), sub({ active_operation_id: 'op-1' }), sub({ paid_through: new Date(Date.now() - 1000).toISOString() })])).toEqual([ok]);
@@ -156,10 +165,10 @@ describe('the plan column helpers', () => {
     const cols = [{ id: 'p-small-v2', family: 'small' }, { id: 'p-mid', family: 'mid' }, { id: 'p-tiny', family: 'tiny' }];
     expect(columnMode({ id: 'p-mid', family: 'mid' }, null, ups, cols)).toBe('get');
     expect(columnMode({ id: 'p-mid', family: 'mid' }, sub(), ups, cols)).toBe('upgrade');
-    // Its version (p-small) is off sale and its family has one plan on sale: that sibling is not its plan:
-    // Upgrade when it is a candidate, else nothing.
+    // Its version (p-small) is off sale and its family has one plan on sale: Upgrade when that gives more, else it is the
+    // server's current plan.
     expect(columnMode({ id: 'p-small-v2', family: 'small' }, sub(), new Set(['p-small-v2']), cols)).toBe('upgrade');
-    expect(columnMode({ id: 'p-small-v2', family: 'small' }, sub(), ups, cols)).toBe('notUp');
+    expect(columnMode({ id: 'p-small-v2', family: 'small' }, sub(), ups, cols)).toBe('current');
     // Its version on sale: that column is its plan.
     expect(columnMode({ id: 'p-small', family: 'small' }, sub(), new Set(), [...cols, { id: 'p-small', family: 'small' }])).toBe('current');
     expect(columnMode({ id: 'p-tiny', family: 'tiny' }, sub(), ups, cols)).toBe('notUp');
@@ -174,10 +183,11 @@ describe('the plan column helpers', () => {
     // Its version off sale with two of its family on sale: neither column is its plan.
     expect(isOwnColumn(two[0]!, on('pro-v1'), two)).toBe(false);
     expect(isOwnColumn(two[1]!, on('pro-v1'), two)).toBe(false);
-    // Off sale with one of its family on sale: still not its plan (the server is not on
-    // pro-v3). plan_id naming the family: not its plan either, and no Upgrade there (it may be its version).
+    // Off sale with one of its family on sale: not its version (no catalogue figures of its own), but its current plan
+    // unless it gives more. plan_id naming the family: not its plan either, and no Upgrade there (it may be its version).
     expect(isOwnColumn(two[1]!, on('pro-v1'), [two[1]!])).toBe(false);
-    expect(columnMode(two[1]!, on('pro-v1'), new Set(), [two[1]!])).toBe('notUp');
+    expect(columnMode(two[1]!, on('pro-v1'), new Set(), [two[1]!])).toBe('current');
+    for (const c of two) expect(columnMode(c, on('pro-v1'), new Set(), two)).toBe('notUp');
     expect(isOwnColumn(two[1]!, on('pro'), [two[1]!])).toBe(false);
     expect(columnMode(two[1]!, on('pro'), new Set(['pro-v3']), [two[1]!])).toBe('notUp');
   });

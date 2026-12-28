@@ -6,7 +6,7 @@
   "new.mode.write": "自己编写",
   "new.mode.ask": "让智能体编写",
   "f.title": "标题",
-  "f.titleEx": "例如：更新节日横幅",
+  "f.titleEx": "例如：更新依赖包",
   "f.title.empty": "输入标题。",
   "f.title.long": "最多 {{max}} 个字符，当前有 {{n}} 个。",
   "f.details": "详情",

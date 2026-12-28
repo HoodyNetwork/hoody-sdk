@@ -1,7 +1,9 @@
 // Settings > Helpers. It opens with what a helper is (the section's own two sentences, and a drawing of the Bot with three of them,
-// which the terminal leaves out), then asks one question: which model do they use? Checked (HelperFollow), they use the Bot's own and there is nothing more to choose. Unchecked, the same list as everywhere
-// (ModelSettings), where a pick is the whole choice: a plan's model is signed in right under its row, and nothing is allowed or switched
-// on beside it. Everything else is folded under "More for experts", whose line says what is set there.
+// which the terminal leaves out), then asks one question: which model do they use? Checked (HelperFollow), they use the Bot's own.
+// Unchecked, the same list as everywhere (ModelSettings), where a pick is the whole choice: a plan's model is signed in right under its
+// row, and nothing is allowed or switched on beside it. How hard they think stands in that row (helperThink), or under the question while
+// they use the Bot's own model (HelperLevel), where the model has levels. Everything else is folded under "More for experts", whose line
+// says what is set there.
 //
 // Contract:
 //   - The form is the page's: the footer saves it with the Bot's other settings, fenced by the Bot's uid and revision. Only what the
@@ -17,7 +19,8 @@ import { specOf, type BotChooser, type ModelNames } from '../model-adapters';
 import strings from '../strings.en.json';
 import { TooOldLine } from './AgentTooOld';
 import { HelperFollow } from './HelperFollow';
-import { HelperAgents, HowHard, PerTask, SecondModel, nameOf, type HelperAgentsProps, type RoutingProblem } from './HelperModels';
+import { HelperAgents, HelperLevel, helperThink, PerTask, SecondModel, nameOf, type HelperAgentsProps, type RoutingProblem } from './HelperModels';
+import { handedOn } from './HelperThink';
 import { ModelSettings } from './ModelSettings';
 
 interface Props {
@@ -32,6 +35,8 @@ interface Props {
   leave: ModelChooserProps['leave'];
   /** What the Bot holds (as this form last knew it). */
   base: Workers;
+  /** The Bot's agent takes a level for helpers that follow the Bot, and they go on following it (useHelperLevelCap). */
+  levelAlone: boolean;
   form: WorkersForm;
   onChange: (f: WorkersForm) => void;
   disabled: boolean;
@@ -52,11 +57,11 @@ interface Props {
 /** A few things as one list, each language with its own commas and its own "and". */
 const listOf = byLocale((locale) => new Intl.ListFormat(locale, { type: 'conjunction' }));
 
-/** The fields under "More for experts" a refused save can name; any other refusal is about the model. */
+/** The fields a refused save can name that say it themselves; any other refusal is about the model. */
 const THINKING = ['worker_thinking', 'worker_delegated_effort'];
 const PARALLEL = ['parallel_helpers', 'max_parallel_helpers'];
 
-export function WorkersSettings({ bot, chooser, names, realm, cap, leave, base, form, onChange, disabled, refusal, refusedField = '', models, routing, onRouting, routingProblem, agents, plans }: Props) {
+export function WorkersSettings({ bot, chooser, names, realm, cap, leave, base, levelAlone, form, onChange, disabled, refusal, refusedField = '', models, routing, onRouting, routingProblem, agents, plans }: Props) {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
   const [opened, setOpened] = useState(false);
@@ -96,7 +101,7 @@ export function WorkersSettings({ bot, chooser, names, realm, cap, leave, base, 
   const modelRefused = refusal !== undefined && !thinkingRefused && !parallelRefused;
   const tooOld = !following && !base.options;
   const agentsStop = form.llm && !agents.anyAgent && agents.picked.length === 0;
-  const mustSee = thinkingRefused || parallelRefused || agentsStop || routingProblem !== undefined;
+  const mustSee = parallelRefused || agentsStop || routingProblem !== undefined;
   const inside = base.parallel !== undefined && (form.pMode !== '' || form.pMax !== null);
   // What is set in the fold, in a few words, so nobody has to open it to know.
   const set = [
@@ -121,6 +126,11 @@ export function WorkersSettings({ bot, chooser, names, realm, cap, leave, base, 
       {t('workers.why.a')}
     </Why>
   );
+  const think = {
+    form, models, disabled, evidence: chooser.catalogue.evidence, refusal: thinkingRefused ? refusal : undefined,
+    onChange: following ? onChange : choose,
+    spec: following && workersBackend(form) === 'llm' ? handedOn(bot.spec) : main,
+  };
   // An agent too old to say anything about helpers: the section's own line says so once, and nothing is offered that could not be saved.
   if (!base.known) return why;
 
@@ -141,9 +151,11 @@ export function WorkersSettings({ bot, chooser, names, realm, cap, leave, base, 
               isDisabled={disabled}
               leave={leave}
               restore={null}
+              think={perTask ? null : helperThink(think)}
               helpers={{ unset: !perTask ? t('helpers.aiPage') : routing.light.model === '' || routing.heavy.model === '' ? t('helpers.nowRouting') : t('helpers.perTask', { easy: nameOf(models, routing.light.model), hard: nameOf(models, routing.heavy.model) }) }}
             />
           )}
+          {base.options && following && levelAlone && base.follows === true && <HelperLevel {...think} />}
           {/* One band, never two: why a save was refused, or that this computer's agent is too old to choose here. */}
           {(modelRefused || tooOld) && <Band tone={modelRefused ? 'danger' : undefined} size="table" /* noDetails: the words come from the refusal's code and details (workersRefusalKey); the agent's own text is not shown */>{modelRefused ? refusal : <TooOldLine computerId={chooser.computer?.id ?? ''} name={chooser.computer?.name}>{t('model.helperLegacy')}</TooOldLine>}</Band>}
           <RowNote>{t(following ? 'helpers.cheaper' : 'helpers.cheaperPick')}</RowNote>
@@ -159,7 +171,6 @@ export function WorkersSettings({ bot, chooser, names, realm, cap, leave, base, 
             <SettingGroup variant="field" title={t('helpers.x.model')}>
               <PerTask form={{ ...routing, mode }} onChange={setRouting} models={models} disabled={disabled} problem={routingProblem} suggest={workersBackend(form) === 'llm'} />
               <SecondModel form={form} onChange={choose}models={models} plans={planRows.map((spec) => ({ spec, label: planLabel(spec) }))} disabled={disabled} />
-              {!perTask && <HowHard form={form} onChange={choose}models={models} disabled={disabled} refusal={thinkingRefused ? refusal : undefined} />}
             </SettingGroup>
           )}
           {form.llm && (

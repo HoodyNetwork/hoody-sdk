@@ -10,7 +10,7 @@
 // the page shows another, nothing is sent or read from it. An action's store is kept per place and run for the page's
 // life, so a lost answer stays unsure when the detail is closed and opened again, and is never sent again from here.
 import {
-  ActionBar, artWorkflow, Band, Checkbox, ConfirmDialog, DataTable, DetailBody, DetailHeader, Drawing, EmptyState, Facts, FaqLink, Link, LinkButton, ListDetailPage, Outcome,
+  ActionBar, artWorkflow, Band, Checkbox, ConfirmDialog, DataTable, DetailBody, DetailHeader, Drawing, EmptyState, ErrorState, Facts, FaqLink, Link, LinkButton, ListDetailPage, Outcome,
   RowNote, SegmentedControl, SrOnly, Stack, StatusPill, SubSection, Tag, TextButton, When, createColumnHelper, formatDateTime, formatNumber, hideSecrets, leases,
   useDataView, useGo, useStrings, type LeaseHandle, type LeaseManager, type LeaseRef, type SectionState, type Tone, type Translate,
 } from '@kit';
@@ -377,6 +377,8 @@ export function RunDetail({ run: r, runs, flowsRealm, waiting, chatHref, onChang
   const needsAck = r.unknownOutcome === true || store.ackNeeded();
   const [ticked, setTicked] = useState(false);
   const [steps, setSteps] = useState<Detail | 'gone' | null | undefined>(undefined);
+  // Try again after a failed read: a finished run's row never changes any more, so nothing else would read its steps again.
+  const [stepsAgain, setStepsAgain] = useState(0);
   // Read again whenever the listing shows the run changed (a running run's row changes with its step).
   useEffect(() => {
     const ctx = here();
@@ -391,7 +393,7 @@ export function RunDetail({ run: r, runs, flowsRealm, waiting, chatHref, onChang
     return () => { on = false; if (timer) clearInterval(timer); };
     // `here` reads the place now; the listing's fields of the run stand for "changed".
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, r.id, r.state, r.step, r.finishedAt, moved]);
+  }, [api, r.id, r.state, r.step, r.finishedAt, moved, stepsAgain]);
 
   // Resume first holds the run's own chat open (the lease manager's `pinned` hold, as the listing's pins). A hold that
   // did not take, or whose Resume was refused, ends at once. One whose Resume went out (or may have) is handed to the
@@ -551,7 +553,7 @@ export function RunDetail({ run: r, runs, flowsRealm, waiting, chatHref, onChang
           {steps && steps !== 'gone' ? <RunResult d={steps} /> : null}
           <SubSection id="wf-run-steps" title={t('d.steps')} state={READY}>
             {steps === 'gone' ? <Band size="table">{t('steps.gone')}</Band>
-              : steps === null ? <Band tone="warn" size="table" /* noDetails: the read failed; nothing came back */>{t('steps.failed')}</Band>
+              : steps === null ? <ErrorState size="compact" /* noDetails: the read failed; nothing came back */ title={t('steps.failed')} onRetry={() => { setSteps(undefined); setStepsAgain((n) => n + 1); }} />
               : steps !== undefined && steps.steps.length === 0 ? <Band size="table">{t('steps.none')}</Band>
               : (
                 <DataTable

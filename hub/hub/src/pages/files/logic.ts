@@ -224,12 +224,16 @@ export function problemOf(err: unknown, rules: Rules): Problem {
 // ── The URL ───────────────────────────────────────────────────────────────────────────
 
 /** `idBad`: the address names an id (acid/bcid) that is no id: the pane still browses by its handle, but proves no computer
- *  for a link's ask. `home`: the address names no folder yet but the computer's home (HOME_PATH); `path` is the top folder
- *  until the pane has read which one that is (homeFolder.ts) and put it in the address. */
-export interface PaneUrl { handle: string | undefined; path: string | null; id?: string; idBad?: true; home?: true }
-/** The folder of a pane that was given a computer and no folder: its home folder. In the address only until it is known.
- *  An address with no folder at all stays the top folder, as every address made before this did. */
+ *  for a link's ask. `home`: the address names no folder yet, only that Files finds one (HOME_PATH), or `itself` the home
+ *  folder (HOME_ITSELF); `path` is the top folder until the pane has read which one that is (homeFolder.ts) and put it in the
+ *  address. */
+export interface PaneUrl { handle: string | undefined; path: string | null; id?: string; idBad?: true; home?: true | 'itself' }
+/** The folder of a pane that was given a computer and no folder: the one the person last opened there, else its home folder.
+ *  In the address only until it is known. An address with no folder at all stays the top folder, as every address made before
+ *  this did. */
 export const HOME_PATH = '~';
+/** The home folder asked for by name, wherever the person was last. In the address only until it is known. */
+export const HOME_ITSELF = '~/';
 const PATH_KEY: Record<PaneKey, string> = { a: 'ap', b: 'bp' };
 /** The view keys each pane's table keeps (kit useDataView with param = the pane letter), sort aside. */
 const VIEW_KEYS = ['q', 'page', 'sel', 'kind'] as const;
@@ -238,8 +242,9 @@ export function panesOf(search: Readonly<Record<string, string>>): Record<PaneKe
   const one = (k: PaneKey): PaneUrl => {
     const raw = search[ID_KEY[k]];
     const id = idOk(raw) ? raw : undefined;
-    const home = search[PATH_KEY[k]] === HOME_PATH;
-    return { handle: search[k] || undefined, path: home ? '/' : cleanPath(search[PATH_KEY[k]]), ...(home ? { home: true as const } : {}), ...(id ? { id } : raw !== undefined ? { idBad: true as const } : {}) };
+    const path = search[PATH_KEY[k]];
+    const home = path === HOME_PATH ? true : path === HOME_ITSELF ? 'itself' : null;
+    return { handle: search[k] || undefined, path: home ? '/' : cleanPath(path), ...(home ? { home } : {}), ...(id ? { id } : raw !== undefined ? { idBad: true as const } : {}) };
   };
   return { a: one('a'), b: one('b') };
 }
@@ -264,7 +269,8 @@ const nameOk = (v: string | undefined): v is string => !!v && v !== '.' && v !==
 
 /** `/files?computer=<handle>&path=<path>` (the computer page's link, and a chat's path link: `select=<name>` opens that
  *  row, `open=preview|here` asks the pane once, see PaneOpen) as pane A, or null when there is nothing to move. A link that
- *  names the computer alone opens its home folder; `path=/` is the top folder, and so is a row or an ask with no path. */
+ *  names the computer alone opens the folder the person last opened there, else its home folder; `path=/` is the top folder,
+ *  and so is a row or an ask with no path. */
 export function startHref(search: Readonly<Record<string, string>>): string | null {
   const c = search.computer;
   if (!c) return null;

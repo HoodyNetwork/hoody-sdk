@@ -1,5 +1,5 @@
-// The Home look. The Ask button is 160 px or wider and 40 px high (the box beside it
-// is the kit text field's height). The ideas under the box are chat bubbles that wrap onto more rows instead of scrolling sideways, and
+// The Home look, in the default Style. The Ask button is 160 px or wider on a wide screen and as high as the box beside
+// it. The ideas under the box are small buttons that wrap onto more rows instead of scrolling sideways, and
 // they stay buttons in a list (keyboard and role unchanged). The Shortcuts card has its own spec (columns.spec.ts).
 import { expect, type Locator, type Page } from '@playwright/test';
 import { gotoHub, test, noSideScroll } from '@app/e2e';
@@ -19,12 +19,14 @@ async function open(page: Page, width: number, theme: 'light' | 'dark' = 'light'
 const form = (page: Page) => page.locator('form').filter({ has: page.getByRole('list', { name: strings['ask.chips'] }) });
 
 for (const width of [2400, 1350, 390]) {
-  test(`at ${width} px the Ask button is at least 160 px wide and 40 px high`, async ({ hubPage: page }) => {
+  test(`at ${width} px the Ask button is ${width < 600 ? 'a good press' : 'at least 160 px wide'} and as high as the box beside it`, async ({ hubPage: page }) => {
     await open(page, width);
     const ask = form(page).getByRole('button', { name: strings['ask.submit'], exact: true });
-    const b = await box(ask);
-    expect(b.width).toBeGreaterThanOrEqual(160);
-    expect(b.height).toBe(40);
+    const [b, field] = [await box(ask), await box(form(page).getByRole('textbox'))];
+    expect(b.width).toBeGreaterThanOrEqual(width < 600 ? 64 : 160);
+    expect(b.height).toBeGreaterThanOrEqual(40);
+    expect(Math.abs(b.height - field.height)).toBeLessThanOrEqual(1);
+    expect(Math.abs(b.y - field.y), 'on one line with the box').toBeLessThanOrEqual(1);
     // Its label is centred: the text sits in the middle of its label cell (the whole button when it has no arrow chip).
     const label = await ask.evaluate((el) => {
       const cell = el.querySelector('[data-chip-label]') ?? el;
@@ -68,21 +70,21 @@ test('the Ask ideas stay buttons in a list: Tab walks them from the Ask button a
   await expect(form(page).getByRole('textbox')).not.toHaveValue('');
 });
 
-test('an Ask idea reads as a sentence in Geist 14 px, with no arrow chip', async ({ hubPage: page }) => {
+test('an Ask idea reads as a sentence in Geist, in the small button size, with no arrow chip', async ({ hubPage: page }) => {
   await open(page, 1350);
   const chip = page.getByRole('list', { name: strings['ask.chips'] }).getByRole('button').first(); // reason: every idea shares one style; the first proves it
   const st = await chip.evaluate((el) => {
     const c = getComputedStyle(el);
     return { size: c.fontSize, family: c.fontFamily, transform: c.textTransform, white: c.whiteSpace };
   });
-  expect(st.size).toBe('14px');
+  expect(st.size).toBe('13px');
   expect(st.family).toMatch(/^"?Geist"?,/);
   expect(st.transform).toBe('none');
   expect(st.white).not.toBe('nowrap');
 });
 
 // View all: link blue, on the right of the card header, its text ending at the card's padding line
-// (20 px inside the 1 px border, 21 px from the card edge; the kit's narrower padding where it narrows it).
+// (24 px inside the 1 px border, 25 px from the card edge; the kit's narrower padding where it narrows it).
 for (const theme of ['light', 'dark'] as const) {
   for (const width of [2400, 1350, 390]) {
     test(`${theme} ${width} px: every Home card's View all is link blue and ends at the card's padding line`, async ({ hubPage: page }) => {
@@ -113,7 +115,7 @@ for (const theme of ['light', 'dark'] as const) {
           };
         });
         expect(m, `card ${i}`).toEqual({ last: true, color: blue, fromEdge: m.line, line: m.line });
-        if (width >= 1350) expect(m.line, `card ${i}`).toBe(21);
+        if (width >= 1350) expect(m.line, `card ${i}: 24 px and its 1 px line`).toBe(25);
       }
     });
   }

@@ -1,13 +1,14 @@
 // Vitest: Extend rental at its edges, over an API a test steers. A length that leaves the list (the clock moved, a
 // fresh read, a refusal, a held send's length, an old address) leaves nothing picked and the confirm off until the
 // person picks; a read while a press is out leaves that press's answer to finish it, with the amount; leaving during
-// the press's read sends nothing; a closed dialog's check keeps its warning; a hold from another end retires the line
+// the press's read sends nothing; a price or an end that changed takes no press for a moment; a closed dialog's check keeps its warning; a hold from another end retires the line
 // about the old send.
 import { act, configure, fireEvent, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, commerce, queryClient, reply } from '@core';
 import { holdOfLock, lockBase, pendingOf, release, resetChanges } from '@core/changes';
+import { GATE_ARM, withGateArm } from '@kit/agent/gateArm';
 import type * as ToastModule from '@kit/states/Toast';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type * as DataModule from './extend.data';
 import { EXTEND_LOCK, extendHolds } from './extend.data';
 import { EXT_N12, extendSent, resetExtendFixture } from './fixtures';
@@ -59,7 +60,7 @@ async function press(d: HTMLElement) {
 
 // n12's rental as the API sends it, with an end a test moves, a rentals read that can fail, and an extend answer it
 // picks: lost before it applies ('pending'), applied and lost ('lostApplied'), or done.
-const api = { end: '', failGet: false, getDelay: 0, postDelay: 0, city: 'Singapore', status: 'active' as 'active' | 'hold', post: 'pending' as 'pending' | 'lostApplied' | 'done' | 'lengthGone' };
+const api = { end: '', month: 3500, failGet: false, getDelay: 0, postDelay: 0, city: 'Singapore', status: 'active' as 'active' | 'hold', post: 'pending' as 'pending' | 'lostApplied' | 'done' | 'lengthGone' };
 const row = () => ({
   id: EXT_N12,
   rental_start: iso(-29),
@@ -69,7 +70,7 @@ const row = () => ({
   remaining_days: Math.max(0, Math.ceil((Date.parse(api.end) - Date.now()) / DAY)),
   server_id: '5e0000000000000000000012',
   is_free_tier: false,
-  renewal_pricing_frozen: { '30': 3500, '90': 9900 },
+  renewal_pricing_frozen: { '30': api.month, '90': 9900 },
   server: { id: '5e0000000000000000000012', name: 'n12', display_name: 'Swift Otter', city: api.city, country: 'SG', is_vm: false },
 });
 const apiRules = () => {
@@ -112,7 +113,7 @@ beforeEach(() => {
   resetChanges();
   resetExtendFixture();
   toasts.shown.length = 0;
-  Object.assign(api, { end: iso(1), failGet: false, getDelay: 0, postDelay: 0, city: 'Singapore', status: 'active', post: 'pending' });
+  Object.assign(api, { end: iso(1), month: 3500, failGet: false, getDelay: 0, postDelay: 0, city: 'Singapore', status: 'active', post: 'pending' });
   ctl.hold = null;
 });
 afterEach(() => {
@@ -238,6 +239,34 @@ describe('Extend rental: reads, leaving and other tabs around a send', { timeout
     await waitFor(() => expect(extendedToasts()).toHaveLength(1), T);
     expect(extendedToasts()[0]!.title).toMatch(/and \$30\.00 was charged\.$/);
     await closed();
+  });
+
+  it.each([
+    ['price', () => { api.month = 4200; }],
+    ['end, moved by an extension made elsewhere,', () => { api.end = new Date(plus(api.end, 30)).toISOString(); }],
+  ])('another %s found at the press: shown, and the second half of a double-click charges nothing; a press after that sends what is shown', async (_, change) => {
+    await renderPage(page, { state: 'extend-funded', path: PATH, rules: apiRules() });
+    const d = await dlg();
+    const b = await confirm(d);
+    await enabled(b);
+    api.post = 'done';
+    change();
+    // The moment after the change is held open, however slow the test runs.
+    const back = withGateArm(60_000);
+    onTestFinished(back);
+    await userEvent.click(b);
+    await within(d).findByText(ext['ext.changed'], undefined, T);
+    await enabled(b);
+    await userEvent.click(b);
+    await wait(300);
+    expect(extendSent).toHaveLength(0);
+    expect(within(d).getByText(ext['ext.changed'])).toBeInTheDocument();
+    back();
+    await wait(GATE_ARM.ms + 100);
+    const end = api.end;
+    await userEvent.click(b);
+    await waitFor(() => expect(extendSent).toHaveLength(1), T);
+    expect(body(0)).toMatchObject({ additional_days: 30, expected_rental_end: end, max_charge_cents: api.month });
   });
 
   it('leaving while the press reads the rental sends nothing', async () => {

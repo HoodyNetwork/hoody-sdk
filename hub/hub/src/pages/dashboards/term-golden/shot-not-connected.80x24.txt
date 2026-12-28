@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Shop of a friend
+
+ · Nothing is connected yet. Needs: orders of the shop · the server of the
+   shop · the restock script
+    Connect
+ ── Your Bots ──────────────────────────────────────────────────────── Open › ─
+ ! support-desk                           Send the weekly mail? · Waits for you
+ ✓ order-watch                                                             Fine
+ ✓ release-notes                                                           Fine
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

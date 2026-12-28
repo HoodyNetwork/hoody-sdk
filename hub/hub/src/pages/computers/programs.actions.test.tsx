@@ -1,4 +1,4 @@
-// The Programs tab offers Launch an app (primary) and New program… (secondary) in its section header. Both go to the
+// The Programs tab offers Open an app (primary) and Keep a program running (secondary) in its section header. Both go to the
 // Programs page, which shows the current computer, so this computer is made current first when it is not. An empty list
 // carries the same two actions in its empty state and the header actions hide (no duplicate). With the Programs page
 // hidden there is nowhere to go: no actions.

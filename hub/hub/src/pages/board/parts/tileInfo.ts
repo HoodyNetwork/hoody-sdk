@@ -45,7 +45,7 @@ export { PARENT_KEY_PROGRAMS, cutMiddle, groupLabel, realmOfTile, boardDefaults,
 export type { TileState, TileInfo, TileRealm, RealmCtx, InfoCtx } from './tileInfo.pure';
 import type { TileState, TileInfo, RealmCtx, InfoCtx } from './tileInfo.pure';
 import type { BoardComputer } from '../computers';
-import { buildPortUrl, computerColor, computerHandle, computerState } from '@core';
+import { buildPortUrl, computerColor, computerHandle, computerState, pairOnly } from '@core';
 import { openOutside, type MenuEntry } from '@kit';
 import { tileUrl } from '../embed/options';
 import { tileConv, tileNewConv } from '../links';
@@ -112,7 +112,7 @@ export function infoFor(slot: string, tile: Tile | null, c: InfoCtx, realm: Real
   } else if (isPortTile(tile)) {
     if (state === 'live' && computer && c.domain) {
       const origin = buildPortUrl({ id: tile.project }, { id: computer.id, server_name: computer.server_name }, tile.protocol, tile.port);
-      if (origin) url = shareUrl = origin + (tile.path ?? '');
+      if (origin) url = shareUrl = origin + (pairOnly(tile.page) ?? tile.path ?? '');
     }
   } else if (state === 'live' && computer && c.cat && c.domain) {
     const target = { id: computer.id, project_id: tile.project, server_name: computer.server_name };

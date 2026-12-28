@@ -12,7 +12,7 @@ beforeAll(async () => {
   await import('./view');
 }, 120_000);
 
-const A = '/files?a=atlas.00a1';
+const A = '/files?files=old&a=atlas.00a1';
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '');
 // Core keeps the rows it had when a refresh fails: put the shared computers read in that state.
 async function failComputersRefresh(qc: RenderedPage['queryClient']) {
@@ -67,7 +67,7 @@ describe('files page', () => {
   });
 
   it('starts the left pane on the top bar computer, and asks for one on the right', async () => {
-    await renderPage(page, { path: '/files' });
+    await renderPage(page, { path: '/files?files=old' });
     await table();
     // One pane is the default: the Two panes toggle opens the right one.
     await userEvent.click(screen.getByRole('radio', { name: strings['view.two'] }));
@@ -75,9 +75,11 @@ describe('files page', () => {
   });
 
   it('binds the left pane to the top bar computer, dropping a folder and filters no computer was named for', async () => {
-    const { router } = await renderPage(page, { path: '/files?ap=%2Fprivate&aq=secret&akind=file&apage=2' });
+    const { router } = await renderPage(page, { path: '/files?files=old&ap=%2Fprivate&aq=secret&akind=file&apage=2' });
     await waitFor(() => expect(router.state.location.search).toMatchObject({ a: 'atlas.00a1' }));
-    for (const k of ['ap', 'aq', 'akind', 'apage']) expect(router.state.location.search).not.toHaveProperty(k);
+    // Until the folder to open is found the address says only that one is looked for, never the one from the address before.
+    expect(router.state.location.search).not.toHaveProperty('ap', '/private');
+    await waitFor(() => { for (const k of ['ap', 'aq', 'akind', 'apage']) expect(router.state.location.search).not.toHaveProperty(k); });
     await within(await table()).findByRole('row', { name: /\bsrv\b/ });
   });
 
@@ -135,7 +137,7 @@ describe('files page', () => {
 
   it('never reads a stopped computer', async () => {
     seen.length = 0;
-    await renderPage(page, { path: '/files?a=cedar.00c3' });
+    await renderPage(page, { path: '/files?files=old&a=cedar.00c3' });
     await screen.findByText(fill(strings['st.stopped'], { name: 'cedar' }));
     await new Promise((r) => setTimeout(r, 50));
     expect(seen).toEqual([]);
@@ -240,26 +242,26 @@ describe('files page', () => {
   });
 
   it('asks to start a stopped computer', async () => {
-    await renderPage(page, { path: '/files?a=cedar.00c3' });
+    await renderPage(page, { path: '/files?files=old&a=cedar.00c3' });
     expect(await screen.findByText(fill(strings['st.stopped'], { name: 'cedar' }))).toBeInTheDocument();
   });
 
   it('says a paused computer is paused and asks to resume it, never to start it', async () => {
-    await renderPage(page, { path: '/files?a=fjord.00f6' });
+    await renderPage(page, { path: '/files?files=old&a=fjord.00f6' });
     expect(await screen.findByText(fill(strings['st.paused'], { name: 'fjord' }))).toBeInTheDocument();
     expect(screen.queryByText(fill(strings['st.stopped'], { name: 'fjord' }))).toBeNull();
   });
 
   it('says a computer is starting, and one that did not start, without reading either', async () => {
     seen.length = 0;
-    await renderPage(page, { realm: 'all', path: '/files?a=dune.00d4&b=ember.00e5' });
+    await renderPage(page, { realm: 'all', path: '/files?files=old&a=dune.00d4&b=ember.00e5' });
     expect(await screen.findByText(fill(strings['st.starting'], { name: 'dune' }))).toBeInTheDocument();
     expect(screen.getByText(fill(strings['st.attention'], { name: 'ember' }))).toBeInTheDocument();
     expect(seen).toEqual([]);
   });
 
   it('says a computer from another realm is not in this one', async () => {
-    await renderPage(page, { path: '/files?a=borealis.00b2' });
+    await renderPage(page, { path: '/files?files=old&a=borealis.00b2' });
     expect(await screen.findByText(strings['pick.gone'])).toBeInTheDocument();
   });
 

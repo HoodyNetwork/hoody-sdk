@@ -5,6 +5,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, userEvent, within } from '@app/testing';
 import { interpolate } from '@kit';
+import { rulesFrom } from './parts/access.logic';
+import { ReplaceConfirm } from './parts/AccessReplace';
+import { WhoList } from './parts/AccessSites';
+import drawer from './parts/AccessDrawer.strings.en.json';
 import { AccessLock } from './parts/Bits';
 import { computers } from './fixtures';
 import { access } from './logic';
@@ -14,6 +18,58 @@ const base = computers[0]!;
 const open = { ...base, proxy_permissions_scope: 'none', has_proxy_permissions: false, name: 'cedar' } as typeof base;
 const ruled = { ...base, proxy_permissions_scope: 'computer', has_proxy_permissions: true, name: 'cedar' } as typeof base;
 const openName = interpolate(strings['access.aria'], { name: 'cedar', state: strings['access.open'] });
+
+// An access rule may name a program by the proxy's short name (`n` is Notifications, `t` the terminal): the rules shown say
+// the program's word, and the rules as read keep what was written.
+describe('a rule by a short name', () => {
+  it('is shown as the program it is, and stays as written', () => {
+    const password = { type: 'password', password: 'x' };
+    const rules = rulesFrom({ data: { project: 'p', computer: 'c', file_version: 1, default: 'deny', groups: { team: password, ops: password }, permissions: { team: { n: true }, ops: { notifications: true, t: true } } } })!;
+    expect(rules.grants.map((g) => g.programs.map((p) => p.program))).toEqual([['n'], ['notifications', 't']]);
+    const text = render(<WhoList rules={rules} label="Rules" />).container.textContent ?? '';
+    const all = (program: 'notifications' | 'terminal'): string => drawer[`acc.p.prog.${program}`];
+    expect(text.split(all('notifications'))).toHaveLength(3);
+    expect(text).toContain(all('terminal'));
+  });
+});
+
+// A range ending in /0 is every address: the rows never show it as "Connections from 10.0.0.0/0".
+describe('a rule that lets every address in', () => {
+  it('says Everyone, alone and as one of several sign-ins', () => {
+    const wide = { type: 'ip', range: '10.0.0.0/0' };
+    const rules = rulesFrom({ data: { project: 'p', computer: 'c', file_version: 1, default: 'deny', groups: { office: wide, team: [{ type: 'password', password: 'x' }, wide] }, permissions: { office: { http: [8080] }, team: { terminal: true } } } })!;
+    const text = render(<WhoList rules={rules} label="Rules" />).container.textContent ?? '';
+    expect(text.split(drawer['acc.who.everyone'])).toHaveLength(3);
+    expect(text).not.toContain('10.0.0.0');
+  });
+
+  it('an IPv6 range lets nobody in at the proxy: shown as written, never Everyone', () => {
+    const rules = rulesFrom({ data: { project: 'p', computer: 'c', file_version: 1, default: 'deny', groups: { six: { type: 'ip', range: '::/0' } }, permissions: { six: { http: [8080] } } } })!;
+    const text = render(<WhoList rules={rules} label="Rules" />).container.textContent ?? '';
+    expect(text).not.toContain(drawer['acc.who.everyone']);
+    expect(text).toContain('::/0');
+  });
+});
+
+// The API judges rules more strictly than it once did, and spares only the stored ones: what it may not take back is said
+// before they are replaced.
+describe('the question before replacing rules', () => {
+  const password = { type: 'password', password: 'x' };
+  const ask = (groups: Record<string, unknown>, permissions: Record<string, unknown>, hooks: Record<string, unknown> = {}) => {
+    const before = rulesFrom({ data: { project: 'p', computer: 'c', file_version: 1, default: 'deny', groups, permissions, hooks } })!;
+    const shown = render(<ReplaceConfirm ask={{ before, body: { groups: {}, permissions: {}, default: 'deny' }, lines: [] }} name="cedar" project={false} me={null} onClose={() => undefined} onConfirm={() => undefined} />);
+    const text = screen.getByRole('alertdialog').textContent ?? '';
+    shown.unmount();
+    return text.includes(drawer['acc.rep.mayRefuse']);
+  };
+  it('says that the API may refuse them later only where something in them is a sign of it', () => {
+    expect(ask({ team: password }, { team: { terminal: true } })).toBe(false);
+    expect(ask({ team: password }, { team: { terminal: true } }, { terminal: [{ id: 'h' }] })).toBe(true);
+    expect(ask({ team: { type: 'jwt', secret: 'x' } }, { team: { terminal: true } })).toBe(true);
+    expect(ask({ team: [password, { type: 'ip', range: '203.0.113.7/32' }] }, { team: { terminal: true } })).toBe(true);
+    expect(ask({ team: password }, { team: { t: true } })).toBe(true);
+  });
+});
 
 describe('computers card: the access is a status pill', () => {
   it('no rules: one button named by its state, drawn as the kit status pill in the warning tone, no chevron button', () => {

@@ -2,14 +2,16 @@
 // stay saved); Turn visitors off and on send `visitors_enabled` at once, with no confirmation (Turn link off still asks,
 // and says it refuses every call, the owner's Bots included). The off state is said in the At a glance block, in the list,
 // on the Bot's details and in the Other Bots section; the change reaches the Hoody API through the page's own route.
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import type * as Fixtures from '@app/fixtures';
 import { boot, calls, onFetch } from '@core/test/env';
 import { api } from '@core';
 import { linkOf, ROUTES } from './data';
+import fixtures from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
+import openWords from './parts/link/OpenApps.strings.en.json';
 import peerStrings from './parts/Peers.strings.en.json';
 
 const W = vi.hoisted(() => ({ sent: [] as unknown[] }));
@@ -113,6 +115,31 @@ describe('the Visitors switch on the Link tab', () => {
     expect(await screen.findByText(peerStrings['peers.private'])).toBeInTheDocument();
   });
 
+  it('a chat app that still lets everyone in is named while visitors are off, and its button opens the app\'s Settings', async () => {
+    // The sample's own apps are closed: here its Telegram app takes direct messages from anyone.
+    const states = fixtures.states as unknown as Record<string, { channels: unknown }>;
+    const sample = states.linkPrivate!;
+    const before = sample.channels;
+    sample.channels = states.channelOwnerlessOpen!.channels;
+    onTestFinished(() => { sample.channels = before; });
+    await linkTab('linkPrivate');
+    const app = strings['chan.kind.telegram'];
+    expect(await screen.findByText(openWords.direct.replace('{{app}}', app))).toBeInTheDocument();
+    expect(screen.queryByText(openWords.unread)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: openWords.goFor.replace('{{app}}', app) }));
+    // The drawer stands on Settings: the setting that says who can write is there.
+    expect(await screen.findByText(strings['set.n.dm_policy'], {}, { timeout: 20000 })).toBeInTheDocument();
+  });
+
+  it('no chat app is named when none is open, or while visitors are on', async () => {
+    for (const state of ['linkPrivate', 'channelOwnerlessOpen']) {
+      const { unmount } = await linkTab(state);
+      await screen.findByRole('heading', { name: strings['linkGlance.title'] });
+      expect(screen.queryByRole('button', { name: new RegExp(`^${openWords.go}`) })).toBeNull();
+      unmount();
+    }
+  });
+
   it('a working link with visitors on shows no private note', async () => {
     await linkTab('idle');
     await screen.findByRole('heading', { name: strings['linkGlance.title'] });
@@ -178,8 +205,11 @@ describe('what else says visitors are off', () => {
     // The page itself does not know the link is off: only a chat started from it says so.
     expect(strings['link.offPage']).toBe("The Bot's page stays up, and a chat started from it says the Bot is turned off.");
     expect(strings['link.offBody']).not.toMatch(/page/i);
-    expect(strings['link.visitors.off']).toMatch(/private/i);
-    expect(strings['link.visitors.off']).toMatch(/page is hidden/);
+    expect(strings['link.visitors.off']).toMatch(/visitor keys and the Bot's page don't work/);
+    // The switch does not close the chat apps or a phone line: the text may not call the Bot private.
+    expect(strings['link.visitors.off']).not.toMatch(/private/i);
+    expect(strings['link.visitors.off']).toMatch(/Chat apps and phone lines keep their own settings/);
+    expect(strings['addr.visitorsOffDesc']).toMatch(/Chat apps keep their own settings/);
   });
 });
 

@@ -35,6 +35,7 @@ import { startHubThemes } from '@core/hubThemes';
 import { createDashboardStore } from '../shell/myDashboards';
 import { installThemeApply } from '../shell/themePreview';
 import { installStaleChunk } from '../shell/staleChunk';
+import { startBarRoom } from '@kit/barRoom';
 import { hubLocale } from '@kit/lang';
 import { installFirstKeyMark } from '@kit/overlays/firstKey';
 import { installTransitionCancelFix } from '@kit/overlays/transitionCancel';
@@ -51,6 +52,8 @@ if (!__HUB_FIXTURES__) adoptInjectedStyles();
 installTransitionCancelFix();
 // Before anything renders: a focus moved by code draws no box until this page's first key.
 installFirstKeyMark();
+// Before anything renders: the room this browser's scroll bars take, for the boxes that keep it.
+startBarRoom();
 
 const hosted =
   false;

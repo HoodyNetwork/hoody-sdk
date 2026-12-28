@@ -84,6 +84,7 @@
   "computer.open": "Apri in Computer",
   "computer.openAccess": "Apri le sue autorizzazioni",
   "err.computerSharesFolders": "Non è stato ripristinato nulla: questo computer condivide una cartella, oppure la condivisione è ancora in fase di disattivazione. Crea un nuovo computer dallo snapshot. Oppure disattiva la condivisione, attendi qualche minuto, crea un nuovo snapshot per conservare i file più recenti e poi ripristina quello precedente.",
+  "err.rentalOnHold": "Il noleggio di questo server è terminato, quindi i suoi computer sono fermi. Quando il noleggio viene prolungato, i computer che erano in esecuzione ripartono da soli.",
   "err.computerQuarantined": "Il computer è bloccato per una verifica e non può essere modificato.",
   "err.computerBusy": "Su questo computer è ancora in corso un'altra operazione, per esempio un riavvio. Attendi un momento e riprova.",
   "err.computerNameInUse": "Questo progetto ha già un computer con quel nome. Scegline un altro.",

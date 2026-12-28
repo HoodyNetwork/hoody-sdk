@@ -10,7 +10,7 @@ export default definePage({
   title: 'title',
   description: 'The Feed: small questions one after the other, answered by a press, and what the Bots make out of the answers.',
   layout: 'canvas',
-  nav: { group: 'main', order: 32, icon: 'page-feed', label: 'title', tag: 'nav.tag', webOnly: true },
+  nav: { group: 'main', order: 32, icon: 'page-feed', label: 'title', tag: 'nav.tag', tagTip: 'nav.tagTip', webOnly: true },
   screens: [{ id: 'feed', path: '' }],
   load: () => import('./view'),
   status: 'ready',

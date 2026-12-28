@@ -60,7 +60,7 @@
 }
 
 /* The quiet facts: two short lists, beside each other at the width where the kit draws their titles so
-   (data-beside="wide"). */
+   (data-beside="wide"). Each takes the width its lines need, the rest is shared. */
 .facts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -70,7 +70,7 @@
 
 @container content (width >= 720px) {
   .facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, auto);
   }
 }
 

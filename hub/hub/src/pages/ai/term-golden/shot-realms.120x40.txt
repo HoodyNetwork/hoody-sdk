@@ -24,8 +24,8 @@ On this computer ▾     │    is a separate space with its own computers, keys
                        │
                        │
                        │  ── Your own plans ───────────────────────────────────────────────────────────────────────
-Account                │  Sign in with your own Claude, Google or ChatGPT account. Its models then
- Plans & Billing       │  answer on your own plan, not on Hoody AI credit.
+Account                │  Sign in with your own Claude, Google or ChatGPT account. Its models can
+ Plans & Billing       │  then answer on your own plan, not on Hoody AI credit.
  Referrals             │  · Choose a realm
  Keys and tokens       │    This computer is in more than one realm. A realm
  API                   │    is a separate space with its own computers, keys

@@ -29,6 +29,8 @@ const settle = async () => { for (let i = 0; i < 8; i++) await act(async () => {
 const words = (k: keyof typeof strings, v: Record<string, string> = {}) => strings[k].replace(/\{\{(\w+)\}\}/g, (_, n: string) => v[n] ?? '');
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+// The levels of the review models are reads of their own (ReviewThink.test.tsx).
+vi.mock('./ReviewThink', () => ({ ReviewThink: () => null }));
 /** The chooser stand-in: it shows which member is open and what it holds; a test picks through its props. */
 const pick = vi.hoisted(() => ({ props: null as ReviewModelProps | null }));
 vi.mock('./ReviewModel', async (real) => ({
@@ -225,6 +227,8 @@ describe('the rounds', () => {
     expect(screen.getByText(words('conflict'))).toBeTruthy();
     expect(within(row(ROUNDS)).getByText('5 rounds')).toBeTruthy();
     expect(f.q.puts).toHaveLength(1);
+    // What the person chose stays in the open editor, to save over that or to cancel.
+    expect(within(row(ROUNDS)).getByRole('button', { name: new RegExp(words('review.max_rounds.field')) })).toHaveTextContent('3 rounds');
   });
 });
 

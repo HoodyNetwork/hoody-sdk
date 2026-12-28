@@ -1,6 +1,6 @@
 // The Domains page's Free addresses view: every address of the account, what the plan includes and what is left of it.
 // `?new=1` opens Get a free address, `?address=<name>.<domain>` one address.
-import { AnatomySection, artDomain, Band, Button, DataTable, Disclosure, Drawing, EmptyState, HeldBand, Icon, PageLinkTo, StatStrip, TablePage, useDataView, useGo, useSearchParam, useStrings, type PageViews, type Stat, type ViewFilter } from '@kit';
+import { AnatomySection, artDomain, Band, Button, DataTable, Disclosure, Drawing, EmptyState, HeldBand, PageLinkTo, StatStrip, TablePage, useDataView, useGo, useSearchParam, useStrings, type PageViews, type Stat, type ViewFilter } from '@kit';
 import { useMemo } from 'react';
 import { links as billingLinks } from '../../billing/links';
 import type { View } from '../parts/common';
@@ -36,10 +36,11 @@ export function AddressesView({ views }: { views: PageViews<View> }) {
   const [shownHost, setShownHost] = useSearchParam('address');
   const book = useAddressBook({
     rows, open: shownHost ?? null,
-    setOpen: (host) => setShownHost(host ?? undefined),
+    // `gone`: a form that closes has asked by then (its `guardParams`), or its address is made or deleted.
+    setOpen: (host) => setShownHost(host ?? undefined, { gone: host === null }),
     create: asked === '1' ? {} : null,
-    setCreate: (v) => setAsked(v ? '1' : undefined),
-    onMade: (a) => go(`${links.addresses}?address=${encodeURIComponent(a.host)}`, { replace: true, keepScroll: true }),
+    setCreate: (v) => setAsked(v ? '1' : undefined, { gone: v === null }),
+    onMade: (a) => go(`${links.addresses}?address=${encodeURIComponent(a.host)}`, { replace: true, keepScroll: true, gone: true }),
   });
   const { limits } = book.now;
   const filters = useMemo<readonly ViewFilter<Address>[]>(() => [
@@ -57,7 +58,7 @@ export function AddressesView({ views }: { views: PageViews<View> }) {
     <>
       <TablePage
         header={{
-          title: p('title'), appearance: 'display', leading: <Icon name="page-domains" />, subtitle: t('help'),
+          title: p('title'), appearance: 'display', subtitle: t('help'),
           primary: none ? undefined : { label: t('get'), icon: 'plus', onPress: get, isDisabled: book.createOff !== undefined, disabledReason: book.createOff },
         }}
         views={views}

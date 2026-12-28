@@ -16,6 +16,7 @@ function normalise(e: unknown, change: boolean): Outcome {
   const d = obj(x.details) ? x.details : {};
   const details: Outcome['details'] = {};
   for (const k of ['field', 'reason', 'definition', 'job_id'] as const) if (typeof d[k] === 'string') details[k] = d[k] as string;
+  if (Array.isArray(d.efforts)) details.efforts = d.efforts.filter((e): e is string => typeof e === 'string');
   return {
     kind,
     code: typeof x.code === 'string' ? x.code.toLowerCase() : '',

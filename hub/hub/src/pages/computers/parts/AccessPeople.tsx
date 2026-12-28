@@ -17,7 +17,8 @@
 // The add form and the shown-once secret live in one small drawer: nothing behind it can be pressed, it cannot be
 // closed (or left by Back) while steps are still to send, and a close that would drop a started form or a secret not
 // yet taken asks first.
-import { type ActionSpec, Band, Button, Checkbox, CheckboxGroup, ChoiceCards, InlineActions, ConfirmDialog, CopyField, Drawer, ItemList, type MenuAction, SecretField, Stack, SubSection, TextField, useDrawer, useStrings } from '@kit';
+import { type ActionSpec, Band, Button, Checkbox, CheckboxGroup, ChoiceCards, InlineActions, ConfirmDialog, CopyField, Drawer, ItemList, type MenuAction, SecretField, Stack, SubSection, TextField, byLocale, useDrawer, useStrings } from '@kit';
+import { programName } from '@core';
 import { QuietNote } from './TabA';
 import { useMounted } from './AccessPeople.pure';
 export { useStepHold, useMounted } from './AccessPeople.pure';
@@ -27,11 +28,12 @@ import { ACCESS_PROGRAMS, type AccessProgram, hasPage, maskUrl, PROGRAMS, type P
 import pageStrings from '../strings.en.json';
 import type { Computer } from '../types';
 import { programUrl } from '../urls';
-import { type AccessMode, type AccessRules, shownRange } from './access.logic';
+import { type AccessMode, type AccessRules, shownRange, sitesIn } from './access.logic';
 import { addrGoing, addSteps, type Entry, type EntryKind, entryGroup, finishSteps, KEY_PREFIX, keyLink, makeSecret, personName, remainingSteps, removeSteps, type RunEnd, runSteps, type Step, stepKey } from './access.picked';
 import strings from './AccessDrawer.strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
+const listed = byLocale((locale) => new Intl.ListFormat(locale, { type: 'conjunction' }));
 
 const PASSWORD_LENGTH = 20;
 const KEY_LENGTH = 32;
@@ -262,6 +264,8 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
         {...(made ? { subtitle: t('perm.secretOnce'), discardText: t('acc.p.secretClose'), discardLabel: t('acc.p.secretCloseGo') } : {})}
         dirty={made !== null || (draft !== null && (draft.name !== '' || draft.picked.length > 0 || draft.all || draft.logs))}
         busy={busy}
+        // The secret is shown once: it holds the page while steps are still being sent too.
+        {...(busy && !made ? {} : { guardParams: ['sel', 'tab'] })}
         footer={
           made ? (
             <InlineActions actions={[]} primary={{ id: 'made-done', label: t('acc.p.secretDone'), onPress: () => setMade(null), ...(busy ? { disabledReason: t('acc.change.busy') } : {}) }} />
@@ -317,7 +321,8 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
               : rules.allowByDefault === false
               ? <p>{removing.kind === 'person' ? t('acc.p.removePerson', { name: maskUrl(removing.name) }) : t('acc.p.removeKey')}</p>
               : <p>{t(removing.kind === 'person' ? 'acc.p.removePersonOpen' : 'acc.p.removeKeyOpen', { name: maskUrl(removing.name) })}</p>}
-            {entries.length === 1 && rules.allowByDefault === false && !(mode.kind === 'people' && mode.myIp) ? <p>{t('acc.p.removeLast')}</p> : null}
+            {/* Not while a website stays open to everyone: somebody can still open that. */}
+            {entries.length === 1 && rules.allowByDefault === false && !(mode.kind === 'people' && mode.myIp) && sitesIn(mode).length === 0 ?<p>{t('acc.p.removeLast')}</p> : null}
           </>
         ) : ''}
         confirmIcon="trash"
@@ -344,7 +349,10 @@ const LINK_OF: Record<string, AccessProgram> = Object.fromEntries(ACCESS_PROGRAM
 
 function programsText(programs: readonly string[], t: T): string {
   return programs
-    .map((p) => (p === 'logs' ? t('acc.p.prog.logs') : p === '*' ? t('acc.adv.everyProgram') : LINK_OF[p] ? t(`acc.p.prog.${LINK_OF[p]}`) : maskUrl(p)))
+    .map((p) => {
+      const known = LINK_OF[programName(p)];
+      return p === 'logs' ? t('acc.p.prog.logs') : p === '*' ? t('acc.adv.everyProgram') : known ? t(`acc.p.prog.${known}`) : maskUrl(p);
+    })
     .join(', ');
 }
 
@@ -359,7 +367,7 @@ function checkDraft(draft: Draft, linkable: (p: ProgramLink) => boolean, taken: 
   const noPage = draft.kind === 'key' && !none && pages.length === 0;
   const noAddress = draft.kind === 'key' && !none && !noPage && !pages.some(linkable);
   const ready = !!group && !nameError && !none && !noPage && !noAddress;
-  const offReason = none ? t(draft.kind === 'key' ? 'acc.p.pickOneKey' : 'acc.p.pickOne') : noPage ? t('acc.p.noPage') : noAddress ? t('acc.p.noAddress') : t('acc.p.continueOff');
+  const offReason = none ? t(draft.kind === 'key' ? 'acc.p.pickOneKey' : 'acc.p.pickOne') : noPage ? t('acc.p.noPage', { programs: listed().format(PROGRAMS.map((p) => t(`acc.p.prog.${p}`))) }) : noAddress ? t('acc.p.noAddress') : t('acc.p.continueOff');
   return { nameError, ready, offReason };
 }
 

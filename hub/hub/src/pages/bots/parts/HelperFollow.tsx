@@ -5,6 +5,8 @@
 //     caller sends nothing on a create, and logic.ts FOLLOW_BOT once on a change.
 //   - It names the model the Bot has now, so the name changes with the choice.
 //   - A combined model is never handed on to helpers: there is no checkbox then, and one line says why a model is chosen here.
+//   - An older agent gets the Bot's model for them by a second call right after the create (data.ts helpersOnBot). When that did
+//     not go through, HelpersUnset says so where the create's end is said, with the place where it is put right.
 import { Checkbox, RowNote, useStrings } from '@kit';
 import strings from '../strings.en.json';
 
@@ -31,4 +33,9 @@ export function HelperFollow({ model, combined, follow, onFollow, access = false
       isDisabled={isDisabled}
     />
   );
+}
+
+export function HelpersUnset() {
+  const t = useStrings(strings);
+  return <RowNote>{t('helpers.unset')}</RowNote>;
 }

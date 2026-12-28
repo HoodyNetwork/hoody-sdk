@@ -3,8 +3,13 @@
     "pages/computers/parts/ComputerCard.tsx": 1,
     "pages/computers/parts/Bits.tsx": 2,
     "pages/feed/parts/FeedCard.tsx": 2,
-    "pages/feed/parts/OwnCard.tsx": 1,
-    "pages/home/parts/QuickActions.tsx": 1
+    "pages/feed/parts/OneCard.tsx": 1,
+    "pages/home/parts/QuickActions.tsx": 1,
+    "pages/home/away/AwayList.tsx": 1,
+    "pages/home/stage/Lists.tsx": 1,
+    "pages/home/stage/NowLine.tsx": 1,
+    "pages/home/stage/Programs.tsx": 2,
+    "pages/home/stage/Stage.tsx": 3
   },
   "struct.globalReach": {
     "pages/board/broadcast/broadcast.module.css": 3

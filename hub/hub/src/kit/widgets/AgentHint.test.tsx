@@ -41,9 +41,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 const tt = makeT(strings);
-/** The prompts a page shows for these facts: the main one and each starter, for a remote agent or the Hoody Agent. */
+/** The prompts a page shows for these facts: the main one and each starter, for a remote agent or the Hoody Agent. The
+ *  test world shows atlas: the Hoody Agent runs there, so an order about atlas says "this computer" to it. */
 const promptsOf = (page: AgentHintPage, facts: AgentHintFacts, to: 'remote' | 'hoody' = 'remote') => {
-  const target = agentHintTarget(tt, agentHintScope(page, facts));
+  const target = agentHintTarget(tt, agentHintScope(page, facts), to === 'hoody' && facts.computer?.computer.name === 'atlas');
   return { main: mainPrompt(tt, page, target, to), starters: AGENT_HINT_STARTERS[page].map((id) => ({ id, text: starterPrompt(tt, page, id, target, to) })) };
 };
 const tasks = (dialog: HTMLElement) => within(within(dialog).getByRole('list', { name: strings['hint.prompts.list'] })).getAllByRole('listitem');
@@ -209,7 +210,8 @@ describe('AgentHint: Prompts', () => {
     expect(primary()).toEqual([ask]);
     expect(within(dialog).queryByRole('button', { name: /^Copy the prompt:/ })).toBeNull();
     await preview(dialog, promptsOf('scripts', F, 'hoody').main);
-    expect(main).toHaveTextContent(tt('hint.preview.ids', { agent: strings['hint.prompts.hoodyLabel'] }));
+    // Nothing is shortened in it, so nothing says so: this prompt carries no id.
+    expect(main).not.toHaveTextContent(tt('hint.preview.ids', { agent: strings['hint.prompts.hoodyLabel'] }));
 
     await chooseRemote(dialog);
     const copy = within(main).getByRole('button', { name: tt('hint.copyPrompt', { title }) });
@@ -281,7 +283,9 @@ describe('AgentHint: Prompts', () => {
     const draft = dock!.draft!;
     expect(draft.text).toBe(promptsOf('programs', F, 'hoody').main);
     expect(draft.text).not.toContain('Hoody skill');
-    expect(draft.text).toContain('- Computer: "atlas" (id c0a7150000000000000000a1)\n- Realm: "Personal" (id f1f1f1f1f1f1f1f1f1f1f1f1)');
+    // It runs on that very computer: "this computer", never its name or id, and nothing to look up.
+    expect(draft.text).toContain('\n- Computer: this computer, the one you run on\n\nSteps\n');
+    for (const never of ['atlas', 'c0a7150000000000000000a1', 'Personal', 'If you cannot find']) expect(draft.text).not.toContain(never);
     // A prefill, not a start: the person reads it and presses Send.
     expect(draft.start).toBeUndefined();
     expect(draft.onStart).toBeUndefined();
@@ -296,6 +300,8 @@ describe('AgentHint: Prompts', () => {
     const other: AgentHintFacts = { realm: PERSONAL, computer: { computer: { id: 'c0a7150000000000000000b2', name: 'borea' }, realm: PERSONAL } };
     await mount(<AgentHint page="scripts" facts={other} />);
     const dialog = await open();
+    // Another computer is reached through the account only: the drawer says so before anything is pressed.
+    expect(within(dialog).getByRole('radio', { name: strings['hint.prompts.hoodyLabel'] })).toHaveAccessibleDescription(strings['hint.who.hoodySignIn']);
     await userEvent.click(within(dialog).getByRole('button', { name: tt('hint.askNamed', { title: strings['hint.scripts.title.main'] }) }));
     await vi.waitFor(() => expect(dock!.draft?.text).toBe(promptsOf('scripts', other, 'hoody').main));
     expect(dock!.draft!.text).toContain('"borea" (id c0a7150000000000000000b2)');

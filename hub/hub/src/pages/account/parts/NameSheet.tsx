@@ -134,6 +134,7 @@ export function NameSheet({ open, onClose, onDone }: NameSheetProps) {
       height="fit"
       returnFocus={() => (hostEnv().browserPage === true ? document.querySelector<HTMLElement>('[data-section="profile"] button') : null)}
       dirty={!held && value !== null && value !== current}
+      {...(rename.running ? {} : { guardParams: ['sheet'] })}
       busy={rename.running}
       footer={
         held ? (

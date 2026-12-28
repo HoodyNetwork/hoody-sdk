@@ -20,5 +20,5 @@
      │                                                                    │
  Your│                                           [Close]   Extend rental  │ver
  Auto└────────────────────────────────────────────────────────────────────┘
- never your card. If it is off or the balance is too low, the server stops on
+ never your card. If it is off or the balance is too low, a paid plan's server
  Page shortcuts paused

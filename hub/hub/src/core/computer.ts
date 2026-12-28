@@ -147,6 +147,13 @@ export function computerStanding(row: { readonly status?: unknown; readonly serv
   return row.server_expired === true && s !== 'gone' && s !== 'reinstalled' ? 'expired' : s;
 }
 
+/** The one rule for "needs a look": Home's count, the Computers page's count and its "Need a look" filter all ask it, so
+ *  the three name the same computers. Not one that runs, is on its way, is stopped or is paused. */
+export function computerNeedsLook(row: { readonly status?: unknown; readonly server_expired?: unknown }): boolean {
+  const s = computerStanding(row);
+  return s !== 'running' && s !== 'starting' && s !== 'stopped' && s !== 'paused';
+}
+
 let remembered: ReturnType<typeof localSetting> | null = null;
 function slot() { return remembered || (remembered = localSetting('hub_active_computer:{uid}', { account: true })); }
 

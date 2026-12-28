@@ -10,8 +10,8 @@
 //     tail ("Files: opened …/backup.tar.gz"), plain text is cut at its end with one "…"; a visitor keeps its end.
 // Narrow lists shed Visitor, then Took, then From, as the web's container query does.
 import { Button, Skeleton, StatusPill, formatNumber } from '@kit';
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { durationOf, isData, leadOf, outcomeOf, sourceHasVisitor, sourceOf, titleOf, toneOf, visitorOf, type DataItem } from '../logic';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { broughtBy, durationOf, isData, leadOf, outcomeOf, seenRow, sourceHasVisitor, sourceOf, titleOf, toneOf, visitorOf, withSeen, type DataItem, type Presses } from '../logic';
 import type * as Web from './LogList';
 import { useIpLookup } from './useIpLookup';
 import { asTx, clockTime, dayLabel, formatDuration } from './words';
@@ -48,7 +48,10 @@ export const LogList: typeof Web.LogList = ({ t, snap, selected, onSelect, onOld
   const tx = asTx(t);
   const [size, onSize] = useBoxSize();
   const width = size?.width ?? 80;
-  const items = snap.items;
+  // Show newer was pressed: a mark stands above the row that was the first then (as the web), and `bring` waits for the lines.
+  const [presses, setPresses] = useState<Presses>({});
+  const bring = useRef(false);
+  const items = useMemo(() => withSeen(snap.items, seenRow(snap.items, presses)), [snap.items, presses]);
   const data = useMemo(() => items.filter(isData), [items]);
   const cursorKey = cursorKeyOf(active, data);
   const cursor = Math.max(0, items.findIndex((x) => x.k === cursorKey));
@@ -61,6 +64,25 @@ export const LogList: typeof Web.LogList = ({ t, snap, selected, onSelect, onOld
   // "Jump to newest" shows the top (the view only, as the web's scrollTop = 0).
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (snap.jump) w.scroll(-w.total); }, [snap.jump]);
+  // The lines Show newer asked for fill the window down to the mark and the row that was the first. When the newest line
+  // was in the list already, that line shows, and the cursor stands on it.
+  useEffect(() => {
+    if (!bring.current) return;
+    const { mark, none } = broughtBy(items, presses, snap);
+    if (mark < 0 && !none) return;
+    bring.current = false;
+    if (none) { if (data[0]) onActive(data[0].k); w.scroll(-w.total); }
+    else w.scroll(Math.max(0, mark + 2 - w.view) - w.top);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, snap.moreNewer, snap.newerBusy]);
+  const showNewer = () => {
+    const first = data[0]?.k;
+    // Without a cursor of the reader's own it stays on that row: up goes into the newer lines.
+    if (active === undefined && first !== undefined) onActive(first);
+    setPresses({ now: first, was: seenRow(snap.items, presses) });
+    bring.current = true;
+    onNewer();
+  };
 
   const moveTo = (i: number) => {
     if (!data.length) return;
@@ -222,7 +244,7 @@ export const LogList: typeof Web.LogList = ({ t, snap, selected, onSelect, onOld
         </Box>
       )}
       {snap.moreNewer && !snap.liveOn && (
-        <Box dir="row" shrink={0}><Button size="sm" variant="secondary" onPress={onNewer}>{t('act.newer')}</Button></Box>
+        <Box dir="row" shrink={0}><Button size="sm" variant="secondary" busy={!!snap.newerBusy} onPress={showNewer}>{t('act.newer')}</Button></Box>
       )}
       {head}
       <Box dir="row" grow={1} minHeight={0}>

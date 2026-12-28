@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import shellStrings from '@shell/strings.en.json';
 import type * as Data from './data';
 import defaultFixtures from './fixtures';
+import { links } from './links';
 import type { RawSchedules } from './logic';
 import { opsStore } from './parts/ops';
 import page from './page';
@@ -62,6 +63,14 @@ describe('schedules: a link that names its computer', () => {
     await pressDelete();
     expect(w.sent.map((x) => x.to)).toEqual([B.id]);
     expect(r.router.state.location.search).not.toHaveProperty('computer');
+  }, 30000);
+
+  it('New schedule for B while the top bar shows A (AI, "Do it every day"): the form opens, and on B', async () => {
+    const at = shown();
+    const r = await renderPage(page, { realm: 'all', rules: rows([A, B]), path: links.createOn(computerSel(B)) });
+    expect(await screen.findByText(strings['nw.ai.what'])).toBeInTheDocument();
+    await waitFor(() => expect(at.current).toBe(B.id));
+    expect(r.router.state.location.search).toEqual({ edit: 'new' });
   }, 30000);
 
   it('two computers fit an older link: both are shown, nothing can be pressed, and the picked one is shown', async () => {

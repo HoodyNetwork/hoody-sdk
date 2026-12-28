@@ -341,6 +341,8 @@ for (const place of ['chat', 'task'] as const) {
       await noSideScroll(page);
       await allow(page).tap();
       await expect.poll(async () => (await allow(page).count()) === 0 || (await allow(page).isDisabled()), 'the next tap allows').toBe(true);
+      // The answer has arrived before the page is left: a page left before that says, rightly, "Your answer may have gone through".
+      await expect(allow(page)).toHaveCount(0);
     }
   });
 }

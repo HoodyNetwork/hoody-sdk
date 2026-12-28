@@ -25,12 +25,19 @@ const allRealms = async (): Promise<void> => {
   expect(await switchTo('all')).toBe(true);
 };
 const wait = (ms: number): Promise<void> => new Promise((r) => { setTimeout(r, ms); });
-async function until(ok: () => boolean, tries = 40): Promise<void> { for (let i = 0; i < tries && !ok(); i++) { await wait(50); await s!.settle(); } }
+/** Until the state is there, 45 seconds at most: a busy computer takes seconds for what a free one does at once. Measured with
+ *  performance.now(): Date stands still in a rendered page, so a wait counted with it would never end. */
+async function until(ok: () => boolean): Promise<void> { for (const end = performance.now() + 45_000; !ok() && performance.now() < end;) { await wait(50); await s!.settle(); } }
+/** The state's own timer in these cases. A frame has to settle between two reads: with 60 ms a busy computer never got there, so one
+ *  settle used up the quick reads (setupAwayPoll.fast) and the next read was two minutes away. */
+const AWAY_MS = 1500;
+/** Home's checks for the computer, as calm for the same reason. */
+const OWNED = { ms: 500, slowMs: 700 };
 const atlas = { id: 'a'.repeat(24), name: 'atlas', status: 'running', project_id: 'b'.repeat(24), server_name: 'n12', realm_ids: [], created_at: '2026-11-11T08:59:00.000Z', server: { country: 'SG', city: 'Singapore', display_name: 'Swift Otter' } };
 
 test('the check done in a browser: the panel goes and the computer shows, with no key pressed', async () => {
-  setupAwayPoll.ms = 60;
-  Object.assign(ownedPoll, { ms: 60, slowMs: 150 });
+  setupAwayPoll.ms = AWAY_MS;
+  Object.assign(ownedPoll, OWNED);
   const world = { owned: false, made: false, statusReads: 0 };
   s = await renderPage({
     page: 'home', fx: 'checkRequired', cols: 120, rows: 40, afterBoot: allRealms,
@@ -86,8 +93,8 @@ test('an invite panel is never read again by itself', async () => {
 }, 240_000);
 
 test('the computer comes late: Home says it is being prepared, keeps checking, and shows it', async () => {
-  setupAwayPoll.ms = 60;
-  Object.assign(ownedPoll, { ms: 60, max: 2, slowMs: 150 });
+  setupAwayPoll.ms = AWAY_MS;
+  Object.assign(ownedPoll, OWNED, { max: 2 });
   const world = { owned: false, made: false, listReads: 0 };
   s = await renderPage({
     page: 'home', fx: 'checkRequired', cols: 120, rows: 40, afterBoot: allRealms,
@@ -110,7 +117,7 @@ test('the computer comes late: Home says it is being prepared, keeps checking, a
   expect(s.frame).not.toContain(strings['action.getComputer']);
   // The first checks (ownedPoll.max of them) pass with no computer: still being prepared, never "taking longer, retry".
   const at = world.listReads;
-  await until(() => world.listReads >= at + 4, 80);
+  await until(() => world.listReads >= at + 4);
   expect(world.listReads).toBeGreaterThanOrEqual(at + 4);
   expect(s.frame).toContain(strings['setup.provisioning.title']);
   expect(s.frame).not.toContain(strings['setup.stalled.title']);
@@ -118,14 +125,14 @@ test('the computer comes late: Home says it is being prepared, keeps checking, a
   // It comes late: the slow checks find it.
   world.made = true;
   const context = (): string => s!.frame.split('\n').find((l) => l.includes('All realms') && l.includes('Swift Otter')) ?? '';
-  await until(() => context().includes('atlas'), 80);
+  await until(() => context().includes('atlas'));
   expect(context()).toContain('atlas');
   expect(s.frame).not.toContain(strings['setup.provisioning.title']);
   expect(s.failures).toEqual([]);
 }, 240_000);
 
 test('a failed read stops the reads by themselves; Check again is offered', async () => {
-  setupAwayPoll.ms = 40;
+  setupAwayPoll.ms = AWAY_MS;
   const world = { fail: false, statusReads: 0 };
   s = await renderPage({
     page: 'home', fx: 'checkRequired', cols: 120, rows: 40, afterBoot: allRealms,
@@ -145,9 +152,9 @@ test('a failed read stops the reads by themselves; Check again is offered', asyn
   world.fail = true;
   await until(() => s!.frame.includes(strings['setup.capacity.again']));
   expect(s.frame).toContain(strings['setup.capacity.again']);
-  // From the failed read on: no read by itself (20 intervals pass).
+  // From the failed read on: no read by itself (three intervals pass).
   const failedAt = world.statusReads;
-  for (let i = 0; i < 16; i++) { await wait(50); await s.settle(); }
+  for (const end = performance.now() + 3 * AWAY_MS; performance.now() < end;) { await wait(50); await s.settle(); }
   expect(world.statusReads).toBe(failedAt);
 }, 240_000);
 

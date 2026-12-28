@@ -40,7 +40,7 @@ export function Rows({ label, across = 1, children }: { label: string; across?: 
 
 /** One row: a lead mark, the name and one quiet line as a single press target, then frameless actions. The press target
  *  is a button; its accessible name is the name followed by the quiet line. */
-export function PressRow({ icon, name, meta, address, about, isDisabled, onPress, actions }: {
+export function PressRow({ icon, name, meta, address, about, aboutShown, isDisabled, onPress, actions }: {
   icon: IconName;
   name: string;
   meta: ReactNode;
@@ -49,6 +49,8 @@ export function PressRow({ icon, name, meta, address, about, isDisabled, onPress
   address?: ReactNode;
   /** What the row opens, in a sentence: said to screen readers only, the name says it to the eye. */
   about?: string;
+  /** Where the name does not say it to the eye: `about` is drawn too, whole, under the quiet line. */
+  aboutShown?: boolean;
   isDisabled?: boolean;
   onPress: () => void;
   actions?: ReactNode;
@@ -70,6 +72,8 @@ export function PressRow({ icon, name, meta, address, about, isDisabled, onPress
               <RowAddress>{address}</RowAddress>
             </span>
           )}
+          {/* Said once: the description below holds the same words. */}
+          {about && aboutShown ? <span className={s.rowMeta} aria-hidden="true">{about}</span> : null}
         </span>
       </button>
       {about ? <span id={aboutId} hidden>{about}</span> : null}

@@ -43,12 +43,43 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The count as parts (as an item's meta line, anatomy.module.css): the dot stands in the gap before its part; a part that
+   starts a line hangs its dot before the line, where the line cuts it off, so no line starts or ends with a dot. */
+.parts {
+  --meta-sep: var(--sp-3);
+
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--meta-sep);
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.parts > span + span {
+  margin-inline-start: calc(-1 * var(--meta-sep));
+  padding-inline-start: var(--meta-sep);
+}
+
+.dot {
+  display: inline-block;
+  inline-size: var(--meta-sep);
+  margin-inline-start: calc(-1 * var(--meta-sep));
+  text-align: center;
+}
+
 .sentence {
   max-width: 64ch;
   margin: 0;
   color: var(--hx-ink);
   font: var(--t-heading);
   overflow-wrap: anywhere;
+}
+
+/* A sentence of two halves (`long`): one type step less on a phone's plate. */
+@container (width < 480px) {
+  .long {
+    font: var(--t-section);
+  }
 }
 
 /* The one coloured phrase: the colour carries the tone, the weight keeps it legible without colour. */

@@ -42,7 +42,8 @@ test('a late first frame is waited out at 80x24 and 120x40; a text that never co
     } });
   };
   const framesOut = path.join(TMP, 'frames');
-  const r = await runPageGoldens('tunnels', { update: true, strict: false, render, dir, framesOut });
+  // The page's default state beside the two: an ordinary case is drawn and stored as always.
+  const r = await runPageGoldens('tunnels', { update: true, strict: false, render, dir, framesOut, cases: [cases[0]!, late, never] });
   // Waited out: both stored frames of the late shot are the page, with its text.
   for (const size of ['80x24', '120x40']) {
     const f = fs.readFileSync(path.join(dir, `shot-pull-detail.${size}.txt`), 'utf8');

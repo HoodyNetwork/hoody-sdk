@@ -1,12 +1,20 @@
 // The Activity log draws again on every token of a live reply: the rows already there are not drawn again (LogItem is
 // memoized, and the file Bot and a runtime row's place, made anew on each render, compare by their fields).
+// A long thread: the log hands its rows to React in parts, so a new row at the end, a token of a reply or older rows above make no
+// element for the rows that are the same, and the box that scrolls the log is not searched for again at each of them.
+import type * as JsxDev from 'react/jsx-dev-runtime';
 import { render } from '@app/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Logic from './logic';
 import type { LogPage, LogRow } from './data';
-import { ActivityLog } from './parts/ActivityTab';
+import { ActivityLog, LogItem } from './parts/ActivityTab';
 
-const h = vi.hoisted(() => ({ drawn: 0 }));
+const h = vi.hoisted(() => ({ drawn: 0, made: [] as unknown[] }));
+// Every element that is made, by its kind.
+vi.mock('react/jsx-dev-runtime', async (orig) => {
+  const m = await orig<typeof JsxDev>();
+  return { ...m, jsxDEV: (...a: Parameters<typeof m.jsxDEV>) => { h.made.push(a[0]); return m.jsxDEV(...a); } };
+});
 // messageText runs once per drawn message row (the rows' texts start "Reply" or "Edited"; the live reply's are its tail).
 vi.mock('./logic', async (orig) => {
   const l = await orig<typeof Logic>();
@@ -49,5 +57,76 @@ describe('the log rows on a live reply', () => {
     h.drawn = 0;
     r.rerender(<ActivityLog {...logProps} page={edited} fileBot={{ ...fileBot(), uid: 'u2' }} tail="Look" />);
     expect(h.drawn).toBe(3);
+  });
+});
+
+describe('a thread of 500 rows', () => {
+  const NOW = Date.parse('2026-11-06T10:00:00Z');
+  const said = (seq: number, o: Partial<LogRow> = {}) => row(seq, { kind: seq % 2 ? 'user' : 'bot', text: `Message ${seq}`, at: new Date(NOW - 7_200_000 + seq * 1000).toISOString(), ...o });
+  const rows = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => said(from + i));
+  const log = (all: LogRow[], o: { tail?: string; hideTasks?: boolean } = {}) => <ActivityLog {...logProps} page={{ ...page, rows: all }} reading {...o} />;
+  const items = () => [...document.querySelectorAll<HTMLElement>('ol > li')];
+  const madeIn = (f: () => void) => { h.made = []; f(); return h.made.filter((k) => k === LogItem).length; };
+  const all = rows(1, 500);
+
+  beforeEach(() => { vi.setSystemTime(NOW); });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('a new row at the end makes elements for the last rows alone, and no old row changes its element', () => {
+    const r = render(log(all));
+    const before = items();
+    const made = madeIn(() => r.rerender(log([...all, said(501)])));
+    expect(items()).toHaveLength(501);
+    expect(made).toBeGreaterThan(0);
+    expect(made).toBeLessThanOrEqual(25);
+    expect(items().slice(0, 500).every((li, i) => li === before[i])).toBe(true);
+  });
+
+  it('rows that come one by one never move an old row to another element', () => {
+    const r = render(log(all));
+    const before = items();
+    for (const to of [501, 524, 525, 526, 551]) r.rerender(log([...all, ...rows(501, to)]));
+    expect(items()).toHaveLength(551);
+    expect(items().slice(0, 500).every((li, i) => li === before[i])).toBe(true);
+  });
+
+  it('older rows loaded above, and task updates hidden, leave the other rows the elements they were', () => {
+    const later = rows(113, 500);
+    const r = render(log(later));
+    const before = items();
+    r.rerender(log([...rows(1, 112), ...later]));
+    expect(items()).toHaveLength(500);
+    expect(items().slice(112).every((li, i) => li === before[i])).toBe(true);
+    const mixed = later.map((x) => (x.seq % 10 === 0 ? { ...x, kind: 'gone' as const } : x));
+    r.rerender(log(mixed));
+    const kept = items().filter((li) => li.dataset.kind === undefined);
+    r.rerender(log(mixed, { hideTasks: true }));
+    expect(items()).toHaveLength(kept.length);
+    expect(items().every((li, i) => li === kept[i])).toBe(true);
+  });
+
+  it('a token of a reply makes no row element, also when five seconds have passed', () => {
+    const r = render(log(all, { tail: 'Look' }));
+    expect(madeIn(() => r.rerender(log(all, { tail: 'Looking' })))).toBe(0);
+    vi.setSystemTime(NOW + 5_000);
+    expect(madeIn(() => r.rerender(log(all, { tail: 'Looking at' })))).toBe(0);
+  });
+
+  it('a time is said anew exactly when its words change', () => {
+    const words = () => items().at(-1)!.querySelector('time')!.textContent;
+    const fresh = said(501, { at: new Date(NOW).toISOString() });
+    const r = render(log([fresh], { tail: 'a' }));
+    for (const [later, want] of [[5, /5 seconds/], [44, /45 seconds|44 seconds/], [46, /1 minute/], [100, /2 minutes/], [2_699, /45 minutes/], [2_701, /1 hour/], [79_201, /22 hours|yesterday|1 day/]] as const) {
+      vi.setSystemTime(NOW + later * 1000);
+      r.rerender(log([fresh], { tail: `a${later}` }));
+      expect(words()).toMatch(want);
+    }
+  });
+
+  it('a token of a reply does not search for the scrolling box again', () => {
+    const r = render(log(all, { tail: 'Look' }));
+    const asked = vi.spyOn(window, 'getComputedStyle');
+    r.rerender(log(all, { tail: 'Looking' }));
+    expect(asked).not.toHaveBeenCalled();
   });
 });

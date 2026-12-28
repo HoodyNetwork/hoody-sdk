@@ -11,11 +11,12 @@
 // Replace sends the ids of the records in the way the page listed (replace_record_ids): the API deletes them only if they
 // are exactly the ones in the way now, else it refuses and deletes nothing, and the page lists the new set.
 import {
-  AnatomySection, Band, Button, Checkbox, ChoiceCards, ComputerPicker, ConfirmDialog, CopyField, Facts, Form, FormFooter, FormSection, HeldBand, LeaveGuard, NumberField, PickerField, Stack,
+  AnatomySection, Band, Beside, Button, Checkbox, ChoiceCards, ComputerPicker, ConfirmDialog, CopyField, Facts, Form, FormFooter, FormSection, HeldBand, LeaveGuard, NumberField, PickerField, Stack,
   StaticTable, StatusPill, TextButton, focusSection, formatDateTime, useComputerChoice, useStrings,
 } from '@kit';
 import { computerPresentation, computerHref, computerSel, computersMore, useComputersAll } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNewComputer } from '../../computers/links';
 import { invalidate, useLimits, useRecords, useTlds, useWrite, type PointVars, type UnpointVars } from '../data';
 import { abuseHeld, pointConflicts, recordData, rowRef, tldFor, type DnsRecord, type Domain, type PointAnswer, type RecordInput } from '../logic';
 import strings from '../strings.en.json';
@@ -289,9 +290,11 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
   const changed = computer !== d.point?.computerId || !Object.is(port, d.point ? (d.point.port ?? Number.NaN) : 80) || (apexPick !== null && apexPick !== (d.point ? redirects : true)) || replace;
   const unsaved = changed && !waiting && !(answer !== null && readAt <= answer.at);
   const hasNotice = held.length > 0 || refusal.shown !== null || Boolean(answer?.until) || records.isError || locked.length > 0 || limits.data?.pointing === false || (custom && !(toCreate && toCreate.length > 0));
+  const adding = useNewComputer(setComputer);
   return (
     <>
       <LeaveGuard active={unsaved} saving={point.running} params={TAB} />
+      <Beside panel={adding.panel} />
       {d.point && (
         <AnatomySection
           id="domains-point-now"
@@ -381,6 +384,7 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
                   more={computersMore(computers)}
                   value={computer}
                   onChange={setComputer}
+                  add={adding.add}
                   placeholder={t('point.pick')}
                   status={computers.failed ? { error: computers.error, onRetry: computers.retry } : undefined}
                   isDisabled={point.running || blocked}

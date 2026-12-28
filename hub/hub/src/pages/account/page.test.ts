@@ -3,6 +3,7 @@
 import { bootFixtureCore } from '@core';
 import { act } from '@testing-library/react';
 import { bump } from '@core/ctx';
+import { answer, asks, step } from '@app/testing.kept';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import kitStrings from '@kit/strings.en.json';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -246,10 +247,14 @@ describe('account page', () => {
   });
 
   it('a sheet closed through the URL forgets what was typed', async () => {
-    const { router } = await renderPage(page, { path: '/account?sheet=password' });
+    const r = await renderPage(page, { path: '/account?sheet=password' });
+    const { router } = r;
     const dialog = await openDialog();
     await userEvent.type(within(dialog).getAllByLabelText(/password/i, { selector: 'input' })[0] as HTMLElement, 'old-secret');
-    await router.navigate({ to: '/account', search: {} } as never);
+    // Something typed: the sheet asks first (words-kept.test.tsx).
+    await step(r, '/account');
+    await asks();
+    await answer('discard');
     await waitFor(() => expect(document.querySelector('[role="dialog"] input[type="password"]')).toBeNull());
     await router.navigate({ to: '/account', search: { sheet: 'password' } } as never);
     const again = await openDialog();
@@ -257,12 +262,15 @@ describe('account page', () => {
   });
 
   it('after Discard the setup secrets are gone from the page: reopening shows step 1 and no QR', async () => {
-    const { router } = await renderPage(page, { state: 'twofa-off', path: '/account?sheet=setup' });
+    const r = await renderPage(page, { state: 'twofa-off', path: '/account?sheet=setup' });
+    const { router } = r;
     const dialog = await openDialog();
     await userEvent.type(within(dialog).getByLabelText(strings['pw.current']), 'pw');
     await userEvent.click(within(dialog).getByRole('button', { name: strings['2fa.next'] }));
     expect(await within(dialog).findByRole('img', { name: strings['2fa.qrAlt'] })).toBeInTheDocument();
-    await router.navigate({ to: '/account', search: {} } as never);
+    await step(r, '/account');
+    await asks();
+    await answer('discard');
     await waitFor(() => expect(screen.queryByRole('img', { name: strings['2fa.qrAlt'] })).not.toBeInTheDocument());
     await router.navigate({ to: '/account', search: { sheet: 'setup' } } as never);
     const again = await openDialog();

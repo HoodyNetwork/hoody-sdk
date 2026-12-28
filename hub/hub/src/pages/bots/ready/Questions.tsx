@@ -1,6 +1,6 @@
 // The questions of a ready-made Bot in its Add drawer: each with an example or with its usual answers to press (asks.ts).
 // The needed ones come first; the rest stand in a group of their own that says they can wait.
-import { Button, ComputerPicker, FormSection, PanelHint, PickerField, RadioGroup, Row, RowNote, Stack, TextField, followPageLink, useGo, usePageLink, useStrings, type ComputerChoice, type Option } from '@kit';
+import { Button, ComputerPicker, FormSection, PanelHint, PickerField, RadioGroup, Row, RowNote, Stack, TextField, followPageLink, useGo, usePageLink, useStrings, type ComputerChoice, type Option, type PickerAdd } from '@kit';
 import type { ReactNode } from 'react';
 import { links as computerLinks } from '../../computers/links';
 import pageStrings from '../strings.en.json';
@@ -16,13 +16,17 @@ export interface QuestionsProps {
   /** The computers a Bot can use now, as the picker shows them, and the others, each with its reason. */
   rows: readonly ComputerChoice[];
   offRows: readonly ComputerChoice[];
+  /** "New computer" for the folder of that question (AddDrawer draws its form beside the drawer). */
+  addFor: (question: string) => PickerAdd | undefined;
+  /** Said under that computer while the new one starts. */
+  waits: string | undefined;
   /** By question, and by computerPart for the computer of a folder. */
   errors: Readonly<Record<string, string>>;
   /** What the focus goes to when that part needs the person. */
   onPart: (part: string, el: HTMLElement | null) => void;
 }
 
-export function Questions({ bot, said, onSaid, around, rows, offRows, errors, onPart }: QuestionsProps) {
+export function Questions({ bot, said, onSaid, around, rows, offRows, addFor, waits, errors, onPart }: QuestionsProps) {
   const t = useStrings(strings);
   const ts = useStrings(pageStrings);
   const go = useGo();
@@ -67,19 +71,20 @@ export function Questions({ bot, said, onSaid, around, rows, offRows, errors, on
     if (help?.folder) {
       const part = computerPart(q.id);
       const from = sources(own, around);
+      const add = addFor(q.id);
       const choices = [...rows.filter((c) => from.ids.includes(c.id)), ...offRows];
       return (
         <Stack key={q.id} gap={4}>
           {alone(bot, around) && (
             <Stack gap={2}>
               <PanelHint icon="computer">{t('ask.source.alone')}</PanelHint>
-              {toComputers && <Row><Button size="sm" onPress={() => (toComputers.kind === 'hub' ? go(computerLinks.create) : followPageLink(toComputers, go))}>{ts('list.noComputer.action')}</Button></Row>}
+              {waits ? <RowNote>{waits}</RowNote> : toComputers && <Row><Button size="sm" onPress={() => (add ? add.onPress() : toComputers.kind === 'hub' ? go(computerLinks.create) : followPageLink(toComputers, go))}>{ts('list.noComputer.action')}</Button></Row>}
             </Stack>
           )}
           {choices.length > 0 && (
             <div tabIndex={-1} ref={(el) => onPart(part, el)}>
-              <PickerField label={t('ask.source.computer')} errorMessage={errors[part]}>
-                <ComputerPicker label={t('ask.source.computer')} computers={choices} value={from.picked} onChange={(computer) => onSaid(q.id, { ...own, computer })} />
+              <PickerField label={t('ask.source.computer')} description={waits} errorMessage={errors[part]}>
+                <ComputerPicker label={t('ask.source.computer')} computers={choices} value={from.picked} add={add} onChange={(computer) => onSaid(q.id, { ...own, computer })} />
               </PickerField>
             </div>
           )}

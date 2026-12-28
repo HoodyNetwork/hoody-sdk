@@ -43,7 +43,7 @@ function Host(o: Partial<ComposerProps>) {
     <Composer
       draft={draft} setDraft={setDraft} inputRef={inputRef} placeholder="Ask anything" max={4000}
       canSend={atts.length > 0} onSend={sent} notes={[]} attachments={atts}
-      onAddFiles={(files) => { added(files); setAtts((a) => [...a, ...files.map((f) => ({ id: f.name, kind: 'image' as const, name: f.name, meta: '1 KB' }))]); }}
+      onAddFiles={(files) => { if (files instanceof Promise) throw new Error('only the terminal hands over a read'); added(files); setAtts((a) => [...a, ...files.map((f) => ({ id: f.name, kind: 'image' as const, name: f.name, meta: '1 KB' }))]); }}
       onRemoveAttachment={() => {}} flash={false} onTyping={() => {}} screenshot={place()}
       {...o}
     />

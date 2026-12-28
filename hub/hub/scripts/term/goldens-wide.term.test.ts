@@ -27,16 +27,16 @@ test('a wide case stores 80x24, 120x40 and 200x50 frames, is drawn at 240x67 wit
   fs.mkdirSync(dir, { recursive: true });
   const drawn: string[] = [];
   const render: Parameters<typeof runPageGoldens>[1]['render'] = async (o) => { drawn.push(`${o.fx ?? 'default'}@${o.cols}x${o.rows}`); return renderPage(o); };
-  await runPageGoldens('api', { update: true, strict: false, render, dir });
   const cases = (await casesOf('api')).filter((c) => !c.steps);
   const key = (c: { fx: string | null }): string => c.fx ?? 'default';
   const first = cases[0]!;
+  const narrow = cases.find((c) => !c.wide && !c.loading);
+  await runPageGoldens('api', { update: true, strict: false, render, dir, cases: narrow ? [first, narrow] : [first] });
   expect(first.wide).toBe(true);
   expect(drawn).toEqual(expect.arrayContaining([`${key(first)}@200x50`, `${key(first)}@240x67`]));
   const files = fs.readdirSync(dir);
   expect(files).toContain(`${first.name}.200x50.txt`);
   expect(files.filter((f) => f.endsWith('.240x67.txt'))).toEqual([]);
-  const narrow = cases.find((c) => !c.wide && !c.loading);
   if (narrow) {
     expect(files.filter((f) => f.startsWith(`${narrow.name}.`) && f.endsWith('.txt')).sort()).toEqual([`${narrow.name}.120x40.txt`, `${narrow.name}.80x24.txt`]);
     expect(drawn.filter((d) => d.startsWith(`${key(narrow)}@`)).every((d) => /@(80x24|120x40)$/.test(d))).toBe(true);

@@ -34,7 +34,7 @@
   "label.radio": "プラン",
   "label.tabs": "セクション",
   "sec.tabsRow": "ツールバーの操作部品と同じ行のタブ",
-  "sec.tabsRowDesc": "toolbarRow：タブは線の上に並び、前後の操作部品は線から8px上に配置します。選択中のタブのラベルは操作部品と同じ高さです。",
+  "sec.tabsRowDesc": "toolbarRow：タブと前後の操作部品は同じ高さで、一列にそろいます。",
   "frame.title": "コントロールのサイズ",
   "frame.meta": "行全体のサイズを変更します。どちらのサイズでもタッチ領域の広さは変わりません。",
   "frame.regular": "標準",

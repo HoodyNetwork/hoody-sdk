@@ -29,7 +29,7 @@ import { useBoundConfirm } from '../confirm';
 import { useHeld, useKept, useView } from '../kept';
 import { botsOwn, sessionsOf, titleOf, type Session } from '../../parts/chats.logic';
 import {
-  ENDS, EMPTY_DRAFT, LOOP_PRECOND_CAP, actionsFor, bodyOf, boundsOf, createChangeStore, draftOf, limitsOf, loopsApi, newLoopKey, type Action, type ChangeStore, type ChangeView, type Draft, type DraftProblem, type End, type Unit,
+  ENDS, EMPTY_DRAFT, LOOP_PRECOND_CAP, actionsFor, bodyOf, boundsOf, createChangeStore, draftOf, limitsOf, loopsApi, newLoopKey, startsLoop, type Action, type ChangeStore, type ChangeView, type Draft, type DraftProblem, type End, type Unit,
 } from './edit';
 import { everyOf, type LoopRow } from './logic';
 import strings from './Edit.strings.en.json';
@@ -340,11 +340,12 @@ export function LoopDetailFrame({ row, computer, status, facts }: LoopActionsPro
   // What this loop offers now: a confirm whose loop or action it no longer is is discarded, and sends nothing.
   // An expired loop's new end time starts it again: an end-time confirm carries that meaning (its pid), and a change of
   // it is a change of what is offered, so the confirm is discarded and says so.
-  const starts = row.state === 'expired' ? 'starts' : '';
+  // The same for a run now on a loop paused after errors: it turns the loop back on, so it asks first.
+  const starts = (a: Action) => (startsLoop(a, row.state) ? 'starts' : '');
   // A start again keeps the limits shown in its confirm: a change of them is a change of what is offered.
   // A Replace also stands for whether the loop has an end time: its form asks for one, or starts at "never".
   const asListed = { max_cost_usd: row.maxCostUsd, max_wall_ms: row.maxWallMs, expires_at: row.expiresAt };
-  const pidOf = (a: Action) => (a === 'extend' ? starts : a === 'restart' ? limitsOf(asListed) : a === 'replace' ? boundsOf(asListed) : '');
+  const pidOf = (a: Action) => (a === 'restart' ? limitsOf(asListed) : a === 'replace' ? boundsOf(asListed) : starts(a));
   const c = useBoundConfirm<Action>({ target: row.key, offered: (a, pid) => acts.includes(a) && pid === pidOf(a), identify: (a, pid) => store.identify(a, pid) });
   // An end the dialog no longer offers (Never, once the loop expired) is reset, never sent.
   useEffect(() => {
@@ -362,8 +363,10 @@ export function LoopDetailFrame({ row, computer, status, facts }: LoopActionsPro
     confirmDisabled: c.reading || c.unreadable || !c.ask?.ident,
   });
   const readNote = c.unreadable ? t('confirm.unreadable') : c.reading ? t('confirm.reading') : '';
+  /** Whether a press sends at once: a resume, and a run now that only runs (not one that turns the loop back on). */
+  const atOnce = (a: Action) => a === 'resume' || (a === 'runNow' && starts(a) === '');
   const press = (a: Action) => {
-    if (a === 'resume' || a === 'runNow') return void store.run(a, undefined, null, guarded);
+    if (a !== 'replace' && atOnce(a)) return void store.run(a, undefined, null, guarded);
     if (a === 'replace') {
       // The form went without the person closing it (the loop changed under it, or the Replace was not taken): what they typed
       // stands in the next one.
@@ -382,7 +385,7 @@ export function LoopDetailFrame({ row, computer, status, facts }: LoopActionsPro
   // Pause and Resume are one switch (never offered together) with one id, so the focus goes from the pressed one to the other.
   const spec = (a: Action): ActionSpec => ({
     id: a === 'pause' || a === 'resume' ? 'loop-running' : `loop-${a}`, label: t(`a.${a}` as 'a.pause'), onPress: () => press(a),
-    ...(a === 'resume' || a === 'runNow' ? {} : { opens: 'dialog' as const }),
+    ...(atOnce(a) ? {} : { opens: 'dialog' as const }),
     ...(busy ? { disabledReason: t('a.busy') } : {}),
   });
   const rest = acts.filter((a) => a !== head && a !== 'runNow' && a !== 'delete');
@@ -419,6 +422,15 @@ export function LoopDetailFrame({ row, computer, status, facts }: LoopActionsPro
         onConfirm={() => send('pause')}
         // The pressed Pause is drawn anew while its change is out: the focus goes to the switch, which is Resume next.
         returnFocus={() => (hostEnv().browserPage === true ? document.querySelector<HTMLElement>('[data-action-id="loop-running"]') : null)}
+      />
+      <ConfirmDialog
+        {...dialog('runNow')}
+        overlayId="ai-loops-run"
+        title={t('run.title')}
+        body={readNote ? `${t('run.effect')} ${readNote}` : t('run.effect')}
+        confirmLabel={t('a.runNow')}
+        faq={{ item: byId.loopChange, label: t('more.change') }}
+        onConfirm={() => send('runNow')}
       />
       <ConfirmDialog
         {...dialog('delete')}
@@ -530,6 +542,8 @@ export function NewLoopDrawer({ computer, onClose }: { computer: string; onClose
   const [sent, setSent] = useState<{ id: string; realm: string } | null>(null);
   const at = sent ?? (chat ? { id: chat.id, realm: chat.realm } : null);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
+  /** The draft the last Start loop sent. */
+  const sentDraft = useRef<Draft | null>(null);
   // Keyed by the chat as resolved, never the pick alone: a pick whose chat is not (yet) listed gets no store bound to an
   // empty session, so once the list shows it the store is made for its own id and realm.
   const newKey = at ? newLoopKey(at.realm, at.id) : undefined;
@@ -542,6 +556,10 @@ export function NewLoopDrawer({ computer, onClose }: { computer: string; onClose
   const b = bodyOf(draft);
   // No open chat: nothing to add a loop to, so the drawer offers a new chat instead of the form.
   const none = !chats.isPending && !chats.error && open.length === 0;
+  // Closing asks first while the form holds words that were not sent, also when the chat picked for them still waits for an earlier
+  // start. The words of a loop that was made, or may have been, went with it; those of a refused start did not.
+  const went = (v.phase === 'done' || v.phase === 'unsure') && draft === sentDraft.current;
+  const unsaved = !went && (draft.prompt.trim() !== '' || (!busy && v.phase !== 'done' && pick !== undefined));
   // Why Start loop is off, said at the button, for the two blockers no field names by itself: no chat picked (a Select
   // has no error of its own here) and an empty prompt (the form marks a field only after one of its fields changed, and
   // picking a chat is not one). Any other problem is marked at its field, so the button stays plainly off for it.
@@ -556,7 +574,7 @@ export function NewLoopDrawer({ computer, onClose }: { computer: string; onClose
       resizeKey="ai-loop-new"
       overlayId="ai-loops-new"
       busy={v.phase === 'running'}
-      dirty={!busy && v.phase !== 'done' && (draft.prompt.trim() !== '' || pick !== undefined)}
+      dirty={v.phase !== 'running' && unsaved}
       outcome={<ChangeOutcome store={store} computer={computer} intervalText={every} />}
       primary={
         v.phase === 'done' || none ? undefined : why !== null ? (
@@ -569,6 +587,7 @@ export function NewLoopDrawer({ computer, onClose }: { computer: string; onClose
               if (!chat || 'problem' in b) return;
               if (sent && (sent.id !== chat.id || sent.realm !== chat.realm)) return;
               setSent({ id: chat.id, realm: chat.realm });
+              sentDraft.current = draft;
               void store.replace(b.body, b.intervalMs);
             }}
           >

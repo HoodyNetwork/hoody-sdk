@@ -9,7 +9,7 @@
 import { capture, commerce } from '@core';
 import {
   Band, Button, CellLines, ConfirmDialog, Drawer, Facts, Form, FormSection, HeldBand, NumberField, PageLinkTo, RowNote, Select, SettingGroup, SettingRow, Stack, StatusLine, SubSection, Switch, TextButton,
-  focusSection, useDrawerParam, useGo, useSearch, useSearchParam, useStrings,
+  focusSection, useDrawerParam, useGateArm, useGo, useSearch, useSearchParam, useStrings,
 } from '@kit';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { links as billingLinks } from '../../billing/links';
@@ -153,7 +153,8 @@ export function RenewalSection({ d, unset, readAt }: { d: Domain; unset: string;
       {heldRenew.map((h) => (
         <HeldBand
           key={h.hold}
-          text={t('held.renew', { name: d.name })}
+          // Where Renew now is gone, the same renewal can't be sent again: the band only offers to check it.
+          text={t(offerRenew && sales !== false ? 'held.renew' : 'held.renewClosed', { name: d.name })}
           readOnly={false}
           onCheck={() => renew.check(h)}
           onDismiss={() => renew.stop(h)}
@@ -413,6 +414,11 @@ function RenewDrawer({ d, write, onClose, onDone, onProved, onNotRenewable }: {
           : !q || quote.error ? t('buy.off.noPrice')
             : q.coverage === 'covers_nothing' ? t('buy.off.wallet')
               : undefined;
+  // What a press agrees to: the years, the expiry they are added to, and the total. Another one takes no press for a moment after it is
+  // drawn: the second press was meant for the one before. While there is none to send, the last one still counts as the one before.
+  const agreed = useRef('');
+  if (off === undefined && !last && q && expected) agreed.current = `${years}|${expected}|${q.totalCents}`;
+  const armed = useGateArm(agreed.current, { arrivals: false });
   const send = async (vars: RenewVars) => {
     if (pressing.current) return;
     pressing.current = true;
@@ -479,7 +485,7 @@ function RenewDrawer({ d, write, onClose, onDone, onProved, onNotRenewable }: {
     if (movedAway && again) setAgain(false);
   }, [movedAway, again]);
   const press = () => {
-    if (off !== undefined) return;
+    if (off !== undefined || !armed()) return;
     setPresses((n) => n + 1);
     if (last) return setAgain(true);
     if (!q || !expected) return;
@@ -561,7 +567,8 @@ function RenewDrawer({ d, write, onClose, onDone, onProved, onNotRenewable }: {
             {held.map((h) => (
               <HeldBand
                 key={h.hold}
-                text={t('held.renew', { name: d.name })}
+                // Off for good (`off`: no term fits any more, the domain moved away): it can only be checked.
+                text={t(fits && expected ? 'held.renew' : 'held.renewClosed', { name: d.name })}
                 readOnly={false}
                 onCheck={async () => {
                   if (await write.check(h)) finish(onProved);
@@ -746,6 +753,7 @@ function SettingsDrawer({ d, write, onClose, onSaved, onAutoRefused }: {
       onOpenChange={(o) => (o ? undefined : onClose())}
       title={t('renew.settingsTitle', { name: d.name })}
       dirty={dirty}
+      {...(busy ? {} : { guardParams: ['renewal'] })}
       busy={busy}
       reason={off}
       primary={

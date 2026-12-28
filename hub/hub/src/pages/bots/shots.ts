@@ -156,7 +156,9 @@ export default [
   { name: 'link-off', state: 'linkOff', path: bot('&tab=link') },
   { name: 'link-no-zone', state: 'linkNoZone', path: bot('&tab=link') },
   { name: 'keys-full', state: 'keysFull', path: bot('&tab=link') },
-  { name: 'link-give', state: 'noLink', path: bot('&tab=link&drawer=link') },
+  { name: 'link-give', state: 'noLink', path: bot('&tab=link&drawer=link'), extra: ['390-dark'] },
+  // "Suggest another name" pressed: the field and the address hold the new one (the page itself reads the offer twice).
+  { name: 'link-give-other', state: 'noLinkNames', path: bot('&tab=link&drawer=link'), act: [{ click: 'role=button[name="Suggest another name"]' }, { waitFor: 'text=https://sleek-teal-otter-9gcu2.hoody.bot' }], extra: ['390-dark'] },
   // A first link made now: the drawer gives way to the Link and keys tab, New key has the keyboard.
   { name: 'link-first-key', state: 'noKeys', path: bot('&drawer=link'), act: [{ click: 'role=button[name="Create link"]' }, { waitFor: 'css=[data-keys-block]' }] },
   { name: 'link-limits', state: 'idle', path: bot('&tab=link&drawer=linkset') },
@@ -232,6 +234,13 @@ export default [
   // A file the Bot shared whose delivery could not be confirmed.
   { name: 'file-delivery-unconfirmed', state: 'botFileDeliveryUnknown', path: bot(), waitForText: 'File not confirmed' },
   { name: 'settings-files', state: 'botFiles', path: bot('&settings=files'), act: [{ waitFor: 'role=switch[name="Accept any file type from me"]' }] },
+  // The Files tab: what a Bot shared, sixty of it, by task, none yet, copies kept no longer, its computer stopped, an old agent.
+  { name: 'files-tab', state: 'shared', path: bot('&tab=files'), waitForText: 'banner.png' },
+  { name: 'files-tab-many', state: 'sharedMany', path: bot('&tab=files'), waitForText: 'shoe-green-12.png' },
+  { name: 'files-tab-none', state: 'sharedNone', path: bot('&tab=files'), waitForText: 'Ask for a first page' },
+  { name: 'files-tab-lost', state: 'sharedLost', path: bot('&tab=files'), waitForText: 'old-banner.png' },
+  { name: 'files-tab-stopped', state: 'sharedStopped', path: bot('&tab=files'), waitForText: 'banner.png' },
+  { name: 'files-tab-old', state: 'sharedOld', path: bot('&tab=files'), waitForText: 'too old' },
   { name: 'settings-voice', state: 'idle', path: bot('&settings=voice') },
   { name: 'settings-advanced', state: 'idle', path: bot('&settings=advanced') },
   // Helpers: as a new Bot has it (they use the Bot's model), with a model of their own, with a plan's model, and everything set under More for experts.
@@ -285,6 +294,8 @@ export default [
   { name: 'new-bot-link', path: `${NEW}`, click: LINK_ON },
   { name: 'new-bot-maybe', state: 'newBotUnknown', path: NEW, click: 'Create Bot' },
   // The agent mints a link and its secret only when one is asked for (POST /bots link): the done screen with one, and without.
+  // Public link on, "Suggest another address" pressed: the line holds the new one.
+  { name: 'new-bot-link-other', state: 'noLinkNames', path: NEW, click: LINK_ON, act: [{ click: 'role=button[name="Suggest another address"]' }, { waitFor: 'text=sleek-teal-otter-9gcu2' }], extra: ['390-dark'] },
   { name: 'new-bot-done', path: NEW, click: LINK_ON, act: [{ click: 'Create Bot' }] },
   { name: 'new-bot-done-nolink', state: 'newBotNoLink', path: NEW, click: 'Create Bot' },
   { name: 'new-bot-key-lost', state: 'newBotKeyLost', path: NEW, click: LINK_ON, act: [{ click: 'Create Bot' }] },

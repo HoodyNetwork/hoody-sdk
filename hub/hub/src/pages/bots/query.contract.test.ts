@@ -173,12 +173,13 @@ function wrong(value: ts.Expression | undefined, s: Schema): string | undefined 
   return undefined;
 }
 
+const defs = routeDefs();
+const { judged, unfolded } = sites();
+const agentSites = judged.filter((s) => defs.get(s.route)?.scope === 'agent');
+
 describe.skipIf(!existsSync(SPEC_FILE))('the Bots page asks the agent only what its published spec accepts', () => {
   // Collection runs this callback even when the suite is skipped: a checkout without the agent's spec must not throw here.
   const spec: Spec = existsSync(SPEC_FILE) ? (JSON.parse(readFileSync(SPEC_FILE, 'utf8')) as Spec) : { paths: {} };
-  const defs = routeDefs();
-  const { judged, unfolded } = sites();
-  const agentSites = judged.filter((s) => defs.get(s.route)?.scope === 'agent');
 
   it('every literal query key and value of an agent route fits that operation', () => {
     const problems: string[] = [];
@@ -196,6 +197,25 @@ describe.skipIf(!existsSync(SPEC_FILE))('the Bots page asks the agent only what 
     expect(problems).toEqual([]);
   });
 
+  it('a wrong value is caught (the scan judges what it reads)', () => {
+    const log = queryParams(spec, defs.get('log') as RouteDef);
+    const num = ts.factory.createNumericLiteral('100');
+    expect(wrong(num, log?.get('tail') ?? {})).toMatch(/not a boolean/);
+    expect(wrong(ts.factory.createStringLiteral('true'), log?.get('tail') ?? {})).toBeUndefined();
+    expect(wrong(ts.factory.createStringLiteral('x'), queryParams(spec, defs.get('delegates') as RouteDef)?.get('state') ?? {})).toMatch(/not one of/);
+    // A placeholder's name is not compared, the rest of the path is: a route the agent does not have stays unknown.
+    expect(queryParams(spec, defs.get('fileContent') as RouteDef)?.has('variant')).toBe(true);
+    expect(queryParams(spec, { method: 'GET', path: '/bots/:id/filez/:file/content', scope: 'agent', query: [] })).toBeUndefined();
+    expect(queryParams(spec, { method: 'PATCH', path: '/bots/:id/files/:file/content', scope: 'agent', query: [] })).toBeUndefined();
+    // The shared models route is judged too: a malformed limit is refused.
+    const models = queryParams(spec, defs.get('models') as RouteDef);
+    expect(models?.get('limit')).toBeDefined();
+    expect(wrong(ts.factory.createStringLiteral('bad'), models?.get('limit') ?? {})).toMatch(/not an integer/);
+  });
+});
+
+// From data.ts alone, so these run in every checkout.
+describe('the queries of the Bots page, as data.ts writes them', () => {
   it('the scan sees the reads it is meant to judge (the log tail among them)', () => {
     expect(agentSites.length).toBeGreaterThanOrEqual(10);
     expect(agentSites.some((s) => s.route === 'log' && s.key === 'tail')).toBe(true);
@@ -235,21 +255,5 @@ describe.skipIf(!existsSync(SPEC_FILE))('the Bots page asks the agent only what 
     expect(defs.get('models')?.query).toContain('limit');
     expect(defs.get('delegates')?.query).toEqual(expect.arrayContaining(['state', 'limit']));
     expect(defs.get('log')?.query).toContain('tail');
-  });
-
-  it('a wrong value is caught (the scan judges what it reads)', () => {
-    const log = queryParams(spec, defs.get('log') as RouteDef);
-    const num = ts.factory.createNumericLiteral('100');
-    expect(wrong(num, log?.get('tail') ?? {})).toMatch(/not a boolean/);
-    expect(wrong(ts.factory.createStringLiteral('true'), log?.get('tail') ?? {})).toBeUndefined();
-    expect(wrong(ts.factory.createStringLiteral('x'), queryParams(spec, defs.get('delegates') as RouteDef)?.get('state') ?? {})).toMatch(/not one of/);
-    // A placeholder's name is not compared, the rest of the path is: a route the agent does not have stays unknown.
-    expect(queryParams(spec, defs.get('fileContent') as RouteDef)?.has('variant')).toBe(true);
-    expect(queryParams(spec, { method: 'GET', path: '/bots/:id/filez/:file/content', scope: 'agent', query: [] })).toBeUndefined();
-    expect(queryParams(spec, { method: 'PATCH', path: '/bots/:id/files/:file/content', scope: 'agent', query: [] })).toBeUndefined();
-    // The shared models route is judged too: a malformed limit is refused.
-    const models = queryParams(spec, defs.get('models') as RouteDef);
-    expect(models?.get('limit')).toBeDefined();
-    expect(wrong(ts.factory.createStringLiteral('bad'), models?.get('limit') ?? {})).toMatch(/not an integer/);
   });
 });

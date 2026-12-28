@@ -465,6 +465,68 @@ describe('another chat in the same panel', () => {
   });
 });
 
+// The panel's other tabs, another chat and closing it take the section away.
+describe('left and opened again', () => {
+  it('changes not saved yet are still there, in both sections, and Save sends them', async () => {
+    const h = helpers();
+    const r = reviews();
+    const first = show(h, r);
+    await flush();
+    await userEvent.click(screen.getByRole('switch'));
+    await pick(strings['helpers.mode'], strings['helpers.mode.off']);
+    first.unmount();
+    show(h, r);
+    await flush();
+    expect(screen.getByRole('switch')).toBeChecked();
+    expect(isOff(saveIn(strings['helpers.title']))).toBe(false);
+    await userEvent.click(saveIn(strings['review.title']));
+    await flush();
+    expect(r.set).toHaveBeenCalledWith('s-1', { enabled: true }, 'global', null);
+  });
+  it('settings changed elsewhere meanwhile: Save compares with what the change was made on, sends nothing and says so', async () => {
+    let now = AR as Record<string, unknown>;
+    const h = helpers(() => state(now));
+    const r = reviews();
+    const first = show(h, r);
+    await flush();
+    await userEvent.click(screen.getByRole('switch'));
+    first.unmount();
+    now = { ...AR, max_rounds: 4, source: 'default', session: { max_rounds: 4 } };
+    show(h, r);
+    await flush();
+    await userEvent.click(saveIn(strings['review.title']));
+    await flush();
+    expect(r.set).not.toHaveBeenCalled();
+    expect(screen.getByText(strings['cs.changed'])).toBeInTheDocument();
+  });
+  it('a Save that went through while the section was away leaves nothing to save', async () => {
+    let now = AR as Record<string, unknown>;
+    let answer = () => {};
+    const h = helpers(() => state(now));
+    const r = reviews();
+    r.set.mockImplementationOnce(() => new Promise((res) => { answer = () => res(saved); }));
+    const first = show(h, r);
+    await flush();
+    await userEvent.click(screen.getByRole('switch'));
+    await userEvent.click(saveIn(strings['review.title']));
+    await flush();
+    expect(r.set).toHaveBeenCalledTimes(1);
+    first.unmount();
+    now = { ...AR, enabled: true, source: 'session', session: { enabled: true } };
+    await act(async () => { answer(); });
+    await flush();
+    show(h, r);
+    await flush();
+    expect(screen.getByRole('switch')).toBeChecked();
+    expect(isOff(saveIn(strings['review.title']))).toBe(true);
+    // A change made now is compared with these settings, not with those before that Save.
+    await userEvent.click(screen.getByRole('switch'));
+    await userEvent.click(saveIn(strings['review.title']));
+    await flush();
+    expect(r.set).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('the computer moved to another routing node', () => {
   it('a Save whose fresh read is out when core rebuilds the Target (same computer) is still sent', async () => {
     const statePaths: string[] = [];

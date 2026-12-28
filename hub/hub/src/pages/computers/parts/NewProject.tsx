@@ -25,7 +25,7 @@ const HEX24 = /^[0-9a-f]{24}$/;
 interface Proven { name: string; before: readonly string[] | undefined }
 
 /** The id of the project a done create answer names (the API answers `{ data: { id } }`); null when it names none. */
-function madeIdOf(answer: unknown): string | null {
+export function madeIdOf(answer: unknown): string | null {
   const rec = (x: unknown) => (x && typeof x === 'object' ? (x as Record<string, unknown>) : null);
   const a = rec(answer);
   const id = rec(a?.data)?.id ?? a?.id;

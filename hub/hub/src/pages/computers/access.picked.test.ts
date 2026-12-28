@@ -142,7 +142,7 @@ describe('computers: access, only people or keys I pick (pure)', () => {
 
   it('the names hub-person and hub-key show in the summary and the Agent snapshot with their kind, never a credential', () => {
     const two = doc({ groups: { 'hub-person-ana': PERSON, 'hub-key-ci': { ...KEY, value: 'TOPSECRETKEY' } }, permissions: { 'hub-person-ana': { files: true }, 'hub-key-ci': { terminal: true } }, default: 'deny' });
-    const text = snapshotOf({ name: 'box', rules: two, project: 'no' } as Parameters<typeof snapshotOf>[0]).text;
+    const text = snapshotOf({ rules: two, project: 'no' }).text;
     expect(text).toContain('group "hub-person-ana": password sign-in; may open: "files"');
     expect(text).toContain('group "hub-key-ci": access token; may open: "terminal"');
     expect(text).toContain('Only people or key links');

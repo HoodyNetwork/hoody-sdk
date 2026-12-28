@@ -92,5 +92,6 @@
   "row.unread": "Terhubung. {{computer}} tidak dapat memberi tahu model mana yang siap.",
   "row.look": "Periksa lagi",
   "row.why.unread": "Komputer ini tidak memberi tahu apakah {{name}} dapat dipakai. Tekan untuk memeriksa ulang.",
-  "row.why.none": "Agen di komputer ini belum menawarkan {{name}}."
+  "row.why.missing": "Program untuk {{name}} belum terpasang di komputer ini.",
+  "row.why.none":"Agen di komputer ini belum menawarkan {{name}}."
 }

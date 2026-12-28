@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Machines
+ Computers             │
+ Files                 │  ── My two computers ─────────────────────────────────────────────────────────────────────────
+ Bots                1 │  Build
+ Email                 │  Processor  32%
+ Domains               │  Memory     84%
+ Board                 │  Disk       76%
+ Demo                  │
+ Vault                 │  Live
+                       │  Processor  74%
+On atlas ▾             │  Memory     70%
+ Programs              │  Disk       48%
+ Schedules             │
+ Scripts               │  ── Programs on the build computer ────────────────────────────────────────────────── Open › ─
+ Logs                  │  ✓ build-runner                                                                        Running
+ Tunnels               │  ✓ package-cache                                                                       Running
+ Notes                 │  ✓ web                                                                                 Running
+ AI    Waiting for you │  · docs-preview                                                                        Stopped
+ VMs                   │
+                       │  ── Programs on the live computer ─────────────────────────────────────────────────── Open › ─
+                       │  ✗ worker                                                                          Not working
+                       │  ✓ api                                                                                 Running
+                       │  ✓ database                                                                            Running
+                       │  ✓ web                                                                                 Running
+                       │
+Account                │  ── Unread notifications ──────────────────────────────────────────────────────────── Open › ─
+ Plans & Billing       │  2
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications       2 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

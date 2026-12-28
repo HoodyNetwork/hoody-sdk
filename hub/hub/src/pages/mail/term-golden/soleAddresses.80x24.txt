@@ -1,6 +1,8 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  │ Addresses ▾
  Addresses                      [+ New alias] [+ New throwaway]  + New mailbox
+ Every address you receive email at. Aliases and throwaways deliver to
+ one of your mailboxes.
  Mailboxes    Aliases    Throwaways    Storage limit
  3 of 10      4          61 of 300     10 GB
               of 100                   Total in All realms
@@ -11,8 +13,6 @@
  ▌ ada@hoody.email                             Mailbox       ● Active         ⋯
    orders@hoodymail.test                       Mailbox       ● Active         ⋯
    work@ada.hoody.email                        Mailbox       ● Active         ⋯
-
-
 
 
 

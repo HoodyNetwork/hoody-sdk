@@ -529,6 +529,8 @@ describe('Claude Code reducer', () => {
     ['not installed', ok({ ...base, installed: false }), 'not_installed'],
     ['missing_binary', ok({ ...base, install_state: 'missing_binary' }), 'not_installed'],
     ['unsupported_version', ok({ ...base, install_state: 'unsupported_version' }), 'outdated'],
+    // A newer agent says what does not run on it: ordinary chats do.
+    ['unsupported_version for Bots only', ok({ ...base, install_state: 'unsupported_version', min_version_for: ['bots', 'step_limit'] }), 'signed_in'],
     ['logged_out', ok({ ...base, logged_in: 'logged_out' }), 'signed_out'],
     ['logged_in error', ok({ ...base, logged_in: 'error' }), 'sign_in_unknown'],
     ['logged_in unknown', ok({ ...base, logged_in: 'unknown' }), 'sign_in_unknown'],
@@ -673,7 +675,7 @@ describe('accountsOf, actions and impact', () => {
     expect(usedBy(acc({ prefix: 'anthropic' }), d, bots)).toBe(1);
     expect(usedBy(acc({ prefix: 'openai' }), null, null)).toBe(0);
   });
-  const signedIn: ClaudeCode = { state: 'signed_in', enabled: true, selected: false, startable: true, inUse: false, loginVerified: true, setupUser: null, installHint: null, loginHint: null };
+  const signedIn: ClaudeCode = { state: 'signed_in', enabled: true, selected: false, startable: true, inUse: false, loginVerified: true, setupUser: null, installHint: null, loginHint: null, version: null, old: false };
   it("puts the person's own plans after Hoody AI, each with its state, and none while nobody is signed in to it", () => {
     const out = { ...signedIn, state: 'signed_out' as const, startable: false };
     const list = [acc({ id: 'hoody-ai' }), acc({ id: 'openai' })];

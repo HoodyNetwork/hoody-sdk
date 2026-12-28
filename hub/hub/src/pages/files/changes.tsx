@@ -1,12 +1,12 @@
 // The change surfaces other than delete: the name dialog (New folder, Rename) and the band of changes on a
 // computer that may have gone through. Every send goes through data.ts useFilesChange
 // (core's unknown-outcome lock): a lost answer is "This may have gone through" with Check again, which only reads.
-import { shownOutcome } from './changes.pure';
+import { shownOutcome, type ChangeWord } from './changes.pure';
 export { shownOutcome } from './changes.pure';
 import { Band, ConfirmDialog, Dialog, Outcome, TextButton, TextField, useStrings, type OutcomeLike } from '@kit';
 import { useShownRealm, type HeldRow } from '@core';
 import { useEffect, useRef, useState } from 'react';
-import { readBackShown, useCanChange, useCopyCheck, useExtractResults, useFileHash, useFilesChange, useFolder, useHeldOn, usePartial, usePlanReads, useUnnamedHeld, verdictOf, type ChangeIdentity, type FilesComputer } from './data';
+import { CHANGED, dropChangeNote, keepChangeNotes, matchOf, readBackShown, useCanChange, useChangeNotes, useCopyCheck, useExtractResults, useFileHash, useFilesChange, useFolder, useHeldOn, usePartial, usePlanReads, useUnnamedHeld, verdictOf, type ChangeIdentity, type FilesComputer } from './data';
 import { useDeleteCheck } from './DeletePlanner';
 import { ExtractResults, HeldExtract } from './Extract';
 import { partWords, useTransferCheck, verdictWords } from './Transfer';
@@ -14,15 +14,17 @@ import { displayName, joinPath, parentOf, partsOf, type Entry } from './logic';
 import { nameProblem, renameTyped, storageIn } from './plan';
 import { HeldUploads } from './Upload';
 import s from './files.module.css';
+import again from './again.strings.en.json';
 import strings from './strings.en.json';
 import transferStrings from './Transfer.strings.en.json';
 
 type Result = { outcome: OutcomeLike['kind']; code?: string } | null;
-const shown = (r: Result, t: (k: 'changes.off' | 'changes.overlap') => string): OutcomeLike | undefined => (r ? shownOutcome(r.outcome, r.code, t) : undefined);
+const shown = (r: Result, t: (k: ChangeWord) => string): OutcomeLike | undefined => (r ? shownOutcome(r.outcome, r.code, t) : undefined);
 
 /** New folder (no entry) or Rename (an entry) in `parent`. `taken`: the names the folder shows now. */
 export function NameDialog({ c, parent, entry, taken, onClose }: { c: FilesComputer; parent: string; entry?: Entry; taken: readonly string[]; onClose: () => void }) {
   const t = useStrings(strings);
+  const ta = useStrings(again);
   const kind = entry ? 'rename' : 'mkdir';
   const change = useFilesChange(kind);
   const [name, setName] = useState(entry?.name ?? '');
@@ -61,10 +63,12 @@ export function NameDialog({ c, parent, entry, taken, onClose }: { c: FilesCompu
   const ready = canChange && !locked && !problem && name !== '' && !unchanged && !refusal
     && (!entry || (real !== undefined && mountsReady && (!mustType || typed === entry.name)));
 
+  // An item that changed after it was chosen is not sent; the next press takes it as it stands, by its name and kind.
+  const changed = !!entry && result?.code === CHANGED;
   const send = async () => {
     if (!ready) return;
     const vars = entry
-      ? { c, path, to: name, dir: entry.dir, size: entry.size, modified: entry.modified }
+      ? { c, path, to: name, dir: entry.dir, size: entry.size, modified: entry.modified, match: changed ? 'name' as const : matchOf(entry.dir, real, plan.mounts) }
       : { c, path: joinPath(parent, name) };
     const r = await change.run(vars);
     setResult({ outcome: r.outcome, ...(r.code ? { code: r.code } : {}) });
@@ -103,7 +107,7 @@ export function NameDialog({ c, parent, entry, taken, onClose }: { c: FilesCompu
       title={t(entry ? 'rename.title' : 'mkdir.title', { name: entry ? displayName(entry.name) : '' })}
       body={t(entry ? 'rename.body' : 'mkdir.body', { folder: parent === '/' ? c.name : displayName(partsOf(parent).at(-1) ?? '') })}
       size={mustType ? 'lg' : 'sm'}
-      primaryLabel={t(entry ? 'action.rename' : 'action.create')}
+      primaryLabel={changed ? ta('rename') : t(entry ? 'action.rename' : 'action.create')}
       onPrimary={() => void send()}
       primaryDisabled={!ready || busy || over}
       busy={busy}
@@ -196,21 +200,23 @@ function HeldOn({ c, onRest, only, showExtracts = true }: { c: FilesComputer; on
   const realm = useShownRealm();
   const results = useExtractResults(realm, c.id, showExtracts);
   // Copies and moves this band showed that a read in this tab then proved were NOT made (Check again here or in the
-  // dialog, one or several at once, whatever else stays held): what it found, until dismissed (session only).
-  const [notes, setNotes] = useState<readonly { id: ChangeIdentity; words: string }[]>([]);
+  // dialog, one or several at once, whatever else stays held): what it found, until dismissed (session only). Kept outside
+  // this band too (data.ts): Transfers lists a computer no pane shows for as long as it has one.
+  const allNotes = useChangeNotes(c.id);
+  const notes = only ? allNotes.filter((n) => only(n.id)) : allNotes;
   const shown = useRef(new Map<string, ChangeIdentity>());
   useEffect(() => {
     const now = new Map(held.flatMap((h) => ((h.identity.kind === 'copy' || h.identity.kind === 'move') && h.identity.op ? [[h.identity.op, h.identity] as const] : [])));
     const left = [...shown.current].filter(([op]) => !now.has(op));
     shown.current = now;
     const add = left.flatMap(([, id]) => { const v = verdictOf(id); return v?.verdict === 'not_applied' ? [{ id, words: verdictWords(tt, id, v) }] : []; });
-    if (add.length) setNotes((all) => [...all.filter((x) => !add.some((a) => a.id.op === x.id.op)), ...add]);
-  }, [held, tt]);
+    keepChangeNotes(c.id, add);
+  }, [held, tt, c.id]);
   if (!held.length && !notes.length && !results.length) return null;
   return (
     <>
       {notes.map((n) => (
-        <Band key={`note:${n.id.op ?? `${n.id.kind}:${n.id.path}>${n.id.dest}`}`} tone="warn" size="table" onDismiss={() => setNotes((all) => all.filter((x) => x !== n))} /* noDetails: a read settled it; there is no rejection, only what the read found */>
+        <Band key={`note:${n.id.op ?? `${n.id.kind}:${n.id.path}>${n.id.dest}`}`} tone="warn" size="table" onDismiss={() => dropChangeNote(c.id, n)} /* noDetails: a read settled it; there is no rejection, only what the read found */>
           {n.words}
         </Band>
       ))}
@@ -223,7 +229,7 @@ function HeldOn({ c, onRest, only, showExtracts = true }: { c: FilesComputer; on
           const stopHold = (hold: string) => () => {
             const transition = { own: false };
             void hooks[id.kind].dismissOne(h.identity, { hold, transition }).then((freed) => {
-              if (freed && transition.own && id.kind === 'copy') setNotes((all) => [...all.filter((x) => x.id.op !== id.op), { id, words: tt('held.unchecked', { name: leaf(id.path), dest: displayName(id.dest ?? '') }) }]);
+              if (freed && transition.own && id.kind === 'copy') keepChangeNotes(c.id, [{ id, words: tt('held.unchecked', { name: leaf(id.path), dest: displayName(id.dest ?? '') }) }]);
             });
           };
           return (

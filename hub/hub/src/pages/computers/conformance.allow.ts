@@ -13,6 +13,9 @@ export const allow: PageAllow = {
     'parts/Bits.tsx': 1,
     'parts/RealmsLine.tsx': 1,
   },
+  'literal.hubText': {
+    'parts/Ports.tsx': [1, 'the way to the Network tab: the tab\'s own name, tn(\'network.tab\') of Network.strings'],
+  },
   'noarg.allowed': {
     'parts/AccessDrawer.tsx': { 'clear.dismiss()': 'parts/runner.ts useRunner (with vars clearVars): frees only the clear its band shows (vars + that hold token), never core\'s no-argument dismiss' },
     'parts/NewProject.tsx': { 'create.dismiss()': 'parts/runner.ts useRunner: frees only the send its band shows (vars + that hold token), never core\'s no-argument dismiss' },
@@ -42,7 +45,7 @@ export const allow: PageAllow = {
     'parts/TabA.module.css': 3, // own distances
   },
   'layout.cssReach': {
-    'parts/ComputerCard.module.css': 2,
+    'parts/ComputerCard.module.css': 1,
     'parts/parts.module.css': 2, // 1 -> 2: page style that reaches into a part of the page itself
     'parts/projects/projects.module.css': 1, // page style that reaches into a part of the page itself
     'parts/servers/servers.module.css': 19, // page style that reaches into a part of the page itself
@@ -57,7 +60,6 @@ export const allow: PageAllow = {
     'parts/AliasEdit.tsx overlay:computers-alias-edit': 1, // the drawer's subtitle and body text in one region, 223 characters (budget 150)
     'parts/ConnectProxy.tsx': 3,
     'parts/ConnectProxy.tsx overlay:computers-connect-proxy': 7,
-    'parts/CreateDrawer.tsx overlay:computers-create': 1,
     'parts/DomainDrawer.tsx overlay:computers-domain': 7,
     'parts/Drawers.tsx overlay:computers-realms': 2,
     'parts/Drawers.tsx overlay:computers-ssh': 1,
@@ -67,7 +69,7 @@ export const allow: PageAllow = {
     'parts/Firewall.tsx overlay:computers-firewall-confirm-dialog-2': 2,
     'parts/Firewall.tsx overlay:computers-firewall-drawer': 4,
     'parts/Overview.tsx': 6, // 2 -> 6: more text in one place than the rule allows
-    'parts/ProjectDrawers.tsx overlay:computers-project': 2,
+    'parts/ProjectDrawers.tsx overlay:computers-project': 1,
     'parts/ProjectPeople.tsx overlay:computers-project-people-confirm-dialog': 15, // permissions tab: the access drawer content is counted in its overlay region
     'parts/ProjectPerms.tsx': 3, // 1 -> 3: more text in one place than the rule allows
     'parts/ProjectPerms.tsx overlay:computers-project-perms': 3, // permissions tab: the access drawer content is counted in its overlay region
@@ -87,7 +89,7 @@ export const allow: PageAllow = {
     'parts/Connect.tsx': 1,
     'parts/AccessDrawer.tsx overlay:computers-access': 4, // permissions tab: the access drawer content is counted in its overlay region
     'parts/ComputersList.tsx': 1,
-    'parts/CreateDrawer.tsx overlay:computers-create': 7, // 6 -> 7: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
+    'parts/CreateDrawer.tsx overlay:computers-create': 13, // 6 -> 7: text the rule cannot read here (a list over data, a prop, a key chosen at run time); 7 -> 13: the same form is also drawn from Beside.tsx, over another page's form, so its places are counted twice
     'parts/Drawers.tsx overlay:computers-copy': 3,
     'parts/Drawers.tsx overlay:computers-ssh': 1,
     'parts/Env.tsx overlay:computers-env': 1, // the listed variables' SettingRows map over data of unknown size (Env.tsx:172)
@@ -110,10 +112,10 @@ export const allow: PageAllow = {
     'parts/ServerDetail.commands.tsx overlay:computers-server-detail-drawer': 1,
     'parts/ServerDetail.tsx overlay:computers-server-detail-drawer': 2, // 1 -> 2: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'snapshots/SnapshotsTab.tsx': 1,
-    'snapshots/SnapshotsTab.tsx overlay:computers-snapshots-tab-from': 1,
+    'snapshots/SnapshotsTab.tsx overlay:computers-snapshots-tab-from': 2, // 1 -> 2: the project picker's last line (its `add` prop: the label "New project" and a press)
     'snapshots/ZipBackup.tsx': 1,
     'snapshots/ZipBackup.tsx overlay:computers-snapshots-tab-zip-add': 1,
-    'view.tsx': 17, // the ⋯ list in the DetailPage menu (read, fail-closed); 13 -> 17: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
+    'view.tsx': 12, // the ⋯ list in the DetailPage menu (read, fail-closed); text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'widget.tsx': 6, // OwnServerLabel: the server's own name comes from a hook (useServerName), a call the explain walk does not measure
     'parts/Permissions.tsx': 1, // permissions tab: the access drawer content is counted in its overlay region
     'parts/OpenOn.tsx': 1, // what each row opens, one sentence of the list openUses.ts, said to screen readers only
@@ -170,7 +172,6 @@ export const allow: PageAllow = {
     'parts/ProjectPerms.tsx': 1, // slot-direct-fail-closed (until=slot-direct-platform): 0 -> 1, a value written directly in a slot that takes no text must be one the check can read
     // anatomy-wrapper-root-check (until=slot-wrapper-platform): a page-local wrapper in a slot is judged by what it renders
     'parts/ProjectPerms.tsx overlay:computers-project-perms': 1,
-    'parts/ProjectPick.tsx': 1,
     'parts/ProjectRulesChange.tsx overlay:computers-project-rules-confirm': 1,
     'parts/ProjectsView.tsx': 4,
     'parts/RealmsLine.tsx': 1,
@@ -274,7 +275,7 @@ export const allow: PageAllow = {
     'parts/ServerAi.tsx': 1,
   },
   'ui.pageLook': {
-    'parts/ComputerCard.module.css': 32,
+    'parts/ComputerCard.module.css': 34, // 32 -> 34: the unseen copy of the realm's name (its least width) and the rule between two figures
     'parts/Firewall.module.css': 9, // 2 -> 9: own font, colour or fill set by the page
     'parts/Network.module.css': 27, // 21 -> 27: own font, colour or fill set by the page
     'parts/parts.module.css': 52, // includes the popover title and realm list of the shared MoreRealms
@@ -284,6 +285,7 @@ export const allow: PageAllow = {
     'parts/servers/servers.module.css': 34, // own font, colour or fill set by the page
   },
   'ui.rawControl': {
+    'parts/DesktopHere.tsx': 1, // the desktop's own frame, with core's one sandbox and feature list
     'parts/ProgramStrip.tsx': 1, // moved with the Home card's strip from widget.tsx: the same site, net zero
     'parts/ProjectPeople.tsx': 1,
     'parts/TabA.tsx': 1, // a whole row as one hand-built button; name, focus and touch size are right

@@ -53,9 +53,10 @@ type Said = Pick<StartItem, 'text' | 'button' | 'terminal' | 'waits'>;
 const cut = (name: string): string => (name.length > 24 ? `${name.slice(0, 23)}…` : name);
 
 /** The card, or null when it has nothing to say. `setup`: the state the setup screen shows now; `claim`: the press that
- *  claims the free server where one can be claimed; `stopped`: the page no longer checks on a server being set up. The
- *  person's own Hide is not applied here (start.ts startHidden). */
-export function useStart({ ov, mode, setup, claim, stopped = false }: { ov: Overview; mode: HomeMode; setup?: PanelKind | 'owned'; claim?: StartClaim; stopped?: boolean }): StartCard | null {
+ *  claims the free server where one can be claimed; `buy`: the first offer of the setup panel, where that is the way on;
+ *  `stopped`: the page no longer checks on a server being set up. The person's own Hide is not applied here (start.ts
+ *  startHidden). */
+export function useStart({ ov, mode, setup, claim, buy, stopped = false }: { ov: Overview; mode: HomeMode; setup?: PanelKind | 'owned'; claim?: StartClaim; buy?: { label: string; href: string } | null; stopped?: boolean }): StartCard | null {
   const t = useStrings(strings);
   const th = useStrings(homeStrings);
   // The Bot step is called what Get started's list of first steps calls it.
@@ -121,10 +122,14 @@ export function useStart({ ov, mode, setup, claim, stopped = false }: { ov: Over
       return { text: (city && !where.includes(city) ? [where, city] : [where]).filter(Boolean).join(', ') || t('server.done') };
     }
     // The setup panel under the card says what happens now, in its title: the step never says that a second time.
-    if (setup === 'waiting') return { text: t('server.waiting'), waits: true };
+    // The first offer's button stands here, on the first screen of a phone too: the offers begin under the panel's words.
+    const go: Pick<Said, 'button'> = buy ? { button: { ...buy, icon: 'arrow-right', primary: true } } : {};
+    // Beside a step that goes on by itself the button is a second way, and the words say so.
+    const onItsOwn = (state: string): Said => ({ text: buy ? t('server.skip', { state }) : state, waits: true, ...go });
+    if (setup === 'waiting') return onItsOwn(t('server.waiting'));
     // Where the person picks how to get one (a paid server, an invite code), the step points at the card below.
-    if (setup === 'invite' || setup === 'inviteFailed' || setup === 'reviewDenied' || setup === 'mailbox') return { text: t('server.below') };
-    if (setup && setup !== 'heldClaim') return setupMoves(setup) && !halted ? { text: t('busy'), waits: true } : { text: '' };
+    if (setup === 'invite' || setup === 'inviteFailed' || setup === 'reviewDenied' || setup === 'mailbox') return { text: t('server.below'), ...go };
+    if (setup && setup !== 'heldClaim') return setupMoves(setup) && !halted ? onItsOwn(t('busy')) : { text: '', ...go };
     // Only the claim's own press gets the server (the create form needs one to be there). After a press that did not
     // work the banner says so, and the step no longer says that the server is ready.
     return { text: claim?.trouble ? '' : t('server.ready'), ...(claim ? { button: { label: th('setup.heldClaim.claim'), icon: 'arrow-right', primary: true, claim } } : {}) };

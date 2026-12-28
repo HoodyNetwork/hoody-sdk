@@ -234,9 +234,9 @@ describe('computers: saving who can open (Permissions tab)', () => {
     expect(d).toHaveTextContent(strings['acc.now.private']);
   });
 
-  it('rules set elsewhere: says the Hub cannot change them without losing them, offers no Save', async () => {
+  it('rules set elsewhere under a project with rules: says the Hub leaves them as they are, offers no Save', async () => {
     const d = await openPermissions(SECOND);
-    await within(d).findByText(strings['acc.adv.cantChange'], { exact: false }, SLOW);
+    await within(d).findByText(strings['acc.adv.lede'], { exact: false }, SLOW);
     expect(within(d).queryByRole('button', { name: strings['acc.save'] })).toBeNull();
   });
 });

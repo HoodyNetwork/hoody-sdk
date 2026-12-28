@@ -131,6 +131,7 @@ export function AppLauncher({ target, onPlaced, cwd, q: hostQ, onDetail, cards }
       select: () => undefined,
       onListed: (key) => setFollowing({ key, held: false }),
       onHeld: (key) => setFollowing({ key, held: true }),
+      follow: (key) => setFollowing({ key, held: true }),
     },
   }), cwd, target);
   const row = following ? a.rows.find((r) => r.key === following.key) : undefined;

@@ -245,6 +245,24 @@ describe('Get a computer with no server', () => {
     expect(await screen.findByText(kit['drawer.discardAsk'])).toBeInTheDocument();
   }, 60000);
 
+  it('a name typed before the reservations could not be read, and the free server answered: the form stays too', async () => {
+    let answer = () => {};
+    const held = new Promise<void>((res) => { answer = res; });
+    const d = await openWith([
+      reply(reservationsRoute, async () => { await held; return answers.refused(500, 'SERVER_ERROR'); }),
+      ...setupFixtures('expired', { full: true }),
+    ]);
+    const name = await within(d).findByRole<HTMLInputElement>('textbox', { name: strings['field.name'] }, { timeout: 20000 });
+    await userEvent.clear(name);
+    await userEvent.type(name, 'my-own');
+    answer();
+    await within(d).findByText(availability['availability.reservedUnread'], {}, { timeout: 20000 });
+    await quiet();
+    expect(within(d).getByRole('textbox', { name: strings['field.name'] })).toHaveValue('my-own');
+    expect(within(d).getByRole('button', { name: availability['availability.retry'] })).toBeInTheDocument();
+    expect(within(d).queryByRole('link', { name: availability['availability.get'] })).toBeNull();
+  }, 60000);
+
   // An id of its own for each: core keeps the last word on a reservation for the whole page load.
   it.each([['invite', 'c'], ['reinstalled', 'd']] as const)('%s: the reserved machine is ready on a return to the window: the form comes with the server, without Refresh and without selling one', async (kind, id) => {
     let ready = false;

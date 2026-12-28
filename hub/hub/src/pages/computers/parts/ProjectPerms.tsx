@@ -17,12 +17,13 @@ import strings from '../strings.en.json';
 import type { Computer, Project } from '../types';
 import { summaryOf } from './access.logic';
 import accStrings from './AccessDrawer.strings.en.json';
-import { AccessDrawer, RulesFacts, RulesSummaryText, useExplainProject } from './AccessDrawer';
+import { AccessDrawer, RulesSummaryText, useExplainProject } from './AccessDrawer';
+import { WhoList } from './AccessSites';
 import { DOCS_PERMISSIONS, OutsideTag } from './Bits';
 import { bucket } from '../logic';
 import { Line } from './PartBits';
 import { ProjectPeople } from './ProjectPeople';
-import { ProjectRulesChange } from './ProjectRulesChange';
+import { ProjectRulesChange, type RulesDoing } from './ProjectRulesChange';
 import { counts, LEVEL_LINES, LEVEL_TAGS, LEVELS, mayChangeRules, myLevel, type Own, ownOf, peopleOf, projectFact, projectMode, type ProjectComputer, rosterWhole, rulesReadProblem, sourceOf, type Level } from './projectPerms.logic';
 
 export type PermsTab = 'overview' | 'rules' | 'people' | 'computers';
@@ -38,6 +39,9 @@ export function ProjectPerms({ project, computers = [], tab: startTab = 'overvie
 }) {
   const t = useStrings(strings);
   const tt = useStrings(accStrings);
+  // A change of the access rules is out, or saved and not read back yet ('saving': their sentence says so instead of the
+  // earlier rules), or other rules are being replaced.
+  const [rulesDoing, setRulesDoing] = useState<RulesDoing>(null);
   const account = useCan('account');
   const uid = useCore().account;
   const [tab, setTab] = useState<PermsTab>(startTab);
@@ -136,7 +140,7 @@ export function ProjectPerms({ project, computers = [], tab: startTab = 'overvie
         <ErrorState size="compact" error={rules.error} title={t('pp.rules.error')} onRetry={() => void rules.refetch()} />
       ) : (
         <Verdict tone="state" label={t('pp.rules.now')}>
-          {rulesSentence}
+          {rulesDoing === 'saving' ? tt('acc.saving') : rulesSentence}
         </Verdict>
       )}
       <AnatomySection
@@ -144,15 +148,16 @@ export function ProjectPerms({ project, computers = [], tab: startTab = 'overvie
         title={t('pp.rules.title', { name: project.name })}
         // Which computers the choices below decide for, said once above them: their own lines say only who gets in. What
         // happens to a computer with rules of its own stands under the choices, for the picked one; without them, here.
-        description={editableRules ? t('pp.rules.ledeFull') : [t('pp.rules.ledeFull'), t('pp.rules.ledeAdded')].join(' ')}
+        description={editableRules ? t('pp.rules.ledeFull') : rulesDoing === 'replacing' ? t('pp.rules.rep.help') : [t('pp.rules.ledeFull'), t('pp.rules.ledeAdded')].join(' ')}
         {...(doc && doc.hooks > 0 ? { note: t('pp.rules.hooksIgnored') } : {})}
         state={{ kind: 'ready' }}
       >
         <Stack gap={3}>
-          {doc && !rulesNone && !editableRules ? <RulesFacts rules={doc} label={t('pp.rules.facts')} /> : null}
-          {/* The choices only over a document that is one of the four Hub modes, for whoever may change it;
-              a send's tracking stays mounted whatever the latest read says (failed, or set elsewhere). */}
-          {account ? <ProjectRulesChange key={project.id} project={project} doc={doc} editable={editableRules} owner={mine === 'owner'} /> : null}
+          {doc && !rulesNone && !editableRules ? <WhoList rules={doc} label={t('pp.rules.facts')} /> : null}
+          {/* The choices only over a document that is one of the four Hub modes, for whoever may change it, or once they
+              ask to replace another one; a send's tracking stays mounted whatever the latest read says (failed, or set
+              elsewhere). */}
+          {account ? <ProjectRulesChange key={project.id} project={project} doc={doc} editable={editableRules} replaceable={!!doc && !editableRules && mayChangeRules(mine)} owner={mine === 'owner'} onDoing={setRulesDoing} /> : null}
         </Stack>
       </AnatomySection>
     </Stack>

@@ -38,25 +38,24 @@
   display: contents;
 }
 
-/* Air between the top bar (or the notice) and the strip, as above a page header: a box of its own, so the strip row
-   stays exactly one control row high. Drawn only with the strip. */
-.stripAir {
-  flex: none;
-  block-size: var(--sp-4);
-}
-
 /* One row: the Boards (the tabs, New Board right after them), then the tools.
    The tabs take what the tools leave and scroll; the tools keep their own widths, one line, at the row's end, and step
-   down by the room the row has (Strip.tsx stripRowNeed), so the row never wraps. Its line is the kit bar's (an inset
-   shadow), drawn across the whole row, under the tools too. */
+   down by the room the row has (Strip.tsx stripRowNeed), so the row never wraps. Every control is one height and stands
+   on one line, with the same --sp-2 over and under it; the line under the row is part of the lower one.
+   The row keeps the room of a classic scrollbar at its end, as the top bar does (shell/TopBar.module.css .bar): the page
+   itself keeps none, so without it the last control stood past the top bar's. The shell says whether there is one (none in
+   its phone layout, below 768 px; the strip is drawn from 600). A border, because a shadow stops at that room. */
 .stripRow {
   display: flex;
   flex: none;
   align-items: stretch;
   column-gap: var(--sp-3);
+  overflow: hidden;
   min-width: 0;
+  padding-block: var(--sp-2) calc(var(--sp-2) - var(--bw));
   padding-inline: var(--pad-page);
-  box-shadow: inset 0 calc(-1 * var(--bw)) 0 var(--hx-folder-line);
+  border-block-end: var(--bw) solid var(--hx-folder-line);
+  scrollbar-gutter: var(--shell-scrollbar-room, stable);
 }
 
 .stripEnd {
@@ -65,7 +64,6 @@
   align-items: center;
   gap: var(--sp-2);
   margin-inline-start: auto;
-  padding-block-end: var(--sp-2);
   white-space: nowrap;
 }
 
@@ -94,8 +92,8 @@
   align-items: center;
 }
 
-/* A touch target on a coarse pointer, as every control in the row. */
-.coarse .noteShort > button {
+/* As high as every control in the row, so its target and its focus ring are too (44 on a coarse pointer). */
+.noteShort > button {
   min-block-size: var(--board-btn);
 }
 
@@ -118,22 +116,18 @@
 
 /* Under the strip the tile area is set in from the page: a gap under the strip's line, and the sides and bottom so far
    in that the tiles' visible edge (the area pads its tiles by one --sp-1, model/geom.ts PAD) stands on the strip's
-   inline inset, under the first and the last control of the row. Without the strip (focus mode, phones) the area runs
+   inline inset, under the first and the last control of the row (so it keeps the scrollbar's room too: .endRoom, or the
+   view's own on a Board in Scroll, scroll/scroll.module.css .gutter; never both, the tiles would end one scrollbar short).
+   Over the tiles stays --sp-2, as over the strip's controls. Without the strip (focus mode, phones) the area runs
    edge to edge. Padding only: the area keeps its place in the tree, so no frame reloads when the strip comes or goes. */
 .tabsPanel.underStrip {
-  padding-block: var(--sp-3) var(--sp-4);
+  overflow: hidden;
+  padding-block: var(--sp-1) var(--sp-4);
   padding-inline: calc(var(--pad-page) - var(--sp-1));
 }
 
-/* Leave a gutter by the sidebar handle. The leading tile and Boards share an edge. */
-@container (width >= 900px) {
-  .stripRow {
-    padding-inline-start: calc(var(--pad-page) + var(--sp-2));
-  }
-
-  .tabsPanel.underStrip {
-    padding-inline-start: calc(var(--pad-page) + var(--sp-2) - var(--sp-1));
-  }
+.tabsPanel.endRoom {
+  scrollbar-gutter: var(--shell-scrollbar-room, stable);
 }
 
 /* ---- area ---- */
@@ -174,6 +168,7 @@
 }
 
 .head {
+  container: board-tile-head / inline-size;
   position: relative;
   display: flex;
   flex: none;
@@ -311,16 +306,55 @@
   }
 }
 
-/* The key hint gives way first: it shrinks a hundred times faster than the title, so the title (program and computer)
-   is cut only once the hint is nearly gone. */
+/* While the program has the keys. The way out (its last child) is never cut: first the words before it go, whole (they wrap
+   to a line under it, which the one-line box hides), then the title gets shorter. */
 .hint {
+  display: flex;
   flex: 0 100 auto;
-  min-width: 0;
+  flex-wrap: wrap-reverse;
+  align-content: flex-end;
+  column-gap: var(--sp-1);
   overflow: hidden;
+  min-inline-size: min-content;
+  block-size: 1lh;
   font: var(--t-small);
   color: var(--hx-muted);
+}
+
+.hint > :last-child {
   white-space: nowrap;
+}
+
+.inside .label {
+  overflow: hidden;
+}
+
+.inside .labelName {
+  flex: 0 1 auto;
+  overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* A phone's head has no room for both: the way out stands in place of the title, on up to two lines. The tile's name
+   stays in the row under the tiles. With a mouse a head this narrow (the Board in the middle of Home) keeps its title: the
+   rules above leave the way out whole on its one line. */
+@media (pointer: coarse) {
+  @container board-tile-head (width < 440px) {
+    .inside .label {
+      display: none;
+    }
+
+    .hint {
+      flex: 1 1 0;
+      block-size: auto;
+      min-inline-size: 0;
+    }
+
+    .hint > :last-child {
+      text-wrap: balance;
+      white-space: normal;
+    }
+  }
 }
 
 /* Saved options: the count after the options icon: a 6 px dot, then the number. */

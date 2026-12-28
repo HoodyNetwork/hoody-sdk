@@ -33,7 +33,8 @@ const ROWS: Record<Limit, { label: string; words: string }> = {
   aliases: { label: strings['buy.resAliases'], words: strings['plans.cmp.upToServer'] },
 };
 const LIMITS = Object.keys(ROWS) as Limit[];
-const said = (id: Limit, n: number) => ROWS[id].words.replace('{{n}}', n.toLocaleString('en-US'));
+/** As the page writes it: a number keeps the word after it on its line (kit keepUnits). */
+const said = (id: Limit, n: number) => ROWS[id].words.replace('{{n}}', n.toLocaleString('en-US')).replace(/(\d) (?=\p{L})/gu, '$1\u00a0');
 const table = async () => within(await screen.findByRole('region', { name: strings['plans.cmp.title'] }, { timeout: 15_000 })).findByRole('table', {}, { timeout: 15_000 });
 const rowOf = (tb: HTMLElement, id: Limit) => tb.querySelector<HTMLElement>(`tr[data-row-id="${id}"]`)!;
 

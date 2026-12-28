@@ -8,8 +8,10 @@
 // the new computer) is not its. A program kept may carry Advanced fields and a sandbox (the Sandbox panel's own fields,
 // SandboxFields, judged against the draft); its environment values never appear in a note, a toast or a log.
 import { useAttemptsVersion, type Target } from '@core';
-import { Band, Button, Disclosure, Drawer, EnvRows, FormSection, HeldBand, Outcome, RadioGroup, Row, SegmentedControl, Stack, Switch, TextField, Why, showToast, useStrings, type EnvRow as KitEnvRow, type FaqItem, type StringKey } from '@kit';
+import { Band, Button, Disclosure, Drawer, EnvRows, FormSection, HeldBand, Outcome, RadioGroup, Row, SegmentedControl, Stack, Switch, TextField, Why, lazyPanel, showToast, useStrings, type EnvRow as KitEnvRow, type FaqItem, type StringKey } from '@kit';
 import { useEffect, useRef, useState } from 'react';
+import { loadLauncher } from '../../apps/links';
+import { OtherWay } from '../parts/StartWays';
 import { checkHeld, dismissAdd, heldAdds, sendAdd, type AddOutcome, type CheckResult } from './add';
 import { EMPTY_ADD, checkAdd, withMode, type AddField, type AddForm, type AddMode, type PortMode, type Policy } from './addform';
 import { EMPTY_ADVANCED, advancedBody, checkAdvanced, draftFacts, type AdvField, type AdvProblem, type Advanced } from './advanced';
@@ -36,14 +38,35 @@ export interface NewProgramProps {
   onOpenTaken?: () => void;
   /** Render the trigger as the tab's primary creation button (false when another accent is on screen). */
   primary?: boolean;
+  /** The page's other way: the form is put aside with everything typed, then the page goes there. */
+  onOpenApp?: () => void;
+  /** An app was opened from the line under the name or the command: its row in the Apps list. */
+  onAppOpened?: (key: string) => void;
+  /** Where the page keeps a form put aside: in its memory only, never in the address. */
+  aside?: { current: Aside | null };
 }
+
+/** A form put aside, with the account, realm and computer it was typed for. */
+export interface Aside {
+  part: string;
+  form: AddForm;
+  adv: Advanced;
+  env: KitEnvRow[];
+  sb: SbForm;
+  sbUsed: Preset | null;
+  policyTouched: boolean;
+  advOpen: boolean;
+  sbOpen: boolean;
+}
+
+const AppHint = lazyPanel(() => loadLauncher(), 'AppHint', { fallback: null, failed: 'nothing' });
 
 // The text fields a problem can mark, in the order the form draws them.
 const FOCUS_ORDER: readonly (AddField | AdvField)[] = ['name', 'command', 'user', 'port', 'rangeStart', 'rangeEnd', 'portParam', 'directory', 'startSecs', 'logSizeMb', 'logBackups'];
 
 type Shown = Extract<AddOutcome, { kind: 'refused' | 'notSent' | 'stale' }> | null;
 
-export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked = false, onOpenTaken, primary = false }: NewProgramProps) {
+export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked = false, onOpenTaken, primary = false, onOpenApp, onAppOpened, aside }: NewProgramProps) {
   const t = useStrings(strings);
   useAttemptsVersion();
   const part = usePart();
@@ -182,6 +205,42 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
     setShown(null);
   };
 
+  // Put aside: what was typed goes to the page's memory and the drawer closes. `then` runs after that render, when the
+  // drawer's question about unsaved changes is gone with it: nothing is lost, so nothing is asked. `keepIt` false: the
+  // form is done with (an app was opened by the name alone).
+  const [leaving, setLeaving] = useState<(() => void) | null>(null);
+  const putAside = (then: () => void, keepIt = dirty) => {
+    if (busy) return;
+    if (aside) aside.current = keepIt ? { part, form, adv, env, sb, sbUsed, policyTouched, advOpen, sbOpen } : null;
+    setOpen(false);
+    reset();
+    setLeaving(() => then);
+  };
+  useEffect(() => {
+    if (!leaving) return;
+    setLeaving(null);
+    leaving();
+  }, [leaving]);
+  // Opened again on the same computer: what was put aside is back, once. Another computer's form is dropped.
+  useEffect(() => {
+    const was = aside?.current;
+    if (!open || !was) return;
+    aside.current = null;
+    if (was.part !== part) return;
+    setForm(was.form);
+    setAdv(was.adv);
+    setEnv(was.env);
+    envNext.current = Math.max(0, ...was.env.map((r) => Number(r.id) || 0)) + 1;
+    setSb(was.sb);
+    setSbUsed(was.sbUsed);
+    setPolicyTouched(was.policyTouched);
+    setAdvOpen(was.advOpen);
+    setSbOpen(was.sbOpen);
+  }, [open, part, aside]);
+  // Something typed besides the name: opening an app from the line under the name then keeps the form.
+  const moreThanName = JSON.stringify({ ...form, name: '' }) !== JSON.stringify(EMPTY_ADD) || JSON.stringify(advIn) !== JSON.stringify(EMPTY_ADVANCED) || JSON.stringify(sb) !== JSON.stringify(EMPTY_FORM);
+  const appOpened = (key: string) => putAside(() => onAppOpened?.(key), moreThanName);
+
   // `from`: the part the send or check started in. After a switch the drawer is the new part's: left as it is.
   const opened = async (key: string, from: string) => {
     if (partRef.current !== from) return;
@@ -313,8 +372,8 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
           setOpen(o);
           if (!o) reset();
         }}
-        title={t('np.title')}
-        subtitle={t('np.sub')}
+        title={t(keep ? 'np.title' : 'np.titleOnce')}
+        subtitle={t(keep ? 'np.sub' : 'np.subOnce')}
         size="md"
         dirty={dirty}
         busy={busy}
@@ -327,6 +386,7 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
       >
         <div ref={formRef} data-np-form>
         <Stack gap={4}>
+          {onOpenApp && <OtherWay to="open" onPress={() => putAside(onOpenApp)} isDisabled={busy} />}
           {pend && (
             <div data-np-held={pend.hold.id}>
               {/* Keyed by the hold: a newer send's band starts with no check under way and no question open. */}
@@ -352,6 +412,34 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
               />
             </div>
           )}
+          <FormSection title={t('np.commandGroup')}>
+            <TextField
+              label={t('np.name')}
+              description={t(keep ? 'np.name.d' : 'np.name.dOnce')}
+              mono
+              isRequired={keep}
+              value={form.name}
+              onChange={set('name')}
+              inputRef={inputOf('name')} onKeyDown={onEnter}
+              errorMessage={errOf('name')}
+              isDisabled={busy}
+            />
+            {open && onAppOpened && !busy ? <AppHint target={target} name={form.name} onOpened={appOpened} /> : null}
+            <TextField
+              label={t('np.command')}
+              description={t('np.command.d')}
+              mono
+              isRequired
+              value={form.command}
+              onChange={set('command')}
+              inputRef={inputOf('command')} onKeyDown={onEnter}
+              errorMessage={errOf('command')}
+              isDisabled={busy}
+            />
+            {open && onAppOpened && !busy ? <AppHint target={target} name={form.name} command={form.command} onOpened={appOpened} /> : null}
+            <TextField label={t('np.user')} description={t('np.user.d')} mono isRequired value={form.user} onChange={set('user')} inputRef={inputOf('user')} onKeyDown={onEnter} errorMessage={errOf('user')} isDisabled={busy} />
+          </FormSection>
+          {/* After the fields every program needs: the default fits most, and all that it hides stands below it. */}
           <Stack gap={1}>
             <RadioGroup
               label={t('np.mode')}
@@ -371,31 +459,6 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
               </Why>
             )}
           </Stack>
-          <FormSection title={t('np.commandGroup')}>
-            <TextField
-              label={t('np.name')}
-              description={t(keep ? 'np.name.d' : 'np.name.dOnce')}
-              mono
-              isRequired={keep}
-              value={form.name}
-              onChange={set('name')}
-              inputRef={inputOf('name')} onKeyDown={onEnter}
-              errorMessage={errOf('name')}
-              isDisabled={busy}
-            />
-            <TextField
-              label={t('np.command')}
-              description={t('np.command.d')}
-              mono
-              isRequired
-              value={form.command}
-              onChange={set('command')}
-              inputRef={inputOf('command')} onKeyDown={onEnter}
-              errorMessage={errOf('command')}
-              isDisabled={busy}
-            />
-            <TextField label={t('np.user')} description={t('np.user.d')} mono isRequired value={form.user} onChange={set('user')} inputRef={inputOf('user')} onKeyDown={onEnter} errorMessage={errOf('user')} isDisabled={busy} />
-          </FormSection>
           <FormSection title={t(keep ? 'np.behaviorGroup' : 'np.restartsGroup')}>
             {keep && (
               <Stack gap={2}>

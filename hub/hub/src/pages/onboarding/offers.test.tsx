@@ -54,8 +54,8 @@ describe('rendered', () => {
     await show('invite');
     const [shared, metal] = [await offer('offer.shared'), await offer('offer.metal')];
     await waitFor(() => { expect(shared.textContent).toContain('$10'); expect(metal.textContent).toContain('$29.90'); }, { timeout: 10000 });
-    for (const words of ['Plus', strings['plans.billedMonthly'], '6 GB', '75 GB', 'Up to 12']) expect(shared.textContent).toContain(words);
-    for (const words of [strings['offer.metal.instant'], strings['offer.metal.term'], '32 GB', '2x 480 GB SSD', 'Beauharnois']) expect(metal.textContent).toContain(words);
+    for (const words of ['Plus', strings['plans.billedMonthly'], '6\u00a0GB', '75\u00a0GB', 'Up to 12']) expect(shared.textContent).toContain(words);
+    for (const words of [strings['offer.metal.instant'], strings['offer.metal.term'], '32\u00a0GB', '2x 480 GB SSD', 'Beauharnois']) expect(metal.textContent).toContain(words);
     expect(within(shared).getByRole('link').getAttribute('href')).toBe('#/billing?view=plans');
     expect(within(metal).getByRole('link').getAttribute('href')).toBe('#/billing?view=servers');
     expect(metal.querySelector('[data-ink]')).not.toBeNull();

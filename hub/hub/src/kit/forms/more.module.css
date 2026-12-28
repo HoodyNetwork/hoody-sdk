@@ -205,6 +205,16 @@
   font-size: var(--fs-sm);
 }
 
+/* The "New ..." line under the options: it stays while they scroll. */
+.add {
+  flex: none;
+  padding: var(--sp-1);
+  border-top: var(--bw) solid var(--pop-sep);
+  background: var(--pop-band);
+  --ring-gap: var(--pop-band);
+  --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
+}
+
 /* Popover listbox */
 .listWrap {
   display: contents;

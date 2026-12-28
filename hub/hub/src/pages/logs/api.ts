@@ -8,7 +8,7 @@
 // route and a query object, and refuses a path no route declares (nothing is sent).
 import { api, alive, capture, observeServerUpdates, download as coreDownload, save as coreSave, stream as coreStream } from '@core';
 import type { Download } from './export';
-import type { Call } from './explain';
+import { levelIn, type Call } from './explain';
 import type { CoreStream } from './live';
 import { routes } from './routes';
 
@@ -78,7 +78,7 @@ export function coreApi(): LogsApi {
     const input = { ...(extra.realm ? { realm: extra.realm } : {}), ...(extra.signal ? { signal: extra.signal } : {}), ...(extra.recovers ? { recovers: true } : {}) };
     if (path === '/models' && method === 'GET') return api(routes.models as never, input as never);
     if (path === '/agents' && method === 'GET') return api(routes.agents as never, input as never);
-    if (path === '/completions' && method === 'POST') return api(routes.complete as never, { ...input, body } as never);
+    if (path === '/completions' && method === 'POST') return api((levelIn((body as { settings?: unknown }).settings) ? routes.completeThinking : routes.complete) as never, { ...input, body } as never);
     return reject('ROUTE_NOT_DECLARED');
   };
   const stream: CoreStream = (path, h) => {

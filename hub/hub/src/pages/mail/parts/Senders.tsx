@@ -11,7 +11,7 @@ import { useAllPages, useWrite } from '../data';
 import { domainNameProblem, type OptOut, type SenderRule } from '../logic';
 import strings from '../strings.en.json';
 import { manageOff } from './access.pure';
-import { HeldWrites, NEW_PARAM, StoppedBand, limitReason, roleAllows, tell, useMailCtx } from './common';
+import { HeldWrites, NEW_PARAM, StoppedBand, limitReason, roleAllows, tell, useMailCtx, usePurpose } from './common';
 
 const rcol = createColumnHelper<SenderRule>();
 const ocol = createColumnHelper<OptOut>();
@@ -21,6 +21,7 @@ const ALL = 'all';
 
 export function Senders() {
   const t = useStrings(strings);
+  const purpose = usePurpose(t('senders.subtitle'));
   const go = useGo();
   const ctx = useMailCtx();
   const [listP, setListP] = useSearchParam('list');
@@ -113,7 +114,7 @@ export function Senders() {
   return (
     <>
       <TablePage
-        header={{ title: t('tab.senders'), primaryAsFab: false, primary: noBox ? undefined : { label: t(list === 'optout' ? 'senders.addOptout' : list === 'allow' ? 'senders.addAllow' : 'senders.addBlock'), icon: 'plus', glyph: 'plus', onPress: () => openAdd('1'), isDisabled: allowOff !== undefined, disabledReason: allowOff } }}
+        header={{ title: t('tab.senders'), ...purpose, primaryAsFab: false, primary: noBox ? undefined : { label: t(list === 'optout' ? 'senders.addOptout' : list === 'allow' ? 'senders.addAllow' : 'senders.addBlock'), icon: 'plus', glyph: 'plus', onPress: () => openAdd('1'), isDisabled: allowOff !== undefined, disabledReason: allowOff } }}
         views={{
           label: t('senders.list'),
           value: list,

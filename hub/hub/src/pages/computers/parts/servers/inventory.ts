@@ -1,4 +1,4 @@
-import { serverDisplays, serverFragment, subscriptionPresentation, type ServerDisplay, type ServerPresentation } from '@core';
+import { commerceRules, serverDisplays, serverFragment, subscriptionPresentation, type ServerDisplay, type ServerPresentation } from '@core';
 import { serverPresentation, pickRow, serverKey, subServerId, subView } from '../../logic';
 import type { Computer, Server, Subscription } from '../../types';
 
@@ -39,7 +39,7 @@ export function planLimit(entry: Entry) {
 function order(sub?: Subscription) {
   if (!sub) return 2;
   if (subView(sub).pay) return 0;
-  return sub.state === 'held' || sub.state === 'past_due' ? 1 : 2;
+  return sub.state === 'held' || sub.state === 'past_due' || commerceRules.stopAhead(sub) ? 1 : 2;
 }
 
 /** The computers by the server they are on. */

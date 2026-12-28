@@ -6,10 +6,11 @@
 // the owner be typed, an address change being confirmed says so, a held send shows its own figures, a price refusal reads
 // the quote once, the checkout says the later prices, a lost renewal is proved only by its own years, and an address
 // edit sends only what was typed.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 import { cleanup, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { findDialog } from '@app/testing.either';
 import { answers, reply, type FixtureAnswer, type FixtureRequest } from '@core';
+import { GATE_ARM, withGateArm } from '@kit/agent/gateArm';
 import { invalidate, table } from './data';
 import { resetFixtureServer } from './fixtures';
 import { parseDomain, renewYears } from './logic';
@@ -156,6 +157,10 @@ describe('a held send whose own refusal comes back is settled', () => {
     await user.click(lastButton(dialog, strings['buy.again']));
     await user.click(within(await alert(say('buy.againTitle', { name: 'ada-studio.com' }))).getByRole('button', { name: strings['buy.againGo'] }));
     await waitFor(() => expect(within(dialog).queryByText(strings['held.buy'])).toBeNull());
+    // The tick was given for the price before: asked again.
+    const agree = within(dialog).getByRole('checkbox', { name: AGREE });
+    await waitFor(() => { expect(agree).not.toBeChecked(); expect(agree).toBeEnabled(); });
+    await user.click(agree);
     await user.click(await within(dialog).findByRole('button', { name: /^Buy \S+ for \$18\.99$/ }, { timeout: 10000 }).catch(() => lastButton(dialog, /^Buy \S+ for \$18\.99$/)));
     await waitFor(() => expect(s.bodies).toHaveLength(3));
     expect(s.bodies[1]!.idempotency_key).toBe(s.bodies[0]!.idempotency_key);
@@ -271,9 +276,18 @@ describe('a moved expiry is renewed against', () => {
     await renderPage(page, { path: '/domains/ada.dev?renewal=now', rules: [s.rule] });
     const dialog = await screen.findByRole('dialog', { name: say('renew.title', { name: 'ada.dev' }) }, { timeout: 20000 });
     const user = userEvent.setup();
+    // The moment after the change is held open, however slow the test runs.
+    const back = withGateArm(60_000);
+    onTestFinished(back);
     await user.click(await within(dialog).findByRole('button', { name: 'Renew for $16.99' }, { timeout: 20000 }));
     await within(dialog).findByText(strings['refusal.DOMAIN_EXPIRY_CHANGED']);
     await waitFor(() => expect(isOff(lastButton(dialog, 'Renew for $16.99'))).toBe(false));
+    // A second press right then was meant for the expiry before: it buys no further year.
+    await user.click(lastButton(dialog, 'Renew for $16.99'));
+    await new Promise((res) => setTimeout(res, 300));
+    expect(s.bodies).toHaveLength(1);
+    back();
+    await new Promise((res) => setTimeout(res, GATE_ARM.ms + 100));
     await user.click(lastButton(dialog, 'Renew for $16.99'));
     await waitFor(() => expect(s.bodies).toHaveLength(2));
     expect(s.bodies[1]!.expected_expires_at).toBe(moved);

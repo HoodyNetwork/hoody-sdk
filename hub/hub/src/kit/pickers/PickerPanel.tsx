@@ -463,10 +463,13 @@ function PickerPanelView({ label, showLabel, 'aria-describedby': describedBy, it
           ref={searchBox}
           className={s.searchRow}
           onKeyDown={(e) => {
-            if (e.key === 'ArrowDown' && stops.length) {
-              e.preventDefault();
-              focusRow(tab);
-            }
+            if (e.key !== 'ArrowDown') return;
+            // No row matches: the way down goes on to the create slot ("New ...").
+            const slotFirst = stops.length ? null : slotControl();
+            if (!stops.length && !slotFirst) return;
+            e.preventDefault();
+            if (slotFirst) slotFirst.focus();
+            else focusRow(tab);
           }}
         >
           <SearchField label={searchLabel ?? t('pp.search')} placeholder={searchLabel ?? t('pp.search')} value={query} onChange={(v) => { changeQuery(v); setBlocked(false); }} isDisabled={isDisabled} />

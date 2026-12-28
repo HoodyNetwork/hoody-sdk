@@ -14,7 +14,7 @@ const ow = {
   'ow.chooser.cmdLabel': 'Other command',
   'ow.chooser.inTerminal': 'In a terminal',
   'ow.chooser.title': 'Open “{{file}}” with',
-  'ow.chooser.titleAppHere': 'Launch an app in “{{file}}”',
+  'ow.chooser.titleAppHere': 'Open an app in “{{file}}”',
 } as const;
 
 const APP = '/files?a=atlas.00a1&ap=%2Fsrv%2Fapp';
@@ -41,7 +41,7 @@ for (const [width, height] of [[390, 844], [1100, 800], [1440, 900]] as const) {
       await openWithFromRow(page, 'server.js');
       const drawer = page.getByRole('dialog', { name: title('server.js') });
       await expect(drawer).toBeVisible();
-      await expect(drawer.getByRole('button', { name: 'Nano', exact: true })).toBeEnabled();
+      await expect(drawer.getByRole('button', { name: 'Open in Nano', exact: true })).toBeEnabled();
       await expect(drawer.getByText(ow['ow.chooser.inTerminal'], { exact: true })).toBeVisible();
       await expect(drawer.getByRole('textbox', { name: ow['ow.chooser.cmdLabel'] })).toBeVisible();
       // No sideways scroll at any width.
@@ -58,7 +58,7 @@ test('@openwith the pane bar\'s More menu offers a terminal or an app in the fol
   await page.setViewportSize({ width: 1100, height: 800 });
   await gotoHub(page, APP);
   await expect(row(page, 'server.js')).toBeVisible();
-  await paneA(page).getByRole('button', { name: strings['action.more'], exact: true }).click();
+  await page.locator('#hub-main').getByRole('button', { name: strings['action.more'], exact: true }).click();
   await expect(page.getByRole('menuitem', { name: strings['ow.here'] })).toBeVisible();
   await page.getByRole('menuitem', { name: strings['ow.appHere'] }).click();
   await expect(page.getByRole('dialog', { name: ow['ow.chooser.titleAppHere'].replace('{{file}}', 'app') })).toBeVisible();

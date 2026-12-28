@@ -13,6 +13,8 @@
 // resolve, read fresh.
 //
 // One press sends once: it freezes the destination, and from then on the dialog shows only that and its outcome.
+// The one exception is a move refused here because the item had changed since it was chosen (nothing left): a second press, in words
+// of its own ("as it is now"), sends that same move by the item's name and kind alone.
 // A lost answer settled by a read says what this tab's read proved for this very send: done closes; not copied,
 // another item at the name, or not moved stays shown (verdictWords); settled elsewhere (another tab's Check again)
 // says only that, never done. A file that became a folder before the copy reached it is copied whole by the files
@@ -35,10 +37,11 @@ import type { Result, Skipped, SkipReasonKind } from './Transfer.pure';
 export { SKIP_LIST_MAX, skippedOf, verdictWords, partWords, useTransferCheck } from './Transfer.pure';
 export type { TransferKind } from './Transfer.pure';
 import type { TransferKind } from './Transfer.pure';
-import { readBackShown, transferDestOk, useCanChange, useFilesChange, useFolder, useHeldOn, usePlanReads, usePartial, useTreeWalk, verdictOf, type FilesComputer } from './data';
+import { CHANGED, matchOf, readBackShown, transferDestOk, useCanChange, useFilesChange, useFolder, useHeldOn, usePlanReads, usePartial, useTreeWalk, verdictOf, type ChangeVars, type FilesComputer } from './data';
 import { displayName, joinPath, parentOf, type Entry } from './logic';
 import { keepBothName, nameProblem, placeOf, renameTyped, storageIn } from './plan';
 import type { Walk } from './tree';
+import again from './again.strings.en.json';
 import fileStrings from './strings.en.json';
 import strings from './Transfer.strings.en.json';
 
@@ -57,6 +60,7 @@ export interface TransferProps {
 export function TransferDialog(p: TransferProps) {
   const t = useStrings(strings);
   const tf = useStrings(fileStrings);
+  const ta = useStrings(again);
   const [kind, setKind] = useState<TransferKind>(p.kind);
   const { c, folder, entry, destFolder, onClose } = p;
   const copy = useFilesChange('copy');
@@ -120,13 +124,21 @@ export function TransferDialog(p: TransferProps) {
   const busy = change.state === 'running';
   const ready = !sent && canChange && !!target && !refusal && moveReady && walkReady && transferDestOk(src, target ?? undefined);
 
+  const changed = !!sent && result?.code === CHANGED;
   const send = async () => {
     // Single use: a second press or a re-render never sends this again; the destination shown is the one sent.
     if (once.current || !ready || !target || newName === null) return;
     once.current = true;
-    const frozen = { kind, dest: target, name: newName, op: newKey() };
+    await sendAs({ kind, dest: target, name: newName, op: newKey() }, matchOf(entry.dir, realSrc, plan.mounts));
+  };
+  const sendAgain = () => {
+    if (!sent || !changed || busy || !canChange) return;
+    setResult(null);
+    void sendAs({ ...sent, op: newKey() }, 'name');
+  };
+  const sendAs = async (frozen: NonNullable<typeof sent>, match: ChangeVars['match']) => {
     setSent(frozen);
-    const r = await change.run({ c, path: src, dest: target, op: frozen.op, dir: entry.dir, size: entry.size, modified: entry.modified });
+    const r = await change.run({ c, path: src, dest: frozen.dest, op: frozen.op, dir: entry.dir, size: entry.size, modified: entry.modified, match });
     // A done copy that left items out: a folder copy's pipes, sockets or devices, or a file that had become a folder.
     const skipped = r.outcome === 'done' && frozen.kind === 'copy' ? skippedOf(r.data) : undefined;
     setResult({ kind: r.outcome, ...(r.code ? { code: r.code } : {}), ...(skipped ? { skipped } : {}) });
@@ -187,6 +199,8 @@ export function TransferDialog(p: TransferProps) {
       }
     : stays
       ? { cancelLabel: t('close') }
+    : changed
+      ? { primaryIcon: 'arrow-right' as const, primaryLabel: ta('move'), onPrimary: sendAgain, primaryDisabled: busy || !canChange || held.length > 0, cancelLabel: t('close') }
       : {
           primaryIcon: (kind === 'copy' ? 'copy' : 'arrow-right') as 'copy' | 'arrow-right',
           primaryLabel: t(kind === 'copy' ? 'copy.primary' : 'move.primary'),

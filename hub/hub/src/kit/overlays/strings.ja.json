@@ -8,6 +8,7 @@
   "discardAsk": "変更を破棄しますか？",
   "keepEditing": "編集を続ける",
   "discard": "破棄",
+  "unsavedLoss": "このページの未保存の変更は残りません。",
   "busyHint": "閉じる前に応答を待ってください",
   "typeToConfirm": "確認のため{{text}}と入力",
   "copied": "コピーしました",

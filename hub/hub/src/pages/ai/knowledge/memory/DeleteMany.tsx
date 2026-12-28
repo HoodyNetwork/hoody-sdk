@@ -19,8 +19,9 @@ import { manyProved, type ItemRow, type Kind } from './logic';
 import strings from './Memory.strings.en.json';
 
 /** The list's Delete selected (its bulk action and question) and its toolbar notice (a held delete, or the answer).
- *  `on` false offers nothing; `onDone` runs once the agent answered the delete (the page clears the selection). */
-export function useDeleteSelected(at: MemoryAt, project: string, kind: Kind, on: boolean, onDone: () => void): { bulkActions: ((rows: ItemRow[]) => ReactNode) | undefined; notice: ReactNode } {
+ *  `on` false offers nothing; `onDone` runs once the agent answered the delete, with the ids it was asked about (the page takes them out of the
+ *  selection; what was picked meanwhile stays). */
+export function useDeleteSelected(at: MemoryAt, project: string, kind: Kind, on: boolean, onDone: (ids: readonly string[]) => void): { bulkActions: ((rows: ItemRow[]) => ReactNode) | undefined; notice: ReactNode } {
   const t = useStrings(strings);
   const { runner, ids, records } = useDeleteMany(at, project, kind);
   const status = useMemoryStatus(at, project);
@@ -66,7 +67,7 @@ export function useDeleteSelected(at: MemoryAt, project: string, kind: Kind, on:
     setGone(null);
     setSentIn(key);
     const r = await runner.run({ ...at, project, kind, ids: picked });
-    if (r.outcome === 'done') onDone();
+    if (r.outcome === 'done') onDone(picked);
   };
   const blocked = runner.busy || pending || oneOut;
   const bulkActions = on

@@ -1,6 +1,6 @@
 // Shared folders on real core (fixture transport): the computer's two lists, each share's state in the
 // Hub's words with links into Files, a list that cannot be read shown as such (never as "nothing shared"), the switch
-// to every computer's shares in Files only, and the section under Files' Storage tab (the Shared folders switch is on).
+// to every computer's shares in Files only. The page it stands on: places/places.files-revamp.test.tsx.
 import { bootFixtureCore, queryClient, type FixtureRule } from '@core';
 import kitStrings from '@kit/strings.en.json';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the section, not page code
@@ -11,9 +11,6 @@ import type { ReactElement } from 'react';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { renderPage } from '@app/testing';
-import filesPage from '../page';
-import storageStrings from '../storage/strings.en.json';
 import { ATLAS_ID, CEDAR_ID, GRANITE_ID, listAnswer, shareRules, shareStates, shareWire, sharedWithAtlas } from './fixtures';
 import { shareRoutes } from './routes';
 import { SharesSection } from './SharesSection';
@@ -26,10 +23,11 @@ const routed = (node: ReactElement) => {
   history = createMemoryHistory({ initialEntries: ['/'] });
   return <RouterProvider router={createRouter({ routeTree: createRootRoute({ component: () => node }), history })} />;
 };
-/** Where the last action went: the computer handle and folder of the Files link. */
+/** Where the last action went: the computer handle and folder of the Files link, or of the first pane for a press that is
+ *  already on the Files page (the first press here leads to it). */
 const landed = () => {
   const q = new URLSearchParams(history.location.search);
-  return { at: history.location.pathname, computer: q.get('computer'), path: q.get('path') };
+  return { at: history.location.pathname, computer: q.get('a') ?? q.get('computer'), path: q.get('ap') ?? q.get('path') };
 };
 const show = (node: ReactElement, rules: FixtureRule[]) => {
   bootFixtureCore({ rules });
@@ -96,8 +94,8 @@ describe('SharesSection: this computer', () => {
     await pick(await rowOf(strings['given.title'], '/srv/data'), 'Open on cedar');
     await waitFor(() => expect(landed()).toEqual({ at: '/files', computer: 'cedar.00c3', path: rwAt }));
     const received = await rowOf(strings['received.title'], '/data/photos');
-    await userEvent.click(within(received).getByRole('button', { name: '/data/photos' }));
-    await waitFor(() => expect(landed()).toEqual({ at: '/files', computer: 'atlas.00a1', path: String(sharedWithAtlas.mount_path) }));
+    // cedar, which gives it, is stopped: its files are not on atlas now, so the title leads nowhere.
+    expect(within(received).queryByRole('button', { name: '/data/photos' })).toBeNull();
     await pick(await rowOf(strings['received.title'], '/data/photos'), 'Open the original on cedar');
     await waitFor(() => expect(landed()).toEqual({ at: '/files', computer: 'cedar.00c3', path: '/data/photos' }));
   }, 40000);
@@ -109,7 +107,8 @@ describe('SharesSection: this computer', () => {
     expect(within(given).getByRole('button', { name: '/srv/data' })).toBeInTheDocument();
     expect(await menuOf(given)).toEqual([strings['act.open'], 'Copy where it appears on cedar']);
     const received = await rowOf(strings['received.title'], '/data/photos');
-    expect(within(received).getByRole('button', { name: '/data/photos' })).toBeInTheDocument();
+    // Its giver is stopped: no way to its files here either.
+    expect(within(received).queryByRole('button', { name: '/data/photos' })).toBeNull();
     const more = within(received).queryByRole('button', { name: kitStrings['action.more'] });
     if (more) {
       await userEvent.click(more);
@@ -208,18 +207,5 @@ describe('SharesSection: every computer (Files only)', () => {
     await waitFor(() => expect(within(all).getAllByRole('listitem').length).toBe(3)); // 3 shares, none twice
     expect(within(all).getByText('/var/www')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: strings['given.title'] })).toBeNull();
-  }, 40000);
-});
-
-describe('Files: the section is under the Storage tab', () => {
-  const PATH = `/files?a=atlas.00a1&tab=storage`;
-  it('under the storage lists, with the every-computer switch and, with nothing shared, both lists saying so', async () => {
-    await renderPage(filesPage, { path: PATH });
-    expect(await screen.findByText(storageStrings['backends.empty'], undefined, { timeout: 8000 })).toBeInTheDocument();
-    expect(await screen.findByText(strings.title, undefined, { timeout: 8000 })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: strings['scope.all'] })).toBeInTheDocument();
-    // The page's default state has no share: each list read whole says so, never a failed read.
-    expect(await screen.findByText(strings['given.empty'], undefined, { timeout: 8000 })).toBeInTheDocument();
-    expect(await screen.findByText(strings['received.empty'])).toBeInTheDocument();
   }, 40000);
 });

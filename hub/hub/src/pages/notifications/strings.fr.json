@@ -204,7 +204,7 @@
   "faq.email.q": "Serai-je averti quand le Hub est fermé\u202f?",
   "faq.email.a": "Seulement par e-mail, à votre **adresse vérifiée**. «\u202fRecevoir des alertes\u202f» montre lesquelles sont envoyées par e-mail\u202f; certaines ont un interrupteur sur la page «\u202fCompte\u202f».",
   "faq.iphone.q": "Comment recevoir des alertes sur iPhone ou iPad\u202f?",
-  "faq.iphone.a": "Essayez le Hub comme application web (**iOS 16.4 ou plus récent**)\u00a0:\n\n1. Dans Safari, touchez «\u202fPartager\u202f», puis «\u202fSur l’écran d’accueil\u202f».\n2. Si «\u202fOuvrir comme app web\u202f» apparaît, activez l’option. Touchez «\u202fAjouter\u202f».\n3. Ouvrez le Hub depuis sa nouvelle icône.\n4. Touchez «\u202fActiver les alertes du navigateur\u202f».",
+  "faq.iphone.a": "Essayez le Hub comme application web (**iOS 16.4 ou plus récent**)\u00a0:\n\n1. Dans Safari, touchez «\u202fPartager\u202f» (si vous ne le voyez pas, ouvrez d’abord le menu à côté de l’adresse), puis «\u202fSur l’écran d’accueil\u202f» (si vous ne le voyez pas, touchez d’abord «\u202fEn voir plus\u202f»).\n2. Si «\u202fOuvrir comme app web\u202f» apparaît, activez l’option. Touchez «\u202fAjouter\u202f».\n3. Ouvrez le Hub depuis sa nouvelle icône.\n4. Touchez «\u202fActiver les alertes du navigateur\u202f».",
   "faq.android.q": "Comment recevoir des alertes sur Android\u202f?",
   "faq.android.a": "Chrome sur Android **ne peut pas afficher les alertes** du Hub, installé ou non.",
   "an.lead": "Avis que Hoody vous a envoyés au sujet de l’un de vos serveurs. Lisez-les et répondez-y ici.",

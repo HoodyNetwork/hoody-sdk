@@ -24,9 +24,9 @@ On atlas ▾             │ Copy from                                │ / Sear
                        │ ── The copy ─────────────────────────────────────────────────────────────────────────────────█
                        │                                                                                              █
                        │ Name                                     │ cedar-copy                                        █
-Account                │ Letters, numbers, dashes and                                                                 █
- Plans & Billing       │ underscores, 3 to 100 characters.                                                            █
- Referrals             │                                                                                              ▀
+Account                │ Letters, numbers, dashes and                                                                 ▀
+ Plans & Billing       │ underscores, 3 to 100 characters.
+ Referrals             │
  Keys and tokens       │ Where it runs                             (•) SG Singapore · 16 dedicated cores · 64 GB RAM…
  API                   │                                               Swift Otter
  Notifications      26 │

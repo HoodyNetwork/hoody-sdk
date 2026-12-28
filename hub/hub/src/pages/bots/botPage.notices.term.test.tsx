@@ -26,7 +26,8 @@ const focused = (): string => { const r = s!.renderer as unknown as { root: neve
 async function open(fx: string, extra = '', cols = 120, rows = 40, ready = 'Message the Bot'): Promise<string> {
   s = await renderPage({ page: 'bots', fx, path: `/bots${SEL}${extra}`, cols, rows, settleMs: 3000 });
   const end = performance.now() + 30_000;
-  while (!s.frame.includes(ready) && performance.now() < end) { await new Promise((r) => setTimeout(r, 250)); await s.settle(); }
+  // At rest too: a slow host's frame at the deadline can be one before the Bot's header is pinned over its thread.
+  while (!(s.settled && s.frame.includes(ready)) && performance.now() < end) { await new Promise((r) => setTimeout(r, 250)); await s.settle(); }
   return s.frame;
 }
 async function press(text: string): Promise<string> {
@@ -143,7 +144,7 @@ async function openGate(path: string, cols: number, rows: number, ready: string)
   unArm = withGateArm(600, () => manual ?? performance.now());
   s = await renderPage({ page: 'bots', fx: 'waitingApprove', path, cols, rows, settleMs: 3000 });
   const end = performance.now() + 30_000;
-  while (!s.frame.includes(ready) && performance.now() < end) { await sleep(250); await s.settle(); }
+  while (!(s.settled && s.frame.includes(ready)) && performance.now() < end) { await sleep(250); await s.settle(); }
 }
 const viewQuery = () => queryClient.getQueryCache().getAll().find((q) => JSON.stringify(q.queryKey).startsWith('["fx","bots","view"'));
 function failViewRead(): void {

@@ -184,6 +184,22 @@ describe("the chat's list of computers is a hint", () => {
   });
 });
 
+describe('while the page shows All realms', () => {
+  it("a chat of any realm offers Files and the terminal, and reads the home folder in the chat's realm", async () => {
+    core.realm = 'all';
+    core.home.mockReturnValue(ok('/home/ada'));
+    core.stat.mockReturnValue(ok('folder'));
+    for (const realm of ['global', 'd'.repeat(24)]) {
+      draw('Look in ~/app please.', { realm });
+      const m = await openMenu('~/app');
+      expect(names(m)).toEqual([strings['path.open'], strings['path.show'], strings['path.terminal'], strings['path.copy']]);
+      expect(core.home).toHaveBeenLastCalledWith({ target: T, realm }, { enabled: true });
+      unmount?.();
+      unmount = null;
+    }
+  });
+});
+
 describe('without a computer to check on', () => {
   it('no computer, one with no known server, or a chat in another realm: Copy path only, saying why, nothing read', async () => {
     const cases: [Partial<LinkHostValue>, string, string][] = [

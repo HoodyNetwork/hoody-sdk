@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 // fixtures.ts first: it imports this fixture file and calls its rules, so it must start the cycle.
 import './fixtures';
 import { SNAPSHOTS } from './fixtures.snap';
-import { freshList, labelCheck, parseSnapshots, parseSnapshotTaken, removeCheck, restoreCheck, snapBlock, snapErrKey, snapGoneProved, snapReasonKey, snapTakenProved, SNAP_CODES, suggestLabel, vmReadDisagrees } from './snap-logic';
+import { labelCheck, parseSnapshots, parseSnapshotTaken, removeCheck, restoreCheck, snapBlock, snapErrKey, snapGoneProved, snapReasonKey, snapTakenProved, SNAP_CODES, suggestLabel, vmReadDisagrees } from './snap-logic';
 import strings from './strings.en.json';
 
 type Row = Record<string, unknown>;
@@ -127,22 +127,6 @@ describe('proofs are bound to the VM id', () => {
     expect(removeCheck(ask, { computer: 'c', vm: 'id-2' }, [snap])).toBe('changed');
     expect(removeCheck(ask, { computer: 'other', vm: VM }, [snap])).toBe('changed');
     expect(removeCheck({ ...ask, vm: '' }, { computer: 'c', vm: '' }, [snap])).toBe('changed');
-  });
-  it('freshList: only an answer newer than the press counts; a cancelled read resolves with the old list and is none', () => {
-    const data = { vm: 'win11', items: [] };
-    const press = { at: 5_000, had: 1_000 };
-    expect(freshList({ isError: false, data, dataUpdatedAt: 6_000 }, press)).toEqual([]);
-    // Answered in the millisecond of the press, and newer than the list held then.
-    expect(freshList({ isError: false, data, dataUpdatedAt: 5_000 }, press)).toEqual([]);
-    // Left the tab during the read: the kept list comes back, not an error, with its old time.
-    expect(freshList({ isError: false, data, dataUpdatedAt: 4_999 }, press)).toBeNull();
-    expect(freshList({ isError: true, data, dataUpdatedAt: 6_000 }, press)).toBeNull();
-    expect(freshList({ isError: false, data: undefined, dataUpdatedAt: 6_000 }, press)).toBeNull();
-    expect(freshList(null, press)).toBeNull();
-  });
-  it('freshList: a kept list that landed in the very millisecond of the press is not a fresh answer', () => {
-    const data = { vm: 'win11', items: [] };
-    expect(freshList({ isError: false, data, dataUpdatedAt: 5_000 }, { at: 5_000, had: 5_000 })).toBeNull();
   });
   it('vmReadDisagrees: only two ids that differ', () => {
     expect(vmReadDisagrees('id-a', 'id-b')).toBe(true);

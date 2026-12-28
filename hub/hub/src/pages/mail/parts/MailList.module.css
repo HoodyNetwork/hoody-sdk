@@ -53,6 +53,11 @@
   min-block-size: max(var(--touch-min), var(--sp-8));
 }
 
+.mailboxMark {
+  display: flex;
+  flex: none;
+}
+
 /* One line, whatever its length: the rest is in the tooltip and in the link's name. */
 .mailboxName {
   flex: 1;

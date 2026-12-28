@@ -294,7 +294,7 @@ describe('Notes…', () => {
     const h = fake();
     await open(h);
     const d = await choose('conv.add.notes');
-    expect(d.textContent).toContain('24 KB');
+    expect(d.textContent).toContain('24\u00a0KB');
     for (const title of ['Release plan', 'Meeting 11/12', 'Long read']) expect(noteRow(d, title)).toBeTruthy();
     expect(attachButton(d)).toBeDisabled();
     await pickNote(d, 'Release plan');
@@ -322,7 +322,7 @@ describe('Notes…', () => {
     // Nothing was attached, not even the note that was read: the dialog stays and says which note is too long.
     expect(chips()).toHaveLength(0);
     expect(screen.getByRole('dialog')).toBe(d);
-    expect(d.textContent).toContain(strings['conv.add.notes.long'].replace('{{max}}', '24 KB').replace('{{names}}', 'Long read'));
+    expect(d.textContent).toContain(strings['conv.add.notes.long'].replace('{{max}}', '24\u00a0KB').replace('{{names}}', 'Long read'));
     expect(noteRow(d, 'Long read').textContent).toContain(strings['conv.add.notes.tooLong']);
     // The too-long note left the pick, and picking it again changes nothing.
     await pickNote(d, 'Long read');

@@ -1,0 +1,11 @@
+{
+  "gone": "{{computer}}에서 알려 준 홈 폴더 {{home}}이(가) 없어요. 대신 표시: {{folder}}.",
+  "refused": "{{computer}}에서 알려 준 홈 폴더 {{home}}을(를) 읽을 수 없어요. 대신 표시: {{folder}}.",
+  "last.gone": "마지막으로 있던 {{last}}이(가) 더 이상 없어요. 대신 표시: {{folder}}.",
+  "last.refused": "마지막으로 있던 {{last}}을(를) 지금 읽을 수 없어요. 대신 표시: {{folder}}.",
+  "silent": "{{computer}}에서 홈 폴더를 아직 알려 주지 않았어요. 그동안 표시: {{folder}}.",
+  "said": "{{computer}}의 홈 폴더: {{home}}",
+  "open": "홈 폴더 열기",
+  "top": "최상위 폴더",
+  "waits": "{{folder}}을(를) 아직 여는 중이에요."
+}

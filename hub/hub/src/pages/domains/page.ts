@@ -11,6 +11,7 @@ export default definePage({
   id: 'domains',
   path: '/domains',
   title: 'title',
+  art: 'chain',
   description: 'Domains: your domain names (status, renewal, owner email check), finding a name and its price, the prices of every ending, owner contacts, DNS records and pointing a domain at a computer. Buying is not open yet.',
   nav: { group: 'main', order: 37, icon: 'page-domains', label: 'nav' },
   layout: 'table',

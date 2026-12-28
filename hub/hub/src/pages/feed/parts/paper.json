@@ -1,0 +1,9 @@
+{
+  "table": "#cfcfca",
+  "cut": "#00000047",
+  "gap":"outline:.07em solid #ff0;outline-offset:-.02em;box-shadow:0 0 0 .1em #1b1b1b",
+  "filled": "white-space:nowrap",
+  "lines": "flex:0 1000 auto;min-height:0;overflow:hidden;margin:56px 52px 0;display:grid;gap:30px",
+  "line": "display:block;height:34px;border-radius:8px;background:#1d2a4421;transform-origin:0 50%",
+  "moves": "@media (prefers-reduced-motion:no-preference){[data-line]{animation:feed-writes 3.2s ease-in-out infinite alternate}}@keyframes feed-writes{to{opacity:.45;transform:scaleX(.94)}}"
+}

@@ -4,7 +4,7 @@
 // narrow rows (80 columns) put each row's actions after its own name: Agent's at another column than Terminal's.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
-import { semanticsOf, type SemNode } from '../../term/prim/semantics';
+import { act, getByRef, semanticsOf, type SemNode } from '../../term/prim/semantics';
 import type * as Logic from './logic';
 import strings from './strings.en.json';
 
@@ -63,6 +63,26 @@ for (const cols of [80, 120, 200] as const) {
     });
     expect(new Set(xs).size).toBe(1);
     expect(s.trapsAt).toEqual([]);
+    expect(s.failures).toEqual([]);
+  }, 240_000);
+}
+
+// The desktop's tile is the display that desktop 1 is shown on (1601), as Connect adds it; the terminal's is its first.
+for (const [program, tile] of [['screen', 'display-1601'], ['terminal', 'terminal-1']] as const) {
+  test(`Put ${program} on Board adds the tile ${tile}`, async () => {
+    s = await renderPage({ page: 'home', cols: 120, rows: 60, settleMs: 3000 });
+    const label = `Put ${strings[`program.${program}`]} on Board`;
+    await until(s, (f) => f.includes(`[${label}]`));
+    const r = s.renderer as unknown as { root: never; stdin: never };
+    const flat = (ns: readonly SemNode[], out: SemNode[] = []): SemNode[] => { for (const n of ns) { out.push(n); flat(n.children, out); } return out; };
+    const tree = semanticsOf({ root: r.root, stdin: r.stdin });
+    const put = flat(tree).find((n) => n.role === 'button' && n.name === label);
+    expect(put, s.frame).toBeDefined();
+    act(getByRef(tree, put!.ref), 'press');
+    // The Board's terminal view hands off to the web Board, with the Add link kept.
+    const link = () => flat(semanticsOf({ root: r.root, stdin: r.stdin })).map((n) => n.name).find((n) => n.startsWith('https://') && n.includes('#/board?add='));
+    await until(s, () => link() !== undefined);
+    expect(link(), s.frame).toContain(`#/board?add=${tile}&`);
     expect(s.failures).toEqual([]);
   }, 240_000);
 }

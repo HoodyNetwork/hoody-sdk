@@ -7,8 +7,9 @@
 import { fixtureWorld } from '@core';
 import { interpolate } from '@kit';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { memberLate, memberPages, memberReads, memberSends, memberServer } from './fixtures';
+import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { pressOffline } from '@app/testing.offline';
+import { held as heldReads, memberLate, memberPages, memberReads, memberSends, memberServer } from './fixtures';
 import { addTargetOf, heldNow, memberRefusal, membersFrom } from './parts/projectPerms.logic';
 import page from './page';
 import strings from './strings.en.json';
@@ -61,6 +62,8 @@ beforeEach(() => {
   memberLate.land = false;
   memberServer.level = {};
   memberServer.fail = false;
+  memberServer.holdNext = 0;
+  heldReads.release();
 });
 
 describe('People writes: logic', () => {
@@ -353,6 +356,57 @@ describe('A level change confirms from a fresh read', () => {
     await chooseLevel(d, 'jane_smith', strings['pp.lvl.read']);
     expect(await within(d).findByText(strings['pp.lvl.change.unread'], {}, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(sends('PUT')).toHaveLength(0);
+  }, 40000);
+
+  const yes = async () => userEvent.click(within(await confirmOf()).getByRole('button', { name: strings['pp.lvl.change.go'] }));
+
+  it('the level moved again while the question was open: Yes sends nothing and asks from the level it is now', async () => {
+    const d = await openPeople('projectPeople');
+    await chooseLevel(d, 'jane_smith', strings['pp.lvl.read']);
+    expect(await confirmOf()).not.toHaveTextContent(strings['pp.can.rules']);
+    // Someone else raised jane_smith from Work on to Full control since.
+    memberServer.level = { jane_smith: 'delete' };
+    await yes();
+    await waitFor(async () => expect(await confirmOf()).toHaveTextContent(strings['pp.can.rules']), { timeout: 8000 });
+    expect(sends('PUT')).toHaveLength(0);
+    await yes();
+    await waitFor(() => expect(sends('PUT')).toHaveLength(1));
+    expect(sends('PUT')[0]!.body).toEqual({ permission_level: 'read' });
+  }, 40000);
+
+  it('the list cannot be read at Yes: the question closes, nothing sent, and the note says so', async () => {
+    const d = await openPeople('projectPeople');
+    await chooseLevel(d, 'jane_smith', strings['pp.lvl.read']);
+    await confirmOf();
+    memberServer.fail = true;
+    await yes();
+    expect(await within(d).findByText(strings['pp.lvl.change.unread'], {}, { timeout: 8000 })).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(sends('PUT')).toHaveLength(0);
+  }, 40000);
+
+  it('Yes without a connection: refused at once, and nothing goes out when the connection is back', async () => {
+    const d = await openPeople('projectPeople');
+    await chooseLevel(d, 'jane_smith', strings['pp.lvl.read']);
+    await confirmOf();
+    const said = await pressOffline(yes, () => d.textContent);
+    expect(sends('PUT')).toHaveLength(0);
+    expect(said).toContain(strings['pp.lvl.change.unread']);
+  }, 40000);
+
+  it('the page is left while the list is read at Yes: nothing is sent', async () => {
+    const d = await openPeople('projectPeople');
+    await chooseLevel(d, 'jane_smith', strings['pp.lvl.read']);
+    await confirmOf();
+    await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
+    memberServer.holdNext = 5;
+    await yes();
+    await waitFor(() => expect(heldReads.waiting).toBeGreaterThan(0));
+    cleanup();
+    memberServer.holdNext = 0;
+    heldReads.release();
+    await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
     expect(sends('PUT')).toHaveLength(0);
   }, 40000);
 

@@ -105,10 +105,10 @@ describe('the Bare metal inspector', () => {
     // The place is the line under the title, not a box; the cores are not said again in the detail below.
     expect(strip.textContent).not.toContain('Falkenstein');
     const panel = strip.closest('[class*="detailBody"]') as HTMLElement;
-    expect(panel.textContent).not.toContain('16 cores');
+    expect(panel.textContent).not.toMatch(/16\s+cores/);
     expect(panel.textContent?.split('16 / 32')).toHaveLength(2);
     // The total and the drives are each said once in the panel (the summary's Storage box).
-    expect(panel.textContent?.split('1 TB')).toHaveLength(2);
+    expect(panel.textContent?.split('1\u00a0TB')).toHaveLength(2);
     // The web's order: the summary, the order, then the detail's groups.
     const firstGroup = within(panel).getByText(strings['group.processor']);
     const order = within(panel).getByRole('heading', { name: strings['buy.title'] });

@@ -182,14 +182,19 @@ describe('the pairing link field', () => {
   });
 
   it('leaves with the code at its expiry', async () => {
-    issue('7K3QX9MZ', 'owner', Date.now() + 60);
+    // The page is drawn before the code is issued and the clock is turned by hand: a slow first draw can't outlive the code.
     await show(TG, 'owner');
-    expect(field()).not.toBeNull();
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 120));
-    });
-    expect(field()).toBeNull();
-    expect(heldCode('u1', 'ch1')).toBeNull();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    try {
+      act(() => issue('7K3QX9MZ', 'owner', Date.now() + 60_000));
+      act(() => void vi.advanceTimersByTime(59_000));
+      expect(field()).not.toBeNull();
+      act(() => void vi.advanceTimersByTime(1_000));
+      expect(field()).toBeNull();
+      expect(heldCode('u1', 'ch1')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('a wipe of the link (its context ended) drops the code from the holder too', async () => {

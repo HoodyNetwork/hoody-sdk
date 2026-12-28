@@ -303,6 +303,22 @@ function useWarmRetry(r: SearchQuery, id: string, on: boolean): { spent: boolean
   return { spent: warming && n > WARM_RETRIES, reset: () => setSeen({ id, at, n: 0 }) };
 }
 
+/** The programs installed on the computer for a query, from its system source alone: for a place that asks about a name
+ *  while it is typed (the program form's line under the name, the command search), where the outside sources would
+ *  answer with things nobody installed. Null under FIND_MIN characters. */
+export function useSystemFind(q: string, given?: Target | null): Find | null {
+  const target = useLaunchTarget(given);
+  const words = q.trim();
+  const on = words.length >= FIND_MIN;
+  const r = source.useQuery<SourceRead, { q: string } & On>('search.system', { q: words, ...onFor(given, target) }, { enabled: on && (!LIVE || !!target) });
+  return useMemo<Find | null>(() => {
+    if (!on) return null;
+    const state = r.isPending && !r.data ? 'searching' : r.error || r.data?.failed ? 'failed' : 'done';
+    const rows = (r.data?.rows ?? []).filter((c) => kept(c, words)).map((c) => classify({ ...c, app: words }));
+    return { system: { state, rows, partial: !!r.data?.partial, warming: !!r.data?.warming } };
+  }, [on, words, r.data, r.error, r.isPending]);
+}
+
 /** Every source asked at once for a query of FIND_MIN characters or more; null otherwise. */
 export function useFind(q: string, given?: Target | null): { find: Find | null; retry: (kinds?: FindSource[]) => void } {
   const { all, ids } = usePerSource(q, given);

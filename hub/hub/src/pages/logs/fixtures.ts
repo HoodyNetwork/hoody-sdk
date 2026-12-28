@@ -71,6 +71,21 @@ function refusals(): Row[] {
   return rows.map((r, i) => ({ ...r, id: i + 1 }));
 }
 
+/** `count` failed POSTs whose address needs more than one line in the list at every width, among visits that went well: what
+ *  "Failed only" leaves is a list shorter than its pane, with rows taller than the list's first guess. */
+function longFailures(count: number): Row[] {
+  const rows: Row[] = Array.from({ length: 12 }, (_, i) => ({
+    id: 0, tsMs: NOW - (50 - i) * MIN, level: 'info', status: 200, source: 'edge', kind: 'request', serviceName: 'files', method: 'GET', url: '/list', durationMs: 14 + i, traceId: hex(i, 32), clientIp: '93.184.216.34',
+  }));
+  for (let i = 0; i < count; i++) {
+    rows.push({
+      id: 0, tsMs: NOW - (30 * MIN) + i * 1000, level: 'error', status: 500, source: 'edge', kind: 'request', serviceName: 'agent', method: 'POST',
+      url: `/api/v1/agent/sessions/${Array.from({ length: 12 }, () => 'messages/attachments').join('/')}`.slice(0, 200), durationMs: 900 + i, traceId: hex(700 + i, 32), clientIp: '93.184.216.34',
+    });
+  }
+  return rows.map((r, i) => ({ ...r, id: i + 1 }));
+}
+
 /** Bot calls (data.bot_label and the door and result the Bot call row names). */
 function botCalls(from: number, n: number): Row[] {
   const out: Row[] = [];
@@ -211,6 +226,11 @@ export default defineFixtures({
     refusals: state(world(refusals(), { changes: [] })),
     long: state(world(merged(visits(120, 58, { long: true })))),
     manyRows: state(world(merged(visits(1900, 58, { burst: 60 })), { delayMs: 60 })),
+    // More than the 2,000 rows the list keeps: Show older ends in Show newer.
+    pastWindow: state(world(merged(visits(2300)), { delayMs: 10 })),
+    failedOne: state(world(longFailures(1), { changes: [], account: [], helper: [] })),
+    failedTwo: state(world(longFailures(2), { changes: [], account: [], helper: [] })),
+    failedThirty: state(world(longFailures(30), { changes: [], account: [], helper: [] })),
     empty: state(world([], { changes: [], account: [], helper: [] })),
     loading: { computer: { data: running }, world: { pending: true } },
     error: state(world(many, { faults: { logs: { status: 500, code: 'internal_error' }, stats: { status: 500 } } })),

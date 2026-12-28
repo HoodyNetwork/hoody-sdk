@@ -18,9 +18,10 @@
 // and refused stop nothing; a lost answer stays unknown, and nothing is sent again until the person presses Stop
 // again, which the banner says is safe (a stopped display answers that it is not running). The environment a desktop
 // runs is never guessed: the picker says "Not reported" until the Hub opened the desktop with a choice.
-import { COMPUTER_LOGIN, reachOf, useChangesVersion, type Outcome } from '@core';
-import { ActionMenu, Band, Button, ConfirmDialog, IconButton, LinkButton, OutcomeBanner, Row, Spinner, StateBody, UnreachableState, useStrings, type Tone } from '@kit';
+import { chooseComputer, COMPUTER_LOGIN, reachOf, useChangesVersion, useCurrentComputer, type Outcome } from '@core';
+import { ActionMenu, Band, Button, ConfirmDialog, IconButton, LinkButton, OutcomeBanner, Row, Spinner, StateBody, UnreachableState, useGo, usePageLink, usePageVisible, useStrings, type Tone } from '@kit';
 import { useEffect, useRef, useState } from 'react';
+import { links as appsLinks } from '../../apps/links';
 import { BoardAddButton } from '../../board/links';
 import { heldDesktopSend, readDesktopShell, sendingDesktopSend, subjectOf, useDesktopEnd, useDesktopEnvs, useDesktops, useDisplayStop } from '../data';
 import { DESKTOP_ENVS_FALLBACK, desktopDisplay, desktopFrameAllow, stopUndecided, type DesktopEnv } from '../desktop';
@@ -80,6 +81,16 @@ const refused = (r: Sent, status: number, code: string): boolean => r.outcome ==
 export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boolean; canStart: boolean; onStart: () => void }) {
   const t = useStrings(strings);
   const running = bucket(c.status) === 'running';
+  // Open an app lives on the Programs page, which acts on the current computer: this one is made current first.
+  const go = useGo();
+  const current = useCurrentComputer();
+  const programsServed = usePageVisible('programs');
+  const programsLink = usePageLink('programs');
+  const openApp = () => {
+    if (!programsLink) return;
+    if (current?.container.id !== c.id) chooseComputer(c);
+    if (programsLink.kind === 'hub') go(appsLinks.launch);
+  };
   // Without the Hoody Kit there is no desktop and no program to ask about one.
   const noDesktop = withoutKit(c);
   const desktopsQ = useDesktops(c, running && !noDesktop);
@@ -320,7 +331,7 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
           <ActionMenu
             size="toolbar"
             label={t('desktop.more', { n })}
-            items={[{ id: 'stop', label: t('desktop.stop'), icon: 'stop', tone: 'danger', opens: true, onAction: () => setAsking({ kind: 'stop' }) }]}
+            items={[...(programsServed && programsLink ? [{ id: 'open-app', label: t('prog.launchApp'), icon: 'apps' as const, onAction: openApp }] : []), { id: 'stop', label: t('desktop.stop'), icon: 'stop', tone: 'danger', opens: true, onAction: () => setAsking({ kind: 'stop' }) }]}
           />
         ) : undefined
       }

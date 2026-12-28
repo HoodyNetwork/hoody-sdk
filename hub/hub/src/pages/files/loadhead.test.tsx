@@ -15,7 +15,7 @@ vi.mock('./data', async (orig) => {
 
 describe('Files while its computer list is read', () => {
   it('draws the tab strip under a header that hands its line to it', async () => {
-    await renderPage(page, { path: '/files' });
+    await renderPage(page, { path: '/files?files=old' });
     expect(await screen.findByRole('tablist', { name: ts['tabs.label'] }, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 }).closest('header')!.classList.contains('tabsFollow')).toBe(true);
   }, 40000);

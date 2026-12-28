@@ -1,20 +1,25 @@
 // An agent's reasoning effort on its page: the Overview's "How much it thinks"
-// setting row, its value an inline Select of the levels the route takes (Model default removes the agent's line). A
+// setting row, right under its model, its value the kit's list of levels (ThinkLevelSelect: the words and lines of the chip beside a
+// message box). Only the levels its model takes are offered (modelLevels.ts); a model that takes none has no row, unless a level is
+// held that can then be taken away. An agent without a model of its own runs on the chat's, so every level is offered and the help
+// says what a model without that level does. Default removes the agent's line; "adaptive", which a file can hold, is shown until a
+// level is picked and is not offered. A
 // pick other than the current level is sent once (effortHold.ts: PATCH /agents/<name>/effort, then the agents list read
-// back) and called saved only when the list shows it; the Select shows the pick while it is sent and the stored level
+// back) and called saved only when the list shows it; the list shows the pick while it is sent and the stored level
 // after. An unknown outcome is held by core, keyed by the project, computer, realm and agent, so the row shows "may
 // have gone through" with Check again (a read, never a second send) after leaving and coming back, and the Select stays
 // off while it is held; Stop tracking (a text button under the row's outcome, after the page's own warning) lets it go.
 // A refusal (the daemon wrote nothing) says which one in plain words. Product-owned agents (the Bot) keep the read-only
 // fact: the route refuses them.
-import { ConfirmDialog, Select, SettingRow, useStrings, type Option } from '@kit';
-import { providers } from '@core';
+import { ConfirmDialog, SettingRow, ThinkLevelSelect, useStrings } from '@kit';
+import { agent as agentCore, providers } from '@core';
 import { useMemo, useState } from 'react';
 import type { ModelAt } from '../modelHold';
 import { failedUi, pendingUi, type Ui } from '../parts/outcome';
 import { routes } from '../routes';
-import { AGENT_EFFORTS, checkEffort, sendEffort, stopEffort, useHeldEffort, type AgentEffort, type EffortApi } from './effortHold';
+import { checkEffort, sendEffort, stopEffort, useHeldEffort, type AgentEffort, type EffortApi } from './effortHold';
 import type { AgentRow } from './logic';
+import { isLevel, useEffortName, useModelLevels, type Level } from './modelLevels';
 import { useToolsAt, type ToolsAt } from './toolsData';
 import strings from './strings.en.json';
 import aiStrings from '../strings.en.json';
@@ -27,18 +32,12 @@ function effortApi(at: ToolsAt): EffortApi {
   };
 }
 
-/** The value the select carries for Model default (a Select value cannot be ''). */
-const UNSET = 'default';
-type Choice = Exclude<AgentEffort, ''> | typeof UNSET;
-const toChoice = (e: AgentEffort): Choice => (e === '' ? UNSET : e);
-const fromChoice = (c: Choice): AgentEffort => (c === UNSET ? '' : c);
-const known = (v: string): v is AgentEffort => (AGENT_EFFORTS as readonly string[]).includes(v);
-
 /** The last change's outcome on the row: saved, refused or not sent. An unknown outcome is core's hold (useHeldEffort). */
 type RowUi = { out: Ui; detail?: string };
 
 export interface AgentEffortProps {
-  agent: AgentRow;
+  /** `model`: the one the row stands under. */
+  agent: Pick<AgentRow, 'name' | 'productOwned' | 'model' | 'effort'>;
   /** Told once the list read back shows the new level: the host reads its list again (the row then shows it). */
   onSaved?: () => void;
 }
@@ -47,8 +46,10 @@ export function AgentEffortRow({ agent, onSaved }: AgentEffortProps) {
   const t = useStrings(strings);
   const ta = useStrings(aiStrings);
   const at = useToolsAt();
-  // The level being sent: the Select shows it until the send settles.
-  const [sending, setSending] = useState<Choice | null>(null);
+  const words = useEffortName();
+  const own = useModelLevels(at?.target ?? null, agent.productOwned ? '' : agent.model);
+  // The level being sent: the list shows it until the send settles.
+  const [sending, setSending] = useState<Level | null>(null);
   const busy = sending !== null;
   const [ui, setUi] = useState<RowUi | null>(null);
   const [still, setStill] = useState<string | null>(null);
@@ -59,48 +60,32 @@ export function AgentEffortRow({ agent, onSaved }: AgentEffortProps) {
   const shown = busy ? null : held;
   const heldId = shown?.id ?? null;
   const heldOut = useMemo(() => (heldId ? pendingUi() : undefined), [heldId]);
-  const current: AgentEffort = known(agent.effort) ? agent.effort : '';
-  // Each level's words (literal keys, one per level).
-  const words = (e: AgentEffort): string => {
-    switch (e) {
-      case '': return t('ov.effortUnset');
-      case 'adaptive': return t('effort.adaptive');
-      case 'low': return t('effort.low');
-      case 'medium': return t('effort.medium');
-      case 'high': return t('effort.high');
-      case 'xhigh': return t('effort.xhigh');
-      case 'max': return t('effort.max');
-    }
-  };
-  const options = useMemo(
-    (): Option<Choice>[] => AGENT_EFFORTS.map((e) => ({ value: toChoice(e), label: words(e), ...(e === 'adaptive' ? { description: t('effort.adaptiveHint') } : {}) })),
-    // `words` reads only `t`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t],
-  );
-  const canChange = at !== null && !busy && !held;
+  const current: Level = isLevel(agent.effort) ? agent.effort : '';
+  const other = sending === null && !isLevel(agent.effort) ? words(agent.effort) : undefined;
+  // While its model's levels are read nothing can be picked: a level it does not take must not be on offer meanwhile.
+  const canChange = at !== null && !busy && !held && own !== undefined;
 
   const saved = (e: AgentEffort) => {
     setUi({ out: { kind: 'done' }, detail: t('effort.saved', { name: agent.name, effort: words(e) }) });
     onSaved?.();
   };
 
-  const save = async (pick: Choice) => {
-    const effort = fromChoice(pick);
-    if (!at || !holdAt || !canChange || effort === current) return;
-    setSending(pick);
+  const save = async (effort: string) => {
+    if (!isLevel(effort) || !at || !holdAt || !canChange || effort === agent.effort) return;
+    setSending(effort);
     setUi(null);
     const r = await sendEffort(effortApi(at), holdAt, agent.name, effort);
     setSending(null);
     if (r.state === 'saved') return saved(effort);
     if (r.state === 'not_held') return setUi({ out: { kind: 'not_sent' }, detail: ta('def.notHeld') });
     if (r.state === 'failed') {
+      // (A level its model does not have comes back with the levels it takes: failedUi says them.)
       const out = failedUi(r.err);
       if (out.kind === 'pending') return;
       // A 400 bad_request is the daemon's refusal, nothing written. The answer names no reason, and the daemon checks the
       // whole file's model settings with the new line (Extra high on a model that does not take it, thinking: disabled, or
       // any other invalid setting), so the page names the possible causes, never one as the cause.
-      if (r.err.code === 'bad_request') return setUi({ out: { kind: 'failed' }, detail: t('effort.refused', { name: agent.name }) });
+      if (r.err.code === 'bad_request' && !r.err.details.efforts) return setUi({ out: { kind: 'failed' }, detail: t('effort.refused', { name: agent.name }) });
       setUi({ out });
     }
   };
@@ -123,6 +108,10 @@ export function AgentEffortRow({ agent, onSaved }: AgentEffortProps) {
   };
 
   if (agent.productOwned) return null;
+  // Its model takes no level and none is set: nothing to choose (an outcome still on the row stays readable).
+  if (own?.length === 0 && agent.effort === '' && !busy && !shown && ui === null) return null;
+  // Without a model of its own it runs on the chat's, whichever that is: every level. A model whose levels nobody says: only Default.
+  const takes = agent.model === '' ? agentCore.EFFORTS : own ?? [];
   // Stop tracking (on the row's outcome line, after Check again) is offered only once no request of the change may still be
   // out (core refuses it before); the page asks first.
   const onStop = shown && !shown.inFlight ? () => setAsked(true) : undefined;
@@ -131,7 +120,7 @@ export function AgentEffortRow({ agent, onSaved }: AgentEffortProps) {
     <>
       <SettingRow
         label={t('ov.effort')}
-        help={t('effort.help')}
+        help={t(agent.model === '' ? 'effort.helpChat' : 'effort.help')}
         outcome={shown ? heldOut : ui?.out}
         // noDetails: the flow's answer is already in words (pendingUi, failedUi or the page's own sentence).
         detail={shown ? heldWords : (ui?.detail ?? ui?.out.message)}
@@ -139,14 +128,14 @@ export function AgentEffortRow({ agent, onSaved }: AgentEffortProps) {
         onStop={onStop}
       >
         {({ helpId }) => (
-          <Select
+          <ThinkLevelSelect
             aria-label={t('ov.effort')}
-            {...(helpId ? { 'aria-describedby': helpId } : {})}
-            options={options}
-            value={sending ?? toChoice(current)}
-            onChange={(c) => void save(c)}
+            aria-describedby={helpId}
+            levels={takes}
+            value={sending ?? current}
+            other={other}
+            onPick={(level) => void save(level)}
             isDisabled={!canChange}
-            descriptionSlots
           />
         )}
       </SettingRow>

@@ -246,7 +246,7 @@
   "faq.metadata.q": "Apa itu metadata?",
   "faq.metadata.a": "Catatan Anda sendiri dalam JSON, seperti {\"source\": \"ci\"}. Metadata **tidak dienkripsi**, dan perubahan mengganti seluruhnya.",
   "faq.export.q": "Apa fungsi Ekspor brankas?",
-  "faq.export.a": "Menyimpan ranah ini atau Global dalam satu file.\n\n- **Dienkripsi**: kata sandi mengunci nilainya, yang sudah dienkripsi tetap memakai kata sandinya sendiri; nama dan metadata tetap dapat dibaca.\n- **Dapat dibaca**: siapa pun yang memiliki file dapat membaca nilai yang tidak dienkripsi.",
+  "faq.export.a": "Menyimpan ranah ini atau Global dalam satu file.\n\n- **Dienkripsi**: kata sandi mengunci nilai yang belum dienkripsi, sedangkan yang sudah dienkripsi tetap memakai kata sandinya sendiri; nama dan metadata tetap dapat dibaca.\n- **Dapat dibaca**: siapa pun yang memiliki file dapat membaca nilai yang tidak dienkripsi.",
   "faq.export.a.terminal": "Hanya di **Hub web**: menyimpan satu ranah atau Global dalam satu file.",
   "action.import": "Impor entri...",
   "import.title": "Impor ke {{partition}}",

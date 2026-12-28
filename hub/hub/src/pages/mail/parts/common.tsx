@@ -3,7 +3,7 @@
 // (a write that may have gone through: Check again only reads, Stop tracking is warned).
 import { errorInfo, isFramed, useFreePlanStatus, useCan, useRealms } from '@core';
 import { links as billing } from '../../billing/links';
-import { artMailbox, TextButton, Band, Button, Drawing, errorSentence, FirstUseState, followPageLink, formatDateTime, HeldBand, LinkButton, NoAccessState, PageLinkTo, showErrorToast, showToast, useGo, usePageLink, useSearchParam, useShellData, useStrings } from '@kit';
+import { artMailbox, TextButton, Band, Button, Drawing, errorSentence, FirstUseState, followPageLink, formatDateTime, HeldBand, LinkButton, NoAccessState, PageLinkTo, showErrorToast, showToast, useGo, useIsPhone, usePageLink, useSearchParam, useShellData, useStrings, useWordsKept } from '@kit';
 import { links as homeLinks } from '../../home/links';
 import { OPEN_REALM_KEY } from '../../realms/links';
 import { links as supportLinks } from '../../support/links';
@@ -16,6 +16,12 @@ import { Upgrade, UpgradeButton, useUpgrade } from './upgrade';
 export { Upgrade, UpgradeButton };
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
+
+/** What a screen is for, as its header's sentence. Not on a phone: there it pushes the create button below the title and
+ *  the list 80 px down, for a screen whose name nearly says it. */
+export function usePurpose(sentence: string): { subtitle?: string } {
+  return useIsPhone() ? {} : { subtitle: sentence };
+}
 
 /** The refusal codes this page has its own sentence for (refusal.<CODE>). */
 const REFUSALS = new Set([
@@ -406,15 +412,21 @@ export const NEW_PARAM = ['new'] as const;
  *  are offered; nothing where this session cannot switch realms (a key pinned to one realm).
  *  `drawer`: pressed inside a drawer kept in the address (?new=<kind>). A direct switch would close that drawer at once,
  *  with what was typed; the shell's ?open_realm=all switch keeps the address, so the same drawer opens again in All
- *  realms. `drawer.keep` saves what was typed first (the page mounts again after the switch). */
+ *  realms. `drawer.keep` saves what was typed first (the page mounts again after the switch), so this switch asks about
+ *  no unsaved changes. */
 export function ShowAllRealms({ drawer }: { drawer?: { keep?: () => void } }) {
   const t = useStrings(strings);
   const setRealm = useShellData().setRealm;
-  const [, setOpenRealm] = useSearchParam(OPEN_REALM_KEY);
+  const [asked, setOpenRealm] = useSearchParam(OPEN_REALM_KEY);
+  const wordsKept = useWordsKept();
   if (!setRealm) return null;
   const press = () => {
     if (!drawer) return setRealm('all');
-    drawer.keep?.();
+    if (drawer.keep) {
+      drawer.keep();
+      // The address asks for All realms already (the person stayed when the shell asked): nothing switches at this press.
+      if (asked !== 'all') wordsKept();
+    }
     setOpenRealm('all', { replace: true });
   };
   return <Button size="sm" variant="secondary" icon="realm" onPress={press}>{t('realm.showAll')}</Button>;

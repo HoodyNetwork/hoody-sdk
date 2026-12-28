@@ -109,15 +109,21 @@ describe('pickRows: what the agent sends, and nothing guessed', () => {
   it('a Claude Code row has no window or price, and takes thinking when Claude Code lists efforts', () => {
     const cat = small(SMALL_MODELS, SMALL_READY);
     const cc: PickBase = { spec: 'claude-code/opus', label: 'Opus', providerId: 'claude-code', providerLabel: 'Claude Code', ready: 'ready', source: 'claude_code' };
-    const [r] = pickRows([cc], cat, { claudeEfforts: ['low', 'high'] });
+    const [r] = pickRows([cc], cat, { plans: { models: [], efforts: ['low', 'high'] } });
     expect(r).toMatchObject({ window: null, priceIn: null, reasoning: true, efforts: ['low', 'high'] });
     expect(pickRows([cc], cat)[0]).toMatchObject({ reasoning: null, efforts: null });
+  });
+  it('a Claude model whose own levels the agent says takes those, not the plan\'s', () => {
+    const cat = small(SMALL_MODELS, SMALL_READY);
+    const cc = (id: string): PickBase => ({ spec: `claude-code/${id}`, label: id, providerId: 'claude-code', providerLabel: 'Claude Code', ready: 'ready', source: 'claude_code' });
+    const plans = { models: [{ id: 'old', efforts: [] }, { id: 'mid', efforts: ['low' as const] }], efforts: ['low' as const, 'max' as const] };
+    expect(pickRows([cc('old'), cc('mid'), cc('other')], cat, { plans }).map((r) => r.efforts)).toEqual([null, ['low'], ['low', 'max']]);
   });
   it('a model of Google\'s plan takes thinking by its own plan\'s levels, never by Claude\'s', () => {
     const g: PickBase = { spec: 'antigravity/gemini-four', label: 'Gemini Four', providerId: 'antigravity', providerLabel: 'Google', ready: 'ready', source: 'google_plan' };
     const cat = small(SMALL_MODELS, SMALL_READY);
-    expect(pickRows([g], cat, { googleEfforts: ['low'] })[0]).toMatchObject({ reasoning: true, efforts: ['low'] });
-    expect(pickRows([g], cat, { claudeEfforts: ['low'] })[0]).toMatchObject({ reasoning: null, efforts: null });
+    expect(pickRows([g], cat, { plans: { models: [], efforts: [], google: { efforts: ['low'] } } })[0]).toMatchObject({ reasoning: true, efforts: ['low'] });
+    expect(pickRows([g], cat, { plans: { models: [], efforts: ['low'] } })[0]).toMatchObject({ reasoning: null, efforts: null });
   });
   it('newer fields are read when the agent sends them (tool_call, efforts)', () => {
     const cat = small([{ spec: 'openai/o9', display_name: 'O9', tool_call: false, efforts: ['low', 'high'] }], []);

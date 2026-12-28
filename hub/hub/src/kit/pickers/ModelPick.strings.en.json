@@ -95,5 +95,6 @@
   "row.unread": "Connected. {{computer}} could not say which models are ready.",
   "row.look": "Look again",
   "row.why.unread": "This computer didn't say whether it can use {{name}}. Press to check again.",
-  "row.why.none": "This computer's agent doesn't offer {{name}} yet."
+  "row.why.missing": "The program for {{name}} is not installed on this computer yet.",
+  "row.why.none":"This computer's agent doesn't offer {{name}} yet."
 }

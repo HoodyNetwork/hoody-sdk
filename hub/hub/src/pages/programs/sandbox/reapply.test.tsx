@@ -9,6 +9,7 @@ import { bootFixtureCore, heldChanges, queryClient, type Target } from '@core';
 import { resetChanges } from '@core/changes';
 import { snapshot } from '@core/ctx';
 import { render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { pressOffline } from '@app/testing.offline';
 import { makeT } from '@kit';
 // eslint-disable-next-line no-restricted-imports -- a test harness (fixture core render, query provider), not page code
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -83,6 +84,73 @@ describe('Re-apply', () => {
     await userEvent.click(await screen.findByRole('button', { name: t('sb.reapply') }));
     await waitFor(() => expect(w.sent).toHaveLength(2));
     expect(w.sent?.[1]?.body).toStrictEqual({ sandbox: stored });
+  });
+});
+
+describe('pressed without a connection: refused at once, and nothing goes out when the connection is back', () => {
+  it('Save of a policy', async () => {
+    const w: SandboxWorld = { status: {}, sent: [] };
+    panel(w);
+    await userEvent.click(await screen.findByRole('button', { name: t('sb.add') }));
+    const d = await screen.findByRole('dialog');
+    await userEvent.type(within(d).getByRole('textbox', { name: t('sb.ed.maxMemory') }), '64M');
+    const said = await pressOffline(() => userEvent.click(within(d).getByRole('button', { name: t('sb.ed.save') })), () => screen.queryAllByText(t('sb.ed.readFailed')).length);
+    expect(w.sent).toHaveLength(0);
+    expect(said).toBeGreaterThan(0);
+  });
+
+  it('Apply saved policy again', async () => {
+    const w: SandboxWorld = { status: {}, sent: [] };
+    w.edit = notApplied(w);
+    panel(w);
+    await addMemory();
+    await screen.findByText(t('sb.out.notAppliedT'));
+    const again = await screen.findByRole('button', { name: t('sb.reapply') });
+    const said = await pressOffline(() => userEvent.click(again), () => screen.queryAllByText(t('sb.out.reapplyReadFailed')).length);
+    expect(w.sent).toHaveLength(1);
+    expect(said).toBeGreaterThan(0);
+  });
+});
+
+describe('the page is left while the stored policy is read before a send: nothing goes out', () => {
+  const pass = () => new Promise((r) => setTimeout(r, 300));
+
+  it('Remove of a policy (it would open rights with nobody there to see it)', async () => {
+    let reads = 0;
+    let leave: (() => void) | null = null;
+    const w: SandboxWorld = { status: { '7': statusSamples.set }, sent: [] };
+    w.onStatus = () => {
+      reads += 1;
+      leave?.();
+    };
+    const page7 = panel(w);
+    await userEvent.click(await screen.findByRole('button', { name: t('sb.edit') }));
+    const d = await screen.findByRole('dialog');
+    await userEvent.click(within(d).getByRole('button', { name: t('sb.ed.remove') }));
+    const go = await screen.findByRole('button', { name: t('sb.ed.removeGo') });
+    const before = reads;
+    leave = () => page7.unmount();
+    await userEvent.click(go);
+    await pass();
+    expect(reads).toBeGreaterThan(before);
+    expect(w.sent).toHaveLength(0);
+  });
+
+  it('Apply saved policy again: the failed save keeps its Re-apply for the next visit', async () => {
+    let leave: (() => void) | null = null;
+    const w: SandboxWorld = { status: {}, sent: [] };
+    w.edit = notApplied(w);
+    w.onStatus = () => leave?.();
+    const page7 = panel(w);
+    await addMemory();
+    await screen.findByText(t('sb.out.notAppliedT'));
+    const again = await screen.findByRole('button', { name: t('sb.reapply') });
+    const { part } = partOf();
+    leave = () => page7.unmount();
+    await userEvent.click(again);
+    await pass();
+    expect(w.sent).toHaveLength(1);
+    expect(getNote(`${part}|prog:7`)?.outcome.kind).toBe('savedNotApplied');
   });
 });
 

@@ -12,9 +12,8 @@
   "with": "已有 {{bots}}",
   "visitors": "{{bot}} 不能放入动态",
   "visitorsBody": "它已启用访客，访客会和你共用同一个对话。只有专属于你的 Bot 才能放入动态。",
-  "notStarted": "动态“{{feed}}”还没有开始",
-  "notStartedBody": "在你按“开始”之前不会产生费用。它的页面会说明它要做什么，以及由谁付费。",
-  "openFeed": "打开动态“{{feed}}”",
+  "toBot": "返回 Bot",
+  "toBotNamed": "返回 {{bot}}",
   "backTo": "返回动态“{{feed}}”",
   "openPage": "打开动态"
 }

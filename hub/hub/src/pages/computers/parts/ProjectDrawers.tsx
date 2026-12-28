@@ -11,6 +11,7 @@ import type { Project } from '../types';
 import { Held } from './Held';
 import { ProjectDot } from './ProjectDot';
 import { holdWatch, type ShownHold } from './holdWatch';
+import { madeIdOf } from './NewProject';
 import { myLevel, peopleOf, rosterWhole } from './projectPerms.logic';
 import { refusal, useRunner } from './runner';
 import s from './parts.module.css';
@@ -21,8 +22,9 @@ const NOT_EMPTY = 'PROJECT_HAS_COMPUTERS';
 /** Names the delete dialog spells out before "and N more". */
 const NAMES_SHOWN = 5;
 
-/** `project` null: a new project; a project: rename it (and change its colour). */
-export function ProjectDrawer({ isOpen, project, projects, onClose, onDone }: { isOpen: boolean; project: Project | null; projects: Project[] | undefined; onClose: () => void; onDone: () => void }) {
+/** `project` null: a new project; a project: rename it (and change its colour). `onMade`: the new project's id, when the answer to
+ *  this drawer's own send names it (a form that opened this one picks it). */
+export function ProjectDrawer({ isOpen, project, projects, onClose, onDone, onMade }: { isOpen: boolean; project: Project | null; projects: Project[] | undefined; onClose: () => void; onDone: () => void; onMade?: (id: string) => void }) {
   const t = useStrings(strings);
   const id = project?.id ?? '';
   const create = useRunner(useCreateProject(), { lock: 'project.create', change: 'projectCreate', vars: (i) => ({ name: String(i.name ?? ''), color: '', before: keptBefore(i.before), ...(typeof i.realm === 'string' ? { realm: i.realm } : {}) }) });
@@ -89,6 +91,8 @@ export function ProjectDrawer({ isOpen, project, projects, onClose, onDone }: { 
     void sent.then((r) => {
       if (r.outcome === 'done') {
         onDone();
+        const made = project ? null : madeIdOf(r.data);
+        if (made !== null) onMade?.(made);
         onClose();
       } else if (r.outcome === 'failed' && r.code === TAKEN) setTaken(true);
     });
@@ -166,6 +170,8 @@ export function DeleteProject({ project, onClose, onDone }: { project: Project |
   // none; a read that failed or is paused offline adds nothing and blocks nothing (the API removes them either way).
   const roster = useMembers(project ?? undefined, useCan('account') && project !== null);
   const people = roster.data && !roster.isError && roster.fetchStatus !== 'paused' ? peopleOf(roster.data) : [];
+  // Their first read still out: the question says so and Delete waits, so nobody confirms before it can name who loses access.
+  const peopleOut = project !== null && roster.isPending && roster.fetchStatus === 'fetching';
   // A Full control member gets this same counted dialog: a member reads the project's computers
   // too (the API's own rule). What changes for them: a refusal says to ask the owner, a
   // count that can't be read adds that line, and their own level is read again when they press Delete. The level is
@@ -285,11 +291,11 @@ export function DeleteProject({ project, onClose, onDone }: { project: Project |
       title={t('projx.title', { name })}
       titleMark={<ProjectDot color={project?.color} />}
       body={state}
-      consequences={losers && !remove.held ? [losers] : undefined}
+      consequences={remove.held ? undefined : losers ? [losers] : peopleOut ? [t('pp.people.loading')] : undefined}
       consequenceIcons={['account']}
       confirmIcon="trash"
       confirmLabel={t('projx.go')}
-      confirmDisabled={!!remove.held || !empty || refused !== '' || sending || checking || demoted || note === 'pp.del.memberMoved'}
+      confirmDisabled={!!remove.held || !empty || peopleOut || refused !== '' || sending || checking || demoted || note === 'pp.del.memberMoved'}
       busy={remove.busy || sending || checking}
       outcome={remove.held || (remove.outcome?.kind === 'failed' && remove.outcome.code === NOT_EMPTY) ? undefined : remove.outcome}
       onCheck={check}
@@ -303,7 +309,7 @@ export function DeleteProject({ project, onClose, onDone }: { project: Project |
           const op = opening.current;
           let timer: ReturnType<typeof setTimeout> | undefined;
           const late = new Promise<{ kind: 'failed' }>((done) => (timer = setTimeout(() => done({ kind: 'failed' }), PROJECT_READ_MS)));
-          void Promise.race([readRosterAll(project.id, project.owner), late])
+          void Promise.race([readRosterAll(project.id, project.owner, { own: true }), late])
             .then((r) => {
               if (op !== opening.current) return; // closed or opened again since: this press is over
               if (r.kind === 'failed') setLevelNote({ note: 'pp.del.memberUnread', at: readAtNow.current });

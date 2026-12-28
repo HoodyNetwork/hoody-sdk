@@ -8,7 +8,9 @@
 //       zip: a folder as one .zip, `/api/v1/files/<path>?zip&download=1` (as Computers' Files as .zip); never the top
 //       folder. download=1 too, so a file that replaced the folder since the listing is saved, never shown inline;
 //       view / edit: the program's own read-only page or its editor (`/<path>?view`, `?edit`); the caller offers edit
-//       only where changes are allowed.
+//       only where changes are allowed. That page shows text only, so `view` of a picture, a PDF, a video or a sound a
+//       browser shows itself (by its name) is the file's own address, `/<path>`;
+//       open: the program's own page of a folder (`/<path>`: its address takes the folder as the path, each part encoded).
 //     '' means no link: no address yet, a name the Hub cannot pass back exactly (lossy), or a path the program would
 //     read as something else (a WebDAV-style path under /api/v1/; a REST path whose first part is a program command).
 //   - previewKind(name) picks how a file is previewed: an image by its name, everything else as text.
@@ -23,7 +25,7 @@
 //     or an entry that cannot be read, is not absolute, holds a `.` or `..` part or lies outside `base`, makes the
 //     whole answer unreadable (null), never a shorter list. capped says the program's 1,000 limit was hit.
 import { openOutside } from '@kit';
-export { reservedWebdav, fileLink, THUMB_SIZE, THUMB_BYTES, TEXT_LINES, TEXT_BYTES, TEXT_ASK, TEXT_FIRST, textPreview, textPreviewOf, previewKind, imageDataUrl, escapeUnsafe, textOf, FIND_MAX_BYTES, FIND_CAP, findQuery, foundOf } from './ro.pure';
+export { reservedWebdav, fileLink, THUMB_SIZE, THUMB_BYTES, ROW_THUMB_SIZE, ROW_THUMB_BYTES, TEXT_LINES, TEXT_BYTES, TEXT_ASK, TEXT_FIRST, textPreview, textPreviewOf, previewKind, imageDataUrl, escapeUnsafe, textOf, FIND_MAX_BYTES, FIND_CAP, findQuery, foundOf } from './ro.pure';
 export type { LinkKind, LinkComputer, PreviewKind, Found } from './ro.pure';
 
 /** Opens a program link in a new tab without the Hub as opener or referrer: a download saves and the tab closes; a

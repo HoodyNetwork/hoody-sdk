@@ -2,13 +2,14 @@
 // With a stand-in for the computer's addresses (a password rule per program) and for the browser's memory (handLogin).
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { containersRoute } from './computer';
-import { forgetLogin, loginWanted, noteRuleRows, resetComputerLogin, signIn, type LoginPlace } from './computer-login';
+import { forgetLogin, LOGINS_KEY, loginWanted, noteRuleRows, resetComputerLogin, signIn, type LoginPlace } from './computer-login';
 import type { Target } from './ctx';
-import { cryptReady } from './cryptStore';
+import { cryptIdleForTests, cryptReady } from './cryptStore';
 import { hostEnv, installHostEnv, openTab, resetHostEnvForTests } from './host-env';
 import { targetOfPortUrl } from './hosts';
 import { doorAt, doorNeeded, openReady, watchProgramLinks } from './login-door';
 import './power';
+import { accountPref } from './prefs';
 import { defineQuery, queryClient } from './query';
 import { boot, calls, onFetch, PROXY, R1, tick, type Call, type Reply } from './test/env';
 
@@ -161,12 +162,19 @@ describe('a program\'s page in a frame', () => {
     expect(doorNeeded(address('display-3'))).toBe(true);
     expect(await openReady(address('display-3', '/?x=1'))).toBe('open');
     expect(read().sort()).toEqual(['display-3', 'display-3 with login', 'n-3', 'n-3 with login']);
-    expect(hand.mock.calls.map((c) => c.slice(1))).toEqual([['/api/v1/display/health', 'ada', ADA.password], ['/api/v1/n/health', 'ada', ADA.password]]);
+    expect(hand.mock.calls.map((c) => c.slice(1))).toEqual([['/api/v1/display/health', 'ada', ADA.password], ['/api/v1/notifications/health', 'ada', ADA.password]]);
     expect(told().sort()).toEqual(['display-3', 'n-3']);
     calls.length = 0;
     expect(await openReady(address('display-3'))).toBe('open');
     expect(calls).toEqual([]);
     expect(hand).toHaveBeenCalledTimes(2);
+  });
+  it('a login stored under the short name before is the login of Notifications', async () => {
+    accountPref<unknown>(LOGINS_KEY, (raw) => raw).set({ [`c:${C}/n-3`]: { ...ADA, at: Date.now(), opened: [`${C}/n-3`] } });
+    await cryptIdleForTests();
+    expect(doorAt(address('n-3'))).toBe(`${C}/notifications-3`);
+    expect(await openReady(address('n-3'))).toBe('open');
+    expect(hand.mock.calls).toEqual([[address('n-3').split('/')[2], '/api/v1/notifications/health', 'ada', ADA.password]]);
   });
   it('a login the address refuses never reaches the browser; the new one does', async () => {
     wants = header(OLD);
@@ -210,7 +218,7 @@ describe('a program\'s page in a frame', () => {
     onFetch((c) => (programOfCall(c) === 'n-7' ? { status: 401, body: {}, headers: { 'x-hoody-error-code': 'AUTH_REQUIRED' } } : edge(c)));
     expect(await openReady(address('display-7'))).toBe('open');
     expect(told()).toEqual(['display-3', 'n-3', 'display-7']);
-    expect(loginWanted(`${C}/n-7`)).toBeNull();
+    expect(loginWanted(`${C}/notifications-7`)).toBeNull();
   });
   it('the browser gave no answer, or that part of the Hub did not load: the page opens, and the next opening tells it again', async () => {
     await signIn(at('files-1'), ADA, keep);

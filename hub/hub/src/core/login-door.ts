@@ -33,10 +33,10 @@ const SIBLING_MS = 1_500;
 /** The other programs a program's own page calls, by the number of its address. */
 const SIBLINGS: Readonly<Record<string, (n: number) => readonly string[]>> = {
   // Its viewer reads the computer's notifications of that display.
-  display: (n) => [`n-${n}`],
+  display: (n) => [`notifications-${n}`],
   // Desktop N shows display 1600 + N, a browser N display 500 + N (run-open/kitRoutes.ts).
-  desktop: (n) => [`display-${1600 + n}`, `n-${1600 + n}`],
-  browser: (n) => [`display-${500 + n}`, `n-${500 + n}`],
+  desktop: (n) => [`display-${1600 + n}`, `notifications-${1600 + n}`],
+  browser: (n) => [`display-${500 + n}`, `notifications-${500 + n}`],
   // The editor's address leads to the port its instance listens on.
   code: (n) => [`http-${60000 + n}`],
   notes: () => ['agent-1'],

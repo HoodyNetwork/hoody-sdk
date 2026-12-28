@@ -168,7 +168,7 @@ export function lazySession(loading: Promise<LiveModule>, core: WiringCore): Des
     },
     computer,
     estimate: (spec, wish) => (inner ? inner.estimate(spec, wish) : { key: 'estimate.agent', vars: { name: computer()?.name ?? '' } }),
-    async send(wish, spec) {
+    async send(wish, spec, level) {
       // The account, realm and computer are the ones on screen when the person pressed Send: taken now, before the
       // wait, and checked again after it, so a wish never goes to a scope it was not written in.
       const mine = ++seq;
@@ -182,7 +182,7 @@ export function lazySession(loading: Promise<LiveModule>, core: WiringCore): Des
         return same() ? UNREAD : { k: 'stale' };
       }
       if (!same()) return { k: 'stale' };
-      return s.send(wish, spec);
+      return s.send(wish, spec, level);
     },
     onScope(changed) {
       scopeListeners.add(changed);

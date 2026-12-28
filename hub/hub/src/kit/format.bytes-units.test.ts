@@ -1,10 +1,31 @@
 // kit/format storage formatters: one unit walk for bytes and GB (promote after
 // rounding, through PB), "—" for a size that does not read, and "—" for a date that does not read.
 import { describe, expect, it } from 'vitest';
-import { bytesToGb, formatBytes, formatDate, formatDateTime, formatRelative, formatStorage } from './format';
+import * as format from './format';
 
+const { bytesToGb, formatDate, formatDateTime, formatRelative, keepUnits } = format;
 const TB = 1000 ** 4;
 const PB = 1000 ** 5;
+// The space before a unit has a test of its own below; every other test reads the words.
+const plain = (shown: string): string => shown.replaceAll('\u00a0', ' ');
+const formatBytes = (n: number): string => plain(format.formatBytes(n));
+const formatStorage = (gb: number): string => plain(format.formatStorage(gb));
+
+describe('a number and its unit on a page', () => {
+  it('stand on one line: the space between them never breaks, in every size formatter', () => {
+    expect(format.formatBytes(408_000_000)).toBe('408\u00a0MB');
+    expect(format.formatBinaryBytes(24 * 1024)).toBe('24\u00a0KB');
+    expect(format.formatStorage(1500)).toBe('1.5\u00a0TB');
+    expect(format.formatMemory(6)).toBe('6\u00a0GB');
+  });
+
+  it('a count keeps its word, and only the space after a number changes', () => {
+    expect(keepUnits('3 vCPU')).toBe('3\u00a0vCPU');
+    expect(keepUnits('16 dedicated cores, 128 GB RAM')).toBe('16\u00a0dedicated cores, 128\u00a0GB RAM');
+    expect(keepUnits('4 أنوية')).toBe('4\u00a0أنوية');
+    expect(keepUnits('8 · 2')).toBe('8 · 2');
+  });
+});
 
 describe('formatBytes and formatStorage agree at unit boundaries', () => {
   it('promotes a byte count that rounds to a whole step', () => {

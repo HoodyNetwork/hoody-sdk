@@ -9,12 +9,12 @@
  │   you need with your DNS provider.
 
  ── Records ──────────────────────────── [Edit as text] [Export]  Add record  ─
- Records added by Point at a computer or Email are locked here; change
- them there.
+ Records added by Point at a computer are locked here; change them there.
  / Search               Filters ▾         1 record  [↻ Refresh]  View options ▾
    Name ↑                   Type        Value
    www                      CNAME       p-91ab0e.example.net                  ⋯
    Added by Point · locked
+
 
 
 

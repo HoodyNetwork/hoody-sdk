@@ -34,6 +34,8 @@ const SONNET = 'claude-code/claude-sonnet-5-6';
 
 /** The computer's Claude: signed in or not, on or off for the realm; `unread`: its agent answers with an error; `named`: it names its models. */
 let claude = { signedIn: true, on: true, unread: false, named: true };
+/** So many answers from now on do not know of the sign-in yet. */
+let lateReads = 0;
 /** Every switch that was sent: the realm and what was asked. */
 let switches: { realm: unknown; body: unknown }[] = [];
 /** The realm the last call named. An agent call carries it in its address alone, so it is read at the transport. */
@@ -48,21 +50,27 @@ function world(): FixtureRule[] {
     reply(providers.providerRoutes.providers, r.providers),
     reply(providers.providerRoutes.models, (req) => (req.query.ready === 'true' ? r.ready : r.models)),
     reply(providers.providerRoutes.auth, (req) => r.auth(pid(req))),
-    reply(plan.planRoutes.acp, () => (claude.unread ? answers.refused(500, 'internal_error') : answers.ok({
-      status: 'ok',
-      report: { agents: [{ name: 'claude', installed: true, install_state: 'ok', logged_in: claude.signedIn ? 'logged_in' : 'logged_out', enabled: claude.on, startable: claude.signedIn }] },
-      claude_code: { models: claude.named ? [{ id: 'claude-sonnet-5-6', label: 'Claude Sonnet 5.6' }, { id: 'claude-opus-5-6', label: 'Claude Opus 5.6' }] : [], aliases: [], efforts: ['low'] },
-    }))),
+    reply(plan.planRoutes.acp, () => {
+      if (claude.unread) return answers.refused(500, 'internal_error');
+      const isIn = claude.signedIn && !(lateReads > 0 && lateReads-- > 0);
+      return answers.ok({
+        status: 'ok',
+        report: { agents: [{ name: 'claude', installed: true, install_state: 'ok', logged_in: isIn ? 'logged_in' : 'logged_out', enabled: claude.on, startable: isIn }] },
+        claude_code: { models: claude.named ? [{ id: 'claude-sonnet-5-6', label: 'Claude Sonnet 5.6' }, { id: 'claude-opus-5-6', label: 'Claude Opus 5.6' }] : [], aliases: [], efforts: ['low'] },
+      });
+    }),
     reply(plan.planRoutes.acpEnabled, (req) => {
       switches.push({ realm: realmSent, body: req.body });
       claude = { ...claude, on: true };
       return answers.ok({ status: 'ok' });
     }),
     ...(byDefault?.model !== undefined ? [reply(routes.acpDefault, () => (byDefault!.model === 'unread' ? answers.refused(500, 'internal_error') : answers.ok({ delegated_agent: byDefault!.is, model: byDefault!.model, effort: '' })))] : []),
-    ...newChatRules({ claude: {}, ...(byDefault ? { acpDefault: byDefault.is } : {}) }),
+    ...newChatRules({ claude: {}, noLevel: !takesLevel, ...(byDefault ? { acpDefault: byDefault.is } : {}) }),
   ];
 }
 
+/** The computer's agent takes a thinking level with a new chat. */
+let takesLevel = true;
 let starts: { text: string; opts: StartOpts }[] = [];
 /** One starter per computer: a start goes on while its page is away, and a test says what came of it (`turns`). */
 const places = new Map<string, { starter: Starter; turns: (phase: StartState['phase']) => void }>();
@@ -137,7 +145,9 @@ const signedOut = fill(strings['plan.out.claude'], { computer: 'atlas' });
 beforeEach(() => {
   claude = { signedIn: true, on: true, unread: false, named: true };
   switches = [];
+  lateReads = 0;
   byDefault = null;
+  takesLevel = true;
   starts = [];
   Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 1300 });
   fakeStarter();
@@ -165,6 +175,26 @@ describe('New chat on a person\'s own Claude plan', () => {
     expect(starts).toEqual([{ text: 'hello', opts: expect.objectContaining({ claude: { model: SONNET } }) }]);
     // It was on already: nothing is switched.
     expect(switches).toEqual([]);
+  });
+
+  it('how hard it thinks stands beside the model, and the level picked goes with the start', async () => {
+    await open({ remembered: { runsWith: 'claude', approvals: 'default' } });
+    await userEvent.click(await screen.findByRole('button', { name: 'How hard it thinks: Default' }));
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: /^Low/ }));
+    await screen.findByRole('button', { name: 'How hard it thinks: Low' });
+    await typeAndSend('hello');
+    await waitFor(() => expect(starts).toHaveLength(1));
+    expect(starts[0]!.opts).toMatchObject({ effort: 'low' });
+  });
+
+  it('an agent that does not say it takes a level: no control, and the start says nothing of one', async () => {
+    takesLevel = false;
+    await open({ remembered: { runsWith: 'claude', approvals: 'default' } });
+    await chipIs('Claude Opus 5.6');
+    expect(screen.queryByRole('button', { name: /^How hard it thinks/ })).toBeNull();
+    await typeAndSend('hello');
+    await waitFor(() => expect(starts).toHaveLength(1));
+    expect(starts[0]!.opts).not.toHaveProperty('effort');
   });
 
   it('a remembered Claude that is only off: opening the page switches nothing on, Send does it once in the chat\'s realm, and the message goes to Claude', async () => {
@@ -198,34 +228,88 @@ describe('New chat on a person\'s own Claude plan', () => {
     expect(screen.queryByText(signedOut)).toBeNull();
   });
 
-  it('signed out and only "Claude" pressed: no model is named or chosen; signed in, its models stand there, Send starts nothing, and the picked one is the chat\'s', async () => {
+  it('signed out and only "Claude" pressed: signed in, its models stand there with the newest Claude Opus selected, remembered as a pick is; Send sends on it', async () => {
     claude = { ...claude, signedIn: false, on: false };
     await open();
     await userEvent.click(chip());
     const list = await screen.findByRole('dialog', { name: strings['model.title'] });
     claude = { ...claude, signedIn: true };
     await userEvent.click(await within(list).findByRole('radio', { name: 'Claude' }));
-    // The sign-in is done; the list stays open for the pick.
-    expect(await within(list).findByText(fill(pickStrings['row.pick'], { name: 'Claude' }), undefined, { timeout: 5000 })).toBeInTheDocument();
-    for (const r of within(list).getAllByRole('radio')) expect(r).not.toBeChecked();
-    expect(within(list).queryByRole('radio', { name: 'Claude' })).toBeNull();
-    // Nothing is remembered that names no model.
-    expect(accountPref(PREF_KEY, parseRemembered).get().runsWith).toBe('hoody');
+    await waitFor(() => expect(within(list).getByRole('radio', { name: /^Claude Opus 5\.6/ })).toBeChecked(), { timeout: 5000 });
+    expect(within(list).queryByText(fill(pickStrings['row.pick'], { name: 'Claude' }))).toBeNull();
+    await waitFor(() => expect(accountPref(PREF_KEY, parseRemembered).get()).toMatchObject({ runsWith: 'claude', model: OPUS }));
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await chipIs('Claude');
+    await chipIs('Claude Opus 5.6');
     await typeAndSend('hello');
-    const again = await screen.findByRole('dialog', { name: strings['model.title'] });
-    expect(starts).toEqual([]);
-    await userEvent.click(await within(again).findByRole('radio', { name: /^Claude Sonnet 5\.6/ }));
+    expect(starts).toEqual([{ text: 'hello', opts: expect.objectContaining({ claude: { model: OPUS } }) }]);
+  });
+
+  it('the same, with the computer\'s own default for new chats among them: that one is selected', async () => {
+    byDefault = { is: 'claude', after: Promise.resolve(), model: 'claude-sonnet-5-6' };
+    claude = { ...claude, signedIn: false };
+    await open({ remembered: { runsWith: 'hoody' } });
+    await userEvent.click(chip());
+    const list = await screen.findByRole('dialog', { name: strings['model.title'] });
+    claude = { ...claude, signedIn: true };
+    await userEvent.click(await within(list).findByRole('radio', { name: 'Claude' }));
+    await waitFor(() => expect(within(list).getByRole('radio', { name: /^Claude Sonnet 5\.6/ })).toBeChecked(), { timeout: 5000 });
+  });
+
+  it('signed out and only "Claude" pressed, another model than the selected one is picked: it is the chat\'s', async () => {
+    claude = { ...claude, signedIn: false, on: false };
+    await open();
+    await userEvent.click(chip());
+    const list = await screen.findByRole('dialog', { name: strings['model.title'] });
+    claude = { ...claude, signedIn: true };
+    await userEvent.click(await within(list).findByRole('radio', { name: 'Claude' }));
+    // The sign-in is done; the list stays open, so that another one can be picked.
+    await waitFor(() => expect(within(list).getByRole('radio', { name: /^Claude Opus 5\.6/ })).toBeChecked(), { timeout: 5000 });
+    expect(within(list).queryByRole('radio', { name: 'Claude' })).toBeNull();
+    await userEvent.click(await within(list).findByRole('radio', { name: /^Claude Sonnet 5\.6/ }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await chipIs('Claude Sonnet 5.6');
-    expect(starts, 'the message waits for its own press').toEqual([]);
-    await userEvent.click(screen.getByRole('button', { name: /^Send/ }));
+    await waitFor(() => expect(accountPref(PREF_KEY, parseRemembered).get()).toMatchObject({ runsWith: 'claude', model: SONNET }));
+    await typeAndSend('hello');
     expect(starts).toEqual([{ text: 'hello', opts: expect.objectContaining({ claude: { model: SONNET } }) }]);
   });
 
-  it('a Claude remembered without a model, signed out: the chip says Claude, and a Send that waited comes to the choice too', async () => {
+  it('signed in, and the next reads do not know of it yet: it says once that the models are on their way, also after the list was closed; nothing goes back to the sign-in', async () => {
+    claude = { ...claude, signedIn: false };
+    await open();
+    await userEvent.click(chip());
+    const list = await screen.findByRole('dialog', { name: strings['model.title'] });
+    let done = false;
+    const back = new Set<string>();
+    const watch = new MutationObserver(() => {
+      if (!done) return;
+      const text = document.body.textContent ?? '';
+      for (const w of [signedOut, pickStrings['row.signClaude'], planStrings['sign.claude'], planStrings['work.link']]) if (text.includes(w)) back.add(w);
+    });
+    watch.observe(document.body, { subtree: true, childList: true, characterData: true });
+    const off = plan.onPlanReady(() => { done = true; lateReads = 6; });
+    try {
+      claude = { ...claude, signedIn: true };
+      await userEvent.click(await within(list).findByRole('radio', { name: 'Claude' }));
+      expect(await within(list).findByText(planStrings['done.claude'], undefined, { timeout: 5000 })).toBeInTheDocument();
+      expect(list.textContent?.split(planStrings['models.claude'])).toHaveLength(2);
+      expect(within(list).getByRole('radio', { name: 'Claude' })).toHaveAccessibleDescription(pickStrings['row.claude']);
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await userEvent.click(chip());
+      const again = await screen.findByRole('dialog', { name: strings['model.title'] });
+      expect(await within(again).findByText(planStrings['done.claude'])).toBeInTheDocument();
+      expect(within(again).getByText(planStrings['models.claude'])).toBeInTheDocument();
+      expect(within(again).getByRole('radio', { name: 'Claude' })).toHaveAccessibleDescription(pickStrings['row.claude']);
+      await waitFor(() => expect(within(again).getByRole('radio', { name: /^Claude Opus 5\.6/ })).toBeChecked(), { timeout: 15_000 });
+      expect([...back]).toEqual([]);
+    } finally {
+      watch.disconnect();
+      off();
+    }
+  }, 60_000);
+
+  it('a Claude remembered without a model, signed out: the chip says Claude, and a Send that waited comes to the list: Claude Opus is selected, and the message waits for its press', async () => {
     claude = { ...claude, signedIn: false, on: false };
     await open({ remembered: { runsWith: 'claude' } });
     await screen.findByText(signedOut);
@@ -234,11 +318,13 @@ describe('New chat on a person\'s own Claude plan', () => {
     const list = await screen.findByRole('dialog', { name: strings['model.title'] });
     claude = { ...claude, signedIn: true };
     await userEvent.click(await within(list).findByRole('button', { name: planStrings.again }));
-    await within(list).findByText(fill(pickStrings['row.pick'], { name: 'Claude' }), undefined, { timeout: 5000 });
-    expect(starts).toEqual([]);
-    await userEvent.click(await within(list).findByRole('radio', { name: /^Claude Opus 5\.6/ }));
+    await waitFor(() => expect(within(list).getByRole('radio', { name: /^Claude Opus 5\.6/ })).toBeChecked(), { timeout: 5000 });
+    await act(async () => { await new Promise((r) => setTimeout(r, 1000)); });
+    expect(starts, 'it does not go on a model that was not shown').toEqual([]);
+    if (screen.queryByRole('dialog')) await userEvent.keyboard('{Escape}');
     await chipIs('Claude Opus 5.6');
-    expect(starts).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: /^Send/ }));
+    await waitFor(() => expect(starts).toEqual([{ text: 'hello', opts: expect.objectContaining({ claude: { model: OPUS } }) }]));
   });
 
   describe('Claude is this computer\'s default for new chats, signed out, and the person sends a message and signs in', () => {
@@ -280,12 +366,13 @@ describe('New chat on a person\'s own Claude plan', () => {
       expect(screen.getByPlaceholderText(strings.placeholder)).toHaveValue('hello');
     });
 
-    it('the default names none: the person is asked for one', async () => {
+    it('the default names none: the newest Claude Opus is selected, and the message waits for its press', async () => {
       defaultIs('');
       await open();
       await chipIs('Claude');
       const list = await sendAndSignIn();
-      await within(list).findByText(fill(pickStrings['row.pick'], { name: 'Claude' }), undefined, { timeout: 5000 });
+      await waitFor(() => expect(within(list).getByRole('radio', { name: /^Claude Opus 5\.6/ })).toBeChecked(), { timeout: 5000 });
+      await act(async () => { await new Promise((r) => setTimeout(r, 1000)); });
       expect(starts).toEqual([]);
     });
 

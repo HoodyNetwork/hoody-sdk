@@ -20,6 +20,17 @@
   max-inline-size: 100%;
 }
 
+/* The mark of the Bot a chat belongs to, on the line of its name (ChatBot.tsx). */
+.botMark {
+  inline-size: var(--icon-sm);
+  block-size: var(--icon-sm);
+  vertical-align: text-bottom;
+}
+
+.botMark:dir(rtl) {
+  transform: scaleX(-1);
+}
+
 .why {
   margin: 0;
   padding: var(--sp-4) var(--pad-page);

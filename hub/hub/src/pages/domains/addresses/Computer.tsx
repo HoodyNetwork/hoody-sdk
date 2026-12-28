@@ -12,6 +12,8 @@ export interface ComputerAddressesProps {
   readonly computer: string;
   readonly name: string;
   readonly appOf: (port: number) => string | null;
+  /** Why nobody reaches that port now ("Blocked by the firewall"), when the page around it knows. */
+  readonly blockedAt?: (port: number) => string | null;
   /** The port an app's "Give it an address" was pressed on. */
   readonly ask: number | null;
   readonly onAsked: () => void;
@@ -19,7 +21,7 @@ export interface ComputerAddressesProps {
   readonly headingStyle?: 'group';
 }
 
-export default function ComputerAddresses({ computer, name, appOf, ask, onAsked, headingStyle }: ComputerAddressesProps) {
+export default function ComputerAddresses({ computer, name, appOf, blockedAt, ask, onAsked, headingStyle }: ComputerAddressesProps) {
   const t = useStrings(strings);
   const list = useAddresses(computer);
   const [open, setOpen] = useState<string | null>(null);
@@ -30,7 +32,7 @@ export default function ComputerAddresses({ computer, name, appOf, ask, onAsked,
     setOwn(false);
     onAsked();
   }, [onAsked]);
-  const book = useAddressBook({ computer, appOf, rows: list.data, open, setOpen, create, setCreate, onMade: (a) => { setCreate(null); setOpen(a.host); } });
+  const book = useAddressBook({ computer, appOf, ...(blockedAt ? { blockedAt } : {}), rows: list.data, open, setOpen, create, setCreate, onMade: (a) => { setCreate(null); setOpen(a.host); } });
   const { limits } = book.now;
   const state: SectionState = list.data ? { kind: 'ready' }
     : list.error ? { kind: 'failed', error: list.error, onRetry: list.refetch, busy: list.isFetching }

@@ -2,7 +2,7 @@
  Domains › shop.example.test
  shop.example.test  ● Waiting for verification               [⋯]   ↻ Check now
  ┌───────────────────────────────────────────────────────────────────────────┐█
- │ SETUP                               0 OF 3 DONE · LAST CHECK: 19 DAYS AGO │█
+ │ SETUP                 0 OF 3 DONE · 0 ADDRESSES · LAST CHECK: 19 DAYS AGO │█
  │ Hoody hasn't found the ownership record yet, so email to this             │█
  │ domain is refused.                                                        │█
  │ Next: step 1, Prove it's yours.                                           │█

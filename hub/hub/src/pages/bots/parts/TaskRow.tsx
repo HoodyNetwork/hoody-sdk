@@ -6,6 +6,7 @@ import { formatRelative, Link, StateRow, type Tone, type Translate } from '@kit'
 import type { Delegate } from '../data';
 import { taskLineOf } from '../task.logic';
 import type strings from '../strings.en.json';
+import { MadeNames } from './MadeOf';
 import type { TaskOpen } from './TaskCell';
 import { plainPress, taskLineWords, taskTitle } from './taskWords';
 
@@ -49,6 +50,8 @@ export function TaskRow({ task, t, state, elsewhere, open, now }: Props) {
       // What it does now says for how long, and what it waits on is what counts there; any other task says when it started.
       facts={[waits ? null : line, line === '' || task.state === 'closed' ? t('activity.taskStarted', { when: formatRelative(task.startedAt) }) : null, elsewhere]}
       why={waits && line ? [line] : []}
-    />
+    >
+      {task.state === 'closed' ? <MadeNames taskId={task.sessionId} /> : null}
+    </StateRow>
   );
 }

@@ -1,11 +1,15 @@
 import { attach } from '@ask/io';
+import type { FileAt } from '../attach/links';
 import { shrinkImage } from './files.shrink';
 import { allowedFile, FILE_MAX, fileName, kindCap, messageFits, PIXEL_CAP, sentKind, type FileKind, type FileManifest, type FilePolicy, type InlineFile } from './files.logic';
 
 /** large: over "Maximum file size", which can be raised; largeText: a text file over its kind cap that "Accept any file type
  *  from me" would send as another file; largeFixed: over a limit no setting lifts. */
 export type FileRefusal = 'type' | 'kind' | 'disabled' | 'large' | 'largeText' | 'largeFixed' | 'image' | 'invalid' | 'count' | 'body' | 'read';
-export type DraftFile = { id: string; kind: FileKind; wire: InlineFile; manifest: FileManifest; resized: boolean };
+/** `at`: the computer it was read from. No message holds it: it is asked for the right to it before the file goes (add/useAdd.tsx). */
+export type DraftFile = { id: string; kind: FileKind; wire: InlineFile; manifest: FileManifest; resized: boolean; at?: FileAt;
+  /** The conversation it was chosen in, by its session ('' before its first message): it goes into no other. */
+  session?: string };
 export type FileRead = { file: DraftFile } | { reason: FileRefusal; name: string };
 
 const png = 'image/png';

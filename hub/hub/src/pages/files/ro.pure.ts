@@ -3,9 +3,11 @@
 import { portAddress } from '@core';
 import { ALIAS_FIRST, partOk, partsOf, type Entry } from './logic';
 
-export type LinkKind = 'download' | 'zip' | 'view' | 'edit';
-const QUERY: Record<LinkKind, string> = { download: '?download=1', zip: '?zip&download=1', view: '?view', edit: '?edit' };
+export type LinkKind = 'download' | 'zip' | 'view' | 'edit' | 'open';
+const QUERY: Record<LinkKind, string> = { download: '?download=1', zip: '?zip&download=1', view: '?view', edit: '?edit', open: '' };
 const LOSSY = '�';
+/** Names of the pictures, PDFs, videos and sounds a browser shows in a tab of its own. An SVG is text: it is not here. */
+const BROWSER_SHOWS = /.\.(?:png|jpe?g|gif|webp|avif|bmp|ico|pdf|mp4|webm|mp3|ogg|flac)$/i;
 
 /** Enough of a computer to build its files-program address. */
 export interface LinkComputer { readonly id: string; readonly project_id: string; readonly server_name: string }
@@ -32,6 +34,9 @@ export function fileLink(c: LinkComputer, path: string, kind: LinkKind): string 
   }
   // The WebDAV-style surface keeps these first parts for the program itself: its API, its openapi, its page assets.
   if (reservedWebdav(parts)) return '';
+  // The program's ?view page shows text only. A file a browser draws itself opens at its own address, which the program
+  // answers inline with the file's type.
+  if (kind === 'view' && BROWSER_SHOWS.test(parts.at(-1)!)) return `${root}/${enc.join('/')}`;
   return `${root}/${enc.join('/')}${QUERY[kind]}`;
 }
 
@@ -39,6 +44,9 @@ export function fileLink(c: LinkComputer, path: string, kind: LinkKind): string 
 /** The thumbnail is asked at this box and read at most this many bytes. */
 export const THUMB_SIZE = '1024';
 export const THUMB_BYTES = 512 * 1024;
+/** The same for a row's tile, 44 px on a screen of up to three dots a pixel. An answer over the bound is not shown. */
+export const ROW_THUMB_SIZE = '128';
+export const ROW_THUMB_BYTES = 96 * 1024;
 /** Text previews read the first lines, at most this many bytes. */
 export const TEXT_LINES = 400;
 export const TEXT_BYTES = 256 * 1024;

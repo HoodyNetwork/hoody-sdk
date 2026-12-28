@@ -18,6 +18,14 @@ describe('fileLink', () => {
     // download=1 as well: a file that replaced the folder since the listing is saved, never served inline.
     expect(fileLink(C, '/srv/app', 'zip')).toMatch(/\/api\/v1\/files\/srv\/app\?zip&download=1$/);
   });
+  it('view: a file a browser draws itself opens as the file, never on the program\'s text page', () => {
+    for (const n of ['shot.png', 'Scan.PDF', 'a.jpeg', 'a.webp', 'clip.mp4', 'talk.mp3']) expect(fileLink(C, `/home/ada/${n}`, 'view')).toMatch(new RegExp(`^https://[^?#]+/home/ada/${n}$`));
+    expect(fileLink(C, '/home/ada/My Übersicht #1?.png', 'view')).toMatch(/\/home\/ada\/My%20%C3%9Cbersicht%20%231%3F\.png$/);
+    // Text (an SVG is text), what no browser draws, and a name that is all ending stay on the program's page.
+    for (const n of ['logo.svg', 'page.html', 'site.zip', 'a.heic', 'png', '.png', 'a.png.txt']) expect(fileLink(C, `/home/ada/${n}`, 'view')).toMatch(/\?view$/);
+    expect(fileLink(C, '/home/ada/shot.png', 'edit')).toMatch(/\/shot\.png\?edit$/);
+    expect(fileLink(C, '/api/v1/shot.png', 'view')).toBe('');
+  });
   it('encodes each part, so a name cannot add a query or a path', () => {
     expect(fileLink(C, '/home/a b/x?y#z&q=1', 'download')).toMatch(/\/api\/v1\/files\/home\/a%20b\/x%3Fy%23z%26q%3D1\?download=1$/);
   });

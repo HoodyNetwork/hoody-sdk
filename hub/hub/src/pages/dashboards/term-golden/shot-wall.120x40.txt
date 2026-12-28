@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Pool entrance
+ Computers             │
+ Files                 │  ── Pool ─────────────────────────────────────────────────────────────────────────────────────
+ Bots                1 │  Open
+ Email                 │
+ Domains               │  ── People inside ────────────────────────────────────────────────────────────────────────────
+ Board                 │  64
+ Demo                  │
+ Vault                 │  ── Free lockers ─────────────────────────────────────────────────────────────────────────────
+                       │  118
+On atlas ▾             │
+ Programs              │  ── Water ────────────────────────────────────────────────────────────────────────────────────
+ Schedules             │  27.5 °C
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications       2 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

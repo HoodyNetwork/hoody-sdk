@@ -8,8 +8,9 @@
 //     are kept exactly as typed, so they can carry user:pw@ or a key:
 //       a program tile {project, computer, program, session, view?, params?, ssh?, name?} (TileRef);
 //       a web tile {url, name?}: any http(s) address the person typed, kept exactly as typed (UrlTile);
-//       a port tile {project, computer, protocol, port, path?, name?}: one of a computer's HTTP ports or exec scripts
-//       (PortTile). Its address is built at render from the computer, so it follows the server.
+//       a port tile {project, computer, protocol, port, path?, page?, name?}: one of a computer's HTTP ports or exec scripts
+//       (PortTile). Its address is built at render from the computer, so it follows the server. `page` never holds a key or a
+//       token (core linkPage.ts). A Hub from before `page` reads the tile without it and opens `path`.
 //       a Bot tile {project, computer, realm, bot, name?}: one Bot on a computer, drawn by the Bots page's tile view
 //       (BotTile): realm 'global' or a 24-hex realm id, bot the Bot's id as the agent lists it.
 //       A Hub from before Bot tiles reads it as a bad tile (an empty slot) and keeps the rest of the Board.
@@ -87,9 +88,13 @@ export interface PortTile {
   readonly protocol: 'http' | 'exec';
   readonly port: number;
   readonly path?: string;
+  /** The whole page of an HTTP port, path, query and fragment, where `path` alone cannot say it (links.pure.ts pageFits). */
+  readonly page?: string;
   readonly name?: string;
   readonly tid?: string;
 }
+/** The page a port tile shows, from `/` on. Two tiles of one port with other pages are two windows. */
+export const portPageOf = (t: PortTile): string => t.page ?? t.path ?? '/';
 
 /** The canonical conversation reference: its computer by handle (name.last4, never the id), the realm
  *  ('global' or a 24-hex id) and the session id. The same shape as the AI kit's ConvRef (kit/agent). */

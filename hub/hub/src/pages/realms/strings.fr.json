@@ -211,5 +211,5 @@
   "faq.cost.q": "Un espace est-il payant\u202f?",
   "faq.cost.a": "Non. Vous payez un ordinateur **une seule fois**, même s’il est dans deux espaces.",
   "faq.switchRemove.q": "Comment retirer un espace\u202f?",
-  "faq.switchRemove.a": "Retirez-en les ordinateurs, projets, serveurs et clés, puis effacez son nom avec **«\u202fRenommer les espaces…\u202f»** dans le menu des espaces. La commande «\u202fSupprimer l’espace\u202f» n’existe pas."
+  "faq.switchRemove.a": "Retirez-en les ordinateurs, projets, serveurs et clés, puis effacez son nom avec **«\u202fRenommer des espaces…\u202f»** dans le menu des espaces. La commande «\u202fSupprimer l’espace\u202f» n’existe pas."
 }

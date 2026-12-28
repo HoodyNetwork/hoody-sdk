@@ -298,6 +298,14 @@ export function blocksSsh(f: FwForm): boolean {
   return blockedOf(f, [SSH_PORT]).length > 0;
 }
 
+/** Whether the rules keep everyone away from this TCP port: one that is on and blocks (block and reject win over every
+ *  allow, whatever the order), for any sender. A rule for some senders only is not said: others still get in, and
+ *  which address a visit comes from is not known here. */
+export function portBlocked(l: FwList, port: number): boolean {
+  const anyone = (s: string | undefined) => ['', '0.0.0.0/0'].includes(tidyList(s ?? ''));
+  return l.ingress.some((r) => anyone(r.source) && anyone(r.destination) && !r.source_port && blockedOf(formOf(r), [port]).length > 0);
+}
+
 // ── presets ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export type PresetId = 'inboundExceptWeb' | 'privateOut' | 'addresses' | 'mail';
@@ -421,17 +429,17 @@ export const resetProved = (identity: unknown, answers: Answers): 'applied' | un
 
 const SNAP_MAX = 200;
 
-/** What the Agent is given: the computer's name (never its id), how rules apply, and every rule in words and fields.
- *  The name and every rule field are read as text that may hold anything (a description is author text; the other
+/** What the Agent is given: how rules apply on "this computer" (it runs there; never a name or an id), and every rule in
+ *  words and fields. Every rule field is read as text that may hold anything (a description is author text; the other
  *  fields are as read, unchecked): each is made one plain line (agentLine), the whole rule line then goes through
  *  agentSafe (anything that may be a password or key hidden, every 24-hex id shortened), and when that changed a line
  *  the snapshot says so, so the Agent reads the rules with its own tools before naming one. Rules past SNAP_MAX, or
  *  past `room` characters, are left out whole and counted, never cut silently. */
-export function snapshotText(name: string, l: FwList, t: T, room = Infinity): string {
-  return snapshotOf(name, l, t, room).text;
+export function snapshotText(l: FwList, t: T, room = Infinity): string {
+  return snapshotOf(l, t, room).text;
 }
-function snapshotOf(name: string, l: FwList, t: T, room: number): { text: string; listed: number; total: number } {
-  const lines = [t('fw.snap.head', { name: agentName(name) })];
+function snapshotOf(l: FwList, t: T, room: number): { text: string; listed: number; total: number } {
+  const lines = [t('fw.snap.head')];
   // Room is kept for the closing lines (the cut, the unreadable count and the hidden-text note), so they always fit.
   const tail = 2 * (t('fw.snap.cut', { count: 9999 }).length + t('fw.snap.unreadable', { count: 9999 }).length + t('fw.snap.hidden').length);
   let hid = false;
@@ -490,8 +498,6 @@ function agentRule(r: FwRule, line: (s: string) => string): FwRule {
   for (const k of TEXT_FIELDS) if (r[k] !== undefined) flat[k] = line(r[k] as string);
   return flat;
 }
-/** The computer's name as the Agent reads it: one plain line, made safe like any other text (agentSafe). */
-const agentName = (name: string): string => agentSafe(agentLine(name).trim());
 
 // ── the Agent start ──────────────────────────────────────────────────────────────────────────────────────
 
@@ -499,9 +505,8 @@ const agentName = (name: string): string => agentSafe(agentLine(name).trim());
  *  you want" (the person's words), with the snapshot and the guidance as context. The snapshot is sized so the whole
  *  message fits the Agent's limit (ASK_MAX_TEXT) and rules left out are counted; a request too long to carry the
  *  guidance and the rules whole comes back with fits: false and is never sent. */
-export function agentStartOf(ask: { kind: 'explain' } | { kind: 'tell'; request: string }, name: string, l: FwList, t: T): { text: string; context: string; source: string; fits: boolean; secret: boolean } {
-  // The computer's name is text that may hold anything: made safe like a description (agentName).
-  const shown = agentName(name);
+export function agentStartOf(ask: { kind: 'explain' } | { kind: 'tell'; request: string }, l: FwList, t: T): { text: string; context: string; source: string; fits: boolean; secret: boolean } {
+  // The chat starts on the computer whose firewall it is: it is "this computer", never its name.
   // A Tell that may hold a password or key (the Access drawer's rule, at any length, or a Hub key pattern) is refused
   // whole, never sent, not even masked: the Agent never needs one. It is checked as the kit sends it (askPlain, after
   // the kit's Agent-text clean-up: no escape sequence or control) and as a reader sees it (hasSecretRun, scrubSecrets),
@@ -510,11 +515,11 @@ export function agentStartOf(ask: { kind: 'explain' } | { kind: 'tell'; request:
   // The Hub's key patterns are also read in the request as typed: the clean-up and askPlain can take out what stood
   // between a word and a key, and a key glued to a word is no longer one.
   const secret = ask.kind === 'tell' && (hasSecretRun(said) || scrubSecrets(said) !== said || scrubSecrets(ask.request) !== ask.request);
-  const text = ask.kind === 'explain' ? t('fw.agent.explainAsk', { name: shown }) : maskSeenIds(said);
-  const guide = t(ask.kind === 'explain' ? 'fw.agent.explainGuide' : 'fw.agent.tellGuide', { name: shown });
+  const text = ask.kind === 'explain' ? t('fw.agent.explainAsk') : maskSeenIds(said);
+  const guide = t(ask.kind === 'explain' ? 'fw.agent.explainGuide' : 'fw.agent.tellGuide');
   // Characters the engine counts are never more than UTF-16 units, so .length keeps this on the safe side.
   const room = ASK_MAX_TEXT - text.length - ASK_CONTEXT_MARK.length - guide.length - 2;
-  const snap = snapshotOf(name, l, t, Math.max(room, 0));
+  const snap = snapshotOf(l, t, Math.max(room, 0));
   const context = `${guide}\n\n${snap.text}`;
   // The whole message must fit as built: the kit would otherwise clip the context (the guidance first, then the
   // rules), and a request sent without its rules is worse than a request refused. `fits` is false then.

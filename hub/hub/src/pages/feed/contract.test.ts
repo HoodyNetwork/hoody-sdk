@@ -62,8 +62,8 @@ describe('a Feed', () => {
   });
   it('questions a day: no list is no part; null is no limit; what is not said is no row', () => {
     expect(feed({ attached: undefined }).attached).toBeNull();
-    expect(feed({ attached: [{ bot: 'a', cards_day: null, cards_today: 2 }, { bot: 'b', cards_day: 5 }, { bot: 'c' }] }).attached)
-      .toEqual([{ bot: 'a', cardsDay: null, cardsToday: 2 }, { bot: 'b', cardsDay: 5, cardsToday: 0 }]);
+    expect(feed({ attached: [{ bot: 'a', cards_day: null, cards_today: 2, waiting: 4 }, { bot: 'b', cards_day: 5 }, { bot: 'c' }] }).attached)
+      .toEqual([{ bot: 'a', cardsDay: null, cardsToday: 2, waiting: 4 }, { bot: 'b', cardsDay: 5, cardsToday: 0, waiting: 0 }]);
   });
   it('today: what a key paid and whether every price is known; an agent that says neither claims neither', () => {
     expect(feed({ today: { usd: 0.6, key_usd: 0.2, price_known: false } }).today).toMatchObject({ usd: 0.6, keyUsd: 0.2, priceKnown: false });
@@ -93,7 +93,7 @@ describe('the Map and the sign-ins', () => {
   });
   it('Claude’s models stand there with their names, others by the Hub’s own rule', () => {
     expect(['claude-code/claude-haiku-5-5', 'anthropic/claude-sonnet-5-5-20260930', 'claude-opus-5', 'hoody-ai/hoody-free'].map(modelName))
-      .toEqual(['Claude Haiku 5.5', 'Claude Sonnet 5.5', 'Claude Opus 5', 'hoody-free']);
+      .toEqual(['Claude Haiku 5.5', 'Claude Sonnet 5.5', 'Claude Opus 5', 'Hoody Free']);
     expect(modelName('openai/some-model')).toBe('openai/some-model');
   });
 });

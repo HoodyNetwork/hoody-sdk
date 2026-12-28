@@ -84,9 +84,32 @@ function fractionCut(title: HTMLElement, floor: number): number {
   return Math.min(text, floor) - box > 0.01 ? 2 : 0;
 }
 
-/** What a header row holds (title, meta, actions, by element count and text): a useRowFit `sig` for rows that only
- * restyle between steps. */
-export const rowContentSig = (el: HTMLElement): string => `${el.querySelectorAll('*').length}|${el.textContent ?? ''}`;
+/** What a header row holds (title, meta, actions, by element count and words): a useRowFit `sig` for rows that only
+ * restyle or reorder their parts between steps. The words count without their order: a head that stacks moves its end
+ * group in front of its actions, and that is no new content. */
+export function rowContentSig(el: HTMLElement): string {
+  const words: string[] = [];
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) if (walk.currentNode.nodeValue) words.push(walk.currentNode.nodeValue);
+  return `${el.querySelectorAll('*').length}|${words.sort().join('\u0001')}`;
+}
+
+/** How often the same content may start a row's fit again within how long (useRowFit): a state that switches to and fro
+ * is content that changes, a row that goes round by itself is not. */
+const SAME_SIG_TIMES = 3;
+const SAME_SIG_MS = 1000;
+/** Of how many contents a row remembers the widths they needed (useRowFit). */
+const KNOWN_CONTENTS = 20;
+
+/** What gives the same words another width: the attributes on <html> (theme, look, language), the title's font (smaller
+ * in a phone-width window) and how many web fonts have loaded. */
+function lettersMark(el: HTMLElement): string {
+  const doc = el.ownerDocument;
+  const html = doc.documentElement;
+  let loaded = 0;
+  (doc as { fonts?: FontFaceSet }).fonts?.forEach((f) => { if (f.status === 'loaded') loaded++; });
+  return [...Array.from(html.attributes, (a) => `${a.name}=${a.value}`), getComputedStyle(html).getPropertyValue('--t-title'), loaded].join('|');
+}
 
 /** The row needs more than its box (see RowNeed). */
 function overflows(el: HTMLElement, need: RowNeed = scrollNeed): boolean {
@@ -111,11 +134,20 @@ function popupOpen(el: HTMLElement): boolean {
  * going, a status pill): when it changes the measured widths are dropped and the fit starts again from step 0 before
  * the browser paints, so a stale width never holds a tighter step. Only for rows whose content is the same at every
  * step (a header that only restyles); a popup open from the row holds it like any change.
+ * Where the content does differ by step (a part mounted anew that fills in later), the fit must not go round: the widths
+ * each content needed are remembered, and a step known to be too narrow for it is not tried again, however late the part
+ * fills in (forgotten when the letters change, see lettersMark). A change that comes with the fit's own step starts it
+ * again once, and the same content only SAME_SIG_TIMES within SAME_SIG_MS. Then the row stays on the tighter step until
+ * its content changes or its box has the width measured.
  */
 export function useRowFit(ref: RefObject<HTMLElement | null>, last: number, key: string, enabled = true, need: RowNeed = scrollNeed, sig?: (el: HTMLElement) => string): number {
   const [step, setStep] = useState(0);
   // widths[n]: the width the row needed at step n, measured when step n did not fit.
   const widths = useRef<number[]>([]);
+  // The same for each content the row has held (by `sig`): `widths` is the entry of the content it holds now.
+  const known = useRef(new Map<string, number[]>());
+  const letters = useRef('');
+  const lastSig = useRef<string | undefined>(undefined);
   const needRef = useRef(need);
   needRef.current = need;
   const stepRef = useRef(step);
@@ -126,11 +158,34 @@ export function useRowFit(ref: RefObject<HTMLElement | null>, last: number, key:
   if (lastKey.current !== key) {
     lastKey.current = key;
     widths.current = [];
+    known.current.clear();
+    lastSig.current = undefined;
     if (step !== 0) setStep(0);
   }
   const clamped = Math.min(step, last);
   const watch = useRef<{ el: HTMLElement; stop: () => void } | null>(null);
-  const lastSig = useRef<string | undefined>(undefined);
+  // What keeps a signature that differs by step from sending the fit round: the step it was read at, whether a change
+  // that came with a step has started the fit again, and which contents did so lately.
+  const sigStep = useRef(0);
+  const triedAgain = useRef(false);
+  const started = useRef<{ by: string; at: number }[]>([]);
+  /** The widths measured for this content so far; the oldest content is forgotten. */
+  const widthsOf = (content: string): number[] => {
+    const at = known.current.get(content) ?? [];
+    known.current.delete(content);
+    known.current.set(content, at);
+    if (known.current.size > KNOWN_CONTENTS) known.current.delete(known.current.keys().next().value ?? '');
+    return at;
+  };
+  /** Whether this change of content may start the fit again. */
+  const mayStartAgain = (now: string, own: boolean): boolean => {
+    const at = Date.now();
+    started.current = started.current.filter((x) => at - x.at < SAME_SIG_MS);
+    if ((own && triedAgain.current) || started.current.filter((x) => x.by === now).length >= SAME_SIG_TIMES) return false;
+    started.current.push({ by: now, at });
+    triedAgain.current = own;
+    return true;
+  };
   // After every render (a chip's value, a count or a page control may have grown the row, or the row itself may have
   // appeared or been replaced): two layout reads, and a state change only when the row does not fit, which stops at
   // `last`. Then the watch is moved to the element now in `ref` if it changed.
@@ -140,14 +195,26 @@ export function useRowFit(ref: RefObject<HTMLElement | null>, last: number, key:
     let restarted = false;
     if (el && sig && !popupOpen(el)) {
       const now = sig(el);
-      if (lastSig.current !== undefined && now !== lastSig.current) {
-        widths.current = [];
-        if (clamped !== 0) {
-          setStep(0);
+      if (now !== lastSig.current) {
+        const own = clamped !== sigStep.current;
+        // At step 0 it may be the late part of the fit's own try, so that says nothing new.
+        if (!own && clamped > 0) triedAgain.current = false;
+        const mark = lettersMark(el);
+        if (mark !== letters.current) known.current.clear();
+        letters.current = mark;
+        const needed = widthsOf(now);
+        // The first step this content isn't known to be too wide for.
+        let from = 0;
+        while (from < clamped && (needed[from] ?? 0) > el.clientWidth + 1) from++;
+        if (lastSig.current === undefined || from === clamped) widths.current = needed;
+        else if (mayStartAgain(now, own)) {
+          widths.current = needed;
+          setStep(from);
           restarted = true;
-        }
+        } else widths.current = widths.current.slice(); // the old content's widths still say when to open
       }
       lastSig.current = now;
+      sigStep.current = clamped;
     }
     if (el && !restarted && clamped < last && !popupOpen(el) && overflows(el, need)) {
       widths.current[clamped] = need(el);

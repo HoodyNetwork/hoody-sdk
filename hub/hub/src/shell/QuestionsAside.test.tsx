@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Faq } from '@kit/layouts/Faq';
 import { installLanguage, localized } from '@kit/lang';
 import { definePage, type PageManifest, type QuestionsAsideProps } from '@kit/page';
+import filesPage from '../pages/files/page';
 import { ShellDataProvider, type ShellData } from './context';
 import { PagesProvider } from './pageLinks';
 import { QuestionsAsideProvider } from './QuestionsAside';
@@ -100,6 +101,22 @@ describe('the end of the open Questions row', () => {
   ])('names the computer the page shows, and none when two are open or it is not known (%s)', async (search, computer) => {
     await press(await draw([manifest('files', 'Files', { computerParams: ['a', 'b'] }), offers()], shell, `/files${search}`));
     expect(await screen.findByRole('button', { name: `Ask from files, Files, Files, ${computer}` })).toBeInTheDocument();
+  });
+  // Two computers of one name whose ids end alike have one handle. The address then names the one it shows by its id too.
+  const TWIN = { id: `${'c'.repeat(20)}bbbb`, name: 'nova' };
+  it.each([
+    ['the id of the listed one', `?a=nova.bbbb&acid=${NOVA.id}`, [ATLAS, NOVA], 'nova'],
+    ['the id of the other one, not listed', `?a=nova.bbbb&acid=${TWIN.id}`, [ATLAS, NOVA], 'none'],
+    ['the id of one of the two', `?a=nova.bbbb&acid=${TWIN.id}`, [ATLAS, NOVA, { ...TWIN, name: 'nova two' }], 'nova two'],
+    ['one id for each of two panes', `?a=nova.bbbb&acid=${TWIN.id}&b=nova.bbbb&bcid=${NOVA.id}`, [ATLAS, NOVA, TWIN], 'none'],
+    ['an id without its handle', `?acid=${NOVA.id}`, [ATLAS, NOVA], 'atlas'],
+  ])('an id in the address goes before the handle beside it: %s', async (_what, search, computers, computer) => {
+    const computerParams = [{ handle: 'a', id: 'acid' }, { handle: 'b', id: 'bcid' }];
+    await press(await draw([manifest('files', 'Files', { computerParams }), offers()], { ...shell, computers }, `/files${search}`));
+    expect(await screen.findByRole('button', { name: `Ask from files, Files, Files, ${computer}` })).toBeInTheDocument();
+  });
+  it('the Files page names its panes by handle and id', () => {
+    expect(filesPage.computerParams).toEqual([{ handle: 'a', id: 'acid' }, { handle: 'b', id: 'bcid' }, { handle: 'computer', id: 'cid' }]);
   });
   it('names no computer when none is chosen', async () => {
     await press(await draw([files, offers()], { ...shell, computerId: undefined }));

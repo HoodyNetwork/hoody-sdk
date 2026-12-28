@@ -312,6 +312,65 @@ export function folderLeaf(label: string, random: string = randomHex(8)): string
 const randomHex = (bytes: number): string => Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) => b.toString(16).padStart(2, '0')).join('');
 const leafOf = (path: string): string => path.replace(/\/+$/, '').split('/').pop() ?? '';
 
+/** The connection a connect's answer names ({ data: { id } }): the one it made, or the one there was, given new details. Only a
+ *  well-formed id is taken, and nothing else of the answer, which holds the stored settings. null: the answer names none, and no
+ *  list says which one it was (connectProved). */
+export const connectMade = (raw: unknown): { id: string } | null => {
+  const id = obj(obj(raw)?.data)?.id;
+  return typeof id === 'string' && BACKEND_ID.test(id) ? { id } : null;
+};
+/** The folder POST /api/v1/mounts says it opened ({ data: the mount's row }); null when the answer doesn't say. */
+export const mountMade = (raw: unknown): { id: string; path: string } | null => {
+  const m = mountsOf({ mounts: [obj(raw)?.data] }).items[0];
+  return m ? { id: m.id, path: m.path } : null;
+};
+/** The one open folder a mount sent with this storage and folder name made, in a list read since; null for none or more. */
+export const mountFound = (mounts: readonly Mount[], sent: { readonly backend: string; readonly leaf: string }): { id: string; path: string } | null => {
+  const hits = mounts.filter((m) => sent.leaf !== '' && m.backend === sent.backend && leafOf(m.path) === sent.leaf && m.status === 'active');
+  return hits.length === 1 ? { id: hits[0]!.id, path: hits[0]!.path } : null;
+};
+
+/** The titles of the storage list, one per row and no two the same. `name`: the storage's, as the list calls it; `plain`: the
+ *  same without what tells two connections apart; `label`: the folder's own name; `id`: what is the row's alone. A storage
+ *  open as one folder is called by its name. One open as several says which: the folder's own name, which has the storage's in
+ *  it when the Hub suggested it. Where that still leaves two the same, the end of the id does (`withId`). */
+export function rowTitles(rows: readonly { readonly key: string; readonly name: string; readonly plain: string; readonly label: string; readonly id: string }[], withId: (name: string, id: string) => string): ReadonlyMap<string, string> {
+  const count = (list: readonly string[], x: string) => list.filter((y) => y === x).length;
+  const names = rows.map((r) => r.name);
+  const first = rows.map((r) => (count(names, r.name) < 2 || !r.label ? r.name : r.name === r.plain && r.label.startsWith(r.plain) ? r.label : `${r.name} · ${r.label}`));
+  return new Map(rows.map((r, i) => {
+    const rivals = rows.filter((x, j) => j !== i && first[j] === first[i]);
+    let end = 6;
+    while (end < r.id.length && rivals.some((x) => x.id.slice(-end) === r.id.slice(-end))) end++;
+    return [r.key, rivals.length ? withId(r.name, r.id.slice(-end)) : first[i]!];
+  }));
+}
+
+/** The longest path a row shows. */
+export const PATH_MAX = 40;
+const cut = (s: readonly string[], max: number): string => {
+  if (s.length <= max) return s.join('');
+  const tail = Math.ceil((max - 1) / 2);
+  return `${s.slice(0, max - 1 - tail).join('')}…${s.slice(s.length - tail).join('')}`;
+};
+/** A path at most `max` characters long: its first folder and its last one stay, what is between them gives way to "…", and
+ *  a last folder still too long loses its middle. Shown only, and only where Copy path gives it whole. */
+export function shortPath(path: string, max = PATH_MAX): string {
+  if ([...path].length <= max) return path;
+  const parts = path.split('/').filter(Boolean);
+  if (parts.length < 2) return cut([...path], max);
+  const head = `/${parts[0]}/${parts.length > 2 ? '…/' : ''}`;
+  const room = max - [...head].length;
+  return room < 8 ? cut([...path], max) : head + cut([...parts.at(-1)!], room);
+}
+
+/** Whether a folder's label is a name of its own: not empty, not the storage's name, and not that name with a number, which is
+ *  what the Hub suggests (suggestLabel). */
+export function ownLabel(label: string, storage: string): boolean {
+  if (!label || label === storage) return false;
+  return !(label.startsWith(storage) && /^ \d+$/.test(label.slice(storage.length)));
+}
+
 /** A mount is proved by an open mount of that backend at the folder it was sent with (that folder is its own:
  *  random, and one mount per folder), under the sent name. A mount still opening may yet fail, so it proves nothing. */
 export function mountProved(identity: unknown, answers: Answers): 'applied' | undefined {

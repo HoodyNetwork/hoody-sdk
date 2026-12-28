@@ -3,11 +3,14 @@
 // writes nothing and shows the file as it is now; a lost answer is never sent again and Check again only reads.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installLanguage } from '@kit/lang';
 import { AgentFileSettings, type AgentFileSettingsProps } from './FileSettings';
 import type { Refusal, Settled, SourceApi } from './sourceApi';
 import strings from './FileSettings.strings.en.json';
+
+// The levels of the review models are reads of their own (ReviewThink.test.tsx).
+vi.mock('./ReviewThink', () => ({ ReviewThink: () => null }));
 
 const ok = (b: unknown): Settled => ({ ok: true, body: b });
 const err = (kind: Refusal['kind'], o: Partial<Refusal> = {}): Settled => ({ ok: false, err: { kind, code: '', status: 0, retryAfterMs: null, notApplied: false, currentRevision: null, ...o } });
@@ -225,6 +228,41 @@ describe('a save', () => {
     await settle();
     expect(screen.getByText(words('refused', { code: 'bad_request' }))).toBeTruthy();
     expect(within(row(TEMP)).getByText('0.4')).toBeTruthy();
+  });
+  const typed = () => screen.getByRole('textbox', { name: words('temperature.field') });
+  it('a refusal keeps what was typed in the open editor, and Save sends it once more', async () => {
+    await show();
+    await edit(TEMP);
+    await type(words('temperature.field'), '1');
+    await userEvent.click(saveButton(TEMP));
+    await settle();
+    await act(async () => { f.q.puts[0]!.answer(err('failed', { code: 'bad_request', status: 400 })); });
+    await settle();
+    expect(typed()).toHaveValue('1');
+    expect(held.at(-1), 'a kept value still counts as something held').toBe(true);
+    await userEvent.click(saveButton(TEMP));
+    await settle();
+    expect(f.q.puts).toHaveLength(2);
+    await act(async () => { f.q.puts[1]!.answer(ok({ path: '/home/agents/helper.md', revision: 'r2' })); });
+    await settle();
+    expect(screen.queryByRole('textbox', { name: words('temperature.field') })).toBeNull();
+    expect(held.at(-1)).toBe(false);
+  });
+  it('a file changed elsewhere keeps it too: Save writes it into the file as it is now', async () => {
+    await show();
+    await edit(TEMP);
+    await type(words('temperature.field'), '1');
+    await userEvent.click(saveButton(TEMP));
+    await settle();
+    await act(async () => { f.q.puts[0]!.answer(err('failed', { code: 'revision_conflict', status: 409, notApplied: true })); });
+    await settle();
+    const theirs = FILE.replace('tools: none', 'tools: all').replace('0.4', '0.9');
+    await act(async () => { f.q.gets[1]!(doc(theirs, 'r5')); });
+    await settle();
+    expect(typed()).toHaveValue('1');
+    await userEvent.click(saveButton(TEMP));
+    await settle();
+    expect(f.q.puts[1]).toMatchObject({ content: theirs.replace('0.9', '1'), expected: 'r5' });
   });
 });
 

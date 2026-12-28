@@ -30,7 +30,7 @@ export interface MapSheetProps {
   onDecided: (place: string, value?: string) => void;
 }
 
-const TONE = { open: 'warn', decided: 'ok', made: 'ok', for_you: 'info' } as const;
+const TONE = { open: 'warn', decided: 'ok', made: 'ok', for_you: 'info', ignored: 'neutral' } as const;
 /** The agent takes this many characters. */
 const VALUE_MOST = 400;
 
@@ -104,7 +104,8 @@ export function MapSheet({ feed, place, text, onTaken, inline, onClose, onPage, 
   );
   const outcome = decide.outcome ? <ChangeOutcome change={decide} /> : takeBack.outcome ? <ChangeOutcome change={takeBack} /> : undefined;
   const editor = at ? {
-    onBack: () => { forget(); setEdit(null); },
+    // Only a look at the list: what is written stays and is there when the question opens again.
+    onBack: () => setEdit(null),
     primary: <Button variant="primary" busy={decide.running} isDisabled={value.trim() === '' || long} {...(long ? { disabledReason: t('map.long', { count: VALUE_MOST }) } : {})} onPress={() => void save()}>{t('map.save')}</Button>,
   } : {};
   const body = map.isError && !map.data ? <ErrorState size="sm" title={t('map.failed')} error={map.error} onRetry={() => void map.refetch()} />
@@ -138,6 +139,7 @@ export function MapSheet({ feed, place, text, onTaken, inline, onClose, onPage, 
       subtitle={t('map.sub')}
       {...editor}
       dirty={at !== undefined && edit?.value !== null && edit?.value !== at?.value}
+      {...(decide.running ? {} : { guardParams: ['sheet'] })}
       busy={decide.running}
       outcome={outcome}
     >

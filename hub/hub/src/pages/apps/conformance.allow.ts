@@ -51,9 +51,9 @@ export const allow: PageAllow = {
     'launch/AppLauncher.tsx': 9, // Dynamic or helper-composed text in this region is opaque to static counting.
     'launch/AppsSection.tsx': 1,
     'launch/AppsSection.tsx overlay:apps-launch': 7, // Dynamic or helper-composed text in this region is opaque to static counting.
-    'launch/Dialogs.tsx overlay:apps-dismiss': 3,
-    'launch/Dialogs.tsx overlay:apps-share': 3,
-    'launch/Dialogs.tsx overlay:apps-stop': 3,
+    'launch/Dialogs.tsx overlay:apps-dismiss': 4, // 3 -> 4: `t` comes in the launcher's own object, which the rule cannot trace; now reached from one more place
+    'launch/Dialogs.tsx overlay:apps-share': 4, // 3 -> 4: as apps-dismiss
+    'launch/Dialogs.tsx overlay:apps-stop': 4, // 3 -> 4: as apps-dismiss
     'launch/FindPane.tsx': 5,
     'launch/FindPane.tsx overlay:apps-launch': 5,
     'launch/FindPane.tsx overlay:apps-launch-details': 2, // Dynamic or helper-composed text in this region is opaque to static counting.
@@ -64,7 +64,8 @@ export const allow: PageAllow = {
     'launch/RecentSection.tsx': 2,
     'launch/RecentSection.tsx overlay:apps-launch': 2,
     'launch/TileHold.tsx': 4,
-    'parts/OptionsDrawer.tsx overlay:apps-options': 3,
+    'parts/OptionsDrawer.tsx overlay:apps-options': 4, // 3 -> 4: the fields come from useOptionsForm, a property the rule does not follow; now reached from one more place
+    'searchFind.ts': 1, // the finds are worked out in a useMemo, a call the rule does not measure; its only text is "Open an app: NAME"
   },
   'layout.heading': {
     'launch/AgentsPane.tsx': 1,

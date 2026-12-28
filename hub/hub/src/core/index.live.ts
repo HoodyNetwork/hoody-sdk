@@ -17,13 +17,15 @@ export { api, outcomeOf, notifyPending, onPending, type HubError, type Outcome, 
 export { edgeNoAnswer, edgeSays, type EdgeSays } from './edgeCodes';
 export { loginCauseOf, type LoginCause } from './loginCause';
 export { errorComputer, errorInfo, errorPage, isErrorInfo, sameComputer, setPageResolver, type ErrorInfo, type ErrorOutcome, type PageResolver } from './errors';
-export { defineQuery, defineMutation, queryClient, CoreQueryProvider, refreshFresh, useCore, type FreshAnswer, type FreshRead, type QueryDef, type MutationDef, type MutationHook, type MutationResult, type RunOutcome } from './query';
+export { defineQuery, defineMutation, queryClient, CoreQueryProvider, isOffline, readBeforeSend, refreshFresh, useCore, useEach, type FreshAnswer, type FreshRead, type QueryDef, type MutationDef, type MutationHook, type MutationResult, type RunOutcome } from './query';
 export { capture, alive, identityEpoch, onBump, type BumpReason, type Ctx, type Target, type CoreSnapshot } from './ctx';
 export { isIdemKey, newKey, type Validators } from './kit';
-export { agentBaseFor, buildPortUrl, computerOfPortUrl, familyDomains, hostSegment, hostUnderFamily, maskAddress, portAddress, proxyDomain, routingNode } from './hosts';
+export { agentBaseFor, buildPortUrl, computerOfPortUrl, familyDomains, hostSegment, hostUnderFamily, maskAddress, openableAddress, portAddress, programName, proxyDomain, routingNode } from './hosts';
 // An embedded display viewer's frame (a computer's desktop, a VM's screen): one sandbox, feature list and slow line.
 export { DISPLAY_FRAME_FEATURES, DISPLAY_FRAME_SANDBOX, DISPLAY_FRAME_SLOW_MS, displayFrameAllow } from './display-frame';
 export { labelNamesOtherHost, readLink, type LinkEnv, type LinkFamily, type LinkRead } from './linkRead';
+export { pageOfLink, portPageOk } from './linkPage';
+export { boardPairOn, pairOnly } from './boardPair';
 export { classifyRuntime, computerRuntime, computerRuntimeRoute, portListening, type Listener, type PortListening, type RawRuntime, type RuntimeInfo } from './computerRuntime';
 export { agentHome, agentHomeRoute, expandHome, fileStat, fileStatRoute, homeOfCwds, kindOfStat, statParts, statProblem, type HomeInput, type PathKind, type StatInput, type StatProblem } from './pathProbe';
 export { EXEC_DEFAULT, EXEC_MAX, execIndex, execOfParam, execRoot } from './exec';
@@ -42,7 +44,7 @@ export { isRecord, isRecordOrArray, isPlainRecord, isoTime, recordOrEmpty, recor
 export { hash53 } from './hash53';
 // The strict realm-set and SSH key readers behind the shared computer.realms / computer.ssh_key proofs.
 export { realmSetOf, realmSetProves, sshKeyBody, sshKeyIdentity, sshKeyPrint, sshKeyProves } from './computer-proofs';
-export { chooseComputer, chooseNoComputer, computerByHandle, computersByHandle, computerRealmsKnown, dropComputer, computerHandle, computerSel, handleOfSel, namesOneComputer, computerHref, pickComputer, rememberedComputerId, computerState, computerBeingMade,computerDisplayState, computerStanding, containerRowOf, imageWords, useCurrentComputer, type ComputerRow, type ComputerState, type ComputerDisplayState, type ComputerStanding, type ContainerRowView, type DistroId, type ImageWords, type RealmRef } from './computer';
+export { chooseComputer, chooseNoComputer, computerByHandle, computersByHandle, computerRealmsKnown, dropComputer, computerHandle, computerSel, handleOfSel, namesOneComputer, computerHref, pickComputer, rememberedComputerId, computerState, computerBeingMade,computerDisplayState, computerStanding, computerNeedsLook, containerRowOf, imageWords, useCurrentComputer, type ComputerRow, type ComputerState, type ComputerDisplayState, type ComputerStanding, type ContainerRowView, type DistroId, type ImageWords, type RealmRef } from './computer';
 export { computerShownState, type ComputerShownFacts, type ComputerShownState } from './computerShown';
 export { useRealms, realmsView, realmLabel, type RealmsView, type RealmRow, type RealmName } from './realms';
 export { useRealmCap, realmCapShown } from './realms';
@@ -74,9 +76,10 @@ export {
 export { attentionGates, onChatAttention, chatAttentionRev, useChatAttentionRev, noteLeftRunning, clearChatNote, chatNotes, useChatNotes, noteMark } from './chat-attention.pure';
 export type { AttentionGates, ChatNote } from './chat-attention.pure';
 export { chatTickedPlace } from './chat-attention';
+export { useVisible } from './chat-attention.web';
 // Bots: the one waiting rule and the list route (pages/bots imports both; the shell reads useBotsWaiting).
 export { noteComputerOpened, useComputerOpened, resetComputerOpened } from './computerOpened';
-export { botWaiting, botTasksWaiting, botAtLimit, botNeedsYou, useAnyBot, useBotsAwaitingDecision, refreshWaitingBot, botsListRoute, botGetRoute, botKeyOf, botIdOk, botRealmOk, parseBotList, parseComputerBots, computerBotsRead, noteBotTarget, useComputerBots, type BotList, type BotsAwaitingDecision, type ComputerBot, type WatchedBot } from './bots';
+export { runningTargets, useBotActivity, type BotActivity, botWaiting, botTasksWaiting, botAtLimit, botNeedsYou, useAnyBot, useBotsAwaitingDecision, refreshWaitingBot, botsListRoute, botGetRoute, botKeyOf, botIdOk, botRealmOk, parseBotList, parseComputerBots, computerBotsRead, noteBotTarget, useBotNamed, useComputerBots, type BotList, type BotNamed, type BotsAwaitingDecision, type ComputerBot, type WatchedBot } from './bots';
 export { FIXTURE_TARGET, FIXTURE_REALM, FIXTURE_UID } from './transport';
 // Commerce (Market, buy, wallet, subscriptions): the flows as `commerce.*` and the money rules as `commerceRules.*`;
 // the hooks and their types also by name.

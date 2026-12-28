@@ -1,0 +1,5 @@
+{
+  "title": "Niveau de réflexion",
+  "desc": "Le niveau de réflexion du modèle, à côté de la zone de saisie d'un chat : modifiable, défini, verrouillé, non lu, pour les agents auxiliaires d'un Bot, et l'icône d'une zone étroite. Les données sont fictives. Rien n'est envoyé.",
+  "waits": "Répondez d'abord à la demande en attente. Un changement fait maintenant serait perdu."
+}

@@ -298,6 +298,9 @@ export interface CreateBody {
   model?: string;
   /** An Antigravity chat's thinking level, as POST /sessions takes it; absent: Antigravity's own default. */
   model_settings?: { thinking: { type: 'enabled'; effort: agent.AgyEffort } };
+  /** How hard the model of a Hoody or Claude Code chat thinks from its first message, as PATCH /effort sets it later (capability
+   *  session_effort); absent: the model's own setting. */
+  effort?: agent.Effort;
   /** An absolute folder on the computer; absent: the home folder. Also asserted in expected_binding. */
   cwd?: string;
   approval: { mode: 'default' | 'always' };
@@ -319,6 +322,8 @@ export interface CreateOpts {
   /** Antigravity runs the chat: its model (`antigravity/<id>`), or '' for Antigravity's own default, and how hard it thinks
    *  (absent: Antigravity's own default). Never beside `claude` or `model`. */
   antigravity?: { model: string; effort?: agent.AgyEffort };
+  /** How hard a Hoody model or Claude Code thinks; absent: its own setting. Never beside `antigravity`, which carries its own. */
+  effort?: agent.Effort;
   cwd?: string;
   /** Strict approvals: approval {mode: 'always'}. */
   strict?: boolean;
@@ -358,6 +363,7 @@ export function createBody(realm: unknown, container: unknown, opts?: CreateOpts
   if (o.claude !== undefined && (o.model !== undefined || typeof o.claude.model !== 'string' || (o.claude.model !== '' && !is(MODEL, o.claude.model) && !agent.claudeModelOf(o.claude.model)))) return null;
   if (o.antigravity !== undefined && (o.model !== undefined || o.claude !== undefined || typeof o.antigravity.model !== 'string' || (o.antigravity.model !== '' && !(is(MODEL, o.antigravity.model) && o.antigravity.model.startsWith('antigravity/'))))) return null;
   if (o.antigravity?.effort !== undefined && !(agent.AGY_EFFORTS as readonly string[]).includes(o.antigravity.effort)) return null;
+  if (o.effort !== undefined && (o.antigravity !== undefined || !agent.EFFORTS.includes(o.effort))) return null;
   if (o.cwd !== undefined && !absFolder(o.cwd)) return null;
   if (o.autoReview !== undefined && o.autoReview !== true) return null;
   // Key order is the wire order; with no options it is exactly today's body (ask/io.test.ts:34).
@@ -383,6 +389,7 @@ export function createBody(realm: unknown, container: unknown, opts?: CreateOpts
   if (o.helperGates === true) b.helper_gates = true;
   b.expected_binding = o.cwd !== undefined ? { realm: realm as string, computer: container, cwd: o.cwd } : { realm: realm as string, computer: container };
   if (o.model !== undefined) b.model = o.model;
+  if (o.effort !== undefined) b.effort = o.effort;
   if (o.autoReview === true) b.auto_review = { enabled: true };
   return b;
 }
@@ -743,7 +750,13 @@ export function resultOf(r: Record<string, unknown>): Pick<Step, 'ok' | 'why' | 
 }
 export interface Envelope { seq: number; incarnation?: string; turn_id?: string; gate?: unknown; event: { type: string; data?: unknown } }
 export interface Decision { requestId: string; gateId: string; generation: number }
-export interface Terminal extends Unsaved { state: 'completed' | 'failed' | 'cancelled' | 'interrupted'; code: string; retryAt: string | null; effects: boolean; unstarted?: true }
+export interface Terminal extends Unsaved, Ended { state: 'completed' | 'failed' | 'cancelled' | 'interrupted'; code: string; retryAt: string | null; effects: boolean; unstarted?: true }
+/** When the turn ended, by the computer's clock (epoch ms), and how long after the agent took it (ms). Absent: the agent did not say. */
+interface Ended { endedAt?: number; ran?: number }
+const endedOf = (r: Rec): Ended => {
+  const [end, took] = [r.terminal_at, r.accepted_at].map((x) => (RFC3339.test(str(x)) ? Date.parse(str(x)) : NaN)) as [number, number];
+  return Number.isFinite(end) ? { endedAt: end, ...(end >= took ? { ran: end - took } : {}) } : {};
+};
 /** Whether an interrupted turn's receipt proves that none of its work began: the agent took the message (accepted_at) and never handed
  *  it on (every turn that ran names dispatched_at), nothing it did may stand, and the agent does not go on with it by itself. A field
  *  that says otherwise, or that cannot be read, proves nothing: the turn then reads as one whose steps may have run. */
@@ -2091,6 +2104,7 @@ function step(s: AskState, a: Action | null | undefined): AskState {
           effects: prior?.effects === true || r.effects_may_have_occurred === true,
           ...unstartedOf(r),
           ...unsavedOf(r.history_save),
+          ...endedOf(r),
         };
         // (an agent that stopped sends no end event: its run does not go on; a later end event still says how it ended)
         s.runs = R.closedBy(s.runs, undefined, { seg: s.segs.length - 1, step: s.stepsTotal });
@@ -2259,6 +2273,10 @@ export function newAsk(running: boolean, unsure: boolean, unsent: boolean): 'ask
 const CODE_KEYS: Readonly<Record<string, string>> = {
   no_credentials: 'ask.noModel', session_unconfigured: 'ask.noModel', model_unavailable: 'ask.noModel',
   auth: 'ask.signInEnded',
+  // Claude Code there is too old for this chat: the way on stands under the line (pages/ai/parts/PlanEnded.tsx).
+  delegated_version_unsupported: 'ask.planOff.claude',
+  // Said of any plan's program (Claude's, Google's): the words name none.
+  step_limit_unavailable: 'ask.stepLimit',
   rate_limit: 'ask.rateLimited', quota_wait_too_long: 'ask.rateLimited',
   approval_policy_unsatisfiable: 'ask.policyChanged',
   context_overflow: 'ask.tooLong',

@@ -357,6 +357,26 @@
   border-inline-start: var(--bw) solid var(--hx-line);
 }
 
+/* Why the file can't be shown wraps in the narrow column: as one line it was cut after its first letter. */
+.preview > .previewFailed {
+  --compact-empty-overflow: visible;
+  --compact-empty-white-space: normal;
+  --compact-empty-text-overflow: clip;
+  --compact-empty-wrap: anywhere;
+
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+/* The words have the lines beside the icon to themselves; the actions stand under them, so nothing separates them. */
+.preview > .previewFailed > span:not([aria-hidden=true]) {
+  flex: 1 1 60%;
+}
+
+.preview > .previewFailed > span[aria-hidden=true] {
+  display: none;
+}
+
 .previewName {
   font-weight: var(--fw-medium);
   overflow-wrap: anywhere;
@@ -404,6 +424,17 @@
     gap: var(--sp-3);
   }
 
+  /* With a preview the list is lower, so that the chosen file, what it is and the host's line about it stand on the same screen. The
+     column's own name and the path go: the tray and the place line say them already. */
+  .grid.withPreview[data-mode] {
+    --fc-list-h: 22vh;
+  }
+
+  .withPreview .preview > .sideLabel,
+  .withPreview .preview > .previewPath {
+    display: none;
+  }
+
   /* The chosen files are the task: they come before the preview. */
   .tray {
     order: 1;
@@ -415,7 +446,7 @@
 
   .preview {
     order: 2;
-    max-height: 30vh;
+    max-height: 19vh;
     padding-block-start: var(--sp-3);
     padding-inline-start: 0;
     border-block-start: var(--bw) solid var(--hx-line);

@@ -292,6 +292,7 @@ export function LockSheet({ mode, onClose, onDone }: LockSheetProps) {
       size="sm"
       height="fit"
       dirty={Boolean(current || pass || again)}
+      {...(running ? {} : { guardParams: ['sheet'] })}
       busy={running}
       footer={
         <>

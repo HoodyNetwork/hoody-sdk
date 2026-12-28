@@ -182,7 +182,9 @@ export default function AiPage() {
         headBands
         header={{
           title: t('models.title'),
-          subtitle: m.summary ?? (m.firstLoad ? undefined : t('subtitle')),
+          subtitle: t('subtitle'),
+          // What the computer uses now ("atlas uses Hoody Free for everything"), in the row for facts.
+          ...(m.summary ? { context: m.summary } : {}),
           // The computer crumb goes to that computer on the Computers page (plain text when the Hub does not serve that page).
           breadcrumbs: m.computer ? [computersLink?.kind === 'hub' ? { label: m.computer.name, href: computersLinks.item(computerSel(m.computer)) } : { label: m.computer.name }, { label: t('models.title') }] : undefined,
           // One accent per screen: while a problem shows, its fix in the summary is the primary; while nothing could be

@@ -5,6 +5,7 @@
 // reset.
 import { answers, bootFixtureCore, queryClient, reply, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
 import { bump, setRealm } from '@core/ctx';
+import { closeToast, toastQueue } from '@kit/states/Toast.store';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the part, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render as rtlRender, screen, waitFor, within, type RenderOptions } from '@testing-library/react';
@@ -12,6 +13,7 @@ import { act, cleanup, render as rtlRender, screen, waitFor, within, type Render
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { createContext, useContext, useState, type ReactElement, type ReactNode } from 'react';
 import { isOff } from '@app/testing';
+import { pressOffline } from '@app/testing.offline';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { firewallRoutes, networkSettingRoute, useAddRule } from '../firewall.data';
@@ -65,7 +67,7 @@ const FIELDS = ['action', 'state', 'description', 'source', 'destination', 'prot
 const re = (s: string) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 
 interface Host { ingress: Wire[]; egress: Wire[]; sent: FixtureRequest[]; failReads: boolean; badIngress: boolean; reads: number }
-interface Opts { slowRemove?: boolean; slowAdd?: (n: number) => boolean; lostUnapplied?: (n: number) => boolean; ingress?: Wire[]; egress?: Wire[]; addAnswer?: (n: number) => FixtureAnswer | null; removeAnswer?: (n: number) => FixtureAnswer | null; hideAddsFromReads?: boolean }
+interface Opts { /** An add that applies at once and answers after this many ms. */ lateAdd?: number; slowRemove?: boolean; slowAdd?: (n: number) => boolean; lostUnapplied?: (n: number) => boolean; ingress?: Wire[]; egress?: Wire[]; addAnswer?: (n: number) => FixtureAnswer | null; removeAnswer?: (n: number) => FixtureAnswer | null; hideAddsFromReads?: boolean }
 function boot(o: Opts = {}): Host {
   const h: Host = { ingress: [...(o.ingress ?? [])], egress: [...(o.egress ?? [])], sent: [], failReads: false, badIngress: false, reads: 0 };
   let adds = 0;
@@ -82,7 +84,7 @@ function boot(o: Opts = {}): Host {
     const body = { state: 'enabled', ...(r.body as Wire) };
     const dup = h[dir].some((x) => JSON.stringify(Object.entries(x).sort()) === JSON.stringify(Object.entries(body).sort()));
     if (!dup) h[dir].push(body);
-    return forced ?? answers.ok({ statusCode: dup ? 200 : 201, data: { ingress: h.ingress, egress: h.egress } });
+    return forced ?? { ...answers.ok({ statusCode: dup ? 200 : 201, data: { ingress: h.ingress, egress: h.egress } }), ...(o.lateAdd ? { delayMs: o.lateAdd } : {}) };
   };
   const remove = (dir: Dir) => (r: FixtureRequest) => {
     h.sent.push(r);
@@ -140,9 +142,11 @@ function AddProbe() {
 }
 const mount = () => render(<QueryClientProvider client={queryClient}><Firewall c={C} canWrite /></QueryClientProvider>);
 const writes = (h: Host) => h.sent.map((r) => `${r.method} ${r.path.replace(/^.*\/firewall\//, '')}`);
+const toasts = () => toastQueue().visibleToasts.map((x) => x.content);
 
 afterEach(() => {
   cleanup();
+  for (const x of [...toastQueue().visibleToasts]) closeToast(x.key);
   queryClient.clear();
   // eslint-disable-next-line no-restricted-globals -- the test clears what a run kept (core's held changes)
   localStorage.clear();
@@ -472,6 +476,10 @@ describe('Network > Firewall: editing is add, re-read, then remove', () => {
     if (check) await userEvent.click(check);
     expect(await screen.findByText(/The old rule is still there: Block TCP port 8080/)).toBeInTheDocument();
     expect(writes(h)).toEqual(['POST ingress']);
+    // Without a connection it is refused at once, and nothing goes out when the connection is back.
+    const said = await pressOffline(() => userEvent.click(screen.getByRole('button', { name: strings['fw.left.remove'] })), () => screen.queryAllByText(strings['fw.left.readFailed']).length);
+    expect(writes(h)).toEqual(['POST ingress']);
+    expect(said).toBeGreaterThan(0);
     await userEvent.click(screen.getByRole('button', { name: strings['fw.left.remove'] }));
     await waitFor(() => expect(writes(h)).toEqual(['POST ingress', 'DELETE ingress']));
     expect(h.ingress).toEqual([{ ...old, destination_port: '9090' }]);
@@ -683,17 +691,7 @@ describe('Network > Firewall: presets and reset', () => {
     expect(await screen.findByText(stopped, {}, { timeout: 3000 })).toBeInTheDocument();
     expect(writes(h)).toEqual(['POST egress']);
   });
-  it('a preset whose section is gone (another tab or computer shown) sends no later rule', async () => {
-    const h = boot({ addAnswer: (n) => (n === 1 ? answers.slow({ statusCode: 201, data: {} }, 400) : null) });
-    const r = mount();
-    await fwMenu(strings['fw.preset.privateOut']);
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: /^Add 2 rules$/ }));
-    await waitFor(() => expect(writes(h)).toEqual(['POST egress']));
-    r.unmount();
-    await act(async () => { await new Promise((ok) => setTimeout(ok, 900)); });
-    expect(writes(h)).toEqual(['POST egress']);
-  });
-  it('a send whose section is gone before its answer reads the rules no more', async () => {
+  it('a preset whose section is gone (another tab or computer shown) adds its other rules, reads nothing, and says so in a toast', async () => {
     const h = boot({ addAnswer: (n) => (n === 1 ? answers.slow({ statusCode: 201, data: {} }, 400) : null) });
     const r = mount();
     await fwMenu(strings['fw.preset.privateOut']);
@@ -701,9 +699,21 @@ describe('Network > Firewall: presets and reset', () => {
     await waitFor(() => expect(writes(h)).toEqual(['POST egress']));
     r.unmount();
     const reads = h.reads;
-    await act(async () => { await new Promise((ok) => setTimeout(ok, 900)); });
-    expect(writes(h)).toEqual(['POST egress']);
+    await waitFor(() => expect(toasts()).toHaveLength(1), { timeout: 5000 });
+    expect(toasts()[0]).toMatchObject({ title: 'Added 2 rules.', body: 'atlas · Firewall', tone: 'ok' });
+    expect(writes(h)).toEqual(['POST egress', 'POST egress']);
     expect(h.reads).toBe(reads);
+  });
+  it('a preset whose section is gone and whose second rule is refused says how many are in, with the way back', async () => {
+    const h = boot({ addAnswer: (n) => (n === 1 ? answers.slow({ statusCode: 201, data: {} }, 400) : answers.refused(503, 'FIREWALL_HOST_UNAVAILABLE')) });
+    const r = mount();
+    await fwMenu(strings['fw.preset.privateOut']);
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: /^Add 2 rules$/ }));
+    await waitFor(() => expect(writes(h)).toEqual(['POST egress']));
+    r.unmount();
+    await waitFor(() => expect(toasts()).toHaveLength(1), { timeout: 5000 });
+    expect(toasts()[0]).toMatchObject({ title: 'atlas · Firewall', tone: 'error', action: { label: 'Network' } });
+    expect(toasts()[0]!.body).toMatch(/^Added 1 of 2 rules\. /);
   });
   it('a preset whose context ended (a switch while its first rule was out) sends no later rule', async () => {
     const h = boot({ addAnswer: (n) => (n === 1 ? answers.slow({ statusCode: 201, data: {} }, 400) : null) });
@@ -715,9 +725,12 @@ describe('Network > Firewall: presets and reset', () => {
     await act(async () => { await new Promise((ok) => setTimeout(ok, 900)); });
     expect(writes(h)).toEqual(['POST egress']);
   });
-  it('an edit whose section is gone after its add sends no remove of the old rule', async () => {
+  it.each([
+    ['removes the old rule and says so in a toast', false],
+    ['and whose remove is refused says the old rule is still there, with the way back', true],
+  ] as const)('an edit whose section is gone after its add %s', async (_name, refuse) => {
     const old = { action: 'drop', protocol: 'tcp', description: 'web', destination_port: '8080', state: 'enabled' };
-    const h = boot({ ingress: [old], slowAdd: (n) => n === 1 });
+    const h = boot({ ingress: [old], lateAdd: 400, ...(refuse ? { removeAnswer: () => answers.refused(429, 'RATE_LIMITED') } : {}) });
     const r = mount();
     await rowAction('Block TCP port 8080 from anywhere', strings['fw.row.edit']);
     const g = screen.getByRole('dialog', { name: strings['fw.form.editTitle'] });
@@ -727,8 +740,15 @@ describe('Network > Firewall: presets and reset', () => {
     await userEvent.click(within(g).getByRole('button', { name: strings['fw.form.save'] }));
     await waitFor(() => expect(writes(h)).toEqual(['POST ingress']));
     r.unmount();
-    await act(async () => { await new Promise((ok) => setTimeout(ok, 4500)); });
-    expect(writes(h)).toEqual(['POST ingress']);
+    await waitFor(() => expect(toasts()).toHaveLength(1), { timeout: 5000 });
+    expect(writes(h)).toEqual(['POST ingress', 'DELETE ingress']);
+    if (refuse) {
+      expect(toasts()[0]).toMatchObject({ title: 'atlas · Firewall', tone: 'error', action: { label: 'Network' } });
+      expect(toasts()[0]!.body).toMatch(/^The old rule is still there: .*8080.* The new rule is: .*8081/);
+    } else {
+      expect(toasts()[0]).toMatchObject({ title: strings['fw.edit.done'], body: 'atlas · Firewall', tone: 'ok' });
+      expect(h.ingress.map((x) => x.destination_port)).toEqual(['8081']);
+    }
   }, 15_000);
   it('Reset needs the typed name, then sends one reset', async () => {
     const h = boot({ ingress: [{ action: 'drop', protocol: 'tcp', description: 'a', destination_port: '8080', state: 'enabled' }] });

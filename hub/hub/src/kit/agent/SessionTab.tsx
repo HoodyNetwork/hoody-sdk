@@ -40,6 +40,9 @@ import newChatWords from './states/AgentStates.strings.en.json';
 import type { Action, Capability } from './capability';
 import { useAgentSettings, type FieldState } from './useAgentSettings';
 import { useApproval, type ApprovalData } from './useApproval';
+import { levelRefusal } from './levelRefusal';
+import { useLacksLine } from './ThinkLevel';
+import { catalogueLevels } from './useChatThinking';
 import { useLiveSession, type LiveChangeState } from './useLiveSession';
 import { useWhy } from './why';
 import strings from './SessionTab.strings.en.json';
@@ -78,6 +81,8 @@ export interface SessionTabProps {
    * agentNamesOf). null: that read failed; absent: not offered, so the agent shows but cannot be changed here.
    */
   agents?: readonly string[] | null;
+  /** Reads that list again: Try again beside "couldn't be read". */
+  onAgentsRetry?: () => void;
   /** Opens the place where an agent is made (the New agent action under the agent picker). Absent: not offered (no place
    *  can make one in this chat's realm). */
   onNewAgent?: () => void;
@@ -126,7 +131,7 @@ function ModelLine({ children }: { children: ReactNode }) {
 
 function fieldOutcome(t: T, f: FieldState, check: Check, other: boolean, stop: Stop) {
   if (!f || f.kind === 'running') return null;
-  return <Outcome outcome={{ kind: f.kind, code: f.code }} doneText={t('st.saved')} onCheck={check} checking={other || undefined} {...(f.kind === 'pending' && stop ? { onStop: stop } : {})} />;
+  return <Outcome outcome={{ kind: f.kind, code: f.code }} detail={f.kind === 'failed' ? levelRefusal(f.code, f.details) : undefined} doneText={t('st.saved')} onCheck={check} checking={other || undefined} {...(f.kind === 'pending' && stop ? { onStop: stop } : {})} />;
 }
 
 function liveOutcome(t: T, c: LiveChangeState, field: agent.LiveChange['field'], check: Check, other: boolean, agentName: string, stop: Stop) {
@@ -151,6 +156,7 @@ function liveOutcome(t: T, c: LiveChangeState, field: agent.LiveChange['field'],
 export function SessionTab(p: SessionTabProps) {
   const t = useStrings(strings) as T;
   const tt = useStrings(newChatWords);
+  const lacksLine = useLacksLine();
   const data = useAgentSettings(p.target, p.session, p.claudeCode === true, p.realmId);
   // A catalogue Retry that could not run when pressed (see settingsRetry), and the same for the approvals' Retry.
   const retryWanted = useRef(false);
@@ -414,7 +420,8 @@ export function SessionTab(p: SessionTabProps) {
   const modelNote = modelGated ? (claudeUnread ? t('st.modelClaudeUnread') : claudeNone ? t('st.modelClaudeNone') : t('st.modelClaudeGated'))
     : agyNone ? (agyUnread ? t('st.modelAgyUnread') : t('st.modelAgyNone')) : null;
   const choice = choices?.find((c) => c.spec === model);
-  const efforts: readonly agent.Effort[] = claude ? (data.claude?.efforts ?? []) : agy ? (data.agy?.efforts ?? []) : agent.EFFORTS;
+  // The model's own levels, as the message box offers them: none where it takes none or the computer does not list them.
+  const efforts: readonly agent.Effort[] = claude ? agent.claudeLevels(data.claude, agent.claudeModelOf(model ?? '') ?? '') : agy ? (data.agy?.efforts ?? []) : catalogueLevels(data.cat, model ?? '');
   // The thinking the chat's create fixed wins over a live change (the agent's rule): the level shows, read-only, with why; a live
   // switch it would ignore is never offered (its read-back could never show it).
   const fixed = st?.fixedEffort;
@@ -426,7 +433,9 @@ export function SessionTab(p: SessionTabProps) {
   const agentOptions: Option<string>[] = (p.agents ?? []).filter((n) => !agent.PRODUCT_AGENTS.includes(n)).map((n) => ({ value: n, label: n }));
   if (live?.agent && !agentOptions.some((o) => o.value === live.agent)) agentOptions.unshift({ value: live.agent, label: live.agent });
 
-  const effortValue = fixed ?? st?.effort;
+  // A level still set from another model does not count on this one: its own setting shows, and the line under it says which is set.
+  const lacks = fixed === undefined && st ? lacksLine(efforts, st.effort, st.applied) : undefined;
+  const effortValue = lacks ? st?.applied ?? '' : fixed ?? st?.effort;
   const effortLabel = effortOptions.find((o) => o.value === effortValue)?.label ?? t('st.unknown');
   const lengthLabel = verbosityOptions.find((o) => o.value === st?.verbosity)?.label ?? (st ? t('st.lengthUnknown') : t('st.unknown'));
   const currentModel = agy ? agyOptions.find((o) => o.value === model)?.label : choice?.label;
@@ -481,6 +490,8 @@ export function SessionTab(p: SessionTabProps) {
       disabledReason={asleep || (busyNow ? t('st.busyModel') : t('st.modelWait'))}
     />
   );
+  // In that list the level stands in the row of the chat's model; there is no second field for it then.
+  const levelInRow = list !== null && rowsAt !== null && effortShown && fixed === undefined && !busyNow;
   const picker = list && rowsAt ? (
     <>
       {busyNow ? null : now}
@@ -498,6 +509,11 @@ export function SessionTab(p: SessionTabProps) {
           if (spec !== null) pickModel(spec);
           settingsRetry();
         }}
+        // Another model picked, and not used yet, has none: the level is saved for the model the chat runs on.
+        think={levelInRow && !pickedChoice && !awaited ? {
+          levels: efforts, value: st?.effort ?? null, runs: st?.applied, busy: data.fields.effort?.kind === 'running', isDisabled: fieldLocked('effort'),
+          onPick: (to) => { const v = to === '' ? to : efforts.find((e) => e === to); if (v !== undefined && take('field')) void data.save({ field: 'effort', value: v }); },
+        } : null}
         all={list}
         allOpen={data.phase === 'failed'}
         isDisabled={modelLocked}
@@ -576,21 +592,22 @@ export function SessionTab(p: SessionTabProps) {
                 <TextButton icon="plus" onPress={p.onNewAgent}>{t('st.newAgent')}</TextButton>
               </Row>
             ) : null}
-            {p.agents === null ? <p className={s.help}>{t('st.agentsFailed')}</p> : null}
+            {p.agents === null ? <p className={s.help}>{t('st.agentsFailed')}{p.onAgentsRetry ? <>{' '}<TextButton onPress={p.onAgentsRetry}>{t('st.modelClaudeRetry')}</TextButton></> : null}</p> : null}
             {liveLines('agent')}
           </div>
 
           {effortShown ? (
             <div className={s.field}>
-              {busyNow ? (fixed !== undefined && <p className={s.help}>{t('st.effortFixed')}</p>) : <Select
+              {busyNow ? (fixed !== undefined && <p className={s.help}>{t('st.effortFixed')}</p>) : !levelInRow && <Select
                 indicator="radio"
                 label={t('st.effort')}
                 options={effortOptions}
-                value={fixed !== undefined ? (fixed === 'unknown' ? undefined : fixed) : st?.effort === null ? undefined : st?.effort}
-                placeholder={t('st.unknown')}
+                // What counts stands there while a level is set that does not; it is not the chosen one, so a press on it is a choice.
+                value={lacks || effortValue === 'unknown' || effortValue === null ? undefined : effortValue}
+                placeholder={effortLabel}
                 onChange={(v) => take('field') && data.save({ field: 'effort', value: v })}
                 isDisabled={fieldLocked('effort') || fixed !== undefined}
-                description={fixed !== undefined ? t('st.effortFixed') : t('st.thinkingHelp')}
+                description={fixed !== undefined ? t('st.effortFixed') : lacks ?? t('st.thinkingHelp')}
               />}
               {fieldOutcome(t, data.fields.effort, fieldCheck('effort'), lv.running || ap.running || data.busy, fieldStop)}
               {claudeNote(data.fields.effort?.kind, 'effort')}

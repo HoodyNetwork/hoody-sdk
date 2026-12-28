@@ -1,0 +1,57 @@
+/* The list of places in the rail, on the rail's own inset; a group's caption and notes stand on the text edge of its rows. The
+   list is as tall as its rows and scrolls in the rail's body, so the tabs and the disk under it stay in sight. */
+.places,
+.strip {
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding-block: var(--sp-4);
+  overflow-y: auto;
+}
+
+.places {
+  padding-inline: var(--rail-pad);
+}
+
+/* The list with the page to itself: as tall as its rows, which the page scrolls, on the page's own inset. */
+.alone {
+  min-inline-size: 0;
+}
+
+/* A page that is not a folder: never squeezed into the height that shows, with the page's room after its last row (the page box
+   ends where the region does, and a longer page runs out of it). */
+.sheet {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding-block-end: var(--sp-6);
+}
+
+/* On a phone the page box grows with what is in it, and its own room comes after the last row. */
+@container content (width < 600px) {
+  .sheet {
+    padding-block-end: 0;
+  }
+}
+
+.edge {
+  padding-inline: var(--sp-3);
+}
+
+/* The places of a computer opened beside the first one, one step in under its name. */
+.nested {
+  padding-block-end: var(--sp-2);
+  padding-inline-start: var(--sp-4);
+}
+
+/* The buttons of the only folder shown, in the page's header beside its name. */
+.headSlot {
+  display: flex;
+  flex: none;
+  gap: var(--gap-actions);
+  align-items: center;
+}
+
+.headSlot:empty {
+  display: none;
+}

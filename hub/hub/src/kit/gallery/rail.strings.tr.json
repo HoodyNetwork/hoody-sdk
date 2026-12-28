@@ -18,6 +18,8 @@
   "foot.gear": "Kenar paneli ayarları",
   "foot.reset": "Genişliği sıfırla",
   "resize": "Kenar panelini boyutlandır",
+  "grip.least": "Kenar panelini daralt",
+  "focus.leave": "Odak modundan çık",
   "main.title": "Kenar paneli düzeni",
   "main.subtitle": "Ortak sol panelde başlık, alt ekran listesi olan bölümler, kaydırılabilir liste, alt bölüm ve boyutlandırma tutamacı bulunur. Panel genişliği {{rail}} px, alan genişliği {{room}} px.",
   "fold.title": "Menüye taşınan işlemler",

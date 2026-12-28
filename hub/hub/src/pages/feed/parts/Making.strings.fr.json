@@ -1,0 +1,7 @@
+{
+  "needs": "{{bot}} pourra être dans un Fil dès que l’agent de cet ordinateur sera connecté à votre compte Hoody.",
+  "again": "Réessayer",
+  "without": "Continuer sans {{bot}}",
+  "making": "Création de votre Fil…",
+  "ownModel": "Le Fil a son propre modèle, distinct de celui de {{bot}}."
+}

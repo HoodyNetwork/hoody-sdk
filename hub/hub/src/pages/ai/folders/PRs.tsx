@@ -9,12 +9,12 @@ import {
   ComputerReads, ConfirmDialog, DataTable, Dialog, EmptyState, ErrorState, Facts, Link, OutcomeBanner, RadioGroup, Skeleton, Stack, Tag, TextField,
   createColumnHelper, useStrings, type RowActionEntry,
 } from '@kit';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRepoIdentity, type FolderAt } from './data';
 import { accountFailureOf } from './logic';
 import {
   CHECKOUT_LOCK, ISSUE_LOCK, MERGE_LOCK, PULL_LOCK, forgetOutputIf, heldBy, heldOutput, markSent, noteOutput, prTable, repoKey, sameTitle, useCheckoutPull, useCreateIssue, useCreatePull, useFolderHeld,
-  useIssues, useMergePull, usePulls, wasSent, type CreateVars, type Issue, type ListAt, type ListState, type Made, type MergeMethod, type Pull,
+  useIssues, useMergePull, usePulls, wasSent, type Issue, type ListAt, type ListState, type Made, type MergeMethod, type Pull,
   type PullCreateVars, type PullVars,
 } from './pulls';
 import { AccountFailure, type FolderNames } from './Repository';
@@ -103,15 +103,17 @@ function useCreateFlow(kind: Kind): CreateFlow {
 }
 const varsOfHeld = (at: FolderAt, h: HeldChange): PullCreateVars => ({ ...at, title: String((h.identity as { title?: unknown } | undefined)?.title ?? ''), body: '', base: '' });
 
+/** What the person wrote in the create form. */
+interface Words { readonly title: string; readonly body: string; readonly base: string }
+const NO_WORDS: Words = { title: '', body: '', base: '' };
+
 /** The create form: one send per press, never a retry. A title this page already sent asks first; a title held as
  *  unknown sends nothing (its band says to check it first). A refusal keeps the text. */
-function CreateDialog({ flow, at, held, isOpen, onClose, onSent }: {
-  flow: CreateFlow; at: FolderAt; held: readonly HeldChange[]; isOpen: boolean; onClose: () => void; onSent: (r: CreateResult, v: PullCreateVars) => void;
+function CreateDialog({ flow, at, held, words, onWords, isOpen, onClose, onSent }: {
+  flow: CreateFlow; at: FolderAt; held: readonly HeldChange[]; words: Words; onWords: (w: Words) => void; isOpen: boolean; onClose: () => void; onSent: (r: CreateResult, v: PullCreateVars) => void;
 }) {
   const t = useStrings(strings);
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
-  const [base, setBase] = useState('');
+  const { title, body, base } = words;
   const [busy, setBusy] = useState(false);
   const [again, setAgain] = useState(false);
   const [refused, setRefused] = useState<CreateResult | null>(null);
@@ -127,7 +129,7 @@ function CreateDialog({ flow, at, held, isOpen, onClose, onSent }: {
     noteOutput(r);
     if (r.outcome === 'done' || r.outcome === 'pending') {
       markSent(flow.kind, vars);
-      setTitle(''); setBody(''); setBase('');
+      onWords(NO_WORDS);
       onSent(r, vars);
       onClose();
       return;
@@ -154,9 +156,10 @@ function CreateDialog({ flow, at, held, isOpen, onClose, onSent }: {
         size="lg"
         body={k === 'pull' ? t('pull.form.help') : undefined}
       >
-        <TextField label={t('form.title')} value={title} onChange={setTitle} isRequired />
-        <TextField label={t('form.body')} value={body} onChange={setBody} multiline rows={6} />
-        {k === 'pull' ? <TextField label={t('form.base')} description={t('form.base.help')} value={base} onChange={setBase} /> : null}
+        {/* Locked while the answer is out: it empties the form, and words typed meanwhile would go with it. */}
+        <TextField label={t('form.title')} value={title} onChange={(x) => onWords({ ...words, title: x })} isRequired isDisabled={busy} />
+        <TextField label={t('form.body')} value={body} onChange={(x) => onWords({ ...words, body: x })} multiline rows={6} isDisabled={busy} />
+        {k === 'pull' ? <TextField label={t('form.base')} description={t('form.base.help')} value={base} onChange={(x) => onWords({ ...words, base: x })} isDisabled={busy} /> : null}
         {heldHere ? (
           <OutcomeBanner
             // noDetails: an earlier send's answer was lost, so nothing came back to show
@@ -194,7 +197,7 @@ function Known({ line, hold }: { line: string; hold: HeldChange }) {
   );
 }
 
-function HeldCreate({ flow, at, hold, list }: { flow: CreateFlow; at: FolderAt; hold: HeldChange; list: ListAt }) {
+function HeldCreate({ flow, at, hold, list, onDropped }: { flow: CreateFlow; at: FolderAt; hold: HeldChange; list: ListAt; onDropped: (token: string) => void }) {
   const t = useStrings(strings);
   const k = flow.kind;
   const [checked, setChecked] = useState(false);
@@ -242,7 +245,7 @@ function HeldCreate({ flow, at, hold, list }: { flow: CreateFlow; at: FolderAt; 
         title={t('dismiss.title')}
         body={t('dismiss.body')}
         confirmLabel={t('dismiss')}
-        onConfirm={() => { setAsked(false); if (token) void flow.dismiss(vars, token); }}
+        onConfirm={() => { setAsked(false); if (token) void flow.dismiss(vars, token).then((ok) => { if (ok) onDropped(token); }); }}
       />
     </>
   );
@@ -268,11 +271,21 @@ function useCreateState(kind: Kind, at: FolderAt) {
   const held = useFolderHeld(flow.lock, at);
   const [open, setOpen] = useState(false);
   const [last, setLast] = useState<{ made: Made; title: string } | null>(null);
-  const onSent = (r: CreateResult, v: CreateVars) => {
+  const [words, setWords] = useState<Words>(NO_WORDS);
+  // The words of each send whose answer was lost, by its hold: the band names only the title.
+  const lost = useRef(new Map<string, Words>());
+  const onSent = (r: CreateResult, v: PullCreateVars) => {
     if (r.outcome === 'done') setLast({ made: (r.data as Made | undefined) ?? { kind: 'unknown' }, title: v.title.trim() });
     else setLast(null);
+    if (r.outcome === 'pending' && r.hold) lost.current.set(r.hold, { title: v.title, body: v.body, base: v.base });
   };
-  return { flow, held, open, setOpen, last, setLast, onSent };
+  /** No longer tracked: its words are back in the form, unless others were begun there. */
+  const onDropped = (token: string) => {
+    const was = lost.current.get(token);
+    lost.current.delete(token);
+    if (was) setWords((w) => (w.title.trim() || w.body.trim() || w.base.trim() ? w : was));
+  };
+  return { flow, held, open, setOpen, last, setLast, onSent, words, setWords, onDropped };
 }
 
 function CreateBands({ c, at, list }: { c: ReturnType<typeof useCreateState>; at: FolderAt; list: ListAt }) {
@@ -280,8 +293,8 @@ function CreateBands({ c, at, list }: { c: ReturnType<typeof useCreateState>; at
   return (
     <>
       {c.last?.made.kind === 'made' ? <MadeBanner kind={c.flow.kind} made={c.last.made} onClear={() => c.setLast(null)} /> : null}
-      {mine.map((h) => <HeldCreate key={h.hold ?? String(h.at)} flow={c.flow} at={at} hold={h} list={list} />)}
-      <CreateDialog flow={c.flow} at={at} held={c.held} isOpen={c.open} onClose={() => c.setOpen(false)} onSent={c.onSent} />
+      {mine.map((h) => <HeldCreate key={h.hold ?? String(h.at)} flow={c.flow} at={at} hold={h} list={list} onDropped={c.onDropped} />)}
+      <CreateDialog flow={c.flow} at={at} held={c.held} words={c.words} onWords={c.setWords} isOpen={c.open} onClose={() => c.setOpen(false)} onSent={c.onSent} />
     </>
   );
 }

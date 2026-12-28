@@ -36,7 +36,11 @@ const AskContext = createContext<(asked: Asked) => void>(() => undefined);
 type Named = { readonly id: string; readonly name: string };
 /** The computer a page is about: the one its address names, when it names just one that is listed, else the chosen one. */
 function computerOf(page: PageManifest, search: Readonly<Record<string, string>>, computers: readonly Named[], chosen: string | undefined): Named | undefined {
-  const named = (page.computerParams ?? []).flatMap((k) => (search[k] ? [computerByHandle(computers, search[k])] : []));
+  const named = (page.computerParams ?? []).flatMap((k) => {
+    const p = typeof k === 'string' ? { handle: k, id: '' } : k;
+    const id = search[p.id];
+    return search[p.handle] ? [id ? computers.find((c) => c.id === id) : computerByHandle(computers, search[p.handle])] : [];
+  });
   if (named.length === 0) return computers.find((c) => c.id === chosen);
   return named.every((c) => c?.id === named[0]?.id) ? named[0] : undefined;
 }

@@ -7,6 +7,9 @@ import { gotoHub } from '@app/e2e';
 import strings from './strings.en.json';
 import ts from './Transfer.strings.en.json';
 
+// Two panes beside the list of places: wide enough for each to be a table with its boxes.
+test.use({ viewport: { width: 1600, height: 900 } });
+
 const TWO = '/files?a=atlas.00a1&ap=%2Fhome%2Fada&b=atlas.00a1&bp=%2Ftmp';
 const paneA = (page: Page) => page.getByRole('region', { name: strings['pane.a'] });
 const paneB = (page: Page) => page.getByRole('region', { name: strings['pane.b'] });

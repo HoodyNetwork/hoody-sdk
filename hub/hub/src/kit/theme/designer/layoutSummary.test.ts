@@ -68,7 +68,7 @@ describe('layoutChanges', () => {
       'Home: cards in a dense grid', 'Home: 2 columns', 'Home: one part resized', 'Home: parts in a new order',
     ]);
     expect(layoutChanges(N(ex[1]!.doc), FN).map(english)).toEqual([
-      'Running programs: a narrow list beside a large open item', 'Running programs: the open item takes the list\'s place', 'An open program: 2 parts moved',
+      'Background programs: a narrow list beside a large open item', 'Background programs: the open item takes the list\'s place', 'An open program: 2 parts moved',
     ]);
     expect(layoutChanges(N(ex[2]!.doc), FN).map(english)).toEqual(['The computers list: tighter spacing']);
   });

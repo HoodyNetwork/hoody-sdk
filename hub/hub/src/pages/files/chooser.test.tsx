@@ -59,7 +59,7 @@ describe('the Files reads behind the file chooser', () => {
   it('lists a folder of the chosen computer with sizes, and hands back the computer and the absolute path', async () => {
     const d = await open();
     const notes = await rowOf(d, 'notes.txt');
-    expect(notes.getAttribute('aria-label')).toMatch(/notes\.txt.*1\.2 KB/u);
+    expect(notes.getAttribute('aria-label')).toMatch(/notes\.txt.*1\.2\u00a0KB/u);
     expect((await rowOf(d, 'projects')).getAttribute('aria-label')).toContain('projects, folder');
     await press(notes);
     await press(within(d).getByRole('button', { name: 'Choose' }));

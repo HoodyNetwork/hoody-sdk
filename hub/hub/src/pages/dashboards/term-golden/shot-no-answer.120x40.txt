@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  My shop
+ Computers             │
+ Files                 │  ── Orders this week ─────────────────────────────────────────────────────────────────────────
+ Bots                1 │  ✗ The script reports an error
+ Email                 │    It answered with the code 503. Its log says more.
+ Domains               │    [Try again]
+ Board                 │
+ Demo                  │  ── Orders today ─────────────────────────────────────────────────────────────────────────────
+ Vault                 │  ✗ The script reports an error
+                       │    It answered with the code 503. Its log says more.
+On atlas ▾             │    [Try again]
+ Programs              │
+ Schedules             │  ── Sales today ──────────────────────────────────────────────────────────────────────────────
+ Scripts               │  ✗ The script reports an error
+ Logs                  │    It answered with the code 503. Its log says more.
+ Tunnels               │    [Try again]
+ Notes                 │
+ AI    Waiting for you │  ── Shop server ───────────────────────────────────────────────────────────────────── Open › ─
+ VMs                   │  ✓ Running
+                       │
+                       │  ── Last orders ──────────────────────────────────────────────────────────────────────────────
+                       │  ✗ The script reports an error
+                       │    It answered with the code 503. Its log says more.
+                       │    [Try again]
+                       │
+Account                │  ── My Bots ───────────────────────────────────────────────────────────────────────── Open › ─
+ Plans & Billing       │  ! support-desk                                          Send the weekly mail? · Waits for you
+ Referrals             │  ✓ order-watch                                                                            Fine
+ Keys and tokens       │  ✓ release-notes                                                                          Fine
+ API                   │
+ Notifications       2 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

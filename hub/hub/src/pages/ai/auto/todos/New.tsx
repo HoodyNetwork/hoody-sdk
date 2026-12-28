@@ -117,7 +117,8 @@ function Open({ computer, realm, onOpenChange, onAdded }: NewTodoProps) {
     set(patch);
     if (v.phase === 'refused') store.clear();
   };
-  const formDirty = draft.title.trim() !== '' || draft.details.trim() !== '' || draft.tags.trim() !== '';
+  // A folder the page put there is not the person's; one they chose is, like a changed priority.
+  const formDirty = draft.title.trim() !== '' || draft.details.trim() !== '' || draft.tags.trim() !== '' || touchedCwd || draft.priority !== EMPTY_TODO.priority;
 
   const form = (
     <Stack gap={4}>
@@ -252,6 +253,8 @@ function Open({ computer, realm, onOpenChange, onAdded }: NewTodoProps) {
     </Stack>
   );
 
+  // Closing drops both sides, so what either one holds is asked about, whichever is shown.
+  const dirty = (formDirty && !busy && v.phase !== 'done') || (!empty && sent !== 'sending');
   return (
     <Drawer
       isOpen
@@ -263,7 +266,7 @@ function Open({ computer, realm, onOpenChange, onAdded }: NewTodoProps) {
       overlayId="ai-todos-new"
       {...(step === 'ask'
         ? {
-            dirty: !empty && sent !== 'sending',
+            dirty,
             busy: false,
             footer: (
               <FormFooter
@@ -281,7 +284,7 @@ function Open({ computer, realm, onOpenChange, onAdded }: NewTodoProps) {
             ),
           }
         : {
-            dirty: formDirty && !busy && v.phase !== 'done',
+            dirty,
             busy: v.phase === 'running',
             outcome: <AddOutcome store={store} />,
             primary:

@@ -35,15 +35,20 @@ export interface ModelsNow {
   send: (save: Save, m: Models) => void;
 }
 /** Three rows change parts of the same list of models, and the agent takes only the whole list. So each starts from what was
- *  pressed last, not from what the agent has answered so far: a second press never takes the first one back. */
+ *  pressed last, not from what the agent has answered so far: a second press never takes the first one back. And each sends what was
+ *  pressed last when its turn comes: a row pressed twice keeps its first place in the line, and what goes out behind it would else
+ *  bring back the model from in between, which may be one that is paid. */
 export function useModelsNow(feed: Feed): ModelsNow {
   const [sent, setSent] = useState<Models | null>(null);
   const newest = useRef<Models | null>(null);
+  /** The last press of all, also once it was answered. */
+  const last = useRef<Models | null>(null);
   useEffect(() => { if (newest.current === null) setSent(null); }, [feed]);
   const send = async (save: Save, m: Models): Promise<void> => {
     newest.current = m;
+    last.current = m;
     setSent(m);
-    const took = await save.set({ models: m });
+    const took = await save.set({ models: m }, () => ({ models: last.current ?? m }));
     if (newest.current !== m) return;
     newest.current = null;
     if (!took) setSent(null);
@@ -54,8 +59,8 @@ export function useModelsNow(feed: Feed): ModelsNow {
 type Ended = Pick<SettingRowProps, 'outcome' | 'error' | 'detail' | 'onCheck' | 'onStop'>;
 
 export interface Save {
-  /** Sends it. true: the agent took it. */
-  set: (e: Edit) => Promise<boolean>;
+  /** Sends it. true: the agent took it. `newest`: asked when its turn comes, for what other controls change as well. */
+  set: (e: Edit, newest?: () => Edit) => Promise<boolean>;
   /** What was pressed and is not answered yet: the control shows it at once, and a refusal puts the old value back. */
   sent: Edit;
   /** The agent's refusal of the last change; null when there is none. */
@@ -83,7 +88,7 @@ export function useSave(feed: Feed, line: Line, name: string, words?: (error: un
   // The Feed as it was read again after the answer: from here on that is what counts.
   useEffect(() => { if (out.current === 0) setSent((s) => (Object.keys(s).length > 0 ? {} : s)); }, [feed]);
 
-  const set = (e: Edit): Promise<boolean> => {
+  const set = (e: Edit, newest?: () => Edit): Promise<boolean> => {
     setSent((s) => ({ ...s, ...e }));
     const before = waits.current;
     if (before) {
@@ -96,7 +101,7 @@ export function useSave(feed: Feed, line: Line, name: string, words?: (error: un
     mine.result = line.turn(async () => {
       waits.current = null;
       setDone(null);
-      const took = (await change.run({ feed: feed.id, edit: mine.edit })) !== null;
+      const took = (await change.run({ feed: feed.id, edit: { ...mine.edit, ...newest?.() } })) !== null;
       out.current--;
       if (took) setDone({ kind: 'done' });
       else if (waits.current === null) setSent({});

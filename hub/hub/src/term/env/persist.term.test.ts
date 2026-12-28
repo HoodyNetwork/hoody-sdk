@@ -56,7 +56,7 @@ describe('the list of kept keys', () => {
     expect(PERSISTED.map((r) => `${r.group} ${r.key}${r.check ? '' : ' (shape not written: refused)'}`)).toEqual([
       'recovery hub.v3.changes', 'recovery hub.v3.script-asks',
       'recovery hub_voice_pending_v1', 'recovery hub_ai_req_v1',
-      'recovery hub_ai_lease_v1', 'recovery hub_ai_journal_v1',
+      'recovery hub_ai_lease_v1', 'recovery hub_ai_journal_v1', 'recovery hub_ai_stopped_v1',
       'recovery hub_money_pending', 'recovery hub_money_upgrade', 'recovery hub_market_pending', 'recovery hub.v3.topup_pending', 'recovery hub.v3.rent_pending',
       'preference hub_realm_colors', 'preference hub.v3.shell', 'preference hub_theme_v1', 'preference hub_hl_v1',
       'preference hub_boot_token_ttl_days',
@@ -212,7 +212,7 @@ describe('the other records of a change whose outcome is not known', () => {
     // commerce.ts:2195/2198 build these; claimFenced adds phase 'sending' before the POST, an unsettled end rewrites 'held'.
     'hub_money_pending': [{ kind: 'buy', user_id: ACCOUNT, key: 'key-1', max_charge_cents: 1500, at: 1, title: 'Plus', family_id: 'a'.repeat(24), plan_id: 'plus', phase: 'sending' }, { kind: 'pay', user_id: ACCOUNT, key: 'key-2', max_charge_cents: 0, at: 2, sub_id: 'sub_1', phase: 'held' }, { kind: 'pay', user_id: ACCOUNT, key: 'key-3', max_charge_cents: 0, at: 3, sub_id: 'sub_2' }],
     // commerce.ts:2197 builds it; claimUpgrade adds phase 'sending'.
-    'hub_money_upgrade': [{ kind: 'upgrade', user_id: ACCOUNT, key: 'key-4', max_charge_cents: 2500, at: 4, sub_id: 'sub_1', plan_id: 'pro', title: 'Pro', phase: 'sending' }, { kind: 'upgrade', user_id: ACCOUNT, key: 'key-5', max_charge_cents: 0, at: 5, sub_id: 'sub_2', plan_id: 'plus', title: null }],
+    'hub_money_upgrade': [{ kind: 'upgrade', user_id: ACCOUNT, key: 'key-4', max_charge_cents: 2500, at: 4, sub_id: 'sub_1', plan_id: 'pro', title: 'Pro', phase: 'sending' }, { kind: 'upgrade', user_id: ACCOUNT, key: 'key-5', max_charge_cents: 0, at: 5, sub_id: 'sub_2', plan_id: 'plus', asked_plan_id: 'plus-listed', title: null }],
     'hub_market_pending': [{ user_id: ACCOUNT, offer_id: 'offer-1', days: '30', ceiling: 9900, key: K16, at: 1, name: 'ash-3', flights: [{ id: 'flight-01', at: 2 }], sent_at: 2, sends: ['flight-01'] }],
     'hub.v3.rent_pending': [{ user_id: ACCOUNT, server_id: 'srv-1', name: null, days: '7', at: 1, dismissed: false, sending: true, attempt: K16 }],
     'hub.v3.topup_pending': [{ user_id: ACCOUNT, key: K16, method: 'card', amount: '25.00', at: 1 }, { user_id: ACCOUNT, key: K16 + '2', method: 'crypto', amount: '100.00', at: 2, sending: K16, sending_at: 3 }],

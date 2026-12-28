@@ -11,6 +11,7 @@ import { failDownloadsListAfter, failRecordReads, linkCancels, linkSends, loseNe
 import { fixtureWorld } from '@core';
 import ls from '../link/link.strings.en.json';
 import xs from './transfers.strings.en.json';
+import places from '../places/strings.en.json';
 import fs from '../strings.en.json';
 import us from '../Upload.strings.en.json';
 
@@ -46,6 +47,8 @@ async function sendFromBrowse(state: string) {
   await userEvent.click(go);
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 }
+/** To Transfers, by its line in the places list. */
+const toTransfers = async () => userEvent.click(within(await screen.findByRole('navigation', { name: places.list }, { timeout: 20_000 })).getByRole('link', { name: new RegExp(`^${xs['tab.transfers']}`) }));
 /** A fact's value at a glance, by its label. */
 const fact = (label: string) => screen.getByText(label, { selector: 'dt' }).nextElementSibling?.textContent ?? '';
 const noSecret = () => {
@@ -58,15 +61,15 @@ beforeEach(() => { resetFiles(); resetLinksForTest(); localStorage.clear(); setB
 afterAll(() => new Promise<void>((done) => { setTimeout(done, 100); }));
 
 describe('Transfers tab', () => {
-  it('the tabs switch between Browse and Transfers through tab=; a quiet computer says what would show here, once', async () => {
+  it('the places list leads to Transfers, in tab=, and the address of the folder leads back; a quiet computer says what would show here, once', async () => {
     const { router } = await renderPage(page, { path: at('/tmp') });
-    await userEvent.click(await screen.findByRole('tab', { name: xs['tab.transfers'] }, { timeout: 20_000 }));
+    await toTransfers();
     await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: 'transfers' }));
     expect(await screen.findByText(xs['empty.body'])).toBeInTheDocument();
     // The title says that nothing moves; the line under it does not say it again.
     expect(screen.queryByText(fill(xs.quiet, p))).toBeNull();
     expect(screen.queryByRole('button', { name: fs['action.more'] })).toBeNull();
-    await userEvent.click(screen.getByRole('tab', { name: xs['tab.browse'] }));
+    router.history.push(at('/tmp'));
     expect((await screen.findAllByRole('button', { name: fs['action.more'] }))[0]).toBeInTheDocument();
   }, 30_000);
 
@@ -128,7 +131,7 @@ describe('Transfers tab', () => {
 
   it('this tab\'s own running download shows once (its own line), not again as a running download', async () => {
     await sendFromBrowse('linkRunning');
-    await userEvent.click(screen.getByRole('tab', { name: xs['tab.transfers'] }));
+    await toTransfers();
     await rowSays(xs['state.running']);
     await new Promise((r) => { setTimeout(r, 600); });
     expect(screen.getAllByText('big.iso → tmp')).toHaveLength(1);
@@ -148,7 +151,7 @@ describe('Transfers tab', () => {
   it('a held link download shows here with Check again, the same line as in the folder', async () => {
     await sendFromBrowse('linkLost');
     expect(heldLinks()).toHaveLength(1);
-    await userEvent.click(screen.getByRole('tab', { name: xs['tab.transfers'] }));
+    await toTransfers();
     const row = await rowOf();
     // Outcome unknown, never failed; the glance counts it as unknown.
     expect(within(row).getByText(xs['state.unknown'])).toBeInTheDocument();
@@ -247,7 +250,7 @@ describe('Transfers tab', () => {
 
   it('on Transfers, a followed download whose record cannot be read says so and is not counted as moving', async () => {
     await sendFromBrowse('linkRunning');
-    await userEvent.click(screen.getByRole('tab', { name: xs['tab.transfers'] }));
+    await toTransfers();
     await rowSays(xs['state.running']);
     await waitFor(() => expect(fact(xs['glance.moving'])).toBe('1'));
     failRecordReads(1000);

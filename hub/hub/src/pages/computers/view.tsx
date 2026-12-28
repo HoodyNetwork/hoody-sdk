@@ -27,7 +27,6 @@ import { HeldRedeem } from './parts/HeldRedeem';
 import { MakingNote } from './parts/MakingNote';
 import { useLifecycleOps } from './parts/ops';
 import { PickComputer } from './parts/PickComputer';
-import { ProjectDrawer } from './parts/ProjectDrawers';
 import { ProjectsView } from './parts/ProjectsView';
 import { ServersView } from './parts/ServersView';
 import { StatStrip } from './parts/StatStrip';
@@ -39,11 +38,10 @@ import { ZeroWrap } from './parts/ZeroBits';
 import { pageFaq } from './faq';
 import { serverFilterOptions } from './parts/serverShown';
 
-// 'create' and 'newProject' may carry the computer Get a computer is copying, so New project returns to that copy.
 /** The block each view's table screen draws in the table's place (catalogue: computers.table, servers-table, projects-table). */
 const TABLE_BLOCK = { computers: 'computers.table', servers: 'computers.servers-table', projects: 'computers.projects-table' } as const;
 
-type Overlay = { kind: 'create' | 'newProject' | 'import'; from?: Computer } | { kind: PortsOverlay | 'removeAlias' | 'copyNewProject'; c: Computer; port?: number; alias?: string; add?: string; expired?: boolean; guided?: boolean } | { kind: 'stop' | 'restart' | 'makeDefault'; c: Computer } | { kind: 'defaultDelete'; c: Computer; n: number; refused?: string } | null;
+type Overlay = { kind: 'create' | 'import'; from?: Computer } | { kind: PortsOverlay | 'removeAlias'; c: Computer; port?: number; alias?: string; add?: string; expired?: boolean; guided?: boolean } | { kind: 'stop' | 'restart' | 'makeDefault'; c: Computer } | { kind: 'defaultDelete'; c: Computer; n: number; refused?: string } | null;
 
 export default function ComputersPage() {
   const t = useStrings(strings);
@@ -191,7 +189,8 @@ export default function ComputersPage() {
     if (sel === undefined || namedHandle === undefined || sel === namedHandle) return;
     if (byTail && wantAlias !== undefined) setWantAlias(undefined, { replace: true });
     if (byTail && wantTake !== undefined) setWantTake(undefined, { replace: true });
-    select(namedHandle, { replace: true, keepScroll: true });
+    // The same computer under its present name: nothing on the page goes, so an open form's `guardParams` don't hold it.
+    select(namedHandle, { replace: true, keepScroll: true, gone: true });
   }, [sel, namedHandle, byTail, wantAlias, wantTake, select, setWantAlias, setWantTake]);
   // Each server by its own name, else its place (a paid plan's server is never named by the machine it runs on).
   const serverOptions = useMemo(() => serverFilterOptions(list, place.data, t('fact.server')), [list, place.data, t]);
@@ -202,7 +201,10 @@ export default function ComputersPage() {
   }, [place.data]);
 
   const openOverlay = (o: Overlay) => setOverlay(o);
-  const closeOverlay = useCallback(() => setOverlay(null), []);
+  // A window closes itself only: its answer may come after the person left it and opened another one.
+  const closeOverlay = useCallback(() => setOverlay((now) => (now === overlay ? null : now)), [overlay]);
+  const selNow = useRef(sel);
+  selNow.current = sel;
   // The account's default (parts/DefaultSwitch.tsx): Delete on a live default is never the plain delete. The owner's,
   // in a sign-in session under All realms, is the guided delete, mounted once per opening (`n` keys it); anywhere else,
   // or while whose it is is not known, its menu entry is off with why and the handler does nothing.
@@ -401,19 +403,13 @@ export default function ComputersPage() {
         computers={list}
         counted={everyone}
         canCopy={allows(caps, 'copy')}
-        startFrom={overlay?.kind === 'create' ? overlay.from : undefined}
         projectsBusy={projects.isFetching}
         projectsError={projects.isError ? (projects.error ?? true) : undefined}
         // Resolves with the read (joining one in flight): Get a computer judges a project made there by it.
         onProjectsRetry={() => projects.refetch({ cancelRefetch: false })}
-        onNewProject={(from) => openOverlay({ kind: 'newProject', from })}
         onClose={closeOverlay}
         onDone={() => void reload()}
       />
-      {/* New project from Get computer: back to Get computer after (the same copy, when it was copying), which reads the new list. */}
-      <ProjectDrawer isOpen={overlay?.kind === 'newProject'} project={null} projects={projects.data} onClose={() => openOverlay({ kind: 'create', from: overlay?.kind === 'newProject' ? overlay.from : undefined })} onDone={() => void projects.refetch()} />
-      {/* New project from Copy: back to the same computer's Copy after, which reads the new list. */}
-      <ProjectDrawer isOpen={overlay?.kind === 'copyNewProject'} project={null} projects={projects.data} onClose={() => (overlay?.kind === 'copyNewProject' ? openOverlay({ kind: 'copy', c: overlay.c }) : closeOverlay())} onDone={() => void projects.refetch()} />
       <StopConfirm c={stopFor} op={overlay?.kind === 'restart' ? 'restart' : 'stop'} onClose={closeOverlay} onConfirm={(c) => void lifecycle.run(c, overlay?.kind === 'restart' ? 'restart' : 'stop')} />
       <ConfirmDialog overlayId="computers-view-confirm-dialog"
         isOpen={bulk !== null}
@@ -434,7 +430,7 @@ export default function ComputersPage() {
       <ColourDialog c={overlay?.kind === 'colour' ? overlay.c : null} onClose={closeOverlay} onDone={() => void reload()} />
       {/* One delete dialog for the page: a project's Computers tab opens it for an expired computer too (expired: the base
           host's delete). Keyed by that, so a mount never switches its change. */}
-      <DeleteComputer key={overlay?.kind === 'delete' && overlay.expired ? 'expired' : 'live'} c={overlay?.kind === 'delete' ? overlay.c : null} expired={overlay?.kind === 'delete' && overlay.expired === true} onClose={closeOverlay} onDone={() => { select(undefined); void reload(); }} onStale={() => void reload()}
+      <DeleteComputer key={overlay?.kind === 'delete' && overlay.expired ? 'expired' : 'live'} c={overlay?.kind === 'delete' ? overlay.c : null} expired={overlay?.kind === 'delete' && overlay.expired === true} onClose={closeOverlay} onDone={() => { if (selNow.current === sel) select(undefined); void reload(); }} onStale={() => void reload()}
         {...(overlay?.kind === 'delete' && overlay.guided ? { onRefused: openGuided } : {})} />
       <MakeDefaultConfirm c={overlay?.kind === 'makeDefault' ? overlay.c : null} onClose={closeOverlay} />
       {/* The guided delete of the default, mounted only while open and once per opening; once another computer is the
@@ -462,7 +458,7 @@ export default function ComputersPage() {
       />
       {/* A computer from another realm, then the Realms drawer with the realm shown now ticked. */}
       <ImportDrawer isOpen={overlay?.kind === 'import'} realms={realms.data} {...(overlay?.kind === 'import' && overlay.from ? { initial: overlay.from.id } : {})} onClose={closeOverlay} onPick={(c) => openOverlay({ kind: 'realms', c, add: shownRealm })} />
-      <CopyDrawer c={overlay?.kind === 'copy' ? overlay.c : null} projects={everyProject.rows} projectsMore={everyProject.more} projectsError={projects.isError ? (projects.error ?? true) : undefined} projectsBusy={projects.isFetching} onProjectsRetry={() => void projects.refetch()} servers={placeShown} serversError={place.isError} serverError={place.error} onServersRetry={() => void placeRefetch()} onClose={closeOverlay} onDone={() => void reload()} onNewProject={overlay?.kind === 'copy' ? () => openOverlay({ kind: 'copyNewProject', c: overlay.c }) : undefined} />
+      <CopyDrawer c={overlay?.kind === 'copy' ? overlay.c : null} projects={everyProject.rows} projectsMore={everyProject.more} projectsError={projects.isError ? (projects.error ?? true) : undefined} projectsBusy={projects.isFetching} onProjectsRetry={() => void projects.refetch()} servers={placeShown} serversError={place.isError} serverError={place.error} onServersRetry={() => void placeRefetch()} onClose={closeOverlay} onDone={() => void reload()} />
       <AliasDrawer c={overlay?.kind === 'alias' ? overlay.c : null} port={overlay?.kind === 'alias' ? (overlay.port ?? null) : null} onClose={closeOverlay} onDone={() => undefined} />
       <RemoveAlias c={overlay?.kind === 'removeAlias' ? overlay.c : null} alias={overlay?.kind === 'removeAlias' ? (overlay.alias ?? null) : null} onClose={closeOverlay} onDone={() => undefined} />
       <AliasEditDrawer c={overlay?.kind === 'editAlias' ? overlay.c : null} alias={overlay?.kind === 'editAlias' ? (overlay.alias ?? null) : null} onClose={closeOverlay} />

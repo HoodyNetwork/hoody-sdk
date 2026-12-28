@@ -119,6 +119,7 @@
 }
 
 .body {
+  overflow-wrap: anywhere;
   color: var(--hx-muted);
   font-size: var(--fs-sm);
   line-height: var(--lh-box-small);

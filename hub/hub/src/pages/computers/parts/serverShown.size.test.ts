@@ -32,7 +32,7 @@ describe('sizeBeyondLabel', () => {
     const row = [serverNameOf(computer(), placed), size.cores, size.ramGb].filter((x) => x !== null).join(' · ');
     expect(shown.collision?.suffix).toBeTruthy();
     expect(row.endsWith(shown.collision!.suffix)).toBe(true);
-    expect(row.match(/6 vCPU/g)).toHaveLength(1);
+    expect(row.match(/6\u00a0vCPU/g)).toHaveLength(1);
   });
 
   it('a named server keeps the computer size beside its name', () => {

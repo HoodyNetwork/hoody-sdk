@@ -1,8 +1,8 @@
-// Schedules in the terminal: the list, the detail and the chooser.
+// Schedules in the terminal: the list, the detail and the New schedule window.
 // - Last result leads with the result's own mark (worked, failed, skipped, not run), not one dot for all.
 // - A hand-written line's On cell is a mark, never blank; a line that can never run is marked and says "Invalid schedule".
 // - A script's History is on the clock its Next run is on (UTC), and says so.
-// - The chooser's cards that open another Hub page end on the go mark, not the leave-the-Hub one.
+// - The New schedule window shows its box, its three answers and what will happen.
 // - The summary keeps its two links together, and the failed count is in the danger tone; the row's attention mark too.
 // - Agent timers count under Agent; a schedule that runs at start says "At start" in its Next run cell.
 // - The detail's switch says its state once; an empty History is a note; a script and a hand-written line say where
@@ -15,6 +15,7 @@ import { focusedNode, semanticsOf } from '../../term/prim/semantics';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { termNameCell } from './parts/NameCell';
 import { SummaryLine } from './parts/SummaryLine';
+import strings from './strings.en.json';
 
 let s: PageSession | null = null;
 let t: TestTerm | null = null;
@@ -76,11 +77,24 @@ test('a loop’s Last result is its last run, not its state twice', async () => 
   expect(f).toContain('Failed');
 }, 120_000);
 
-test('the chooser’s cards for other Hub pages end on the go mark', async () => {
+// The hint is longer than one line of the window: its first sentence stands for it.
+const hintStart = `${strings['nw.hint.ai'].split('. ')[0]}.`;
+
+test('the New schedule window says its three answers and what will happen', async () => {
   const f = await frameOf('many', '/schedules?edit=new');
-  expect(lineWith(f, 'Opens Programs')).toContain('Opens Programs ›');
-  expect(lineWith(f, 'Opens Scripts')).toContain('Opens Scripts ›');
-  expect(f).not.toContain('⇗');
+  // Nothing typed yet: the first run's place says how to begin.
+  for (const words of [strings['nw.ai.what'], strings['nw.kind.ai'], strings['nw.when.none'], strings['nw.say'], hintStart]) expect(f).toContain(words);
+}, 120_000);
+
+test('a task typed without a time: the first run says it has no time yet', async () => {
+  await frameOf('time-none', '/schedules?edit=new');
+  await s!.keys.type('Check my backups');
+  // The time is read a moment after the last key.
+  const end = performance.now() + 20_000;
+  while (!s!.frame.includes(strings['nw.first.none']) && performance.now() < end) { await new Promise((r) => setTimeout(r, 40)); await s!.settle(); }
+  expect(s!.frame).toContain('Check my backups');
+  expect(s!.frame).toContain(strings['nw.first.none']);
+  expect(s!.frame).not.toContain(hintStart);
 }, 120_000);
 
 test('the toolbar count says "At least" while a source is unread', async () => {
@@ -127,13 +141,13 @@ test('the row’s attention mark is in the danger tone', async () => {
   expect(ink(t, '!')).not.toBe(ink(t, 'worker'));
 });
 
-test('an empty list opens with its New schedule focused, and Enter opens the chooser', async () => {
+test('an empty list opens with its New schedule focused, and Enter opens its window', async () => {
   s = await renderPage({ page: 'schedules', fx: 'empty', path: '/schedules', cols: 120, rows: 40, settleMs: 2000 });
   await s.settle();
   expect(s.failures).toEqual([]);
   await s.keys.press('enter');
   await s.settle();
-  expect(s.frame).toContain('What should run?');
+  expect(s.frame).toContain(strings['nw.ai.what']);
 }, 120_000);
 
 test('agent timers are counted under Agent, and a schedule that runs at start says At start', async () => {

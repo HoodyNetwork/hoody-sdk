@@ -43,6 +43,8 @@ describe('icon mirroring has one owner', () => {
       // A chart's lines, bars and dots, which run from the reading start; no Icon and no word is in the drawing (Chart.tsx).
       'kit/widgets/Chart.module.css: .draw:dir(rtl)',
       'pages/ai/new/NewChat.module.css: .suggestions > li:dir(rtl), .sug:dir(rtl), .sugDaily:dir(rtl)',
+      // The mark of the Bot a chat belongs to: the same drawing as the Bots page's below, no Icon (ChatBot.tsx).
+      'pages/ai/parts/Conversation.module.css: .botMark:dir(rtl)',
       'pages/billing/parts/Funds.module.css: .plateFrame:dir(rtl) > svg',
       'pages/bots/parts/pane.module.css: .botMark:dir(rtl)',
     ]);

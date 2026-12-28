@@ -80,6 +80,9 @@ describe('Logs list: a bounded scroller that draws a window of rows', () => {
     expect(list.get('overflow-y')).toBe('auto');
     expect(list.get('min-block-size')).toBe('0');
     expect(list.has('max-block-size')).toBe(false);
+    // Its rows are as wide with the scrollbar as without it, and LogList alone keeps the reading place.
+    expect(list.get('scrollbar-gutter')).toBe('stable');
+    expect(list.get('overflow-anchor')).toBe('none');
     // A phone-sized page has document height: the stream gets its own viewport-sized box there.
     const phone = decls(css, '.stream', '@container content (width < 600px)');
     expect(phone.get('block-size')).toMatch(/^clamp\(/);

@@ -49,10 +49,10 @@ describe('core/handoff', () => {
 
   it("New Bot's switch, its helpers' model and whether they follow the Bot's travel along; one out of shape is not stored", () => {
     boot({ realm: R1 });
-    const draft = { ...trip().draft, yolo: false, helpers: 'hoody-ai/hoody-free', follow: true } as Handoff['draft'];
+    const draft = { ...trip().draft, yolo: false, helpers: 'hoody-ai/hoody-free', follow: true, level: 'high', helpersLevel: '' } as Handoff['draft'];
     expect(writeHandoff(trip({ draft }))).toBe(true);
     expect(readHandoff(C, ID, NOW)?.draft).toEqual(draft);
-    for (const bad of [{ yolo: 1 }, { helpers: 1 }, { follow: 'yes' }]) expect(writeHandoff(trip({ draft: { ...draft, ...bad } as unknown as Handoff['draft'] })), JSON.stringify(bad)).toBe(false);
+    for (const bad of [{ yolo: 1 }, { helpers: 1 }, { follow: 'yes' }, { level: 'most' }, { helpersLevel: 3 }]) expect(writeHandoff(trip({ draft: { ...draft, ...bad } as unknown as Handoff['draft'] })), JSON.stringify(bad)).toBe(false);
   });
 
   it("a ready-made Bot's form comes back as it was,without any field of another kind; one out of shape is not stored", () => {

@@ -7,7 +7,8 @@ export default definePage({
   id: 'programs',
   path: '/programs',
   title: 'title',
-  description: 'Programs on the selected computer: start, stop and restart them, read their logs, open or share each address with its QR code, and launch an app from the Apps tab.',
+  art: 'toolbox',
+  description: 'Programs on the selected computer: start, stop and restart them, read their logs, open or share each address with its QR code, open an app from the Apps tab, and keep a program of your own running.',
   nav: { group: 'build', order: 10, icon: 'hoody-services', label: 'nav' },
   layout: 'list-detail',
   load: () => import('./view'),
@@ -16,5 +17,9 @@ export default definePage({
   sensitive: false,
   needs: { computer: 'required' },
   strings,
-  commands: [{ id: 'open', label: 'cmd.open', keywords: ['background', 'services', 'processes', 'start', 'stop', 'restart'] }],
+  commands: [
+    { id: 'open', label: 'cmd.open', keywords: ['background', 'services', 'processes', 'start', 'stop', 'restart'] },
+    { id: 'openApp', label: 'cmd.openApp', to: '/programs?tab=apps&launch=1', icon: 'apps', keywords: ['launch', 'install'] },
+    { id: 'keepProgram', label: 'way.keep', to: '/programs?new=1', icon: 'programs', keywords: ['new program', 'background', 'service', 'script'] },
+  ],
 });

@@ -55,7 +55,7 @@ async function openWithDrawer(page: Page, file: string) {
     test.info().annotations.push({ type: 'reopened', description: 'Open with… opened no drawer; the row menu was opened again' });
     await expect(openWith).toBeHidden();
   }
-  const nano = drawer.getByRole('button', { name: 'Nano', exact: true });
+  const nano = drawer.getByRole('button', { name: 'Open in Nano', exact: true });
   await expect(nano).toBeEnabled(); // its checks are back: the drawer is drawn in full
   return { drawer, nano };
 }

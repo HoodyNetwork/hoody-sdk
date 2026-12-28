@@ -23,10 +23,10 @@ describe('programs while the first read is out', () => {
   it('the Apps tab does the same while its list is read', async () => {
     await renderPage(page, { state: 'loading', path: '/programs?tab=apps' });
     const main = within(document.body);
-    expect(await main.findByText('Apps on atlas: programs you open only when you need them.')).toBeInTheDocument();
+    expect(await main.findByText(strings['subtitle.both'])).toBeInTheDocument();
     expect(main.getByRole('heading', { level: 1, name: strings.title })).toBeInTheDocument();
     expect(await main.findByRole('tab', { name: strings['tab.apps'] })).toBeInTheDocument();
-    expect(await main.findByRole('button', { name: 'Launch an app' })).toBeInTheDocument();
+    expect(await main.findByRole('button', { name: 'Open an app' })).toBeInTheDocument();
     const header = document.querySelector('header') as HTMLElement;
     expect(header.querySelector('[data-skeleton], [aria-busy="true"]')).toBeNull();
   });

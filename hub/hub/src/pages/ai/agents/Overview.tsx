@@ -11,6 +11,7 @@ import type { AgentRow, NameList } from './logic';
 import { AgentBots } from './Bots';
 import { AgentEffortRow } from './Effort';
 import { AgentModel } from './Model';
+import { useEffortName } from './modelLevels';
 import s from './agents.module.css';
 import strings from './strings.en.json';
 
@@ -62,6 +63,7 @@ export function AgentOverview({ agent, target, realm, onModelSaved, onEffortSave
 /** What the agent's file says beside the settings above, read only. */
 export function AgentFacts({ agent }: { agent: AgentRow }) {
   const t = useStrings(strings);
+  const effortName = useEffortName();
   const nameList = (l: NameList, every: string, none: string) => (l === null ? every : l.length ? join(l) : none);
   // Without an mcp_tools key a strict agent gets no MCP tools and any other agent every connected one.
   const mcp = agent.mcpTools === null && agent.strict ? t('ov.mcpNone') : nameList(agent.mcpTools, t('ov.mcpEvery'), t('ov.mcpNone'));
@@ -71,7 +73,7 @@ export function AgentFacts({ agent }: { agent: AgentRow }) {
   const skillTool = agent.tools !== null && agent.tools.includes('skill');
   const skills = skillTool ? nameList(agent.skills, t('ov.skillsEvery'), t('ov.skillsNone')) : t('ov.skillsDepend');
   const facts: Fact[] = [
-    ...(agent.productOwned ? [{ label: t('ov.effort'), value: agent.effort || t('ov.effortUnset') }] : []),
+    ...(agent.productOwned ? [{ label: t('ov.effort'), value: effortName(agent.effort) }] : []),
     { label: t('ov.turns'), value: agent.maxTurns === null ? t('ov.turnsUnset') : String(agent.maxTurns) },
     { label: t('ov.toolsMode'), value: agent.strict ? t('tools.strict') : t('tools.base') },
     { label: t('ov.skills'), value: skills },

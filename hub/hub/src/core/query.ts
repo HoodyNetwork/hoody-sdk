@@ -36,7 +36,7 @@
 //   - A generation bump also clears TanStack's mutation cache (a change's variables can hold secrets).
 //   - A route with idem gets a fresh key per run (newKey); `idem` on the result names it.
 import {
-  QueryClient, QueryClientProvider, hashKey, useMutation, useQuery, type Query, type QueryKey, type UseQueryOptions, type UseQueryResult,
+  QueryClient, QueryClientProvider, hashKey, onlineManager, useMutation, useQueries, useQuery, type Query, type QueryKey, type UseQueryOptions, type UseQueryResult,
 } from '@tanstack/react-query';
 import { createElement, useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { api, outcomeOf, realmScopedRoute, type HubError, type Outcome } from './api';
@@ -111,7 +111,8 @@ export interface QueryDef<P, S> {
   /** One read sent now, for a recovery or a send-time check: {data} only for a network answer that landed
    *  after this call began; null when it failed, was cancelled or only the cache answered. A call while one
    *  is out for the same key joins it (unless a change went pending since it was sent); with `own` it joins none
-   *  and sends its own request (flight `own`: a send-time check whose answer must postdate the press). */
+   *  and sends its own request (flight `own`: a send-time check whose answer must postdate the press), and is null
+   *  at once without a connection. Every read a send waits for takes `own`. */
   readFresh(p: P, o?: { own?: boolean }): Promise<{ data: S } | null>;
 }
 
@@ -143,6 +144,13 @@ const hearers = new Map<string, (answer: unknown) => void>();
 /** What core learns from every answer of a route's reads (whichever definition sent them), before anything that shows it is
  *  drawn: an effect of the reader comes after those of its children. One per route; it must not throw. */
 export function hearReads(route: Route, hear: (answer: unknown) => void): void { hearers.set(route.id, hear); }
+
+/** One read for each entry of a list whose length changes (one per computer), with the read's own keys and rules: an entry
+ *  another part of the page reads too is not sent twice. The answers stand in the order of the entries. */
+export function useEach<P, S>(def: QueryDef<P, S>, entries: readonly P[], o?: { enabled?: boolean }): UseQueryResult<S, HubError>[] {
+  const s = useCore();
+  return useQueries({ queries: entries.map((p) => ({ ...def.options(p, s), ...(o?.enabled !== undefined && { enabled: o.enabled }) })) }) as UseQueryResult<S, HubError>[];
+}
 
 /** Declares a cacheable read with its key and refresh policy. */
 export function defineQuery<R, S = R, P = void>(route: Route<R, unknown>, o: QueryOpts<R, P, S> = {}): QueryDef<P, S> {
@@ -445,7 +453,8 @@ export async function invalidateAfterChange(predicate: (q: Query) => boolean): P
 }
 // `own`: never join an open flight; this call's request is sent after it began (a save's pre-write read, whose answer
 // must postdate the press). It cancels the open one (whose caller then gets null or this newer answer, never its own
-// older one) and becomes the flight later read-backs join.
+// older one) and becomes the flight later read-backs join. Without a connection it is null at once: a read that waits
+// for the connection would let the save go by itself when it is back, long after the press.
 export function flight(queryKey: QueryKey, hash: string, go: () => Promise<unknown>, own = false): Promise<{ v: unknown } | null> {
   const gen = snapshot().gen;
   const mark = pendingMark();
@@ -462,11 +471,16 @@ export function flight(queryKey: QueryKey, hash: string, go: () => Promise<unkno
     // success actions, and the answer counts only while the query still holds exactly that data.
     const began = Date.now();
     let fetched: { data: unknown } | null = null;
+    let paused = (): void => {};
+    const waits = new Promise<void>((res) => { paused = res; });
     const stop = queryClient.getQueryCache().subscribe((e) => {
-      if (e.type === 'updated' && e.query.queryHash === hash && e.action.type === 'success' && !e.action.manual) fetched = { data: e.action.data };
+      if (e.type !== 'updated' || e.query.queryHash !== hash) return;
+      if (e.action.type === 'success' && !e.action.manual) fetched = { data: e.action.data };
+      if (own && e.query.state.fetchStatus === 'paused') paused();
     });
     try {
-      await go();
+      // A paused read is left to the views that show the query; nothing here takes its answer any more.
+      await Promise.race([go(), waits]);
       const st = queryClient.getQueryState(queryKey);
       const net = fetched as { data: unknown } | null;
       const ok = !!net && st?.data === net.data && snapshot().gen === gen && !!st && st.status === 'success' && !st.isInvalidated && st.dataUpdatedAt >= began;
@@ -498,6 +512,24 @@ export async function refreshFresh(match: (k: QueryKey) => boolean, o: { own?: b
   if (!res.every((x) => x !== null) || snapshot().gen !== g) return { state: 'failed', answers: [] };
   return { state: 'fresh', answers: qs.map((q, i) => ({ key: q.queryKey, data: (res[i] as { v: unknown }).v })) };
 }
+/** A page's own read (`refetch` of its useQuery) sent again right before a change, for what the change is made from: its
+ *  answer, or null, and then nothing may be sent. Null at once without a connection: a bare refetch() waits for it and lets
+ *  the change go by itself, long after the press. Null too for a read that failed, was given up (refetch() then hands back
+ *  the data from before, without an error) or ended in another realm or account. `still` is asked after the read, for a
+ *  page that was left or shows something else by then. A defineQuery read has readFresh(p, { own: true }) for this. */
+export async function readBeforeSend<T>(
+  refetch: () => Promise<{ readonly data: T | undefined; readonly isSuccess: boolean; readonly dataUpdatedAt: number }>,
+  still: () => boolean = () => true,
+): Promise<{ data: T } | null> {
+  if (isOffline()) return null;
+  const { gen } = snapshot();
+  const pressed = Date.now();
+  const r = await refetch().catch(() => null);
+  if (!r?.isSuccess || r.data === undefined || r.dataUpdatedAt < pressed) return null;
+  return snapshot().gen === gen && still() ? { data: r.data } : null;
+}
+/** No connection: a send says so at once instead of waiting for one. */
+export const isOffline = (): boolean => !onlineManager.isOnline();
 /** refreshFresh() without the answers. */
 export async function refreshState(match: (k: QueryKey) => boolean): Promise<RefreshState> {
   return (await refreshFresh(match)).state;

@@ -2,12 +2,12 @@
 // away, not registered) only when asked for. A row opens the domain's own page. With none yet, the empty state leads to
 // Find a domain. Every page of the list is read (a cursor walk, bounded).
 import {
-  AgentHint, AnatomySection, Band, Button, CellLines, DataTable, EmptyState, Icon, IconMark, Monogram, PageLinkTo, RowNote, StatusPill, TablePage, createColumnHelper, useDataView, useGo,
-  useContainerNarrow, useSearchParam, useStrings, type IconName, type ViewFilter,
+  AgentHint, AnatomySection, Band, Button, CellLines, DataTable, EmptyState, IconMark, Monogram, PageLinkTo, RowNote, StatusPill, TablePage, createColumnHelper, useDataView, useGo,
+  useContainerNarrow, useLocationHash, useSearchParam, useStrings, type IconName, type ViewFilter,
   Drawing, artDomain,
 } from '@kit';
 import { useAgentScopeFacts, useComputersAll } from '@core';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { links as supportLinks } from '../../support/links';
 import { useAddressesShown } from '../addresses/limits';
 import addressStrings from '../addresses/strings.en.json';
@@ -24,6 +24,8 @@ import { pageFaq } from '../faq';
 const col = createColumnHelper<Domain>();
 /** The list searches the name column: one array for every render, so the view's search stays memoised. */
 const LIST_SEARCH: readonly string[] = ['name'];
+/** Links to two questions that `connect` answers now: they open that one. */
+const FAQ_MOVED: ReadonlySet<string> = new Set(['faq-point', 'faq-custom']);
 export const domainHref = (name: string) => `/domains/${encodeURIComponent(name)}`;
 /** Where a row opens: a current domain by its name; an ended one by its id (a name may since be registered again on this
  *  account, and the name would open that registration instead). The page shows the name, never the id. */
@@ -81,6 +83,10 @@ export function List() {
   const go = useGo();
   const views = useViews('list');
   const { items } = pageFaq(t);
+  const moved = FAQ_MOVED.has(useLocationHash());
+  useEffect(() => {
+    if (moved) go('/domains#faq-connect', { replace: true });
+  }, [moved, go]);
   const list = useDomains();
   const limits = useLimits();
   const buying = limits.data?.purchase === true;
@@ -197,7 +203,7 @@ export function List() {
     <TablePage
       header={{
         title: t('title'),
-        subtitle: t('subtitle'), appearance: 'display', leading: <Icon name="page-domains" />,
+        subtitle: t('subtitle'), appearance: 'display',
         // One accent: the empty state's own primary takes its place while it shows.
         primary: none ? undefined : { label: t('find.go'), icon: 'search', onPress: () => go('/domains/new') },
       }}

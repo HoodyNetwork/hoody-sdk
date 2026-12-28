@@ -9,6 +9,8 @@ import strings from '../strings.en.json';
 import { programUrl } from '../urls';
 import type { Computer, Project, Realm, Server, Usage } from '../types';
 import { AccessDrawer, useExplainAll } from './AccessDrawer';
+import accStrings from './AccessDrawer.strings.en.json';
+import { useAccessLine, useOpenBeside } from './AccessSites';
 import { AccessLock, RealmChips, ServerLabel, StatePill } from './Bits';
 import { ComputerCard, OpenTerminal, type ComputerCardProps } from './ComputerCard';
 import { MachineMark } from './MachineMark';
@@ -62,7 +64,17 @@ function ActivityCard(p: ComputerCardProps) {
   const last = useLastUsage(p.computer);
   const programs = useLastPrograms(p.computer);
   const sample = p.usage === undefined ? last : p.usage;
-  return <ComputerCard {...p} usage={sample} showUsage={p.showUsage && sample !== undefined} programs={programs} />;
+  const access = useAccessLine(p.computer);
+  return <ComputerCard {...p} usage={sample} showUsage={p.showUsage && sample !== undefined} programs={programs} {...(access ? { accessLine: access } : {})} />;
+}
+
+/** The Access column's word; under it how many websites are open to everyone, once this page has read the rules. */
+function AccessWord({ computer }: { computer: Computer }) {
+  const t = useStrings(strings);
+  const ta = useStrings(accStrings);
+  const beside = useOpenBeside(computer);
+  const word = <span className={s.faint}>{t(`access.short.${accessOf(computer).state}`)}</span>;
+  return beside ? <CellLines>{word}<RowNote cut>{ta('acc.line.open', { count: beside.count })}</RowNote></CellLines> : word;
 }
 
 function UsageCell({ computer, sample }: { computer: Computer; sample: Usage | null | undefined }) {
@@ -285,7 +297,7 @@ export function ComputersList(p: ComputersListProps) {
         cell: (c) => (
           <span className={s.nowrapRow}>
             <AccessLock computer={c.row.original} {...(canAccess ? { onView: () => setAccessId(c.row.original.id) } : {})} />
-            <span className={s.faint}>{t(`access.short.${accessOf(c.row.original).state}`)}</span>
+            <AccessWord computer={c.row.original} />
           </span>
         ),
       }),

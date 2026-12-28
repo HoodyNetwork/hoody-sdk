@@ -112,7 +112,7 @@ export interface TileProps {
   reloadKey: number;
   frameState: FrameState;
   frameRef: Ref<FrameHandle>;
-  /** Tooltips show these keys only on the Board (not in the program view). */
+  /** Tooltips show these keys only on the Board's own page: not in the program view (`solo`; it has R alone), nor on Home. */
   keys: boolean;
   menu: readonly MenuEntry[];
   menuOpen: boolean;
@@ -190,7 +190,7 @@ export function Tile(p: TileProps) {
       id={p.domId}
       role="group"
       aria-label={groupLabel(info, t)}
-      className={cx(s.tile, p.active && s.active, p.hidden && s.hidden, p.solo && s.solo, p.narrow && s.narrow, pressClasses(p.pressed).card)}
+      className={cx(s.tile, p.active && s.active, p.hidden && s.hidden, p.solo && s.solo, p.narrow && s.narrow, p.inside && s.inside, pressClasses(p.pressed).card)}
       style={p.style}
       {...(p.hidden ? { inert: true, 'aria-hidden': true } : {})}
       {...(p.inside ? { 'data-hub-keys': 'frame' } : {})}
@@ -231,12 +231,18 @@ export function Tile(p: TileProps) {
           <IconButton icon="chevrons-up-down" label={t('tile.sessionOf', { name: info.name })} size="sm" onPress={p.onSession} excludeFromTabOrder={!p.active} />
         )}
         <span className={cx(s.dot, DOT_CLASS[dot])} role="img" aria-label={dotTip} />
-        {p.inside && <span className={s.hint}>{coarse ? t('tile.hintTouch') : info.parentKeys ? t('tile.hintKeys') : t('tile.hintTab')}</span>}
+        {p.inside && (
+          <span className={s.hint}>
+            {['go', 'leave'].map((part) => (part === 'leave' || !coarse) && (
+              <span key={part}>{part === 'go' ? `${t('tile.keysGo')} ` : coarse ? t('tile.hintTouch') : info.parentKeys ? t('tile.leaveKeys') : t('tile.leaveTab')}</span>
+            ))}
+          </span>
+        )}
         <span className={s.actions}>
           {p.headExtra}
           {p.onOptions && !p.narrow && (p.onSession || !!p.changed) && <OptionsButton p={p} t={t} />}
           {p.onMax && <IconButton icon={p.maximised ? 'minimize' : 'maximize'} label={p.maximised ? t('tile.restore') : t('tile.maximise')} shortcut={p.keys ? 'Z' : undefined} {...(p.keys && p.active ? { 'aria-keyshortcuts': 'Z' } : {})} size="sm" onPress={p.onMax} excludeFromTabOrder={!p.active} />}
-          <IconButton icon="reload" label={t('tile.reload')} shortcut="R" {...(p.active ? { 'aria-keyshortcuts': 'R' } : {})} size="sm" onPress={p.onReload} isDisabled={!live} excludeFromTabOrder={!p.active} />
+          <IconButton icon="reload" label={t('tile.reload')} shortcut={p.keys || p.solo ? 'R' : undefined} {...((p.keys || p.solo) && p.active ? { 'aria-keyshortcuts': 'R' } : {})} size="sm" onPress={p.onReload} isDisabled={!live} excludeFromTabOrder={!p.active} />
           {info.shareUrl ? (
             <Tooltip content={t('tile.openNew')}>
               <LinkButton href={info.shareUrl} variant="ghost" size="sm" icon="external" aria-label={t('tile.openNew')} />

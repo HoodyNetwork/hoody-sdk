@@ -17,15 +17,16 @@ const tokensRoute = defineRoute({ method: 'POST', path: '/auth/tokens', scope: '
 const agentRoute = defineRoute({ method: 'GET', path: '/bots', scope: 'agent' });
 const BAN = { status: 403, body: { success: false, statusCode: 403, error: 'ACCOUNT_BANNED', message: 'Your account is banned.' } };
 
-type Win = { navs: string[]; navAt: number[]; events: LifecycleEvent[]; notices: PendingNotice[]; order: string[] };
+/** `kept`: the account each navigation named as expired (undefined: a sign-out, or no account). */
+type Win = { navs: string[]; kept: Array<string | undefined>; navAt: number[]; events: LifecycleEvent[]; notices: PendingNotice[]; order: string[] };
 const offs: Array<() => void> = [];
 afterEach(() => { while (offs.length) offs.pop()!(); delete (window as { HubBootToken?: unknown }).HubBootToken; });
 
 /** A booted live page: core + realm (env.boot), the lifecycle wired with a recorded navigation. */
 function tab(o: { identity?: boolean } = {}): Win {
   boot({ realm: R1, identity: o.identity });
-  const w: Win = { navs: [], navAt: [], events: [], notices: [], order: [] };
-  configureLifecycle({ navigate: (u) => { w.navs.push(u); w.navAt.push(Date.now()); }, loginPath: '/auth/login', herePath: () => '/auth/home' });
+  const w: Win = { navs: [], kept: [], navAt: [], events: [], notices: [], order: [] };
+  configureLifecycle({ navigate: (u, expired) => { w.navs.push(u); w.kept.push(expired); w.navAt.push(Date.now()); }, loginPath: '/auth/login', herePath: () => '/auth/home' });
   initLive();
   offs.push(onLifecycle((e) => w.events.push(e)));
   offs.push(onPending((n) => w.notices.push(n)));
@@ -116,6 +117,8 @@ describe('bootLive', () => {
     onFetch(() => ({ status: 401, body: { statusCode: 401, error: 'UNAUTHORIZED', message: 'Invalid or expired token' } }));
     expect(await bootLive()).toEqual({ state: 'leaving' });
     expect(w.navs).toEqual(['/auth/login']);
+    // The session expired: the page may keep its place for this account's next sign-in.
+    expect(w.kept).toEqual([UID]);
     expect(localStorage.getItem('access_token')).toBeNull();
   });
   it('a 401 after boot that purges the session goes to sign-in, once', async () => {
@@ -127,7 +130,33 @@ describe('bootLive', () => {
     for (let i = 0; i < 10; i++) await settle();
     expect(localStorage.getItem('access_token')).toBeNull();
     expect(w.navs).toEqual(['/auth/login']);
+    expect(w.kept).toEqual([UID]);
     expect(w.events).toContainEqual({ kind: 'leaving', to: 'login' });
+  });
+  it('a 401 whose session the browser will not remove: no sign-in page (it would send the person straight back), the purge-failed panel; Try again leaves once it is gone', async () => {
+    const w = tab({ identity: false });
+    // The browser itself refuses: the shared script removes the session on its own when the refresh is refused. (On the
+    // object, not on Storage.prototype: happy-dom keeps each method from its first use on.)
+    const remove = localStorage.removeItem.bind(localStorage);
+    let refuse = true;
+    const spy = vi.spyOn(localStorage, 'removeItem').mockImplementation((k: string) => {
+      if (refuse && /^(?:access|refresh)_token/.test(k)) throw new Error('refused');
+      remove(k);
+    });
+    offs.push(() => spy.mockRestore());
+    onFetch(() => ({ status: 401, body: { statusCode: 401, error: 'UNAUTHORIZED', message: 'Invalid or expired token' } }));
+    expect(await bootLive()).toEqual({ state: 'purge-failed', ended: true });
+    expect(w.navs).toEqual([]);
+    logout();
+    await settle(20);
+    expect(w.navs).toEqual([]);
+    expect(w.events.filter((e) => e.kind === 'purge-failed')).toEqual([{ kind: 'purge-failed', ended: true }, { kind: 'purge-failed', ended: true }]);
+    refuse = false;
+    logout();
+    await settle(20);
+    expect(localStorage.getItem('access_token')).toBeNull();
+    expect(w.navs).toEqual(['/auth/login']);
+    expect(w.kept).toEqual([UID]);
   });
   it('a failure that is not about the session: failed, nothing purged, Try again works', async () => {
     const w = tab({ identity: false });
@@ -189,6 +218,17 @@ describe('another tab signs out or in as someone else', () => {
       expect(alive(ctx)).toBe(false);
     });
   }
+  it.each([
+    ['another account: the address drops what belonged to the one shown, before the page loads again', OTHER, ['dropped', '/auth/home']],
+    ['the same account again: the address stays whole', UID, ['/auth/home']],
+  ])('%s', (_name, who, navs) => {
+    const w = tab();
+    configureLifecycle({ otherAccount: () => { w.navs.push('dropped'); } });
+    offs.push(() => configureLifecycle({ otherAccount: () => undefined }));
+    signIn(who, 'sid0000000000002');
+    fire('access_token');
+    expect(w.navs).toEqual(navs);
+  });
   it('a refresh of the same session (same sid, new tokens) changes nothing; another key changes nothing', () => {
     const w = tab();
     const g = gen();
@@ -224,6 +264,7 @@ describe('sign-out', () => {
     expect(localStorage.getItem('access_token')).toBeNull();
     expect(localStorage.getItem('refresh_token')).toBeNull();
     expect(w.navs).toEqual(['/auth/login']);
+    expect(w.kept).toEqual([undefined]); // a sign-out keeps no place
     expect(w.notices).toEqual([]);
   });
   it('a second call does nothing', async () => {

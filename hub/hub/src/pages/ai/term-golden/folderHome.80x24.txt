@@ -4,7 +4,7 @@
  (•) Write it myself  ( ) Ask an agent
 
  Title * (required)
- │ For example: update the holiday banner
+ │ For example: update the dependencies
 
  Details
  │ What an agent has to know to do it: where to look, what to change, how to

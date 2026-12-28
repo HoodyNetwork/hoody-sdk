@@ -10,13 +10,14 @@
 // (folderReads.ts), rooted at its top folder. Read and write is offered through ChoiceCards with its warning inside the
 // selected card: the other computer can change and delete the files.
 import { refusal, type useRunner } from '@core';
-import { Band, Button, ChoiceCards, ComputerPicker, Drawer, HeldBand, Outcome, PathField, ReasonButton, RowNote, SettingGroup, SettingRow, SubSection, useComputerChoice, useStrings, type ChoiceCard, type ComputerChoice } from '@kit';
+import { Band, Beside, Button, ChoiceCards, ComputerPicker, Drawer, HeldBand, Outcome, PathField, ReasonButton, RowNote, SettingGroup, SettingRow, SubSection, useComputerChoice, useStrings, type ChoiceCard, type ComputerChoice } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useKnownMounts, type FilesComputer } from '../data';
 import { beforeOf, refusalOf, type CreateVars } from './changes';
 import { useFolderReads } from './folderReads';
 import { sharePathOf, sharePathProblem } from './pathProblem';
 import type { ShareComputer } from './section';
+import { useNewComputer } from '../../computers/links';
 import strings from './strings.en.json';
 import type { ShareList, ShareMode, ShareRow } from './wire';
 
@@ -138,7 +139,10 @@ export function ShareDialog({ isOpen, onClose, source, path: given0, computers, 
     },
   ], [t, to, source.name]);
 
+  const pick = (id: string) => { setTouched(true); setTarget(id); };
+  const adding = useNewComputer(pick);
   return (
+    <>
     <Drawer
       overlayId="files-shares-new"
       resizeKey="files-shares-new"
@@ -148,6 +152,8 @@ export function ShareDialog({ isOpen, onClose, source, path: given0, computers, 
       subtitle={t('new.subtitle', { name: source.name })}
       size="md"
       dirty={touched && !held && !working}
+      // The tab and its computer too: opened by the section's own button, no `share` stands in the address.
+      {...(working ? {} : { guardParams: ['share', 'tab', 'place', 'a', 'acid'] })}
       busy={working}
       outcome={held || !create.outcome ? undefined : (
         <Outcome
@@ -194,7 +200,7 @@ export function ShareDialog({ isOpen, onClose, source, path: given0, computers, 
               />
             </SettingRow>
             <SettingRow label={t('new.with')} help={exists && to ? t('why.exists', { to: to.name }) : t('new.at')}>
-              <ComputerPicker label={t('new.with')} placeholder={t('new.withPick')} computers={choices} value={target} onChange={(id) => { setTouched(true); setTarget(id); }} isDisabled={working} />
+              <ComputerPicker label={t('new.with')} placeholder={t('new.withPick')} computers={choices} value={target} onChange={pick} isDisabled={working} add={adding.add} />
             </SettingRow>
           </SettingGroup>
           <SubSection title={t('new.access')}>
@@ -210,5 +216,7 @@ export function ShareDialog({ isOpen, onClose, source, path: given0, computers, 
         </>
       )}
     </Drawer>
+    {isOpen && <Beside panel={adding.panel} />}
+    </>
   );
 }

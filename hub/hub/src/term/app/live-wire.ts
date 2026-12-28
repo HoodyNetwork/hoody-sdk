@@ -182,7 +182,7 @@ export interface Claim { readonly record: unknown; wired(): void; release(): voi
  *  (core/script-asks.ts), the AI journal (ask/journal/storage.ts) and a Bot's unconfirmed spoken messages
  *  (pages/bots/voice/pending.ts). Each is the record of a send to a computer whose outcome may stay unknown: core
  *  writes it, reads it back and only then sends, exactly as on the web. */
-export const SEAM_JOURNAL_KEYS: ReadonlySet<string> = new Set(['hub.v3.script-asks', 'hub_ai_req_v1', 'hub_ai_lease_v1', 'hub_ai_journal_v1', 'hub_voice_pending_v1']);
+export const SEAM_JOURNAL_KEYS: ReadonlySet<string> = new Set(['hub.v3.script-asks', 'hub_ai_req_v1', 'hub_ai_lease_v1', 'hub_ai_journal_v1', 'hub_ai_stopped_v1', 'hub_voice_pending_v1']);
 
 /** The host's area as the storage seam gets it: the journal takes writes of SEAM_JOURNAL_KEYS only (durable when the
  *  write returns: persist.ts, hub-store.ts). Every other recovery key stays closed: money (its sends never leave this

@@ -46,8 +46,8 @@ describe('programs questions', () => {
 
   it('the New program drawer links to when a start counts as done, and the answer opens over the drawer', async () => {
     await renderPage(page, { state: 'many' });
-    await userEvent.click(await screen.findByRole('button', { name: 'New program' }));
-    const dlg = await screen.findByRole('dialog', { name: 'New program' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Keep a program running' }));
+    const dlg = await screen.findByRole('dialog', { name: 'Keep a program running' });
     await userEvent.click(within(dlg).getByRole('button', { name: 'Advanced' }));
     // The link ends a closed Why under the field, never loose in the form.
     expect(within(dlg).queryByRole('link', { name: sbStrings['np.startSecs.more'] })).toBeNull();
@@ -58,8 +58,8 @@ describe('programs questions', () => {
 
   it('the New program drawer links to what Keep it and Run once differ in, and the answer opens over the drawer', async () => {
     await renderPage(page, { state: 'many' });
-    await userEvent.click(await screen.findByRole('button', { name: 'New program' }));
-    const dlg = await screen.findByRole('dialog', { name: 'New program' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Keep a program running' }));
+    const dlg = await screen.findByRole('dialog', { name: 'Keep a program running' });
     expect(within(dlg).queryByRole('link', { name: sbStrings['np.mode.more'] })).toBeNull();
     await userEvent.click(within(dlg).getByRole('button', { name: sbStrings['np.mode.q'] }));
     await userEvent.click(await within(dlg).findByRole('link', { name: sbStrings['np.mode.more'] }));

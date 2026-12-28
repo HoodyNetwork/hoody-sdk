@@ -1,7 +1,7 @@
 // The "Add a web widget" section of Customize: an address and an optional name. A refusal says why on its field;
 // nothing is stored for it. While nothing can be added, the section's description says why.
 import { SubSection, Button, Form, TextField, useStrings } from '@kit';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { URL_MAX } from './url';
 import { NAME_MAX } from './model';
 import type { AddResult } from './store';
@@ -11,16 +11,23 @@ interface Props {
   onAdd: (url: string, name: string) => AddResult;
   full: boolean;
   realmKnown: boolean;
+  /** Told whether something stands in the form that is not added yet: the drawer around it asks before it closes. */
+  onFilled?: ((filled: boolean) => void) | undefined;
 }
 
 type UrlKey = 'add.refused.empty' | 'add.refused.scheme' | 'add.refused.bad' | 'add.refused.long' | 'add.refused.credentials' | 'add.refused.hub';
 
-export function AddWidget({ onAdd, full, realmKnown }: Props) {
+export function AddWidget({ onAdd, full, realmKnown, onFilled }: Props) {
   const t = useStrings(strings);
   const [url, setUrl] = useState('');
   const [name, setName] = useState('');
   const [urlError, setUrlError] = useState<UrlKey | null>(null);
   const [nameError, setNameError] = useState(false);
+  const filled = url.trim() !== '' || name.trim() !== '';
+  useEffect(() => {
+    onFilled?.(filled);
+    return () => onFilled?.(false);
+  }, [filled, onFilled]);
   const blocked = !realmKnown ? t('add.noRealm') : full ? t('add.full') : null;
   const submit = () => {
     const r = onAdd(url, name);

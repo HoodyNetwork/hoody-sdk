@@ -1,0 +1,7 @@
+{
+  "needs": "Bu bilgisayardaki ajan Hoody hesabınızda oturum açtığında {{bot}} bir Akışta yer alabilir.",
+  "again": "Tekrar dene",
+  "without": "{{bot}} olmadan devam et",
+  "making": "Akışınız hazırlanıyor…",
+  "ownModel": "Akışın kendi modeli var, {{bot}} için seçilenden ayrıdır."
+}

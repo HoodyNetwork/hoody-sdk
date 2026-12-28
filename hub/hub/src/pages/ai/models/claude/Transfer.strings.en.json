@@ -6,7 +6,7 @@
   "login.subtitle": "The file is copied as it is, readable only by its owner. You see what changes before anything is written.",
   "login.subject": "the sign-in copy to {{to}}",
   "files.row": "Settings on other computers",
-  "files.help": "Copy Claude's settings, agents, commands and skills to another computer of this realm. Sign-ins and chats are never copied.",
+  "files.help": "Copies Claude's settings, agents, commands and skills to another computer of this realm. The sign-in file and chats stay behind. A key written in a settings file, hook or skill is copied too.",
   "files.open": "Copy settings…",
   "files.title": "Copy Claude settings",
   "files.subtitle": "At most 200 files and 8 MiB. You choose which existing files are replaced.",

@@ -5,4 +5,4 @@ export * from './terminal';
 export * from './models';
 export { atCodePrompt, CODE_PAGES, CODE_PROMPT, LINK_MAX, OUTPUT_MAX, printedLines, SHORT_QUERY, SIGN_IN_PAGES, signInLinkIn, signInLinkOf, sinceCommand } from './claudeLink';
 export * as agyLink from './agyLink';
-export { createPlanJob, endPlanJobs, onPlanReady, planJob, type PlanAt, type PlanDeps, type PlanJob, type PlanView, type PlanWhy } from './job';
+export { createPlanJob, endPlanJobs, onPlanReady, planJob, planOver, type PlanAt, type PlanDeps, type PlanJob, type PlanUse, type PlanView, type PlanWhy } from './job';

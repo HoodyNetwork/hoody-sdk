@@ -212,10 +212,10 @@ const DEFAULT_REGISTRY = {
     actions: ['FaqLink', 'Button', 'IconButton', 'LinkButton', 'TextButton', 'ActionMenu', 'ReasonButton', 'ItemActions', 'CopyButton', 'Fab', 'QrButton', 'PageLinkTo', 'FileButton', 'AgentHint'],
     // DataTable's `markAll`: the one button of a message list with unread rows.
     'mark-all': ['MarkAllRead'],
-    field: ['TextField', 'ScheduleField', 'SearchField', 'Switch', 'Checkbox', 'CheckboxGroup', 'NumberField', 'Select', 'Combobox', 'EntityPicker', 'RadioGroup', 'SecretField', 'SecretInput', 'SegmentedControl', 'IdChip', 'Ids', 'Code', 'StatusPill', 'Tag', 'Icon', 'Link', 'AddressText', 'AddressRow', 'CopyField', 'Button', 'TextButton', 'IconButton', 'LinkButton', 'ActionMenu', 'ReasonButton'],
+    field: ['TextField', 'ScheduleField', 'SearchField', 'Switch', 'Checkbox', 'CheckboxGroup', 'NumberField', 'Select', 'Combobox', 'EntityPicker', 'RadioGroup', 'SecretField', 'SecretInput', 'SegmentedControl', 'ThinkLevelSelect', 'IdChip', 'Ids', 'Code', 'StatusPill', 'Tag', 'Icon', 'Link', 'AddressText', 'AddressRow', 'CopyField', 'Button', 'TextButton', 'IconButton', 'LinkButton', 'ActionMenu', 'ReasonButton'],
     // a Band's `attach`: the field it warns about, or a kit list whose rows it is about (PickerPanel, SettingGroup: both point
     // their aria-describedby at the Band's sentence). Its own type so the `field` slots (a SettingRow's control) never take a list
-    attached: ['TextField', 'ScheduleField', 'SearchField', 'Switch', 'Checkbox', 'CheckboxGroup', 'NumberField', 'Select', 'Combobox', 'EntityPicker', 'RadioGroup', 'SecretField', 'SecretInput', 'SegmentedControl', 'IdChip', 'Ids', 'Code', 'StatusPill', 'Tag', 'Icon', 'Link', 'AddressText', 'AddressRow', 'CopyField', 'Button', 'TextButton', 'IconButton', 'LinkButton', 'ActionMenu', 'ReasonButton', 'PickerPanel', 'SettingGroup', 'AddressListField', 'FileButton'],
+    attached: ['TextField', 'ScheduleField', 'SearchField', 'Switch', 'Checkbox', 'CheckboxGroup', 'NumberField', 'Select', 'Combobox', 'EntityPicker', 'RadioGroup', 'SecretField', 'SecretInput', 'SegmentedControl', 'ThinkLevelSelect', 'IdChip', 'Ids', 'Code', 'StatusPill', 'Tag', 'Icon', 'Link', 'AddressText', 'AddressRow', 'CopyField', 'Button', 'TextButton', 'IconButton', 'LinkButton', 'ActionMenu', 'ReasonButton', 'PickerPanel', 'SettingGroup', 'AddressListField', 'FileButton'],
     // StepList and Why: a step's how and its one closed explanation sit in a section's body.
     // Track and Verdict: a guided setup's steps and the panel's top plate.
     body: ['SubSection', 'ItemList', 'ComputerRows', 'ProblemList', 'TileGrid', 'ChoiceCards', 'DataTable', 'SettingGroup', 'Facts', 'StaticTable', 'ActionCards', 'StatStrip', 'Form', 'CodeBlock', 'StepList', 'Why', 'Track', 'Verdict', 'Disclosure', 'Visual', 'Surface', 'FilterChips', 'Band', 'OutcomeBanner', 'Outcome'],
@@ -379,9 +379,10 @@ const DEFAULT_REGISTRY = {
     // same words a DataTable's filter chips carry; an option's `description` is text, ownLabelText below)
     // A page template's `arrangement` (a theme's arrangement of the screen) and `blocks` (the block id each slot prop carries)
     // are ids and data, never words (kit/layouts/annotate.ts); the slot props themselves stay measured as before.
+    // A ListDetailPage's `listStrip` is the folded list's rows (kit/layouts/PaneStrip.tsx): each one's name and state, labels.
     ownLabels: {
       DetailPage: ['views', 'arrangement', 'blocks'],
-      ListDetailPage: ['views', 'arrangement', 'blocks'],
+      ListDetailPage: ['views', 'arrangement', 'blocks', 'listStrip'],
       TablePage: ['views', 'arrangement', 'blocks'],
       SettingsPage: ['arrangement', 'blocks'],
       WizardPage: ['arrangement', 'blocks'],
@@ -389,6 +390,11 @@ const DEFAULT_REGISTRY = {
       CodeEditor: ['problems'],
       SettingRow: ['detail'],
       SettingSwitch: ['detail'],
+      // how hard a model thinks (kit/agent/ThinkLevel.tsx): `levels`, the ids the model takes; `other`, the name of what is set where
+      // it is no level; `of`, whose thinking it is, for the spoken name; `ended`, the row's outcome line, like a SettingRow's detail
+      ThinkLevelSelect: ['levels', 'other'],
+      ThinkLevelRow: ['levels', 'of', 'ended'],
+      ThinkLevelField: ['levels'],
       // a FormFooter's refusal sentence is its outcome line (the exempt Outcome, shown only on a definite refusal), like a row's detail.
       // Its `reason` is the footer's state line (kit/forms/Form.tsx: what pressing the primary does or why it is off, in the place of
       // "Unsaved changes"): a state line beside the button, like a field's errorMessage, never part of a region's explanation

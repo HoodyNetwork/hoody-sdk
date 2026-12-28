@@ -48,11 +48,13 @@ export function useNewAsk({ computer, at, stay, formWords, onLeave }: { computer
   const id = at?.computer.id;
   const phase = state.phase;
   const [text, setText] = useState('');
-  const [note, setNote] = useState<Note>('none');
+  const [said, setNote] = useState<Note>('none');
+  // (stopped in another window: the same line as after Stop tracking here)
+  const stopped = phase.k === 'none' && phase.stopped === true, note: Note = said === 'none' && stopped ? 'untracked' : said;
   const [ready, setReady] = useState('');
   // A start this drawer made, until it ends (its chat settled here, not sent, or Stop tracking): its chat is where the press goes, words or not.
   const mine = useRef(false);
-  useEffect(() => { if (phase.k === 'notSent') mine.current = false; }, [phase]);
+  useEffect(() => { if (phase.k === 'notSent' || stopped) mine.current = false; }, [phase, stopped]);
   // `opened` is the only phase that leaves, as New chat: settled first, so a phase that moved on does nothing.
   useEffect(() => {
     if (!starter || phase.k !== 'opened' || stay) return;

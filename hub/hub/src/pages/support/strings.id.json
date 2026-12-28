@@ -196,7 +196,7 @@
   "faq.secrets.q": "Apa yang tidak boleh saya cantumkan dalam tiket?",
   "faq.secrets.a": "Kata sandi, kode sekali pakai, kunci, dan token. Dukungan **tidak pernah memintanya**.",
   "faq.text.q": "Mengapa pesan saya tampil polos?",
-  "faq.text.a": "Tiket berupa teks polos, jadi tanda pemformatan tampil seperti yang Anda ketik. ID panjang ditampilkan singkat, seperti 0123…4567.",
+  "faq.text.a": "Tiket berupa teks polos, jadi tanda pemformatan tampil seperti yang Anda ketik. ID panjang ditampilkan singkat, seperti 0123…4567. Tulis ID dalam satu baris. Jika tidak, seluruh pesan tampil sebagai titik-titik.",
   "faq.limits.q": "Mengapa jumlah tiket dibatasi?",
   "faq.limits.a": "Hanya untuk mencegah kiriman berlebihan. Batas **akun berbayar** lebih tinggi, dan Tiket baru memberi tahu Anda saat batasnya hampir tercapai.",
   "wait.seconds_other": "{{count}} detik",

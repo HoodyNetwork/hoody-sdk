@@ -13,7 +13,7 @@
   "conv.clear.title": "Limpar esta conversa?",
   "conv.clear.body": "Todas as mensagens deste chat serão apagadas, inclusive para o agente. Isso não pode ser desfeito.",
   "conv.clear.confirm": "Limpar",
-  "conv.clear.wait": "O comando /clear aguarda o fim da resposta do agente. Nada foi enviado.",
+  "conv.clear.wait": "Nada foi apagado. Envie /clear de novo quando o agente terminar e não houver mais nada em espera.",
   "conv.clear.files": "Esta conversa tem arquivos anexados para a próxima mensagem. Remova-os primeiro na página IA. Nada foi enviado.",
   "conv.stop.unknown": "O pedido de interrupção pode ter funcionado. A conversa mostra quando o turno termina.",
   "conv.stop.refused": "O turno não foi interrompido."

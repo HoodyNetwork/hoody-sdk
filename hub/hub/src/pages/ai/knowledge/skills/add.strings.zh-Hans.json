@@ -1,5 +1,9 @@
 {
   "add": "添加技能",
+  "way.own": "自己编写",
+  "way.own.line": "填写名称、用途和指令。",
+  "way.link": "粘贴链接",
+  "way.link.line": "指向 GitHub、skills.sh 或网站上的技能。添加前可先阅读。",
   "way.hub": "在技能中心查找",
   "way.hub.line": "他人发布的技能。安装前可先阅读。",
   "way.import": "从 Claude 或 Codex 导入",

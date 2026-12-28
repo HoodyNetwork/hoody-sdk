@@ -1,9 +1,10 @@
 // Get a free address: a computer (unless the page has one), the app or script it opens, and a name. A create whose answer
 // was lost shows here instead of the form: Send again repeats it with its own key and choices, so it never makes two.
 import { newKey, useCurrentComputer } from '@core';
-import { Band, Button, ComputerPicker, Drawer, Facts, Form, FormSection, HeldBand, PageLinkTo, PickerField, Stack, useStrings } from '@kit';
+import { Band, Beside, Button, ComputerPicker, Drawer, Facts, Form, FormSection, HeldBand, PageLinkTo, PickerField, Stack, useStrings } from '@kit';
 import { useEffect, useState } from 'react';
 import { links as billingLinks } from '../../billing/links';
+import { useNewComputer } from '../../computers/links';
 import { identTarget, type CreateIdent } from './data';
 import { EMPTY_DRAFT, pickedOf, pickIn, targetOfDraft, type OpensDraft } from './draft';
 import { NameFields, OpensFields, nameReady, useApps, useName } from './Fields';
@@ -74,7 +75,10 @@ export function CreateDrawer({ ask, changes, computers, onClose, onMade }: {
   };
   const here = ask.computer !== undefined;
   const dirty = !sent && ((!here && chosen !== undefined) || JSON.stringify(own) !== JSON.stringify(start) || !name.untouched);
+  const pick = (id: string) => { setChosen(id); setDraft(EMPTY_DRAFT); };
+  const adding = useNewComputer(pick);
   return (
+    <>
     <Drawer
       resizeKey="addresses-create"
       overlayId="addresses-create"
@@ -85,6 +89,7 @@ export function CreateDrawer({ ask, changes, computers, onClose, onMade }: {
       title={t('new.title')}
       subtitle={here ? t('new.subHere', { name: nameOf(t, computers.byId, ask.computer!) }) : t('new.sub')}
       dirty={dirty}
+      {...(create.running ? {} : { guardParams: ['new'] })}
       busy={create.running}
       // The plan has its own band, with the way out; a name says what is wrong at its field.
       reason={
@@ -130,7 +135,8 @@ export function CreateDrawer({ ask, changes, computers, onClose, onMade }: {
                       computers={computers.loading ? undefined : computers.choices}
                       more={computers.more}
                       value={computerId}
-                      onChange={(id) => { setChosen(id); setDraft(EMPTY_DRAFT); }}
+                      onChange={pick}
+                      add={adding.add}
                       placeholder={t('f.computerPick')}
                       status={computers.failed ? { error: computers.error, onRetry: computers.retry } : undefined}
                     />
@@ -144,5 +150,7 @@ export function CreateDrawer({ ask, changes, computers, onClose, onMade }: {
         </Stack>
       </Form>
     </Drawer>
+    <Beside panel={adding.panel} />
+    </>
   );
 }

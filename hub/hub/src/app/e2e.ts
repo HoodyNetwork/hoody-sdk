@@ -4,6 +4,8 @@ import { devices, expect, test as playwrightTest, type Browser, type BrowserCont
 import type { LookName } from '../shell/looks';
 // The search proofs every list page's @search and @reload tests call (e2e-search.ts).
 export { expectLinkSearchDroppedOnReload, expectSearchStaysOutOfUrl, type ReloadProof, type SearchKind, type SearchProof, type SearchView } from './e2e-search';
+// Room in a line: no text breaks or is cut beside free room, no number leaves its unit (e2e-room.ts).
+export { crampedTexts, partedUnits, roomProblems, type CrampedText } from './e2e-room';
 
 declare const process: { env: Record<string, string | undefined> };
 

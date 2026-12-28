@@ -9,7 +9,8 @@
 // - One list of rows that fits the panel (no columns cut): a press on a row selects it (a radio, heard as selected), and
 //   the footer's one primary, Use agent, confirms it (Enter or a double click on a row does both); the page then closes the panel and remembers the pick. Nothing is
 //   sent. The pick that is already this chat's leaves the primary off with why. Manage agents stays with the introduction.
-import { Band, CardScope, DataTable, FormFooter, Link, Popover, PopoverBody, PopoverFooter, Stack, TextButton, createColumnHelper, useDataView, useStrings, type ViewFilter } from '@kit';
+// - New agent is the last line under the list: the Agents page's form opens over New chat, and the agent made is this chat's.
+import { AddRow, Band, CardScope, DataTable, FormFooter, Link, Popover, PopoverBody, PopoverFooter, Stack, TextButton, createColumnHelper, useDataView, useStrings, type PickerAdd, type ViewFilter } from '@kit';
 import { useCallback, useMemo, useState, type ReactElement } from 'react';
 import type { AgentsRead } from '../agents/data';
 import type { CatalogTool } from '../agents/tools';
@@ -32,6 +33,8 @@ export interface AgentPickerProps {
   /** The agent the chat would start on now. */
   current: AgentPick;
   onPick: (a: AgentPick) => void;
+  /** "New agent", the last line under the list; absent where none can be made. */
+  add?: PickerAdd | undefined;
 }
 
 const col = createColumnHelper<PickRow>();
@@ -75,6 +78,8 @@ function PickerBody(p: AgentPickerProps & { close: () => void }) {
           </CardScope>
         </Stack>
       </PopoverBody>
+      {/* Outside what scrolls: it is seen however long the list is. */}
+      {p.add ? <PopoverFooter><AddRow add={p.add} close={p.close} /></PopoverFooter> : null}
       <PopoverFooter>
         <FormFooter
           /* noDetails: choosing an agent here sends nothing; the caller's own send shows any rejection */

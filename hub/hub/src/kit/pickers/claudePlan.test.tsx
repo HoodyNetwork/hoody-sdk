@@ -2,9 +2,9 @@
 // their real status codes, and useClaudePlan, the read for a caller without one of its own.
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { agent, type providers } from '@core';
+import { agent, plan, type providers } from '@core';
 import { bump, setTarget, type Target } from '@core/ctx';
-import { boot } from '@core/test/env';
+import { boot, onFetch } from '@core/test/env';
 import { planOffered, useClaudePlan, type PlanRead } from './claudePlan';
 
 type Settled = providers.Settled<unknown>;
@@ -127,6 +127,19 @@ describe('useClaudePlan', () => {
     const h = renderHook(() => useClaudePlan(A, 'global', { read, accounts: true }));
     expect(h.result.current).toEqual({ claude: 'checking', antigravity: 'checking' });
     await waitFor(() => expect(h.result.current).toEqual(want));
+  });
+
+  it('signed in here a moment ago: the account of a list reads signed in, whatever a read says that does not know of it yet', async () => {
+    plan.endPlanJobs();
+    const OUT = { ...CLAUDE, installed: true, install_state: 'ok', logged_in: 'logged_out', enabled: true, startable: true };
+    onFetch((c) => (new URL(c.url, 'https://base.test').pathname.endsWith('/acp/agents') ? { status: 200, body: { status: 'ok', report: { agents: [{ ...OUT, logged_in: 'logged_in' }] } } } : { status: 200, body: {} }));
+    const job = plan.planJob({ target: A, realm: 'global' }, 'claude');
+    act(() => job.start());
+    await waitFor(() => expect(job.view().at).toBe('done'));
+    const read = vi.fn<PlanRead>(() => Promise.resolve(report([OUT])));
+    const h = renderHook(() => useClaudePlan(A, 'global', { read, accounts: true }));
+    await waitFor(() => expect(h.result.current).toMatchObject({ claude: 'signedIn' }));
+    act(() => plan.endPlanJobs());
   });
 
   it('another realm is another read; the earlier realm\'s late answer changes nothing', async () => {

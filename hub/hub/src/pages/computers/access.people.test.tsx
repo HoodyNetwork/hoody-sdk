@@ -19,6 +19,7 @@ const { openPermissions } = permissionsTesting({ renderPage, screen, userEvent, 
 
 const [ATLAS, , THIRD] = computers;
 const LOGS_ONLY_NOTE = strings['acc.p.pickOneKey'];
+const NO_PAGE = strings['acc.p.noPage'].replace('{{programs}}', 'Terminal, Desktop, Files, and Browser');
 if (!ATLAS || !THIRD) throw new Error('fixture computers');
 // Both waits are 30 s, to allow for a slow test machine.
 const SLOW = { timeout: 30000 };
@@ -226,9 +227,9 @@ describe('computers: access, only people or keys I pick', () => {
     const d = await openPeople(THIRD, 'accessStepLostLate');
     await confirmIn(await fill(d, 'acc.p.addKey', 'ci', ['acc.p.prog.files']), 'acc.p.confirmGo');
     await within(d).findByText(strings['acc.held.step'], undefined, SLOW);
-    // The write lands after the automatic read-back; a plain re-read after it shows it, yet the hold stands.
-    await new Promise((r) => setTimeout(r, 900));
     await pressDone();
+    // The write lands two reads after the lost answer, so after the automatic read-back. These plain re-reads show it at the latest, yet the hold stands.
+    for (let i = 0; i < 3; i++) await act(async () => { await refreshAccess(); });
     expect(d).toHaveTextContent(strings['acc.held.step']);
     await userEvent.click(within(d).getByRole('button', { name: strings['acc.held.check'] }));
     await waitFor(() => expect(d).not.toHaveTextContent(strings['acc.held.step']), SLOW);
@@ -582,10 +583,10 @@ describe('computers: access, only people or keys I pick', () => {
     const agent = within(d).getByRole('checkbox', { name: strings['acc.p.prog.agent'] });
     await userEvent.click(agent);
     // The Agent alone: no link to give, so no key.
-    expect(d).toHaveTextContent(strings['acc.p.noPage']);
+    expect(d).toHaveTextContent(NO_PAGE);
     expect(within(d).getByRole('button', { name: strings['acc.p.continue'] })).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(within(d).getByRole('checkbox', { name: strings['acc.p.prog.terminal'] }));
-    expect(d).not.toHaveTextContent(strings['acc.p.noPage']);
+    expect(d).not.toHaveTextContent(NO_PAGE);
     await userEvent.click(within(d).getByRole('button', { name: strings['acc.p.continue'] }));
     await confirmIn(await screen.findByRole('alertdialog'), 'acc.p.confirmGo');
     await within(d).findByText(strings['acc.now.people'], undefined, SLOW);
@@ -613,7 +614,9 @@ describe('computers: access, only people or keys I pick', () => {
     await userEvent.click(within(d).getByRole('button', { name: strings['acc.p.addKey'] }));
     await userEvent.type(within(d).getByRole('textbox', { name: strings['acc.p.name'] }), 'db');
     await userEvent.click(within(d).getByRole('checkbox', { name: strings['acc.p.prog.sqlite'] }));
-    expect(d).toHaveTextContent(strings['acc.p.noPage']);
+    // It names the programs a key link can open.
+    expect(NO_PAGE).toContain('Terminal, Desktop, Files, and Browser');
+    expect(d).toHaveTextContent(NO_PAGE);
     expect(within(d).getByRole('button', { name: strings['acc.p.continue'] })).toHaveAttribute('aria-disabled', 'true');
     expect(accessStepSends).toHaveLength(0);
   });

@@ -39,7 +39,10 @@ describe('Bots with no server', () => {
 
   it('in line for a free server: the two offers, and that the place is kept', async () => {
     await open('eligible', setupFixtures('waiting', { full: true }));
-    expect(await main().findByRole('link', { name: offers['offer.shared.go'] }, WAIT)).toBeInTheDocument();
+    // One button for the plan, on its card, with the page's accent; none beside the line of the free server.
+    const plans = await main().findAllByRole('link', { name: offers['offer.shared.go'] }, WAIT);
+    expect(plans.map((x) => [x.getAttribute('data-variant'), x.getAttribute('href')])).toEqual([['primary', '#/billing?view=plans']]);
+    expect(region().querySelectorAll('[data-variant="primary"]')).toHaveLength(1);
     expect(main().getByText(offers['plans.notice'])).toBeInTheDocument();
     expect(main().getAllByText(strings['list.computerRequired'])).toHaveLength(1);
     expect(main().queryByRole('link', { name: offers['go.code'] })).toBeNull();
@@ -48,7 +51,8 @@ describe('Bots with no server', () => {
 
   it('its free server is under review: the two offers, and the way to where it stands', async () => {
     await open('eligible', setupFixtures('review', { full: true }));
-    expect(await main().findByRole('link', { name: offers['offer.shared.go'] }, WAIT)).toBeInTheDocument();
+    expect(await main().findAllByRole('link', { name: offers['offer.shared.go'] }, WAIT)).toHaveLength(1);
+    expect(region().querySelectorAll('[data-variant="primary"]')).toHaveLength(1);
     expect(main().getByRole('link', { name: availability['availability.status'] }).getAttribute('href')).toContain('setup=1');
   }, 60000);
 

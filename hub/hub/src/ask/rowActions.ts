@@ -8,6 +8,7 @@
 // take it back first: the row goes (and its text comes back) only when the agent answers withdrawn. Offering one is not sending one: the engine still
 // refuses a resend when the row is no longer Not sent, and a journaled engine never asks a key that was tried again (the row goes
 // under a new one, which is only legal because the old one was refused).
+import { agent } from '@core';
 import type { PendingRef, RowAction } from '@kit/agent/source';
 import type * as C from './conv';
 import { failureKey } from './logic';
@@ -26,8 +27,12 @@ export const fileCount = (u: C.UserMsg): number => (u.imgs?.length ?? 0) + (u.fi
 export const canWithdraw = (u: C.UserMsg): boolean => u.state === 'queued' && u.via === 'command' && !!u.commandId && u.wd === undefined;
 
 /** Send again: a message the agent definitely refused (Not sent), with its text, unless the refusal is one sending again cannot help (NO_RESEND),
- *  or it is a start whose own choices (Strict, a folder, an agent) this chat does not have (`otherChat`). */
-export const canResend = (u: C.UserMsg): boolean => u.state === 'notSent' && !!u.text && !u.decline && !u.otherChat && !NO_RESEND.has(u.reason);
+ *  or it is a start whose own choices (Strict, a folder, an agent) this chat does not have (`otherChat`). Never the agent's own "/clear": it
+ *  cannot be undone and messages may have come since it was confirmed, so it is typed again and the box asks again. */
+export const canResend = (u: C.UserMsg): boolean => u.state === 'notSent' && !!u.text && !u.decline && !u.otherChat && !NO_RESEND.has(u.reason) && !CLEAR.test(u.text);
+
+/** "/clear" alone on one line, as the agent reads it (convComposer EXACT). */
+const CLEAR = /^\/clear[ \t]*$/u;
 
 /** Refusals that sending the same message again cannot help: its files (Edit fixes them), an auto-approve pick on a Strict chat, and a
  *  message taken back (its key keeps answering the withdrawn receipt: a changed message goes under a new key, through Edit). */
@@ -65,6 +70,29 @@ export function retryWaits(b: Outcome, now: number): boolean {
   if (failureKey(b.code) !== 'ask.rateLimited' || !b.retryAt) return false;
   const at = Date.parse(b.retryAt);
   return Number.isFinite(at) && at > now;
+}
+
+/** Codes of a turn that stopped on the person's own plan before it did anything: the sign-in, the switch or the update since then cured it. */
+const PLAN_CURED: ReadonlySet<string> = new Set(['auth', 'delegated_not_enabled', 'delegated_not_installed']);
+
+/** A conversation without what is over: a message whose turn was refused on the plan, and that failure, once the same words went again
+ *  right after it. What they came to stands below, so the chat neither asks for a sign-in beside an answer nor shows one message twice.
+ *  One with files, and a turn that did something before it stopped, stay. As a Bot's chat does it (pages/bots/logic.ts withoutWentAgain). */
+export function withoutWentAgain(blocks: readonly C.Block[]): readonly C.Block[] {
+  const words = (b: C.Block | undefined): string | null => (b?.k === 'user' && fileCount(b.msg) === 0 && !b.msg.pics?.length && !b.msg.lostFiles ? b.msg.text.trim() || null : null);
+  // The failure itself, and the agent's whole-reply marker for it, which a reopened chat also holds.
+  const refused = (b: C.Block | undefined): boolean => {
+    const code = b?.k === 'outcome' && b.state === 'failed' && !b.effects ? b.code : b?.k === 'reply' ? /^\[response failed: (\w+)\]$/.exec(b.text.trim())?.[1] : undefined;
+    return code !== undefined && (PLAN_CURED.has(code) || agent.claudeTooOld(code));
+  };
+  const over = new Set<C.Block>();
+  blocks.forEach((b, i) => {
+    const asked = words(b);
+    let next = i + 1;
+    while (refused(blocks[next])) next += 1;
+    if (asked !== null && next > i + 1 && asked === words(blocks[next])) blocks.slice(i, next).forEach((x) => over.add(x));
+  });
+  return over.size === 0 ? blocks : blocks.filter((b) => !over.has(b));
 }
 
 /** The actions a user row offers now, in display order. `retryUid` is the prompt row `retryFor` named (and `retryWaits` cleared). */

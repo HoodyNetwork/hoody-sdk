@@ -6,7 +6,8 @@
 export { links } from './hrefs';
 
 export { useMountEntry } from './Mount';
-export { StorageTab } from './storage';
+/** With the ways from its open folders to their files. */
+export { StorageTab } from './reach/ways';
 /** A computer's shared folders, for the computer page's Storage tab, shown there only while sharesUiOn(). */
 export { SharesSection } from './shares/SharesSection';
 export { sharesUiOn } from './shares/flag';

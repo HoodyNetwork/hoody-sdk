@@ -56,12 +56,14 @@ const lists = () => calls.filter((c) => c.method === 'GET' && pathOf(c) === '/ho
 const flush = async () => { for (let i = 0; i < 20; i++) await act(async () => { await settle(); }); };
 
 let created = 0;
+let createLost = false;
 let closed: string[] = [];
 function sessions(): SettingsSessions {
   const api: SessionApi = {
     status: async () => ({ connected: true, account_id: 'acct', auth_active: true, owner_fingerprint: 'fp', restriction: 'none' }),
     version: async () => ({ session_protocol_version: 3, capabilities: ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding'].map((name) => ({ name, supported: true, available: true })) }),
-    create: async (a) => { created++; return { session_id: `s${created}`, started: { realm_selector: a.realm, computer_id: 'c1', owner_fingerprint: 'fp' } }; },
+    // Lost: an answer without the chat's name, so whether it opened is unknown.
+    create: async (a) => { created++; if (createLost) return {}; return { session_id: `s${created}`, started: { realm_selector: a.realm, computer_id: 'c1', owner_fingerprint: 'fp' } }; },
     close: async (_a, sid) => { closed.push(sid); },
   };
   const leases: LeaseManager = {
@@ -133,6 +135,7 @@ beforeEach(() => {
   selfTrustOn = false;
   seq = 0;
   created = 0;
+  createLost = false;
   closed = [];
   stale = false;
   trust = { state: 'ok', hash: 'h1' };
@@ -290,6 +293,20 @@ describe('hooks: opening and listing', () => {
     over.list = () => ({ status: 200, body: { status: 'ok', live: { hooks: [{ event: 'Stop' }] }, files } });
     await show();
     expect(await screen.findByText(strings['unreadable.title'])).toBeInTheDocument();
+    over = {};
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Guard shell')).toBeInTheDocument();
+    expect(screen.queryByText(strings['unreadable.title'])).toBeNull();
+  });
+  it('a settings chat that may not have opened: Try again opens one, and the hooks are listed', async () => {
+    createLost = true;
+    await show();
+    expect(await screen.findByText(strings['session.UNKNOWN'])).toBeInTheDocument();
+    createLost = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Guard shell')).toBeInTheDocument();
+    expect(screen.queryByText(strings['session.title'])).toBeNull();
+    expect(created).toBe(2);
   });
   it('a lost session (the list says 404) is replaced once and the list is read again on the new chat', async () => {
     let first = true;

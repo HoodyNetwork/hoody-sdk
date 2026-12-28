@@ -31,7 +31,7 @@ export function HeaderBalance({ generalCents, referralCents, loading, failed, on
   const known = !failed && typeof generalCents === 'number';
   // Low is said only from what was read: the subscriptions as read, and the wallet as read.
   const low = known ? lowBalance(subs.isError ? null : subs.data?.subs, generalCents + referralCents, now) : null;
-  const note = low?.kind === 'held' ? t('balance.lowHeld', { count: low.count }) : low?.kind === 'renewal' ? t('balance.lowRenewal', { amount: cents(low.cents), date: day(low.date) ?? '' }) : held ? t('balance.pending') : undefined;
+  const note = low?.kind === 'held' ? t('balance.lowHeld', { count: low.count }) : low?.kind === 'due' ? t('balance.lowDue', { amount: cents(low.cents) }) : low?.kind === 'renewal' ? t('balance.lowRenewal', { amount: cents(low.cents), date: day(low.date) ?? '' }) : held ? t('balance.pending') : undefined;
   return (
     <HeaderReadout
       label={t('balance.label')}

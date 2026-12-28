@@ -45,7 +45,10 @@ describe('computers zero state: on the list for a free server', () => {
     expect(screen.getByText(new RegExp(strings['zero.waiting.email'].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeInTheDocument();
     expect(screen.getByText(new RegExp(strings['zero.waiting.body'].slice(0, 40).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeInTheDocument();
     expect(button(strings['zero.waiting.guide'])!.getAttribute('data-variant')).toBe('secondary');
-    expect((await screen.findByRole('link', { name: offer['offer.shared.go'] }, { timeout: 8000 })).getAttribute('data-variant')).toBe('primary');
+    // One button for the plan, on its card, after the Guide: it holds the page's accent.
+    const plans = await screen.findAllByRole('link', { name: offer['offer.shared.go'] }, { timeout: 8000 });
+    expect(plans.map((x) => x.getAttribute('data-variant'))).toEqual(['primary']);
+    expect(plans[0]!.compareDocumentPosition(button(strings['zero.waiting.guide'])!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     expect(link(offer['offer.metal.go'])).not.toBeNull();
     // A paid server does not cost the place on the list.
     expect(screen.getByText(offer['plans.notice'])).toBeInTheDocument();
@@ -64,7 +67,7 @@ describe('computers zero state: on the list for a free server', () => {
   it('a session that may not buy a plan sees only the machine; a framed page sees no offer', async () => {
     gate.purchase = false;
     const r = await renderPage(page, { state: 'emptyWaiting', realm: R1, rules: counting });
-    await screen.findByRole('link', { name: offer['offer.metal.go'] }, { timeout: 8000 });
+    expect(await screen.findAllByRole('link', { name: offer['offer.metal.go'] }, { timeout: 8000 })).toHaveLength(1);
     expect(link(offer['offer.shared.go'])).toBeNull();
     r.unmount();
     gate.framed = true;

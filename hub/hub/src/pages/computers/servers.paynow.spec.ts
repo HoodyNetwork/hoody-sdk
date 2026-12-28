@@ -1,5 +1,5 @@
 // Servers at phone width: what an owing or a held paid server offers, on its card and in its list row.
-// The overdue subscription (the fixture world's fra-7 plan, "Payment overdue") shows Pay now as the row's inline kit
+// The overdue subscription (the fixture world's fra-7 plan, "Unpaid") shows Pay now as the row's inline kit
 // action (DataTable actions, data-row-actions), in sight and hit at its middle, on a fine and a coarse pointer; it goes
 // to Billing. A paid hold whose start did not complete (state paidHeld) shows Start it again in the same place, in
 // English and German, and it goes to Billing's step for it.

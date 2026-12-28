@@ -13,7 +13,7 @@
   "conv.clear.title": "Unterhaltung leeren?",
   "conv.clear.body": "Alle Nachrichten in diesem Chat werden gelöscht, auch für den Agenten. Das lässt sich nicht rückgängig machen.",
   "conv.clear.confirm": "Leeren",
-  "conv.clear.wait": "/clear wartet, bis der Agent seine Antwort beendet hat. Es wurde nichts gesendet.",
+  "conv.clear.wait": "Es wurde nichts geleert. Sende /clear noch einmal, wenn der Agent fertig ist und nichts mehr wartet.",
   "conv.clear.files": "Dieser Chat enthält Anhänge für die nächste Nachricht. Entferne sie zuerst auf der Seite „KI“. Es wurde nichts gesendet.",
   "conv.stop.unknown": "Der Vorgang wurde möglicherweise gestoppt. Im Chat siehst du, wann diese Runde endet.",
   "conv.stop.refused": "Die Runde wurde nicht gestoppt."

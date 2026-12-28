@@ -196,10 +196,11 @@ export function check(form: CreateForm, servers: readonly Pick<Server, 'id' | 'f
 }
 
 /** What a create answer says about the new computer: its SSH key, 'none' (the answer names no key) or 'set' (it names one),
- *  and whether virtual machines are on. Undefined where the answer does not say. */
-export interface Created { key: 'none' | 'set' | undefined; kvm: boolean | undefined }
+ *  whether virtual machines are on, and its id (a form that asked for a new computer picks it). Undefined where the answer
+ *  does not say. */
+export interface Created { key: 'none' | 'set' | undefined; kvm: boolean | undefined; id?: string | undefined }
 
-/** Only these two words leave the answer (data.ts create `select`): never the key, never anything else of the answer (its
+/** Only these three leave the answer (data.ts create `select`): never the key, never anything else of the answer (its
  *  environment is scrubbed before this reads it). */
 export function createdWith(answer: unknown): Created {
   const rec = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
@@ -209,6 +210,7 @@ export function createdWith(answer: unknown): Created {
   return {
     key: k === null || k === '' ? 'none' : typeof k === 'string' ? 'set' : undefined,
     kvm: typeof c?.kvm === 'boolean' ? c.kvm : undefined,
+    ...(typeof c?.id === 'string' && /^[0-9a-f]{24}$/.test(c.id) ? { id: c.id } : {}),
   };
 }
 

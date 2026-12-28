@@ -5,9 +5,10 @@
 // builds the web Hub and checks its output for the designer's markers.
 // The kit barrel takes the entry and the wiring from here only: the terminal Hub loads Entry.term.tsx in its place
 // (inert), so neither the panel nor the wiring is in its module graph.
-import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { Button } from '../../controls/Button';
 import { SettingRow } from '../../forms/SettingRow';
+import { lazyPanel } from '../../lazyPanel';
 import { Spinner } from '../../states/Spinner';
 import { useStrings } from '../../strings';
 import type { DesignerPanelProps } from './Panel';
@@ -24,9 +25,9 @@ export interface DesignerWiring {
 }
 
 let panel: ComponentType<DesignerPanelProps> | null = null;
-/** The panel, loaded on first use (never at module load). */
-function lazyPanel(): ComponentType<DesignerPanelProps> {
-  panel ??= lazy(() => import('./Panel').then((m) => ({ default: m.DesignerPanel })));
+/** The panel, made once and on first use (never at module load: see the flag above). */
+function designerPanel(): ComponentType<DesignerPanelProps> {
+  panel ??= lazyPanel(() => import('./Panel'), 'DesignerPanel', { fallback: <Spinner /> });
   return panel;
 }
 
@@ -77,12 +78,8 @@ function EntryRow({ wiring, onAiSettings, chatHref, openNow = false, onOpened }:
     document.querySelector<HTMLElement>('[data-designer-entry]')?.focus();
   }, [session]);
   if (session && wiring) {
-    const Panel = lazyPanel();
-    return (
-      <Suspense fallback={<Spinner />}>
-        <Panel session={session} preview={wiring.preview} keep={wiring.keep} onAiSettings={onAiSettings} chatHref={chatHref} onClose={() => { wasClosed.current = true; setSession(null); }} />
-      </Suspense>
-    );
+    const Panel = designerPanel();
+    return <Panel session={session} preview={wiring.preview} keep={wiring.keep} onAiSettings={onAiSettings} chatHref={chatHref} onClose={() => { wasClosed.current = true; setSession(null); }} />;
   }
   return (
     <SettingRow label={t('entry.label')} help={wiring ? t('entry.help') : t('entry.notReady')}>

@@ -18,7 +18,7 @@ On atlas ▾             │  │                                               
  Notes                 │  │ maya-builds  Your own   https://api.hoody.com/auth/signup?ref=maya-builds ⇗  [copy]  [Retire…] ⓘ       │                                                                  █
  AI    Waiting for you │  │                                                                                                        │  ┌ People you invited ──────────────────────────────────────────┐█
  VMs                   │  │ New code                                                                                               │  │ ──────────────────────────────────────────────────────────── │█
-                       │  │ │ for example, my-shop                                                                                 │  │                                                              │█
+                       │  │ │ for example, my-cli                                                                                  │  │                                                              │█
                        │  │ Use 4 to 20 lowercase letters, digits and single hyphens.                                              │  │ Signed up                       7                            │█
                        │  │ [Create]                                                                                               │  │ used one of your codes                                       │█
                        │  │                                                                                                        │  │                                                              │█

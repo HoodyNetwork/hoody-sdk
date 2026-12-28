@@ -22,7 +22,7 @@ import { accountPref, type AccountPref } from './prefs';
 
 const KEY = 'hub_home_v1';
 /** The programs whose page is the computer itself: its terminal, its desktop, and the pages that work on its files. */
-const OPENS: ReadonlySet<string> = new Set(['terminal', 't', 'desktop', 'display', 'files', 'browser', 'code', 'workspaces']);
+const OPENS: ReadonlySet<string> = new Set(['terminal', 'desktop', 'display', 'files', 'browser', 'code', 'workspaces']);
 
 type Doc = Record<string, unknown>;
 const docOf = (raw: unknown): Doc => (raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Doc) : {});

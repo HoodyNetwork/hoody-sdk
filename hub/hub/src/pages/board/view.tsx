@@ -4,9 +4,9 @@
 // With the realm's keep-loaded choice on (Boards menu) the shell keeps the page loaded and hidden
 // while the person is on another page (useKeepPage): frames keep running and do not reload on return.
 import { useCore } from '@core';
-import { CanvasPage, useKeepPage, useStrings, useSubPath } from '@kit';
+import { CanvasPage, useKeepPage, useSearchParam, useStrings, useSubPath } from '@kit';
 import { useKeepLoaded } from './data';
-import { parseView } from './links';
+import { parseView, withViewPage } from './links';
 import { BoardView } from './parts/BoardView';
 import { ProgramView } from './parts/ProgramView';
 import strings from './strings.en.json';
@@ -20,7 +20,10 @@ export default function BoardPage() {
 function BoardRoute() {
   const t = useStrings(strings);
   const parts = useSubPath('/board');
-  const target = parseView(parts);
+  // A port's view on the whole page its address names; with the switch board_pair off no view has one, and this is the view as parsed.
+  const [page] = useSearchParam('page');
+  const view = parseView(parts);
+  const target = view && withViewPage(view, page);
   // One view per program: options set for one never go on to the next address.
   if (target) return <ProgramView key={JSON.stringify(target)} target={target} />;
   return (

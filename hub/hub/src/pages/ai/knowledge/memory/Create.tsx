@@ -139,6 +139,7 @@ function CreateDrawer({ draft, onDraft, runner, listReady, listError, onRetryLis
       subtitle={t('create.lede')}
       size="md"
       dirty={dirty && !held && !runner.busy}
+      guardParams={['project', 'wide']}
       footer={
         held ? undefined : (
           <FormFooter

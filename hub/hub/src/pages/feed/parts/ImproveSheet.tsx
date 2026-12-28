@@ -2,11 +2,13 @@
 import { Band, Button, Drawer, Heading, Stack, TextButton, TextField, useStrings } from '@kit';
 import { useState } from 'react';
 import { changes, pageIn, useChange } from '../data';
+import { useHere } from '../here';
 import { refusedOf } from '../parse';
 import { WISHES, oneLine } from '../words';
 import type { Feed, FeedPage } from '../types';
 import strings from '../strings.en.json';
 import { ChangeOutcome } from './ChangeOutcome';
+import { Panel } from './Panel';
 import { useSheetFocus, useSheetNeeds } from './sheetFocus';
 import s from '../feed.module.css';
 
@@ -17,6 +19,8 @@ const WISHES_MOST = 10;
 
 export interface ImproveSheetProps {
   feed: Feed;
+  /** In the card's place, not over it (Panel.tsx Instead). */
+  inline?: boolean | undefined;
   onClose: () => void;
   /** The wish is taken: its line stands on the next card. `preset` is its string key, null for own words. */
   onWish: (id: string, text: string, preset: string | null) => void;
@@ -25,10 +29,13 @@ export interface ImproveSheetProps {
   onLearned: () => void;
 }
 
-export function ImproveSheet({ feed, onClose, onWish, onPage, onLearned }: ImproveSheetProps) {
+export function ImproveSheet({ feed, inline, onClose, onWish, onPage, onLearned }: ImproveSheetProps) {
   const t = useStrings(strings);
+  const closeFocus = useSheetFocus();
+  const needs = useSheetNeeds();
   const add = useChange(changes.addWish);
   const [text, setText] = useState('');
+  const here = useHere();
   // The agent refuses one more: a wish has to go first.
   const full = feed.settings.wishes.length >= WISHES_MOST;
   const say = async (words: string, preset: string | null): Promise<void> => {
@@ -37,38 +44,49 @@ export function ImproveSheet({ feed, onClose, onWish, onPage, onLearned }: Impro
     const page = pageIn(raw);
     if (page) onPage(page);
     onWish(wishIdIn(page, words), words, preset);
-    onClose();
+    // Closed meanwhile: what stands open now is another sheet, and it stays.
+    if (here()) onClose();
   };
   const use = (): void => {
     // One line, as the agent keeps it.
     const words = oneLine(text);
     if (words && !add.running && !full) void say(words, null);
   };
+  const primary = <Button variant="primary" busy={add.running} isDisabled={full || text.trim() === ''} disabledReason={t(full ? 'improve.full' : 'improve.empty')} onPress={use}>{t('improve.use')}</Button>;
+  /** What was said before, to read it and to remove one. */
+  const before = feed.settings.wishes.length > 0 && !full ? <Button chip={false} onPress={onLearned}>{t('top.learned')}</Button> : undefined;
+  const outcome = add.outcome ? <ChangeOutcome change={add} words={refusedOf(add.error).code === 'too_many' ? t('improve.full') : undefined} /> : undefined;
+  const body = (
+    <Stack gap={4}>
+      {full && <Band size="table" actions={<TextButton onPress={onLearned}>{t('top.learned')}</TextButton>}>{t('improve.full')}</Band>}
+      <TextField label={t('improve.label')} placeholder={t('improve.placeholder')} value={text} onChange={setText} onEnter={use} maxLength={WISH_MOST} />
+      <Stack gap={2}>
+        <Heading>{t('improve.wishes')}</Heading>
+        <div className={s.wishes}>
+          {WISHES.map((w) => <Button key={w.key} variant="bubble" isDisabled={add.running || full} onPress={() => void say(w.text, w.key)}>{t(w.key)}</Button>)}
+        </div>
+      </Stack>
+    </Stack>
+  );
+  if (inline) return <Panel title={t('improve.title')} primary={primary} secondary={before} outcome={outcome}>{body}</Panel>;
   return (
     <Drawer
       isOpen
       onOpenChange={(o) => { if (!o) onClose(); }}
-      closeFocus={useSheetFocus()}
-      actions={useSheetNeeds()}
+      closeFocus={closeFocus}
+      actions={needs}
       overlayId="feed-improve"
       resizeKey="feed-improve"
       size="sm"
       title={t('improve.title')}
-      primary={<Button variant="primary" busy={add.running} isDisabled={full || text.trim() === ''} disabledReason={t(full ? 'improve.full' : 'improve.empty')} onPress={use}>{t('improve.use')}</Button>}
+      primary={primary}
+      secondary={before}
       dirty={text.trim() !== ''}
+      {...(add.running ? {} : { guardParams: ['sheet'] })}
       busy={add.running}
-      outcome={add.outcome ? <ChangeOutcome change={add} words={refusedOf(add.error).code === 'too_many' ? t('improve.full') : undefined} /> : undefined}
+      outcome={outcome}
     >
-      <Stack gap={4}>
-        {full && <Band size="table" actions={<TextButton onPress={onLearned}>{t('top.learned')}</TextButton>}>{t('improve.full')}</Band>}
-        <TextField label={t('improve.label')} placeholder={t('improve.placeholder')} value={text} onChange={setText} onEnter={use} maxLength={WISH_MOST} />
-        <Stack gap={2}>
-          <Heading>{t('improve.wishes')}</Heading>
-          <div className={s.wishes}>
-            {WISHES.map((w) => <Button key={w.key} variant="bubble" isDisabled={add.running || full} onPress={() => void say(w.text, w.key)}>{t(w.key)}</Button>)}
-          </div>
-        </Stack>
-      </Stack>
+      {body}
     </Drawer>
   );
 }

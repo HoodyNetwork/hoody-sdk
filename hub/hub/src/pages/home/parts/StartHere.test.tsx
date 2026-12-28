@@ -173,6 +173,7 @@ describe('on the setup screen', () => {
     await found();
     expect(stateOf()).toEqual(['wait', 'later', 'later']);
     expect(steps()[0]).toHaveTextContent(strings['server.waiting']);
+    expect(steps()[0]).not.toHaveTextContent(strings['server.skip'].replace('{{state}}', strings['server.waiting']));
     expect(steps()[0]).not.toHaveTextContent(strings.busy);
     expect(screen.getAllByText(home['setup.waiting.title'])).toHaveLength(1);
     expect(within(list()!).queryByText(home['setup.waiting.title'])).toBeNull();

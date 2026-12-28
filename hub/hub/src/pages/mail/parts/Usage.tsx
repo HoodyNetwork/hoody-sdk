@@ -3,7 +3,7 @@
 // out, every card shows the kit's loading state in its place; when it failed, the page shows one failed state with one
 // Try again (never one per card).
 import { useFreePlanStatus } from '@core';
-import { DashboardPage, DetailPage, Facts, Link, Meter, Notice, PageLinkTo, Row, RowNote, Skeleton, Stack, StatusPill, SubSection, Tag, Widget, formatBinaryBytes, formatNumber, usePageLink, useShellData, useStrings, type Fact } from '@kit';
+import { DashboardPage, DetailPage, Facts, Link, Meter, Notice, PageLinkTo, Row, RowNote, Skeleton, Stack, StatusPill, SubSection, Tag, Widget, formatBinaryBytes, formatNumber, keepUnits, usePageLink, useShellData, useStrings, type Fact } from '@kit';
 import { LIMIT_KEYS, freeServerMailboxes, freeServerSends, limitState, needsServer, sendingMode, type LimitKey, type Usage, type UsageItem } from '../logic';
 import type { ReactNode } from 'react';
 import { links as homeLinks } from '../../home/links';
@@ -67,7 +67,7 @@ function limitFact(t: T, k: LimitKey, it: UsageItem & { used: number }, noServer
   // The fast-reading space is a cache: being full is normal (what is needed least makes room) and nothing stops, so it
   // is a plain row with no near or at-limit tag; 0 means no such space for this account, said as "0 MB".
   const cache = k === 'mail_cache_mb';
-  if (cache && !(max > 0)) return { label, value: it.custom ? <Row justify="end" gap={1} wrap><Tag tone="neutral">{t('usage.custom')}</Tag>{t('usage.mb', { max: '0' })}</Row> : t('usage.mb', { max: '0' }) };
+  if (cache && !(max > 0)) return { label, value: it.custom ? <Row justify="end" gap={1} wrap><Tag tone="neutral">{t('usage.custom')}</Tag>{keepUnits(t('usage.mb', { max: '0' }))}</Row> : keepUnits(t('usage.mb', { max: '0' })) };
   // A limit of 0 is a part the plan leaves out ("Not included"); only a ceiling the server did not set reads as no limit.
   // No mailbox without a server (needsServer): said as that, never as a part of the plan.
   if (max === 0) return { label, value: t(noServer && k === 'max_mailboxes' ? 'usage.needsServer' : 'usage.notIncluded') };
@@ -114,7 +114,7 @@ function unknownFact(t: T, k: LimitKey, u: Usage, partial: boolean): Fact | unde
   const max = it.effectiveMax ?? it.max ?? 0;
   const unit = (n: number) => (it.kind === 'bytes' ? formatBinaryBytes(n * 1024 * 1024) : formatNumber(n));
   // No fast-reading space for this account reads "0 MB" here too, never "Unknown".
-  if (k === 'mail_cache_mb' && !(max > 0)) return { label: t('usage.label.mail_cache_mb'), value: t('usage.mb', { max: '0' }) };
+  if (k === 'mail_cache_mb' && !(max > 0)) return { label: t('usage.label.mail_cache_mb'), value: keepUnits(t('usage.mb', { max: '0' })) };
   // A limit of 0 is a part the plan leaves out, count or no count (as limitFact says it).
   if ((it.effectiveMax ?? it.max) === 0) return { label: t(`usage.label.${k}` as 'usage.label.max_mailboxes'), value: t(k === 'max_mailboxes' && needsServer(u) ? 'usage.needsServer' : 'usage.notIncluded') };
   return { label: t(`usage.label.${k}` as 'usage.label.max_mailboxes'), value: max > 0 ? t(partial ? 'usage.upTo' : 'usage.unknownOf', { max: unit(max) }) : t('usage.unknown') };
@@ -124,7 +124,7 @@ function unknownFact(t: T, k: LimitKey, u: Usage, partial: boolean): Fact | unde
 function rulesOf(t: T, u: Usage): Fact[] {
   const ret = u.items.get('retention_days_max')?.value;
   return [
-    { label: t('usage.fact.size'), value: t('usage.mb', { max: String(u.items.get('max_message_size_mb')?.max ?? '') }) },
+    { label: t('usage.fact.size'), value: keepUnits(t('usage.mb', { max: String(u.items.get('max_message_size_mb')?.max ?? '') })) },
     { label: t('usage.fact.recipients'), value: String(u.items.get('recipients_per_message')?.max ?? '') },
     { label: t('usage.fact.retention'), value: ret === 'none' ? t('box.noLimit') : t('addr.days', { count: Number(ret ?? 0) }) },
     { label: t('usage.fact.trash'), value: t('addr.days', { count: Number(u.items.get('trash_days')?.value ?? 0) }) },

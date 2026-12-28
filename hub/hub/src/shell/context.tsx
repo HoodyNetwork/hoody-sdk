@@ -20,6 +20,8 @@ export interface ShellRealm {
 
 export interface ShellComputer {
   id: string;
+  /** The project it belongs to: with its id it says whether an address is this computer's (kit AddressCard). Never shown. */
+  project?: string;
   name: string;
   /** Location line, e.g. "Singapore · sg-2". */
   location?: string;

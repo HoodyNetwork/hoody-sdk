@@ -3,7 +3,7 @@
 // false). The create's select keeps only those two facts, so the drawer can say them.
 // | 1 | the create's select answers 'none' for an answer with ssh_public_key null, 'set' for one naming a key | 'select keeps the key state' |
 // | 2 | the create's select answers whether virtual machines are on; undefined when the answer does not say   | 'select keeps the virtual machines state' |
-// | 3 | nothing else of the answer leaves select (no key text, no environment)                               | 'select keeps nothing else' |
+// | 3 | but for the id, nothing else of the answer leaves select (no key text, no environment)               | 'select keeps nothing else' |
 // | 4 | keyNotInstalled only when a key was sent and the answer names none                                   | 'keyNotInstalled' |
 // | 5 | kvmLeftOff only when virtual machines were asked for and the answer says they are off                | 'kvmLeftOff' |
 // The drawer's own words: create.kvmoff.test.tsx.
@@ -20,7 +20,7 @@ describe('create: what the new computer lacks', () => {
     expect(select(answer({ id: 'a'.repeat(24), name: 'box', ssh_public_key: null }))).toMatchObject({ key: 'none' });
     expect(select(answer({ id: 'a'.repeat(24), name: 'box', ssh_public_key: KEY }))).toMatchObject({ key: 'set' });
     expect(select({ data: { computer: { id: 'a'.repeat(24), ssh_public_key: null } } })).toMatchObject({ key: 'none' });
-    expect(select(answer({ id: 'a'.repeat(24), name: 'box' }))).toEqual({ key: undefined, kvm: undefined });
+    expect(select(answer({ id: 'a'.repeat(24), name: 'box' }))).toEqual({ id: 'a'.repeat(24), key: undefined, kvm: undefined });
     expect(select(null)).toEqual({ key: undefined, kvm: undefined });
   });
 
@@ -33,7 +33,7 @@ describe('create: what the new computer lacks', () => {
 
   it('select keeps nothing else', () => {
     const out = select(answer({ id: 'a'.repeat(24), name: 'box', kvm: true, ssh_public_key: KEY, environment_vars: { TOKEN: 'secret-value' } }));
-    expect(out).toEqual({ key: 'set', kvm: true });
+    expect(out).toEqual({ id: 'a'.repeat(24), key: 'set', kvm: true });
     expect(JSON.stringify(out)).not.toContain('AAAA');
     expect(JSON.stringify(out)).not.toContain('secret-value');
   });

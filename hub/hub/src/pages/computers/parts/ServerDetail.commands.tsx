@@ -11,6 +11,7 @@
 import { AnatomySection, Band, Button, Checkbox, CodeBlock, ConfirmDialog, ItemList, Notice, OutcomeBanner, Select, Stack, TextField, useStrings, type ActionSpec, type ItemProps } from '@kit';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import pageStrings from '../strings.en.json';
+import { countOnServer } from '../data';
 import { asUnknown, useRunner } from './runner';
 import { useRebootForced, useRebootGraceful, useRunServerCommand, useServerCommands } from './ServerDetail.data';
 import { paramsOf, refusalOf, spanParts, waitParts, type CommandList, type Field, type RebootKind, type RefusalKind, type RunResult, type RunVars, type ServerCommand, type Values } from './ServerDetail.commands.logic';
@@ -38,7 +39,10 @@ const CHANGE = { read: 'runCommand', graceful: 'rebootGraceful', forced: 'reboot
  *  that fit one page. One read in several pages can lack a computer, so its count is only a least: a number too small reads as safe. */
 export function ServerControl({ serverId, rentalId, serverName, computerCount, sure = false }: { serverId: string; rentalId: string; serverName: string; computerCount: number | undefined; sure?: boolean }) {
   const t = useStrings(strings);
-  const onIt = computerCount === undefined || (!sure && computerCount === 0) ? t('sd.cmd.confirm.unknown') : t(sure ? 'sd.cmd.confirm.on' : 'sd.cmd.confirm.atLeast', { count: computerCount });
+  // What the question says of them: the page's number, until a read at Yes found another.
+  const [recount, setRecount] = useState<{ count: number | undefined; sure: boolean } | null>(null);
+  const on = recount ?? { count: computerCount, sure };
+  const onIt = on.count === undefined || (!on.sure && on.count === 0) ? t('sd.cmd.confirm.unknown') : t(on.sure ? 'sd.cmd.confirm.on' : 'sd.cmd.confirm.atLeast', { count: on.count });
   const list = useServerCommands(serverId, true);
   const pick = (i: Record<string, unknown>) => i.serverId === serverId;
   const vars = (i: Record<string, unknown>): RunVars => ({
@@ -90,6 +94,36 @@ export function ServerControl({ serverId, rentalId, serverName, computerCount, s
     setShown({ kind: 'notSent', id: confirm.cmd.id, name: confirm.cmd.name });
   }, [confirm, confirmGone]);
 
+  // The question open now, as an answer that comes later finds it: null once it closed or the panel was left.
+  const [counting, setCounting] = useState(false);
+  const openNow = useRef(confirm);
+  openNow.current = confirm;
+  useEffect(() => () => { openNow.current = null; }, []);
+
+  /** Yes: everything on the server stops, so a question that names a number counts once more. More computers than it
+   *  named, or a count that could not be read, keep it open with what is known now; the person presses again. */
+  async function yes(c: NonNullable<typeof confirm>) {
+    if (on.count !== undefined) {
+      setCounting(true);
+      const now = await countOnServer(serverId);
+      setCounting(false);
+      if (openNow.current !== c) return;
+      if (!now || now.count > on.count) {
+        setRecount(now ?? { count: undefined, sure: false });
+        return;
+      }
+    }
+    goNow.current(c);
+  }
+  function go(c: NonNullable<typeof confirm>) {
+    setConfirm(null);
+    // Refused when what opened it changed in the same tick (before the effect above closed it).
+    if (!stillOffered(c)) setShown({ kind: 'notSent', id: c.cmd.id, name: c.cmd.name });
+    else void send(c.cmd, c.params);
+  }
+  const goNow = useRef(go);
+  goNow.current = go;
+
   async function send(cmd: ServerCommand, params: RunVars['params']) {
     // Nothing is sent while something holds Run (and it is said so, because it is true: no request was made).
     if (sending.current) return;
@@ -134,8 +168,10 @@ export function ServerControl({ serverId, rentalId, serverName, computerCount, s
     if (blocked) return;
     const { params, missing } = paramsOf(cmd.fields, values[cmd.id] ?? {});
     if (missing.length) return;
-    if (asksFirst(cmd)) setConfirm({ cmd, params, serverId });
-    else void send(cmd, params);
+    if (asksFirst(cmd)) {
+      setRecount(null);
+      setConfirm({ cmd, params, serverId });
+    } else void send(cmd, params);
   }
 
   // Check again only re-reads the usage shown above; it frees nothing and sends nothing. Only the warned
@@ -275,14 +311,8 @@ export function ServerControl({ serverId, rentalId, serverName, computerCount, s
         // A reboot: how many computers, which of them come back, and the wait it puts on the next one, a line each.
         consequences={[onIt, ...(confirmKind ? [t('sd.cmd.reboot.after')] : []), ...(nextWait ? [nextWait] : [])]}
         consequenceIcons={['computer', ...(confirmKind ? (['reload'] as const) : []), ...(nextWait ? (['clock'] as const) : [])]}
-        onConfirm={() => {
-          const c = confirm;
-          setConfirm(null);
-          // Refused when what opened it changed in the same tick (before the effect above closed it).
-          if (!c) return;
-          if (!stillOffered(c)) setShown({ kind: 'notSent', id: c.cmd.id, name: c.cmd.name });
-          else void send(c.cmd, c.params);
-        }}
+        busy={counting}
+        onConfirm={() => { if (confirm && !counting) void yes(confirm); }}
       />
 
       <ConfirmDialog overlayId="computers-server-command-dismiss"

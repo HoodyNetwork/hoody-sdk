@@ -1,0 +1,22 @@
+{
+  "title": "Skill de um link",
+  "way": "Ou cole um link para uma skill (GitHub, skills.sh ou um site)",
+  "get": "Obter a skill deste link",
+  "field": "Link",
+  "show": "Mostrar a skill",
+  "need": "Cole um link primeiro.",
+  "bad.none": "Isto não é um link para uma skill. Cole um do GitHub, do skills.sh ou de um site.",
+  "bad.host": "Não é possível obter skills de {{host}}. Abra o SKILL.md, copie o texto e crie uma nova skill com ele.",
+  "bad.file": "Este link leva a outro arquivo. Cole o link da pasta da skill ou do SKILL.md dela.",
+  "bad.page": "Esta página não é uma skill. Abra o repositório ou a página da skill e cole esse link.",
+  "missing": "O Skill Hub não consegue obter {{name}} de {{source}}",
+  "missing.why": "Ela pode ser privada, nova, grande demais, um arquivo compactado ou ter outro nome lá.",
+  "none": "O Skill Hub não conhece skills de {{source}}. Abra o SKILL.md, copie o texto e crie uma nova skill com ele.",
+  "pick": "Skills de {{source}}",
+  "offline": "Você está offline. O link será lido assim que a conexão voltar.",
+  "branch": "Branch {{branch}}: o Skill Hub pode ter outra cópia.",
+  "folder": "Lida de uma pasta diferente da do seu link: {{folder}}.",
+  "add": "Adicionar skill",
+  "help": "Ativada na hora. Os agentes veem apenas o nome dela até você marcá-la como confiável.",
+  "replaceBody": "A skill que está em {{folder}} é excluída e esta fica no lugar, ainda não confiável. Isso não pode ser desfeito."
+}

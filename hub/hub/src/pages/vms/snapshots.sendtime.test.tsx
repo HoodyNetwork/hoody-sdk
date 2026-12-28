@@ -3,6 +3,7 @@
 // open questions stay open), so only that check can stop the send: take, a confirmed restore and a confirmed delete.
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { findDialog } from '@app/testing.either';
+import { pressOffline } from '@app/testing.offline';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 // fixtures.ts first: it imports fixtures.snap and calls its states(), so it must start the cycle.
 import './fixtures';
@@ -88,5 +89,29 @@ describe('the send-time check alone stops a change while the name is not sure', 
     const d = await dialog(say('snap.remove.title', { label: 'clean-install' }));
     await userEvent.click(within(d).getByRole('button', { name: strings['snap.remove.go'] }));
     await waitFor(() => expect(snapLog).toEqual([{ change: 'remove', vm: 'win11', label: 'clean-install' }]), WAIT);
+  });
+});
+
+describe('pressed without a connection: refused at once, and nothing goes out when the connection is back', () => {
+  const asked = (row: 'snap.row.restoreName' | 'snap.row.deleteName', title: 'snap.restore.title' | 'snap.remove.title', go: 'snap.restore.go' | 'snap.remove.go') => async () => {
+    await openSnapMenu();
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${say(row, { label: 'clean-install' })}`) }, WAIT));
+    return within(await dialog(say(title, { label: 'clean-install' }))).getByRole('button', { name: strings[go] });
+  };
+  const cases: [string, keyof typeof strings, () => Promise<HTMLElement>][] = [
+    ['take', 'snap.take.unread', async () => {
+      await userEvent.click(await button(strings['snap.take.open']));
+      return within(await dialog(say('snap.take.title', { vm: 'win11' }))).getByRole('button', { name: strings['snap.take.go'] });
+    }],
+    ['restore', 'snap.restore.unread', asked('snap.row.restoreName', 'snap.restore.title', 'snap.restore.go')],
+    ['delete', 'snap.remove.unread', asked('snap.row.deleteName', 'snap.remove.title', 'snap.remove.go')],
+  ];
+  it.each(cases)('%s', async (_what, said, open) => {
+    await renderPage(page, { state: 'snap-many', path: STOPPED });
+    await snapRow();
+    const go = await open();
+    const seen = await pressOffline(() => userEvent.click(go), () => screen.queryAllByText(strings[said]).length);
+    expect(snapLog).toEqual([]);
+    expect(seen).toBeGreaterThan(0);
   });
 });

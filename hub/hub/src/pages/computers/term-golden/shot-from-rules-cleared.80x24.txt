@@ -1,0 +1,24 @@
+ New computer from before-upgrade                                     [× Close]
+ A new computer starts from the snapshot before-upgrade of atlas. It
+ shows as copying in the list until it is ready.
+ ──────────────────────────────────────────────────────────────────────────────
+ │ atlas-before-upgrade
+ 3 to 100 letters, digits, - or _.                                            █
+                                                                              █
+ Server                                                                       █
+ │ SG Swift Otter ▾                                                           █
+                                                                              █
+ Project                                                                      █
+ │ █ Home base ▾                                                              █
+                                                                              █
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Also copy (as set now, not as   [ ] Firewall rules                           █
+ in the snapshot)                [ ] Network setting (proxy or block)         █
+ What the firewall blocks is                                                  █
+ open on the copy, internet                                                   █
+ access too. The copy goes                                                    █
+ online directly.                                                             █
+                                                                              █
+ ──────────────────────────────────────────────────────────────────────────────
+ ● Unsaved changes                                 [Cancel]  Make the computer

@@ -1,0 +1,16 @@
+{
+  "group": "Salin juga",
+  "group.now": "Salin juga (keadaan sekarang, bukan saat snapshot)",
+  "firewall": "Aturan firewall",
+  "firewall.on": "Akses internet yang diblokir tetap diblokir di salinan; jika tidak, penyalinan gagal.",
+  "firewall.off": "Yang diblokir firewall terbuka di salinan, termasuk akses internet.",
+  "firewall.cannot": "Login ini tidak dapat menyalin aturan firewall: yang diblokir aturan itu terbuka di salinan.",
+  "network": "Pengaturan jaringan (proxy atau blokir)",
+  "network.on": "Nyala otomatis dimatikan: aktifkan setelah salinan berjalan. Jika pengaturan tidak dapat disalin, salinan tidak dimulai.",
+  "network.off": "Salinan terhubung langsung ke internet.",
+  "network.cannot": "Login ini tidak dapat menyalin proxy atau blokir: salinan tidak memilikinya.",
+  "failed.again": "Jika gagal lagi",
+  "failed.why": "Aturan firewall mungkin penyebabnya: Anda dapat menyalin tanpa aturan itu, tetapi tidak ada yang diblokir di salinan sampai Anda mengaturnya di sana.",
+  "reading": "Memuat pengaturan jaringan…",
+  "leave": "Yang Anda ubah di sini tidak disimpan. Setelah proyek baru dibuat, formulir ini terbuka lagi untuk menyalin {{name}}."
+}

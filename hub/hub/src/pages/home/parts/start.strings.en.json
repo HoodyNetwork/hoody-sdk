@@ -7,6 +7,7 @@
   "server": "Claim your server",
   "server.below": "Choose below how to get it.",
   "server.waiting": "On the waiting list",
+  "server.skip": "{{state}}. Don’t want to wait?",
   "server.ready": "Your free server is ready. Claim it to start setting up your first computer.",
   "server.done": "Your server is there",
   "computer": "Open your computer",

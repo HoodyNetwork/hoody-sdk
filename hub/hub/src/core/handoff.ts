@@ -32,6 +32,9 @@ export interface NewBotDraft {
   helpers?: string;
   /** They use the Bot's as soon as it is one they can use: `helpers` stands there for a combined model only. */
   follow?: boolean;
+  /** How hard the Bot thinks, and its helpers' own model, where one was chosen. */
+  level?: PickThinking;
+  helpersLevel?: PickThinking;
 }
 export interface SettingsDraft {
   kind: 'settings';
@@ -52,6 +55,8 @@ export interface ReadyBotDraft {
   name: string | null;
   /** The model the person chose, by its spec; null: the one the form starts on. A consent never comes back. */
   model: string | null;
+  /** How hard it thinks, where that was chosen. */
+  level?: PickThinking;
   /** What is said for each question: the typed text, the answer picked, the computer it is about. */
   said: Record<string, { text: string; pick?: string; computer?: string }>;
 }
@@ -115,7 +120,8 @@ function parseReady(v: Record<string, unknown>): ReadyBotDraft | null {
     if ((a.pick !== undefined && !str(a.pick, SHORT)) || (a.computer !== undefined && !str(a.computer, SHORT))) return null;
     said[id] = { text: a.text, ...(a.pick !== undefined ? { pick: a.pick } : {}), ...(a.computer !== undefined ? { computer: a.computer } : {}) };
   }
-  return { kind: 'readyBot', bot: v.bot, name: v.name, model: v.model, said };
+  if (v.level !== undefined && !(typeof v.level === 'string' && THINKING.includes(v.level))) return null;
+  return { kind: 'readyBot', bot: v.bot, name: v.name, model: v.model, ...(v.level !== undefined ? { level: v.level as PickThinking } : {}), said };
 }
 
 function parseDraft(v: unknown): NewBotDraft | SettingsDraft | ReadyBotDraft | null {
@@ -127,7 +133,8 @@ function parseDraft(v: unknown): NewBotDraft | SettingsDraft | ReadyBotDraft | n
     if (v.yolo !== undefined && typeof v.yolo !== 'boolean') return null;
     if (v.helpers !== undefined && !str(v.helpers, SHORT)) return null;
     if (v.follow !== undefined && typeof v.follow !== 'boolean') return null;
-    return { kind: 'newBot', name: v.name, instructions: v.instructions, link: v.link, computer: v.computer, model: { spec: m.spec, consent: m.consent }, ...(v.yolo !== undefined ? { yolo: v.yolo } : {}), ...(v.helpers !== undefined ? { helpers: v.helpers } : {}), ...(v.follow !== undefined ? { follow: v.follow } : {}) };
+    if (![v.level, v.helpersLevel].every((l) => l === undefined || (typeof l === 'string' && THINKING.includes(l)))) return null;
+    return { kind: 'newBot', name: v.name, instructions: v.instructions, link: v.link, computer: v.computer, model: { spec: m.spec, consent: m.consent }, ...(v.yolo !== undefined ? { yolo: v.yolo } : {}), ...(v.helpers !== undefined ? { helpers: v.helpers } : {}), ...(v.follow !== undefined ? { follow: v.follow } : {}), ...(v.level !== undefined ? { level: v.level as PickThinking } : {}), ...(v.helpersLevel !== undefined ? { helpersLevel: v.helpersLevel as PickThinking } : {}) };
   }
   if (v.kind === 'settings') {
     if (!nonEmpty(v.botKey, SHORT) || !nonEmpty(v.uid, SHORT) || !int(v.revision)) return null;

@@ -1187,6 +1187,8 @@ function ReportDialog({ m, mayBlock, blockWhy, onDone, send }: { m: MessageDetai
       confirmLabel={t('report.send')}
       busy={busy}
       dirty={note.trim() !== ''}
+      // Not while it is sent: a report that went closes the reader itself.
+      {...(busy ? {} : { guardParams: ['sel', 'm'] })}
       onConfirm={() => {
         setBusy(true);
         // The dialog closes once the report went (or is the held band's to check); a refused one keeps it open.

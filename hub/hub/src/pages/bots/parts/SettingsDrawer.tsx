@@ -10,10 +10,10 @@
 // and the fence's revision; on return they seed the form (same Bot and uid only), so a Bot changed meanwhile shows the
 // stale band. A model is never an unsaved edit: it is saved, or it is not chosen.
 import { type Handoff, hostEnv, plan, providers, useCore } from '@core';
-import { AnatomySection, Band, Button, ComputerLetter, ComputerStatePill, useComputerChoice, useComputerStateWord, useComputerStateWords, ConfirmDialog, Disclosure, FormFooter, Outcome, OutcomeBanner, PickerPanel, type PickerItem, Row, SegmentedControl, SettingGroup, SettingRow, Spinner, SettingSwitch, TextButton, TextField, flagged, modelName as nameOfModel, useGo, usePageLink, useStrings, Why } from '@kit';
+import { AnatomySection, Band, Button, ComputerLetter, ComputerStatePill, useComputerChoice, useComputerStateWord, useComputerStateWords, ConfirmDialog, Disclosure, FormFooter, Outcome, OutcomeBanner, PickerPanel, type PickerItem, Row, SegmentedControl, SettingGroup, SettingRow, Spinner, SettingSwitch, TextButton, TextField, flagged, levelFor, levelRefusal, modelLevels, modelName as nameOfModel, useGo, usePageLink, useStrings, Why, type ThinkingLevel } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { links as aiLinks } from '../../ai/links';
-import { heldAttempt, routingSetOf, useBotModelSpec, useClaudeSet, useHelperAgents, useLeadCap, type BotView, type Lead, type Change, type Computer, type GuardrailsResult, type ModelRow, type SavedSettings, type SettingsPatch, type Workers } from '../data';
+import { heldAttempt, routingSetOf, useBotEffortCap, useBotModelSpec, useClaudeSet, useHelperAgents, useHelperLevelCap, useLeadCap, WORKER_EFFORTS, type BotView, type WorkerEffort, type Lead, type Change, type Computer, type GuardrailsResult, type ModelRow, type SavedSettings, type SettingsPatch, type Workers } from '../data';
 import { agentsDirty, formAgentOf, helpersOf, helpersSpec, isCombined, leadAfter, leadDiffersFromNow, leadDirty, leadAgentWaiting, leadFormOf, leadModelWaiting, leadNow, leadPatch, leadRefusalKey, leadWaiting, maskId, parseBotKey, routingBody, routingDirty, routingFormOf, routingProblem, routingRefusal, SETTINGS_SECTIONS, speechPatch, voiceDirty, voiceFormOf, voiceProblem, voiceRefusalKey, workersAfter, workersDirty, workersFormOf, type HelpersBase, workersPatch, workersProblem, workersRefusalKey, type LeadForm, type SettingsSection, type VoiceForm, type WorkersForm } from '../logic';
 import { links } from '../links';
 import { labelOf, specOf, useBotChooser, useReturnTrip, whyText } from '../model-adapters';
@@ -125,6 +125,8 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   const [role, setRole] = useState(seed ? seed.role : bot.role);
   const [instructions, setInstructions] = useState(seed ? seed.instructions : bot.instructions);
   const [model, setModel] = useState(bot.model);
+  // How hard the Bot itself thinks: saved at the pick, as the model is.
+  const [level, setLevel] = useState<WorkerEffort>(bot.effort ?? '');
   // How the last saved pick read, and why the last pick did not save (shown under the list).
   const [savedAs, setSavedAs] = useState<'ready' | 'unknown' | 'inherited'>('ready');
   const [why, setWhy] = useState<{ why: Why; spec: string; c: Choice } | null>(null);
@@ -190,6 +192,8 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   // Whether a plan's model answers and which: the pick shown (`leadForm`), and what it is compared with (what the Bot held when the form opened,
   // then what this form's own save left, and a newer read of the Bot while no pick is on its way). `runsSaved`: this form saved one, so its change waits for the next conversation.
   const [leadForm, setLeadForm] = useState<LeadForm>(() => leadFormOf(bot.lead));
+  // The pick the agent refused because Claude Code there is too old for a Bot.
+  const [refusedOld, setRefusedOld] = useState<{ spec: string } | null>(null);
   const [leadBase, setLeadBase] = useState<Lead | undefined>(bot.lead);
   const [runsSaved, setRunsSaved] = useState(false);
   // This form's own save cleared Claude Code's model back to the default: no reported model says whether that differs, so the save says it applies at the restart.
@@ -331,13 +335,14 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   }, [leadKey, runsEdited, ownSaves, bot.guardrailRevision, leadRev]);
   // So does the ordinary model (it is saved at the pick, so it is no edit): taken from each newer read of the Bot, never while a save of
   // this form is on its way or may have gone through, and never from a read older than what this form's own save answered.
-  const modelRead = `${bot.guardrailRevision}:${bot.model}`;
+  const modelRead = `${bot.guardrailRevision}:${bot.model}:${bot.effort ?? ''}`;
   const modelSeen = useRef(modelRead);
   useEffect(() => {
     if (modelSeen.current === modelRead || ownSaves > 0 || save.outcome === 'pending' || bot.guardrailRevision < fence.revision) return;
     modelSeen.current = modelRead;
     setModel(bot.model);
-  }, [modelRead, ownSaves, save.outcome, bot.guardrailRevision, bot.model, fence.revision]);
+    setLevel(bot.effort ?? '');
+  }, [modelRead, ownSaves, save.outcome, bot.guardrailRevision, bot.model, bot.effort, fence.revision]);
   // A save of this form answered a revision: the Bot holds our write at that revision, and it only ever goes up.
   const follow = (revision: number | undefined) => {
     if (revision === undefined) return;
@@ -380,6 +385,9 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   const behaviourBlocked = roleLong || instrProblem !== null;
   // A plan's model is sent only to an agent that lists bot_backend (an older one would drop it), from a view this Hub could read.
   const { cap: leadCap, retry: leadCapRetry } = useLeadCap(parseBotKey(bot.key)?.computerId);
+  // So are the levels: the Bot's own, and one for helpers that follow it.
+  const levelOwn = useBotEffortCap(parseBotKey(bot.key)?.computerId);
+  const levelAlone = useHelperLevelCap(parseBotKey(bot.key)?.computerId, bot.workers.follows === true);
   const workersBlocked = active === 'workers' && (workersProblem(workersForm) !== undefined || !bot.workers.known || routingStop !== undefined || agentsStop);
   // Changed elsewhere: a save was refused as stale, or a newer revision of the Bot arrived under unsaved edits (its save could only be refused, so the
   // band with Reload shows now, not after a Save; Reload takes the Bot as it is and drops the edits). A form with no edits follows the Bot on its own.
@@ -418,6 +426,11 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
     else if (active === 'workers')
       own(save.run({ patch: { ...workersPatch(workersForm, workersBase), ...(routingEdited ? { routing: routingBody(routingForm) } : {}), ...(agentsEdited ? { allowed_agents: anyAgent ? [] : agents } : {}) }, uid: fence.uid, revision: fence.revision }).then((r) => {
         follow(r.data?.revision);
+        // A level their model does not have: the choice goes back to the one that worked with that model, else to the model's own setting.
+        if (r.outcome === 'failed' && levelRefusal(r.code, r.details) !== undefined) {
+          const was = workersFormOf(workersBase);
+          setWorkersForm((f) => ({ ...f, hThinking: f.hModel === was.hModel ? was.hThinking : '', effort: f.model === was.model && f.agent === was.agent ? was.effort : '' }));
+        }
         // Saved: the Bot holds the policy the form stands for (the agent moves a Claude Code default itself when Claude Code is taken away), so the form and its baseline hold it too.
         if (r.outcome === 'done') {
           setWorkersBase(workersAfter(workersForm, workersBase));
@@ -491,14 +504,14 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   const voiceRefusal = active === 'voice' && savedFrom === 'voice' && save.outcome === 'failed' && !saveRefusal ? (refusalKey ? t(refusalKey as 'voice.refused.generic') : t('voice.refused.generic')) : undefined;
   // A refused Helpers save says which choice the agent did not take (from its code and details, never its text).
   const routingRefused = active === 'workers' && savedFrom === 'workers' && save.outcome === 'failed' && !saveRefusal ? routingRefusal(save.code, save.details) : undefined;
-  const workersRefusal = active === 'workers' && savedFrom === 'workers' && save.outcome === 'failed' && !saveRefusal && !routingRefused ? t((workersRefusalKey(save.code, save.details, formAgentOf(workersForm)) ?? 'workers.refused.generic') as 'workers.refused.generic') : undefined;
+  const workersRefusal = active === 'workers' && savedFrom === 'workers' && save.outcome === 'failed' && !saveRefusal && !routingRefused ? levelRefusal(save.code, save.details) ?? t((workersRefusalKey(save.code, save.details, formAgentOf(workersForm)) ?? 'workers.refused.generic') as 'workers.refused.generic') : undefined;
   // A refused model save says what the agent did not take (from its code and details, never its text); an answer that kept nothing of it is no save.
   const modelRefusal = active !== 'model' ? undefined
     : runsIgnored ? t('model.ignored')
     : save.outcome !== 'failed' || saveRefusal || (savedFrom !== 'runs' && savedFrom !== 'model') ? undefined
     : sideSave && save.code === 'model_unavailable' ? t('newBot.model.refusedSmall')
     : save.code === 'model_unavailable' && (savedFrom === 'model' || save.details?.field === 'model') ? t('model.refused')
-    : savedFrom === 'runs' ? t(leadRefusalKey(save.code, save.details)) : t('settings.failed');
+    : levelRefusal(save.code, save.details) ?? (savedFrom === 'runs' ? t(leadRefusalKey(save.code, save.details)) : t('settings.failed'));
   // The backend the Bot switches to when its conversation restarts (the view's word), or the Claude model it switches to (a model-only
   // save while a Claude Code conversation runs another one it reported), else a change this form just saved that differs from what the
   // current conversation runs (a save back to what it runs waits for nothing).
@@ -590,10 +603,14 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
     const switches = Object.keys(lead).length > 0;
     if ((switches || onPlan) && (leadCap !== true || !editable || !bot.lead)) return;
     if (!switches && (onPlan || spec === model)) return;
-    const was = { model, leadForm };
+    const was = { model, leadForm, level };
+    // The level goes on where the new model takes it, else to the model's own setting.
+    const nextLevel = levelOwn ? levelFor(level, modelLevels(mc.catalogue.evidence, spec)) : level;
     setLeadForm(next);
+    setLevel(nextLevel);
     if (!onPlan) setModel(spec);
     setSavedAs(v.readiness);
+    setRefusedOld(null);
     setSideSave(false);
     const owner = switches ? 'runs' : 'model';
     setSavedFrom(owner);
@@ -602,7 +619,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
     setRunsSaved(false);
     setRunsCleared(false);
     own(
-      save.run({ patch: { ...(onPlan || spec === model ? {} : { model: spec }), ...lead }, uid: on.uid, revision: on.revision }).then((r) => {
+      save.run({ patch: { ...(onPlan || spec === model ? {} : { model: spec }), ...lead, ...(nextLevel === level ? {} : { effort: nextLevel }) }, uid: on.uid, revision: on.revision }).then((r) => {
         const kept = r.outcome === 'done' && !r.data?.leadIgnored;
         setModelSaved(kept);
         if (switches && base && kept) {
@@ -616,10 +633,12 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
           setRunsCleared(after.backend === 'acp' && after.delegatedModel === '' && base.delegatedModel.trim() !== '');
         }
         follow(r.data?.revision);
+        if (r.outcome === 'failed' && r.code === 'delegated_version_unsupported') setRefusedOld({ spec });
         // A definite refusal, nothing sent, or an answer that kept nothing of it: the list shows the model the Bot still holds again, so
         // picking the refused one sends it again. One that may have gone through (pending) keeps the pick: it is not known to have failed.
         if (r.outcome === 'failed' || r.outcome === 'not_sent' || (r.outcome === 'done' && !kept)) {
           setLeadForm(was.leadForm);
+          setLevel(was.level);
           setModel((m) => (m === spec ? was.model : m));
         }
       }),
@@ -630,25 +649,36 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
     const e = mc.catalogue.evidence;
     if (e) pickModel({ kind: 'model', spec, readiness: 'unknown', consent: true, scope: e.scope, seq: e.seq });
   };
-  /** The model for titles and quick checks beside a plan's model: its own save, which touches nothing else. */
-  const pickSmall = (spec: string) => {
-    if (gone || saveBusy || closing.current || spec === model) return;
-    const was = model;
+  /** One thing beside the model that answers: its own save at the pick, which touches nothing else. `show` draws it, `back` undoes that
+   *  when the save did not go through. */
+  const pickBeside = (patch: SettingsPatch, show: () => void, back: () => void) => {
+    if (gone || saveBusy || closing.current) return;
     setPickWait(null);
     setWhy(null);
-    setModel(spec);
+    show();
     setSavedAs('ready');
     setSideSave(true);
     setSavedFrom('model');
     onSaveStart('save', 'model');
     setModelSaved(false);
     own(
-      save.run({ patch: { model: spec }, uid: fence.uid, revision: fence.revision }).then((r) => {
+      save.run({ patch, uid: fence.uid, revision: fence.revision }).then((r) => {
         setModelSaved(r.outcome === 'done');
         follow(r.data?.revision);
-        if (r.outcome === 'failed' || r.outcome === 'not_sent') setModel((m) => (m === spec ? was : m));
+        if (r.outcome === 'failed' || r.outcome === 'not_sent') back();
       }),
     );
+  };
+  /** The model for titles and quick checks beside a plan's model. */
+  const pickSmall = (spec: string) => {
+    const was = model;
+    if (spec !== was) pickBeside({ model: spec }, () => setModel(spec), () => setModel((m) => (m === spec ? was : m)));
+  };
+  /** How hard the Bot itself thinks, from its next message. */
+  const pickLevel = (to: ThinkingLevel) => {
+    const was = level;
+    const next = WORKER_EFFORTS.find((e) => e === to);
+    if (next !== undefined && next !== was) pickBeside({ effort: next }, () => setLevel(next), () => setLevel((l) => (l === next ? was : l)));
   };
 
   // A waiting pick, once its read settled: judged again and saved, while the Model section shows. A read that ended with
@@ -684,6 +714,8 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
     const f = 'delegatedModel' in l ? leadFormOf(l) : l;
     return plan.specOfLead({ backend: 'acp', model: f.model, ...(f.agent ? { agent: f.agent } : {}) }, ordinary);
   };
+  // The levels of the model shown as chosen; none on an agent without a level for the Bot itself.
+  const levels = levelOwn ? modelLevels(mc.catalogue.evidence, specFor(leadForm, model)) : [];
   // The one name of the model that answers, a plan's or an ordinary one.
   const nameFor = (spec: string) => (spec === '' ? t('newBot.model.inherit') : plan.planModelOf(spec) ? nameOfModel(mc.catalogue.evidence, spec, modelNames.any) : labelOf(spec, models, modelNames));
   const heldSpec = specFor(leadBase, heldModel);
@@ -731,6 +763,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
       title={title}
       subtitle={t('settings.desc')}
       dirty={dirty}
+      {...(save.running || saveRules.running ? {} : { guardParams: ['settings'] })}
       sections={SETTINGS_SECTIONS.filter((id) => id !== 'runs' && (id !== 'files' || bot.files !== undefined || active === 'files')).map((id) => ({
         id, label: t(LABEL[id]), icon: icons[id], summary: stale || gone ? undefined : summaries[id], state: sectionState(id),
       }))}
@@ -765,7 +798,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
             /* noDetails: the agent's 412 bot_changed carries no details; its code is the whole fact */
             kind={gone ? 'failed' : 'stale'}
             title={gone ? t('bot.gone') : t('settings.stale')}
-            body={gone ? <>{t('bot.goneBody')} <TextButton onPress={() => go(links.list)}>{t('bot.backToList')}</TextButton></> : <TextButton onPress={onReload}>{t('settings.reload')}</TextButton>}
+            body={gone ? <>{t('bot.goneBody')} <TextButton onPress={() => go(links.list, { gone: true })}>{t('bot.backToList')}</TextButton></> : <TextButton onPress={onReload}>{t('settings.reload')}</TextButton>}
           />
         )}
 
@@ -773,7 +806,8 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
           <AnatomySection
             id="bot-set-model"
             title={t('model.title')}
-            description={t('model.explainer')}
+            // The level counts sooner than the model: said where one can be picked.
+            description={t(levels.length > 0 ? 'model.explainerLevel' : 'model.explainer')}
             notices={
               // One lasting line: a view the Hub cannot read, or a saved choice that waits for the Bot's next conversation (the view's
               // word, or this form's own save), with the pane's restart as the way there.
@@ -804,10 +838,12 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
               cap={bot.lead && editable ? leadCap : false}
               fixed={!bot.lead || !editable}
               onPick={pickModel}
+              refusedOld={refusedOld}
               isDisabled={saveBusy || gone}
               leave={leave}
               restore={seed ? (restore ?? null) : null}
               small={{ value: model, options: smallModels, onPick: pickSmall }}
+              think={levelOwn ? { levels, value: level, onPick: pickLevel, isDisabled: !editable || saveBusy || gone } : null}
               // What the helpers use is said here and changed in one place, on Helpers.
               follow={workersBase.known && <Row gap={2} wrap align="center"><span>{helpersLine}</span><TextButton onPress={() => onSection('workers')}>{t('model.helpersLink')}</TextButton></Row>}
             />
@@ -853,7 +889,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
                   variant="block"
                 />
               )}
-              {save.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('settings.maybe')} body={t('settings.maybeBody')} attempt={heldAttempt(save)} onCheck={() => save.readBack()} onDismiss={() => { save.dismiss(); setLeadForm(leadFormOf(leadBase)); setModel(bot.model); }} />}
+              {save.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('settings.maybe')} body={t('settings.maybeBody')} attempt={heldAttempt(save)} onCheck={() => save.readBack()} onDismiss={() => { save.dismiss(); setLeadForm(leadFormOf(leadBase)); setModel(bot.model); setLevel(bot.effort ?? ''); }} />}
               {modelRefusal !== undefined && <OutcomeBanner kind="failed" title={modelRefusal} {...(runsIgnored ? { body: <TooOldAnswer computerId={botComputer ?? ''} name={mc.name} /> } : {})} />}
             </div>
             <Why question={t('model.whyQ')} faq={{ item: byId.models, label: t('model.more') }}>
@@ -910,6 +946,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
               cap={bot.lead && editable ? leadCap : false}
               leave={leave}
               base={workersBase}
+              levelAlone={levelAlone}
               form={workersForm}
               onChange={setWorkersForm}
               disabled={!editable || !bot.workers.known || saveBusy}

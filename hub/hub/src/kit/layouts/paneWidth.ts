@@ -38,6 +38,44 @@ export function writePaneWidth(key: string | undefined, kind: string, w: number)
   }
 }
 
+/** `fold`: the pane was left folded away (the grip, PaneGrip.tsx). `focus`: the page was left in Focus mode (FocusLine.tsx). */
+export type PaneFlag = 'fold' | 'focus';
+/** A folded pane stays folded in this browser; Focus mode is this tab's alone. */
+const storeOf = (flag: PaneFlag) => (flag === 'focus' ? hostEnv().session : hostEnv().local);
+
+/** Whether the page was left that way, stored under its panes' key, `<key>.<flag>`. */
+export function readPaneFlag(key: string | undefined, flag: PaneFlag): boolean {
+  if (!key) return false;
+  try {
+    return storeOf(flag)?.getItem(paneWidthKey(key, flag)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Remembers it, or forgets it when it ends. Nothing is stored while a theme preview draws, as for a width. */
+export function writePaneFlag(key: string | undefined, flag: PaneFlag, on: boolean): void {
+  if (!key || themePreviewLive()) return;
+  try {
+    if (on) storeOf(flag)?.setItem(paneWidthKey(key, flag), '1');
+    else storeOf(flag)?.removeItem(paneWidthKey(key, flag));
+  } catch {
+    /* storage refused: it just isn't remembered */
+  }
+}
+
+/** The remembered flag and its setter; another key reads its own. */
+export function useStoredPaneFlag(key: string | undefined, flag: PaneFlag): [boolean, (on: boolean) => void] {
+  const [kept, setKept] = useState(() => ({ key, on: readPaneFlag(key, flag) }));
+  const now = kept.key === key ? kept : { key, on: readPaneFlag(key, flag) };
+  if (now !== kept) setKept(now);
+  const set = useCallback((on: boolean) => {
+    setKept({ key, on });
+    writePaneFlag(key, flag, on);
+  }, [key, flag]);
+  return [now.on, set];
+}
+
 /** A width kept in its range. */
 export const clampPane = (r: Pick<PaneRange, 'min' | 'max'>, w: number): number => Math.min(r.max, Math.max(r.min, w));
 

@@ -20,6 +20,7 @@ import * as C from './conv';
 import { clean } from './code';
 import { hideSecrets } from './md';
 import { retryFor, retryOutcome, retryWaits } from './rowActions';
+import { useDockSignIn } from './DockPlan';
 import type { AskEngine, Snapshot } from './engine';
 import { failureKey } from './logic';
 import { CheckAgain, FailureExtras, HooksHeld, UserState } from './Column';
@@ -100,7 +101,8 @@ export interface DockSessionProps {
   /** A band above the transcript (cannot reach, connection lost). */
   top?: ReactNode;
   turnMenu?: TurnMenu;
-  /** Continue on Hoody, given while the newest turn met its model's limit (turnMenu.tsx useAskContinue): offered under that line. */
+  /** Continue on Hoody, given while the newest turn stopped on a limit another model gets past (turnMenu.tsx useAskContinue): offered
+   *  under that line. */
   onLimit?: () => TurnItems;
   /** A Not sent message taken back: its text goes to the composer (its files stay with the engine's draft). */
   onTakeBack: (text: string) => void;
@@ -190,7 +192,7 @@ function Announce({ snap, t }: { snap: Snapshot; t: ReturnType<typeof useStrings
 }
 
 /** The dock's transcript over a given source (the part DockSession adds the source to). */
-export function DockSessionView({ source, eng, typing, empty, top, turnMenu, onLimit, onTakeBack }: DockSessionProps & { source: ActiveSource }) {
+export function DockSessionView({ source, eng, conv, typing, empty, top, turnMenu, onLimit, onTakeBack }: DockSessionProps & { source: ActiveSource }) {
   const t = useStrings(strings);
   const snap = useSyncExternalStore(source.subscribe, source.snapshot, source.snapshot);
   const engSnap = useSnapshotOf(eng);
@@ -199,11 +201,12 @@ export function DockSessionView({ source, eng, typing, empty, top, turnMenu, onL
   const [ref, size] = useSizeClass<HTMLDivElement>('s');
   const stops = useMemo(() => source.shellJobs?.() ?? null, [source]);
   const hooks = split.held(snap);
+  const signIn = useDockSignIn(eng, conv?.sid ?? '', snap, onTakeBack, onLimit ? <ContinueOnHoody use={onLimit} reading={null} /> : null);
   const above = hooks || top ? <>{top}{hooks && <HooksHeld t={t} />}</> : undefined;
   return (
     <div ref={ref} className={s.dockSession}>
       {above}
-      <SessionView source={split.view} size={size} typing={typing} empty={empty} turnMenu={turnMenu} limitOffer={onLimit ? <ContinueOnHoody use={onLimit} reading={source.rateLimit?.() ?? null} /> : undefined} onTakeBack={onTakeBack} takeBackFiles stop={engSnap && eng ? stopFor(engSnap, () => eng.stop(), true) : null} />
+      <SessionView source={split.view} size={size} typing={typing} empty={empty} turnMenu={turnMenu} limitOffer={onLimit ? <ContinueOnHoody use={onLimit} reading={source.rateLimit?.() ?? null} /> : undefined} signIn={signIn} onTakeBack={onTakeBack} takeBackFiles stop={engSnap && eng ? stopFor(engSnap, () => eng.stop(), true) : null} />
       {engSnap ? <Tail eng={eng} snap={engSnap} stops={stops} t={t} /> : stops && <Jobs stops={stops} />}
       {engSnap && <Announce snap={engSnap} t={t} />}
     </div>

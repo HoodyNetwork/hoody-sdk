@@ -4,7 +4,7 @@
 export { makeT } from './strings';
 export { hubDir, hubLocale } from './lang';
 export { cityAndCountry } from './purchase/placeWords';
-export { bytesToGb, bytesToMemoryGb, countryFlag, formatDate, formatDateTime, formatMemory, formatNumber, formatPercent, formatRelative, formatStorage, formatTime } from './format';
+export { bytesToGb, bytesToMemoryGb, countryFlag, formatDate, formatDateTime, formatDateTimeUtc, formatMemory, formatMoment, formatNumber, formatPercent, formatRelative, formatStorage, formatTime } from './format';
 export { matchesSearch } from './data/DataTableViewLogic';
 export { codeLangOfPath } from './data/codeLang';
 export { maskId } from './data/Ids.pure';

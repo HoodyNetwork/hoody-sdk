@@ -740,7 +740,7 @@ describe('sizes (the designer prompt budget, 48 KiB)', () => {
     if (process.env.U0_WRITE_OUT === '1') writeFileSync(join(import.meta.dirname, 'sizes.out.json'), JSON.stringify(OUT, null, 1));
     expect(sz.schemaDefs.bytes).toBeLessThanOrEqual(48 * 1024);
     // The designer pins the defs rendering byte for byte: a contract change moves this number on purpose.
-    expect(sz.schemaDefs.bytes).toBe(37167);
+    expect(sz.schemaDefs.bytes).toBe(37336);
     expect(sz.schemaDefs.defs).toBe(27);
     expect(sz.compact.bytes).toBeLessThanOrEqual(48 * 1024);
     expect(sz.schemaDefs.defs).toBe(sz.namedDefs);

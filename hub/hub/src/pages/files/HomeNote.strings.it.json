@@ -1,0 +1,11 @@
+{
+  "gone": "{{computer}} indica {{home}} come cartella home, ma non esiste. Al suo posto: {{folder}}.",
+  "refused": "{{computer}} indica {{home}} come cartella home, ma non si può leggere. Al suo posto: {{folder}}.",
+  "last.gone": "{{last}}, dove eri l’ultima volta, non esiste più. Al suo posto: {{folder}}.",
+  "last.refused": "{{last}}, dove eri l’ultima volta, ora non si può leggere. Al suo posto: {{folder}}.",
+  "silent": "{{computer}} non ha ancora detto qual è la sua cartella home. Intanto: {{folder}}.",
+  "said": "La cartella home di {{computer}} è {{home}}.",
+  "open": "Apri la cartella home",
+  "top": "la cartella principale",
+  "waits": "{{folder}} si sta ancora aprendo."
+}

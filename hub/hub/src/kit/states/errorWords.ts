@@ -74,6 +74,9 @@ const CODES: Readonly<Record<string, ErrorWordKey>> = {
   // A restore of a computer that gives a shared folder, or whose share is still being withdrawn (409): nothing was
   // restored, and the two ways on (a new computer from the snapshot, or the shares off first).
   COMPUTER_SHARES_FOLDERS: 'err.computerSharesFolders',
+  // A start, copy or restore on a dedicated server whose rental ended (409, 24 hours into the hold): it starts again
+  // once the rental is extended, never "it changed in the meantime". The person may not be the one who can extend it.
+  RENTAL_ON_HOLD: 'err.rentalOnHold',
   // An account that holds no server: a few projects only, and no project access rules until its owner has a server.
   PROJECT_LIMIT_REACHED: 'err.projectLimit',
   SERVER_REQUIRED: 'err.serverRequired',

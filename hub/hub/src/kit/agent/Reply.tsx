@@ -9,8 +9,8 @@ import { BULLETS } from '../controls/Link.pure';
 import { CodeBlock, CopyButton } from '../data/Ids';
 import { formatTime } from '../format';
 import { ScrollRegion } from '../layouts/ScrollRegion';
-import { Tooltip } from '../overlays/Overlays';
 import { useStrings } from '../strings';
+import { AddressCard } from './AddressCard';
 import { COLLAPSE_LINES, kitLang, langOf, lineCount, peekOf } from './code';
 import { useFoldReport } from './folds';
 import { LinkMark } from './LinkMark';
@@ -81,11 +81,11 @@ function Inlines({ c }: { c: readonly Inline[] }) {
         // The tooltip names the host as every shown address is: a computer's ids masked (the kit Link already draws such an
         // address as a masked button; this keeps the tooltip right whatever the Link does).
         const link = (
-          <Tooltip content={t('agent.linkTip', { host: maskAddress(x.host) })}>
+          <AddressCard href={x.href} tip={t('agent.linkTip', { host: maskAddress(x.host) })}>
             <Link href={x.href} target="_blank" rel="noopener noreferrer">
               <Inlines c={x.c} />
             </Link>
-          </Tooltip>
+          </AddressCard>
         );
         return <Fragment key={i}>{link}</Fragment>;
       })}

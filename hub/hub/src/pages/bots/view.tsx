@@ -65,9 +65,10 @@ import {
   usePageLink,
   usePageShortcuts,
   useStopQuestion,
+  useStoredPaneFlag,
   type GateDraftStore,
 } from '@kit';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { UnusedAnswers } from './parts/gate-sent';
 import { queuedLabel } from './parts/queuedLabel';
 import { links as computerLinks } from '../computers/links';
@@ -88,6 +89,7 @@ import { GuideConnectLink, STATUS_TONE, useComputerGoes } from './parts/Bits';
 import { GoneCreates } from './parts/GoneCreates';
 import { railStatus } from './parts/RailLine';
 import { BotMark } from './parts/BotMark';
+import { stripRows } from './parts/stripRows';
 import { BotRailMeta, listNameClass, renderTeamCard, TeamFilters, priorityGroup, teamGridClass, type ResponseAction } from './parts/Team';
 import p from './parts/pane.module.css';
 import { jobShown } from './ready/said';
@@ -138,7 +140,23 @@ function BotsPage() {
   const [unusedAnswers] = useState<UnusedAnswers>(() => new Map());
   /** The computer whose missing sign-in the open Bot's page tells (BotPane onAloneLine). */
   const [aloneLine, setAloneLine] = useState<string | null>(null);
+  /** The open Bot's conversation alone (Focus mode), kept over a reload of this tab. It holds for the Bot it was switched on for
+   *  and the ones the slim line itself leads to; any other Bot, and one opened after the page was left, shows with its menus. */
+  const [focusOn, setFocusOn] = useStoredPaneFlag('bots', 'focus');
   const [selected] = useSelection();
+  const [aloneFor, setAloneFor] = useState<readonly string[]>(() => (selected ? [selected] : []));
+  const focused = focusOn && !!selected && aloneFor.includes(selected);
+  const setFocused = useCallback((on: boolean, to?: string) => {
+    if (on && selected) setAloneFor(to === undefined ? [selected] : [selected, to]);
+    setFocusOn(on);
+  }, [selected, setFocusOn]);
+  useEffect(() => { if (focusOn && !focused) setFocusOn(false); }, [focusOn, focused, setFocusOn]);
+  // A page one leaves is hidden or taken away: both end its effects. One that only runs its effects anew has not been left.
+  const leaving = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    clearTimeout(leaving.current);
+    return () => { leaving.current = setTimeout(() => setFocusOn(false), 0); };
+  }, [setFocusOn]);
   // Another Bot picked in the list beside an open Bot keeps every scroller where it is: the router would otherwise copy the
   // last Bot's scroll onto the new one after it is drawn, and its log, which opens at its end, would open where the last
   // reader stopped. The first Bot opened from the list alone (a phone, where the list is the screen and the page scrolls as
@@ -939,7 +957,7 @@ function BotsPage() {
     if (bots.length === 0 && !checking && !gaps && !sum.suspended) list = <Stack gap={0}>{list}<ReadyPicks /></Stack>;
   }
 
-  const subtitle = running.length === 0 && stopped.length > 0 ? t('subtitle.noRunning') : t('subtitle');
+  const allStopped = running.length === 0 && stopped.length > 0;
 
   return (
     <>
@@ -948,7 +966,8 @@ function BotsPage() {
         faq={{ items }}
         header={{
           title: t('title'),
-          subtitle,
+          subtitle: t('subtitle'),
+          ...(allStopped ? { context: t('subtitle.noRunning') } : {}),
           // One accent per screen: an open Bot's pane owns it, so New Bot stays in the header, quiet, in every desktop layout
           // (the list hidden, Details open); a one-pane screen hides the header under an open Bot, and no floating button
           // covers it (ListDetailPage primaryAsFab).
@@ -963,22 +982,34 @@ function BotsPage() {
         }]} /> : onlyStart && instead && instead !== 'wait' ? <AwayLine away={instead} /> : undefined}
         toolbar={tableDrawn && bots.length > 0 ? (parsedSel ? undefined : summary) : notices}
         list={list}
+        listStrip={webRail && rows.length > 0 ? {
+          groups: stripRows(rows, selected, (r) => (needsYou(r) ? t('status.needsYou') : railStatusFull(r))),
+          selected,
+          onPick: select,
+        } : undefined}
+        focused={focused && !!parsedSel}
         onFollow={(key) => choose(key, { replace: true })}
         detail={parsedSel && !onlyStart ? (
-          <BackToFeed href={feedLink ? backToFeed(search.from, search.feed) : undefined} botKey={selected as string}>
-            <BotPane onAloneLine={setAloneLine} row={bots.find((b) => b.key === selected)} botKey={selected as string} computers={computers} realms={realms} models={models} listLoaded={!loading && !failed && botsRead(computerOf(parsedSel.computerId))} instead={instead} cardDrafts={cardDrafts} unusedAnswers={unusedAnswers} />
+          <BackToFeed href={feedLink && !focused ? backToFeed(search.from, search.feed) : undefined} botKey={selected as string}>
+            <BotPane
+              focused={focused}
+              onFocused={setFocused}
+              needing={bots.filter((b) => b.key !== selected && needsYou(b))}
+              onAloneLine={setAloneLine} row={bots.find((b) => b.key === selected)} botKey={selected as string} computers={computers} realms={realms} models={models} listLoaded={!loading && !failed && botsRead(computerOf(parsedSel.computerId))} instead={instead} cardDrafts={cardDrafts} unusedAnswers={unusedAnswers} />
           </BackToFeed>
         ) : null}
       />
       <NewBotDrawer
         open={drawer === 'new'}
-        onClose={() => setDrawer(undefined)}
+        // The drawer has asked by then (its `guardParams`), or the Bot is made.
+        onClose={() => setDrawer(undefined, { gone: true })}
         computers={computers}
         computersLoading={computersQ.isPending}
         realms={realms}
         bots={bots}
         models={models}
         offer={offerQ.data}
+        renewOffer={offerQ.refetch}
         initialComputer={initial}
         currentComputer={shownComputer}
         onOpenBot={(key, giveLink) => go(giveLink ? `${botLinks.tab(key, 'link')}&drawer=link` : botLinks.item(key))}

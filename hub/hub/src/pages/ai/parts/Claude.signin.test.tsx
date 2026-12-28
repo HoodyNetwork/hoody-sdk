@@ -121,6 +121,22 @@ describe('the order: the terminal is drawn, its frame attaches, then the command
     expect(frame()).toBe(node);
   });
 
+  it('a Claude Code in the home folder: the command goes in with the full path the agent names', async () => {
+    const hint = '/home/ada/.local/bin/claude auth login';
+    const body = acpBody('logged_out');
+    const row = (body as { body: { report: { agents: Array<Record<string, unknown>> } } }).body.report.agents[0]!;
+    row.login_hint = hint;
+    acp.mockResolvedValue(body);
+    const c = ctx();
+    const at = { ...c, m: { ...c.m, claude: claudeOf(body, null) } } as unknown as AiCtx;
+    const u = user();
+    render(<AiProvider value={at}><ClaudeSection /></AiProvider>);
+    await u.click(screen.getByRole('button', { name: s('claude.signIn') }));
+    await flush();
+    await wait(LINK_MS);
+    expect(writes()).toEqual([[hint]]);
+  });
+
   it('a frame that never shows attached does not hold the sign-in for ever: the command is typed after the wait', async () => {
     attached = false;
     const u = user();

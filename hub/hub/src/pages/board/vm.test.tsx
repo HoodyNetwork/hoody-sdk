@@ -180,7 +180,7 @@ describe('Add a program: Virtual machine', () => {
     await open('shared', 'stopped');
     expect(within(await screen.findByRole('grid', { name: 'More' })).getByRole('row', { name: /^Virtual machine/ })).toBeInTheDocument();
     toKind('Apps');
-    expect(within(screen.getByRole('group', { name: 'Apps' })).getByText('Start it to launch apps.')).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Apps' })).getByText('Start it to open apps.')).toBeInTheDocument();
   });
 
   it("picking it moves the focus to the step's title (the row that had it is gone); a later read leaves a crumb the person focused", async () => {

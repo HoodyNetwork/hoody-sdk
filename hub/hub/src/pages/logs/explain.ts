@@ -13,11 +13,11 @@
 //     or content_filter: declined). 400 and 422 were refused before the model ran: choose another
 //     model. A 5xx, no answer, an abort after the send or an unusable 2xx is "lost": the outcome is
 //     unknown and the model may have run. Another 4xx sent nothing to the model.
-import { isRecord, providers, type Rec } from '@core';
+import { agent, isRecord, providers, type Rec } from '@core';
 import { HubLogsScrub as S } from './scrub';
 
 const KIB = 1024;
-export const LIMITS = { payload: 12 * KIB, field: 300, line: 1000, maxTokens: 700, timeoutMs: 60000, list: 100 } as const;
+export const LIMITS = { payload: 12 * KIB, field: 300, line: 1000, maxTokens: 700, timeoutMs: 60000, thinking: { maxTokens: 8000, timeoutMs: 240000 }, list: 100 } as const;
 export const FREE = 'hoody-ai/hoody-free';
 const OPEN = '<<<LOG DATA';
 const CLOSE = 'LOG DATA>>>';
@@ -124,27 +124,45 @@ export function payload(o: { subject: string; entries?: unknown[]; snapshot?: st
   return build(o.subject, ls.reverse(), (l) => field(l), true);
 }
 
+/** How hard the model thinks before it answers; '' is its own setting, and nothing is sent for it. */
+export type Level = agent.Effort | '';
+
 export interface CompletionBody {
   model: string;
   system: string;
   messages: { role: 'user'; content: string }[];
-  settings: { max_tokens: number };
+  settings: { max_tokens: number; thinking?: { type: 'enabled'; effort: agent.Effort } };
   timeout_ms: number;
 }
-export function body(spec: string, text: string, lang: string): CompletionBody {
-  return { model: spec, system: system(lang), messages: [{ role: 'user', content: text }], settings: { max_tokens: LIMITS.maxTokens }, timeout_ms: LIMITS.timeoutMs };
+/** What a model thinks counts in its answer's tokens and takes time, so a chosen level gets more of both. */
+const roomOf = (level: Level): { maxTokens: number; timeoutMs: number } => (level === '' ? LIMITS : LIMITS.thinking);
+export function body(spec: string, text: string, lang: string, level: Level = ''): CompletionBody {
+  const room = roomOf(level);
+  return { model: spec, system: system(lang), messages: [{ role: 'user', content: text }], settings: { max_tokens: room.maxTokens, ...(level === '' ? {} : { thinking: { type: 'enabled' as const, effort: level } }) }, timeout_ms: room.timeoutMs };
+}
+
+/** The level a request body carries; null when what stands there is not one body() builds. */
+export function levelIn(settings: unknown): Level | null {
+  if (keysAre(settings, ['max_tokens'])) return '';
+  if (!keysAre(settings, ['max_tokens', 'thinking'])) return null;
+  const said = (settings as Rec).thinking;
+  return keysAre(said, ['type', 'effort']) && (said as Rec).type === 'enabled' ? agent.EFFORTS.find((e) => e === (said as Rec).effort) ?? null : null;
 }
 
 const keysAre = (o: unknown, ks: string[]): boolean => isRecord(o) && Object.keys(o).sort().join() === ks.slice().sort().join();
 
-/** Only the body body() builds: the model, these instructions, one user turn of at most 12 KiB, 700 tokens and a 60 s deadline. */
+/** Only the body body() builds: the model, these instructions, one user turn of at most 12 KiB, and 700 tokens in 60 s, or what a
+ *  thinking level gets. */
 export function completionOk(c: { body: unknown }): boolean {
   const b = c.body as Rec | null | undefined;
   const m = b && b.messages;
+  const level = levelIn(b?.settings);
+  if (level === null) return false;
+  const room = roomOf(level);
   return keysAre(b, ['model', 'system', 'messages', 'settings', 'timeout_ms']) && typeof (b as Rec).model === 'string' && SPEC.test((b as Rec).model as string) &&
     typeof (b as Rec).system === 'string' && SYSTEM_RE.test((b as Rec).system as string) && Array.isArray(m) && m.length === 1 && keysAre(m[0], ['role', 'content']) &&
     (m[0] as Rec).role === 'user' && typeof (m[0] as Rec).content === 'string' && (m[0] as Rec).content !== '' && bytes((m[0] as Rec).content as string) <= LIMITS.payload &&
-    keysAre((b as Rec).settings, ['max_tokens']) && ((b as Rec).settings as Rec).max_tokens === LIMITS.maxTokens && (b as Rec).timeout_ms === LIMITS.timeoutMs;
+    ((b as Rec).settings as Rec).max_tokens === room.maxTokens && (b as Rec).timeout_ms === room.timeoutMs;
 }
 
 // ── where things live ──────────────────────────────────────────────────────
@@ -208,7 +226,8 @@ const find = (rows: ModelRow[], spec: string | null): ModelRow | null => rows.fi
 export type Outcome =
   | { state: 'answer' | 'cut'; text: string }
   | { state: 'declined' | 'lost' | 'empty' | 'busy' | 'old' | 'refused' | 'stale' | 'notSent' | 'closed' }
-  | { state: 'choose'; code: string; notSent?: true };
+  /** `level`: the model does not have the thinking level; the levels it takes, where the agent named them. */
+  | { state: 'choose'; code: string; notSent?: true; level?: { efforts?: readonly string[] } };
 
 export function answerOf(res: unknown): Outcome {
   const r = isRecord(res) ? res : null;
@@ -220,13 +239,15 @@ export function answerOf(res: unknown): Outcome {
   return !clean.trim() ? { state: 'empty' } : { state: stop === 'max_tokens' || stop === 'model_context_window_exceeded' ? 'cut' : 'answer', text: clean };
 }
 
-interface Failure { status?: unknown; code?: unknown; kind?: unknown; notSent?: unknown; stale?: unknown; superseded?: unknown; pending?: unknown }
+interface Failure { status?: unknown; code?: unknown; details?: unknown; kind?: unknown; notSent?: unknown; stale?: unknown; superseded?: unknown; pending?: unknown }
 export function failureOf(err: unknown): Outcome {
   const e = (err || {}) as Failure;
   const st = e.status;
   if (e.notSent) return { state: e.stale || e.superseded || e.code === 'stale' ? 'stale' : 'notSent' };
   if (e.pending || e.kind === 'pending' || typeof st !== 'number' || st === 0 || st >= 500 || (st >= 200 && st < 300)) return { state: 'lost' };
   if (e.stale || e.superseded) return { state: 'stale' };
+  const takes = typeof e.code === 'string' ? agent.refusedLevel(e.code, isRecord(e.details) ? e.details : null) : undefined;
+  if (takes !== undefined) return { state: 'choose', code: 'unsupported_setting', level: takes ? { efforts: takes } : {} };
   if (st === 400 || st === 422) return { state: 'choose', code: e.code === 'model_unavailable' || e.code === 'unsupported_setting' ? e.code : 'bad_request' };
   return { state: st === 429 ? 'busy' : st === 404 || st === 405 ? 'old' : 'refused' };
 }
@@ -298,23 +319,23 @@ export function session(o: SessionOptions) {
   }
 
   /** One request per call, never resent. Resolves an outcome; never rejects. */
-  async function run(spec: string): Promise<Outcome> {
+  async function run(spec: string, level: Level = ''): Promise<Outcome> {
     if (ended) return { state: 'closed' };
     if (typeof spec !== 'string' || !SPEC.test(spec)) return { state: 'choose', code: 'model_unavailable', notSent: true };
     if (ctrl) ctrl.abort();
     const c = ctrl = new AbortController();
     let r: Outcome;
-    try { r = answerOf(await o.call('POST', '/completions', body(spec, pl.text, lang), { signal: c.signal, recovers: true })); } catch (e) { r = failureOf(e); }
+    try { r = answerOf(await o.call('POST', '/completions', body(spec, pl.text, lang, level), { signal: c.signal, recovers: true })); } catch (e) { r = failureOf(e); }
     if (ctrl === c) ctrl = null;
     return c.signal.aborted || !alive() ? { state: 'closed' } : r;
   }
   function end(): void { ended = true; gen++; if (ctrl) { ctrl.abort(); ctrl = null; } }
   return {
     payload: pl, lang, system: system(lang), models, run, end, alive,
-    body: (spec: string) => body(spec, pl.text, lang),
+    body: (spec: string, level: Level = '') => body(spec, pl.text, lang, level),
     choose: (spec: string): boolean => !!o.saved && SPEC.test(spec) && o.saved.set(spec),
     /** At most this much at list price: input as bytes / 3 tokens, the whole answer. */
-    estimate: (row: ModelRow | null): number | null => row && row.price ? (Math.ceil((bytes(pl.text) + bytes(system(lang))) / 3) * row.price.in + LIMITS.maxTokens * row.price.out) / 1e6 : null,
+    estimate: (row: ModelRow | null, level: Level = ''): number | null => row && row.price ? (Math.ceil((bytes(pl.text) + bytes(system(lang))) / 3) * row.price.in + roomOf(level).maxTokens * row.price.out) / 1e6 : null,
   };
 }
 export type ExplainSession = ReturnType<typeof session>;

@@ -8,8 +8,8 @@
  Board                 │  ── Snapshots ────────────────────────────────────────────────────────── [+ Take a snapshot] ─
  Demo                  │  A snapshot keeps the VM's disk as it is now, so you can go back to it.
  Vault                 │  · No snapshots yet
-                       │    Take one before a risky change.
-On atlas ▾             │
+                       │    Hoody takes none by itself. Take one before a
+On atlas ▾             │    big change, so you can go back to it.
  Programs              │
  Schedules             │
  Scripts               │

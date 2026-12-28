@@ -86,14 +86,12 @@ export const useSetRealms = () => source.useMutation<unknown, SetVars>('setRealm
 
 const computerQ = defineQuery<unknown, unknown, { id: string }>(routes.computer, { input: (p) => ({ params: { id: p.id } }) });
 /** A computer's realms, read fresh; null when the read did not answer, answered for another computer, or its
- *  realm_ids is missing or malformed (realmSetOf): nothing is then sent over it. */
+ *  realm_ids is missing or malformed (realmSetOf): nothing is then sent over it. Null at once without a connection: a
+ *  read that waited for it would let the write go by itself, long after the press. */
 export async function readComputerRealms(id: string): Promise<string[] | null> {
-  try {
-    const row = (await computerQ.fetch({ id }) as { data?: unknown } | null)?.data;
-    return (row as { id?: unknown } | null)?.id === id ? realmsOf(row) : null;
-  } catch {
-    return null;
-  }
+  const got = await computerQ.readFresh({ id }, { own: true });
+  const row = (got?.data as { data?: unknown } | null | undefined)?.data;
+  return (row as { id?: unknown } | null | undefined)?.id === id ? realmsOf(row) : null;
 }
 
 /** A name write's error, as the engine's outcome: refused before sending, stopped, refused, or may have gone through. */

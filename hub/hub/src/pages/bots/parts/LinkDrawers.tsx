@@ -1,12 +1,13 @@
 // The drawers behind the Link and keys tab: Give it a link, New key / Edit key, Limits and
 // websites, and Re-point. Each says its outcome in words and never resends an unknown send.
-import { Band, Button, ChoiceCards, ComputerLetter, useComputerChoice, useComputerStateWord, ConfirmDialog, DateField, EmptyState, FormSection, OutcomeBanner, RowNote, SecretField, SettingGroup, SettingRow, SettingSwitch, Stack, TextButton, TextField, Drawer, Why, flagged, useStrings } from '@kit';
+import { Band, Button, ChoiceCards, ComputerLetter, useComputerChoice, useComputerStateWord, ConfirmDialog, DateField, EmptyState, FormSection, IconButton, OutcomeBanner, RowNote, SecretField, SettingGroup, SettingRow, SettingSwitch, Stack, TextButton, TextField, Drawer, Why, flagged, useStrings } from '@kit';
 import { parseAllowlist } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { heldAttempt, holderNoteTooLong, keyNotesTooLong, type BotLink, type BotView, type Change, type Computer, type EditKeyFields, type KeyAccess, type KeyAccessCap, type KeyFields, type LinkKey, type LinkOffer, type MintResult } from '../data';
 import { LIMITS, MINT_LOCKED, expiryFromDate, followFields, followLimits, freeKeyName, keyNameOk, keyNameTaken, labelProblem, limitProblem, parseBotKey, previewUrl, sameLimit, settleField, settleLimit, type FieldsDraft, type LimitName } from '../logic';
 import { pageFaq } from '../faq';
 import strings from '../strings.en.json';
+import { useAnotherName, type RenewOffer } from './anotherName';
 import accessWords from './link/Access.strings.en.json';
 import { KeyAccessField, KeyFilesField, KeyOpens, MadeAccess } from './link/KeyAccess';
 import words from './link/Link.strings.en.json';
@@ -24,6 +25,7 @@ export function GiveLinkDrawer({
   onClose,
   bot,
   offer,
+  renewOffer,
   create,
   onDone,
 }: {
@@ -31,34 +33,40 @@ export function GiveLinkDrawer({
   onClose: () => void;
   bot: BotView;
   offer: LinkOffer | undefined;
+  /** Reads the offer again, for another suggested name; without it the field has no button for one. */
+  renewOffer?: RenewOffer;
   create: Change<BotLink, { label: string; cors: boolean }>;
   /** Called in place of onClose once the create is done (never on a failed or unknown one): the page decides where to go. */
   onDone?: () => void;
 }) {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
-  const [label, setLabel] = useState('');
+  // What the person typed; null while the suggested name stands in the field.
+  const [typed, setTyped] = useState<string | null>(null);
+  const another = useAnotherName(offer, renewOffer);
   const [cors, setCors] = useState(true);
   // The name the last Create link of this opening was sent with: a refusal of the name is said at the field until the name
   // changes.
   const [sent, setSent] = useState<string | null>(null);
   useEffect(() => {
     if (!open) return;
-    setLabel('');
+    setTyped(null);
+    another.drop();
     setSent(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- each opening starts afresh, once
   }, [open]);
-  const problem = label === '' ? null : labelProblem(label);
-  // An empty field stands for the suggested name the preview shows, and that name is sent: without one the API would pick
-  // another, and the link would get a different address than the one shown here.
-  const name = label || (offer?.suggestedLabel ?? '');
+  const problem = typed ? labelProblem(typed) : null;
+  // A field emptied by hand stands for the suggested name the preview shows, and that name is sent: without one the API
+  // would pick another, and the link would get a different address than the one shown here.
+  const name = typed || another.suggested;
   // The API's own refusals of a name that passes the rule here (409): taken (names are permanent), or reserved.
   const refusedLabel = create.outcome === 'failed' && (create.code === 'BOT_LABEL_TAKEN' || create.code === 'BOT_LABEL_RESERVED') ? create.code : null;
   const labelRefused = refusedLabel !== null && sent === name;
   // While a create runs or may have gone through, the address is the one it was sent with: the suggestion is another one by
   // then (the next link's). A form opened over such a create does not know that name, and shows none.
   const unsure = create.running || create.outcome === 'pending';
-  const suggested = unsure ? sent ?? '' : offer?.suggestedLabel ?? '';
-  const preview = offer ? previewUrl(unsure ? '' : label, offer.zone, suggested) : '';
+  const suggested = unsure ? sent ?? '' : another.suggested;
+  const preview = offer ? previewUrl(unsure ? '' : typed ?? '', offer.zone, suggested) : '';
   const ready = offer?.door === 'ready';
   return (
     <Drawer overlayId="bots-give-link-drawer" resizeKey="bots-give-link"
@@ -67,7 +75,9 @@ export function GiveLinkDrawer({
       size="sm"
       title={t('giveLink.title')}
       subtitle={t('giveLink.desc', { name: bot.name })}
-      dirty={label !== ''}
+      dirty={Boolean(typed)}
+      // In these drawers the footer reports the running write, and the page stays free to leave during one.
+      {...(create.running ? {} : { guardParams: ['drawer'] })}
       footer={
         <DrawerFooter
           cancelLabel={t('ui.cancel')}
@@ -76,8 +86,14 @@ export function GiveLinkDrawer({
           pending={create.outcome === 'pending'}
           isDisabled={!ready || problem !== null || create.outcome === 'pending'}
           onSubmit={() => {
+            if (typed) another.drop();
+            else another.hold();
             setSent(name);
-            void create.run({ label: name, cors }).then((r) => r.outcome === 'done' && (onDone ?? onClose)());
+            void create.run({ label: name, cors }).then((r) => {
+              // It may have been made with this name: once that is dismissed, the form is for the next link.
+              if (r.outcome === 'pending') another.drop();
+              if (r.outcome === 'done') (onDone ?? onClose)();
+            });
           }}
           note={
             <>
@@ -95,7 +111,7 @@ export function GiveLinkDrawer({
           <div role="group" aria-label={t('giveLink.previewLabel')} className={s.field}>
             <RowNote>{t('giveLink.previewLabel')}</RowNote>
             <div className={s.mono}>
-              {/* The address follows the typed name: a change is announced, never interrupting. */}
+              {/* The address follows the name in the field: a change is announced, never interrupting. */}
               {livePreview(offer?.zoneFrom === 'platform' && preview ? t('link.platformPreview', { url: preview }) : preview || t('link.noZone'))}
             </div>
             <RowNote>{t('giveLink.keyNext')}</RowNote>
@@ -103,11 +119,16 @@ export function GiveLinkDrawer({
         )}
         <TextField
           label={t('giveLink.labelField')}
-          description={t('giveLink.labelHelp')}
+          description={t(another.none && ready ? 'giveLink.noOther' : 'giveLink.labelHelp')}
           placeholder={suggested || undefined}
-          value={label}
-          onChange={setLabel}
+          // The name that is sent, always: locked on it while a create runs or may have gone through.
+          value={unsure ? suggested : typed ?? suggested}
+          onChange={(v) => { another.drop(); setTyped(v); }}
+          // Left empty, the field takes the suggested name back.
+          onBlur={() => { if (typed === '') setTyped(null); }}
+          isDisabled={unsure}
           mono
+          suffix={renewOffer && <IconButton icon="reload" size="sm" variant="ghost" label={t('newBot.reroll')} busy={another.asking} isDisabled={unsure || !ready} onPress={() => another.ask(name, () => setTyped(null))} />}
           errorMessage={problem ? t(`label.err.${problem}`) : labelRefused ? t(refusedLabel === 'BOT_LABEL_TAKEN' ? 'label.err.taken' : 'label.err.reserved') : undefined}
         />
         <SettingGroup title={t('linkSet.browser')}>
@@ -337,6 +358,7 @@ export function KeyDrawer({
       title={secret ? t('secret.title', { name }) : forKey ? t('keyForm.editTitle') : t('keyForm.newTitle')}
       subtitle={secret ? w('reveal') : t('keyForm.desc')}
       dirty={!lost && (Boolean(secret) || name !== startName || rightEdited || filesEdited || ips !== (editing?.allowlist.join('\n') ?? '') || expiryTouched || notes !== (editing?.notes ?? '') || holder !== (editing?.holderNote ?? ''))}
+      {...(act.running ? {} : { guardParams: ['drawer'] })}
       discardText={secret ? t('secret.closeAsk') : undefined}
       discardLabel={secret ? t('secret.closeNow') : undefined}
       footer={
@@ -547,6 +569,7 @@ export function LimitsDrawer({
       isOpen={open && link !== null}
       onOpenChange={(o) => !o && onClose()}
       dirty={limitsEdited(link, cors, lim)}
+      {...(patch.running ? {} : { guardParams: ['drawer'] })}
       size="sm"
       title={t('linkSet.title')}
       subtitle={t('linkSet.desc')}

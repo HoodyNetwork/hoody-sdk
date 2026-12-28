@@ -1,14 +1,16 @@
-// Vitest: the new-command form says who the command runs as: the main account can use sudo without a
+// Vitest: a new command says, under More options, who it runs as: the main account can use sudo without a
 // password, so most commands never need Root. The line follows the choice and is read with the group; the InfoTip
 // on "Run as" names what the setting is.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
+import { newWindow, pickKind } from './testNew';
 
 async function openCommandForm() {
   await renderPage(page, { path: '/schedules?edit=new' });
-  await userEvent.click(await screen.findByRole('button', { name: new RegExp(strings['new.cmd']) }));
+  await pickKind(await newWindow(), 'command');
+  await userEvent.click(screen.getByRole('button', { name: strings['nw.more'] }));
   return screen.getByRole('radiogroup', { name: strings['e.user'] });
 }
 

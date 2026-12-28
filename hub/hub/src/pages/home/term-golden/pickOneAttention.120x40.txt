@@ -7,8 +7,8 @@
  Domains               │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Board                 │  │ Ask atlas to…                                                                        [Ask]█
  Demo                  │  atlas is not running. Start it first, then ask.                                             █
- Vault                 │  [Install the popular coding agents] [↻ Keep my app running after restarts]                  █
-                       │  [◷ Back up my files daily] [Create a Bot that…]                                             █
+ Vault                 │  [Install or update coding agents] [↻ Start my apps after every restart]                     █
+                       │  [◷ Copy my home folder every night] [Create a Bot that…]                                    █
 On atlas ▾             │                                                                                              █
  Programs              │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
  Schedules             │  atlas ● Stopped · SG Swift Otter  ▷ Start                                                   █

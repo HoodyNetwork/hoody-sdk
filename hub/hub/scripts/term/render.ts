@@ -38,7 +38,7 @@ import type * as TLayoutcheck from '../../src/term/prim/layoutcheck';
 import type * as TSecretScreenCtx from '../../src/term/app/secret-screen-ctx';
 import type * as TReact from 'react';
 import { installStyleTable } from './style-table';
-import { installTermLoader, loadRecords, type LoadRecord } from './loader';
+import { installTermLoader, lateImports, loadRecords, type LoadRecord } from './loader';
 import { holdFixtureClock, reseedRandom } from './clock';
 import { HELD_SITES, idleState, pendingText, releaseHeldTimers, resetTimerLedger, trackTimers, whenIdle, type IdleState } from '../../src/term/app/idle';
 
@@ -200,11 +200,11 @@ const trackedSubtle = new WeakSet<object>();
 // then while React held the fallback it had just shown (it keeps one up to 300 ms before it shows the content, on a
 // timer of its own), the app looked idle, and a slow host settled on the fallback (Home's "Your computer" card as
 // "Loading…"). Each manifest's `load` is counted while in flight; settle is busy while one is, and for React's hold
-// after the last one answered. The palette's readers of what a page's view leaves out (searchHide) count too: it mounts
+// after the last one answered. The palette's readers of what a page's view leaves out (searchHide) or finds by the typed words (searchFind) count too: it mounts
 // them when it opens, and the text typed meanwhile was drawn only after them, so a test's Enter ran a row of the old list.
 // So does the part at the end of an open Questions row (questionsAside), drawn when a person opens the questions.
 type Loads = { load: () => Promise<unknown> };
-type ContributingPage = { widgets?: Loads[]; tileViews?: Loads[]; topBar?: Loads; navCount?: Loads; searchHide?: Loads; questionsAside?: Loads };
+type ContributingPage = { widgets?: Loads[]; tileViews?: Loads[]; topBar?: Loads; navCount?: Loads; searchHide?: Loads; searchFind?: Loads; questionsAside?: Loads };
 /** React's hold of a fallback it has shown (its FALLBACK_THROTTLE_MS is 300), with room for the commit after it. */
 const FALLBACK_HOLD_MS = 350;
 let contributionLoads = 0;
@@ -212,7 +212,7 @@ let contributionAnsweredAt = -Infinity;
 const countedLoads = new WeakSet<object>();
 function countContributionLoads(pages: readonly ContributingPage[]): void {
   for (const p of pages) {
-    for (const c of [...(p.widgets ?? []), ...(p.tileViews ?? []), ...(p.topBar ? [p.topBar] : []), ...(p.navCount ? [p.navCount] : []), ...(p.searchHide ? [p.searchHide] : []), ...(p.questionsAside ? [p.questionsAside] : [])]) {
+    for (const c of [...(p.widgets ?? []), ...(p.tileViews ?? []), ...(p.topBar ? [p.topBar] : []), ...(p.navCount ? [p.navCount] : []), ...(p.searchHide ? [p.searchHide] : []), ...(p.searchFind ? [p.searchFind] : []),...(p.questionsAside ? [p.questionsAside] : [])]) {
       if (countedLoads.has(c)) continue;
       countedLoads.add(c);
       const load = c.load;
@@ -362,10 +362,12 @@ export async function renderPage(o: RenderPageOptions): Promise<PageSession> {
     let settleFrames = 0;
     let pending: IdleState = idleState(core.queryClient);
     const settle = async (): Promise<string> => {
-      // A page still importing its modules (a lazy view) is not settled: the module count is part of the frame.
+      // A page still importing its modules (a lazy view) is not settled: the module count is part of the frame, and a panel
+      // of the page's own whose code is under way counts like a view (loader.ts lateImports). Without it the first case
+      // to open such a panel drew its "Loading…", and the cases after it, in the same process, drew the panel.
       const r = await whenIdle({
         queryClient: core.queryClient,
-        views: viewsLoading,
+        views: () => viewsLoading() + lateImports(),
         still: STILL,
         // Settling ends as soon as the app is idle; the deadline only bounds a case that never is (loaded hosts render
         // a big page for seconds).
@@ -388,7 +390,7 @@ export async function renderPage(o: RenderPageOptions): Promise<PageSession> {
       while (performance.now() < until) {
         await t.renderOnce();
         const f = t.captureCharFrame();
-        const st = idleState(core.queryClient, viewsLoading());
+        const st = idleState(core.queryClient, viewsLoading() + lateImports());
         const quiet = st.views === 0 && st.immediates === 0 && st.measuring === 0 && st.timers.length <= (heldAnswers?.size ?? 0);
         same = quiet && f === last ? same + 1 : 0;
         last = f;

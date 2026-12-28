@@ -85,14 +85,24 @@
 //     a decrypt on its way, a changed leaf read again or a conflict's winner reads 'locked' (the verification fence). A rotation is announced too: other tabs drop the old key handles, and values
 //     opened from a copy whose key it deleted lock once the vault's keys are read again; a read refused, or not
 //     answered within KEYS_DEADLINE_MS, locks every opened value and is retried (0.5/2/8 s), then the account closes.
+//   - Leaving: a page that goes gets no more answers from WebCrypto (and a hidden one may go without another event), so
+//     the changes still on their way are then written at once as one sealed note under LEFT + a name of this page's own
+//     (noteLeaving; the envelope's slow part is done ahead, crypt/ahead.ts). A save that ends with nothing else on its way removes it. The next opening of the
+//     account (before a key is rotated away), or another open tab that hears of it, takes the changes over through
+//     persist(), so every rule above holds for them. Each names the stored state it was made against: anything else
+//     stored by then stays and the change goes; of two for one slot the newer goes first. A note opens only for its
+//     account and sign-in, an opening removes every other one, sign-out purges them all, and none is written once the
+//     session is gone or where the registry does not list LEFT. Not covered: storage that is full or does not outlast
+//     the page, a page that ends without being hidden first (a crash), and a sign-out before the next opening.
 // Nothing here logs: keys, IVs and values never reach a log line, and there is no telemetry.
 import { capture, loggingOut, subscribe as onCore } from './ctx';
+import { readyEnvelope, type ReadyEnvelope } from './crypt/ahead';
 import * as E from './crypt/envelope';
 import type { AccountRecord, Vault } from './crypt/vault';
 import { hostEnv, registrationGroup, type HostLocks, type KeyValueStore } from './host-env';
 import { partitioned, type Partitioned, type StorePut, type StoreReset, type StoreScope } from './kit-io';
 import { accountEnded, onTeardown } from './realm';
-import { onBeforeAuthPurge, shared, storageEntry } from './session';
+import { holds, onBeforeAuthPurge, shared, storageEntry } from './session';
 import { isPlainRecord } from './shape';
 
 const UID = /^(?!__proto__$)[A-Za-z0-9_-]{1,64}$/;
@@ -136,6 +146,8 @@ interface Entry {
   base?: string | null;
   /** While dirty: the stored leaf's JSON the write was made against (null: nothing stored). */
   expect?: string | null;
+  /** While dirty: when the value was set. */
+  at?: number;
   unsaved?: boolean;
   /** This page's accepted write was not stored: another tab stored the slot first, and its value shows (status
    *  'conflict' until the next write or a newer stored value). */
@@ -163,6 +175,10 @@ interface Account {
    *  While they differ the vault's state is unknown and nothing of the account opens. */
   fence: number;
   cleared: number;
+  /** The digest of this sign-in (null: a session without an id): a note belongs to one. */
+  signIn: string | null;
+  /** Envelopes for this page's notes, their slow part done (stockSpare). */
+  spare: ReadyEnvelope[];
 }
 const unverified = (a: Account) => a.fence !== a.cleared;
 
@@ -197,6 +213,17 @@ const decrypting = new Set<string>();
 const migrating = new Set<string>();
 /** The newest write of each slot (account, key, part), by sequence number. */
 const latest = new Map<string, number>();
+/** An accepted write not stored yet, as a note of this page tells it. */
+interface Outgoing {
+  readonly a: Account; readonly key: string; readonly part: string; readonly seq: number; readonly text: string;
+  readonly expect: string | null; readonly at: number;
+  /** A sign-out purge or a Forget came since: it stores nothing. */
+  readonly stale: () => boolean;
+  /** A note tells it (this page's, or the one it came from), so another tab may store it too. */
+  noted: boolean;
+}
+/** By account, key and part. */
+const outgoing = new Map<string, Outgoing>();
 /** Moves at every sign-out purge (and every teardown other than a realm switch). */
 let purgeGen = 0;
 const hookedShared = new WeakSet<object>();
@@ -551,6 +578,7 @@ function watch(): void {
   onTeardown((reason) => {
     if (reason === 'switch') return;
     purgeGen++;
+    dropNotes();
     dropMarks(null); // prefs drops every page copy of an account value at such a teardown
     const uid = endedUid(), ending = loggingOut() || accountEnded();
     // Not a sign-out the person asked for: plaintext over VALUE_MAX goes now, before the seal starts (the page may
@@ -569,6 +597,7 @@ function watch(): void {
     hostEnv().onExternalChange((_area, k) => { // another context wrote storage (web: the 'storage' event; any area, as before)
       const a = acct;
       if (!a) return;
+      if (k !== null && k.startsWith(LEFT)) { takeOver(a, k); return; }
       for (const [id, e] of cache) {
         const cut = id.indexOf('\n'), key = id.slice(0, cut);
         if (e.unsaved && (k === null || k === key)) unsavedRetry.get(key)?.(a, id.slice(cut + 1), true);
@@ -584,8 +613,9 @@ function watch(): void {
   }); // no channel (the terminal host has no other tab): the vault epoch still stops this tab's writes
   // A tab that missed a message (frozen, in the back/forward cache) checks the vault when it shows again.
   const recheck = () => { void recheckVault(); };
-  own(() => { hostEnv().onVisibilityChange(() => { let shows = true; try { shows = hostEnv().visible(); } catch { /* no document */ } if (shows) recheck(); }); });
-  own(() => { hostEnv().onLifecycle('pageshow', recheck); });
+  own(() => { hostEnv().onVisibilityChange(() => { let shows = true; try { shows = hostEnv().visible(); } catch { /* no document */ } going = !shows; if (shows) recheck(); else noteLeaving(); }); });
+  own(() => { hostEnv().onLifecycle('pageshow', () => { going = false; recheck(); }); });
+  own(() => { hostEnv().onLifecycle('pagehide', () => { going = true; noteLeaving(); }); });
 }
 
 /** Hears "forget on this browser" of an account (this tab's, another tab's, or found by a write or a recheck). */
@@ -757,7 +787,7 @@ function sync(): void {
   if (acct && acct.uid === uid && (acct.sid === sid || sid === null)) return;
   if (acct) close();
   if (!uid) return;
-  const a: Account = { uid, sid, vault: vault(), gen: ++gen, phase: 'loading', active: null, bases: new Map(), migrated: new Set(), rec: { account: uid, active: null, signIn: null, migrated: [] }, epoch: null, ready: Promise.resolve(), fence: 0, cleared: 0 };
+  const a: Account = { uid, sid, vault: vault(), gen: ++gen, phase: 'loading', active: null, bases: new Map(), migrated: new Set(), rec: { account: uid, active: null, signIn: null, migrated: [] }, epoch: null, ready: Promise.resolve(), fence: 0, cleared: 0, signIn: null, spare: [] };
   acct = a;
   a.ready = load(a).catch(() => {
     if (acct !== a) return;
@@ -778,11 +808,14 @@ async function load(a: Account): Promise<void> {
   const v = a.vault;
   if (!globalThis.crypto || !globalThis.crypto.subtle) throw new Error('CRYPTO_UNAVAILABLE');
   const sidHash = a.sid ? await E.digest('hoody-hub/signin\n' + a.uid + '\n' + a.sid) : null;
+  a.signIn = sidHash;
+  let left: Left[] = [];
   // The vault part finishes even when the account is no longer shown: writes made under it still need its key.
   await exclusive(a.uid, async () => {
     let rec = (await v.account(a.uid)) || { account: a.uid, active: null, signIn: null, migrated: [] };
     const bases = await v.keys(a.uid);
     const usable = rec.active !== null && bases.has(rec.active);
+    left = await readNotes(a, bases, usable); // before a key they need is deleted; without a key nothing is judged
     const rotate = usable && sidHash !== null && rec.signIn !== sidHash;
     const stray = [...bases.keys()].some((id) => id !== rec.active);
     let target: string | null = null, signIn = rec.signIn;
@@ -820,8 +853,11 @@ async function load(a: Account): Promise<void> {
     a.bases = bases;
     a.migrated = new Set(rec.migrated);
     a.epoch = rec.epoch ?? null;
+    // The same value resealed above, still under the lock: the change is made against that copy now.
+    for (const l of left) l.against = stateOf(l.key, a.uid, l.part) ?? l.against;
   });
   if (!live(a)) { a.phase = 'closed'; return; }
+  stockSpare(a);
   // Decrypt everything of the account now, so the first render reads opened values.
   for (const l of sealedLeaves(a.uid, a.rec?.declared).leaves) {
     const s: E.Slot = { account: a.uid, part: l.part, key: l.key };
@@ -846,6 +882,7 @@ async function load(a: Account): Promise<void> {
     slotKeys.clear();
     lockRevoked(a);
   }
+  for (const l of left) adopt(a, l);
   a.phase = 'open';
   scheduleSweep(a);
 }
@@ -961,6 +998,7 @@ export async function forgetThisBrowser(): Promise<boolean> {
       // Keys deleted and a new epoch in one transaction: a tab that opened the account before this stores nothing
       // more, even under the next key; an interrupted Forget changes nothing more.
       await v.forget(a.uid, E.newKeyId());
+      dropNotes(true); // nothing opens them any more
     });
   } catch { return false; } finally {
     forgotten(a.uid);
@@ -1004,6 +1042,193 @@ export async function openBlob(uid: string, key: string, part: string, env: unkn
     const opened = await openLeaf(a.bases, { account: uid, part, key }, env);
     return opened && live(a) && a.phase === 'open' && !unverified(a) ? opened.text : null;
   } catch { return null; }
+}
+
+// ---- the note of a page that goes ----
+
+/** Where notes lie: one key per page. */
+const LEFT = 'hub.v3.left.';
+/** An account's writes on their way fit into one note up to this many bytes (two of the largest values). */
+const NOTE_ROOM = 131072;
+/** Notes a page can write before new envelopes are ready: hidden, gone, and a change made in between. */
+const SPARES = 3;
+/** This page's key under LEFT, once it wrote a note. */
+let noteKey: string | null = null;
+/** The writes this page's note tells (their numbers). */
+let noteTells = '';
+/** Notes to remove once nothing is on its way: this page's, and those it took changes from. */
+const heldNotes = new Set<string>();
+/** The page is hidden or goes: a change made now is noted at once. */
+let going = false;
+const noteSlot = (uid: string): E.Slot => ({ account: uid, part: '', key: LEFT });
+
+/** A change read from a note. `against`: the stored state it was made against (stateOf). */
+interface Left { readonly from: string; readonly key: string; readonly part: string; readonly text: string; readonly at: number; against: string | null }
+
+/** A stored leaf's JSON by name: null (nothing stored), its envelope's key and IV (each seal has its own), or 'plain'. */
+function stateName(text: string | null): string | null {
+  if (text === null) return null;
+  let env: ReturnType<typeof E.asEnvelope> = null;
+  try { env = E.asEnvelope(JSON.parse(text)); } catch { env = null; }
+  return env ? env.k + env.iv : 'plain';
+}
+function stateOf(key: string, uid: string, part: string): string | null {
+  const leaf = leafIn(readDoc(key), uid, part);
+  return stateName(leaf === undefined ? null : JSON.stringify(leaf));
+}
+
+/** Makes the account's envelopes for notes, in the background: the slow part, so that a note itself waits for nothing.
+ *  Only where a page can be left (a terminal's end waits for its writes). */
+function stockSpare(a: Account): void {
+  const id = a.active, base = id === null ? undefined : a.bases.get(id);
+  if (id === null || !base || hostEnv().browserPage !== true) return;
+  a.spare = a.spare.filter((r) => r.k === id);
+  const missing = SPARES - a.spare.length;
+  if (missing <= 0) return;
+  busy++;
+  void Promise.all(Array.from({ length: missing }, () => readyEnvelope(base, noteSlot(a.uid), id, NOTE_ROOM)))
+    .then((made) => { for (const r of made) if (a.active === id && a.spare.length < SPARES) a.spare.push(r); }, () => { /* no note then: a save is as safe as its time */ })
+    .finally(() => { busy--; });
+}
+
+/** Writes this page's changes still on their way as its note, now: nothing here waits. */
+function noteLeaving(): void {
+  const a = acct, b = box();
+  // Without a sign-in to name, a later one could not tell the note from its own: none is written.
+  if (!a || !b || a.phase !== 'open' || a.signIn === null || loggingOut() || accountEnded()) return;
+  const due = [...outgoing].filter(([wid, o]) => o.a === a && latest.get(wid) === o.seq && !o.stale()).map(([, o]) => o).sort((x, y) => y.at - x.at || y.seq - x.seq);
+  const tells = due.map((o) => o.seq).join();
+  if (!due.length || tells === noteTells) return;
+  try {
+    // Another tab may have signed out, or in as someone else, before this page heard of it.
+    const pg = capture().page, ours = () => !pg || holds(pg);
+    if (!storageEntry('local', LEFT) || !ours()) return;
+    const ready = a.spare.find((r) => a.bases.has(r.k));
+    if (!ready) return;
+    const told: Outgoing[] = [], enc = new TextEncoder();
+    let head = '', room = NOTE_ROOM;
+    for (const o of due) {
+      const row = JSON.stringify({ k: o.key, p: o.part, x: stateName(o.expect), at: o.at, n: o.text.length });
+      const size = enc.encode(row + o.text).length + 200; // the head around the rows, once, is below that
+      if (size > room) continue; // the newest that fit
+      room -= size;
+      head += (head ? ',' : '') + row;
+      told.push(o);
+    }
+    const env = ready.seal(`{"s":${JSON.stringify(a.signIn)},"w":[${head}]}\n` + told.map((o) => o.text).join(''));
+    a.spare = a.spare.filter((r) => r !== ready);
+    if (!env) return;
+    noteKey ??= LEFT + E.newKeyId();
+    b.setItem(noteKey, JSON.stringify({ v: 1, u: a.uid, e: env }));
+    heldNotes.add(noteKey);
+    noteTells = tells;
+    for (const o of told) o.noted = true;
+    if (!ours()) dropNotes(); // signed out while it was written
+  } catch { /* storage is full or refused it: the save itself goes on */ }
+  stockSpare(a);
+}
+
+/** Removes the notes whose changes this page saved or keeps, or with `all` every note; true when one was there. */
+function dropNotes(all = false): boolean {
+  const b = box();
+  let any = false;
+  try {
+    if (b && all) for (const k of storedKeys(b).keys) if (k.startsWith(LEFT)) heldNotes.add(k);
+    for (const k of heldNotes) if (b && b.getItem(k) !== null) { any = true; b.removeItem(k); }
+  } catch { /* refused: an opening removes it (its changes are stored, or not the newest) */ }
+  heldNotes.clear();
+  noteTells = '';
+  return any;
+}
+
+/** A write ended stored, superseded or given up: with nothing else on its way the notes have done their work. */
+function landed(wid: string, seq: number): void {
+  if (outgoing.get(wid)?.seq === seq) outgoing.delete(wid);
+  if (!outgoing.size && heldNotes.size) dropNotes();
+}
+
+/** What a note says, checked field by field; null when it is not one. */
+function noteText(text: string): { signIn: unknown; changes: Array<Omit<Left, 'from'>> } | null {
+  try {
+    const cut = text.indexOf('\n'), head: unknown = JSON.parse(text.slice(0, cut));
+    if (cut < 0 || !isPlainRecord(head) || !Array.isArray(head.w)) return null;
+    const changes: Array<Omit<Left, 'from'>> = [];
+    let from = cut + 1;
+    for (const r of head.w as unknown[]) {
+      if (!isPlainRecord(r)) return null;
+      const { k, p, x, at, n } = r;
+      if (typeof k !== 'string' || typeof p !== 'string' || (p !== '' && !PART.test(p)) || (x !== null && typeof x !== 'string') || typeof at !== 'number' || typeof n !== 'number') return null;
+      const value = text.slice(from, from += n);
+      JSON.parse(value);
+      changes.push({ key: k, part: p, text: value, at, against: x });
+    }
+    return from === text.length ? { signIn: head.s, changes } : null;
+  } catch { return null; }
+}
+
+/** The changes in the notes other pages left that still hold: made in this sign-in, against what is stored now, the
+ *  newest of each slot. Call inside exclusive(). Another account's note goes whenever it is seen, on its first opening too:
+ *  a browser has one session at a time. `sweep` (an opening, with the vault's keys just read): every other note goes. A page
+ *  whose own session is over removes none (it may be the newer one's), nor does any page a note written anew since it was read. */
+async function readNotes(a: Account, bases: Map<string, CryptoKey>, sweep: boolean): Promise<Left[]> {
+  const b = box(), all: Left[] = [], names: string[] = [];
+  if (!b) return all;
+  try { for (let i = 0; i < b.length; i++) { const k = b.key(i); if (k !== null && k.startsWith(LEFT) && k !== noteKey) names.push(k); } } catch { return all; }
+  const others = new Set<string>(), read = new Map<string, string | null>();
+  for (const name of names) {
+    try {
+      read.set(name, b.getItem(name));
+      const doc: unknown = JSON.parse(read.get(name) ?? 'null');
+      if (isPlainRecord(doc) && typeof doc.u === 'string' && doc.u !== a.uid) { others.add(name); continue; }
+      const env = isPlainRecord(doc) && doc.u === a.uid ? E.asEnvelope(doc.e) : null;
+      const base = env && bases.get(env.k), s = noteSlot(a.uid);
+      const text = env && base ? await E.unseal(await E.deriveSlotKey(base, s), s, env) : null;
+      const note = text === null ? null : noteText(text);
+      if (note && a.signIn !== null && note.signIn === a.signIn) for (const c of note.changes) all.push({ ...c, from: name });
+    } catch { /* not a note */ }
+  }
+  const seen = new Set<string>(), out: Left[] = [], keep = new Set<string>();
+  for (const l of all.sort((x, y) => y.at - x.at)) {
+    const slot = l.key + '\n' + l.part, f = readKey(l.key).state;
+    if (f === 'failed' || f === 'newer') { keep.add(l.from); continue; } // not known, or a newer Hub's to read
+    if (seen.has(slot) || stateOf(l.key, a.uid, l.part) !== l.against) continue;
+    seen.add(slot);
+    keep.add(l.from);
+    out.push(l);
+  }
+  try {
+    const pg = capture().page;
+    if (pg && !holds(pg)) return out;
+    for (const name of names) if ((others.has(name) || (sweep && !keep.has(name))) && b.getItem(name) === read.get(name)) b.removeItem(name);
+  } catch { /* the next opening tries again */ }
+  return out;
+}
+
+/** Shows a change from a note and stores it as this page's own write, unless the slot changed since it was read. */
+function adopt(a: Account, l: Left): void {
+  let reg: ReturnType<typeof storageEntry> = null;
+  try { reg = storageEntry('local', l.key); } catch { reg = null; }
+  const id = l.key + '\n' + l.part, prev = cache.get(id);
+  if (!reg || !live(a) || prev?.dirty || latest.has(a.uid + '\n' + id) || stateOf(l.key, a.uid, l.part) !== l.against) return;
+  const leaf = leafIn(readDoc(l.key), a.uid, l.part), now = leaf === undefined ? null : JSON.stringify(leaf);
+  const base = prev && prev.sealed === now && !prev.locked ? JSON.stringify(prev.value) : null, seq = ++writeSeq;
+  cache.set(id, { sealed: now, value: JSON.parse(l.text), locked: false, dirty: seq, base, expect: now, at: l.at });
+  heldNotes.add(l.from);
+  persist(a, l.key, l.part !== '', reg.purge, l.part, seq, l.text, now, base, l.at, true);
+  notify(l.key);
+}
+
+/** Another tab wrote a note: it was hidden with a change on its way. It saves that itself as long as it lives (its turn
+ *  for the account's lock comes first, and the note is gone then); what a closed one left is saved here. */
+function takeOver(a: Account, name: string): void {
+  const ready = () => live(a) && a.phase === 'open' && !unverified(a);
+  try { if (!ready() || (box()?.getItem(name) ?? null) === null) return; } catch { return; }
+  busy++;
+  void exclusive(a.uid, async () => {
+    if (!ready()) return;
+    const left = await readNotes(a, a.bases, false);
+    if (ready()) for (const l of left) adopt(a, l);
+  }).catch(() => { /* the next opening takes it */ }).finally(() => { busy--; });
 }
 
 // ---- background work on a slot ----
@@ -1161,9 +1386,12 @@ async function currentActive(a: Account): Promise<{ id: string; base: CryptoKey 
  * when another account is shown by then, unless a newer write of the slot supersedes it, or, for a key purged at
  * sign-out, a purge (sign-out) came in between: a late write never brings a purged value back.
  */
-function persist(a: Account, key: string, parted: boolean, purge: boolean, part: string, seq: number, text: string, expect: string | null, base: string | null): void {
+function persist(a: Account, key: string, parted: boolean, purge: boolean, part: string, seq: number, text: string, expect: string | null, base: string | null, at: number, noted = false): void {
   const id = key + '\n' + part, wid = a.uid + '\n' + id, pg = purgeGen, fg = forgets.get(a.uid) ?? 0;
+  const stale = () => (purge && purgeGen !== pg) || (forgets.get(a.uid) ?? 0) !== fg;
+  const out: Outgoing = { a, key, part, seq, text, expect, at, stale, noted };
   latest.set(wid, seq);
+  outgoing.set(wid, out);
   busy++;
   writing++;
   if (!purge) writingKept++;
@@ -1176,10 +1404,10 @@ function persist(a: Account, key: string, parted: boolean, purge: boolean, part:
           // A newer write stores it, or sign-out retired this one (retireHeldWrites: it stores nothing, its loss is
           // counted there). Also below.
           if (latest.get(wid) !== seq) return true; // a newer write stores it
-          const stale = () => (purge && purgeGen !== pg) || (forgets.get(a.uid) ?? 0) !== fg;
           if (stale()) return false;
           const active = await currentActive(a);
           if (!active) return false;
+          stockSpare(a); // another key is active since: the envelopes made ahead follow it
           const leaves = await sealedWrite(a, active, key, parted, { part, text });
           if (latest.get(wid) !== seq) return true; // superseded or retired
           if (stale()) return false;
@@ -1201,7 +1429,8 @@ function persist(a: Account, key: string, parted: boolean, purge: boolean, part:
             }
             if (latest.get(wid) !== seq) return true; // superseded or retired
             if (JSON.stringify(leafIn(readDoc(key), a.uid, part) ?? null) !== JSON.stringify(now ?? null)) continue; // changed meanwhile
-            if (opened && opened.text === base) { checked = nowText; verdict = 'store'; break; }
+            // A noted change found stored as it is: another tab took it from the note.
+            if (opened && (opened.text === base || (out.noted && opened.text === text))) { checked = nowText; verdict = 'store'; break; }
             let value: unknown = null, locked = now !== undefined && !opened;
             if (opened) { try { value = JSON.parse(opened.text); } catch { value = null; locked = true; } }
             checked = nowText;
@@ -1218,7 +1447,9 @@ function persist(a: Account, key: string, parted: boolean, purge: boolean, part:
           const put = await inDocs<'stored' | 'refused' | 'superseded'>(() => {
             if (latest.get(wid) !== seq) return 'superseded'; // or retired
             if (stale() || JSON.stringify(leafIn(readDoc(key), a.uid, part) ?? null) !== JSON.stringify(checked === null ? null : JSON.parse(checked))) return 'refused';
-            if (!writeLeaves(key, a.uid, leaves, 'user')) return 'refused';
+            // Refused: a note takes room of its own, so once more without it.
+            if (!writeLeaves(key, a.uid, leaves, 'user') && !(dropNotes() && writeLeaves(key, a.uid, leaves, 'user'))) return 'refused';
+            landed(wid, seq);
             if (!live(a)) return 'stored';
             const e = cache.get(id);
             let filled = !!(e && e.unsaved);
@@ -1254,6 +1485,8 @@ function persist(a: Account, key: string, parted: boolean, purge: boolean, part:
       // shows it any more: the account is gone).
       if (!retired.delete(wid + '\n' + seq) && !stored && !purge && (loggingOut() || accountEnded())) lostKept++;
       if (latest.get(wid) === seq) latest.delete(wid);
+      if (stored) landed(wid, seq);
+      else if (outgoing.get(wid) === out) outgoing.delete(wid); // its note stays: the next opening tries again
       // A purge came while this write was on its way: the removal left its slot to it; if it did not replace the old
       // plaintext there, the removal runs again now (unless sign-out's seal still runs: it removes when it ends).
       if (purgeGen !== pg) dropAccountPlaintext(a.uid);
@@ -1277,7 +1510,7 @@ function retryUnsaved(a: Account, key: string, parted: boolean, purge: boolean, 
   retriedAt.set(wid, now);
   let text: string;
   try { text = JSON.stringify(e.value); } catch { return; }
-  persist(a, key, parted, purge, part, e.dirty, text, e.expect ?? null, e.base ?? null);
+  persist(a, key, parted, purge, part, e.dirty, text, e.expect ?? null, e.base ?? null, e.at ?? now);
 }
 
 /** Deletes this account's old plaintext leaves in a key's document (sealed ones stay). Forget only. true only when
@@ -1608,8 +1841,10 @@ export function cryptPartitioned(key: string, o: { scope: StoreScope; purge?: un
     // The stored state this write is made against: the one the page shows (or the first pending write's).
     const stored = leafIn(readDoc(key), h.a.uid, h.p);
     const expect = prev ? (prev.dirty ? (prev.expect ?? null) : prev.sealed) : stored === undefined ? null : JSON.stringify(stored);
-    cache.set(id, { sealed: prev ? prev.sealed : null, value: JSON.parse(text), locked: false, dirty: seq, base, expect });
-    persist(h.a, key, parted, purge, h.p, seq, text, expect, base);
+    const at = Date.now();
+    cache.set(id, { sealed: prev ? prev.sealed : null, value: JSON.parse(text), locked: false, dirty: seq, base, expect, at });
+    persist(h.a, key, parted, purge, h.p, seq, text, expect, base, at);
+    if (going) noteLeaving(); // changed by what runs while the page goes
     return true;
   }
   function remove(part?: string): boolean {
@@ -1618,6 +1853,7 @@ export function cryptPartitioned(key: string, o: { scope: StoreScope; purge?: un
     // A write of the slot still on its way stores nothing now (it would bring the removed value back).
     const id = key + '\n' + h.p, wid = h.a.uid + '\n' + id;
     if (latest.has(wid)) latest.set(wid, ++writeSeq);
+    if (outgoing.get(wid)?.noted) dropNotes();
     cache.delete(id);
     const b = box(), d = readDoc(key);
     if (!b || !d || !own(d.a, h.a.uid)) return false;
@@ -1740,6 +1976,7 @@ export function resetCryptForTests(v: Vault | null = null, o: { tabLocks?: boole
   if (o.newPage) { keptKeys.clear(); declaredKeys.clear(); unsavedRetry.clear(); } // as a new page: nothing declared yet
   lostKept = 0; plaintextEnded.clear(); sealing.clear(); askedEnded.clear(); retired.clear(); askedSignOut = false; // every page starts with no sign-out
   retriedAt.clear();
+  outgoing.clear(); heldNotes.clear(); noteKey = null; noteTells = ''; going = false; // another page: what is stored stays
   tabLocks = o.tabLocks ?? true;
   chain = Promise.resolve();
 }

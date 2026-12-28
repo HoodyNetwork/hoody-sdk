@@ -356,6 +356,7 @@ function EditDrawer({ rec, kind, blocked, draft, onDraft, runner, onSend, onChec
       subtitle={t('edit.lede')}
       size="md"
       dirty={dirty && !held && !runner.busy}
+      guardParams={['project', 'wide', 'sel']}
       footer={
         held ? undefined : (
           <FormFooter

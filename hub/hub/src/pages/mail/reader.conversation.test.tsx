@@ -292,11 +292,16 @@ describe('a failed send says whether it is safe to send again', () => {
     await open(true);
     expect(await screen.findByText(strings['delivery.what.unconfirmed'], undefined, WAIT)).toBeInTheDocument();
     expect(screen.queryByText(strings['delivery.what.failed'])).toBeNull();
+    // Its state at the top says the same.
+    expect(screen.getAllByText(strings['send.state.unconfirmed']).length).toBeGreaterThan(0);
+    expect(screen.queryByText(strings['send.state.failed'])).toBeNull();
   });
 
   it('known not to have gone: it can be sent again', async () => {
     await open(false);
     expect(await screen.findByText(strings['delivery.what.failed'], undefined, WAIT)).toBeInTheDocument();
     expect(screen.queryByText(strings['delivery.what.unconfirmed'])).toBeNull();
+    expect(screen.getAllByText(strings['send.state.failed']).length).toBeGreaterThan(0);
+    expect(screen.queryByText(strings['send.state.unconfirmed'])).toBeNull();
   });
 });

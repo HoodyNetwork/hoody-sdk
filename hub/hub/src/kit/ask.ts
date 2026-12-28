@@ -3,7 +3,7 @@
 // dock is a full-screen sheet, a load never starts with it open (it would cover the page the link opened).
 import { useSyncExternalStore } from 'react';
 import { ASK_ENABLED, DOCK_MIN, DOCK_MAX, focusFn, askPlain, agentStartText } from './ask.pure';
-export { ASK_ENABLED, DOCK_MIN, DOCK_MAX, setAskFocus, ASK_MAX_TEXT, ASK_CONTEXT_MARK, ASK_REQUEST_MARK, ASK_LABEL_MAX, askPlain, splitAskContext, parseAskMessage, chatTitle, askStartRoom, agentStartText } from './ask.pure';
+export { ASK_ENABLED, DOCK_MIN, DOCK_MAX, setAskFocus, ASK_MAX_TEXT, ASK_CONTEXT_MARK, ASK_REQUEST_MARK, ASK_LABEL_MAX, askPlain, splitAskContext, parseAskMessage, chatTitle, askStartRoom, agentStartText, unfinishedStart } from './ask.pure';
 export type { AskDraft, AskStartOutcome, AgentStart, AskMessage, AskStartNames } from './ask.pure';
 import type { AskDraft, AgentStart } from './ask.pure';
 import { alive, capture, chooseComputer, onBump } from '@core';
@@ -142,7 +142,7 @@ export function startAgentConversation(o: AgentStart): boolean {
   const computer = o.computer ? o.computer.id : capture().target?.container.id;
   if (!computer) { o.onStart?.('notSent'); commit({ open: true }); return false; }
   if (o.computer) chooseComputer(o.computer);
-  commit({ open: true, draft: { text, source: o.source, start: true, onStart: o.onStart, computer } });
+  commit({ open: true, draft: { text, source: o.source, start: true, onStart: o.onStart, computer, ...(o.model ? { model: o.model, level: o.level ?? '' } : {}) } });
   return true;
 }
 

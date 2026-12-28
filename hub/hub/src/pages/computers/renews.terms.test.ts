@@ -2,7 +2,7 @@
 // page's own parse (commerceRules.parseSubTerms, as data.ts's select does), from rows shaped as the API sends them.
 import { commerceRules } from '@core';
 import { describe, expect, it } from 'vitest';
-import { nextRenewalFact, renewsLine, scheduledTerm, unpaidSince } from './logic';
+import { nextRenewalFact, renewsLine, scheduledTerm, subView, unpaidSince } from './logic';
 
 type Rule = readonly [number, number?, number?];
 const view = (price: number, [m, free = 0, off = 0]: Rule) => {
@@ -102,6 +102,23 @@ describe('an owing row says since when it is unpaid, with the monthly price Pay 
     expect(renewsLine(yearly('active', null), 'Jan 25')).toEqual({ k: 'sub.renewsPrice', v: { count: 12, date: 'Jan 25', price: '$150.00' } });
     expect(nextRenewalFact(yearly('active', null), 'Jan 25')).toEqual({ k: 'sub.fact.nextRenewalValue', v: { date: 'Jan 25', price: '$150.00' } });
     expect(unpaidSince(yearly('active', null), 'Jan 25')).toBeNull();
+  });
+  it('not renewed, its computers still running: the exact time they stop and what to do, no Pay now, no next renewal', () => {
+    const at = '2027-01-26T18:20:00.000Z';
+    const soon = { ...yearly('active', '2027-02-24T18:20:00.000Z'), hold_stop_at: at };
+    // The same words as Billing and the mail: UTC, and the zone said.
+    const v = { date: 'Jan 26, 2027, 18:20 UTC' };
+    expect(renewsLine(soon, 'Jan 25')).toEqual({ k: 'sub.stopSoon', v });
+    expect(renewsLine({ ...soon, auto_renew: false }, 'Jan 25')).toEqual({ k: 'sub.stopSoonOff', v });
+    // A plan kept for one day: it is deleted at that moment, and the words say so.
+    expect(renewsLine({ ...soon, delete_at: at }, 'Jan 25')).toEqual({ k: 'sub.stopSoonDelete', v });
+    expect(nextRenewalFact(soon, 'Jan 25')).toBeNull();
+    expect(subView(soon)).toEqual({ key: 'stPastDue', tone: 'warn', pay: false });
+    expect(scheduledTerm({ ...sub(1, 12, renewal([12, 2])), state: 'active', hold_stop_at: at })).toBeNull();
+    // Stopping, held, or a time that does not read: the words of that state.
+    expect(subView({ ...soon, state: 'past_due', active_operation_id: 'o' }).key).toBe('stStopping');
+    expect(subView({ ...soon, hold_stop_at: null }).key).toBe('stActive');
+    expect(subView({ ...soon, hold_stop_at: 'soon' }).key).toBe('stActive');
   });
   it('Server detail: a fall back to monthly says so; auto-renew off or no renewal read gives the Renews words instead', () => {
     expect(nextRenewalFact({ ...sub(12, null, renewal([1], true)), state: 'active' }, 'Jan 25')).toEqual({ k: 'sub.fact.nextRenewalFallback', v: { date: 'Jan 25', price: '$15.00' } });

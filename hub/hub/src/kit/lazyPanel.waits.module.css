@@ -1,0 +1,19 @@
+/* In the middle under the top bar, so that it cuts none of the bar's controls in half. */
+.waits {
+  position: fixed;
+  inset-block-start: calc(var(--shell-notice-h, 0px) + var(--topbar-h) + var(--sp-2));
+  inset-inline: 0;
+  inline-size: fit-content;
+  margin-inline: auto;
+  z-index: var(--z-drawer);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--bw) solid var(--pop-line);
+  border-radius: var(--r-2);
+  background: var(--pop-bg);
+  color: var(--hx-ink);
+  box-shadow: var(--sh-pop);
+  pointer-events: none;
+}

@@ -85,9 +85,10 @@ export function useEditProgram({ part, target, rows, refetch, blocked }: EditOpt
   const askedRow = asked ? rows?.find((r) => r.key === asked.key) : undefined;
   const fits = !!asked && asked.part === part && !!target && sameComputer(asked.target, target) && !!askedRow && editable(askedRow);
   const waiting = fits && !!askedRow && blocked(askedRow);
-  /** `waiting` as it is now: a Save reads the program before it sends, and another change can begin during that read. */
-  const waitingNow = useRef(waiting);
-  waitingNow.current = waiting;
+  /** The drawer that is `waiting` now: a Save reads the program before it sends, and another change can begin during that
+   *  read. By then another program's drawer may be open: what that one waits for holds up no other Save. */
+  const waitingNow = useRef<EditAsk | null>(null);
+  waitingNow.current = waiting ? asked : null;
   // Read when another change starts, never a reason to re-run: set by the open drawer (EditForm), cleared at each ask.
   const typed = useRef(false);
   const touched = useCallback((dirty: boolean) => {
@@ -174,7 +175,7 @@ export function useEditProgram({ part, target, rows, refetch, blocked }: EditOpt
         const body = { ...(next.name !== was.name ? { name: next.name } : {}), ...(next.command !== was.command ? { command: next.command } : {}) };
         if (!('name' in body) && !('command' in body)) return;
         // Asked of the edit's own computer too: once another one is shown, `waiting` says nothing about this program.
-        const waits = () => waitingNow.current || sandboxBusy(a.part, a.target, a.key, a.id) || lifecycleOut(a.target, a.key, a.id) || removalOut(a.target, a.id);
+        const waits = () => waitingNow.current === a || sandboxBusy(a.part, a.target, a.key, a.id) || lifecycleOut(a.target, a.key, a.id) || removalOut(a.target, a.id);
         void runEdit(k, { id: a.id, name: next.name, command: next.command, body, target: a.target }, { was, waits }).then((end) => {
           if (end) said(end, next.name);
           refetch();
@@ -281,6 +282,7 @@ function EditForm({ api, ask }: { api: EditApi; ask: EditAsk }) {
       title={t('ed.title', v)}
       dirty={dirty}
       busy={busy}
+      {...(busy ? {} : { guardParams: ['sel', 'tab'] })}
       outcome={outcome}
       topNote={now ? 'changed' : null}
       primary={

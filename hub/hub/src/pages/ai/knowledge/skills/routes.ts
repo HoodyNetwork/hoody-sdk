@@ -16,6 +16,14 @@ export const skillRoutes = {
    *  store_failed stays unknown: a settings write that failed late may still have landed. */
   /** One skill's SKILL.md as installed (its own bytes, header included), by the folder's root and name under it. */
   source: defineRoute({ method: 'GET', path: '/skills/source', scope: 'agent', realm: 'realm', query: ['root_dir', 'rel_dir'] }),
+  /** A new skill of the person's own, by name: the agent makes its folder with a placeholder SKILL.md (`description: TODO`) and
+   *  answers {root_dir, rel_dir, path}. A name any root holds is refused (400) with nothing written; a 500 stays unknown. */
+  create: defineRoute<unknown, { name: string }>({ method: 'POST', path: '/skills', scope: 'agent', realm: 'realm', body: ['name'], refuses: ['bad_request'] }),
+  /** The whole SKILL.md, only over the bytes it was read at (`base_gen`: the read's `gen`): 409 revision_conflict writes nothing. */
+  write: defineRoute<unknown, { root_dir: string; rel_dir: string; content: string; base_gen: number }>({
+    method: 'PUT', path: '/skills/source', scope: 'agent', realm: 'realm', body: ['root_dir', 'rel_dir', 'content', 'base_gen'],
+    cas: { via: 'body', keys: ['base_gen'] }, refuses: ['revision_conflict', 'not_found'],
+  }),
   toggle: defineRoute<unknown, { name: string; disabled: boolean }>({ method: 'POST', path: '/skills/toggle', scope: 'agent', realm: 'realm', body: ['name', 'disabled'], refuses: ['not_found', 'service_unavailable'] }),
   /** Search the remote skill hub (a fresh cached answer is served first; `degraded` when the live search failed and an
    *  older cached one is shown). */

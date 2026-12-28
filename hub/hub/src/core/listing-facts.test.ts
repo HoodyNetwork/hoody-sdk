@@ -26,14 +26,14 @@ describe('listingFacts', () => {
   it('a full stock row: every fact in words, disk groups one per line, sizes in TB from 1000 GB', () => {
     expect(listingFacts(full).map((f) => [f.key, f.label, f.value])).toEqual([
       ['cpu', W['fact.cpu'], 'AMD EPYC 9454P'],
-      ['cores', W['fact.cores'], '48 cores · 96 threads'],
+      ['cores', W['fact.cores'], '48\u00a0cores · 96\u00a0threads'],
       ['score', W['fact.score.geekbench_multi'], '71,000'],
-      ['ram', W['fact.ram'], '384 GB'],
+      ['ram', W['fact.ram'], '384\u00a0GB'],
       ['ramType', W['fact.ramType'], 'DDR5 ECC'],
-      ['ramSpeed', W['fact.ramSpeed'], '4,800 MHz'],
-      ['disks', W['fact.disks'], ['2 × 1.92 TB NVMe (PCIe, Samsung PM9A3)', '4 × 16 TB HDD']],
-      ['diskTotal', W['fact.diskTotal'], '67.84 TB'],
-      ['bandwidth', W['fact.bandwidth'], '10 Gbit/s'],
+      ['ramSpeed', W['fact.ramSpeed'], '4,800\u00a0MHz'],
+      ['disks', W['fact.disks'], ['2 × 1.92\u00a0TB NVMe (PCIe, Samsung PM9A3)', '4 × 16\u00a0TB HDD']],
+      ['diskTotal', W['fact.diskTotal'], '67.84\u00a0TB'],
+      ['bandwidth', W['fact.bandwidth'], '10\u00a0Gbit/s'],
       ['traffic', W['fact.traffic'], W['value.unlimited']],
       ['ipv4', W['fact.ipv4'], '2'],
       ['machine', W['fact.machine'], W['value.whole']],
@@ -58,15 +58,15 @@ describe('listingFacts', () => {
     expect(val({ ...full, category: 'quantum' }, 'category')).toBe(NOT_LISTED);
     expect(listingFacts({ ...full, cpuScoreType: 'other' }).find((f) => f.key === 'score')?.label).toBe(W['fact.score']);
     expect(val({ ...empty, disks: [{ count: 2, gb: null, type: null, iface: null, model: null }] }, 'disks')).toBe(`2 × ${W['value.disk.sizeUnknown']} ${W['value.disk.typeUnknown']}`);
-    expect(val({ ...empty, disks: [{ count: 1, gb: 480, type: null, iface: null, model: null }], diskSummary: '1 x 480 GB SAS' }, 'disks')).toBe('480 GB SAS');
+    expect(val({ ...empty, disks: [{ count: 1, gb: 480, type: null, iface: null, model: null }], diskSummary: '1 x 480 GB SAS' }, 'disks')).toBe('480\u00a0GB SAS');
     expect(val({ ...empty, diskSummary: '2 x 1 TB NVMe' }, 'disks')).toBe('2 x 1 TB NVMe');
   });
 
   it('a disk group whose count is not listed says so, never reads as one disk', () => {
     const unknown = { ...empty, disks: [{ count: null, gb: 480, type: 'SSD', iface: null, model: null }] };
-    expect(val(unknown, 'disks')).toBe(`480 GB SSD, ${W['value.disk.countUnknown']}`);
+    expect(val(unknown, 'disks')).toBe(`480\u00a0GB SSD, ${W['value.disk.countUnknown']}`);
     expect(val(unknown, 'disks')).not.toBe(val({ ...empty, disks: [{ count: 1, gb: 480, type: 'SSD', iface: null, model: null }] }, 'disks'));
-    expect(disksLine(unknown)).toBe(`480 GB SSD, ${W['value.disk.countUnknown']}`);
+    expect(disksLine(unknown)).toBe(`480\u00a0GB SSD, ${W['value.disk.countUnknown']}`);
   });
 
   it('a score type or category named like an object property falls back, never reads that property', () => {
@@ -95,14 +95,14 @@ describe('listingFacts', () => {
 
 describe('one-line words and the promise', () => {
   it('disksLine joins every group; ramLine gives size and type; both are empty when the row says nothing', () => {
-    expect(disksLine(full)).toBe('2 × 1.92 TB NVMe + 4 × 16 TB HDD');
-    expect(disksLine({ disks: [], diskGb: 2000, diskSummary: '2 x 1 TB nvme' })).toBe('2 TB NVMe');
-    expect(disksLine({ disks: [], diskGb: 2880, diskSummary: null })).toBe('2.88 TB');
-    expect(disksLine({ disks: [{ count: 6, gb: 480, type: 'SSD', iface: null, model: null }], diskGb: 2880, diskSummary: null })).toBe('6 × 480 GB SSD');
-    expect(ramLine(full)).toBe('384 GB DDR5 ECC');
+    expect(disksLine(full)).toBe('2 × 1.92\u00a0TB NVMe + 4 × 16\u00a0TB HDD');
+    expect(disksLine({ disks: [], diskGb: 2000, diskSummary: '2 x 1 TB nvme' })).toBe('2\u00a0TB NVMe');
+    expect(disksLine({ disks: [], diskGb: 2880, diskSummary: null })).toBe('2.88\u00a0TB');
+    expect(disksLine({ disks: [{ count: 6, gb: 480, type: 'SSD', iface: null, model: null }], diskGb: 2880, diskSummary: null })).toBe('6 × 480\u00a0GB SSD');
+    expect(ramLine(full)).toBe('384\u00a0GB DDR5 ECC');
     // Memory keeps its own step: 1,024 GB of memory is 1 TB, where a 1,024 GB disk is 1.02 TB.
-    expect(ramLine({ ramGb: 1024, ramType: 'DDR5' })).toBe('1 TB DDR5');
-    expect(disksLine({ disks: [], diskGb: 1024, diskSummary: null })).toBe('1.02 TB');
+    expect(ramLine({ ramGb: 1024, ramType: 'DDR5' })).toBe('1\u00a0TB DDR5');
+    expect(disksLine({ disks: [], diskGb: 1024, diskSummary: null })).toBe('1.02\u00a0TB');
     expect([disksLine(empty), ramLine(empty)]).toEqual(['', '']);
   });
 
@@ -121,22 +121,22 @@ describe('one-line words and the promise', () => {
   });
 
   it('coresLine says cores and threads as the Cores fact does; either alone when the other is not given', () => {
-    expect(coresLine({ cores: 16, threads: 32 })).toBe('16 cores · 32 threads');
+    expect(coresLine({ cores: 16, threads: 32 })).toBe('16\u00a0cores · 32\u00a0threads');
     expect(coresLine({ cores: 16, threads: 32 })).toBe(factText(listingFacts({ ...full, cores: 16, threads: 32 }).find((f) => f.key === 'cores')!.value));
     expect(coresLine({ cores: 4, threads: null })).toBe('4');
-    expect(coresLine({ cores: null, threads: 8 })).toBe('8 threads');
-    expect(factText(listingFacts({ ...full, cores: null, threads: 8 }).find((f) => f.key === 'cores')!.value)).toBe('8 threads');
+    expect(coresLine({ cores: null, threads: 8 })).toBe('8\u00a0threads');
+    expect(factText(listingFacts({ ...full, cores: null, threads: 8 }).find((f) => f.key === 'cores')!.value)).toBe('8\u00a0threads');
     expect(coresLine({ cores: null, threads: null })).toBe('');
   });
 
   it('bandwidthLine: Mbit/s below 1 Gbit/s, Gbit/s from there with at most one decimal', () => {
-    expect(bandwidthLine(300)).toBe('300 Mbit/s');
-    expect(bandwidthLine(999)).toBe('999 Mbit/s');
-    expect(bandwidthLine(1000)).toBe('1 Gbit/s');
-    expect(bandwidthLine(1500)).toBe('1.5 Gbit/s');
-    expect(bandwidthLine(2500)).toBe('2.5 Gbit/s');
-    expect(bandwidthLine(10000)).toBe('10 Gbit/s');
-    expect(bandwidthLine(1234)).toBe('1.2 Gbit/s');
+    expect(bandwidthLine(300)).toBe('300\u00a0Mbit/s');
+    expect(bandwidthLine(999)).toBe('999\u00a0Mbit/s');
+    expect(bandwidthLine(1000)).toBe('1\u00a0Gbit/s');
+    expect(bandwidthLine(1500)).toBe('1.5\u00a0Gbit/s');
+    expect(bandwidthLine(2500)).toBe('2.5\u00a0Gbit/s');
+    expect(bandwidthLine(10000)).toBe('10\u00a0Gbit/s');
+    expect(bandwidthLine(1234)).toBe('1.2\u00a0Gbit/s');
   });
 
   it('the instant-delivery promise: one label with its asterisk, the footnote and the checkout line from one body', () => {

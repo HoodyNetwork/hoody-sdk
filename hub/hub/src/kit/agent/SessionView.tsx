@@ -29,7 +29,8 @@ import { ResultRow } from './ResultRow';
 import { RetryDialog } from './RetryDialog';
 import { StepTrail } from './StepTrail';
 import { SummaryNote } from './SummaryNote';
-import { gateIdOf, isActive, limitKeyOf, signInKeyOf, type ConversationSource, type ConvBlock, type CreditLinks, type SignInTurn, type SendOutcome, type GateEntry, type RowAction } from './source';
+import { gateIdOf, isActive, limitKeyOf, signInFailureOf, signInKeyOf, type ConversationSource, type ConvBlock, type CreditLinks, type SignInTurn, type SendOutcome, type GateEntry, type RowAction } from './source';
+import { useKeepChatDrafts } from './gateDraft';
 import { useNotUsed } from './notUsed';
 import { NotUsedCard } from './NotUsedCard';
 import { SourceGate } from './SourceGate';
@@ -129,7 +130,8 @@ function Block({ b, turnMenu, row, onReview, ownTime, moveRetry, onSwitchModel, 
       return (
         <div className={s.userWrap} data-copy-host="">
           <Author who="you" at={b.at} fallbackTime={b.area === 'recent' ? t('sv.earlier') : undefined} />
-          <div className={s.userRow}>
+          {/* (a message whose text a reload lost has only its line below: no empty bubble) */}
+          {(b.text || !!b.files?.length) && <div className={s.userRow}>
             <div className={s.user}>
               <SentText text={b.text} />
               {b.files && b.files.length > 0 && (
@@ -141,7 +143,7 @@ function Block({ b, turnMenu, row, onReview, ownTime, moveRetry, onSwitchModel, 
               )}
             </div>
             <MessageCopy text={sentCopy(b.text, b.files?.map((f) => f.name))} at="beside" />
-          </div>
+          </div>}
           {/* The message's meta row: its state and actions (a failed turn's prompt was taken by the agent, so it has no note of its
               own: its actions still draw). When it was sent is in the author row above. */}
           {(b.note || (row && on.length > 0)) && <p className={cx(s.userState, b.note?.bad && s.bad)}>{b.note && !b.note.bad && <Icon name="clock" size="sm" className={s.userStateMark} />}{b.note && <span>{b.note.text}</span>}{row && on.length > 0 && <RowActions b={b} row={row} on={on} />}</p>}
@@ -470,6 +472,7 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
   const waiting = snap.gates.filter((g) => g.decision === null);
   // What the person typed for a question that was already answered: its card stays, with the words, until they close it.
   const unused = useNotUsed(source, snap.blocks);
+  useKeepChatDrafts(source, snap);
   // One card gone and another in its place: a press meant for the first answers nothing, and closes nothing.
   const armed = useGateArm([...unused.cards.map((k) => `unused:${k.key}`), ...snap.gates.map(gateIdOf)].join(' '));
   const scroller = useRef<HTMLDivElement>(null);
@@ -638,6 +641,11 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
   const nothing = snap.blocks.length === 0 && snap.gates.length === 0;
   const limitKey = limitKeyOf(snap.blocks);
   const signInKey = signIn ? signInKeyOf(snap.blocks) : null;
+  const failure = signIn ? signInFailureOf(source.ref, snap.blocks) : null;
+  // The failure whose cause the host says is put right (SignInTurn onOver): the host's part stands in its line's place. Never the next
+  // failure's line, though it may stand in the same row.
+  const [overFailure, setOverFailure] = useState<string | null>(null);
+  const onOver = useCallback((over: boolean) => setOverFailure(over ? failure : null), [failure]);
   const drawn = queuedAfterCards(unused.blocks, snap.gates.length > 0);
   // A message queued while a card waits is drawn after the card, which on a small screen can be below the visible log (the card
   // came into view on arrival, so the reader is not at the end and the follow rule moves nothing). The newest one comes into view
@@ -705,15 +713,17 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
               b.k !== 'user' && b.k !== 'summary' && b.k !== 'review' && !(b.k === 'line' && (b.heading || b.key.startsWith('ask.visit'))) && (i === 0 || (turn[i - 1] as ConvBlock).k === 'user')
                 ? <div key={`author:${i === 0 ? '' : (turn[i - 1] as ConvBlock).key}`} className={s.blk} data-k="author"><Author who="agent" name={agentName(snap.meta)} at={answeredAt(turn)} fallbackTime={b.area === 'recent' && !i ? t('sv.earlier') : undefined} /></div>
                 : null,
-              <div key={b.key} className={s.blk} data-k={b.k} data-saved-message={b.key.startsWith('saved-') || undefined} aria-busy={b.k === 'reply' && b.streaming ? true : undefined}><Block b={b} turnMenu={turnMenu} row={row} onReview={onReview} onSwitchModel={onSwitchModel} upgradeHref={upgradeHref} ownTime={b.k === 'reply' && b.at !== answeredAt(turn)} moveRetry={b === recovery?.message} /></div>,
+              overFailure !== null && overFailure === failure && b.key === signInKey ? null : <div key={b.key} className={s.blk} data-k={b.k} data-saved-message={b.key.startsWith('saved-') || undefined} aria-busy={b.k === 'reply' && b.streaming ? true : undefined}><Block b={b} turnMenu={turnMenu} row={row} onReview={onReview} onSwitchModel={onSwitchModel} upgradeHref={upgradeHref} ownTime={b.k === 'reply' && b.at !== answeredAt(turn)} moveRetry={b === recovery?.message} /></div>,
               // The plan's sign-in first: a Retry before it would fail the same way, so it comes with the card, as Send again.
               signIn && b.k === 'line' && b.key === signInKey ? (
                 <div key={`signIn:${b.key}`} className={s.turnRecovery}>
                   {signIn({
                     code: b.end?.code ?? '',
                     text: turn.reduce((x, y) => (y.k === 'user' ? y.text : x), ''),
-                    at: turn.reduce((x, y) => (y.k === 'user' ? y.at : x), 0),
+                    failure: failure ?? '',
+                    failedAt: b.failedAt,
                     again: recovery && b === recovery.failure ? <RowActions b={recovery.message} row={row} on={['retry']} sendAgain /> : null,
+                    onOver,
                   })}
                 </div>
               ) : recovery && b === recovery.failure ? <div key={`recovery:${b.key}`} className={s.turnRecovery}><RowActions b={recovery.message} row={row} on={['retry']} /></div> : null,

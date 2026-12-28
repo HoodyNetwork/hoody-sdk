@@ -34,7 +34,7 @@
 import { useSyncExternalStore } from 'react';
 import { endAgentHold } from './agent-backoff';
 import { loggingOut, snapshot, subscribe as onCore, target as shownTarget, type Target } from './ctx';
-import { buildPortUrl, programOf } from './hosts';
+import { buildPortUrl, programLabel, programOf } from './hosts';
 import { hostEnv } from './host-env';
 import { createListeners } from './listeners';
 import type { AccountPref, LocalSetting } from './prefs';
@@ -65,7 +65,7 @@ const MAX_OPENED = 256;
 const CHECK_MS = 20_000;
 const MAX_REWRITES = 3;
 
-/** One address of a computer: its target and the program's host label (`agent-1`, `files-1`). */
+/** One address of a computer: its target and the program's label by its own name (`agent-1`, `notifications-3`: hosts.ts programOf). */
 export interface LoginPlace {
   readonly target: Target;
   readonly program: string;
@@ -89,13 +89,22 @@ interface Hit { readonly slot: string; readonly remember: boolean; readonly head
 
 const SLOT = /^(?:c:[A-Za-z0-9]{1,64}(?:\/[a-z][a-z0-9]*-\d{1,5})?|p:[A-Za-z0-9]{1,64})$/;
 const EMPTY: Book = Object.freeze({});
+/** "<computer>/<program>" by the program's own name: logins stored before named Notifications `n` and a long terminal `t`. */
+const ownAddress = (x: string): string => {
+  const at = x.indexOf('/');
+  return at < 0 ? x : `${x.slice(0, at)}/${programLabel(x.slice(at + 1), x.slice(0, at))}`;
+};
 function parseBook(raw: unknown): Book {
   if (!isPlainRecord(raw)) return EMPTY;
   const out: Record<string, Kept> = {};
-  for (const [slot, v] of Object.entries(raw)) {
-    if (!SLOT.test(slot) || !isPlainRecord(v) || typeof v.user !== 'string' || typeof v.password !== 'string') continue;
+  for (const [stored, v] of Object.entries(raw)) {
+    if (!SLOT.test(stored) || !isPlainRecord(v) || typeof v.user !== 'string' || typeof v.password !== 'string') continue;
     if (v.user.length > LOGIN_MAX || v.password.length > LOGIN_MAX) continue;
-    out[slot] = { user: v.user, password: v.password, at: typeof v.at === 'number' ? v.at : 0, opened: Array.isArray(v.opened) ? v.opened.filter((x): x is string => typeof x === 'string').slice(0, MAX_OPENED) : [] };
+    const slot = stored.startsWith('c:') ? `c:${ownAddress(stored.slice(2))}` : stored;
+    const at = typeof v.at === 'number' ? v.at : 0;
+    // Kept under both names (a tab of an older Hub): the later one.
+    if (Object.hasOwn(out, slot) && out[slot]!.at > at) continue;
+    out[slot] = { user: v.user, password: v.password, at, opened: Array.isArray(v.opened) ? [...new Set(v.opened.filter((x): x is string => typeof x === 'string').map(ownAddress))].slice(0, MAX_OPENED) : [] };
   }
   return Object.freeze(out);
 }

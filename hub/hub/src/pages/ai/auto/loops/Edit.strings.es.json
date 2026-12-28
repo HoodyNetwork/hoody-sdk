@@ -12,6 +12,8 @@
   "pause.title": "¿Pausar este bucle?",
   "pause.effect": "Deja de ejecutarse hasta que lo reanudes.",
   "pause.note": "Si nadie tiene abierto el chat del bucle, es posible que se cierre y el bucle termine.",
+  "run.title": "¿Ejecutar este bucle ahora?",
+  "run.effect": "Esto también reactiva el bucle.",
   "delete.title": "¿Eliminar este bucle?",
   "delete.effect": "El bucle se detiene y se elimina. Su chat se conserva.",
   "extend.title": "Cambiar cuándo termina el bucle",

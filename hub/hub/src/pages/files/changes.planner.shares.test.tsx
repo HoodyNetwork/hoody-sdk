@@ -124,6 +124,19 @@ describe('delete planner with sharing on', () => {
     expect(h.realRetried).toBe(1);
     noDelete();
   });
+
+  it('a shared folder the Hub cannot read at all: its name and the way to Storage, never a Check again that does nothing', async () => {
+    h.shares = query({ data: whole('/srv/100%', '/srv/data'), isFetchedAfterMount: true });
+    h.reals = { failed: true, error: undefined, blocked: ['/srv/100%'], retry: () => { h.realRetried += 1; } };
+    const did: string[] = [];
+    render(<DeletePlanner c={ATLAS} items={[file('/home/ada/a.txt')]} onClose={() => did.push('closed')} onOpenStorage={() => did.push('storage')} />);
+    const d = screen.getByRole('alertdialog');
+    expect(within(d).getByText(strings['delete.sharesBlocked'].replace('{{folder}}', '/srv/100%'))).toBeInTheDocument();
+    expect(within(d).queryByRole('button', { name: strings['action.checkAgain'] })).toBeNull();
+    noDelete();
+    await userEvent.click(within(d).getByRole('button', { name: strings['delete.openStorage'] }));
+    expect(did).toEqual(['closed', 'storage']);
+  });
 });
 
 // The Shared folders switch only chooses words. A Hub that does not draw the section (the terminal) still reads what
@@ -148,6 +161,16 @@ describe('delete planner with the Shared folders switch off', () => {
     expect(go).toBeDisabled();
     await userEvent.type(within(d).getByRole('textbox'), 'a.txt');
     expect(go).toBeEnabled();
+  });
+
+  it('a shared folder the Hub cannot read at all: its name, and no button to a place this Hub does not show', () => {
+    h.shares = query({ data: whole('/srv/100%'), isFetchedAfterMount: true });
+    h.reals = { failed: true, error: undefined, blocked: ['/srv/100%'], retry: () => undefined };
+    render(<DeletePlanner c={ATLAS} items={[file('/home/ada/a.txt')]} onClose={() => undefined} onOpenStorage={() => undefined} />);
+    const d = screen.getByRole('alertdialog');
+    expect(within(d).getByText(strings['delete.sharesBlocked'].replace('{{folder}}', '/srv/100%'))).toBeInTheDocument();
+    expect(within(d).queryByRole('button', { name: strings['delete.openStorage'] })).toBeNull();
+    noDelete();
   });
 
   it('a share list that failed: the error with Check again, never a plan without the warning', async () => {

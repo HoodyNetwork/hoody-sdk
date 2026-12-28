@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, userEvent, within } from '@app/testing';
 import type * as Data from './data';
+import { clearExtractResultsForTest } from './data';
 import { HeldBand } from './changes';
 import strings from './strings.en.json';
 import ts from './Transfer.strings.en.json';
@@ -26,7 +27,7 @@ const ATLAS = { id: 'c-atlas', name: 'atlas' } as unknown as Data.FilesComputer;
 const held = (kind: string, computer: string, path: string, at: number, more: Record<string, unknown> = {}) => ({ hold: `${kind}${at}`, at, identity: { kind, computer, name: computer, path, dir: false, size: 1, modified: 1, ...more } });
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '');
 
-beforeEach(() => { h.held = []; h.read = []; h.verdicts = {}; h.folders = {}; h.compare = null; h.copyOn = []; });
+beforeEach(() => { clearExtractResultsForTest(); h.held = []; h.read = []; h.verdicts = {}; h.folders = {}; h.compare = null; h.copyOn = []; });
 
 describe('held changes band', () => {
   it('one line per held change here, each with Check again that reads, and no Dismiss', async () => {

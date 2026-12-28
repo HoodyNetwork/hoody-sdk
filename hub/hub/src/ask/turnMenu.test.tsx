@@ -79,6 +79,20 @@ describe('the Ask column\'s turn menu', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/ai/c/sess-9'));
     expect(router.state.location.search).toEqual({ computer: 'atlas.1234', realm: 'global', idend: '22cc33dd1234' });
   });
+  it.each(['another chat is shown', 'the panel is closed'] as const)('a fork made after %s opens nothing: the toast says it was made', async (how) => {
+    let made: (o: F.ForkOutcome) => void = () => undefined;
+    const f = fake({ fork: () => new Promise((r) => { made = r; }) });
+    const record = { s: 's1' };
+    Object.assign(f.eng, { record });
+    const router = await mount(f, snapOf());
+    await fork(0);
+    await waitFor(() => expect(f.fork).toHaveBeenCalledTimes(1));
+    if (how === 'the panel is closed') cleanup();
+    else record.s = 's2';
+    await act(async () => { made({ k: 'opened', sid: 'sess-9', k1: 'hx-1' }); });
+    await waitFor(() => expect(toasts.map((x) => x.title)).toEqual([ttl('tm.forkMade', 1)]));
+    expect(router.state.location.pathname).toBe('/home');
+  });
   it('a refused fork opens nothing and says why', async () => {
     const router = await mount(fake({ fork: async () => ({ k: 'refused', key: 'ask.forkChanged', reason: 'changed' }) }), snapOf());
     await fork(0);

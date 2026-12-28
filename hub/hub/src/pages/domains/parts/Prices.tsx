@@ -1,7 +1,7 @@
 // Prices: every domain ending Hoody offers, with the first year (and the list price while a first-year discount runs),
 // every year after, renewing after expiry and restoring, and the terms allowed.
 // The header leads on to Find a domain.
-import { AnatomySection, CellLines, DataTable, EmptyState, Icon, Row, RowNote, StatusPill, Switch, TablePage, createColumnHelper, formatDate, statusPillMetrics, useContainerNarrow, useDataView, useGo, useSearchParam, useStrings, type DataViewOptions, type ViewFilter } from '@kit';
+import { AnatomySection, CellLines, DataTable, EmptyState, Row, RowNote, StatusPill, Switch, TablePage, createColumnHelper, formatDate, statusPillMetrics, useContainerNarrow, useDataView, useGo, useSearchParam, useStrings, type DataViewOptions, type ViewFilter } from '@kit';
 import { createContext, useContext, useMemo } from 'react';
 import { useLimits, useTlds } from '../data';
 import { cents, firstYearCents, longestOrder, lowestFirstYear, noLateRenewal, popularEndings, priceWords, renewJumps, type Tld } from '../logic';
@@ -159,7 +159,7 @@ export function Prices() {
   });
   const lowest = lowestFirstYear(view.matchedRows, (r) => r);
   return (
-    <TablePage header={{ title: t('prices.title'), appearance: 'display', leading: <Icon name="page-domains" />, subtitle: t('prices.subtitle'), primary: { label: t('find.go'), icon: 'search', onPress: () => go('/domains/new') } }} views={views}>
+    <TablePage header={{ title: t('prices.title'), appearance: 'display', subtitle: t('prices.subtitle'), primary: { label: t('find.go'), icon: 'search', onPress: () => go('/domains/new') } }} views={views}>
       <LowestEnding.Provider value={lowest}>
         <AnatomySection id="domains-prices" headless title={t('prices.listTitle')} note={compact ? `${t('prices.note')} ${t('prices.lateNote')}` : t('prices.note')} state={{ kind: 'ready' }} flush>
           <DataTable

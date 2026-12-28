@@ -23,9 +23,9 @@ describe('programs: Running programs and Apps tabs', () => {
     const { router } = await renderPage(page);
     await user.click(await screen.findByRole('tab', { name: strings['tab.apps'] }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: 'apps' }));
-    expect((await screen.findAllByRole('button', { name: 'Launch an app' /* the apps page's launch.action (pages import only its links.ts) */ }, { timeout: 4000 })).length).toBeGreaterThan(0);
+    expect((await screen.findAllByRole('button', { name: 'Open an app' /* the apps page's launch.action (pages import only its links.ts) */ }, { timeout: 4000 })).length).toBeGreaterThan(0);
     expect(screen.queryByText(/services this computer keeps on, like a website or a bot\. Apps:/)).toBeNull();
-    expect(screen.getByText(/programs you open only when you need them/i)).toBeInTheDocument();
+    expect(screen.getByText(strings['subtitle.both'])).toBeInTheDocument();
     expect(screen.queryByRole('table', { name: strings.title })).toBeNull();
   });
 

@@ -24,6 +24,8 @@ export interface StorageOpts {
   refuseDelayMs?: number;
   listFails?: boolean;
   seed?: Partial<StorageFixture>;
+  /** The one computer that has the seed (its id); every other starts empty. Without it, each computer has it. */
+  seedOnly?: string;
   /** Tests only: sees each change request as it arrives (the preview passes none). */
   onSend?: (r: FixtureRequest) => void;
   /** The status a new mount is listed with (default active). */
@@ -76,7 +78,8 @@ export function storageRules(opts: StorageOpts = {}): FixtureRule[] {
     const k = r.target?.container.id ?? '';
     let st = stores.get(k);
     if (!st) {
-      st = { backends: [...(opts.seed?.backends ?? [])], mounts: [...(opts.seed?.mounts ?? [])], held: (opts.seed?.held ?? []).map((h) => ({ ...h })) };
+      const seed = opts.seedOnly !== undefined && opts.seedOnly !== k ? undefined : opts.seed;
+      st = { backends: [...(seed?.backends ?? [])], mounts: [...(seed?.mounts ?? [])], held: (seed?.held ?? []).map((h) => ({ ...h })) };
       stores.set(k, st);
     }
     return st;

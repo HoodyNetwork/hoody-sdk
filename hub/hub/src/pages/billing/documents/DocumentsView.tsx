@@ -7,7 +7,7 @@
 // revision reads.
 // A change whose answer was lost (a save, an invoice made, a replacement) stays on the view as a band: Check again only
 // reads, and only a read that proves it, or the warned Stop tracking of exactly that send, ends it.
-import { AnatomySection, Band as KitBand, Button, ConfirmDialog, DataTable, Facts, HeldBand, RowNote, createColumnHelper, formatDate, useDataView, useDrawerParam, useSearch, useSearchParam, useStrings, type RowActionEntry } from '@kit';
+import { AnatomySection, Band as KitBand, Button, ConfirmDialog, DataTable, Facts, HeldBand, RowNote, createColumnHelper, formatDate, useDataView, useDrawerParam, useLiveLocation, useSearch, useSearchParam, useStrings, type RowActionEntry } from '@kit';
 import type { HeldRow } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import strings from '../strings.en.json';
@@ -351,6 +351,7 @@ function PurchasesSection({ t, view, denied, loading, off, onOpenDoc }: { t: T; 
   const [asking, setAsking] = useState<{ p: Purchase; seen: Seen } | null>(null);
   const [refused, setRefused] = useState<Refusal | null>(null);
   const sending = useRef(false);
+  const shown = useLiveLocation();
   // The details moved while the dialog asked: it closes and says so (never an invoice with details nobody reviewed).
   useEffect(() => {
     if (asking && !sending.current && moved(asking.seen, view)) {
@@ -364,10 +365,17 @@ function PurchasesSection({ t, view, denied, loading, off, onOpenDoc }: { t: T; 
   const create = async (a: { p: Purchase; seen: Seen }) => {
     sending.current = true;
     setRefused(null);
+    const at = shown();
     const r = await gen.run({ tx: a.p.id, version: a.seen.version });
     setAsking(null);
     sending.current = false;
-    if (r.outcome === 'done' && r.data) return onOpenDoc(r.data.invoiceId);
+    if (r.outcome === 'done' && r.data) {
+      // Opened only over the view it was asked in: with Back pressed meanwhile the invoice is in the list, and whatever the
+      // person opened since stays.
+      const now = shown();
+      if (now.pathname === at.pathname && now.searchStr === at.searchStr) onOpenDoc(r.data.invoiceId);
+      return;
+    }
     if (r.outcome === 'pending' || r.cancelled) return;
     setRefused(refusalOf(r));
   };

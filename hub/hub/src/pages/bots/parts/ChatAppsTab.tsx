@@ -94,6 +94,8 @@ interface Props {
   loading: boolean;
   change: ChangeT;
   pause: PauseT;
+  /** The app the Link tab sent the person to: its drawer opens on Settings, where who can write to it is set. */
+  settingsOf?: string;
 }
 
 /** One Bot's chat apps. Keyed by the Bot, so a drawer, a draft or a code of one Bot never carries over to the next one opened. */
@@ -122,7 +124,7 @@ const ownWaits = (waits: readonly Waiting[]): Waiting[] => waits.filter((w) => !
 
 const waitText = (w: Waiting, t: T) => (w.kind === 'requested' ? t('flow.wait.requested', { count: w.count }) : t(`flow.wait.${w.kind}`));
 
-function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props) {
+function ChatAppsBody({ bot, channels, settings, loading, change, pause, settingsOf }: Props) {
   const t = useStrings(strings);
   const r = useStrings(rowWords);
   const [app, setApp] = useSearchParam('app');
@@ -151,7 +153,7 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
   const current = app && app !== 'new' ? (rows.find((c) => c.id === app) ?? (made?.id === app ? made : undefined)) : undefined;
   const drawerOpen = app === 'new' || current !== undefined;
   // The section a row's fix opens the drawer on (Review opens Chats); Manage opens Setup.
-  const [start, setStart] = useState<Section>('setup');
+  const [start, setStart] = useState<Section>(settingsOf && settingsOf === app ? 'settings' : 'setup');
   // The Setup step the drawer opens on, for that app only: Owner, right after the add flow connected it.
   const [startAt, setStartAt] = useState<{ id: string; step: 'owner' } | null>(null);
   const openApp = (id: string, at: Section) => {
@@ -163,7 +165,8 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
     setMade(c);
     setStart('setup');
     setStartAt({ id: c.id, step: 'owner' });
-    setApp(c.id);
+    // The add flow is done: the name typed in it went with the app.
+    setApp(c.id, { gone: true });
   };
   const openAdd = (kind: ChannelKind | null) => {
     setAddKind(kind);
@@ -362,7 +365,7 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
         onCheck={() => change.readBack()}
         onConfirm={() => removing && void change.run({ channelId: removing.id, action: 'remove' }).then((r) => r.outcome === 'done' && setRemoving(null))}
       />
-      {drawerOpen && <ChannelDrawer key={app} bot={bot} channel={current} channelCount={rows.length} start={start} addKind={addKind} startStep={startAt !== null && startAt.id === app ? startAt.step : undefined} onCreated={openMade} onClose={() => { setAddKind(null); setApp(undefined); }} change={change} botPaused={settings?.ok !== true || paused || pause.running || pause.outcome === 'pending'} />}
+      {drawerOpen && <ChannelDrawer key={app} bot={bot} channel={current} channelCount={rows.length} start={start} addKind={addKind} startStep={startAt !== null && startAt.id === app ? startAt.step : undefined} onCreated={openMade} onClose={() => { setAddKind(null); setApp(undefined, { gone: true }); }} change={change} botPaused={settings?.ok !== true || paused || pause.running || pause.outcome === 'pending'} />}
     </Stack>
   );
 }
@@ -679,6 +682,7 @@ function ChannelDrawer({ bot, channel, channelCount, start, addKind, startStep, 
       title={adding ? t('chan.addTitle', { name: bot.name }) : t('chan.manageTitle', { name: channel.label })}
       subtitle={adding ? t('chan.addDesc') : <KindName kind={channel.kind} />}
       dirty={asksToClose || draftDirty(draft) || draftDirty(chatDraft) || token !== '' || appToken !== '' || (adding ? label !== '' : name.trim() !== channel.label)}
+      {...(change.running ? {} : { guardParams: ['app'] })}
       discardText={asksToClose ? t('secret.closeAsk') : undefined}
       discardLabel={asksToClose ? t('secret.closeNow') : undefined}
       quickSections

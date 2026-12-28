@@ -1,0 +1,7 @@
+{
+  "direct": "{{app}} masih terbuka: siapa pun yang menemukan Bot ini bisa menulis kepadanya.",
+  "groups": "{{app}} masih terbuka: Bot ini menjawab di chat grup mana pun.",
+  "go": "Ubah siapa yang boleh menulis",
+  "goFor": "Ubah siapa yang boleh menulis: {{app}}",
+  "unread": "Kami tidak dapat membaca setelan semua aplikasi chat. Salah satunya mungkin masih terbuka untuk siapa saja."
+}

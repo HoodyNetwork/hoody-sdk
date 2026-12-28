@@ -31,10 +31,10 @@ Account                │                            [copy] [Open Workspaces]
  API                   │                            [Open Pipe]
  Notifications      26 │                            Cron https://6a00…0001-c0a7…00a1-cron-1.n12.fixture.invalid [copy]
  Account               │                            [Open Cron]
-                       │                            Notifications
- + Rent servers        │                            https://6a00…0001-c0a7…00a1-notifications-1.n12.fixture.invalid
-▌Guide                 │                            [copy] [Open Notifications]
- Support             2 │                            Exec
-                       │                            https://6a00…0001-c0a7…00a1-exec-1.n12.fixture.invalid/api/hello
-hub.example.test       │                            [copy] [Open Exec]
+                       │                            Notifications https://6a00…0001-c0a7…00a1-n-1.n12.fixture.invalid
+ + Rent servers        │                            [copy] [Open Notifications]
+▌Guide                 │                            Exec
+ Support             2 │                            https://6a00…0001-c0a7…00a1-exec-1.n12.fixture.invalid/api/hello
+                       │                            [copy] [Open Exec]
+hub.example.test       │                            cURL https://6a00…0001-c0a7…00a1-curl-1.n12.fixture.invalid [copy]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

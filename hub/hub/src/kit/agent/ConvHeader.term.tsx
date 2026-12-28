@@ -1,11 +1,12 @@
 // ConvHeader.term: the conversation's header in the terminal, in three rows:
 //   [Back to chats] Title, cut with an ellipsis ............ ● Running  <host actions>  [Details]
-//   atlas · Personal  ~/projects/shop  Reviewer  hoody-ai/hoody-free
+//   atlas · Personal  ~/projects/shop  Reviewer  Hoody Free
 //   ──────────────────────────────────────────────────────────────────────────
 // The title is one line and gives way first; the status, the host's actions and Details are never cut. The meta line says
 // where the chat runs: computer · realm and the folder always (they wrap, they are never cut or dropped), the agent and the
 // model only above the small sizes, as on the web. Same words, same cleaning (keys hidden first, then bounded), same roles.
-// With the host's model and its press the model is a chip on a row of its own (then the meta line leaves the model out);
+// With the host's model and its press the model is a chip on a row of its own (then the meta line leaves the model out),
+// after whose chat it is (`owner`: a Bot's, with the way to it), which so takes no row more than the chat had;
 // the capability line (tag, sentence, Change) follows, both only from what the host read.
 import type * as Web from './ConvHeader';
 import { providers } from '@core';
@@ -28,7 +29,7 @@ export type { ConvCapability, ConvHeaderProps, ConvModel } from './ConvHeader';
 const TONE: Record<ConvMeta['status'], Tone> = { loading: 'neutral', idle: 'neutral', running: 'info', needs: 'accent', paused: 'warn', closed: 'neutral', unreachable: 'warn' };
 
 /** Terminal ConvHeader — keep the conversation identity and controls together. */
-export const ConvHeader: typeof Web.ConvHeader = ({ size, title, meta, detailsOpen, onDetails, onBack, actions, capability, model, onModel }) => {
+export const ConvHeader: typeof Web.ConvHeader = ({ size, title, meta, detailsOpen, onDetails, onBack, owner, actions, capability, model, onModel }) => {
   const t = useStrings(strings);
   const text = (x: string, max: number): string => clean(scrubSecrets(x), max).text;
   const shown = title && title.trim() ? text(title, 140) : t('head.untitled');
@@ -65,9 +66,10 @@ export const ConvHeader: typeof Web.ConvHeader = ({ size, title, meta, detailsOp
           {!small && meta.model && !(model && onModel) && <Box shrink={1} sem={{ role: 'listitem' }}><Text colour="muted">{text(metaModelName(meta.model), 80)}</Text></Box>}
         </Box>
       )}
-      {model && onModel && (
-        <Box dir="row" shrink={0}>
-          <Button variant="ghost" size="sm" onPress={onModel} aria-label={t('head.model', { name: modelName })} aria-describedby={model.spec === providers.FREE ? speedId : undefined}>{modelName}<SpeedBars spec={model.spec} within wordsId={speedId} /></Button>
+      {(owner || (model && onModel)) && (
+        <Box dir="row" wrap gapX={1} shrink={0}>
+          {owner}
+          {model && onModel && <Button variant="ghost" size="sm" onPress={onModel} aria-label={t('head.model', { name: modelName })} aria-describedby={model.spec === providers.FREE ? speedId : undefined}>{modelName}<SpeedBars spec={model.spec} within wordsId={speedId} /></Button>}
         </Box>
       )}
       {capability && (

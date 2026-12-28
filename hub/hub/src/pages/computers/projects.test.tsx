@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { fixtureWorld, queryClient } from '@core';
 import { interpolate } from '@kit';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { pressOffline } from '@app/testing.offline';
 import { computers, projectSends } from './fixtures';
 import { handleOf } from './logic';
 import page from './page';
@@ -180,6 +181,16 @@ describe('computers: projects', () => {
     await waitFor(() => expect(projectSends).toHaveLength(1));
     expect(projectSends[0]?.method).toBe('DELETE');
     expect(projectSends[0]?.path).toContain(LAB.id);
+  });
+
+  it('Delete confirmed without a connection: refused at once, and the project stays when the connection is back', async () => {
+    await renderPage(page, { path: '/computers/projects', state: 'projectEmpty' });
+    await userEvent.click(within(await menuOf(LAB.name)).getByRole('menuitem', { name: new RegExp(strings['proj.delete']) }));
+    const d = await screen.findByRole('alertdialog');
+    await waitFor(() => expect(d).toHaveTextContent(interpolate(strings['projx.body'], { name: LAB.name })));
+    const said = await pressOffline(() => userEvent.click(within(d).getByRole('button', { name: strings['projx.go'] })), () => d.textContent);
+    expect(projectSends).toEqual([]);
+    expect(said).toContain(interpolate(strings['projx.unknown'], { name: LAB.name }));
   });
 
   it('the API still counts computers the list does not show: Delete stays off and nothing is sent', async () => {

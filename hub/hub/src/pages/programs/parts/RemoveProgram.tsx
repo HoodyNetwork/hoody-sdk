@@ -49,6 +49,8 @@ export interface RemoveOptions {
 
 const sameComputer = (a: Target, b: Target) => a.container.id === b.container.id && a.project.id === b.project.id;
 export const removable = (row: Row): boolean => row.scope === 'yours';
+/** A removal stops it: it runs, is starting, or one of its copies does. */
+const runs = (row: Row): boolean => row.state === 'running' || row.state === 'starting' || row.partsUp > 0;
 /** The program's name as a removal asks about it: whole, never the list's 80 characters (two programs may share those),
  *  without the control and direction characters the list leaves out too. */
 export const wholeName = (row: Pick<Row, 'name' | 'fullName'>): string =>
@@ -80,9 +82,11 @@ export function useRemoveProgram({ part, target, rows, refetch, blocked: blocked
   );
   // The confirm belongs to the program it was asked for: another computer, realm or account, the program leaving the
   // list, another name under its id, or another change of it starting closes it: a removal of it out or held in any
-  // tab too (core's lists, removalOut; `changes` re-renders), as `busy` refuses a new ask.
+  // tab too (core's lists, removalOut; `changes` re-renders), as `busy` refuses a new ask. A program that runs now and did
+  // not when it was asked about closes it as well: the question did not say that it would be stopped.
   const askedRow = asked ? rows?.find((r) => r.key === asked.key) : undefined;
-  const askedOk = !!asked && asked.part === part && !!target && sameComputer(asked.target, target) && !!askedRow && removable(askedRow) && wholeName(askedRow) === asked.name && !blocked(askedRow) && !removeBusy(all.get(opKey(part, asked.key))) && !removalOut(target, asked.id);
+  const startedSince = !!asked && !asked.running && !!askedRow && runs(askedRow);
+  const askedOk = !!asked && !startedSince && asked.part === part && !!target && sameComputer(asked.target, target) && !!askedRow && removable(askedRow) && wholeName(askedRow) === asked.name && !blocked(askedRow) && !removeBusy(all.get(opKey(part, asked.key))) && !removalOut(target, asked.id);
   useEffect(() => {
     if (asked && !askedOk) setAsked(null);
   }, [asked, askedOk]);
@@ -157,7 +161,7 @@ export function useRemoveProgram({ part, target, rows, refetch, blocked: blocked
         if (!target || !removable(row) || blocked(row) || busy(row.key)) return;
         // A definite earlier outcome on the row (refused, not sent) gives way to the new ask.
         removeStore.clear(opKey(part, row.key));
-        setAsked({ part, target, key: row.key, id: row.id, name: wholeName(row), running: row.state === 'running' || row.state === 'starting' || row.partsUp > 0 });
+        setAsked({ part, target, key: row.key, id: row.id, name: wholeName(row), running: runs(row) });
       },
       asked: askedOk ? asked : null,
       cancel: () => setAsked(null),

@@ -40,6 +40,7 @@ import { useMedia } from '../media';
 import { Popover, type PopoverWidth } from '../overlays/Popover';
 import { useShellData } from '../../shell/context';
 import { useStrings } from '../strings';
+import { AddRow, type PickerAdd } from './AddRow';
 import { PickerPanel, type ListMore, type PickerItem } from './PickerPanel';
 import { arrangeComputers, kindOf, PARKED } from './ComputerPicker.pure';
 import { usePickerField } from './PickerField';
@@ -93,6 +94,8 @@ export interface ComputerPickerProps {
   status?: { error?: unknown; onRetry?: () => void };
   /** What `computers` leaves out of the caller's list. */
   more?: ListMore | undefined;
+  /** The panel's last line "New computer" (AddRow; pages/computers/links.ts useNewComputer gives it). */
+  add?: PickerAdd | undefined;
   /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
   /** Extra class for the component root. */
@@ -225,7 +228,7 @@ function Aside({ c, underRealm, states }: { c: ComputerChoice; underRealm?: bool
 }
 
 /** Pick a computer by name, location, state or realm without changing the shell selection. */
-export function ComputerPicker({ label, computers, value, onChange, placeholder, status, more, isDisabled: disabledProp, className, size = 'md', givesWay }: ComputerPickerProps) {
+export function ComputerPicker({ label, computers, value, onChange, placeholder, status, more, add, isDisabled: disabledProp, className, size = 'md', givesWay }: ComputerPickerProps) {
   const t = useStrings(strings);
   const isDisabled = useFieldLock(disabledProp);
   const failed = !!status?.error;
@@ -287,6 +290,7 @@ export function ComputerPicker({ label, computers, value, onChange, placeholder,
           keepOrder
           status={status?.error ? { error: status.error, onRetry: status.onRetry, title: t('failed') } : undefined}
           more={more}
+          {...(add ? { renderCreate: () => <AddRow add={add} close={close} isDisabled={isDisabled} /> } : {})}
           onChange={(ids) => {
             const id = ids[0];
             if (isDisabled) return;

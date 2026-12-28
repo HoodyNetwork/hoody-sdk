@@ -3,9 +3,10 @@ import { buyerFixtures } from '@core';
 // The list states (many, empty, none running, partial, error, pending) and the Bot states
 // (waiting for approval or an answer, gate recovery, working, paused, link and key states,
 // chat app states) all build on one base dataset; each state changes only what it names.
-import { fixtureWorld, answers, botsListRoute, manyComputers, lifecycleFixtures, providers, reply, versionRoute, worldColours, plan, type FixtureRequest, type FixtureRule, agent } from '@core';
+import { fixtureWorld, answers, botsListRoute, hostEnv, manyComputers, lifecycleFixtures, providers, reply, versionRoute, worldColours, plan, type FixtureRequest, type FixtureRule, agent } from '@core';
 import { botMessageByKey } from '@ask/io';
 import { defineFixtures, fixtureStore, type StateOpen } from '@app/fixtures';
+import { folderRoute, rootRoute } from '../files/fixtures.links';
 import { ROUTES, logOf, delegateOf } from './data';
 import { filePolicyOf, fileUsageOf, objectOf, type InlineFile } from './files.logic';
 import { channelFailure, NO_HOME_ROW } from './channelLog';
@@ -37,6 +38,8 @@ import type {
 } from './data';
 import type { SettingsView } from './chatSettings';
 import type { BotFeed } from './inFeed';
+import { listedOf, type BotFiles, type ListedFiles } from './made.logic';
+import { MADE_TASKS, MANY_TASKS, lostRows, manyRows, sampleBytes, sampleFull, sampleMany, sampleNone, sharedFolders, sharedRows, type SampleRow } from './made/fixtures';
 import { botKey, statusOf } from './logic';
 import { specLabel } from './models.logic';
 import { lineCut } from './gateWhole';
@@ -132,7 +135,7 @@ const claudeReport = (row: { installed: boolean; install_state: string; logged_i
   claude_code: {
     aliases: ['fable', 'haiku', 'opus', 'sonnet'],
     models: [['fable-5', 'Fable 5'], ['fable-5-1', 'Fable 5.1'], ['fable-5-2', 'Fable 5.2'], ['haiku-4-5', 'Haiku 4.5'], ['haiku-5-5', 'Haiku 5.5'], ['opus-5-6', 'Opus 5.6'], ['sonnet-5-6', 'Sonnet 5.6']].map(([id, label]) => ({ id: `claude-${id}`, label: `Claude ${label}` })),
-    efforts: ['low', 'medium', 'high'],
+    efforts: agent.EFFORTS,
   },
 }));
 const claudePlanRules: FixtureRule[] = [
@@ -247,7 +250,8 @@ function row(s: Seed): BotRow {
 const rows: BotRow[] = SEEDS.map(row);
 const first = rows[0] as BotRow;
 const second = rows[1] as BotRow;
-const feedWith = (bots: string[], waits: number): BotFeed => ({ id: 'candle-shop', name: 'Candle shop', state: 'running', bots, waits });
+/** `asks`: how many questions the first of them has in it. */
+const feedWith = (bots: string[], asks: number): BotFeed => ({ id: 'cli-launch', name: 'CLI launch', state: 'running', bots, asks: { [bots[0]!]: asks } });
 
 function viewOf(r: BotRow, over: Partial<BotView> = {}): BotView {
   return {
@@ -555,6 +559,16 @@ const channelSettings: ChannelSettings = {
 };
 
 const offer: LinkOffer = { door: 'ready', suggestedLabel: 'quiet-amber-heron-bot', zone: 'hoody.bot' };
+/** Another name at every read, as the API draws them ("Suggest another name"). Only in a browser page, where each load starts
+ *  at the first: the terminal draws every sample in one run, so a name that depends on the reads before would move its frames. */
+let offersRead = 0;
+const offersInTurn = {
+  get data(): LinkOffer {
+    if (hostEnv().browserPage !== true) return offer;
+    const names = [offer.suggestedLabel, 'smart-azure-bison-6gm4q', 'sleek-teal-otter-9gcu2', 'kind-indigo-wombat-d4mdp'];
+    return { ...offer, suggestedLabel: names[offersRead++ % names.length] ?? '' };
+  },
+};
 
 const minted: MintResult = {
   key: keyOf('knew00112233', 'new key', { access: 'chat', accessChosen: true, files: false }),
@@ -563,7 +577,7 @@ const minted: MintResult = {
   curl: 'curl https://chief-shop-bot.hoody.bot/v1/models -H "Authorization: Bearer $HOODY_BOT_KEY"',
 };
 
-const newBotDone: NewBotResult = { state: 'done', botKey: first.key, link: linkOf(first), secret: minted.secret, keyAccess: 'chat' };
+const newBotDone: NewBotResult = { state: 'done', botKey: first.key, name: first.name, link: linkOf(first), secret: minted.secret, keyAccess: 'chat' };
 
 // ── base dataset and the states built on it ─────────────────────────────────────────
 
@@ -710,7 +724,7 @@ const claudeSet: agent.ClaudeSet = {
     { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' },
     { id: 'sonnet', label: 'sonnet' },
   ],
-  efforts: ['low', 'medium', 'high'],
+  efforts: [...agent.EFFORTS],
 };
 
 const base = {
@@ -726,6 +740,10 @@ const base = {
   // Every computer's agent takes a key that can only chat.
   keyAccessCap: { data: true },
   keyFilesCap: { data: true },
+  // Every computer's agent takes a thinking level for helpers that follow their Bot.
+  helperLevelCap: { data: true },
+  // Every computer's agent has a thinking level for the Bot itself.
+  botEffortCap: { data: true },
   // No Feeds there; inFeed and its neighbours have one.
   feedsCap: { data: false },
   feeds: { data: [] as BotFeed[] },
@@ -742,6 +760,11 @@ const base = {
   view: { data: views },
   link: { data: links },
   delegates: { data: delegateMap },
+  // Every computer's agent keeps files for a Bot; no Bot shared one (the shared states below).
+  filesCap: { data: true },
+  fileList: { data: {} as Record<string, ListedFiles> },
+  sessionFolder: { data: {} as Record<string, string | null> },
+  botFiles: { data: {} as Record<string, BotFiles> },
   log: { data: logs },
   archive: { data: archives },
   channels: { data: channelMap },
@@ -807,11 +830,29 @@ export const stateOpens: Readonly<Record<string, StateOpen>> = {
   botFilesHeld: { path: `?sel=${first.key}` },
   botFilesDisabled: { path: `?sel=${first.key}` },
   botFilesUnlisted: { path: `?sel=${first.key}` },
+  botFilesUnread: { path: `?sel=${first.key}` },
   botFilesLegacy: { path: `?sel=${first.key}` },
   botFilesTooLarge: { path: `?sel=${first.key}` },
   botFilesUnavailable: { path: `?sel=${first.key}` },
   botFilesDropUnknown: { path: `?sel=${first.key}` },
   botFileDeliveryUnknown: { path: `?sel=${first.key}` },
+  // What a Bot shared stands on its Files tab.
+  shared: { path: `?sel=${first.key}&tab=files` },
+  sharedNone: { path: `?sel=${first.key}&tab=files` },
+  sharedOne: { path: `?sel=${first.key}&tab=files` },
+  sharedMany: { path: `?sel=${first.key}&tab=files` },
+  sharedLost: { path: `?sel=${first.key}&tab=files` },
+  sharedStopped: { path: `?sel=${first.key}&tab=files` },
+  sharedStarting: { path: `?sel=${first.key}&tab=files` },
+  sharedAttention: { path: `?sel=${first.key}&tab=files` },
+  sharedNoneStopped: { path: `?sel=${first.key}&tab=files` },
+  sharedLoading: { path: `?sel=${first.key}&tab=files` },
+  sharedRefused: { path: `?sel=${first.key}&tab=files` },
+  sharedOld: { path: `?sel=${first.key}&tab=files` },
+  made: { path: `?sel=${first.key}&tab=files` },
+  madeNone: { path: `?sel=${first.key}&tab=files` },
+  madeMany: { path: `?sel=${first.key}&tab=files` },
+  madeStopped: { path: `?sel=${first.key}&tab=files` },
   channelCopied: { path: `?sel=${first.key}&tab=apps&app=ch-tg` },
   channelHomeAuto: { path: `?sel=${first.key}&tab=apps&app=ch-tg` },
   channelHomeMissing: { path: `?sel=${first.key}&tab=apps&app=ch-tg` },
@@ -881,16 +922,44 @@ const sampleItems = [
 ];
 const sampleLog = logOf({ items: sampleItems });
 
+/** The folders "+" browses (From a computer…), the same on every sample computer, in the files program's
+ *  listing shape. The Bot works in the shop's folder; the database is too large to add to a message. */
+const BOT_FOLDER = '/home/ada/projects/shop';
+const folders: Record<string, { dirs: string[]; files: [string, number][] }> = {
+  '/home': { dirs: ['ada'], files: [] },
+  '/home/ada': { dirs: ['projects'], files: [['todo.txt', 212]] },
+  '/home/ada/projects': { dirs: ['shop'], files: [] },
+  [BOT_FOLDER]: { dirs: ['reports', 'src'], files: [['README.md', 2_310], ['customers.sqlite', 48_200_000], ['orders.csv', sampleCsv.length]] },
+  [`${BOT_FOLDER}/reports`]: { dirs: [], files: [['october.md', 5_120]] },
+  [`${BOT_FOLDER}/src`]: { dirs: [], files: [['cart.ts', 4_100]] },
+};
+const folderTime = Math.floor(Date.parse('2026-11-10T09:00:00Z') / 1000);
+const folderRules = [
+  reply(rootRoute, answers.ok({ breadcrumb: '', paths: [{ path_type: 'Dir', name: 'home', mtime: folderTime, size: 0 }], allow_upload: false, allow_delete: false })),
+  reply(folderRoute, (req: FixtureRequest) => {
+    const path = '/' + (req.path.split('?')[0] ?? '').split('/').slice(4).filter(Boolean).map(decodeURIComponent).join('/');
+    if (path === `${BOT_FOLDER}/orders.csv`) return answers.bytes(new TextEncoder().encode(sampleCsv), 'text/csv');
+    const at = folders[path];
+    if (!at) return answers.refused(404, 'NOT_FOUND');
+    const entries = [
+      ...at.dirs.map((name) => ({ name, is_dir: true, size: 0, modified: folderTime, type: 'dir', mode: '755' })),
+      ...at.files.map(([name, size], i) => ({ name, is_dir: false, size, modified: folderTime - i * 3_600, type: 'file', mode: '644' })),
+    ];
+    return answers.ok({ path, count: entries.length, skipped: [], entries });
+  }),
+];
+
 /** The agent's row for a file the Bot shared whose delivery could not be confirmed (file_delivery_unknown, role system). */
 const fileUnknownRow = { seq: 104, role: 'system', kind: 'file_delivery_unknown', text: "File delivery could not be confirmed. Check the Bot's files before retrying.", at: ago(1), session_id: 'sess-chief' };
 
 /**
  * The Bot files states. `lead`: the Bot's own session read (GET /sessions/{id}): 'on' has file tools, 'off' is a conversation
  * started before them (started without bot_file_tools). `refuse`: the message route's refusal (status, code, details).
- * `dropped`: with `cut`, the key's receipt says the Bot dropped the message for this reason. `rows`: more log rows.
+ * `dropped`: with `cut`, the key's receipt says the Bot dropped the message for this reason. `rows`: more log rows. `unread`: the
+ * agent's list of what it can do is never answered.
  */
-function filesState({ cut = false, accept = true, listed = true, only, lead = 'on', refuse, dropped, rows: extra = [] }: {
-  cut?: boolean; accept?: boolean; listed?: boolean; only?: number; lead?: 'on' | 'off';
+function filesState({ cut = false, accept = true, listed = true, unread = false, only, lead = 'on', refuse, dropped, rows: extra = [] }: {
+  cut?: boolean; accept?: boolean; listed?: boolean; unread?: boolean; only?: number; lead?: 'on' | 'off';
   refuse?: { status: number; code: string; details?: Record<string, unknown> }; dropped?: string; rows?: readonly object[];
 } = {}) {
   // Receipts by the Idempotency-Key the send carried, where the fixture transport hands it over (a by-key read of any other
@@ -901,7 +970,8 @@ function filesState({ cut = false, accept = true, listed = true, only, lead = 'o
   const deleted = new Set<string>();
   const fileFrom = (req: FixtureRequest) => exampleFiles.find((file) => req.path.endsWith(`/${file.id}`));
   const rules = [
-    reply(versionRoute, answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null,
+    ...folderRules,
+    reply(versionRoute, unread ? answers.refused(503, 'service_unavailable') : answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null,
       capabilities: listed ? [{ name: 'bot_files', supported: true, available: true }] : [],
     })),
     reply(ROUTES.sendMessage, async (req) => {
@@ -949,7 +1019,7 @@ function filesState({ cut = false, accept = true, listed = true, only, lead = 'o
     // The Bot's own session, attached: its lead has file tools, or (its lead says 'off') it started before them.
     reply(agent.agentRoutes.session, (req) => req.path.endsWith('/sess-chief')
       ? answers.ok({
-        session: { id: 'sess-chief', origin: { kind: 'bot', bot_uid: first.uid, bot_id: first.id, realm: first.realm } },
+        session: { id: 'sess-chief', cwd: BOT_FOLDER, origin: { kind: 'bot', bot_uid: first.uid, bot_id: first.id, realm: first.realm } },
         attached: true,
         started: lead === 'on' ? { backend: 'llm', bot_file_tools: true } : { backend: 'llm' },
       })
@@ -1064,18 +1134,18 @@ const boardGates = {
   rules: [...providerRules, boardBotsRule],
 };
 
-// The Feed beside the conversation (parts/InFeed.tsx FeedPanel): Bots of the computer and the realm the Hub shows, the ones the Feed's
+// The Bot's tab "Feed" with its cards (parts/InFeed.tsx FeedTab): Bots of the computer and the realm the Hub shows, the ones the Feed's
 // own sample asks for. The Feed's page has states of the same names (`beside`, `besideNone`), so a whole Hub shows both together:
-// two of the Bots are in two Feeds, with the ids that sample gives them.
+// two of the Bots are in two Feeds, with the ids and the numbers of questions that sample gives them.
 const BESIDE_REALM = fixtureWorld.realms[0]?.id ?? 'global';
 const BESIDE_FEEDS: BotFeed[] = [
-  { id: 'feed_0001', name: 'Candle shop', state: 'running', bots: ['support-desk', 'release-notes'], waits: 3 },
-  { id: 'feed_000l', name: 'Reading club', state: 'running', bots: ['support-desk', 'release-notes'], waits: 2 },
+  { id: 'feed_0001', name: 'CLI launch', state: 'running', bots: ['support-desk', 'release-notes'], asks: { 'support-desk': 6 } },
+  { id: 'feed_000l', name: 'API docs', state: 'running', bots: ['support-desk', 'release-notes'], asks: { 'release-notes': 6 } },
 ];
 const besideRows: BotRow[] = ([
-  { id: 'support-desk', name: 'Support desk', computer: WORLD_ATLAS_ID, realm: BESIDE_REALM, role: 'Answers questions about the shop and drafts replies', status: 'idle', link: 'none', idle: 2 },
+  { id: 'support-desk', name: 'Support desk', computer: WORLD_ATLAS_ID, realm: BESIDE_REALM, role: 'Answers questions about my-cli and drafts replies', status: 'idle', link: 'none', idle: 2 },
   { id: 'release-notes', name: 'Release notes', computer: WORLD_ATLAS_ID, realm: BESIDE_REALM, role: 'Writes what changed, once a week', status: 'idle', link: 'none', idle: 40 },
-  { id: 'scout', name: 'Scout', computer: WORLD_ATLAS_ID, realm: BESIDE_REALM, role: 'Watches the shops nearby', status: 'idle', link: 'none', idle: 55 },
+  { id: 'scout', name: 'Scout', computer: WORLD_ATLAS_ID, realm: BESIDE_REALM, role: 'Watches similar tools', status: 'idle', link: 'none', idle: 55 },
   { id: 'front-desk', name: 'Front desk', computer: WORLD_ATLAS_ID, realm: BESIDE_REALM, role: 'Welcomes visitors', status: 'idle', link: 'active', idle: 8 },
 ] satisfies Seed[]).map(row);
 const besideWith = (feeds: BotFeed[]) => ({
@@ -1089,16 +1159,76 @@ const besideWith = (feeds: BotFeed[]) => ({
   feedsCap: { data: true },
   feeds: { data: feeds },
   rules: [
-    reply(versionRoute, answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null, capabilities: [providers.CAPS.device, 'feeds'].map((name) => ({ name, supported: true, available: true })) })),
+    reply(versionRoute, answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null, capabilities: [providers.CAPS.device, 'feeds', 'feed_effort'].map((name) => ({ name, supported: true, available: true })) })),
     ...providerRules,
   ],
 });
 
+// The Files tab (made/fixtures.ts): Chief, idle. The `shared` states are what an agent answers today, read by the live parser; the
+// `made` ones bring lists ready made, with what no agent says yet: a file's place, a site's port, what was not shared.
+const madeTasks: Delegate[] = [...MADE_TASKS, ...MANY_TASKS].map((x) => ({ sessionId: x.id, title: x.title, state: 'closed', computerId: x.computerId, model: 'hoody-ai/hoody-free', waitingOn: null, startedAt: x.startedAt, lastReport: x.lastReport }));
+const madeLog: LogRow[] = ([
+  ['user', 'Please make a page for the spring sale, with a banner. And compare the prices with last year.', null, null, 100],
+  ['bot', 'I started two tasks on atlas: one builds the page, one compares the prices.', 'sess-chief', null, 97],
+  ['report', '[report] sess-b2 "Compare the spring prices" (self, default) completed: 48 prices compared, 3 changed. The table has both years side by side, and the report says why.', 'sess-b2', 'Compare the spring prices', 60],
+  ['report', '[report] sess-b1 "Build the spring sale page" (self, default) completed: The page is ready. It has the banner on top and the three offers under it.', 'sess-b1', 'Build the spring sale page', 48],
+  ['bot', 'Both are done. The spring sale page is up, and three prices changed since last year.', 'sess-chief', null, 46],
+] as Array<[LogRow['kind'], string, string | null, string | null, number]>).map(([kind, text, sessionId, delegateTitle, at], i) => ({ seq: 800 + i, kind, text, at: stepAgo(at), raw: null, delegateTitle, sessionId, sender: null }));
+const madeWith = (files: BotFiles, view: Partial<BotView> = {}) => ({
+  ...withFirst({ gate: null, attention: [], turnRunning: false, turnId: null, sessionModel: null, queued: 0, ...view }),
+  botFiles: { data: { [first.key]: files } },
+  delegates: { data: { ...delegateMap, [first.key]: [] as Delegate[] } },
+  delegatesFinished: { data: { [first.key]: { rows: [...madeTasks, ...delegates.filter((d) => d.state === 'closed')], total: madeTasks.length + 1 } } },
+  delegatesClosedCount: { data: { [first.key]: madeTasks.length + 1 } },
+  log: { data: { ...logs, [first.key]: { rows: madeLog, live: 'up_to_date' as const, hasOlder: false, archiveRows: 0 } } },
+});
+const madeFull = madeWith(sampleFull);
+// atlas stops while the Bot's page is open (or starts again, or needs attention): its Bots leave the list, the page keeps what was read.
+const atlasIs = (state: Exclude<Computer['state'], 'running'>) => ({
+  computers: { data: computers.map((c) => (c.id === 'c-atlas' ? { ...c, state, hasMore: false } : c)) },
+  bots: { data: rows.filter((r) => r.computerId !== 'c-atlas') },
+});
+const atlasStopped = atlasIs('stopped');
+const sharedWith = (files: readonly SampleRow[]) => ({
+  ...madeWith(sampleNone, { sessionId: 'sess-chief' }),
+  botFiles: { data: {} as Record<string, BotFiles> },
+  fileList: { data: { [first.key]: listedOf({ items: files, next_cursor: '' }) } },
+  sessionFolder: { data: { ...sharedFolders } },
+  rules: [
+    reply(ROUTES.fileContent, (req) => {
+      const file = files.find((f) => req.path.includes(f.id));
+      const got = file ? sampleBytes(file) : null;
+      return got ? answers.bytes(got.bytes, got.type) : answers.refused(404, 'file_not_found');
+    }),
+    ...providerRules,
+  ],
+});
+const sharedFull = sharedWith(sharedRows);
+
 export default defineFixtures({
   default: 'many',
   states: {
+    made: madeFull,
+    madeNone: { ...madeWith(sampleNone), log: { data: logs } },
+    madeMany: madeWith(sampleMany),
+    madeStopped: { ...madeFull, ...atlasStopped },
+    shared: sharedFull,
+    sharedNone: { ...sharedWith([]), log: { data: logs } },
+    sharedOne: sharedWith(sharedRows.slice(2, 3)),
+    sharedMany: sharedWith(manyRows),
+    sharedLost: sharedWith(lostRows),
+    sharedStopped: { ...sharedFull, ...atlasStopped },
+    sharedStarting: { ...sharedFull, ...atlasIs('starting') },
+    sharedAttention: { ...sharedFull, ...atlasIs('attention') },
+    sharedNoneStopped: { ...sharedWith([]), sessionFolder: { data: {} }, log: { data: logs }, ...atlasStopped },
+    sharedLoading: { ...sharedFull, fileList: { pending: true as const } },
+    sharedRefused: { ...sharedFull, fileList: { error: 'server' as const } },
+    sharedOld: { ...sharedFull, filesCap: { data: false } },
     beside: besideWith(BESIDE_FEEDS),
     besideNone: besideWith([]),
+    // One Feed of three Bots: this one asks and two others do, and only the others ask.
+    besideOthers: besideWith([{ ...BESIDE_FEEDS[0]!, bots: ['support-desk', 'release-notes', 'scout'], asks: { 'support-desk': 2, 'release-notes': 1, scout: 1 } }]),
+    besideQuiet: besideWith([{ ...BESIDE_FEEDS[0]!, bots: ['support-desk', 'release-notes', 'scout'], asks: { 'release-notes': 1, scout: 2 } }]),
     buyer: { ...base, computers: { data: [] as Computer[] }, bots: { data: [] as BotRow[] }, rules: buyerFixtures('buyer') },
     eligible: { ...base, computers: { data: [] as Computer[] }, bots: { data: [] as BotRow[] }, rules: buyerFixtures('eligible') },
     availabilityUnread: { ...base, computers: { data: [] as Computer[] }, bots: { data: [] as BotRow[] }, rules: buyerFixtures('availabilityUnread') },
@@ -1309,6 +1439,7 @@ export default defineFixtures({
     autoApprove: withFirst({ yolo: true }),
     // Link states
     noLink: withLink(null),
+    noLinkNames: { ...withLink(null), linkOffer: offersInTurn },
     // The addresses read has not answered, or failed: no row can say whether its Bot has an address.
     linkReadPending: { ...base, ...quiet, link: { pending: true as const } },
     linkReadFailed: { ...base, ...quiet, link: { error: 'server' as const } },
@@ -1361,6 +1492,12 @@ export default defineFixtures({
     manyModels: { ...base, rules: providerRulesFor(manyModels), models: { data: manyModels } },
     claudePlan: { ...base, rules: claudePlanRules, models: { data: planModels } },
     claudeSignedIn: { ...base, rules: claudeSignedInRules, models: { data: planModels } },
+    // A Bot that answers with the person's own Claude on a level, its helpers on another model of it with another level.
+    claudeThinks: {
+      ...withFirst({ lead: { backend: 'acp', delegatedModel: 'claude-sonnet-5-6', sessionBackend: 'acp' }, effort: 'medium', turnRunning: false, turnId: null, gate: null,
+        workers: { known: true, backend: 'acp', allowed: ['acp'], agent: 'claude', model: 'claude-haiku-5-5', options: { model: '', thinking: '', effort: 'high' }, follows: false, parallel: { mode: '', max: null } } }),
+      rules: claudeSignedInRules, models: { data: planModels },
+    },
     // The computer's agent is slow to answer: the chooser waits, then shows the real list.
     modelsSlow: { ...base, rules: providerRulesFor(models, 20000) },
     modelsSoon: { ...base, rules: providerRulesFor(models, 3000) },
@@ -1408,6 +1545,7 @@ export default defineFixtures({
     botFileExpired: filesState({ only: 2 }),
     botFilesDisabled: filesState({ accept: false }),
     botFilesUnlisted: filesState({ listed: false }),
+    botFilesUnread: filesState({ unread: true }),
     // A conversation started before the lead had file tools: no attach, and the composer says a restart turns files on.
     botFilesLegacy: filesState({ lead: 'off' }),
     // The owner lowered "Maximum file size" to 4 bytes after this page read the settings: a 5-byte file is over it, and the

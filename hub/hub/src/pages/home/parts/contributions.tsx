@@ -46,11 +46,11 @@ export function withoutRepeats<W extends Pick<WidgetContribution, 'pageId' | 'id
   return mode === 'empty-realm' || mode === 'pick-one' || beyond ? widgets.filter((w) => !REPEATS_EMPTY_REALM.has(widgetKey(w.pageId, w.id))) : widgets;
 }
 
-/** Contributed as quiet rows under Needs you, not as a card of the dashboard: a frame with nothing in it would stay. */
+/** Contributed as quiet rows under the Ask box, not as a card of the dashboard: a frame with nothing in it would stay. */
 const ROWS = new Set([widgetKey('feed', 'next')]);
 export const isRows = (w: Pick<WidgetContribution, 'pageId' | 'id'>): boolean => ROWS.has(widgetKey(w.pageId, w.id));
 
-/** The rows other pages put under Needs you. Home never waits for them: until one has something to say, and when it fails,
+/** The rows other pages put under the Ask box (under Needs you on a theme's screen). Home never waits for them: until one has something to say, and when it fails,
  *  nothing is there. */
 export function QuietRows() {
   const { widgets } = useContributions();

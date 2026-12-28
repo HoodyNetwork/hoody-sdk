@@ -166,7 +166,7 @@ describe('Your servers', { timeout: 45000 }, () => {
     const s = await open('wallet-off-short');
     const row = await server(s, 'Swift Otter');
     expect(s).toHaveTextContent(strings['servers.planHint']);
-    expect(row).toHaveTextContent('then stops');
+    expect(row).toHaveTextContent('stops a day later');
     expect(row).toHaveTextContent('Turn on auto-renew and add $9.99');
     expect(toggle(row)).not.toBeChecked();
     await userEvent.click(toggle(row));

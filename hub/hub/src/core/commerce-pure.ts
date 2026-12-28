@@ -1304,6 +1304,19 @@ export function owesPayment(sub: { state?: unknown; delete_at?: unknown } | null
   return sub.state === 'past_due' || (sub.state === 'held' && sub.delete_at !== null);
 }
 
+/**
+ * An active paid subscription whose renewal was not paid: its computers keep running until `at` (`hold_stop_at`), and it
+ * renews by itself before then once auto-renew is on and the wallet covers it, so there is no Pay now. `deletes`: it is
+ * permanently deleted at that same moment (a plan kept for one day). null: no such day runs.
+ */
+export function stopAhead(sub: { state?: unknown; hold_stop_at?: unknown; delete_at?: unknown } | null | undefined): { at: string; deletes: boolean } | null {
+  if (!sub || sub.state !== 'active' || typeof sub.hold_stop_at !== 'string') return null;
+  const at = Date.parse(sub.hold_stop_at);
+  if (Number.isNaN(at)) return null;
+  const gone = typeof sub.delete_at === 'string' ? Date.parse(sub.delete_at) : NaN;
+  return { at: sub.hold_stop_at, deletes: gone <= at };
+}
+
 const AI_RANK = ['free', 'plus', 'pro'];
 /** An AI tier's rank: free 0, plus 1, pro 2; anything else counts as free. */
 export const aiRank = (t: unknown) => Math.max(0, AI_RANK.indexOf(String(t)));
@@ -1500,7 +1513,10 @@ export function cardView(sub: SubLike | null | undefined): CardView {
   const op = !!(sub && sub.active_operation_id);
   switch (sub && sub.state) {
     case 'provisioning': return { tone: 'busy', text: tt('auth.hub.subs.stProvisioning', 'Being set up — usually a few minutes'), pay: null };
-    case 'active': return { tone: 'ok', text: tt('auth.hub.subs.stActive', 'Active'), pay: null };
+    // Not renewed, its computers still running (stopAhead): a payment is due, but it renews by itself, so no Pay now.
+    case 'active': return stopAhead(sub)
+      ? { tone: 'warn', text: tt('auth.hub.subs.stPastDue', 'Payment due'), pay: null }
+      : { tone: 'ok', text: tt('auth.hub.subs.stActive', 'Active'), pay: null };
     case 'past_due':
       // past_due exists while a hold is stopping it (set together with active_operation_id);
       // the API refuses a payment until that hold is done. An auto-renew-off subscription is
@@ -1536,13 +1552,15 @@ export function stateView(sub: SubLike | null | undefined): Pick<CardView, 'tone
   return { tone: v.tone, text: v.text };
 }
 
+/** Where a subscription stands in a list: what needs attention first. One whose computers stop soon counts as past due. */
+export function subRank(sub: SubLike): number {
+  const state = stopAhead(sub) ? 'past_due' : sub.state;
+  return has(ORDER, state as PropertyKey) ? (ORDER[state as string] as number) : 7;
+}
+
 /** Orders subscriptions for display. */
 export function sortSubs<T extends SubLike>(list: T[]): T[] {
-  return list.slice().sort((a, b) => {
-    const oa = has(ORDER, a.state as PropertyKey) ? (ORDER[a.state as string] as number) : 7;
-    const ob = has(ORDER, b.state as PropertyKey) ? (ORDER[b.state as string] as number) : 7;
-    return oa - ob;
-  });
+  return list.slice().sort((a, b) => subRank(a) - subRank(b));
 }
 
 /** Validates the subscription fields used by the view. */
@@ -1695,6 +1713,50 @@ export function parsePlanBillingTerms(raw: unknown): BillingTerm[] {
   return terms.filter((x) => seen.get(x.termMonths) === 1).sort((a, b) => a.termMonths - b.termMonths);
 }
 
+/** A plan's reduced price for this account (its discount code), beside the plan's normal one. The plan entry's own price
+ *  and terms are the reduced ones already. */
+export interface PlanSale {
+  percentOff: number;
+  /** The normal monthly price, in cents. */
+  listCentsPerMonth: number;
+  /** The normal billing terms, shortest first. */
+  listTerms: BillingTerm[];
+  /** The code the next purchase of this plan uses up; null when the caller may not see it. */
+  code: string | null;
+}
+
+/** A discount code as the API writes it: capitals, digits and dashes. */
+const saleCode = (x: unknown): x is string => typeof x === 'string' && /^[A-Z0-9][A-Z0-9-]{2,39}$/.test(x);
+
+/** A plan entry's `sale`; null when there is none, or when a field is missing or contradicts the entry (a normal price
+ *  that is not above the reduced one): the entry's own price stands, with no reduction said. */
+export function parsePlanSale(rawPlan: unknown): PlanSale | null {
+  if (!isObj(rawPlan) || !isObj(rawPlan.sale) || Array.isArray(rawPlan.sale)) return null;
+  const { percent_off: off, list_price_cents_per_month: list, list_billing_terms: listed, code } = rawPlan.sale;
+  if (!isCount(off) || off < 1 || off > TERM_DISCOUNT_MAX || !isCount(list) || !isCount(rawPlan.price_cents_per_month)) return null;
+  if (list <= rawPlan.price_cents_per_month || (code !== null && !saleCode(code))) return null;
+  return { percentOff: off, listCentsPerMonth: list, listTerms: parsePlanBillingTerms(listed), code };
+}
+
+const CODE_STATES = ['usable', 'used', 'ended', 'unavailable'] as const;
+/** One of the account's own discount codes (GET /subserver-plans, `codes`). */
+export interface PlanCode {
+  code: string;
+  state: (typeof CODE_STATES)[number];
+  /** When it was used; null unless `used`, or when the answer names no time. */
+  usedAt: string | null;
+}
+
+/** The account's codes; null when the answer has no such list (an older API). A malformed entry is dropped. */
+export function parsePlanCodes(raw: unknown): PlanCode[] | null {
+  if (!Array.isArray(raw)) return null;
+  return (raw as unknown[]).flatMap((x): PlanCode[] => {
+    if (!isObj(x) || !saleCode(x.code)) return [];
+    const state = CODE_STATES.find((s) => s === x.state);
+    return state ? [{ code: x.code, state, usedAt: state === 'used' && isoDate(x.used_at) ? x.used_at : null }] : [];
+  });
+}
+
 /** What the next renewal of a subscription bills: a term priced on its plan, and whether it fell back to monthly. */
 export interface Renewal extends BillingTerm { fallsBackToMonthly: boolean }
 
@@ -1790,6 +1852,32 @@ export function parseUpgradeQuote(raw: unknown, subId?: string): UpgradeTerms | 
   if (!termMonths(term) || !termMonths(rterm) || !isCount(rcharge) || typeof back !== 'boolean') return null;
   if (back && rterm !== 1) return null;
   return { termMonths: term, renewalTermMonths: rterm, renewalChargeCents: rcharge, fallsBackToMonthly: back };
+}
+
+/** The plan version an upgrade quote priced: its monthly price and what it gives. The plan list may hold another version
+ *  of that plan, so a review shows these, never the list's. */
+export interface UpgradePlan {
+  id: string;
+  price_cents_per_month: number;
+  resources: Rec;
+  max_proxy_aliases?: number;
+  max_bot_urls?: number;
+  ai_tier?: string;
+}
+
+/** An upgrade quote's plan version; null when the answer does not describe it (an older API). */
+export function parseUpgradePlan(raw: unknown): UpgradePlan | null {
+  if (!isObj(raw) || raw.action !== 'upgrade' || !shortStr(raw.plan_id, 64)) return null;
+  const { plan_id: id, price_cents_per_month: price, resources, max_proxy_aliases: aliases, max_bot_urls: bots, ai_tier: tier } = raw;
+  if (!isCount(price) || price === 0 || !isObj(resources) || Array.isArray(resources)) return null;
+  return {
+    id: id as string,
+    price_cents_per_month: price,
+    resources,
+    ...(isCount(aliases) ? { max_proxy_aliases: aliases } : {}),
+    ...(isCount(bots) ? { max_bot_urls: bots } : {}),
+    ...(typeof tier === 'string' ? { ai_tier: tier } : {}),
+  };
 }
 
 export const terms = { termMonths, parseBillingTerm, parsePlanBillingTerms, parseSubTerms, parseBuyQuote, parseSwitchQuote, parseUpgradeQuote, TERM_MONTHS_MAX };

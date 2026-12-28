@@ -107,6 +107,8 @@ export interface DialogProps {
    *  page ask first, in the footer, with the side panel's question (Drawer `dirty`). While it is sending there is no
    *  question: Back and leaving are refused with the reason, as the panel does. A pending outcome never asks. Pass it only while something typed would be lost. */
   dirty?: boolean;
+  /** As Drawer's: search values whose change on the same page takes the dialog away, so it counts as leaving too. */
+  guardParams?: readonly string[];
   /** The action is in flight: buttons and dismissal wait. */
   busy?: boolean;
   /** The last outcome (core). `done` closes the dialog; `pending` locks the primary. */
@@ -213,6 +215,7 @@ export function Dialog({
   hideCancel,
   isDismissable = true,
   dirty = false,
+  guardParams,
   busy = false,
   outcome,
   toastOnLeave = true,
@@ -451,7 +454,7 @@ export function Dialog({
   return (
     <>
     {(isOpen || watching) && <LeaveWatch outcome={toastOnLeave ? watched : undefined} onCheck={watchedCheck} />}
-    {unsaved.guarded && <NavGuard onBlock={(proceed, reset) => { noteFocus(); unsaved.onNavBlock(proceed, reset); }} />}
+    {unsaved.guarded && <NavGuard onBlock={(proceed, reset) => { noteFocus(); unsaved.onNavBlock(proceed, reset); }} {...(guardParams ? { params: guardParams } : {})} />}
     <ModalOverlay ref={viewport} isOpen={isOpen} onOpenChange={(open) => (open ? requestOpen(true) : askClose())} isDismissable={dismissable} isKeyboardDismissDisabled={!dismissable} className={cx(s.scrim, size === 'xl' && s.scrimXl, centered && s.centered)} UNSTABLE_portalContainer={portalContainer}>
       <Modal className={cx(s.modal, size === 'lg' && s.lg, size === 'xl' && s.xl, className)}>
         <OverlayClosedNotice />
@@ -634,6 +637,8 @@ export interface ConfirmDialogProps {
   onConfirm: () => void;
   /** See DialogProps.dirty (a confirm with a note field). */
   dirty?: boolean;
+  /** See DialogProps.guardParams. */
+  guardParams?: readonly string[];
   /** The action is in flight. */
   busy?: boolean;
   /** The last outcome of the action (from core). `pending` locks the confirm button. */

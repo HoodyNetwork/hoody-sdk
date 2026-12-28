@@ -1,7 +1,5 @@
-// Vitest: the New schedule drawer's form step and a script row's upcoming runs.
-// - The form's title names what is made (a command schedule) and differs from the back arrow, named "Back to" the chooser
-//   it returns to: the header never reads "New schedule" twice.
-// - Picking Command puts focus in Name, so typing goes there (not on the drawer or its resize handle).
+// Vitest: a new command's field and a script row's upcoming runs.
+// - Picking Command puts focus in its field, so typing goes there (not on the window or its resize handle).
 // - A row that knows only its next run says "Next run", never "Next 5 runs" over one line.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
@@ -9,44 +7,21 @@ import defaultFixtures from './fixtures';
 import { model, type RawSchedules } from './logic';
 import page from './page';
 import strings from './strings.en.json';
+import { box, createIn, newWindow, pickKind } from './testNew';
 
-async function openCommandForm() {
-  await renderPage(page);
-  await userEvent.click(await screen.findByRole('button', { name: strings['action.new'] }));
-  await screen.findByText(strings['new.pick']);
-  await userEvent.click(screen.getByRole('button', { name: new RegExp(strings['new.cmd']) }));
-  await screen.findByLabelText(strings['e.cmd']);
-  return screen.getByRole('dialog');
-}
-
-describe('New schedule: the form step', () => {
-  it('the title and the back arrow say different things', async () => {
-    const dialog = await openCommandForm();
-    expect(within(dialog).getByRole('button', { name: strings['new.back'] })).toBeInTheDocument();
-    // The drawer is named by its title.
-    expect(dialog).toHaveAccessibleName(strings['ed.title.new']);
-    expect(strings['ed.title.new']).not.toBe(strings['new.title']);
-  });
-
-  it('Name has focus after picking Command', async () => {
-    await openCommandForm();
-    const name = screen.getByLabelText(strings['e.name']);
-    await waitFor(() => expect(document.activeElement).toBe(name));
-    await userEvent.keyboard('nightly');
-    expect(name).toHaveValue('nightly');
-  });
-
-  it('pressing Create on an untouched form points at the empty Command field', async () => {
-    const dialog = await openCommandForm();
-    const create = within(dialog).getByRole('button', { name: strings['ed.create'] });
-    expect(create).toBeEnabled();
-    expect(within(dialog).queryByText(strings['e.badCmd'])).toBeNull();
-    await userEvent.click(create);
-    const cmd = within(dialog).getByLabelText(strings['e.cmd']);
-    expect(within(dialog).getByText(strings['e.badCmd'])).toBeInTheDocument();
-    expect(cmd).toHaveAttribute('aria-invalid', 'true');
-    await userEvent.type(cmd, '/usr/local/bin/backup.sh');
-    await waitFor(() => expect(within(dialog).queryByText(strings['e.badCmd'])).toBeNull());
+describe('New schedule: a command', () => {
+  it('the command field has the keyboard after picking Command, and pressing Create on it empty sends nothing and says why', async () => {
+    await renderPage(page);
+    await userEvent.click(await screen.findByRole('button', { name: strings['action.new'] }));
+    const d = await newWindow();
+    await pickKind(d, 'command');
+    await waitFor(() => expect(document.activeElement).toBe(box(d, 'command')));
+    await userEvent.click(createIn(d));
+    expect(createIn(d)).toHaveAccessibleDescription(strings['nw.need.command']);
+    expect(box(d, 'command')).not.toHaveAttribute('aria-invalid', 'true');
+    await userEvent.click(box(d, 'command'));
+    await userEvent.keyboard('df -h');
+    expect(box(d, 'command')).toHaveValue('df -h');
   });
 });
 

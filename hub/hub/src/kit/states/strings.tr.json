@@ -83,6 +83,7 @@
   "computer.open": "Bilgisayarlar sayfasında aç",
   "computer.openAccess": "İzinlerini aç",
   "err.computerSharesFolders": "Hiçbir şey geri yüklenmedi: Bu bilgisayar bir klasör paylaşıyor veya paylaşım hâlâ kapatılıyor. Anlık görüntüden yeni bir bilgisayar oluşturun. Ya da paylaşımı kapatın, birkaç dakika bekleyin, en yeni dosyaları korumak için yeni bir anlık görüntü alın, ardından önceki anlık görüntüyü geri yükleyin.",
+  "err.rentalOnHold": "Bu sunucunun kiralama süresi doldu, bu yüzden bilgisayarları durduruldu. Kiralama uzatıldığında, daha önce çalışan bilgisayarlar kendiliğinden yeniden başlar.",
   "err.computerQuarantined": "Bu bilgisayar inceleme için bekletiliyor ve üzerinde değişiklik yapılamıyor.",
   "err.computerBusy": "Bu bilgisayarda yeniden başlatma gibi başka bir işlem hâlâ sürüyor. Biraz bekleyip tekrar deneyin.",
   "err.computerNameInUse": "Bu projede aynı ada sahip bir bilgisayar zaten var. Başka bir ad seçin.",

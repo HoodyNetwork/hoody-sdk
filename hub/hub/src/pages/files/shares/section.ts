@@ -63,6 +63,16 @@ export const SHARE_PILL = {
   on: { tone: 'ok', dot: false },
 } as const satisfies Record<ShareStateKind, { tone: Tone; dot: boolean }>;
 
+/** Whether the servers say a share works, for reading at least: only then are its files where it appears. A change on its way, an
+ *  answer that was lost and a state the Hub can't read are none of it. */
+export const showsFiles = (s: Pick<ShareState, 'kind'>): boolean => s.kind === 'on' || s.kind === 'pausedRw';
+/** The computer a received share is on, known for certain: the one it names, once the list has that very one; for a share with a
+ *  whole project, the computer whose list this is, while it is of that project. Never the one shown for one not found. */
+export function receiverOf<C extends { readonly id: string; readonly project_id: string }>(row: Pick<ShareRow, 'targetType' | 'targetComputerId' | 'targetProjectId'>, to: C | undefined, here: C | undefined): C | undefined {
+  if (row.targetType === 'computer') return to && to.id === row.targetComputerId ? to : undefined;
+  return here && here.project_id !== '' && here.project_id === row.targetProjectId ? here : undefined;
+}
+
 /** The line under a share (strings `line.<this>`): its state's own, or a closer one where the reason says more. */
 export type ShareLine = ShareStateKind
   | 'unconfirmed' | 'unconfirmedHere' | 'unconfirmedSome' | 'unconfirmedNone' | 'noAnswer' | 'restoring' | 'stillOpen' | 'stillOpenRetry';

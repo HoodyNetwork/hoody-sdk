@@ -180,7 +180,7 @@
   "sub.fact.termScheduled_other": "{{date}} 起改为每 {{count}} 个月计费",
   "sub.fact.nextRenewal": "下次续费",
   "sub.fact.renews": "续订日期",
-  "sub.fact.ends": "结束日期",
+  "sub.fact.ends": "在此日期一天后停止",
   "sub.fact.nextRenewalValue": "{{date}} · {{price}}",
   "sub.fact.nextRenewalFallback": "{{date}} · {{price}}（按月续费）",
   "sub.fact.unpaidSince": "未付款起始日",

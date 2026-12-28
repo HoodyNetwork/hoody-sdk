@@ -1,6 +1,7 @@
 // Vitest: the New realm page's live I/O hands its own liveness to every computer write, so the transport stops
 // a PUT that is still waiting (core's lock, a sign-in) once the page is left.
 import { describe, expect, it } from 'vitest';
+import { pressOffline } from '@app/testing.offline';
 import { answers, bootFixtureCore, reply } from '@core';
 import { liveIo, readComputerRealms, setRealmsInput, setRealmsProves, type SetRealms } from './data';
 import { routes } from './routes';
@@ -87,6 +88,14 @@ describe('strict realm sets', () => {
     expect(await readComputerRealms(C)).toEqual([A, B]);
     boot({ id: C, realm_ids: [] });
     expect(await readComputerRealms(C)).toEqual([]);
+  });
+  it('read without a connection: no answer at once, and nothing goes on by itself when the connection is back', async () => {
+    boot({ id: C, realm_ids: [A] });
+    let answered: string[] | null | 'waiting' = 'waiting';
+    const said = await pressOffline(async () => { void readComputerRealms(C).then((r) => { answered = r; }); }, () => answered);
+    expect(said).toBeNull();
+    expect(answered).toBeNull();
+    expect(await readComputerRealms(C)).toEqual([A]);
   });
   it('the held change is proved only by the exact, well-formed set', () => {
     const id = { computer: C, realms: [A, B] };

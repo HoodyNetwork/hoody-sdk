@@ -35,7 +35,39 @@ const link = (name: string, state: string, rest: readonly ActStep[]) => ({
   name, state, path: `${A}&ap=%2Ftmp`,
   act: [MORE, { click: 'role=menuitem[name=/^Download from link/]' }, DIALOG, { fill: 'role=dialog >> role=textbox[name="Link"]', text: 'https://downloads.example/big.iso' }, ...rest],
 });
+// The page with the places list, on atlas.
+const PLACES = `?a=atlas.00a1&ap=${encodeURIComponent('/home/ada')}`;
+const MEGA = '/hoody/mounts/permanent/ada-example-com-on-mega-9a9ec6c91b241b55';
+const inMega = `?a=atlas.00a1&ap=${encodeURIComponent(MEGA)}`;
+const place = (key: string) => `?a=atlas.00a1&place=${encodeURIComponent(key)}`;
 export default [
+  // Files with its places beside the browser. On 390 the list and what is open take turns: `new-list` is the list, which
+  // a wider window shows beside the folder.
+  { name: 'new-none', state: 'placesNone', path: PLACES, waitForText: 'Your files from elsewhere', extra: ['390-dark'] },
+  { name: 'new-add', state: 'placesNone', path: place('add'), waitForText: 'Another service', extra: ['390-dark'] },
+  // One sample for what is opened in turn, so the pictures show one list: start, a storage, a folder of another computer.
+  { name: 'new-five', state: 'placesFive', path: PLACES, waitForText: 'notes.txt', extra: ['390-dark'] },
+  { name: 'new-mega', state: 'placesFive', path: inMega, waitForText: 'budget.xlsx', extra: ['390-dark'] },
+  { name: 'new-photos', state: 'placesFive', path: `?a=atlas.00a1&ap=${encodeURIComponent('/hoody/shares/photos-7e5d9c1b')}`, waitForText: 'harbour.jpg' },
+  { name: 'new-cedar', state: 'placesFive', path: '?a=cedar.00c3', waitForText: 'atlas' },
+  { name: 'new-one', state: 'placesMega', path: inMega, waitForText: 'budget.xlsx' },
+  { name: 'new-uploads', state: 'placesUploads', path: PLACES, waitForText: 'could not be uploaded', extra: ['390-dark'] },
+  { name: 'new-menu', state: 'placesFive', path: inMega, extra: ['390-dark'], act: [{ click: 'role=region[name="Left pane"] >> role=button[name="More"]' }, { waitFor: 'role=menuitem[name=/Open in a tab of its own/]' }] },
+  { name: 'new-search', state: 'placesFive', path: PLACES, extra: ['390-dark'], act: [{ fill: `role=region[name="Left pane"] >> role=searchbox`, text: 'README' }, { waitFor: 'text=in the folders below too' }] },
+  { name: 'new-empty', state: 'placesFive', path: '?a=atlas.00a1&ap=%2Ftmp', extra: ['390-dark'] },
+  { name: 'new-folded', state: 'placesUploads', path: PLACES, act: [{ click: 'role=button[name="Fold the list"]' }, { waitFor: 'role=button[name="Unfold the list"]' }] },
+  { name: 'new-list', state: 'placesFive', path: `${PLACES}&place=list`, waitForText: 'My other computers', extra: ['390-dark'] },
+  // A computer that doesn't run, and what could not be checked under Transfers.
+  { name: 'new-off', state: 'megaOpen', path: '?a=cedar.00c3', waitForText: 'can only be checked while it runs', extra: ['390-dark'] },
+  { name: 'new-transfers', state: 'placesFive', path: '?a=atlas.00a1&tab=transfers', waitForText: 'Not running, so not checked', extra: ['390-dark'] },
+  { name: 'new-two-panes', state: 'placesFive', path: `${inMega}&b=atlas.00a1&bp=%2Fsrv%2Fapp`, waitForText: 'budget.xlsx' },
+  { name: 'new-broken', state: 'placesBroken', path: place(`m:mount_${'9a'.repeat(16)}`), waitForText: 'About this place', extra: ['390-dark'] },
+  { name: 'new-waiting', state: 'placesWaiting', path: inMega, waitForText: 'have not reached MEGA yet', extra: ['390-dark'] },
+  { name: 'new-waiting-place', state: 'placesWaiting', path: place(`m:mount_${'9a'.repeat(16)}`), waitForText: 'Waiting to upload' },
+  { name: 'new-disk-full', state: 'placesDiskFull', path: inMega, waitForText: 'nearly full' },
+  { name: 'new-shared-none', state: 'placesNone', path: place('shared'), waitForText: 'shares no folder' },
+  { name: 'new-ar', state: 'placesFive', lang: 'ar', path: inMega, waitForText: 'budget.xlsx', extra: ['390-dark'] },
+  { name: 'new-de', state: 'placesFive', lang: 'de', path: inMega, waitForText: 'budget.xlsx' },
   { name: 'buyer', state: 'buyer', realm: 'all', computer: false, extra: ['390-dark'] },
   { name: 'eligible', state: 'eligible', realm: 'all', computer: false, extra: ['390-dark'] },
   { name: 'availability-unread', state: 'availabilityUnread', realm: 'all', computer: false, extra: ['390-dark'] },
@@ -102,7 +134,7 @@ export default [
   { name: 'delete-file', path: ADA, act: [...menu('notes\\.txt', 'Delete'), { waitFor: 'text=There is no trash: this can\'t be undone.' }] },
   { name: 'delete-folder', path: ADA, act: [...menu('projects', 'Delete'), { waitFor: 'text=Type projects to confirm' }] },
   { name: 'delete-protected', path: ADA, act: [...menu('hosts-link', 'Delete'), { waitFor: 'text=Type hosts-link to confirm' }] },
-  { name: 'delete-holds-storage', path: A, act: [...menu('\\bsrv\\b', 'Delete'), { waitFor: 'text=Close it in Storage first' }] },
+  { name: 'delete-holds-storage', path: A, act: [...menu('\\bsrv\\b', 'Delete'), { waitFor: 'text=Stop showing that storage here first' }] },
   { name: 'delete-no-storage-list', state: 'mountsDown', path: ADA, act: [...menu('projects', 'Delete'), { waitFor: 'text=folders can\'t be deleted now' }] },
   { name: 'delete-selected', path: ADA, act: [
     // Picked from the keyboard, the one way that works at every width (list rows show no checkboxes until selecting).

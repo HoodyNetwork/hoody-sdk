@@ -84,6 +84,7 @@
   "computer.open": "Abrir en Computadoras",
   "computer.openAccess": "Abrir sus permisos",
   "err.computerSharesFolders": "No se restauró nada: esta computadora comparte una carpeta, o todavía se está desactivando el uso compartido. Crea una computadora nueva desde la instantánea. O desactiva el uso compartido, espera unos minutos, crea una instantánea nueva para conservar los archivos más recientes y luego restaura la anterior.",
+  "err.rentalOnHold": "El alquiler de este servidor ha terminado, por eso sus computadoras están detenidas. Cuando se prorrogue el alquiler, las computadoras que estaban en ejecución se iniciarán de nuevo por sí solas.",
   "err.computerQuarantined": "Esta computadora está retenida para revisión y no se puede modificar.",
   "err.computerBusy": "Todavía hay algo en curso en esta computadora, por ejemplo un reinicio. Espera un momento y vuelve a intentarlo.",
   "err.computerNameInUse": "Este proyecto ya tiene una computadora con ese nombre. Elige otro.",

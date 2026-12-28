@@ -25,6 +25,8 @@
 //     (iframe_url, panel) are kept exactly as typed, user:pw@ and query included.
 //     A program tile read with params dropped carries their ids (never values) as dropped, so the options drawer can
 //     say so; toStored never writes dropped.
+//   - A port tile's page (path, query and fragment) that does not fit links.pure.ts pageFits is dropped and the tile kept. With the
+//     switch board_pair off no tile has one: it is read, and so written back, without it, at its plain path.
 //   - gone (ids of Boards deleted, for the two-tab merge) keeps valid ids of Boards not present, at most GONE_MAX.
 //   - keep (keep the Board loaded on other pages) is kept only as the value true; anything else reads as off.
 //   - Tile ids (boards.ts contract): a tile keeps a valid stored tid. A tile with none, an invalid one, or one an earlier slot
@@ -35,12 +37,12 @@
 //     tile (boards.ts RetiredTile: its view and options are not kept) and written back in that stored shape, so it stays
 //     until the person removes it or starts a conversation in its place. Recents never keep one.
 //   - toStored(state) is what is written: the same shape (less dropped), so read(write(x)) is x less dropped.
-import { botIdOk, botRealmOk } from '@core';
+import { boardPairOn, botIdOk, botRealmOk } from '@core';
 import { CATALOG as CAT, isTileProgram } from '../embed/catalog';
 import { lostIds, storableParams } from '../embed/options';
 // From links.pure, not the links barrel: the sidebar's Board count (navCount, on every Hub page) reads Boards through this
 // file, and the barrel brings the Board's Frame and Add button with it.
-import { routeOk } from '../links.pure';
+import { pageFits, routeOk } from '../links.pure';
 import { parseMode } from '../scroll/mode';
 import { GONE_MAX, MAX_BOARDS, MAX_SLOTS, RECENTS_MAX, TID, cleanName, forKeyOk, freshRealm, isProgramTile, isRetiredTile, tileWithTid, webUrl, type Board, type BoardFor, type BotTile, type PortTile, type Rand, type RealmBoards, type RetiredTile, type Tile, type TileRef } from './boards';
 import { RATIO_MAX, RATIO_MIN, slots, type Node } from './tree';
@@ -135,13 +137,15 @@ export function parseTile(v: unknown): Tile | null {
   }
   // A Bot tile only without a port tile's keys: a stored port tile carrying a stray bot key keeps its old reading.
   if ('bot' in v && !('protocol' in v) && !('port' in v)) return parseBotTile(v);
-  const { project, protocol, port, path } = v;
+  const { project, protocol, port, path, page } = v;
   const computer = computerOf(v);
   if (typeof project !== 'string' || !LABEL.test(project) || typeof computer !== 'string' || !LABEL.test(computer)) return null;
   if ((protocol !== 'http' && protocol !== 'exec') || typeof port !== 'number' || !Number.isInteger(port) || port < 1 || port > 65535) return null;
   if (path !== undefined && (typeof path !== 'string' || !routeOk(path))) return null;
   const t: PortTile = { project, computer, protocol, port };
-  return { ...t, ...(typeof path === 'string' ? { path } : {}), ...nameOf(v) };
+  // A page that does not fit (a key in it, another path) is dropped and the window kept: it opens at its plain path.
+  const whole = boardPairOn() && protocol === 'http' && page !== undefined && pageFits(page, path as string | undefined, port) ? page : undefined;
+  return { ...t, ...(typeof path === 'string' ? { path } : {}), ...(whole !== undefined ? { page: whole } : {}), ...nameOf(v) };
 }
 
 /** A Bot tile ({project, computer, realm, bot, name?}; an older Hub wrote container), or null. */

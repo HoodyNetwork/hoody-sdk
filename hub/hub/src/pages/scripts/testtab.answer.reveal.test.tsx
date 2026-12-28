@@ -63,7 +63,7 @@ const toggle = async (a: HTMLElement, name: string | RegExp) => {
 const expectWithheld = (a: HTMLElement) => {
   expect(a.textContent).toContain(`${strings['test.ok']} · 200`);
   expect(a.textContent).toContain('7 ms');
-  expect(fact(a, strings['test.size'])).toBe('512 B');
+  expect(fact(a, strings['test.size'])).toBe('512\u00a0B');
   expect(a.textContent).toContain(strings['test.withheldNote']);
   expect(within(a).queryByText(strings['test.contentType'], { selector: 'dt' })).toBeNull();
   expect(within(a).queryByRole('button', { name: /^Headers \(/ })).toBeNull();

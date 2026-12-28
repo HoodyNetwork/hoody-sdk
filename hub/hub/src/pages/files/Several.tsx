@@ -27,12 +27,13 @@ import { errorInfo, newKey, reachOf } from '@core';
 import { hubLocale, Band, Dialog, errorSentence, Facts, ItemList, RadioGroup, SubSection, TextButton, UnreachableState, useStrings, Verdict } from '@kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { shownOutcome } from './changes';
-import { readBackShown, useCanChange, useFilesChange, useFolder, useHeldOn, usePlanReads, useTreeWalk, verdictOf, type ChangeIdentity, type FilesComputer } from './data';
+import { CHANGED, matchOf, readBackShown, useCanChange, useFilesChange, useFolder, useHeldOn, usePlanReads, useTreeWalk, verdictOf, type ChangeIdentity, type FilesComputer } from './data';
 import { displayName } from './logic';
 import { placeOf, renameTyped, storageIn } from './plan';
 import { folderOf, planSeveral, SEVERAL_FOLDERS_MAX, SEVERAL_MAX, sizeRefusal, tallyOf, type SevItem, type SevOutcome, type SevRow } from './several';
 import { SKIP_LIST_MAX, skippedOf, verdictWords, type TransferKind } from './Transfer';
 import { WALK_MAX_ENTRIES, WALK_MAX_FOLDERS, type Walk } from './tree';
+import again from './again.strings.en.json';
 import fileStrings from './strings.en.json';
 import strings from './Transfer.strings.en.json';
 
@@ -95,6 +96,7 @@ export interface SeveralProps {
 export function SeveralDialog({ kind, c, items, destFolder, blocked = null, rest, onRunEnd, onClose }: SeveralProps) {
   const t = useStrings(strings);
   const tf = useStrings(fileStrings);
+  const ta = useStrings(again);
   const copy = useFilesChange('copy');
   const move = useFilesChange('move');
   const change = kind === 'copy' ? copy : move;
@@ -135,6 +137,7 @@ export function SeveralDialog({ kind, c, items, destFolder, blocked = null, rest
   const [outcomes, setOutcomes] = useState<ReadonlyMap<number, SevOutcome>>(new Map());
   const [running, setRunning] = useState(false);
   const once = useRef(false);
+  const going = useRef(false);
   const ops = useRef(new Map<number, string>());
   const stop = useRef(false);
   const [stopping, setStopping] = useState(false);
@@ -192,13 +195,28 @@ export function SeveralDialog({ kind, c, items, destFolder, blocked = null, rest
       if (!freed) { once.current = false; setRunning(false); setReleaseFailed(true); return; }
     }
     setFrozen(rows);
-    for (let i = 0; i < rows.length; i++) {
+    await sendFrom(rows, 0);
+  };
+  // An item that had changed since it was chosen was refused here, before anything left, and the run stopped there. A second press, in
+  // words of its own, takes that one by its name and kind alone and goes on; one after it that had changed too stops it again.
+  const changedAt = frozen && !running ? [...outcomes].find(([, o]) => 'code' in o && o.code === CHANGED)?.[0] : undefined;
+  const sendAgain = () => {
+    if (!frozen || changedAt === undefined || going.current || !canChange) return;
+    stop.current = false;
+    setStopping(false);
+    setRunning(true);
+    setOutcomes((m) => new Map([...m].filter(([i]) => i !== changedAt)));
+    void sendFrom(frozen, changedAt, 'name');
+  };
+  const sendFrom = async (rows: NonNullable<typeof frozen>, first: number, match?: 'name') => {
+    going.current = true;
+    for (let i = first; i < rows.length; i++) {
       const { row, why } = rows[i]!;
       if (why || !row.dest) continue;
       if (stop.current || !alive.current) break;
       const op = newKey();
       ops.current.set(i, op);
-      const r = await change.run({ c, path: row.item.path, dest: row.dest, op, dir: row.item.dir, size: row.item.size, modified: row.item.modified });
+      const r = await change.run({ c, path: row.item.path, dest: row.dest, op, dir: row.item.dir, size: row.item.size, modified: row.item.modified, match: (i === first ? match : undefined) ?? matchOf(row.item.dir, plan.real?.get(row.item.path), mounts) });
       const left = r.outcome === 'done' && kind === 'copy' ? skippedOf(r.data)?.count : undefined;
       // A refusal keeps its facts (code, status, route) for the kit's shared words.
       // Copy the rest: a name made meanwhile (the program's create-only 409) is kept, and the run goes on.
@@ -210,6 +228,7 @@ export function SeveralDialog({ kind, c, items, destFolder, blocked = null, rest
       // Stop at the first item not done: an unknown outcome is never followed by another send.
       if (o.kind !== 'done' && o.kind !== 'taken') break;
     }
+    going.current = false;
     if (alive.current) { setRunning(false); onRunEnd?.(); }
   };
 
@@ -291,6 +310,7 @@ export function SeveralDialog({ kind, c, items, destFolder, blocked = null, rest
           : t(kind === 'copy' ? 'several.copyTitle' : 'several.moveTitle', { count: String(items.length) })}
       size="lg"
       {...(frozen && !running && rest?.again ? { cancelLabel: t('close'), primaryLabel: t('rest.action'), onPrimary: rest.again }
+        : frozen && changedAt !== undefined ? { cancelLabel: t('close'), primaryLabel: ta(frozen.slice(changedAt).filter((x) => !x.why).length > 1 ? 'moveOn' : 'move'), onPrimary: sendAgain, primaryDisabled: !canChange || held.length > 0 }
         : frozen || rest?.final ? { cancelLabel: t('close') } : { primaryLabel: t(kind === 'copy' ? 'copy.primary' : 'move.primary'), onPrimary: () => void send(), primaryDisabled: !ready })}
       busy={running}
       // The held item: Check again only reads (core's read-back); what it proves shows on that item's line.

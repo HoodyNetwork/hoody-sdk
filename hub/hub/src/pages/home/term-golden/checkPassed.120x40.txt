@@ -4,37 +4,37 @@
  Files                 │
  Bots                  │  ── Start here ──────────────────────────────────────────────────────────────── 0 of 3 done ─█
  Email               3 │  1 Claim your server                                                                         █
- Domains               │    In progress                                                                               █
- Board                 │  2 Open your computer  After your server is there                                            █
- Demo                  │  3 Make your first Bot  The last step                                                        █
- Vault                 │                                                                                              █
-                       │  ── You passed the check ────────────────────────────────────────────────────────────────────█
-On this computer       │  You’re in line for a free server. There’s nothing else to do.                               █
- Programs              │                                                                                              █
- Schedules             │  │ @ We'll email you when your server is ready.                                              █
- Scripts               │                                                                                              █
- Logs                  │  Skip the queue                                                                              █
- Tunnels               │  A paid plan adds a separate server. You keep your place on the free                         █
- Notes                 │  list.                                                                                       █
- AI                    │                                                                                              █
- VMs                   │  Linux desktop · Terminal · Files · Bots · AI · Web addresses                                █
+ Domains               │    In progress. Don’t want to wait?                                                          █
+ Board                 │     Get a shared plan                                                                        █
+ Demo                  │  2 Open your computer  After your server is there                                            █
+ Vault                 │  3 Make your first Bot  The last step                                                        █
                        │                                                                                              █
-                       │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌─────────────────────────────────┐                    █
-                       │  ┃ Shared plan              · Plus ┃  │ Bare metal   · Instant delivery │                    █
-                       │  ┃ Your own Computers+Bots on a    ┃  │ A whole machine for you alone.  │                    █
-                       │  ┃ shared machine.                 ┃  │ From $29.90 / month             │
-                       │  ┃ From $10 / month                ┃  │ For 30 days, paid from your     │
-Account                │  ┃ Paid monthly from your wallet   ┃  │ wallet                          │
- Plans & Billing       │  ┃  Get a shared plan              ┃  │ [Rent a whole machine]          │
- Referrals             │  ┃ vCPU cores                    3 ┃  │ Cores                         4 │
- Keys and tokens       │  ┃ Memory                     6 GB ┃  │ Memory                    32 GB │
- API                   │  ┃ Disk                      75 GB ┃  │ Disk              2x 480 GB SSD │
- Notifications      26 │  ┃ Computers              Up to 12 ┃  │ Location         CA Beauharnois │
- Account               │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └─────────────────────────────────┘
-                       │
- + Rent servers        │  ────────────────────────────────────────────────────────────────────────────────────────────
- Guide                 │  Your own computers in the cloud, each with an                                       [× Hide]
- Support             2 │  AI agent. Reach them from anywhere.
-                       │
-hub.example.test       │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
+On this computer       │  ── You passed the check ────────────────────────────────────────────────────────────────────█
+ Programs              │  You’re in line for a free server. There’s nothing else to do.                               █
+ Schedules             │                                                                                              █
+ Scripts               │  │ @ We'll email you when your server is ready.                                              █
+ Logs                  │                                                                                              █
+ Tunnels               │  Skip the queue                                                                              █
+ Notes                 │  A paid plan adds a separate server. You keep your place on the free                         █
+ AI                    │  list.                                                                                       █
+ VMs                   │                                                                                              █
+                       │  Linux desktop · Terminal · Files · Bots · AI · Web addresses                                █
+                       │                                                                                              █
+                       │  ┌─────────────────────────────────┐  ┌─────────────────────────────────┐                    █
+                       │  │ Shared plan              · Plus │  │ Bare metal   · Instant delivery │                    █
+                       │  │ Your own Computers+Bots on a    │  │ A whole machine for you alone.  │
+                       │  │ shared machine.                 │  │ From $29.90 / month             │
+Account                │  │ From $10 / month                │  │ For 30 days, paid from your     │
+ Plans & Billing       │  │ Paid monthly from your wallet   │  │ wallet                          │
+ Referrals             │  │ [Get a shared plan]             │  │ [Rent a whole machine]          │
+ Keys and tokens       │  │ vCPU cores                    3 │  │ Cores                         4 │
+ API                   │  │ Memory                     6 GB │  │ Memory                    32 GB │
+ Notifications      26 │  │ Disk                      75 GB │  │ Disk              2x 480 GB SSD │
+ Account               │  │ Computers              Up to 12 │  │ Location         CA Beauharnois │
+                       │  └─────────────────────────────────┘  └─────────────────────────────────┘
+ + Rent servers        │
+ Guide                 │  ────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │  Your own computers in the cloud, each with an                                       [× Hide]
+                       │  AI agent. Reach them from anywhere.
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

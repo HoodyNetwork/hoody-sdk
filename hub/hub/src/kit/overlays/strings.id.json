@@ -8,6 +8,7 @@
   "discardAsk": "Buang perubahan?",
   "keepEditing": "Lanjutkan edit",
   "discard": "Buang",
+  "unsavedLoss": "Perubahan yang belum disimpan di halaman ini akan hilang.",
   "busyHint": "Tunggu jawaban sebelum menutup",
   "typeToConfirm": "Ketik {{text}} untuk mengonfirmasi",
   "copied": "Tersalin",

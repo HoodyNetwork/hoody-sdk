@@ -102,6 +102,24 @@ describe('one core change, shown apart by identity', () => {
     expect(settings.result.current.outcome).toBe('pending');
   });
 
+  it('the thinking level beside the message box shows only a save of a level: any other save without an answer is said once, by its own place', async () => {
+    const level = renderHook(() => useSaveSettings(ctx, 'think'), { wrapper: wrap });
+    const settings = renderHook(() => useSaveSettings(ctx), { wrapper: wrap });
+    lose = true;
+    await act(async () => { await settings.result.current.run({ patch: { speech: null } } as never); });
+    await settle();
+    expect([settings.result.current.outcome, level.result.current.outcome]).toEqual(['pending', 'idle']);
+    await act(async () => { settings.result.current.dismiss(); });
+    await settle();
+    await act(async () => { await level.result.current.run({ patch: { worker_thinking: 'high' } } as never); });
+    await settle();
+    // Settings can send the same change, so it shows it too.
+    expect([settings.result.current.outcome, level.result.current.outcome]).toEqual(['pending', 'pending']);
+    const view = holdView('saveSettings', { ...ctx, slot: 'think' })!;
+    const shows = (patch: object) => view.shows(IDENTITIES.saveSettings!({ ...ctx, patch }));
+    expect([shows({ worker_delegated_effort: 'max' }), shows({ worker_thinking: '', worker_model: 'openai/gpt-5' }), shows({ yolo: true }), view.shows(undefined)]).toEqual([true, false, false, false]);
+  });
+
   it("the previous build's pill save, held under the plain id, is the pill's own: refused at admission, shown on the pill only, freed by the pill's Stop tracking", async () => {
     await heldByPreviousBuild('saveSettings', { patch: { yolo: true } });
     const auto = renderHook(() => useSaveSettings(ctx, 'auto'), { wrapper: wrap });

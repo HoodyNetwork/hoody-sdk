@@ -262,7 +262,17 @@ export interface FallbackSource {
   useMutation<T, V = void>(key: string): UseMutationResult<{ outcome: Outcome; data?: T; code?: string }, Error, V>;
 }
 
+/** What a query says of a read on its way (its tries too) or of its answer's age, beside what the last answer or refusal was. */
+type UnderWay = 'failureCount' | 'failureReason' | 'fetchStatus' | 'isFetching' | 'isInitialLoading' | 'isLoading' | 'isPaused' | 'isRefetching' | 'isStale';
+/** A query as a `quiet` reader has it: only what its last answer or refusal was. */
+export type QuietQuery<T> = Omit<UseQueryResult<T, SourceError>, UnderWay>;
+/** The changes a `quiet` reader is drawn for: each answer and each refusal (its time too), and the loss of either. */
+const ANSWERED = ['data', 'dataUpdatedAt', 'error', 'errorUpdatedAt', 'errorUpdateCount', 'status'] as const;
+
 export interface CoreSource {
+  /** `quiet`: the reader is drawn when an answer or a refusal comes, not also each time the read is only asked again (a poll).
+   *  For a page that shows nothing of a read on its way; its result does not have those fields. */
+  useQuery<T, P = void>(key: string, params: P | undefined, o: { enabled?: boolean; refetchInterval?: number | false; quiet: true }): QuietQuery<T>;
   useQuery<T, P = void>(key: string, params?: P, o?: { enabled?: boolean; refetchInterval?: number | false }): UseQueryResult<T, SourceError>;
   /** One read of `key` per params item (each with its own target from the key's input), keyed as useQuery
    *  keys them, so invalidate() and a change's read-back see every one. Fixture mode: the fallback's answer
@@ -440,7 +450,7 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
     return { state: 'fresh', answers: [{ key: opts.queryKey, data: got.v }] };
   }
 
-  type QueryOpts = { enabled?: boolean; refetchInterval?: number | false; away?: boolean };
+  type QueryOpts = { enabled?: boolean; refetchInterval?: number | false; away?: boolean; quiet?: boolean };
   // One read's TanStack options: the key (bound to account, realm, generation and, for agent/kit reads, the
   // computer) and a queryFn that carries its context. Shared by useQuery and useQueries.
   function optionsFor<P>(s: CoreSnapshot, key: string, params: P | undefined, o?: QueryOpts) {
@@ -489,7 +499,7 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
   }
   function useLiveQuery<T, P>(key: string, params: P | undefined, o?: QueryOpts): UseQueryResult<T, SourceError> {
     const s = useCore();
-    return useQuery<unknown, SourceError, T>(optionsFor(s, key, params, o));
+    return useQuery<unknown, SourceError, T>({ ...optionsFor(s, key, params, o), ...(o?.quiet ? { notifyOnChangeProps: [...ANSWERED] } : {}) });
   }
   function useLiveQueries<T, P>(key: string, params: readonly P[], o?: QueryOpts): UseQueryResult<T, SourceError>[] {
     const s = useCore();
@@ -938,7 +948,7 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
     heldBy(key: string, h: HeldChange): 'self' | 'other' | undefined {
       return h.by === undefined ? undefined : h.by === 's:' + pageId + ':' + key ? 'self' : 'other';
     },
-    useQuery<T, P = void>(key: string, params?: P, o?: { enabled?: boolean; refetchInterval?: number | false }): UseQueryResult<T, SourceError> {
+    useQuery<T, P = void>(key: string, params?: P, o?: { enabled?: boolean; refetchInterval?: number | false; quiet?: boolean }): UseQueryResult<T, SourceError> {
       return queryImpl()<T, P>(key, params, o);
     },
     useQueries<T, P>(key: string, params: readonly P[], o?: { enabled?: boolean; refetchInterval?: number | false; away?: boolean }): UseQueryResult<T, SourceError>[] {

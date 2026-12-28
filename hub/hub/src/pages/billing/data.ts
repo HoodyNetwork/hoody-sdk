@@ -38,7 +38,7 @@ import { purchaseStoresChanged, usePurchaseActivity } from './parts/FreeBadge.da
 import { type Change, type SendData, purchasePhase, settleEvent } from './settle';
 export type { Change } from './settle';
 import type { PaidRegion } from './plans-regions';
-import type { RawPlan, RawSub, RawUsage, ReturnState, SubsRead, SwitchQuote, TopUpMethod, Word } from './types';
+import type { PlanCode, RawPlan, RawSub, RawUsage, ReturnState, SubsRead, SwitchQuote, TopUpMethod, Word } from './types';
 import { rentalServers, type RentalServer } from './inventory';
 import { onStorage } from './data.web';
 import { marketBalanceChanged, reservationsChanged, useAccount } from './servers/data';
@@ -80,8 +80,13 @@ export function billingTermProves(identity: unknown, answers: readonly (readonly
  *  entries dropped), the raw list left behind. Anything that is not an object stays as it was (validPlan drops it). */
 export function withPlanTerms(p: unknown): unknown {
   if (!p || typeof p !== 'object' || Array.isArray(p)) return p;
-  const { billing_terms: raw, ...rest } = p as Record<string, unknown>;
-  return { ...rest, terms: commerceRules.parsePlanBillingTerms(raw) };
+  const { billing_terms: raw, sale, ...rest } = p as Record<string, unknown>;
+  return {
+    ...rest,
+    terms: commerceRules.parsePlanBillingTerms(raw),
+    // The account's reduced price on this plan. Kept as null too: an answer that has the field knows discount codes.
+    ...(sale !== undefined ? { sale: commerceRules.parsePlanSale(p) } : {}),
+  };
 }
 /** A subscription as the page reads it: its term, next term and renewal parsed at the boundary (null: unreadable), the
  *  raw fields left behind (the plan's own billing_terms included). */
@@ -132,6 +137,16 @@ const source = coreSource(
         select: (r) => {
           const d = rec(rec(r).data);
           return Array.isArray(d.plans) ? d.plans.map(withPlanTerms) : [];
+        },
+      },
+      // The account's own discount codes, from the same answer: read only when the person asks about a code.
+      planCodes: {
+        route: R.plansRoute,
+        input: () => ({ query: { locale: locale() } }),
+        select: (r): PlanCode[] => {
+          const codes = commerceRules.parsePlanCodes(rec(rec(r).data).codes);
+          if (!codes) throw new Error('BAD_LIST');
+          return codes;
         },
       },
       // Where a server of one plan can be placed, and whether each location has room for it now. Read per plan, never
@@ -275,6 +290,14 @@ export interface Listing {
 
 export const useSubs = () => source.useQuery<SubsRead>('subs');
 export const usePlans = () => source.useQuery<RawPlan[]>('plans');
+/** The account's discount codes, read once `asked` (the Have a code? field). */
+export const usePlanCodes = (asked: boolean) => source.useQuery<PlanCode[]>('planCodes', undefined, { enabled: asked });
+/** What this account can buy at which price changed (a purchase used a code, a plan version was refused): the plans on
+ *  sale are read again wherever they show. */
+export function plansChanged(): void {
+  const mine = [sourceReads('billing', ['plans', 'planCodes']), sourceReads('onboarding', ['plans'])];
+  void queryClient.invalidateQueries({ predicate: (q) => mine.some((m) => m(q.queryKey)) }).catch(() => undefined);
+}
 /** The locations a server of this plan can be placed in, each with whether it has room now. Nothing is read without a plan. */
 export const usePlanRegions = (planId: string | null) => source.useQuery<PaidRegion[], string>('regions', planId ?? '', { enabled: !!planId });
 /** The same read for each plan on sale (the Plans view), in the order of `planIds`. */
@@ -348,6 +371,8 @@ export function purchaseChanged(kind: CheckoutKind, balance: { refetch: () => un
   walletChanged(balance);
   void subs.refetch();
   placementChanged();
+  // A purchase may have used a discount code: the next one has another price.
+  if (kind === 'buy') plansChanged();
   if (kind === 'reserve') reservationsChanged();
   if (kind === 'rent') {
     const rentals = sourceReads('billing', ['kinds', 'usage', 'extendRentals']);
@@ -540,6 +565,8 @@ export interface CheckoutTarget {
   server?: string;
   /** buy / upgrade: the plan (version or family id); rent / reserve: the listing id. */
   item: string | null;
+  /** upgrade: a kept request's version as its dialog was opened for, when the quote answered with another one (`item`). */
+  askedPlan?: string;
   /** pay / upgrade: the subscription. */
   sub: string | null;
   /** rent / reserve: the term in days. */
@@ -1373,7 +1400,7 @@ function readUnknown(): readonly UnknownCheckout[] {
         key: u.key,
         title: String(u.title ?? ''),
         maxCents: u.max_charge_cents,
-        target: { kind: 'upgrade', item: u.plan_id, sub: subHandleOf(u.sub_id), days: null, subId: u.sub_id },
+        target: { kind: 'upgrade', item: u.plan_id, ...(u.asked_plan_id ? { askedPlan: u.asked_plan_id } : {}), sub: subHandleOf(u.sub_id), days: null, subId: u.sub_id },
       });
     for (const p of commerce.marketPendingFor(ctx))
       out.push({ key: p.key, title: p.name ?? '', maxCents: p.ceiling, target: { kind: 'reserve', item: p.offer_id, sub: null, days: Number(p.days) } });

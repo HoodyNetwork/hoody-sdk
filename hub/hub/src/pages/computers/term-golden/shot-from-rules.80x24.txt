@@ -1,0 +1,24 @@
+ New computer from before-upgrade                                     [× Close]
+ A new computer starts from the snapshot before-upgrade of atlas. It
+ shows as copying in the list until it is ready.
+ ──────────────────────────────────────────────────────────────────────────────
+ Name                                                                         █
+ ┃ atlas-before-upgrade                                                       █
+ 3 to 100 letters, digits, - or _.                                            █
+                                                                              █
+ Server                                                                       █
+ │ SG Swift Otter ▾                                                           █
+                                                                              █
+ Project                                                                      █
+ │ █ Home base ▾                                                              █
+                                                                              █
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Also copy (as set now, not as   [x] Firewall rules                           █
+ in the snapshot)                [x] Network setting (proxy or block)         █
+ Blocked internet access stays                                                █
+ blocked on the copy, or it                                                   █
+ fails. Autostart is off until
+ you turn it on. If the setting
+ ──────────────────────────────────────────────────────────────────────────────
+ ● Unsaved changes                                 [Cancel]  Make the computer

@@ -4,6 +4,8 @@ import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { PageManifest } from '@kit/page';
+import sharedSource from '../../../public/auth/shared.js?raw';
+import { discoverPages } from '../app/pages';
 import * as pageLinks from './pageLinks';
 import { followPageLink, followPagePath, pageLink, PagesProvider, placeUnder, SIGNIN_VIEW, signInViewOf, usePageLink, useServedPageLink, usePageVisible } from './pageLinks';
 
@@ -27,7 +29,17 @@ describe('pageLink', () => {
     expect(signInViewOf('notifications')).toBe('notify');
     expect(signInViewOf('computers')).toBe('computers');
     for (const id of ['constructor', 'toString', '__proto__', 'nope']) expect(signInViewOf(id)).toBeUndefined();
-    expect(Object.keys(SIGNIN_VIEW)).toHaveLength(17);
+  });
+  // A page missing in one of these lists opens Home after a sign-in instead of itself.
+  it('every page of the Hub has a sign-in view name, and the sign-in pages know the same names', () => {
+    const { pages, problems } = discoverPages();
+    expect(problems).toEqual([]);
+    // The demo page exists in development only.
+    const ids = pages.map((p) => p.id).filter((id) => id !== 'demo');
+    expect(ids.length).toBeGreaterThan(20);
+    expect(Object.keys(SIGNIN_VIEW).sort()).toEqual([...ids].sort());
+    const list = /^var HUB_VIEWS = \[([^\]]+)\];$/m.exec(sharedSource as string)?.[1] ?? '';
+    expect([...list.matchAll(/'([a-z]+)'/g)].map((m) => m[1]).sort()).toEqual(Object.values(SIGNIN_VIEW).sort());
   });
 });
 

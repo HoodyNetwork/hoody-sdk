@@ -1,6 +1,6 @@
 // Which models a Feed works with, as the settings show and change them. Pure.
-import { providers } from '@core';
-import type { ModelChoice, ModelRef, Models, Setup } from './types';
+import { agent, providers } from '@core';
+import type { Effort, ModelChoice, ModelRef, Models, Setup, Via } from './types';
 
 /** One row of the sign-ins: `key` stands there once per provider, so the provider is part of its name. */
 export const choiceKey = (c: Pick<ModelChoice, 'via' | 'provider'>): string => (c.provider ? `${c.via} ${c.provider}` : c.via);
@@ -18,6 +18,20 @@ export function choiceFor(choices: readonly ModelChoice[], ref: ModelRef): Model
   const mine = choices.filter((c) => c.via === ref.via);
   return mine.find((c) => refsOf(c).some((r) => same(r, ref))) ?? (mine.length === 1 ? mine[0]! : null);
 }
+
+/** Who reads what a plan's model is sent, under the name people know. It is the same in every language. */
+const PLAN: Record<Exclude<Via, 'key'>, string> = { 'claude-code': 'Claude', antigravity: 'Google', chatgpt: 'OpenAI', 'hoody-ai': 'Hoody AI' };
+const KEY: Partial<Record<string, string>> = { anthropic: PLAN['claude-code'], google: PLAN.antigravity, openai: PLAN.chatgpt, 'hoody-ai': PLAN['hoody-ai'] };
+/** Who reads what this model is sent. A key's model says it before its first "/", also when no key here offers it any more. */
+function readerOf({ model, via }: ModelRef): string {
+  if (via !== 'key') return PLAN[via];
+  const [provider = ''] = model.split('/', 1);
+  return KEY[provider] ?? provider.charAt(0).toUpperCase() + provider.slice(1);
+}
+/** Everybody a Feed's notes go to, each once, as the agent sends them: every step to its model, where only a sign-in's own list has
+ *  one to repair; and, while the checks are on, the goal, the facts, what is decided and the draft to Hoody AI. */
+export const readersOf = ({ setup, questions, work, repair, checks }: Models): string[] =>
+  [...new Set([questions, work, ...(setup === 'auto' && repair ? [repair] : [])].map(readerOf).concat(checks ? [PLAN['hoody-ai']] : []))];
 
 /** Whether a sign-in that can be used now has this model. */
 export const offers = (choices: readonly ModelChoice[], ref: ModelRef): boolean => readyOf(choices).some((c) => refsOf(c).some((r) => same(r, ref)));
@@ -46,9 +60,10 @@ export function firstModels(choices: readonly ModelChoice[]): Models | null {
 const same = (a: ModelRef, b: ModelRef): boolean => a.model === b.model && a.via === b.via;
 export const refKey = (r: ModelRef): string => `${r.via} ${r.model}`;
 
-/** A model's name on the screen: Claude's models as people know them ("claude-code/claude-haiku-5-5" is Claude Haiku 5.5),
- *  every other one by the Hub's own rule. */
+/** A model's name on the screen: Claude's models as people know them ("claude-code/claude-haiku-5-5" is Claude Haiku 5.5), Hoody
+ *  Free by its name, every other one by the Hub's own rule. */
 export function modelName(spec: string): string {
+  if (spec === providers.FREE) return providers.FREE_NAME;
   const m = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{6,})?$/.exec(spec.slice(spec.lastIndexOf('/') + 1));
   if (!m) return providers.modelNameOf(spec, null, spec);
   const [, family = '', big = '', small] = m;
@@ -75,3 +90,29 @@ export function rowsOf({ questions, work, repair }: Models): ModelRows {
  *  either, for that would begin work the agent did not list. */
 export const pickModel = (now: Models, row: 'small' | 'model', ref: ModelRef): Models =>
   (row === 'small' ? { ...now, setup: 'own', questions: ref, work: rowsOf(now).model } : { ...now, setup: 'own', work: ref, repair: now.repair && ref });
+
+/** Which of the two levels stands under a row. */
+const LEVEL = { small: 'questions_effort', model: 'work_effort' } as const;
+
+/** How hard the model of a row thinks. null: the agent has no such setting. */
+export const levelOf = (now: Models, row: 'small' | 'model'): Effort | null => now[LEVEL[row]] ?? null;
+
+/** The levels that can be set in a row: those that every model takes which works with it. The one of the work counts for the drafts
+ *  and for the repairs, which can be two models. */
+export function levelsFor(choices: readonly ModelChoice[], now: Models, row: 'small' | 'model'): agent.Effort[] {
+  if (levelOf(now, row) === null) return [];
+  const refs = row === 'small' ? [now.questions] : [now.work, ...(now.repair ? [now.repair] : [])];
+  const takes = refs.map((r) => choiceFor(choices, r)?.efforts[r.model] ?? []);
+  return agent.EFFORTS.filter((e) => takes.every((all) => all.includes(e)));
+}
+
+/** A level picked in a row. The models stay whose they were: Automatic stays Automatic. */
+export const pickLevel = (now: Models, row: 'small' | 'model', level: Effort): Models => ({ ...now, [LEVEL[row]]: level });
+
+/** Other models for a Feed, with the levels it has: each goes on where the new models take it, else to the models' own setting. */
+export function keepLevels(choices: readonly ModelChoice[], next: Models, now: Models | null): Models {
+  if (now?.questions_effort === undefined || now.work_effort === undefined) return next;
+  const all: Models = { ...next, questions_effort: now.questions_effort, work_effort: now.work_effort };
+  const kept = (row: 'small' | 'model'): Effort => levelsFor(choices, all, row).find((e) => e === levelOf(all, row)) ?? '';
+  return { ...all, questions_effort: kept('small'), work_effort: kept('model') };
+}

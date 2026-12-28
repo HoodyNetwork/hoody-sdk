@@ -43,6 +43,18 @@ type Shown = agent.ChatSettingsState & { live: true; helpers: agent.HelpersSetti
 /** The review members a person changes here ('' = not set for this chat). */
 interface ReviewDraft { enabled?: boolean; rounds?: string; severity?: string; verify?: string }
 interface HelpersDraft { mode?: string; max?: string }
+interface ReviewBase { own: agent.AutoReviewLayer | null; allowed: boolean }
+interface HelpersBase { own: agent.HelpersLayer | null }
+
+/** What was changed here and not saved yet, by chat (attemptKey), with what it is compared with: the panel's other tabs and
+ *  closing it take this section away, and coming back finds it. It lives as long as the record of the chats' changes. */
+interface Drafts { rd: ReviewDraft; hd: HelpersDraft; rBase: ReviewBase | null; hBase: HelpersBase | null }
+const draftsOf = new WeakMap<AutoReviewAttempts, Map<string, Drafts>>();
+const draftsBeside = (record: AutoReviewAttempts): Map<string, Drafts> => {
+  const all = draftsOf.get(record) ?? new Map<string, Drafts>();
+  draftsOf.set(record, all);
+  return all;
+};
 
 const ROUNDS = ['1', '2', '3', '4', '5'];
 const COUNTS = Array.from({ length: agent.MAX_PARALLEL_HELPERS + 1 }, (_, i) => String(i));
@@ -77,16 +89,22 @@ function ChatSettingsOf({ target, session, realm, source, reviewApi, helpersApi,
 
   const [read, setRead] = useState<Read>({ k: 'reading' });
   const [tries, setTries] = useState(0);
-  const [rd, setRd] = useState<ReviewDraft>({});
-  const [hd, setHd] = useState<HelpersDraft>({});
+  const drafts = draftsBeside(reviewAttempts);
+  const [kept] = useState(() => drafts.get(key));
+  const [rd, setRd] = useState<ReviewDraft>(kept?.rd ?? {});
+  const [hd, setHd] = useState<HelpersDraft>(kept?.hd ?? {});
   const [rShown, setRShown] = useState<AutoReviewAttempt | null>(null);
   const [hShown, setHShown] = useState<HelpersAttempt | null>(null);
   const [rChanged, setRChanged] = useState(false);
   const [hChanged, setHChanged] = useState(false);
   // What each section showed when its change began: its Save compares the fresh read with this, never with a read another
   // section's Save brought in meanwhile (which would make a change made elsewhere look like the one the person saw).
-  const [rBase, setRBase] = useState<{ own: agent.AutoReviewLayer | null; allowed: boolean } | null>(null);
-  const [hBase, setHBase] = useState<{ own: agent.HelpersLayer | null } | null>(null);
+  const [rBase, setRBase] = useState<ReviewBase | null>(kept?.rBase ?? null);
+  const [hBase, setHBase] = useState<HelpersBase | null>(kept?.hBase ?? null);
+  useEffect(() => {
+    if (Object.keys(rd).length === 0 && Object.keys(hd).length === 0) drafts.delete(key);
+    else drafts.set(key, { rd, hd, rBase, hBase });
+  }, [drafts, key, rd, hd, rBase, hBase]);
   const [prep, setPrep] = useState<'review' | 'helpers' | null>(null);
   const preparing = useRef(false);
   // The ticket (readTicket, taken when a read starts) of the read shown now. A read that answers after a later-started one is not
@@ -174,6 +192,15 @@ function ChatSettingsOf({ target, session, realm, source, reviewApi, helpersApi,
   const hDirty = !!hp && !agent.sameHelpers(helpersLayer(hOwn), hOwn);
   const hBusy = prep === 'helpers' || hHeld !== undefined;
   const hLocked = !hp || !hCap.ok || hBusy;
+
+  // A draft found on coming back that says only what the chat holds now (its Save went through meanwhile) is none any more.
+  const found = useRef(kept !== undefined);
+  useEffect(() => {
+    if (!found.current || !rv || !hp || rHeld || hHeld) return;
+    found.current = false;
+    if (!rDirty) { setRd({}); setRBase(null); }
+    if (!hDirty) { setHd({}); setHBase(null); }
+  }, [rv, hp, rHeld, hHeld, rDirty, hDirty]);
 
   /** A change in a section: its first one records what the section shows now (the base its Save compares with). */
   const editR = (patch: ReviewDraft) => {

@@ -1,7 +1,7 @@
 // The one set of parts both places draw: a list's columns and row actions (useAddressBook), and the drawers and questions
 // they open (AddressDrawers).
 import { CellLines, Link, RowNote, StatusPill, createColumnHelper, useStrings, type RowActionEntry } from '@kit';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ConfirmAsk, type Ask } from './Confirm';
 import { CreateDrawer, type CreateAsk } from './Create';
 import { EditDrawer } from './Edit';
@@ -18,6 +18,8 @@ export interface BookInput {
   readonly computer?: string;
   /** The program that listens on a port of that computer, when the page knows it. */
   readonly appOf?: (port: number) => string | null;
+  /** Why nobody reaches that port of it ("Blocked by the firewall"), when the page knows: said instead of "Live". */
+  readonly blockedAt?: (port: number) => string | null;
   readonly rows: readonly Address[] | undefined;
   /** The open address by its host name (a page may keep it in its own address; the id never goes there). */
   readonly open: string | null;
@@ -28,7 +30,7 @@ export interface BookInput {
   readonly onMade: (a: Address) => void;
 }
 
-export function useAddressBook({ computer, appOf, rows, open, setOpen, create, setCreate, onMade }: BookInput) {
+export function useAddressBook({ computer, appOf, blockedAt, rows, open, setOpen, create, setCreate, onMade }: BookInput) {
   const t = useStrings(strings);
   const now = useLimitsNow();
   const changes = useAddressChanges();
@@ -48,6 +50,8 @@ export function useAddressBook({ computer, appOf, rows, open, setOpen, create, s
   const current = row ?? (open !== null && pin?.host === open ? pin : undefined);
   const { byId } = computers;
 
+  /** What keeps a live address from opening, when the page knows it. */
+  const blockOf = useCallback((a: Address) => (shownOf(a) === 'live' && a.target.protocol !== 'exec' ? blockedAt?.(a.target.port) ?? null : null), [blockedAt]);
   const columns = useMemo(() => [
     col.accessor('host', {
       id: 'address', header: t('col.address'), meta: { pinned: true, minWidth: 264, wraps: true, listWraps: true, list: 'primary', label: t('col.address') },
@@ -65,10 +69,15 @@ export function useAddressBook({ computer, appOf, rows, open, setOpen, create, s
       },
     }),
     col.accessor(shownOf, {
-      id: 'state', header: t('col.state'), meta: { size: 'fit', fitText: (a) => t(`state.${shownOf(a)}`), fitPad: 24, cut: 'never', list: 'status', label: t('col.state') },
-      cell: (x) => { const s = shownOf(x.row.original); return <StatusPill plain dot tone={STATE_TONE[s]}>{t(`state.${s}`)}</StatusPill>; },
+      id: 'state', header: t('col.state'), meta: { size: 'fit', fitText: (a) => blockOf(a) ?? t(`state.${shownOf(a)}`), fitPad: 24, cut: 'never', list: 'status', label: t('col.state') },
+      cell: (x) => {
+        const blocked = blockOf(x.row.original);
+        if (blocked) return <StatusPill plain dot tone="warn">{blocked}</StatusPill>;
+        const s = shownOf(x.row.original);
+        return <StatusPill plain dot tone={STATE_TONE[s]}>{t(`state.${s}`)}</StatusPill>;
+      },
     }),
-  ], [t, computer, appOf, byId]);
+  ], [t, computer, appOf, blockOf, byId]);
 
   const doOn = async (a: Address) => { refused.settle(t('fail.save'), await changes.update.run({ id: a.id, host: a.host, set: { enabled: true } })); };
   const doCancel = async (a: Address) => { refused.settle(t('fail.cancel'), await changes.cancelMove.run({ id: a.id, host: a.host, from: a.move?.from ?? null })); };

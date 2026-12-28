@@ -46,6 +46,17 @@ describe('lowBalance', () => {
     expect(lowBalance([sub({ paid_through: at(0) })], 0, NOW)).toBeNull();
   });
 
+  it('a renewal that is due and unpaid while the computers still run: low until the wallet covers it', () => {
+    const due = sub({ paid_through: at(-0.25), hold_stop_at: at(0.75) });
+    expect(lowBalance([due], 880, NOW)).toEqual({ kind: 'due', cents: 1200 });
+    expect(lowBalance([due], 1200, NOW)).toBeNull();
+    // It is paid before the one still ahead, which is then the one the wallet cannot pay.
+    const next = sub({ id: 'b'.repeat(24), paid_through: at(2) }, 2900);
+    expect(lowBalance([next, due], 1500, NOW)).toEqual({ kind: 'renewal', cents: 2900, date: next.paid_through });
+    // Auto-renew off: no renewal will be charged.
+    expect(lowBalance([sub({ paid_through: at(-0.25), hold_stop_at: at(0.75), auto_renew: false })], 0, NOW)).toBeNull();
+  });
+
   it('several renewals are paid in the order they fall due: the first one the wallet cannot pay is named', () => {
     const first = sub({ id: 'b'.repeat(24), paid_through: at(2) }, 1200);
     const second = sub({ id: 'c'.repeat(24), paid_through: at(5) }, 2900);

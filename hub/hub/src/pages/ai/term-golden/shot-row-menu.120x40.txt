@@ -31,7 +31,7 @@ Account                │    Provider                     How it connects      
  API                   │                                                                   │▌    Replace key      │
  Notifications      26 │  ── Your own plans ───────────────────────────────────────────────│  ✓  Test             │
  Account               │  Sign in with your own Claude, Google or ChatGPT account. Its mode│──────────────────────│
-                       │  answer on your own plan, not on Hoody AI credit.                 │     Disconnect       │
+                       │  then answer on your own plan, not on Hoody AI credit.            │     Disconnect       │
  + Rent servers        │  ─────────────────────────────────────────────────────────────────└──────────────────────┘
  Guide                 │
  Support             2 │  Claude on this computer                        [Open a terminal to install] Do it myself

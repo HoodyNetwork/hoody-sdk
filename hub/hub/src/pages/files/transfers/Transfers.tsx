@@ -8,15 +8,16 @@
 // the program's error text. Held Files changes and uploads keep their own lines with Check again (changes.tsx
 // HeldBand, as in Browse), in the table's notices under their computer. Computers listed: the panes' computers, then
 // any computer something is on its way, held or followed on, in any realm (transfers stay listed under their
-// computer after a realm switch).
+// computer after a realm switch), or has a result on that nobody dismissed yet.
 import { AnatomySection, Band, createColumnHelper, DataTable, Facts, Meter, Stack, StatusPill, TextButton, hubLocale, useSearch, useStrings, type Fact, type SectionState } from '@kit';
-import { sendingChanges, useAttemptsVersion, useChangesVersion } from '@core';
+import { sendingChanges, useAttemptsVersion, useChangesVersion, useShownRealm } from '@core';
 import { useMemo, useState } from 'react';
 import { HeldBand } from '../changes';
-import { FILES_LOCK, stateOf, useHeldOn, useUploadsOn, type ChangeIdentity, type FilesComputer, type FilesComputers } from '../data';
+import { FILES_LOCK, stateOf, useComputersWithResults, useHeldOn, useUploadsOn, type ChangeIdentity, type FilesComputer, type FilesComputers } from '../data';
 import { paneNamed, panesOf } from '../logic';
 import { RestDialog } from '../Rest';
-import { useBatches } from '../uploadRun';
+import { computerWhy } from '../reach/reach.pure';
+import { useBatches, useComputersWithUploads } from '../uploadRun';
 import { busyComputers, useRoutes } from './routes';
 import { useHeldLinks, useLinkEntries, useRunning } from '../link/data';
 import { useLinkLines } from '../link/LinkBand';
@@ -31,7 +32,8 @@ const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 const sendingOn = (computer: string) => sendingChanges(FILES_LOCK).filter((x) => x.attributed && text(obj(x.identity).computer) === computer && typeof obj(x.identity).kind === 'string');
 
 /** The computers the panel lists: the panes' computers first, then those with something on its way, held or
- *  followed here. One outside the shown realm is addressed by the route kept while it was shown (routes.ts); with
+ *  followed here, or with a result nobody dismissed yet (an upload, an extract, a copy that was not made): its line is
+ *  the only place that says it. One outside the shown realm is addressed by the route kept while it was shown (routes.ts); with
  *  none kept it is named from what its transfer recorded (its reads then fail and nothing it holds is freed). */
 export function useTransferComputers(computers: FilesComputers, single: boolean): { readonly list: readonly FilesComputer[]; readonly shown: ReadonlySet<string> } {
   useAttemptsVersion();
@@ -42,9 +44,11 @@ export function useTransferComputers(computers: FilesComputers, single: boolean)
   const rows = computers.rows ?? [];
   const panes = panesOf(search);
   const shown = new Set([panes.a, ...(single ? [] : [panes.b])].flatMap((u) => { const c = paneNamed(computers, u); return c ? [c.id] : []; }));
-  const busy = busyComputers(entries);
+  const uploads = useComputersWithUploads();
+  const results = useComputersWithResults(useShownRealm());
+  const listed = new Map([...results, ...uploads, ...busyComputers(entries)]);
   const first = rows.filter((c) => shown.has(c.id));
-  const rest = [...busy].filter(([id]) => !shown.has(id))
+  const rest = [...listed].filter(([id]) => !shown.has(id))
     .map(([id, name]): FilesComputer => rows.find((c) => c.id === id) ?? routed(id) ?? { id, name: name || id.slice(-4), project_id: '', server_name: '', status: '', rules: 'unknown' });
   return { list: [...first, ...rest.sort((a, b) => a.name.localeCompare(b.name, hubLocale()))], shown };
 }
@@ -154,7 +158,7 @@ export function Transfers({ computers, single }: { computers: FilesComputers; si
 
   return (
     <Stack>
-      {list.map((c, i) => <OnComputer key={c.id} c={c} index={i} shown={shown.has(c.id)} rowStore={rowStore} stateStore={stateStore} />)}
+      {list.map((c, i) => <OnComputer key={c.id} c={c} index={i} shown={shown.has(c.id)} away={computerWhy(computers, c.id)} rowStore={rowStore} stateStore={stateStore} />)}
       <Glance t={t} rows={rows} states={states} unattributed={unattributed} />
       <AnatomySection
         id="files-transfers"
@@ -212,8 +216,8 @@ function Glance({ t, rows, states, unattributed }: { t: T; rows: readonly Transf
 /** One computer's rows and read state: its changes on their way, its link downloads, and (shown computers only) the
  *  downloads running there that this tab is not following (another tab, a reload, another client). Draws only its
  *  rows' dialogs. A shown computer is quiet only after its running downloads were read, and never while the last
- *  read failed. */
-function OnComputer({ c, index, shown, rowStore, stateStore }: { c: FilesComputer; index: number; shown: boolean; rowStore: RowStore; stateStore: KeyedStore<ComputerState> }) {
+ *  read failed. `away`: why its files can't be looked at now, or null. */
+function OnComputer({ c, index, shown, away, rowStore, stateStore }: { c: FilesComputer; index: number; shown: boolean; away: 'elsewhere' | 'notRunning' | null; rowStore: RowStore; stateStore: KeyedStore<ComputerState> }) {
   const t = useStrings(strings);
   useChangesVersion();
   const on = shown && stateOf(c) === 'running';
@@ -241,7 +245,7 @@ function OnComputer({ c, index, shown, rowStore, stateStore }: { c: FilesCompute
   return (
     <>
       {sendRows.map((r) => <Put key={r.key} put={put} row={r} />)}
-      {lines.mine.map(({ e, rec, retry }, i) => <LinkEntryRow key={e.id} c={c} e={e} rec={rec} retry={retry} put={put} order={orderOf(index, 2, i)} />)}
+      {lines.mine.map(({ e, rec, retry }, i) => <LinkEntryRow key={e.id} c={c} e={e} rec={rec} retry={retry} away={away} put={put} order={orderOf(index, 2, i)} />)}
       {lines.held.map((h, i) => <HeldLinkRow key={h.hold.id} c={c} held={h} put={put} order={orderOf(index, 3, i)} />)}
       {running.map((r, i) => <RunningRow key={r.id} c={c} r={r} put={put} order={orderOf(index, 4, i)} stale={failed} />)}
     </>

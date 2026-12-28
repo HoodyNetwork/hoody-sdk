@@ -6,7 +6,8 @@ import { Band, EmptyState, Stack, useSearch, useSearchParam, useStrings } from '
 import { computerStanding, useCan } from '@core';
 import type { FilesComputers } from './data';
 import { paneNamed, panesOf } from './logic';
-import { StorageTab, useDisk } from './storage';
+import { StorageTab } from './reach/ways';
+import { useDisk } from './storage';
 import { SHARE_PARAM } from './shares/entry';
 import { sharesUiOn } from './shares/flag';
 import { SharesSection } from './shares/SharesSection';
@@ -27,7 +28,7 @@ export function StoragePanel({ computers, first = 'only' }: { computers: FilesCo
       {/* Both parts start again for another computer; each has its own key (two children of one list may not share one). */}
       <StorageDisk key={`disk:${c.id}`} computer={c} canWrite={canWrite} />
       {/* The computer's shared folders, with the switch to every computer's, while the sharesUi flag is on. */}
-      {sharesUiOn() ? <SharesSection key={`shares:${c.id}`} computer={c} scopes canWrite={canWrite} {...(typeof share === 'string' && canWrite ? { sharePath: share } : {})} onShareClosed={() => { if (share !== undefined) setShare(undefined, { replace: true }); }} /> : (
+      {sharesUiOn() ? <SharesSection key={`shares:${c.id}`} computer={c} scopes canWrite={canWrite} {...(typeof share === 'string' && canWrite ? { sharePath: share } : {})} onShareClosed={() => { if (share !== undefined) setShare(undefined, { replace: true, gone: true }); }} /> : (
         // A Hub that does not draw the section says where it is, so shared folders are not taken for missing.
         <Band tone="neutral" size="table">{t('storage.sharesElsewhere')}</Band>
       )}

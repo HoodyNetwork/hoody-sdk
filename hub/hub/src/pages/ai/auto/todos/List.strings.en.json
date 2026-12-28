@@ -35,7 +35,7 @@
   "count_other": "{{count}} TODOs",
   "noMatch": "No TODO matches.",
   "empty.title": "No TODOs yet",
-  "empty.body": "Good for a job for later, for example: update the holiday banner. Write it down, or ask an agent to. When it is time, press Run: an agent does it.",
+  "empty.body": "Good for a job for later, for example: update the dependencies. Write it down, or ask an agent to. When it is time, press Run: an agent does it.",
   "empty.open": "Nothing is left to do",
   "empty.waiting": "Nothing is waiting for you",
   "empty.running": "No agent is working on a TODO now",

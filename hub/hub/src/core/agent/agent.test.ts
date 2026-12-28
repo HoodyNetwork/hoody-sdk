@@ -7,7 +7,7 @@ import { catalogue } from '../providers/catalogue';
 import type { Outcome, Settled } from '../providers/types';
 import { applyDraft, confirmField, createFields, modelOf, readSettings, saveField, settingsOf, type AgentApi } from './api';
 import { agentChoices, effortOffered, reasoningOf } from './choices';
-import { claudeModelOf, claudeSetOf, claudeSpec, delegatedOf } from './claude';
+import { claudeForBot, claudeLevels, claudeModelOf, claudeSetOf, claudeSpec, delegatedOf, refusedLevel } from './claude';
 
 const ok = (body: unknown): Settled<unknown> => ({ ok: true, body });
 const err = (kind: Outcome['kind'], status = 0, code = ''): Settled<unknown> => ({ ok: false, err: { kind, code, status, retryAfter: null, details: {} } });
@@ -182,6 +182,39 @@ describe('Claude Code set', () => {
       { id: 'opus', label: 'opus' },
     ]);
     expect(set.efforts).toEqual(['low', 'max']);
+  });
+
+  it.each([['2.1.220', true], ['2.1.305', true], ['2.1.306', false], ['2.2.0', false], ['3.0.0', false], ['1.9.999', true], ['', false], ['custom', false], [undefined, false]])('version %s: too old for a Bot is %s; an ordinary chat stays ready', (version, old) => {
+    const set = claudeSetOf(report({ enabled: true, startable: true, version }));
+    expect(set.state).toBe('ready');
+    expect(set.old === true).toBe(old);
+    expect(claudeForBot(set).state).toBe(old ? 'setup' : 'ready');
+  });
+
+  it('a model\'s own levels count before the plan\'s list, [] means none, and a model without a word of its own takes the plan\'s', () => {
+    const set = claudeSetOf(report({ enabled: true, startable: true }, {
+      claude_code: {
+        models: [{ id: 'claude-opus-4-5', label: 'Opus 4.5', efforts: [] }, { id: 'claude-sonnet-4-6', label: 'Sonnet 4.6', efforts: ['max', 'low', 'turbo'] }, { id: 'claude-new', label: 'New' }],
+        aliases: ['haiku', 'opus'],
+        alias_models: [{ id: 'haiku', efforts: ['high'] }, 'odd'],
+        efforts: ['low', 'xhigh', 'max'],
+      },
+    }));
+    expect(['claude-opus-4-5', 'claude-sonnet-4-6', 'claude-new', 'haiku', 'opus', '', 'CLAUDE-OPUS-4-5'].map((m) => claudeLevels(set, m)))
+      .toEqual([[], ['low', 'max'], ['low', 'xhigh', 'max'], ['high'], ['low', 'xhigh', 'max'], ['low', 'xhigh', 'max'], []]);
+    expect(claudeLevels(undefined, 'opus')).toEqual([]);
+  });
+
+  it('a refused level: the levels the model takes, null where they are not named, undefined for any other refusal', () => {
+    expect(refusedLevel('unsupported_setting', { field: 'effort', efforts: ['high', 'low', 'turbo'] })).toEqual(['low', 'high']);
+    expect(refusedLevel('unsupported_setting', { field: 'effort', efforts: [] })).toEqual([]);
+    expect(refusedLevel('unsupported_setting', { field: 'effort' })).toBeNull();
+    expect(refusedLevel('unsupported_setting', { field: 'delegated_agent' })).toBeUndefined();
+    // Claude's stored model, and a Bot, answer with another code; the Bot names its field alone.
+    expect(refusedLevel('bad_request', { efforts: ['low'] })).toEqual(['low']);
+    expect(refusedLevel('bad_request', { field: 'worker_thinking' })).toBeNull();
+    expect(refusedLevel('bad_request', { field: 'name' })).toBeUndefined();
+    expect(refusedLevel('model_unavailable', { field: 'effort', efforts: ['low'] })).toBeUndefined();
   });
 
   it('reads the field only where the agent sends it, beside the report', () => {

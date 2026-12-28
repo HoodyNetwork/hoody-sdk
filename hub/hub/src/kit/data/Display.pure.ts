@@ -16,6 +16,10 @@ export interface Fact {
   secretUrl?: boolean;
   /** Text copied by a Copy button that shows on hover and focus (a host, an address). Never a secret. */
   copy?: string;
+  /** A plain text value too long for one line, in a shorter form (a path without its middle): a press on it shows the whole
+   *  value, another the short form. Assistive tech gets the whole value either way, and so should `copy`. The terminal shows
+   *  the whole value. */
+  short?: string;
   /** A full id: shown masked as an IdChip and copied whole. Never write a 24-hex id into `value`. */
   id?: string;
   /** Spans the whole width under the grid (a long description, a path). */

@@ -2,9 +2,9 @@
 // Money rules, keys and the change outcome machines are hub-core's; this file
 // only decides what the page shows. Sentences leave as { k, v } words, never as server prose.
 import { serverDisplay, serverDisplays, serverFragment, savedServerName, subscriptionPresentation, type ServerPresentation, commerceRules, errorInfo, readLanes, type LaneReading } from '@core';
-import { formatDate, formatDateTime, formatMemory, formatStorage } from '@kit/format';
+import { formatDate, formatDateTime, formatDateTimeUtc, formatMemory, formatStorage } from '@kit/format';
 import { type PaidPlace, placeName } from './plans-regions';
-import type { AiTier, BillingTerm, Key, PlanTerms, RawPlan, RawSub, RawUsage, ReturnState, SubTerms, Tone, TopUpMethod, Vars, Word } from './types';
+import type { AiTier, BillingTerm, Key, PlanCode, PlanSale, PlanTerms, RawPlan, RawSub, RawUsage, ReturnState, SubTerms, Tone, TopUpMethod, Vars, Word } from './types';
 import { hubDir, hubLocale } from '@kit/pure';
 import type { T } from './parts/Bits.pure';
 
@@ -76,7 +76,8 @@ export function utcMoment(iso: unknown, withTime = false): string | null {
   if (typeof iso !== 'string' || !iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  const f = new Intl.DateTimeFormat(hubLocale(), withTime ? { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23', timeZone: 'UTC' } : { dateStyle: 'medium', timeZone: 'UTC' });
+  if (withTime) return formatDateTimeUtc(d);
+  const f = new Intl.DateTimeFormat(hubLocale(), { dateStyle: 'medium', timeZone: 'UTC' });
   return hubDir() === 'rtl' ? `\u2068${f.format(d)}\u2069 ${isolate('UTC')}` : `${f.format(d)} UTC`;
 }
 
@@ -168,19 +169,21 @@ const ORDER: Record<string, number> = {
   terminated: 8,
   host_wiped: 8,
 };
+/** What needs attention first; one whose computers stop soon (commerceRules.stopAhead) stands with past due. */
+const rank = (s: RawSub): number => ORDER[commerceRules.stopAhead(s) ? 'past_due' : s.state] ?? 7;
 const TOGGLE = new Set(['provisioning', 'active']);
 const BUSY = new Set(['provisioning', 'wiping']);
 
 export type PayKind = 'pay' | 'retry' | null;
 
 /** Tone and "Pay now" kind of a subscription state (no words). */
-export function cardView(sub: Pick<RawSub, 'state' | 'delete_at' | 'active_operation_id'>): { tone: Tone | 'busy' | 'muted'; pay: PayKind } {
+export function cardView(sub: Pick<RawSub, 'state' | 'delete_at' | 'hold_stop_at' | 'active_operation_id'>): { tone: Tone | 'busy' | 'muted'; pay: PayKind } {
   const op = !!sub.active_operation_id;
   switch (sub.state) {
     case 'provisioning':
       return { tone: 'busy', pay: null };
     case 'active':
-      return { tone: 'ok', pay: null };
+      return { tone: commerceRules.stopAhead(sub) ? 'warn' : 'ok', pay: null };
     case 'past_due':
       return op ? { tone: 'busy', pay: null } : { tone: 'warn', pay: 'pay' };
     case 'held':
@@ -210,8 +213,9 @@ const ST: Record<string, Key> = {
 };
 
 /** The state in words. `short` is the one-word chip text; `long` the full sentence. */
-export function stateWords(sub: Pick<RawSub, 'state' | 'delete_at' | 'active_operation_id' | 'auto_renew'>): Word {
+export function stateWords(sub: Pick<RawSub, 'state' | 'delete_at' | 'hold_stop_at' | 'active_operation_id' | 'auto_renew'>): Word {
   const op = !!sub.active_operation_id;
+  if (commerceRules.stopAhead(sub)) return word('subs.stPastDue');
   switch (sub.state) {
     case 'past_due':
       return word(!op ? 'subs.stPastDue' : sub.auto_renew === false ? 'subs.stStoppingOff' : 'subs.stStopping');
@@ -226,13 +230,13 @@ export function stateWords(sub: Pick<RawSub, 'state' | 'delete_at' | 'active_ope
 }
 
 /** One word for the state chip; the long sentence goes in the row's second line or tooltip. */
-export function stateChip(sub: Pick<RawSub, 'state' | 'delete_at' | 'active_operation_id'>): Word {
+export function stateChip(sub: Pick<RawSub, 'state' | 'delete_at' | 'hold_stop_at' | 'active_operation_id'>): Word {
   const op = !!sub.active_operation_id;
   switch (sub.state) {
     case 'provisioning':
       return word('subs.chipSettingUp');
     case 'active':
-      return word('subs.chipActive');
+      return word(commerceRules.stopAhead(sub) ? 'subs.chipUnpaid' : 'subs.chipActive');
     case 'past_due':
       return word(op ? 'subs.chipStopping' : 'subs.chipUnpaid');
     case 'held':
@@ -344,6 +348,8 @@ export interface SubRow {
   /** The auto-renew switch applies (the renewal worker selects only provisioning and active). */
   renewable: boolean;
   renewOn: boolean;
+  /** Its renewal was not paid and its computers still run, for a day at most: `dates.v.date` is the time they stop. */
+  stopSoon: boolean;
   /** A row the page re-reads while it is shown. */
   busy: boolean;
   pay: PayKind;
@@ -404,6 +410,7 @@ export function subRow(sub: RawSub, idx: Record<string, PlanInfo>, now: number =
     termsFromCatalogue: info.fromCatalogue,
     renewable: TOGGLE.has(sub.state) && typeof sub.auto_renew === 'boolean',
     renewOn: sub.auto_renew === true,
+    stopSoon: !!commerceRules.stopAhead(sub),
     busy: BUSY.has(sub.state) || !!sub.active_operation_id,
     pay: view.pay,
     upgrade: up,
@@ -459,6 +466,46 @@ export function termShortPrice(chargeCents: number, months: number): Word {
 /** The parsed terms of a plan (the plans read's), never anything else. */
 export function planTermsOf(p: { terms?: unknown } | null | undefined): BillingTerm[] {
   return p && Array.isArray(p.terms) ? (p.terms as BillingTerm[]) : [];
+}
+
+/** The plan at its normal price, without this account's code. An upgrade never uses a code: its cards show this one, and
+ *  its checkout the quote's own figures. */
+export function atListPrice(p: RawPlan): RawPlan {
+  return p.sale ? { ...p, price_cents_per_month: p.sale.listCentsPerMonth, terms: p.sale.listTerms, sale: null } : p;
+}
+
+/** The plan a checkout is about, as the list is read again under it. `last`: the entry it showed; `found`: the one its
+ *  link names now. Once its request went out (`sent`) it stays with the plan that was bought: the purchase uses the code
+ *  up, so the next list already has another version in its place. Before that, a version that left the list because of a
+ *  code (used or over elsewhere, or new) gives way to the one version of the same plan; the price is read again and
+ *  agreed to again. Any other plan that left the list is gone. */
+export function planNow(last: RawPlan | null, found: RawPlan | null, list: readonly RawPlan[] | null | undefined, sent: boolean): RawPlan | null {
+  if (!last) return found;
+  if (sent && (last.sale || found?.sale)) return last;
+  if (found) return found;
+  const same = (list ?? []).filter((p) => validPlan(p) && p.family_id === last.family_id);
+  const next = same.length === 1 ? same[0]! : null;
+  // `last` itself still listed: the version that took the place of the link's own a moment ago.
+  return next && (next.id === last.id || last.sale || next.sale) ? next : null;
+}
+
+/** What a purchase with a code pays instead of the normal price, on one billing term, and the monthly price that stays with
+ *  the plan: the list's own figures. A term's amount is never promised for longer than that term. */
+export function saleSaid(p: RawPlan | null, months: number | null): { code: string; price: string; list: string; months: number; month: string; monthList: string } | null {
+  if (!p?.sale?.code) return null;
+  const { code, listTerms, listCentsPerMonth } = p.sale;
+  const monthly = { month: cents(p.price_cents_per_month), monthList: cents(listCentsPerMonth) };
+  if (months === null || months === 1) return { code, price: monthly.month, list: monthly.monthList, months: 1, ...monthly };
+  const now = p.terms?.find((x) => x.termMonths === months);
+  const was = listTerms.find((x) => x.termMonths === months);
+  return now && was ? { code, price: cents(now.chargeCents), list: cents(was.chargeCents), months, ...monthly } : null;
+}
+
+/** A code as typed, compared with the account's: letters and digits only, any case, with or without the dashes. */
+export function codeTyped(codes: readonly PlanCode[], typed: string): PlanCode | null {
+  const bare = (x: string) => x.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const want = bare(typed);
+  return want ? (codes.find((c) => bare(c.code) === want) ?? null) : null;
 }
 
 /** Every term length on sale across the given plans, shortest first. One length or none: no term choice to offer. */
@@ -548,6 +595,9 @@ export function switchableTerms(terms: Pick<SubTerms, 'planTerms'>): number[] {
 /** A running row's dates sentence: renews (with the term and the renewal's charge), stops, a scheduled switch, or a
  *  term no longer sold renewing monthly. Without a readable term or renewal, the old words (no charge named). */
 function renewDates(sub: RawSub, terms: SubTerms | null, date: string): Word {
+  // Not renewed: its computers run one more day. The exact time they stop, and what to do before it.
+  const stop = commerceRules.stopAhead(sub);
+  if (stop) return word(stop.deletes ? 'subs.stopSoonDelete' : sub.auto_renew === false ? 'subs.stopSoonOff' : 'subs.stopSoon', { date: utcMoment(stop.at, true) ?? date });
   if (!terms) return word(sub.auto_renew === false ? 'subs.stops' : 'subs.renews', { date });
   if (sub.auto_renew === false) return termSentence('subs.stopsTerm', terms.termMonths, STOPS_TERM, { date });
   const r = terms.renewal;
@@ -587,23 +637,24 @@ export function subRows(subs: readonly RawSub[], plans: readonly RawPlan[] | nul
   const sorted = subs
     .filter((s) => s && typeof s.id === 'string' && s.id && typeof s.state === 'string')
     .slice()
-    .sort((a, b) => (ORDER[a.state] ?? 7) - (ORDER[b.state] ?? 7));
+    .sort((a, b) => rank(a) - rank(b));
   const rows = sorted.map((s) => subRow(s, idx, now));
   const names = serverDisplays(sorted.map((s, i) => ({ ...subscriptionPresentation(s), plan: rows[i]!.title })));
   return rows.map((r, i) => ({ ...r, host: names[i]!.label }));
 }
 
-/** Why the header calls the balance low: servers on hold that are unpaid, or the first auto-renewal of the coming
- *  week that the wallet no longer covers (its charge and its date, the API's own). */
-export type LowBalance = { kind: 'held'; count: number } | { kind: 'renewal'; cents: number; date: string };
+/** Why the header calls the balance low: servers on hold that are unpaid; a renewal that is due and not paid, its
+ *  computers about to be stopped (commerceRules.stopAhead); or the first auto-renewal of the coming week that the wallet
+ *  no longer covers (its charge and its date, the API's own). */
+export type LowBalance = { kind: 'held'; count: number } | { kind: 'due'; cents: number } | { kind: 'renewal'; cents: number; date: string };
 
 /** How far ahead a renewal counts for the low rule. */
 export const LOW_AHEAD_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * The low rule of the header balance (the API has no such flag). Low when a paid server is on hold unpaid, or when
- * the wallet with Referral credit (`spendableCents`) does not cover the auto-renewals due within a week, taken in the
- * order they fall due: the first one it cannot pay is named. Nothing read, nothing said: a subscription whose renewal
+ * the wallet with Referral credit (`spendableCents`) does not cover the auto-renewals due within a week, or due already
+ * while the computers still run for a day, taken in the order they fall due: the first one it cannot pay is named. Nothing read, nothing said: a subscription whose renewal
  * charge or date is not read counts for nothing, and a wallet that pays for nothing is never low, even at zero.
  */
 export function lowBalance(subs: readonly RawSub[] | null | undefined, spendableCents: number | null, now: number = Date.now()): LowBalance | null {
@@ -615,12 +666,13 @@ export function lowBalance(subs: readonly RawSub[] | null | undefined, spendable
     .flatMap((s) => {
       const charge = s && TOGGLE.has(s.state) && s.auto_renew === true ? subTermsOf(s)?.renewal?.chargeCents : undefined;
       const at = typeof s?.paid_through === 'string' ? new Date(s.paid_through).getTime() : NaN;
-      return isCount(charge) && charge > 0 && !Number.isNaN(at) && at > now && at - now <= LOW_AHEAD_MS ? [{ cents: charge, at, date: s.paid_through as string }] : [];
+      const overdue = !!s && !!commerceRules.stopAhead(s);
+      return isCount(charge) && charge > 0 && !Number.isNaN(at) && (overdue || (at > now && at - now <= LOW_AHEAD_MS)) ? [{ cents: charge, at, overdue, date: s.paid_through as string }] : [];
     })
     .sort((a, b) => a.at - b.at);
   let left = spendableCents;
   for (const d of due) {
-    if (d.cents > left) return { kind: 'renewal', cents: d.cents, date: d.date };
+    if (d.cents > left) return d.overdue ? { kind: 'due', cents: d.cents } : { kind: 'renewal', cents: d.cents, date: d.date };
     left -= d.cents;
   }
   return null;
@@ -750,6 +802,8 @@ export interface PlanCard {
   rows: SpecRow[];
   /** The billing terms on sale, shortest first (the plans read's, parsed at the boundary). */
   terms: BillingTerm[];
+  /** This account's reduced price on the plan (its code); null without one, absent from an API that knows no codes. */
+  sale?: PlanSale | null;
 }
 
 export function planCard(p: RawPlan): PlanCard {
@@ -775,6 +829,7 @@ export function planCard(p: RawPlan): PlanCard {
     holdDays: isCount(p.hold_days) ? p.hold_days : null,
     rows: planRows(p),
     terms: planTermsOf(p),
+    ...(p.sale !== undefined ? { sale: p.sale } : {}),
   };
 }
 
@@ -917,9 +972,21 @@ export function priceShort(c: unknown, keepCents = false): string {
 /** The states of a server that still holds its plan (ended and wiped ones do not count as "your servers"). */
 const PLAN_HOLDING = new Set(['active', 'provisioning', 'held', 'past_due', 'change_stuck', 'delivery_failed']);
 
-/** How many of the account's servers are on this column's version (isCurrentPlan). */
-export function serversOn(card: Pick<PlanCard, 'id' | 'family'>, subs: readonly RawSub[] | null | undefined): number {
-  return (subs ?? []).filter((x) => x && PLAN_HOLDING.has(x.state) && isCurrentPlan(card, x)).length;
+/** The server runs this column's plan in another version: its record names the same family, its own version is not
+ *  listed (`raw`), and this one is the only version of the family that is. A discount code swaps the listed version
+ *  against the normal one, so a server bought before the code came, or with a code since used, is on this plan. */
+function onSamePlan(card: Pick<PlanCard, 'id' | 'family'>, sub: Pick<RawSub, 'plan_id' | 'plan'>, raw: readonly CatalogueHandle[]): boolean {
+  return (
+    !!card.family && sub.plan?.family_id === card.family && typeof sub.plan_id === 'string' && !!sub.plan_id &&
+    !raw.some((p) => p.id === sub.plan_id || p.family_id === sub.plan_id) && raw.filter((p) => p.family_id === card.family).length === 1
+  );
+}
+
+/** How many of the account's servers are on this column's plan: its version (isCurrentPlan), or another version of the
+ *  same plan while `raw`, the plans read, lists this one in its place, unless the listed one is an upgrade for it. */
+export function serversOn(card: Pick<PlanCard, 'id' | 'family'>, subs: readonly RawSub[] | null | undefined, raw: readonly RawPlan[] = []): number {
+  const on = (x: RawSub) => isCurrentPlan(card, x) || (onSamePlan(card, x, raw) && !upgradeCandidates(x, raw).some((p) => p.id === card.id));
+  return (subs ?? []).filter((x) => x && PLAN_HOLDING.has(x.state) && on(x)).length;
 }
 
 /** The paid servers Upgrade a server offers (its server choice): those that can upgrade now (core's gate), in the list's order. A held one or one
@@ -959,12 +1026,17 @@ export function checkoutPlan(c: Pick<PlanCard, 'id'>, raw: readonly Pick<RawPlan
  *  names a version: the entry with that id or none (the plan is gone), never an entry whose family has that name, in any
  *  later read of the catalogue. Any other link (a family hand-off, a website Get
  *  link) keeps the drawer's lookup: the first entry whose id or family is the handle. An exact id that a
- *  later read lists twice names none: which entry it opens would hang on that read's order. */
-export function planByHandle<P extends Pick<RawPlan, 'id' | 'family_id'>>(raw: readonly P[] | null | undefined, handle: string | null | undefined, exact = false): P | null {
+ *  later read lists twice names none: which entry it opens would hang on that read's order.
+ *  `family`: the plan an exact link's version is of. A discount code that came, was used or is over puts another version
+ *  of the same plan on sale: an exact id no longer listed then opens the one version listed for that plan, at its own
+ *  price (a list that knows no codes: gone, as before). */
+export function planByHandle<P extends Pick<RawPlan, 'id' | 'family_id'> & { sale?: unknown }>(raw: readonly P[] | null | undefined, handle: string | null | undefined, exact = false, family: string | null = null): P | null {
   if (!raw || !handle) return null;
   if (!exact) return raw.find((p) => p.id === handle || p.family_id === handle) ?? null;
   const named = raw.filter((p) => p.id === handle);
-  return named.length === 1 ? (named[0] as P) : null;
+  if (named.length > 0 || !family) return named.length === 1 ? (named[0] as P) : null;
+  const same = raw.filter((p) => validPlan(p) && p.family_id === family);
+  return same.length === 1 && same[0]!.sale !== undefined ? (same[0] as P) : null;
 }
 
 /** An entry of the catalogue read, as ownCatalogue judges plan_id against it. */
@@ -1006,12 +1078,14 @@ export function isOwnColumn(card: Pick<PlanCard, 'id' | 'family'>, sub: Pick<Raw
 /** Get with no server; `current` on the server's own column. When the own entry cannot be told (ownCatalogue none while
  *  plan_id names this column by id or family), the column may be the server's own version: no Upgrade there, since
  *  upgradeCandidates leaves out only an id equal to plan_id. A version off sale names no
- *  column, so a sibling can still be an upgrade. */
+ *  column: the one version its family has on sale is an upgrade when it gives more, else the server's current plan
+ *  (onSamePlan), never "not an upgrade". */
 export function columnMode(card: Pick<PlanCard, 'id' | 'family'>, target: RawSub | null | undefined, ups: ReadonlySet<string>, plans: readonly Pick<PlanCard, 'id' | 'family'>[], raw?: readonly CatalogueHandle[]): ColumnMode {
   if (!target) return 'get';
   if (ownCatalogue(target, plans, raw)) return isOwnColumn(card, target, plans, raw) ? 'current' : ups.has(card.id) ? 'upgrade' : 'notUp';
   if (card.id === target.plan_id || card.family === target.plan_id) return 'notUp';
-  return ups.has(card.id) ? 'upgrade' : 'notUp';
+  if (ups.has(card.id)) return 'upgrade';
+  return onSamePlan(card, target, raw ?? handlesOf(plans)) ? 'current' : 'notUp';
 }
 
 /** A buy quote's paid server limit as the API sends it: `reached` always, `used` only for an unrestricted caller (a
@@ -1131,14 +1205,15 @@ export function attemptWords(r: Refusal | null | undefined, pay: boolean, recove
 }
 
 /** An upgrade refusal: words, or `reread` when only a fresh read of the subscription can say what is true. */
-export function upgradeWords(r: Refusal | null | undefined): (AttemptWord & { reread?: boolean; pay?: boolean }) | null {
+export function upgradeWords(r: Refusal | null | undefined): (AttemptWord & { reread?: boolean }) | null {
   if (!r || r.reason !== 'refused') return attemptWords(r, false, false);
   switch (r.code) {
     case 'PLAN_CHANGE_NOT_UPGRADE':
     case 'SUBSERVER_DORMANT':
       return { word: word('up.notUpgrade'), reread: true };
     case 'SUBSCRIPTION_PERIOD_ENDED':
-      return { word: word('up.ended'), pay: true };
+      // Still active: it renews from the wallet by itself, and the API takes no payment for it, so no Pay now.
+      return { word: word('up.ended'), reread: true };
     case 'HOST_UNAVAILABLE':
       return { word: word('up.host') };
     case 'NO_PAID_CAPACITY':

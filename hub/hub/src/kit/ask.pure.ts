@@ -28,6 +28,9 @@ export interface AskDraft {
   onStart?: (o: AskStartOutcome) => void;
   /** The computer (container id) the start is for: only that computer's panel takes it. Without it: any. */
   computer?: string;
+  /** A start's own AI (a picker spec) and how hard it thinks, chosen on the asking page: for this conversation only. */
+  model?: string;
+  level?: string;
 }
 
 /** How a start ended: the agent took it, nothing reached the agent, or it may have (never shown as either). */
@@ -155,6 +158,21 @@ export interface AgentStart {
   title?: string;
   /** What the context is, in a few words: the thread's "Context sent: …" row. */
   contextLabel?: string;
+  /** The AI chosen on the asking page (a picker spec) and how hard it thinks; without it, what the panel uses. */
+  model?: string;
+  level?: string;
+}
+
+/** What a text says: its letters and digits alone, so spaces, dots and capitals make no difference in any script. */
+const said = (text: string): string => text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '');
+
+/** Whether a draft is still one of the open starters ("Create a Bot that ") with nothing added to it: such a message says
+ *  nothing yet, so Send, Enter and the queue wait. `starts`: the starters in the page's language. Compared as a whole,
+ *  never by how it ends: some languages set no space there, and the missing words may belong before or inside it. A
+ *  starter the person shortened or rewrote is their own sentence. */
+export function unfinishedStart(draft: string, starts: readonly string[]): boolean {
+  const now = said(draft);
+  return now !== '' && starts.some((s) => said(s) === now);
 }
 
 /** The message startAgentConversation sends: the question, then the context after ASK_CONTEXT_MARK; null when it

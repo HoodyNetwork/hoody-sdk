@@ -12,6 +12,7 @@ import { useState, type ReactElement } from 'react';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
+import { pressOffline } from '@app/testing.offline';
 import { ATLAS_ID, CEDAR_ID, shareRules, shareStates, shareWire, type ShareRulesOpts } from './fixtures';
 import { useFilesComputers } from '../data';
 import { useShareWrites } from './manage';
@@ -198,6 +199,18 @@ describe('what a create is bound to', () => {
     expect(await within(dialog).findByText(strings['new.unread'].replace('{{name}}', 'atlas'), undefined, WAIT)).toBeInTheDocument();
     expect(sent).toEqual([]);
     expect(screen.queryByText(held)).toBeNull();
+  }, 60000);
+
+  it('pressed without a connection: refused at once, and the folder is not shared when the connection is back', async () => {
+    const sent = setup();
+    const dialog = await fill();
+    const go = within(dialog).getByRole('button', { name: strings['new.go'] });
+    const said = await pressOffline(() => userEvent.click(go), () => within(dialog).queryAllByText(strings['new.unread'].replace('{{name}}', 'atlas')).length);
+    expect(sent).toEqual([]);
+    expect(said).toBeGreaterThan(0);
+    // Pressed again with the connection back, it is shared once.
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['new.go'] }));
+    await waitFor(() => expect(writesOf(sent)).toEqual(['POST']), WAIT);
   }, 60000);
 
   it('a lost create is freed only by a new share with the access that was asked', async () => {

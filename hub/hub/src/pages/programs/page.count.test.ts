@@ -11,7 +11,7 @@ describe('programs: range counts', () => {
   it('the row and the inspector count 2 of the 4 ports of 8000-8003 running', async () => {
     await renderPage(page, { path: '/programs?sel=prog%3A2' });
     // The list's row (the inspector's Ports table is named after api too: its rows are ports).
-    const row = await within(await screen.findByRole('table', { name: 'Programs' })).findByRole('row', { name: /api/ });
+    const row = await within(await screen.findByRole('table', { name: 'Programs & apps' })).findByRole('row', { name: /api/ });
     expect(within(row).getByText(/ · 2\/4 up$/)).toBeInTheDocument();
     expect(await screen.findByText('2 of 4 ports running')).toBeInTheDocument();
   });

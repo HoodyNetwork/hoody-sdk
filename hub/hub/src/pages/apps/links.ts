@@ -1,7 +1,8 @@
 // Public hrefs of the apps launcher, which lives in the Apps tab of Programs. With
 // launch/index.ts, the only files other pages may import from this folder.
 import { capture, hostEnv, useCan, type Target } from '@core';
-import { createElement, lazy, Suspense, useCallback, useState, type ReactNode } from 'react';
+import { lazyPanel } from '@kit';
+import { createElement, useCallback, useState, type ReactNode } from 'react';
 import type { OwAsk, OwFile, OwPressedAt } from './launch/openWith/OpenWith';
 import { choiceFor, typeOf, useRememberedDoc } from './launch/openWith/rememberDoc';
 import { studioUrlFor } from './launch/openWith/sqlite';
@@ -15,8 +16,8 @@ import { repoPath } from './github/ready';
 // ── Open with, for Files ─────────────────────────────────────────────────────────────────────────────────────
 /** Open with's drawer and the Preview's Open in ‹Top›, loaded on demand (the run code stays out of Files' chunk). */
 const loadOpenWith = () => import('./launch/openWith/OpenWith');
-const OpenWithDrawer = lazy(loadOpenWith);
-const OpenTop = lazy(() => loadOpenWith().then((m) => ({ default: m.OpenTop })));
+const OpenWithDrawer = lazyPanel(loadOpenWith, 'default');
+const OpenTop = lazyPanel(loadOpenWith, 'OpenTop', { failed: 'nothing' });
 export type { OwAsk, OwBrowserAction, OwFile } from './launch/openWith/OpenWith';
 /** A listing's execute bit as Open with reads it (a hint: the exec decides). */
 export { execHint } from './launch/openWith/types';
@@ -69,10 +70,10 @@ export function useOpenWithEntry(o: { target: Target | null; running: boolean })
     const t = templateById(c.id);
     return t ? { kind: 'tpl', name: t.name } : null;
   };
-  const overlay = ask && target ? createElement(Suspense, { fallback: null }, createElement(OpenWithDrawer, { target, ask, onClose: close, ...(held ? { pressedAt: held.at } : {}) })) : null;
+  const overlay = ask && target ? createElement(OpenWithDrawer, { target, ask, onClose: close, ...(held ? { pressedAt: held.at } : {}) }) : null;
   const studio = (file: OwFile): string => (o.running ? studioUrlFor(target, file) : '');
   const top = (file: OwFile, decodedText: boolean): ReactNode =>
-    target && (can || studio(file)) ? createElement(Suspense, { fallback: null }, createElement(OpenTop, { target, file, decodedText, onOpen: (tpl) => open({ kind: 'tpl', file, tpl, decodedText }) })) : null;
+    target && (can || studio(file)) ? createElement(OpenTop, { target, file, decodedText, onOpen: (tpl) => open({ kind: 'tpl', file, tpl, decodedText }) }) : null;
   return { running: o.running && !!o.target, can, lastFor, open, close, overlay, top, studio };
 }
 export type { Placement } from './launch/placement';

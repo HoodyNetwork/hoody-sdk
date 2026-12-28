@@ -1,6 +1,6 @@
-// Vitest: a fill-mode detail whose page sets `closeDetail` carries a visible × Close beside Hide list, so the way back to
+// Vitest: a fill-mode detail whose page sets `closeDetail` carries a visible × Close at its header's end, so the way back to
 // the full-width list is on screen (a reader's list narrows to a rail while it is open, and a pointer has no Esc). Left off,
-// the header is as it was: Hide list only.
+// the header has no control of the panes: Hide list stands on the line between them.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -29,16 +29,16 @@ async function mount(el: () => React.ReactElement) {
 }
 
 describe('ListDetailPage closeDetail', () => {
-  it('draws a Close button after Hide list, and pressing it clears the selection', async () => {
+  it('draws a Close button at the header\'s end, and pressing it clears the selection', async () => {
     const router = await mount(() => <Page closeDetail />);
-    const hide = screen.getByRole('button', { name: /Hide list/ });
     const close = screen.getByRole('button', { name: 'Close details' });
-    expect(hide.parentElement?.lastElementChild).toBe(close);
+    expect(close.closest('header')?.lastElementChild?.lastElementChild).toBe(close);
+    expect(screen.getByRole('button', { name: /Hide list/ }).closest('header')).toBeNull();
     await act(async () => fireEvent.click(close));
     expect(router.state.location.search).toEqual({});
   });
 
-  it('left off, the header has Hide list and no Close', async () => {
+  it('left off, there is Hide list and no Close', async () => {
     await mount(() => <Page />);
     expect(screen.getByRole('button', { name: /Hide list/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Close/ })).toBeNull();

@@ -100,11 +100,12 @@ describe('the dialog', () => {
     press(S['conv.add.attach']!);
     expect(await within(dialog).findByText(fill(S['conv.add.url.long']!, { max }))).toBeInTheDocument();
     expect(onAdd).not.toHaveBeenCalled();
-    press(fill(S['conv.add.url.attachFirst']!, { max }));
+    const shown = max.replace(' ', '\u00a0'); // a size never breaks before its unit
+    press(fill(S['conv.add.url.attachFirst']!, { max: shown }));
     await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
     const [f] = onAdd.mock.calls[0]![0];
     expect(f!.size).toBeLessThanOrEqual(A.TXT_BYTES);
-    expect((await f!.text()).trimEnd().endsWith(fill(S['conv.add.url.cutNote']!, { max }))).toBe(true);
+    expect((await f!.text()).trimEnd().endsWith(fill(S['conv.add.url.cutNote']!, { max: shown }))).toBe(true);
   });
 
   it('changing the address after a long read asks again (the first part belongs to that page)', async () => {

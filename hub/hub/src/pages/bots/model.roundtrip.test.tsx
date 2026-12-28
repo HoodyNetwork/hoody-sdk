@@ -5,6 +5,7 @@
 // a Settings draft keeps the revision it was typed on, and a trip is taken once.
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, userEvent, waitFor, within } from '@app/testing';
+import { answer, formGone, formOf, WAIT } from '@app/testing.kept';
 import type * as Fixtures from '@app/fixtures';
 import { loadCoreRules } from '@app/fixtures';
 import type * as Core from '@core';
@@ -21,6 +22,10 @@ import aiPage from '../ai/page';
 import aiStrings from '../ai/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
+
+const SETTINGS = new RegExp(`^${strings['settings.title'].split('{{')[0]!.trim()}`);
+/** A section of the open Settings, pressed in its menu as a person does: only that keeps every section's words without a question. */
+const section = async (name: string) => userEvent.click((await within(await formOf(SETTINGS)).findAllByText(name, undefined, WAIT))[0]!);
 
 type Settled = providers.Settled<unknown>;
 const ok = (body: unknown): Settled => ({ ok: true, body });
@@ -118,13 +123,18 @@ async function mountApp(path: string) {
       await router.navigate({ href } as never);
     });
   };
+  // A step an open form may hold with its question, so its end is never waited for.
+  const step = (href: string) => act(async () => {
+    void router.navigate({ href } as never);
+    await new Promise((r) => setTimeout(r, 50));
+  });
   const back = async () => {
     await act(async () => {
       router.history.back();
       await router.load();
     });
   };
-  return { router, loc, go, back };
+  return { router, loc, go, step, back };
 }
 
 const failedRead = (root: HTMLElement) => within(root).findByText(/Models couldn't be read/, undefined, SLOW);
@@ -231,7 +241,7 @@ describe('Bot Settings to the AI page and back, through the shell', () => {
     const box = await instructions();
     await userEvent.clear(box);
     await userEvent.type(box, 'Typed before the trip.');
-    await app.go(at('model'));
+    await section(strings['model.title']);
     await userEvent.click(await screen.findByRole('button', { name: pickStrings['row.more'] }, SLOW));
     await failedRead(document.body);
     const id = await departToAI(app, document.body, strings['settings.title'].replace('{{name}}', 'Scout'));
@@ -245,7 +255,7 @@ describe('Bot Settings to the AI page and back, through the shell', () => {
   async function expectRestoredOnce(app: Awaited<ReturnType<typeof mountApp>>, id: string, revision: unknown) {
     await waitFor(() => expect(app.loc().pathname).toBe('/bots'), SLOW);
     await waitFor(() => expect(handoff.readHandoff(BOT_COMPUTER, id), 'taken: the trip is gone from storage').toBeNull(), SLOW);
-    await app.go(at('behaviour'));
+    await section(strings['behaviour.title']);
     const box = await instructions();
     await waitFor(() => expect(box).toHaveValue('Typed before the trip.'), SLOW);
     // The draft saves on the revision it was typed on.
@@ -271,7 +281,10 @@ describe('Bot Settings to the AI page and back, through the shell', () => {
     const { app } = await typeAndLeave();
     await pressGoBack();
     await waitFor(() => expect(app.loc().pathname).toBe('/bots'), SLOW);
-    await app.go(`/bots?sel=${encodeURIComponent(SCOUT)}`);
+    // What came back is unsaved: Settings asks before it closes.
+    await app.step(`/bots?sel=${encodeURIComponent(SCOUT)}`);
+    await answer('discard');
+    await formGone(SETTINGS);
     await app.go(at('behaviour'));
     const box = await instructions();
     await waitFor(() => expect(box).not.toHaveValue('Typed before the trip.'), SLOW);

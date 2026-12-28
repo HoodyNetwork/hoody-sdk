@@ -264,7 +264,8 @@ function NotReady({ state, status, error, realm, computer, onRetry }: { state: L
         size="sm"
         title={t('st.degraded.title', { realm })}
         body={status?.remedy || t(status?.recoverable ? 'st.degraded.body' : 'st.degraded.bodyFixed')}
-        onRetry={status?.recoverable ? onRetry : undefined}
+        // It only reads the status again, so it stays where the agent expects no recovery: without it nothing here leads on.
+        onRetry={onRetry}
         /* noDetails: the status read answered; the agent's remedy is the detail */
       />;
   }

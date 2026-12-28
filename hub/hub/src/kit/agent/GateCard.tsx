@@ -38,6 +38,7 @@ import type { Answer, SendOutcome } from './source';
 import type { ApprovalHold } from './useApprovalHold';
 import { useGateDraft } from './gateDraft';
 import { useDecline } from './useDecline';
+import { useLatePress } from './useLatePress';
 import { STANDING, useStandingPress } from './useStandingPress';
 import { ELSE, questionChoices } from './questionChoices';
 import { choiceValue, useChoices } from './useChoices';
@@ -295,6 +296,7 @@ function OpenCard(p: CardProps) {
   const t = useStrings(strings);
   const ref = useRef<HTMLElement>(null);
   const narrow = useContainerNarrow(600, ref);
+  useLatePress(ref);
   const first = useRef(true);
   useEffect(() => {
     // Arrival: focus moves to the card (the shared rule: its answer field, else the card itself, never a button) unless the

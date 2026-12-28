@@ -21,7 +21,7 @@ On atlas ▾             │  Given when you joined. It stays with your account,
                        │  maya-builds  Your own  ! Blocked  This code was blocked and no longer works.
                        │
                        │  New code
-                       │  │ for example, my-shop
+                       │  │ for example, my-cli
                        │  Use 4 to 20 lowercase letters, digits and single hyphens.
                        │  [Create]
 Account                │

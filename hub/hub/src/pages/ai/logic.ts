@@ -186,7 +186,7 @@ export function checkerChoices(body: unknown): Array<{ spec: string; label: stri
 // ── Claude Code ──────────────────────────────────────────────────────────────────────────
 
 /** The two plans' readings and the fixed commands: core's (core/plan/read.ts), the Bots page's and the sign-in's too. */
-export const { agyOf, claudeOf, COMMANDS } = plan;
+export const { agyOf, claudeLoginOf, claudeOf, COMMANDS } = plan;
 
 /** What the headline may say of Claude Code: 'ready' (chosen and in use), 'unready' (chosen, not in use), null (not chosen,
  *  or the choice is unknown). */

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" data-sheet>
+<head>
+<meta charset="utf-8">
+<title>Bicycle workshop – Repair prices</title>
+<style>
+  html { margin:0; padding:0; background:#888; }
+  body {
+    margin:0; padding:48px 52px;
+    width:794px; height:1123px;
+    box-sizing:border-box; overflow:hidden;
+    background:#f6ecd6;
+    font-family: Arial, Helvetica, sans-serif;
+    color:#1d2a44;
+    position:relative;
+    display:flex; flex-direction:column;
+  }
+  .top {
+    background:#d8402a; color:#f6ecd6;
+    margin:-48px -52px 0 -52px;
+    padding:44px 52px 0 52px;
+    height:510px;
+    box-sizing:border-box;
+    position:relative;
+    overflow:hidden;
+    flex:none;
+  }
+  .kicker { font-size:24px; font-weight:bold; line-height:1.15; }
+  h1 {
+    margin:14px 0 0 0;
+    font-size:112px; line-height:0.88; font-weight:900;
+    text-transform:uppercase; letter-spacing:-2px;
+  }
+  svg.art { position:absolute; right:20px; bottom:16px; width:400px; height:250px; }
+  .prices { flex:1; display:flex; flex-direction:column; justify-content:center; padding-top:18px; }
+  .row {
+    display:flex; align-items:baseline; justify-content:space-between;
+    border-bottom:5px solid #1d2a44; padding:10px 0 8px;
+  }
+  .row:last-child { border-bottom:none; }
+  .name { font-size:42px; font-weight:bold; line-height:1.05; }
+  .name small { display:block; font-size:22px; font-weight:bold; margin-top:4px; }
+  .price { font-size:74px; font-weight:900; color:#d8402a; white-space:nowrap; line-height:1; }
+  .price small { font-size:28px; font-weight:bold; }
+  .hours {
+    flex:none; margin:0 -52px -48px -52px;
+    background:#1d2a44; color:#f6ecd6;
+    padding:20px 52px 26px;
+    box-sizing:border-box;
+  }
+  .hours h2 { margin:0; font-size:24px; font-weight:bold; color:#f2b632; }
+  .hours p { margin:8px 0 0; font-size:38px; font-weight:bold; line-height:1.05; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="kicker">Bicycle workshop</div>
+    <h1>Repair<br><span>prices</span></h1>
+    <svg class="art" viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="80" cy="170" r="65" fill="none" stroke="#f6ecd6" stroke-width="14"/>
+      <circle cx="320" cy="170" r="65" fill="none" stroke="#f6ecd6" stroke-width="14"/>
+      <circle cx="80" cy="170" r="10" fill="#f2b632"/>
+      <circle cx="320" cy="170" r="10" fill="#f2b632"/>
+      <path d="M80 170 L160 170 L130 90 Z M160 170 L250 90 L130 90 M250 90 L320 170 M160 170 L250 90" fill="none" stroke="#1d2a44" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M250 90 L240 55 M215 50 L265 50 M130 90 L122 65 M105 62 L145 62" fill="none" stroke="#1d2a44" stroke-width="14" stroke-linecap="round"/>
+      <circle cx="160" cy="170" r="20" fill="#f2b632" stroke="#1d2a44" stroke-width="8"/>
+    </svg>
+  </div>
+
+  <div class="prices">
+    <div class="row">
+      <div class="name">Tune-up</div>
+      <div class="price">45 <small>euro</small></div>
+    </div>
+    <div class="row">
+      <div class="name">New chain<br>and sprocket<small>plus parts</small></div>
+      <div class="price">38 <small>euro</small></div>
+    </div>
+    <div class="row">
+      <div class="name">A flat tyre</div>
+      <div class="price">12 <small>euro</small></div>
+    </div>
+  </div>
+
+  <div class="hours">
+    <h2>Opening hours</h2>
+    <p>Tuesday to Friday 14 to 18, Saturday 10 to 13</p>
+  </div>
+</body>
+</html>

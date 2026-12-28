@@ -114,15 +114,15 @@ describe('isolateLatin: numbers', () => {
 describe('text put together outside a string table', () => {
   it('a size and a server\'s facts are in order on an Arabic page', () => {
     installLanguage('ar', { 'core/listing-facts': {} }, ['ar']);
-    expect(formatMemory(8)).toBe(`${LRI}8 GB${PDI}`);
-    expect(formatBytes(408_000_000)).toBe(`${LRI}408 MB${PDI}`);
+    expect(formatMemory(8)).toBe(`${LRI}8\u00a0GB${PDI}`);
+    expect(formatBytes(408_000_000)).toBe(`${LRI}408\u00a0MB${PDI}`);
     expect(shownInOrder('Singapore · 4 أنوية')).toBe(`Singapore · ${LRI}4${PDI} أنوية`);
-    expect(serverDisplay({ kind: 'dedicated', city: 'Singapore', ram: 8 }).label).toContain(`${LRI}8 GB${PDI}`);
+    expect(serverDisplay({ kind: 'dedicated', city: 'Singapore', ram: 8 }).label).toContain(`${LRI}8\u00a0GB${PDI}`);
   });
   it('and as they are on every other page and in a terminal', () => {
     for (const [tag, table] of [['de', {}], ['en', null]] as const) {
       installLanguage(tag, table, []);
-      expect(formatMemory(8)).toBe('8 GB');
+      expect(formatMemory(8)).toBe('8\u00a0GB');
       expect(shownInOrder('Singapore · 4 أنوية')).toBe('Singapore · 4 أنوية');
       expect(serverDisplay({ kind: 'dedicated', city: 'Singapore', ram: 8 }).label).not.toContain(LRI);
     }

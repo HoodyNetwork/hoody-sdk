@@ -206,7 +206,7 @@
   "faq.secrets.q": "O que nunca devo incluir em um chamado?",
   "faq.secrets.a": "Senhas, códigos de uso único, chaves e tokens. O suporte **nunca pede** esses dados.",
   "faq.text.q": "Por que minha mensagem aparece sem formatação?",
-  "faq.text.a": "Os chamados são em texto simples, então as marcas de formatação aparecem como você as digitou. Um ID longo aparece abreviado, como 0123…4567.",
+  "faq.text.a": "Os chamados são em texto simples, então as marcas de formatação aparecem como você as digitou. Um ID longo aparece abreviado, como 0123…4567. Escreva o ID em uma única linha; senão, a mensagem inteira aparece como pontos.",
   "faq.limits.q": "Por que há um limite de chamados?",
   "faq.limits.a": "Só para evitar o excesso de envios. **Contas pagas** têm limites maiores, e Novo chamado avisa quando você se aproxima deles.",
   "wait.seconds_one": "{{count}} segundo",

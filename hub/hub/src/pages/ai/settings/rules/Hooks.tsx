@@ -87,13 +87,14 @@ function HooksBody({ computer }: { computer: string }) {
         {at === null ? (
           <EmptyState icon="files" title={t('title')} body={t('noFolder')} size="sm" />
         ) : list.sessionError ? (
-          <EmptyState icon="warn" title={t('session.title')} body={word(t, `session.${list.sessionError.kind.toUpperCase()}`)} size="sm" />
+          // A place that cannot be opened at all stays so: only another place helps.
+          <ErrorState size="sm" /* noDetails: the settings session keeps only its failure's kind, worded here */ title={t('session.title')} body={word(t, `session.${list.sessionError.kind.toUpperCase()}`)} onRetry={list.sessionError.kind === 'scope' ? undefined : list.openAgain} />
         ) : list.error ? (
           <ErrorState size="compact" title={t('loadFailed')} error={list.error} onRetry={list.reload} />
         ) : list.loading ? (
           <Skeleton variant="table" rows={3} columns={3} />
         ) : list.unreadable || block === null ? (
-          <EmptyState icon="warn" title={t('unreadable.title')} body={t('unreadable.body')} size="sm" />
+          <ErrorState size="sm" /* noDetails: the agent answered, in a form this page cannot read */ title={t('unreadable.title')} body={t('unreadable.body')} onRetry={list.reload} />
         ) : (
           <Listing key={placeKey} at={at} block={block} hold={hold} change={change} t={t} res={res} setRes={setRes} reload={list.reload} computer={computer} fresh={list.fresh} />
         )}

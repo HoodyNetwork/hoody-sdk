@@ -16,8 +16,8 @@
  ─────────────────────────────────────────────────────────────────────────────
 
  Plus addressing                  ┌────────────────────────────────────── F6 ─┐
- Add +anything before the @ (you+s│ ◷ This may have gone through    × Dismiss │
- you, tagged so you can filter it.│ It may have gone through. Check before    │
+ Add +anything before the @ (you+g│ ◷ This may have gone through    × Dismiss │
+ reaches you, tagged so you can fi│ It may have gone through. Check before    │
                                   │ you try again.                            │
  ◷ May have gone through          │ Details  [Check again]                    │
  ── AI filter ────────────────────└───────────────────────────────────────────┘

@@ -44,6 +44,9 @@ export interface ClaudeRead {
   agy?: Antigravity | null;
   /** The realm's default backend is Antigravity; null when not known. */
   preferAgy?: boolean | null;
+  /** The computer's agent takes a thinking level with a new chat on Claude or a Hoody model (capability session_effort); absent or false:
+   *  too old, or not read. An Antigravity chat's level needs none. */
+  takesLevel?: boolean;
   failed: boolean;
   /** When the plans were last read (epoch ms); absent before the first answer. A sign-in finished after it is newer. */
   at?: number;
@@ -64,6 +67,7 @@ export function useClaude(realm: string): ClaudeRead {
   const version = source.useQuery<unknown, undefined>('version', undefined, { enabled: on });
   const caps = providers.parseVersion(version.data);
   const defOn = on && version.isSuccess && providers.cap(caps, providers.CAPS.acpDefault);
+  const takesLevel = on && version.isSuccess && providers.cap(caps, providers.CAPS.sessionEffort);
   const acp = source.useQuery<unknown, string>('acp', realm, { enabled: on });
   const def = source.useQuery<unknown, string>('acpDefault', realm, { enabled: defOn });
   return useMemo(() => {
@@ -85,6 +89,7 @@ export function useClaude(realm: string): ClaudeRead {
       claudeStart: stored ? plan.planSpec('claude', stored) : '',
       agy,
       preferAgy: agy ? agy.selected : null,
+      takesLevel,
       failed: acp.isError || version.isError || malformed,
       ...(acp.dataUpdatedAt > 0 ? { at: acp.dataUpdatedAt } : {}),
       retry: () => {
@@ -94,7 +99,7 @@ export function useClaude(realm: string): ClaudeRead {
       },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the queries' answers are the inputs
-  }, [acp.data, acp.error, acp.isSuccess, acp.isError, acp.dataUpdatedAt, def.data, def.error, def.isSuccess, def.isError, defOn, version.isSuccess, version.isError]);
+  }, [acp.data, acp.error, acp.isSuccess, acp.isError, acp.dataUpdatedAt, def.data, def.error, def.isSuccess, def.isError, defOn, takesLevel, version.isSuccess, version.isError]);
 }
 
 export interface FoldersRead {

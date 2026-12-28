@@ -54,13 +54,13 @@ test('80x24: a server\'s facts line up in one column, with no frame and no rule 
 test('a payment overdue is said by the header and the Status fact, with Pay now at the end, and in no box of its own', async () => {
   const lines = await server('fra-7', 80, 24, 'paidSlice');
   const all = lines.join('\n');
-  expect(lines[1], all).toMatch(/\S · Payment overdue/);
-  expect(all).toMatch(/Status +✗ Payment overdue/);
+  expect(lines[1], all).toMatch(/\S · Unpaid/);
+  expect(all).toMatch(/Status +✗ Unpaid/);
   // In the header it has the Status fact's colour, and the words before it do not: seen before any scrolling.
   const spans = (s!.renderer as unknown as { currentRenderBuffer: { getSpanLines(): { spans: { text: string; fg: { toInts(): number[] } }[] }[] } }).currentRenderBuffer.getSpanLines();
   const ink = (row: number, words: string): string => spans[row]!.spans.find((x) => x.text.includes(words))!.fg.toInts().join(',');
-  const danger = ink(lines.findIndex((l) => /Status +✗ Payment overdue/.test(l)), 'Payment overdue');
-  expect(ink(1, 'Payment overdue')).toBe(danger);
+  const danger = ink(lines.findIndex((l) => /Status +✗ Unpaid/.test(l)), 'Unpaid');
+  expect(ink(1, 'Unpaid')).toBe(danger);
   expect(ink(1, 'Frankfurt')).not.toBe(danger);
   // The box's own title: drawn in capitals, so any case.
   expect(all).not.toMatch(/^\W*this server/im);

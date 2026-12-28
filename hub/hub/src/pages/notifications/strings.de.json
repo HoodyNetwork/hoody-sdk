@@ -201,7 +201,7 @@
   "faq.email.q": "Erfahre ich etwas, wenn der Hub geschlossen ist?",
   "faq.email.a": "Nur per E-Mail, an deine **bestätigte Adresse**. Unter „Meldungen erhalten“ siehst du, welche Meldungen per E-Mail kommen; einige haben einen Schalter auf der Seite „Konto“.",
   "faq.iphone.q": "Wie bekomme ich Hinweise auf dem iPhone oder iPad?",
-  "faq.iphone.a": "Versuche es mit dem Hub als Web-App (**iOS 16.4 oder neuer**):\n\n1. Tippe in Safari auf „Teilen“, dann auf „Zum Home-Bildschirm“.\n2. Aktiviere „Als Web-App öffnen“, falls angezeigt. Tippe auf „Hinzufügen“.\n3. Öffne den Hub über das neue Symbol.\n4. Wähle „Browser-Benachrichtigungen aktivieren“.",
+  "faq.iphone.a": "Versuche es mit dem Hub als Web-App (**iOS 16.4 oder neuer**):\n\n1. Tippe in Safari auf „Teilen“ (falls du es nicht siehst, öffne zuerst das Menü neben der Adresse), dann auf „Zum Home-Bildschirm“ (falls du es nicht siehst, zuerst auf „Mehr anzeigen“).\n2. Aktiviere „Als Web-App öffnen“, falls angezeigt. Tippe auf „Hinzufügen“.\n3. Öffne den Hub über das neue Symbol.\n4. Wähle „Browser-Benachrichtigungen aktivieren“.",
   "faq.android.q": "Wie bekomme ich Hinweise unter Android?",
   "faq.android.a": "Chrome kann unter Android **keine Hinweise** vom Hub anzeigen, ob installiert oder nicht.",
   "an.lead": "Meldungen von Hoody zu einem deiner Server. Du kannst sie hier lesen und beantworten.",

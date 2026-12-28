@@ -496,6 +496,7 @@
   --t-stat: 650 22px/26px var(--font-head);
   --t-readout: 650 28px/32px var(--font-head);
   --t-price: 300 40px/44px var(--font-head); /* PlanCard's price only; the card adds tabular-nums */
+  --t-hour: 650 52px/56px var(--font-head); /* the hour of a first run (New schedule), the biggest thing in its window; the page adds tabular-nums */
 
   /* The first screen of a new account: a look that needs them quieter sets its own (studio.css). */
   --t-setup: var(--t-display); /* the setup card's one line (onboarding Arrival) */
@@ -865,6 +866,9 @@
   --group-row-h-rail: 31px; /* a rail's group header: 32 px as drawn, a coarse pointer keeps its 44 (.groupRow) */
   --group-row-h-tiles: 32px; /* a group header above cards or tiles (no rule, not a table row): unchanged */
   --icon-hit: 28px;
+  --pane-grip-w: 14px; /* the plate on the line between two panes as drawn; its press is 24 px wide (kit PaneGrip) */
+  --pane-grip-h: 48px;
+  --pane-strip-row: 44px; /* one picture of a folded list (kit PaneStrip) */
 
   /* Touch targets: 0 here, so nothing moves with a fine pointer; 44 / 8 on a coarse one (below). */
   --touch-min: 0px;

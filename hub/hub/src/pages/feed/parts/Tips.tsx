@@ -27,13 +27,6 @@ export function ViewsTip() {
   );
 }
 
-/** The two answers every question has besides its own. */
-export function AnswersTip() {
-  const t = useStrings(strings);
-  const p = useStrings(pageStrings);
-  return <InfoTip subject={t('answers')} text={[{ label: p('card.unsure'), value: t('unsure') }, { label: p('card.skip'), value: t('skip') }]} />;
-}
-
 /** Beside Start: what stays as it was for the others who write to a Bot, and until when the rule holds. */
 export function WorkTip() {
   const t = useStrings(strings);

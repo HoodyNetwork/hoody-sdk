@@ -12,6 +12,8 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import type { ReactElement } from 'react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
+import { findDialog } from '@app/testing.either';
+import { pressOffline } from '@app/testing.offline';
 import kitStrings from '@kit/states/strings.en.json';
 import { interpolate } from '@kit';
 import { routes } from '../routes';
@@ -224,6 +226,45 @@ describe('a snapshot whose created time cannot be read is never acted on by name
     expect(w.restores).toEqual([]);
     expect(w.drops).toEqual([]);
   });
+});
+
+describe('pressed without a connection: refused at once, and nothing goes out when the connection is back', () => {
+  const go = async (name: string) => within(await findDialog()).findByRole('button', { name });
+  const cases: [string, keyof typeof strings, () => Promise<HTMLElement>][] = [
+    ['restore', 'restore.unread', async () => {
+      await user().click(within(rowOf('before-upgrade')).getByRole('button', { name: 'Restore before-upgrade' }));
+      return go(strings['restore.go']);
+    }],
+    ['delete', 'drop.unread', async () => {
+      await user().click(await menuItem('before-upgrade', strings['snap.row.delete']));
+      return go(strings['drop.go']);
+    }],
+    ['take', 'take.unread', async () => {
+      await user().click(within(document.getElementById('snapshots')!).getByRole('button', { name: strings['take.go'] }));
+      return go(strings['take.go']);
+    }],
+    ['rename', 'rename.unread', async () => {
+      await user().click(await menuItem('before-upgrade', strings['snap.row.rename']));
+      await user().type(within(dlg()).getByRole('textbox', { name: strings['field.label'] }), 'Keep');
+      return go(strings['rename.go']);
+    }],
+    ['a computer from it', 'from.unread', async () => {
+      await user().click(await menuItem('before-upgrade', strings['snap.row.new']));
+      const make = await go(strings['from.go']);
+      await waitFor(() => expect(make).toBeEnabled());
+      return make;
+    }],
+  ];
+  it.each(cases)('%s', async (_what, said, open) => {
+    const w = world();
+    bootFixtureCore({ rules: rules(w) });
+    mount();
+    await screen.findByText('before-upgrade');
+    const press = await open();
+    const seen = await pressOffline(() => user().click(press), () => screen.queryAllByText(interpolate(strings[said], { name: 'before-upgrade' })).length);
+    expect([...w.restores, ...w.drops, ...w.takes, ...w.renames, ...w.copies]).toEqual([]);
+    expect(seen).toBeGreaterThan(0);
+  }, 20000);
 });
 
 describe('a refusal the tab has its own sentence for keeps it and still offers Details', () => {

@@ -270,6 +270,8 @@ describe('identOf: what a loop confirm is bound to', () => {
     ['extend on a running L1', ['extend', 'L1', [{ id: 'L1', state: 'running' }]], 'loop\nL1\nextend'],
     ['pause on a firing L1 means the same as on a running one', ['pause', 'L1', [{ id: 'L1', state: 'firing' }]], 'loop\nL1\npause'],
     ['run now on a firing L1 (refused while firing)', ['runNow', 'L1', [{ id: 'L1', state: 'firing' }]], null],
+    ['run now on a paused L1 only runs it', ['runNow', 'L1', [{ id: 'L1', state: 'paused' }]], 'loop\nL1\nrunNow'],
+    ['run now on an L1 paused after errors (it turns it back on)', ['runNow', 'L1', [{ id: 'L1', state: 'error' }]], 'loop\nL1\nrunNow\nstarts'],
     ['no loop id', ['delete', null, [{ id: 'L1', state: 'running' }]], null],
     ['start again on a stopped L1 carries its limits', ['restart', 'L1', [{ id: 'L1', state: 'stopped', max_cost_usd: 2 }]], 'loop\nL1\nrestart\n2\n0'],
     ['start again on a stopped L1 with no limits', ['restart', 'L1', [{ id: 'L1', state: 'stopped' }]], 'loop\nL1\nrestart\n0\n0'],
@@ -289,6 +291,8 @@ describe('agrees: a read means what the confirm was opened for', () => {
     ['an end time shown on an expired loop, read expired', ['extend', 'starts', 'loop\nL1\nextend\nstarts'], true],
     ['an end time shown on an expired loop, read running', ['extend', 'starts', 'loop\nL1\nextend'], false],
     ['a pause', ['pause', '', 'loop\nL1\npause'], true],
+    ['a run now asked about on a loop paused after errors, read so', ['runNow', 'starts', 'loop\nL1\nrunNow\nstarts'], true],
+    ['a run now asked about on a loop paused after errors, read running', ['runNow', 'starts', 'loop\nL1\nrunNow'], false],
     ['a start again shown with a $2 limit, read with it', ['restart', '2\n0', 'loop\nL1\nrestart\n2\n0'], true],
     ['a start again shown with a $2 limit, read with $5 (another limit)', ['restart', '2\n0', 'loop\nL1\nrestart\n5\n0'], false],
     ['a start again shown with no limits, read with a running-time limit', ['restart', '0\n0', 'loop\nL1\nrestart\n0\n3600000'], false],
@@ -482,6 +486,18 @@ describe('the change store', () => {
     s.clear();
     await s.run('delete', undefined, null);
     expect(f.writes()).toEqual([{ op: 'runNow', id: 'L1' }, { op: 'remove', id: 'L1' }]);
+  });
+
+  it('a run now nobody was asked about never turns a failed loop back on: found so at the send, nothing is sent; asked about, it is', async () => {
+    const failed = listed({ id: 'L1', state: 'error', paused: true });
+    const f = fakeApi({ pre: [failed, failed] });
+    const s = store(f.api, 'L1', f.f);
+    await s.run('runNow', undefined, null);
+    expect(s.view()).toMatchObject({ phase: 'refused', notSent: 'changed' });
+    expect(f.writes()).toEqual([]);
+    s.clear();
+    await s.run('runNow', undefined, 'loop\nL1\nrunNow\nstarts');
+    expect(f.writes()).toEqual([{ op: 'runNow', id: 'L1' }]);
   });
 
   it('a 4xx is refused; a lost answer is unsure and holds the store; nothing else is sent while it is', async () => {

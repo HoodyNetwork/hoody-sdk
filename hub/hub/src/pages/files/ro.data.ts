@@ -14,7 +14,7 @@ import { coreSource, download, type SourceTable } from '@core';
 import { useCallback, useEffect, useState } from 'react';
 import type { FilesComputer } from './data';
 import { blockedPath, partsOf } from './logic';
-import { THUMB_BYTES, THUMB_SIZE, TEXT_ASK, TEXT_BYTES, TEXT_FIRST, TEXT_LINES, foundOf, imageDataUrl, previewKind, textPreviewOf, type Found } from './ro';
+import { ROW_THUMB_BYTES, ROW_THUMB_SIZE, THUMB_BYTES, THUMB_SIZE, TEXT_ASK, TEXT_BYTES, TEXT_FIRST, TEXT_LINES, foundOf, imageDataUrl, previewKind, textPreviewOf, type Found } from './ro';
 import { findRoutes, linesRoutes, thumbRoutes } from './ro.routes';
 
 interface At { id: string; project: string; server: string; path: string }
@@ -36,6 +36,16 @@ export function previewProblem(err: unknown, image: boolean): PreviewState {
   if (e.status === 404) return { kind: 'gone' };
   if (image && e.status === 403) return { kind: 'off' };
   return { kind: 'failed', error: err };
+}
+
+/** An image as a small picture for its row, as a data: URL; null when the answer is no picture. Throws what the read throws (a 403:
+ *  small pictures are switched off on this computer; `too_large`: over ROW_THUMB_BYTES). */
+export async function readThumb(c: FilesComputer, path: string, signal: AbortSignal): Promise<string | null> {
+  const p = atOf(c, path);
+  const route = thumbRoutes[partsOf(path).length - 1];
+  if (!route || !placed(p) || blockedPath(path)) return null;
+  const res = await download(route, { target: target(p), params: params(p), signal, query: { thumbnail: '', size: ROW_THUMB_SIZE }, maxBytes: ROW_THUMB_BYTES });
+  return imageDataUrl(new Uint8Array(await new Blob(res.parts).arrayBuffer()));
 }
 
 const LOADING: PreviewState = { kind: 'loading' };

@@ -1,5 +1,6 @@
 {
   "pane.label": "AI",
+  "pane.lead": "이 컴퓨터에서 에이전트에게 작업을 맡기거나 모델과 채팅하세요.",
   "pane.newChat": "새 채팅",
   "pane.resize": "채팅 목록 크기 조절",
   "pane.search": "채팅 검색",

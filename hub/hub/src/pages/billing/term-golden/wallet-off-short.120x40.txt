@@ -9,8 +9,8 @@
  Demo                  │  │                                           │  │ Next renewals and end dates               │█
  Vault                 │  │    Available balance                      │  │                                           │█
                        │  │   $0.01                                   │  │  Swift Otter                              │█
-On atlas ▾             │  │                                           │  │  Monthly · runs until Nov 13, 2026, then  │█
- Programs              │  │   Pays for servers and domains. Bonus     │  │  stops                                    │█
+On atlas ▾             │  │                                           │  │  Monthly · paid until Nov 13, 2026, then  │█
+ Programs              │  │   Pays for servers and domains. Bonus     │  │  stops a day later                        │█
  Schedules             │  │   and Referral credit normally pay for    │  │                                           │█
  Scripts               │  │   servers only.                           │  │ Manage servers and renewals               │█
  Logs                  │  │   Review AI usage Your reservations       │  │                                           │█
@@ -19,22 +19,22 @@ On atlas ▾             │  │                                           │ 
  AI    Waiting for you │                                                                                              █
  VMs                   │  Your servers                                                          How to cancel a server█
                        │  Auto-renew is free to turn on. With it on, a plan renews from your wallet, never your card. █
-                       │  If it is off or the balance is too low, the server stops on the date shown.                 █
+                       │  If it is off or the balance is too low, a paid plan's server stops one day after the paid   █
+                       │  period ends.                                                                                █
                        │                                                                                              █
                        │  / Search                   Filters ▾                                   1 server  [↻ Refresh]█
                        │                                                                                              █
-                       │    SG Swift Otter                                                        ● Active [Upgrade] ⋯█
-Account                │    Plus plan · Singapore · Monthly · runs until Nov 13, 2026, then stops · $10.00/mo         █
-▌Plans & Billing       │     · [□ off] Auto-renew off · Turn on auto-renew and add $9.99 to cover this renewal.       █
- Referrals             │                                                                                              █
- Keys and tokens       │                                                                                              █
+Account                │    SG Swift Otter                                                        ● Active [Upgrade] ⋯█
+▌Plans & Billing       │    Plus plan · Singapore · Monthly · paid until Nov 13, 2026, then stops a day later         █
+ Referrals             │     · $10.00/mo · [□ off] Auto-renew off                                                     █
+ Keys and tokens       │     · Turn on auto-renew and add $9.99 to cover this renewal.                                █
  API                   │                                                                                              █
- Notifications      26 │  AI usage & limits                                                                           █
- Account               │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from   ▀
-                       │
- + Rent servers        │                                                         1 server  [↻ Refresh]  View options ▾
+ Notifications      26 │
+ Account               │
+                       │  AI usage & limits
+ + Rent servers        │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
  Guide                 │
- Support             2 │    S Swift Otter · Plus · Included Hoody AI
-                       │    Chat                     ████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  40%
-hub.example.test       │    Titles and quick checks  ██████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  10%
+ Support             2 │                                                         1 server  [↻ Refresh]  View options ▾
+                       │
+hub.example.test       │    S Swift Otter · Plus · Included Hoody AI
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -262,7 +262,7 @@
   "faq.metadata.q": "Que sont les métadonnées\u202f?",
   "faq.metadata.a": "Vos propres notes en JSON, comme {\"source\": \"ci\"}. Elles ne sont **pas chiffrées**, et une modification les remplace toutes.",
   "faq.export.q": "Que fait «\u202fExporter le coffre-fort\u202f»\u202f?",
-  "faq.export.a": "Il enregistre cet espace ou «\u202fGlobal\u202f» dans un seul fichier.\n\n- **Chiffré**\u00a0: un mot de passe protège les valeurs, celles déjà chiffrées gardent le leur\u202f; les noms et les métadonnées restent lisibles.\n- **Lisible**\u00a0: toute personne qui a le fichier peut lire les valeurs non chiffrées.",
+  "faq.export.a": "Il enregistre cet espace ou «\u202fGlobal\u202f» dans un seul fichier.\n\n- **Chiffré**\u00a0: un mot de passe protège les valeurs en clair, celles déjà chiffrées gardent le leur\u202f; les noms et les métadonnées restent lisibles.\n- **Lisible**\u00a0: toute personne qui a le fichier peut lire les valeurs non chiffrées.",
   "faq.export.a.terminal": "Uniquement dans le **Hub web**\u00a0: il enregistre un espace ou «\u202fGlobal\u202f» dans un seul fichier.",
   "action.import": "Importer des entrées…",
   "import.title": "Importer dans {{partition}}",

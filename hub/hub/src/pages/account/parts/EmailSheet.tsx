@@ -243,6 +243,7 @@ export function EmailSheet({ open, onClose, onSent }: EmailSheetProps) {
       size="sm"
       height="fit"
       dirty={!held && !noPassword && (email !== '' || password !== '')}
+      {...(reading || start.running ? {} : { guardParams: ['sheet'] })}
       busy={reading || start.running}
       footer={
         held ? (
@@ -336,6 +337,9 @@ export function EmailSheet({ open, onClose, onSent }: EmailSheetProps) {
             // eslint-disable-next-line jsx-a11y/no-autofocus
             autoFocus
             isDisabled={held}
+            // While the press reads the profile, what was pressed is what goes out: nothing is typed over it meanwhile. Read-only,
+            // so an Enter pressed in the field keeps the keyboard there (the password field takes it back by itself).
+            isReadOnly={reading}
             value={email}
             onChange={(v) => {
               setEmail(v);
@@ -347,7 +351,7 @@ export function EmailSheet({ open, onClose, onSent }: EmailSheetProps) {
             kind="current-password"
             label={t('e.password')}
             reveal={false}
-            isDisabled={held}
+            isDisabled={held || reading}
             value={password}
             onChange={(v) => {
               setPassword(v);

@@ -7,6 +7,11 @@ import type { commerceRules } from '@core';
 
 /** One billing term of a plan, parsed at the boundary (core's parsePlanBillingTerms): the API's own figures, never computed here. */
 export type BillingTerm = commerceRules.BillingTerm;
+/** A plan's reduced price for this account, and one of the account's discount codes, parsed by core. */
+export type PlanSale = commerceRules.PlanSale;
+export type PlanCode = commerceRules.PlanCode;
+/** The plan version an upgrade quote priced, parsed by core. */
+export type UpgradePlan = commerceRules.UpgradePlan;
 /** A subscription's billing term and what its next renewal bills, parsed at the boundary (core's parseSubTerms). */
 export type SubTerms = commerceRules.SubTerms;
 /** A Change billing term quote (GET /subserver-subscriptions/:id/quote?action=switch), parsed by core. */
@@ -56,6 +61,9 @@ export interface RawPlan {
   /** The billing terms on sale, shortest first, as the plans read parsed them (data.ts: the raw `billing_terms` never
    *  reaches the page). Empty when the answer lists none it can read. */
   terms?: BillingTerm[];
+  /** This account's reduced price (its discount code): `price_cents_per_month` and `terms` above are the reduced ones.
+   *  null: none; absent: an API that knows no codes. */
+  sale?: PlanSale | null;
 }
 
 /** The plan version a subscription holds, in the user's terms. */
@@ -81,6 +89,8 @@ export interface RawSub {
   plan?: PlanTerms;
   paid_through?: string | null;
   delete_at?: string | null;
+  /** Active, its renewal not paid: when its computers are stopped (commerceRules.stopAhead). */
+  hold_stop_at?: string | null;
   active_operation_id?: string | null;
   auto_renew?: boolean;
   /** Country code of the machine, for the flag. */

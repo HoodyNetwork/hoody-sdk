@@ -29,9 +29,14 @@ export interface ClaudeSet {
   state: 'ready' | 'setup' | 'unknown' | 'absent';
   /** Whether it is signed in there, where the agent says so: 'in' with state `setup` is a plan that is only not switched on. */
   login?: 'in' | 'out';
+  /** Claude Code's version there, where the agent names one that can be read. */
+  version?: string;
+  /** That version is too old for a Bot (claude.ts BOT_CLAUDE); an ordinary chat runs on it. */
+  old?: true;
   /** Empty on an agent that does not report its set: only Claude's default model is offered then. */
-  models: Array<{ id: string; label: string }>;
-  /** Empty on an agent that does not report its set: no effort choice then. */
+  models: Array<{ id: string; label: string; efforts?: Effort[] }>;
+  /** The plan's levels as one list, for a model whose own (`models[].efforts`, [] when it takes none) the agent does not say. Empty on
+   *  an agent that does not report its set: no effort choice then. Read both through claudeLevels. */
   efforts: Effort[];
   /** Google's plan (through Antigravity) from the same answer, where a model list shows it (antigravity.ts googleSetOf). */
   google?: GoogleSet;
@@ -47,6 +52,9 @@ export interface SessionSettings {
   model: string | null;
   /** '' = the model's own default. */
   effort: Effort | '' | null;
+  /** The level that really runs beside a level that is set ('' the model's own default, where the model does not have the set one).
+   *  Absent: the agent does not say (an older one), or no level is set. */
+  applied?: Effort | '';
   /** An Antigravity chat only: the thinking its create fixed (its `model_settings.thinking`), which wins over a live effort
    *  change: the level it runs (thinking off runs low), or 'unknown' (model_settings the Hub cannot read). Absent: nothing is
    *  fixed (or not an Antigravity chat), so the live effort applies. */

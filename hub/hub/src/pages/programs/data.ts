@@ -131,11 +131,11 @@ export function useRuntime(enabled: boolean) {
 
 /** Reads the overview of one computer afresh (a read-back after an unknown outcome uses the op's own computer):
  * only a network answer that landed after this call began, never the cache, so a check judges a read taken
- * after the send. Throws when no fresh answer came. */
-export async function readOverview(target: Target): Promise<RawOverview> {
+ * after the send. Throws when no fresh answer came. `own`: the check of a send, which never waits for a connection. */
+export async function readOverview(target: Target, o?: { own?: boolean }): Promise<RawOverview> {
   const key = overviewQ.key(target);
   const before = queryClient.getQueryState(key)?.errorUpdateCount ?? 0;
-  const got = await overviewQ.readFresh(target);
+  const got = await overviewQ.readFresh(target, o);
   if (!got) {
     // Never diagnose a cancelled or invalid answer with an older rejection from the cache.
     const state = queryClient.getQueryState(key);

@@ -20,5 +20,5 @@
  https://api.hoody.com/auth/signup?ref=maya-builds ⇗  [copy]  [Retire…] ⓘ
 
  New code
- │ for example, my-shop
+ │ for example, my-cli
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -49,7 +49,7 @@ describe('folder dialogs keep the folder they were opened on', () => {
   it('New folder closes when the pane moves to another folder; nothing is made in either', async () => {
     const { router } = await renderPage(page, { path: ADA });
     await table();
-    await userEvent.click(within(await pane()).getByRole('button', { name: strings['action.newFolder'] }));
+    await userEvent.click(screen.getByRole('button', { name: strings['action.newFolder'] }));
     const d = await dialog();
     await userEvent.type(within(d).getByRole('textbox', { name: strings['name.label'] }), 'drafts');
 

@@ -10,12 +10,20 @@ export interface Handlers {
   onEdit: () => void;
   onDelete: () => void;
   onScripts?: () => void;
-  /** Absent where this load hides Bots: no Open chat (it would do nothing). */
+  /** The chat a loop runs in. Absent where the loop does not name it for certain, or this load has no AI page. */
   onChat?: () => void;
+  /** This computer's Bots, offered under that name where the chat itself is not. Absent where this load hides Bots. */
+  onBots?: () => void;
 }
 
 // A disabled menu item says why (kit Menu.model): here it is always an earlier change to this row still waiting.
 const why = (t: T, held: boolean): { disabledReason?: string } => (held ? { disabledReason: t('op.heldReason') } : {});
+
+/** The one way to the agent of a row that has one: its chat, else the Bots of its computer. Each says what it opens. */
+const toAgent = (t: T, row: SchedRow, h: Pick<Handlers, 'onChat' | 'onBots'>) =>
+  !row.can.open ? []
+    : h.onChat ? [{ id: 'chat', label: t('action.chat'), icon: 'agent' as const, onAction: h.onChat }]
+      : h.onBots ? [{ id: 'bots', label: t('action.bots'), icon: 'agent' as const, onAction: h.onBots }] : [];
 
 /** Every action the schedule offers, in menu order. */
 export function rowEntries(t: T, row: SchedRow, held: boolean, h: Handlers): RowActionEntry[] {
@@ -24,16 +32,16 @@ export function rowEntries(t: T, row: SchedRow, held: boolean, h: Handlers): Row
     ...(row.can.edit ? [{ id: 'edit', label: t('action.edit'), icon: 'pen' as const, key: 'e', isDisabled: held, ...why(t, held), opens: true, onAction: h.onEdit }] : []),
     ...(row.can.pause ? [{ id: 'pause', label: row.paused ? t('action.turnOn') : t('action.turnOff'), icon: (row.paused ? 'play' : 'pause') as 'play', key: 'p', isDisabled: held, ...why(t, held), onAction: h.onPause }] : []),
     ...(row.can.change && h.onScripts ? [{ id: 'scripts', label: t('action.scripts'), icon: 'external' as const, onAction: h.onScripts }] : []),
-    ...(row.can.open && h.onChat ? [{ id: 'chat', label: t('action.chat'), icon: 'agent' as const, onAction: h.onChat }] : []),
+    ...toAgent(t, row, h),
     ...(row.can.del ? (['-', { id: 'delete', label: t('action.delete'), icon: 'trash' as const, tone: 'danger' as const, isDisabled: held, ...why(t, held), opens: true, onAction: h.onDelete }] as RowActionEntry[]) : []),
   ];
 }
 
-/** The inspector header's ⋯: Open in Scripts, Open chat, then Delete after a rule. */
-export function headerParts(t: T, row: SchedRow, held: boolean, h: Pick<Handlers, 'onDelete' | 'onScripts' | 'onChat'>): { menu: MenuEntry[] } {
+/** The inspector header's ⋯: Open in Scripts, Open chat (or Open Bots), then Delete after a rule. */
+export function headerParts(t: T, row: SchedRow, held: boolean, h: Pick<Handlers, 'onDelete' | 'onScripts' | 'onChat' | 'onBots'>): { menu: MenuEntry[] } {
   const menu: MenuEntry[] = [
     ...(row.can.change && h.onScripts ? [{ id: 'scripts', label: t('action.scripts'), icon: 'external' as const, onAction: h.onScripts }] : []),
-    ...(row.can.open && h.onChat ? [{ id: 'chat', label: t('action.chat'), icon: 'agent' as const, onAction: h.onChat }] : []),
+    ...toAgent(t, row, h),
     ...(row.can.del ? (['-', { id: 'delete', label: t('action.delete'), icon: 'trash' as const, tone: 'danger' as const, isDisabled: held, ...why(t, held), opens: true, onAction: h.onDelete }] as MenuEntry[]) : []),
   ];
   return { menu };

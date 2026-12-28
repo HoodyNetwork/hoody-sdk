@@ -192,7 +192,7 @@
   "sub.fact.termScheduled_other": "Switches to {{count}}-month billing on {{date}}",
   "sub.fact.nextRenewal": "Next renewal",
   "sub.fact.renews": "Renews",
-  "sub.fact.ends": "Ends",
+  "sub.fact.ends": "Stops one day after",
   "sub.fact.nextRenewalValue": "{{date}} · {{price}}",
   "sub.fact.nextRenewalFallback": "{{date}} · {{price}} (renews monthly)",
   "sub.fact.unpaidSince": "Unpaid since",

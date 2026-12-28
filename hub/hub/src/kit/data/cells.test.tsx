@@ -16,10 +16,10 @@ const MB = 1000 * 1000; // formatBytes counts in decimal units (kit/format.ts)
 
 describe('progressWords', () => {
   it('a known total: percent, then done of total', () => {
-    expect(progressWords({ done: 38 * MB, total: 50 * MB })).toBe('76% · 38 MB of 50 MB');
+    expect(progressWords({ done: 38 * MB, total: 50 * MB })).toBe('76% · 38\u00a0MB of 50\u00a0MB');
   });
   it('an unknown total: done so far, never a percent', () => {
-    expect(progressWords({ done: 38 * MB, total: null })).toBe('38 MB so far');
+    expect(progressWords({ done: 38 * MB, total: null })).toBe('38\u00a0MB so far');
     expect(progressWords({ done: 38 * MB })).not.toMatch(/%/);
   });
   it('no byte yet (none, or 0), with or without a total: Starting', () => {
@@ -36,7 +36,7 @@ describe('progressWords', () => {
 describe('ProgressCell', () => {
   it('a known total draws a neutral meter named by the item and its words', () => {
     render(<ProgressCell name="photos.zip" done={38 * MB} total={50 * MB} />);
-    const m = screen.getByRole('meter', { name: 'photos.zip: 76% · 38 MB of 50 MB' });
+    const m = screen.getByRole('meter', { name: 'photos.zip: 76% · 38\u00a0MB of 50\u00a0MB' });
     expect(m).toHaveAttribute('aria-valuenow', '76');
     expect(screen.getByText('76% · 38 MB of 50 MB')).toBeInTheDocument();
   });
@@ -52,7 +52,7 @@ describe('ProgressCell', () => {
   });
   it('progressFit measures the words and leaves room for the meter only with a total', () => {
     const fit = progressFit((r: { d: number; t: number | null }) => ({ done: r.d, total: r.t }));
-    expect(fit.fitText({ d: 38 * MB, t: 50 * MB })).toBe('76% · 38 MB of 50 MB');
+    expect(fit.fitText({ d: 38 * MB, t: 50 * MB })).toBe('76% · 38\u00a0MB of 50\u00a0MB');
     expect(fit.fitPad).toBeGreaterThanOrEqual(60);
   });
 });

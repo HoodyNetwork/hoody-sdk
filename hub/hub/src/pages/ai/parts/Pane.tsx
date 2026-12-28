@@ -208,6 +208,8 @@ function Pane({ dest, openKey, openComputer, pause, strip, signInBeside, handle 
     <RailPane
       label={t('pane.label')}
       strip={strip}
+      // The chat list as the whole screen has no drawn title: this line says what the page is for. Beside the page, New chat says it.
+      intro={strip && openKey === undefined ? t('pane.lead') : undefined}
       // Chats first: the list is the pane's main column, the other sections sit at the bottom.
       navAt="bottom"
       // One accent per view: starting a chat is the main action on Chats only; every other destination's screen has its own.

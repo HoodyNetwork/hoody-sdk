@@ -129,7 +129,7 @@
   "q.ai_access.v1.o.chatgpt_sub": "ChatGPT 구독",
   "q.ai_access.v1.o.gemini": "Gemini",
   "q.ai_access.v1.o.copilot": "GitHub Copilot",
-  "q.ai_access.v1.o.cursor": "Cursor",
+  "q.ai_access.v1.o.cursor": "Grok Build (Cursor)",
   "q.ai_access.v1.o.api_key": "AI 제공업체의 API 키",
   "q.ai_access.v1.o.none": "아직 없음",
   "q.ai_access.v1.o.other": "기타",

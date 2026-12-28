@@ -167,7 +167,7 @@ export interface FakeOptions {
 /** One scripted session. */
 interface Ses { turns: Turn[]; msgs: Msg[]; bounds: number[]; yolo: boolean; running: string | null; starting: string | null; gate: Gate | null; lanes: Gate[]; helpers: Gate[]; keys: Map<string, unknown>; script: number; queued: { id: string; text: string }[]; holding: string | null; dormant: boolean; fenced: Set<string>; expired: Set<string> }
 
-const DEFAULT_CAPS = ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'approval_policy', 'decline_gate_id'];
+const DEFAULT_CAPS = ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'approval_policy', 'decline_gate_id', 'session_effort'];
 
 // The scripted agent's own words are record data (what an agent would say), kept out of the code as JSON.
 export const scripts = data as unknown as Record<ScriptName, Beat[]> & { markdownEdges: Beat[][]; seed: SeedSession[]; flow: Record<'ask' | 'said' | 'found' | 'command' | 'refused', string> & { choose: { question: string; rich: Rec[] } } };
@@ -526,6 +526,8 @@ export class FakeAgent implements AgentIO {
     this.o.plans = { ...(this.o.plans && this.o.plans !== 'fail' ? this.o.plans : {}), [member]: { ...p, on: true } };
     return this.ok({ status: 'ok' });
   }
+  /** No sign-in is ever made on the sample computer. */
+  planDone(_member: 'claude' | 'antigravity', _realm: string, _from: number) { return false; }
   attach(body: AttachBody, realm: string) {
     this.rec('attach', body, realm);
     if (!this.ss.has(body.attach)) return this.no(404, 'not_found');

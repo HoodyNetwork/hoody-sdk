@@ -10,6 +10,7 @@ import { readCatalogue, type CatalogueReader } from '@core/providers/read';
 import type { Outcome, Settled } from '@core/providers/types';
 import { interpolate } from '@kit';
 import kit from '@kit/strings.en.json';
+import agentStrings from './agents/strings.en.json';
 import type { Api } from './api';
 import { defaults, list, rows } from './logic';
 import { AiProvider, type AiCtx } from './parts/ctx';
@@ -47,7 +48,7 @@ describe('planDefaultOf', () => {
     const d = planDefaultOf(ok({ delegated_agent: '', model: '', effort: '' }), ok(acpBody));
     expect(d).not.toBeNull();
     expect(planSpecOf(d, false)).toBeNull();
-    const spec = planSpecOf({ model: OPUS, effort: '', models: d?.models ?? [] }, true);
+    const spec = planSpecOf({ model: OPUS, effort: '', models: d?.models ?? [], efforts: [] }, true);
     expect(planNameOf(spec ?? '', d)).toMatch(/Opus 5.6/);
     expect(planNameOf(FREE, d)).toBeNull();
   });
@@ -103,9 +104,12 @@ describe('setPlanDefault', () => {
     const a = agentOf({}, { use: refused });
     expect((await setPlanDefault(a, 'work', { v: OPUS, on: false, effort: '' })).state).toBe('kept');
   });
-  it('another stored model is not confirmed, and an older agent never confirms', async () => {
-    expect(await confirmPlanDefault(agentOf({ on: 'claude', model: 'opus' }), 'work', OPUS)).toEqual({ state: 'not_confirmed' });
-    expect(await confirmPlanDefault({ acpDefault: async () => ok({ delegated_agent: 'claude' }) }, 'work', OPUS)).toEqual({ state: 'not_confirmed' });
+  it('another stored model or level is not confirmed, and an older agent never confirms', async () => {
+    const sent = { v: OPUS, effort: 'high' };
+    expect(await confirmPlanDefault(agentOf({ on: 'claude', model: OPUS, effort: 'high' }), 'work', sent)).toEqual({ state: 'saved' });
+    expect(await confirmPlanDefault(agentOf({ on: 'claude', model: OPUS, effort: 'low' }), 'work', sent)).toEqual({ state: 'not_confirmed' });
+    expect(await confirmPlanDefault(agentOf({ on: 'claude', model: 'opus', effort: 'high' }), 'work', sent)).toEqual({ state: 'not_confirmed' });
+    expect(await confirmPlanDefault({ acpDefault: async () => ok({ delegated_agent: 'claude' }) }, 'work', sent)).toEqual({ state: 'not_confirmed' });
   });
 });
 
@@ -241,6 +245,30 @@ describe('Default model with Claude in the list', () => {
     expect(models).toHaveLength(1);
   });
 
+  it('how hard Claude thinks is set under it: the model goes along as it is, and a refusal is said on that row', async () => {
+    const w = agentOf({ on: 'claude', model: OPUS, effort: 'low' });
+    await mount(w);
+    const thinks = () => screen.getByRole('button', { name: new RegExp(agentStrings['ov.effort']) });
+    expect(thinks().textContent).toContain('Low');
+    await userEvent.click(thinks());
+    expect(screen.getAllByRole('option')).toHaveLength(3);
+    await userEvent.click(screen.getByRole('option', { name: 'High' }));
+    await flush();
+    expect(w.sent).toEqual([['model', 'global', 'claude', OPUS, 'high']]);
+    await waitFor(() => expect(thinks().textContent).toContain('High'));
+    cleanup();
+    await mount(agentOf({ on: 'claude', model: OPUS, effort: 'low' }, { model: refused }));
+    await userEvent.click(thinks());
+    await userEvent.click(screen.getByRole('option', { name: 'High' }));
+    await flush();
+    expect(thinks().textContent).toContain('Low');
+    expect(thinks().closest('[data-sg-row]')?.querySelector('[data-outcome="failed"]')).toBeTruthy();
+    cleanup();
+    // Hoody's own models are the default: Claude's level is not theirs.
+    await mount(agentOf());
+    expect(screen.queryByRole('button', { name: new RegExp(agentStrings['ov.effort']) })).toBeNull();
+  });
+
   it('sends the stored effort only from one Claude model to another, never the one of Antigravity', async () => {
     const claude = agentOf({ on: 'claude', model: 'claude-sonnet-5-6', effort: 'low' });
     await mount(claude);
@@ -251,5 +279,20 @@ describe('Default model with Claude in the list', () => {
     await mount(agy);
     await (await choose('opus', /Opus 5\.6/)).save();
     expect(agy.sent).toEqual([['model', 'global', 'claude', OPUS, ''], ['default', 'global', 'claude']]);
+  });
+
+  it('a stored level the new model does not have is not sent along: new chats start at that model\'s own setting', async () => {
+    const claude = agentOf({ on: 'claude', model: 'claude-sonnet-5-6', effort: 'high' });
+    await mount(claude);
+    const models = acpBody.claude_code.models as { id: string; label: string; efforts?: string[] }[];
+    models[0]!.efforts = ['low'];
+    try {
+      cleanup();
+      await mount(claude);
+      await (await choose('opus', /Opus 5\.6/)).save();
+      expect(claude.sent).toEqual([['model', 'global', 'claude', OPUS, '']]);
+      await userEvent.click(screen.getByRole('button', { name: new RegExp(agentStrings['ov.effort']) }));
+      expect(screen.getAllByRole('option')).toHaveLength(2);
+    } finally { delete models[0]!.efforts; }
   });
 });

@@ -127,8 +127,8 @@ const planLocale = () => ({ zht: 'zh-TW', br: 'pt-BR' })[commerceRules.lang()] ?
  *  the raw list left behind. Anything that is not an object stays as it was (planOffers' validPlan drops it). */
 export function withTerms(p: unknown): unknown {
   if (!p || typeof p !== 'object' || Array.isArray(p)) return p;
-  const { billing_terms: raw, ...rest } = p as Record<string, unknown>;
-  return { ...rest, terms: commerceRules.parsePlanBillingTerms(raw) };
+  const { billing_terms: raw, sale, ...rest } = p as Record<string, unknown>;
+  return { ...rest, terms: commerceRules.parsePlanBillingTerms(raw), ...(sale ? { sale: commerceRules.parsePlanSale(p) } : {}) };
 }
 
 /** The plans read's answer: its `data.plans` list, terms parsed; an answer without that list is a failed read (never

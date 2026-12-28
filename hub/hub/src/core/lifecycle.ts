@@ -43,7 +43,8 @@
 //   - A Hoody API 403 ACCOUNT_BANNED for the shown account turns the page into the suspended screen in place,
 //     once: teardown ('suspended'), identity.banned, a generation bump; no reload, no loop.
 //   - A 401 at boot: superseded → reload as the new session; otherwise clearAuthTokens (reason 'expiry': the
-//     account's unresolved holds stay) and go to sign-in.
+//     account's unresolved holds stay) and go to sign-in; a session the browser would not remove keeps the page on
+//     the purge-failed panel, or sign-in would send it straight back.
 //   - Token sessions (shared access): the routing is in api.ts, the check in token.ts. bootLive() runs the token
 //     boot: 'ready' once the token and the owner's identity check out, 'offline' (the panel: Retry reloads,
 //     Leave ends the session) when the check could not answer, 'leaving' when it ended. The termination
@@ -85,12 +86,15 @@ export function noteShownAlias(accountId: string, alias: unknown): void {
 }
 
 export interface LifecycleConfig {
-  /** Leave this page (default: location.replace). */
-  navigate(url: string): void;
+  /** Leave this page (default: location.replace). `expired`: the session of this account ended by itself, never by a
+   *  sign-out, so the page may keep its place for that account's next sign-in. */
+  navigate(url: string, expired?: string): void;
   /** The sign-in page. */
   loginPath: string;
   /** This page again (a reload as the session storage now holds). */
   herePath(): string;
+  /** Called before this page loads again as another account: the address drops what belongs to the one shown. */
+  otherAccount?(): void;
 }
 
 let cfg: LifecycleConfig = {
@@ -110,7 +114,8 @@ export type TokenPanel =
 export type LifecycleEvent =
   | { kind: 'suspended' }
   | { kind: 'leaving'; to: 'login' | 'here' }
-  | { kind: 'purge-failed' }
+  /** `ended`: the account's session ended by itself; without it a sign-out. */
+  | { kind: 'purge-failed'; ended?: true }
   | ({ kind: 'token-panel' } & TokenPanel)
   | ({ kind: 'token-notice' } & TokenNotice);
 /** A listener returns true (exactly) when it showed the event (the shell's toast handler: a token notice it toasted); emit
@@ -134,10 +139,14 @@ export function bannedOf(me: { is_banned?: unknown } | null | undefined): boolea
 }
 
 let leaving = false;
-function leave(to: 'login' | 'here', query = ''): void {
+function leave(to: 'login' | 'here', query = '', expired = false): void {
   emit({ kind: 'leaving', to });
+  if (to === 'here' && readPage()?.uid !== page()?.uid) cfg.otherAccount?.();
   // The standalone Hub has no sign-in page beside it: it loads this page again, and its own first screen asks.
-  cfg.navigate(to === 'login' && !isStandalone() ? cfg.loginPath + query : cfg.herePath());
+  const url = to === 'login' && !isStandalone() ? cfg.loginPath + query : cfg.herePath();
+  const uid = expired ? page()?.uid : undefined;
+  if (uid) cfg.navigate(url, uid);
+  else cfg.navigate(url);
 }
 
 /** Another tab changed the session: teardown, then leave (sign-in when nothing is left, else reload). */
@@ -151,23 +160,42 @@ export function superseded(): void {
   leave(left ? 'here' : 'login');
 }
 
-function handle401(): void {
-  if (shared().authSessionSuperseded()) { leaving = true; leave('here'); return; }
+function handle401(): BootResult {
+  if (shared().authSessionSuperseded()) { leaving = true; leave('here'); return { state: 'leaving' }; }
   // leaving first: the purge below runs purged(), which must not navigate a second time.
   leaving = true;
   // An expired session, never a sign-out: the account's unresolved holds stay for its next sign-in.
   shared().clearAuthTokens({ reason: 'expiry' });
-  leave('login');
+  return expiredLeave() ? { state: 'leaving' } : { state: 'purge-failed', ended: true };
+}
+
+/** The account's session ended by itself: to sign-in, once the browser holds none of it any more. A browser that refused
+ *  the removal would be sent from sign-in straight back here, over and over: the page stays on the purge-failed panel,
+ *  whose Try again (logout() with the latch set) removes it again. False when it stays. */
+function expiredLeave(): boolean {
+  const pg = page(), s = shared();
+  let held = true;
+  try { held = s.holdsSession(pg) || !!s.holdsRemnantOf?.(pg); } catch { /* cannot be read: not proven gone */ }
+  if (!held) { leave('login', '', true); return true; }
+  startLoggingOut();
+  purgeAgain = () => {
+    try { s.purgeOutgoingSession(pg, { reason: 'expiry' }); } catch { /* read again below */ }
+    expiredLeave();
+  };
+  emit({ kind: 'purge-failed', ended: true });
+  return false;
 }
 
 // Any purge this page did not start itself (a refresh that failed after boot, on any call): the account
 // was torn down (realm.ts hookPurge), so the page goes to sign-in. Its own sign-out (loggingOut), a page
 // already leaving and a token session (endTokenSession owns its exits) navigate on their own. The
-// navigation waits a microtask, so the purge that called this finishes first.
+// navigation waits a microtask, so the purge that called this finishes first. A boot still under way waits for
+// `ending` (true: the page leaves): a page that stays has to be drawn, or its purge-failed panel is a blank page.
+let ending: Promise<boolean> | null = null;
 function purged(): void {
   if (leaving || loggingOut() || tokenSession()) return;
   leaving = true;
-  queueMicrotask(() => { leave('login'); });
+  ending = Promise.resolve().then(expiredLeave);
 }
 let purgeFollowed = false;
 
@@ -200,7 +228,8 @@ export type BootResult =
   | { state: 'ready'; realms: Promise<readonly string[] | null> }
   | { state: 'banned' }
   | ({ state: 'offline' } & Omit<Extract<TokenPanel, { panel: 'offline' | 'network' }>, 'panel'>)
-  | ({ state: 'purge-failed' } & Omit<Extract<TokenPanel, { panel: 'purgeFailed' }>, 'panel'>)
+  // `again`: a token session's end. `ended`: an account session that expired and the browser would not remove (expiredLeave).
+  | ({ state: 'purge-failed'; ended?: true } & Partial<Omit<Extract<TokenPanel, { panel: 'purgeFailed' }>, 'panel'>>)
   | { state: 'failed'; error: HubError }
   | { state: 'leaving' };
 
@@ -294,13 +323,15 @@ export async function bootLive(): Promise<BootResult> {
     return { state: 'ready', realms: bootRealms() };
   } catch (err) {
     const e = err as HubError;
+    // The refresh this read needed was refused: the purge that followed (purged()) owns the page.
+    if (ending) return (await ending) ? { state: 'leaving' } : { state: 'purge-failed', ended: true };
     // A sign-out during the identity read (a boot card's Try again, then Sign out): the sign-out owns the page
     // (its purge-failed panel, or its wipe still running); this answer, refused as stale, decides nothing.
     if (loggingOut()) return { state: 'leaving' };
     const pg = page();
     // Another session replaced this page's before the identity arrived: leave for it, never purge it.
     if (leaving || (pg && !holds(pg))) { superseded(); return { state: 'leaving' }; }
-    if (e && e.status === 401) { handle401(); return { state: 'leaving' }; }
+    if (e && e.status === 401) return handle401();
     return { state: 'failed', error: e };
   }
 }
@@ -340,7 +371,7 @@ export function endTokenSession(reason: TokenEnd | 'leave' | 'offline'): void {
   leaving = true;
   settleBoot({ state: 'leaving' });
   if (res === 'kept') leave('here');
-  else leave('login', reason === 'leave' ? '' : '?error=shared_' + reason);
+  else leave('login', reason === 'leave' ? '' : '?error=shared_' + reason, reason !== 'leave');
 }
 
 function bootTokenSession(): Promise<BootResult> {
@@ -642,6 +673,7 @@ export function resetLifecycle(): void {
   sessionEpoch++;
   if (logoutTimer !== null) { clearTimeout(logoutTimer); logoutTimer = null; }
   leaving = false;
+  ending = null;
   tokenEnding = false;
   purgeAgain = null;
   purgeFollowed = false;

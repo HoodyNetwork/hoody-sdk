@@ -33,9 +33,9 @@ describe('Upload: the computer it was opened on', () => {
     await table('granite');
     act(() => router.history.push(ATLAS_ADA));
     await table('atlas');
-    const p = await pane();
-    await waitFor(() => expect(within(p).getByRole('button', { name: us['action.upload'] })).not.toHaveAttribute('aria-disabled', 'true'));
-    await userEvent.upload(within(p).getByLabelText(us['pick.label']) as HTMLInputElement, [txt('a.txt')]);
+    await pane();
+    await waitFor(() => expect(screen.getByRole('button', { name: us['action.upload'] })).not.toHaveAttribute('aria-disabled', 'true'));
+    await userEvent.upload(screen.getByLabelText(us['pick.label']) as HTMLInputElement, [txt('a.txt')]);
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
 
     act(() => router.history.back());
@@ -52,9 +52,9 @@ describe('Upload: the computer it was opened on', () => {
 
   it('the same computer keeps the plan open while its folder listing refreshes', async () => {
     await renderPage(page, { realm: 'all', path: ATLAS_TMP });
-    const p = await pane();
-    await waitFor(() => expect(within(p).getByRole('button', { name: us['action.upload'] })).not.toHaveAttribute('aria-disabled', 'true'), FIRST);
-    await userEvent.upload(within(p).getByLabelText(us['pick.label']) as HTMLInputElement, [txt('b.txt')]);
+    await pane();
+    await waitFor(() => expect(screen.getByRole('button', { name: us['action.upload'] })).not.toHaveAttribute('aria-disabled', 'true'), FIRST);
+    await userEvent.upload(screen.getByLabelText(us['pick.label']) as HTMLInputElement, [txt('b.txt')]);
     const d = await screen.findByRole('dialog');
     await userEvent.click(within(d).getByRole('button', { name: fill(us.primary_one, { count: 1 }) }));
     await waitFor(() => expect(uploads()).toEqual(['upload:/tmp/b.txt']));

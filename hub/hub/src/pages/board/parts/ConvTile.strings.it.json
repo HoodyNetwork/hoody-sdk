@@ -13,7 +13,7 @@
   "conv.clear.title": "Vuoi svuotare questa conversazione?",
   "conv.clear.body": "Tutti i messaggi di questa chat verranno eliminati, anche per l'agente. Non puoi annullare l'operazione.",
   "conv.clear.confirm": "Svuota",
-  "conv.clear.wait": "/clear aspetta che l'agente finisca di rispondere. Non è stato inviato nulla.",
+  "conv.clear.wait": "Non è stato svuotato nulla. Invia di nuovo /clear quando l'agente ha finito e non c'è più nulla in attesa.",
   "conv.clear.files": "Questa chat contiene allegati per il prossimo messaggio. Rimuovili prima nella pagina AI. Non è stato inviato nulla.",
   "conv.stop.unknown": "La richiesta di fermare il turno potrebbe essere andata a buon fine. La chat mostra quando il turno termina.",
   "conv.stop.refused": "Il turno non è stato fermato."

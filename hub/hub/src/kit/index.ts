@@ -1,7 +1,7 @@
 // The Hub kit: the only UI library pages use. Pages import from '@kit' and never from
 // react-aria-components or TanStack directly (hub/eslint.config.js).
 export { definePage, hidesTail, matchScreen } from './page';
-export type { PageManifest, PageScreen, ScreenMatch, PageLayout, PageStatus, PageCommand, PageWidget, PageGuideTopic, PageTileView, NavGroup, NavCount, PageNavCount, PageSearchHide, SearchHide, QuestionsAsideProps } from './page';
+export type { PageManifest, PageScreen, ScreenMatch, PageLayout, PageStatus, PageCommand, PageWidget, PageGuideTopic, PageTileView, NavGroup, NavCount, PageNavCount, PageSearchHide, SearchHide, PageSearchFind, SearchFound, QuestionsAsideProps } from './page';
 
 export { useStrings, useStringParts, makeT, interpolate, shownInOrder, unisolateShown } from './strings';
 export { chooseLanguage, languageChangeReloads } from './chooseLanguage';
@@ -32,6 +32,7 @@ export { ownerStep, type ServerStep } from './states/serverStep.pure';
 export { HoodyLoader, type HoodyLoaderProps } from './states/HoodyLoader';
 export { lazyPanel, type LazyPanelOptions } from './lazyPanel';
 export { ActionCards, type ActionCard, type ActionCardsProps } from './data/ActionCards';
+export { PictureTiles, PictureTile, type PictureTilesProps, type PictureTileProps } from './data/PictureTiles';
 export { LinkRows, type LinkRow, type LinkRowsProps } from './data/LinkRows';
 export { StaticTable, type StaticTableColumn, type StaticTableProps, type StaticTableRow } from './data/StaticTable';
 export { Ledger, ShortcutTable, type LedgerProps, type LedgerRow, type ShortcutTableGroup, type ShortcutTableProps, type ShortcutTableRow } from './data/Ledger';
@@ -45,6 +46,11 @@ export type { HeaderReadoutProps } from './layouts/HeaderReadout';
 export { Stack, Row, FieldRow } from './layouts/Stack';
 export { PageBlock } from './layouts/PageBlock';
 export type { StackProps, RowProps, FieldRowProps } from './layouts/Stack';
+export { FocusLine, type FocusLineProps } from './layouts/FocusLine';
+export type { PaneStripProps, PaneStripRow } from './layouts/PaneStrip';
+export { useKeptPlace } from './layouts/keepPlace';
+export { useStoredPaneFlag } from './layouts/paneWidth';
+export { PaneGrip, type PaneGripProps } from './layouts/PaneGrip';
 export { PaneSeparator, useElementWidth, usePaneWidth, type PaneRange } from './layouts/PaneSeparator';
 export { RailFoot, RailFrame, RailNav, RailPane, RailSubnav, type RailFootProps, type RailFrameProps, type RailNavItem, type RailPaneProps, type RailSubnavItem } from './layouts/RailPane';
 export { PanelSections, type PanelSection } from './layouts/PanelSections';
@@ -95,8 +101,9 @@ export type { FormSectionProps } from './forms/FormSection';
 export { Lead, type LeadProps } from './layouts/Lead';
 
 export { Drawer, useDrawerParam, ConfirmDialog, DangerConfirm, ActionMenu, MenuThumb, Popover, Tooltip, InfoTip } from './overlays/Overlays';
-export { NavGuard } from './overlays/Drawer.shared';
+export { Beside, NavGuard } from './overlays/Drawer.shared';
 export { LeaveGuard } from './overlays/LeaveGuard';
+export { useWordsKept } from './overlays/unsavedLoss';
 /** The overlays' own words ("Discard changes?", "Keep editing"), for a page that asks the same question over an overlay of its own. */
 export { default as overlayWords } from './overlays/strings.en.json';
 export type { LeaveGuardProps } from './overlays/LeaveGuard';
@@ -155,7 +162,7 @@ export type { VerdictProps, VerdictMarkProps, VerdictSegment } from './states/Ve
 export type { SkeletonProps, EmptyStateProps, ErrorStateProps, OutcomeBannerProps } from './states/States';
 export { closeToast } from './states/Toast';
 export type { ToastTone, ToastAction, ErrorToastOptions } from './states/Toast';
-export { useAskDock, askOn, setAskForFixtures, startAgentConversation, closeAskDockKeepingStart } from './ask';
+export { useAskDock, askOn, setAskForFixtures, startAgentConversation, closeAskDockKeepingStart, unfinishedStart } from './ask';
 export { useWindowTitleDetail } from './windowTitle';
 // The Ask names with no browser state live in ask.pure.ts (shared with the terminal build).
 export { ASK_ENABLED, DOCK_MIN, DOCK_MAX, splitAskContext, agentStartText, askPlain, askStartRoom, ASK_MAX_TEXT, ASK_CONTEXT_MARK } from './ask.pure';
@@ -225,7 +232,9 @@ export { artBell } from './drawings/art/bell';
 export { artBlocked } from './drawings/art/blocked';
 export { artBoard } from './drawings/art/board';
 export { artBotHello } from './drawings/art/botHello';
+export { artBotPeek } from './drawings/art/botPeek';
 export { artCable } from './drawings/art/cable';
+export { artComputerDown } from './drawings/art/computerDown';
 export { artComputerNone } from './drawings/art/computerNone';
 export { artComputerOff } from './drawings/art/computerOff';
 export { artComputerReady } from './drawings/art/computerReady';
@@ -318,13 +327,14 @@ export { FirstUseState, NoMatchState, NoAccessState, OfflineState } from './stat
 export type { FirstUseStateProps, NoMatchStateProps, NoAccessStateProps, OfflineStateProps } from './states/Recipes';
 export { UnreachableState, type UnreachableStateProps } from './states/Unreachable';
 // Shell: shell data, cross-page contributions, notification hint and alerts
-export { useShellData, useContributions, NotifyHint, notifyAlert, useShortcuts, showBootPanel, countText, usePageVisible, usePageLink, useServedPageLink, useDestinationHref, HeldFromLink, type HeldFromLinkProps, followPageLink, usePageShortcuts, pageShortcutId, useChromeHidden, type ChromeHiddenOptions, useKeepPage, usePageShown, openShortcutsSheet, ComputerRequired, type ComputerRequiredProps, LinkedComputerPage, PickLinked, useLinkedComputer, usePickRow, type PageShortcut, type PageShortcutMod, type PageLink, type ShortcutGroup, type ShortcutRow, type ShellData, type ShellRealm, type ShellComputer, type Contributions, type WidgetContribution, type GuideTopicContribution, type NotifyHintProps, type NotifyAlertInfo } from '../shell/public';
+export { useShellData, useContributions, NotifyHint, notifyAlert, useShortcuts, showBootPanel, countText, usePageVisible, usePageLink, useServedPageLink, useDestinationHref, HeldFromLink, type HeldFromLinkProps, followPageLink, usePageShortcuts, pageShortcutId, useChromeHidden, type ChromeHiddenOptions, useEscBeforeFocusEnds, useFocusMode, useKeepPage, usePageShown, openShortcutsSheet, ComputerRequired, type ComputerRequiredProps, LinkedComputerPage, PickLinked, useLinkedComputer, usePickRow, type PageShortcut, type PageShortcutMod, type PageLink, type ShortcutGroup, type ShortcutRow, type ShellData, type ShellRealm, type ShellComputer, type Contributions, type WidgetContribution, type GuideTopicContribution, type NotifyHintProps, type NotifyAlertInfo } from '../shell/public';
 
 // Overlays (Dialog, Sheet, drawer footer/guard API)
 export { Dialog, DrawerCancel, useDrawer, Sheet, useIsPhone, runMenuAction, COPIED_MS } from './overlays/Overlays';
 export { MenuFooter, menuFooterClass, menuFooterSectionClass, menuSearchClass, type FooterAction, type FooterActions, type MenuFooterProps } from './overlays/Overlays';
 export type { DialogProps, DrawerSize, PopoverWidth, SheetProps } from './overlays/Overlays';
 export { PopoverBody, PopoverFooter, type PopoverBodyProps } from './overlays/PopoverParts';
+export { HoverCard, HoverCardBody, type HoverCardProps, type HoverCardBodyProps, type HoverFact } from './overlays/HoverCard';
 
 // Forms (Outcome line, form lock, secrets, OTP, time)
 export { Outcome, OutcomeSlot, useOutcome, usePendingToast } from './forms/Outcome';
@@ -378,6 +388,8 @@ export { cliCommand, platformHosts, currentPlatformHosts, platformText, type Pla
 export { useAskAgent, withAskAgent, AskAgentButton, AskAgentDrawer, AskAgentPanel, askAgentHeld, resetAskAgentForTests, type AskAgent, type AgentQuestion, type AgentReadPart, type AskAgentKind, type UseAskAgentOptions } from './widgets/AskAgent';
 export { PickerPanel, SEARCH_ABOVE, type ListMore, type PickerItem, type PickerPanelProps } from './pickers/PickerPanel';
 export { ComputerPicker, PickerTrigger, PickerPopover, RealmChip, type ComputerChoice, type ComputerPickerProps, type PickerTriggerProps } from './pickers/ComputerPicker';
+export { AddRow, type PickerAdd } from './pickers/AddRow';
+export { useAdding, type Adding, type AddingSpec } from './pickers/useAdding';
 export { ProjectPicker, type ProjectChoice, type ProjectPickerProps } from './pickers/ProjectPicker';
 export { ProgramPicker, type ProgramChoice, type ProgramPickerProps } from './pickers/ProgramPicker';
 export { PickerField, type PickerFieldProps } from './pickers/PickerField';
@@ -408,7 +420,9 @@ export { AccountModelSelect, type AccountModel, type AccountModelSelectProps } f
 // The Claude plan beside Anthropic's API key in a model chooser: the rule over GET /acp/agents and a read for callers without one. See kit/pickers/claudePlan.ts.
 export { planOffered, useClaudePlan, type PlanRead } from './pickers/claudePlan';
 // A person's own plan (Claude's, Google's): its models as rows of a form, its one sign-in, and the one name of any model. See kit/pickers/PlanSignIn.tsx.
-export { PlanSignIn, startPlan, usePlanJob, usePlanView, type PlanScreen, type PlanSignInProps } from './pickers/PlanSignIn';
+export { PlanSignIn, startPlan, usePlanJob, usePlanView, usePlanWait, type PlanSaw, type PlanScreen, type PlanSignInProps } from './pickers/PlanSignIn';
+export { usePlanStep, type PlanStep } from './pickers/usePlanStep';
+export { usePlanSeen } from './pickers/usePlanSeen';
 export { ModelRows, planPick, type ModelRowsProps, type RowPick } from './pickers/ModelRows';
 export { RowSetup, type RowSetupProps } from './pickers/RowSetup';
 export { planAwaitsPick, planName, planSettled } from './pickers/planName';
@@ -431,7 +445,7 @@ export { GateCard, DecidedLine, CardFrame, CardHead, CardBody, type CardProps, t
 export { Composer, composerPlain, composerCount, type ComposerProps, type ComposerNote, type ComposerAttachment, type ComposerScreenshot } from './agent/Composer';
 export { shotRoutes } from './agent/displayShot';
 export { useConvComposer, attemptTarget, attemptsOf, takeBackToDraft, subscribeAttempts, CONV_MAX, CONV_AUTO, type ConvComposer, type ComposerFiles, type ChatAttempts, type SendAttempt, type StopAttempt } from './agent/convComposer';
-export { AttachList, AttachChip, AttachThumb } from './agent/AttachChips';
+export { AttachList, AttachChip, AttachThumb, PictureDialog } from './agent/AttachChips';
 export { StepPictureHost, type StepPictureReader } from './agent/StepPictures';
 export { readSessionImage, sessionImageRoute } from './agent/sessionImage';
 export { queuedOf, setQueued, useQueuedSend, queuedIsCommand, type QueuedSend } from './agent/queuedSend';
@@ -443,6 +457,10 @@ export { RealmBand, realmBandWords, type RealmBandProps, type RealmBandHost, typ
 export { ApprovalSection, type ApprovalSectionProps } from './agent/ApprovalSection';
 export { useApproval, type ApprovalData, type ApprovalChangeState } from './agent/useApproval';
 export { ApprovalMode, AllowEverythingConfirm, allowEverythingOffered, useApprovalModeNote, type ApprovalModeProps, type ApprovalModeState } from './agent/ApprovalMode';
+export { type ThinkingLevel } from './pickers/modelPickLogic';
+export { ThinkLevel, ThinkLevelField, ThinkLevelLine, ThinkLevelRow, ThinkLevelSelect, useLevelName, type ThinkLevelFieldProps, type ThinkLevelLineProps, type ThinkLevelRowProps,type ThinkLevelProps, type ThinkLevelSelectProps } from './agent/ThinkLevel';
+export { levelRefusal, levelRefusalOf, levelRefused } from './agent/levelRefusal';
+export { useChatThinking, catalogueLevels, levelFor, modelLevels, saidLevels, type ChatThinking } from './agent/useChatThinking';
 export { GateAllowAll, GateAsker, GateComputer, GatePlace, type GateAskerView } from './agent/GateCard';
 export { GateDraftKey, GateDrafts, keepDrafts, type GateDraftStore } from './agent/gateDraft';
 export { SourceGate, type SourceGateProps } from './agent/SourceGate';

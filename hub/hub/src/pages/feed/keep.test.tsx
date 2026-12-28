@@ -6,9 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setIdentity } from '@core/ctx';
 import { cryptIdleForTests, cryptReady, resetCryptForTests, storedForTests, vaultForTests } from '@core/cryptStore';
 import { accountPref, resetPrefs } from '@core/prefs';
+import { clearAuthTokens } from '@core/session';
 import { boot, UID } from '@core/test/env';
 import type { Saved } from './deck';
-import { docOf, forget, forgetAll, read, useKept, waiting, write } from './keep';
+import { docOf, forget, forgetAll, keepBegun, mayGo, noteShown, read, useBegun, useKept, waiting, wasShown, write } from './keep';
 import { pressFirst, rig, type Rig } from './testRig';
 
 const KEY = 'hub_feed_v1';
@@ -75,6 +76,22 @@ describe('answers nobody confirmed', () => {
   });
 });
 
+describe('finished sheets that were shown though nobody had looked them over', () => {
+  it('are known by their names after a reload, for their own Feed only, the newest 40, and go with the Feed', async () => {
+    noteShown(at('shop'), ['first']);
+    noteShown(at('shop'), Array.from({ length: 40 }, (_, i) => `sheet ${i}`));
+    await cryptIdleForTests();
+    forgetAll(); // the reload: the tab's memory is gone
+    expect(['first', 'sheet 0', 'sheet 39'].map((name) => wasShown(at('shop'), name))).toEqual([false, true, true]);
+    expect(wasShown(at('other'), 'sheet 0')).toBe(false);
+    // They are no answers: nothing waits because of them.
+    expect(read(at('shop'))).toBeNull();
+    forget(at('shop'));
+    await cryptIdleForTests();
+    expect([wasShown(at('shop'), 'sheet 0'), await onDisk()]).toEqual([false, {}]);
+  });
+});
+
 describe('two tabs of one Feed', () => {
   /** What another tab wrote: this tab has never had its answers in its hands. */
   const byAnother = async (saved: Saved): Promise<Saved> => {
@@ -117,6 +134,27 @@ describe('two tabs of one Feed', () => {
     await cryptIdleForTests();
     expect(await onDisk()).toEqual({});
   });
+
+  it('one taken back in the other tab is neither sent nor put back by the tab that had read it', async () => {
+    const r = await open();
+    const theirs = await byAnother(r.saved.last!);
+    const mine = read(at('shop'))!;
+    expect(mine.outbox.map((o) => mayGo(at('shop'), o))).toEqual([true, true]);
+    // The other tab takes its second answer back.
+    const all = accountPref(KEY, docOf, { scope: 'account+computer', keepAtSignOut: false });
+    all.set({ [at('shop').key]: { ...all.get(HERE)[at('shop').key]!, outbox: theirs.outbox.slice(0, 1) } }, HERE);
+    await cryptIdleForTests();
+    expect(mine.outbox.map((o) => mayGo(at('shop'), o))).toEqual([true, false]);
+    write(at('shop'), mine); // any change of this tab's deck
+    await cryptIdleForTests();
+    expect(await keys()).toEqual(['other-key-1']);
+    // What this tab pressed itself goes out and is stored as ever.
+    const own = { ...theirs.outbox[1]!, key: 'key-9' };
+    expect(mayGo(at('shop'), own)).toBe(true);
+    write(at('shop'), { ...mine, outbox: [...mine.outbox, own] });
+    await cryptIdleForTests();
+    expect(await keys()).toEqual(['other-key-1', 'key-9']);
+  });
 });
 
 it('a deck without open answers is not stored at all', async () => {
@@ -127,6 +165,40 @@ it('a deck without open answers is not stored at all', async () => {
   await cryptIdleForTests();
   expect(localStorage.getItem(KEY)).toBeNull();
   expect(read(at('shop'))).toEqual(saved); // in the tab's memory it is
+});
+
+it('the answers of a new Feed lie there sealed, beside the decks, and nothing of them is left after a sign-out', async () => {
+  const begun = { key: 'here', computer: HERE, bot: 'scout' };
+  const answers = [{ text: 'A launch nobody knows of', own: true, choice: null }];
+  write(at('shop'), (await open()).saved.last!);
+  keepBegun(begun, answers);
+  await cryptIdleForTests();
+  expect(Object.keys(await onDisk())).toHaveLength(2);
+  expect(waiting(HERE)).toEqual([at('shop').key]);
+  expect(localStorage.getItem(KEY)).not.toContain('nobody knows');
+  const { result } = renderHook(() => useBegun(begun));
+  expect(result.current).toEqual([{ bot: 'scout', said: answers }]);
+  act(() => { clearAuthTokens(); forgetAll(); });
+  await act(cryptIdleForTests);
+  expect(localStorage.getItem(KEY)).toBeNull();
+  expect(result.current).toEqual([]);
+});
+
+it('while the storage does not open they stay in this tab, and are written with the next answer', async () => {
+  const begun = { key: 'here', computer: HERE, bot: 'scout' };
+  const one = { text: 'my-cli', own: true, choice: null };
+  resetCryptForTests(vaultForTests());
+  setIdentity(null);
+  setIdentity({ id: UID, banned: false });
+  const { result } = renderHook(() => useBegun(begun));
+  act(() => keepBegun(begun, [one]));
+  expect(result.current).toEqual([{ bot: 'scout', said: [one] }]);
+  await act(async () => { await cryptReady(); await cryptIdleForTests(); });
+  expect(result.current).toEqual([{ bot: 'scout', said: [one] }]);
+  act(() => keepBegun(begun, [one, one]));
+  await act(cryptIdleForTests);
+  forgetAll();
+  expect(result.current).toEqual([{ bot: 'scout', said: [one, one] }]);
 });
 
 it('an unchanged deck is not written again', async () => {

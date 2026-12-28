@@ -16,7 +16,7 @@ export function Monthly({ t, rows }: { t: T; rows: Month[] }) {
     () => [
       col.accessor('month', { header: t('monthly.month'), meta: { pinned: true, minWidth: 100 }, cell: (c) => monthLabel(c.getValue()) }),
       col.accessor('earned', { header: t('monthly.earned'), meta: { priority: 1, minWidth: 88, mono: true, align: 'end' }, cell: (c) => commerceRules.usdText(c.getValue()) }),
-      col.accessor('reversed', { header: t('monthly.reversed'), meta: { priority: 2, minWidth: 98, mono: true, align: 'end' }, cell: (c) => commerceRules.usdText(c.getValue()) }),
+      col.accessor('reversed', { header: t('monthly.reversed'), meta: { priority: 2, minWidth: 112, mono: true, align: 'end' }, cell: (c) => commerceRules.usdText(c.getValue()) }),
     ],
     [t],
   );

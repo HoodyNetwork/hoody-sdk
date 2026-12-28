@@ -1,6 +1,6 @@
 {
   "title": "Comptes GitHub",
-  "subtitle": "Les agents clonent les dépôts, créent des commits et les envoient avec le compte utilisé. Les jetons restent sur cet ordinateur et ne sont jamais affichés.",
+  "subtitle": "Les agents clonent les dépôts, créent des commits et les envoient avec le compte utilisé. Le Hub n’affiche jamais son jeton, mais les agents peuvent en lire une copie gardée dans un checkout.",
   "place": "Quels comptes",
   "place.realm": "Cet espace",
   "place.global": "Global",

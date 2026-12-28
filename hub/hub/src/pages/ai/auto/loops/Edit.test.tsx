@@ -20,6 +20,7 @@ import { resetChatListsForTests } from '@core/chat-lists';
 import { LoopsList } from './List';
 import { everyText, wallText } from './Edit';
 import { installLanguage } from '@kit/lang';
+import overlay from '@kit/overlays/strings.en.json';
 import strings from './Edit.strings.en.json';
 
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
@@ -254,6 +255,37 @@ describe('one intent per updateLoop', () => {
     await press(strings['a.extend']);
     await press(strings['extend.confirm'], dialog());
     expect(writeCalls().map((c) => c.body)).toEqual([{ expires_in: '1d' }]);
+  });
+
+  describe('run now', () => {
+    const RUN = 'POST /sessions/sess-1/loops/loop_a/run-now';
+    beforeEach(() => { writes[RUN] = () => ({ status: 200, body: { status: 'ok' } }); });
+
+    it('on a loop paused after errors it asks first, for it also turns the loop back on', async () => {
+      loops = [loop({ paused: true, state: 'error' })];
+      await openLoop();
+      await press(strings['a.runNow']);
+      expect(within(dialog()).getByText(strings['run.effect'])).toBeTruthy();
+      expect(writeCalls()).toHaveLength(0);
+      await press(strings['a.runNow'], dialog());
+      expect(writeCalls().map((c) => `${c.method} ${path(c.url).replace(/^.*\/agent/, '')}`)).toEqual([RUN]);
+    });
+
+    it('on a paused loop it only runs, and asks nothing', async () => {
+      loops = [loop({ paused: true, state: 'paused' })];
+      await openLoop();
+      await press(strings['a.runNow']);
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(writeCalls()).toHaveLength(1);
+    });
+
+    it('on a loop that failed since the page read it, nothing is sent, and the page says the loop changed', async () => {
+      await openLoop();
+      chatLoops = () => ({ status: 200, body: { items: [loop({ paused: true, state: 'error' })], meta: { total: 1 } } });
+      await press(strings['a.runNow']);
+      expect(writeCalls()).toHaveLength(0);
+      expect(screen.getByText(strings['o.notSent.changed'])).toBeTruthy();
+    });
   });
 
   it('a finished loop offers no pause, resume, run now or end time', async () => {
@@ -719,6 +751,36 @@ describe('a lost create is checked with listLoops, never resent or auto-claimed'
     expect(within(form).queryByText(strings['o.unsure.create'])).toBeNull();
     await press(strings['new.confirm'], form);
     expect(posts()).toHaveLength(2);
+  });
+
+  describe('closing New loop', () => {
+    const closeIt = async () => { await userEvent.keyboard('{Escape}'); await flush(); };
+    const asks = () => screen.queryByText(overlay.discardAsk);
+
+    it('after a start whose answer was lost asks nothing about the words that went with it', async () => {
+      writes['POST /sessions/sess-1/loops'] = () => ({ status: 0, network: true });
+      const form = await create();
+      await closeIt();
+      expect(asks()).toBeNull();
+      expect(form.isConnected).toBe(false);
+    });
+
+    it('asks when the chat picked for new words still waits for an earlier start', async () => {
+      writes['POST /sessions/sess-1/loops'] = () => ({ status: 0, network: true });
+      const form = await create();
+      await userEvent.type(within(form).getByRole('textbox', { name: new RegExp(strings['f.prompt']) }), ', then deploy');
+      await closeIt();
+      expect(asks()).toBeTruthy();
+      await press(overlay.keepEditing);
+      expect(within(form).getByRole('textbox', { name: new RegExp(strings['f.prompt']) })).toHaveValue('Ping the build, then deploy');
+    });
+
+    it('asks after a refused start: no loop was made from its words', async () => {
+      writes['POST /sessions/sess-1/loops'] = () => ({ status: 400, body: { code: 'bad_request', error: 'no' } });
+      await create();
+      await closeIt();
+      expect(asks()).toBeTruthy();
+    });
   });
 
   it('a lost create stays with its chat when a refresh no longer lists that chat: the same outcome, Check again reads that chat', async () => {

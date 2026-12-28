@@ -9,7 +9,7 @@ import { ThemeDesignerEntry, type DesignerWiring } from './Entry';
 import { DesignerPanel, WISH_MAX } from './Panel';
 import { escDiscards, takeHeldPreview } from './PreviewBar';
 import type { KeepResult } from './apply';
-import { NO_NEEDS_YOU, type ChatPlace, type ChatState, type ComputerChoice, type DesignerSession, type MessageOutcome, type ModelChoice, type Resumed } from './session';
+import { NO_NEEDS_YOU, type ChatPlace, type ChatState, type ComputerChoice, type DesignerSession, type Level, type MessageOutcome, type ModelChoice, type Resumed } from './session';
 
 const MODELS: readonly ModelChoice[] = [
   { spec: 'acme/small', label: 'Small model', price: { in: 0.1, out: 0.2 } },
@@ -31,7 +31,7 @@ const CARD: MessageOutcome = {
 };
 
 interface Fake extends DesignerSession {
-  sends: Array<{ wish: string; spec: string; resolve: (o: MessageOutcome) => void }>;
+  sends: Array<{ wish: string; spec: string; level: Level | undefined; resolve: (o: MessageOutcome) => void }>;
   cancel: Mock<() => void>;
   close: Mock<() => void>;
   changed: Mock<() => void>;
@@ -54,7 +54,7 @@ function fakeSession(o: { models?: readonly ModelChoice[]; computer?: ComputerCh
     models: () => Promise.resolve(o.models ?? MODELS),
     computer: () => pc,
     estimate: () => ({ key: 'estimate.underCent' }),
-    send: (wish, spec) => new Promise<MessageOutcome>((resolve) => { sends.push({ wish, spec, resolve }); }),
+    send: (wish, spec, level) => new Promise<MessageOutcome>((resolve) => { sends.push({ wish, spec, level, resolve }); }),
     cancel: vi.fn<() => void>(),
     close: vi.fn<() => void>(),
     changed: vi.fn<() => void>(),
@@ -989,9 +989,45 @@ describe('the agent behind the panel', () => {
     await user.click(screen.getByRole('button', { name: 'Create draft' }));
     expect(f.sends[0]!.spec).toBe('claude-code');
     cleanup();
-    const again = chatting({ resumed: { wish: 'my shop', spec: 'acme/large', running: false, outcome: Promise.resolve(NEW) } });
+    const again = chatting({ resumed: { wish: 'my shop', spec: 'acme/large', level: null, running: false, outcome: Promise.resolve(NEW) } });
     draw(Object.assign(again.f, { models: () => Promise.resolve(models) }));
     expect(await screen.findByRole('button', { name: /Large model/ })).toBeTruthy();
+  });
+
+  it('how hard the model thinks stands under it, goes with the wish, and is kept only by a model that takes it', async () => {
+    const models: readonly ModelChoice[] = [
+      { spec: 'acme/small', label: 'Small model', price: null, usual: true, levels: ['low', 'high'] },
+      { spec: 'acme/large', label: 'Large model', price: null, levels: ['low'] },
+      { spec: 'acme/plain', label: 'Plain model', price: null },
+    ];
+    const { f } = chatting();
+    const { user } = draw(Object.assign(f, { models: () => Promise.resolve(models) }));
+    const thinking = () => screen.queryByRole('button', { name: /^Thinking|Thinking$/ });
+    await screen.findByRole('button', { name: /Small model/ });
+    await user.click(thinking()!);
+    expect(screen.getAllByRole('option')).toHaveLength(3);
+    await user.click(screen.getByRole('option', { name: 'High' }));
+    await user.type(screen.getByRole('textbox'), 'my shop');
+    await user.click(screen.getByRole('button', { name: 'Create draft' }));
+    expect(f.sends[0]).toMatchObject({ spec: 'acme/small', level: 'high' });
+    await act(async () => { f.sends[0]!.resolve(NEW); });
+    await user.click(screen.getByRole('button', { name: /Small model/ }));
+    await user.click(screen.getByRole('option', { name: 'Large model' }));
+    await user.click(screen.getByRole('button', { name: 'Refine draft' }));
+    expect(f.sends[1]).toMatchObject({ spec: 'acme/large', level: '' });
+    await act(async () => { f.sends[1]!.resolve(NEW); });
+    await user.click(screen.getByRole('button', { name: /Large model/ }));
+    await user.click(screen.getByRole('option', { name: 'Plain model' }));
+    expect(thinking()).toBeNull();
+    cleanup();
+    // The last chat does not say its level: that is said, and nothing is set in it.
+    const again = chatting({ resumed: { wish: 'my shop', spec: 'acme/small', level: null, running: false, outcome: Promise.resolve(NEW) } });
+    const second = draw(Object.assign(again.f, { models: () => Promise.resolve(models) }));
+    expect(await screen.findByText('my shop')).toBeTruthy();
+    expect(thinking()!.textContent).toContain('Not known');
+    await second.user.type(screen.getByRole('textbox'), 'larger');
+    await second.user.click(screen.getByRole('button', { name: 'Refine draft' }));
+    expect(again.f.sends[0]).toMatchObject({ spec: 'acme/small', level: undefined });
   });
 
   it('a question or an approval is one line with the way to the chat', async () => {
@@ -1009,7 +1045,7 @@ describe('the agent behind the panel', () => {
   });
 
   it('opened again it shows the last design with its wish, and draws nothing by itself', async () => {
-    const { f } = chatting({ resumed: { wish: 'my shop', spec: 'acme/large', running: false, outcome: Promise.resolve(NEW) } });
+    const { f } = chatting({ resumed: { wish: 'my shop', spec: 'acme/large', level: null, running: false, outcome: Promise.resolve(NEW) } });
     const { preview } = draw(f);
     expect(await screen.findByText('my shop')).toBeTruthy();
     expect(screen.getByText('This is your last draft from this computer.')).toBeTruthy();
@@ -1020,7 +1056,7 @@ describe('the agent behind the panel', () => {
 
   it('opened again while the agent works it says so until the design is there', async () => {
     let done!: (o: MessageOutcome) => void;
-    const { f } = chatting({ resumed: { wish: 'my shop', spec: null, running: true, outcome: new Promise((r) => { done = r; }) } });
+    const { f } = chatting({ resumed: { wish: 'my shop', spec: null, level: null, running: true, outcome: new Promise((r) => { done = r; }) } });
     draw(f);
     expect(await screen.findByRole('status', { name: 'Making your draft' })).toBeTruthy();
     await act(async () => { done(NEW); });

@@ -83,9 +83,9 @@ describe('proofs', () => {
   it('a computer made from a snapshot sends the snapshot\'s created time and keeps it, with `before`, in its identity', () => {
     const ch = snapshotsTable.changes!.copyFrom!;
     expect(ch.proves).toBe(copyFromProved);
-    const v = { id: X, snapshot: 's', createdAt: AT, name: 'atlas-s', project: P, server: 'v1', before: [X], realm: R };
+    const v = { id: X, snapshot: 's', createdAt: AT, name: 'atlas-s', project: P, server: 'v1', rules: { firewall: true, network: false }, before: [X], realm: R };
     expect(ch.identity!(v as never)).toEqual({ computer: X, snapshot: 's', createdAt: AT, name: 'atlas-s', project: P, server: 'v1', before: [X], realm: R });
-    expect((ch.input as (v: unknown) => { body?: unknown })(v).body).toEqual({ name: 'atlas-s', target_project_id: P, target_server_id: 'v1', source_snapshot: 's', source_snapshot_created_at: AT });
+    expect((ch.input as (v: unknown) => { body?: unknown })(v).body).toEqual({ name: 'atlas-s', target_project_id: P, target_server_id: 'v1', source_snapshot: 's', source_snapshot_created_at: AT, copy_firewall_rules: true, copy_network_rules: false });
     // The lock is unchanged by the created time, `before` or the realm: one copy per source, snapshot, name and project.
     expect(ch.lockKey!(v as never)).toEqual({ computer: X, snapshot: 's', name: 'atlas-s', project: P });
   });

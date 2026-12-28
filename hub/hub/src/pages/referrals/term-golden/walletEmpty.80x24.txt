@@ -16,7 +16,7 @@
  Your own codes
  0 of 3 active · 3 more can be made now
  New code
- │ for example, my-shop
+ │ for example, my-cli
  Use 4 to 20 lowercase letters, digits and single hyphens.
  [Create]
 

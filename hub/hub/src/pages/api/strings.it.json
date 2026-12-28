@@ -150,7 +150,7 @@
   "fact.countValue": "{{ops}} in {{services}} servizi",
   "computer.mine": "Computer attuale",
   "agent.title": "Configura la skill Hoody",
-  "agent.desc": "Per Claude Code, Codex, Cursor o Antigravity.",
+  "agent.desc": "Per Claude Code, Codex, Grok Build o Antigravity.",
   "agent.install": "Aggiungi la skill Hoody",
   "agent.guide": "Guida alle skill",
   "spec.title": "Descrizione OpenAPI",

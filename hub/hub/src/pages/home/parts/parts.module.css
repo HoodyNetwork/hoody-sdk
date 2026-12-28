@@ -2,6 +2,11 @@
   display: contents;
 }
 
+/* With the stage the page takes the width it can use (over the kit's column of a centred dashboard). */
+div.staged[data-page-body] {
+  max-inline-size: 2320px;
+}
+
 .setup {
   display: flex;
   flex-direction: column;

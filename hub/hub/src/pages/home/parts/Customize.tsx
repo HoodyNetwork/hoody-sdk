@@ -1,7 +1,7 @@
 // The Customize Home drawer: the "Cards on Home" section (which cards show and in what order) first, then the section
 // that adds a web widget (`add`). Reorder by dragging a row's grip, with the move buttons, or Alt+Up/Down on a row
 // (widgets/OrderList).
-import { SubSection, Button, Drawer, EmptyState, Stack, Switch, useStrings } from '@kit';
+import { SubSection, Button, Drawer, DrawerCancel, EmptyState, Stack, Switch, useStrings } from '@kit';
 import type { ReactNode } from 'react';
 import { OrderList } from '../widgets';
 import { CardsList } from './CardsList';
@@ -17,6 +17,8 @@ interface Props {
   onMoveTo: (key: string, to: number) => void;
   /** The Add a web widget section, under the list. */
   add?: ReactNode;
+  /** An address or a name stands there and is not added yet: every way out asks first, Done too. */
+  addFilled?: boolean;
   /** The Start here card, while it applies: it has no place among the cards (it stands above them), only a switch. */
   start?: { shown: boolean; onToggle: (show: boolean) => void };
   onReset: () => void;
@@ -28,13 +30,15 @@ interface Props {
 }
 
 /** Put card order and widget controls in one drawer, with their own section boundaries. */
-export function Customize({ all, hiddenKeys, onToggle, onMove, onMoveTo, add, start, onReset, themed = false, isDefault = false, onDone }: Props) {
+export function Customize({ all, hiddenKeys, onToggle, onMove, onMoveTo, add, addFilled = false, start, onReset, themed = false, isDefault = false, onDone }: Props) {
   const t = useStrings(strings);
   const ts = useStrings(startStrings);
   return (
     <Drawer overlayId="home-customize-drawer" resizeKey="home-customize"
       isOpen
       onOpenChange={(open) => !open && onDone()}
+      dirty={addFilled}
+      guardParams={['customize']}
       size={LAYOUT_IN_MEMORY ? 'sm' : 'md'}
       title={t('customize.title')}
       subtitle={LAYOUT_IN_MEMORY ? t('customize.body.term') : t('customize.body')}
@@ -43,9 +47,7 @@ export function Customize({ all, hiddenKeys, onToggle, onMove, onMoveTo, add, st
           <Button variant="ghost" onPress={onReset} isDisabled={isDefault}>
             {themed ? t('customize.resetTheme') : t('customize.reset')}
           </Button>
-          <Button variant="primary" onPress={onDone}>
-            {t('customize.done')}
-          </Button>
+          <DrawerCancel variant="primary" label={t('customize.done')} />
         </>
       }
     >

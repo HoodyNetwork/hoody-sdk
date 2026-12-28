@@ -1,100 +1,70 @@
-// The tabs of the right frame with the keyboard alone: the arrows go from tab to tab, also while words are kept on the Map.
+// The views over the cards with the keyboard alone: the arrows scroll what is open and move no card behind it, and words that are
+// half written on the Map are not lost with the view. And Pause, which must not lead to another Feed.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, within } from '@app/testing';
 import { dropDecks } from './data';
 import { engineOf, resetFixtureServer } from './fixtures';
 import page from './page';
-import { cardStands } from './testRig';
+import { moreButton, onScreen } from './testRig';
 
+const SOON = { timeout: 5000 };
 const start = () => { dropDecks(); resetFixtureServer(); };
 let wide: ReturnType<typeof vi.spyOn>;
 beforeEach(() => { start(); wide = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1200); });
 afterEach(() => { wide.mockRestore(); start(); });
 
-const tab = (name: RegExp) => screen.getByRole('tab', { name });
 const pause = () => act(async () => { await new Promise((ok) => { setTimeout(ok, 300); }); });
-const open = async () => {
-  await renderPage(page, { state: 'played', path: '/feed?sheet=map' });
-  await expect.poll(() => document.querySelector('[data-feed-right]')).not.toBeNull();
-  const side = within(document.querySelector<HTMLElement>('[data-feed-right]')!);
-  const change = await side.findByRole('button', { name: 'Change Price' }, { timeout: 5000 });
-  await cardStands();
-  return change;
-};
-/** From Made, one arrow to the left: the Map. */
-const arrowToMap = async () => {
-  await userEvent.click(tab(/^Made/));
-  await cardStands();
-  act(() => { tab(/^Made/).focus(); });
-  await userEvent.keyboard('{ArrowLeft}');
-  await pause();
-  expect(tab(/^Map/)).toHaveAttribute('aria-selected', 'true');
-};
+/** Which card is on the screen. */
+const question = () => document.querySelector('[data-now]')?.getAttribute('data-feed-stop');
 
-describe('beside the question', () => {
-  it('the arrows scroll a draft that has the keyboard, and skip nothing', async () => {
-    await renderPage(page, { state: 'played' });
-    const question = () => document.querySelector('[data-feed-question]')?.textContent;
-    // The text that scrolls, inside the part of the same name.
-    const text = () => document.querySelector<HTMLElement>('[role="region"][tabindex="0"][aria-label="Three refills in a set"]');
-    await expect.poll(text, { timeout: 5000 }).not.toBeNull();
-    const draft = text()!;
-    await cardStands();
+describe('over the cards', () => {
+  it('while a draft is open the arrows are its own, and move no card', async () => {
+    await renderPage(page, { state: 'played', path: '/feed?sheet=made' });
+    await expect.poll(onScreen, SOON).not.toBeNull();
+    await userEvent.click(await screen.findByRole('button', { name: 'Open A plan for small teams' }, SOON));
+    const draft = await screen.findByRole('dialog', { name: 'A plan for small teams' }, SOON);
     const first = question();
-    act(() => { draft.focus(); });
-    await userEvent.keyboard('{ArrowDown}');
+    await expect.poll(() => draft.contains(document.activeElement), SOON).toBe(true);
+    await userEvent.keyboard('{ArrowDown}{PageDown}i');
     await pause();
     expect(question()).toBe(first);
-    // On the card they go on as before.
-    act(() => { document.querySelector<HTMLElement>('[data-feed-place]')!.focus(); });
+    expect(engineOf('played')!.feeds[0]!.cards.filter((c) => c.answer?.kind === 'not_for_me')).toEqual([]);
+    // Closed, they go to the next card as before.
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => screen.queryByRole('dialog'), SOON).toBeNull();
     await userEvent.keyboard('{ArrowDown}');
     await expect.poll(question).not.toBe(first);
   });
-  it('nothing in work, but a finished draft beside it: does not say that nothing is made', async () => {
-    const r = await renderPage(page, { state: 'writing' });
-    await screen.findByRole('button', { name: 'Next' }, { timeout: 5000 });
-    const engine = engineOf('writing')!;
-    const f = engine.feeds[0]!;
-    f.jobs = [];
-    f.script = [];
-    engine.bump(f);
-    r.unmount();
-    dropDecks();
-    await renderPage(page, { state: 'writing' });
-    const kind = () => document.querySelector('[data-feed-card]')?.getAttribute('data-feed-card');
-    for (let i = 0; i < 6 && kind() !== 'own-writing'; i++) {
-      await userEvent.click(await screen.findByRole('button', { name: 'Next' }, { timeout: 5000 }));
-      await cardStands();
-    }
-    expect(kind()).toBe('own-writing');
-    await expect.poll(() => document.querySelector('[data-feed-right] [data-draft]')).not.toBeNull();
-    expect(screen.queryByText('Nothing is made yet')).toBeNull();
-  });
   it('Pause keeps the Feed that is shown, also while another one runs', async () => {
     await renderPage(page, { state: 'two' });
-    const shop = await screen.findByRole('tab', { name: /^Candle shop/ }, { timeout: 5000 });
-    expect(shop).toHaveAttribute('aria-selected', 'true');
-    await userEvent.click(await screen.findByRole('button', { name: 'Pause' }));
-    expect((await screen.findAllByRole('button', { name: 'Go on' }, { timeout: 5000 })).length).toBeGreaterThan(0);
-    expect(tab(/^Candle shop/)).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(moreButton, SOON).not.toBeNull();
+    const menu = async (): Promise<string[]> => {
+      await userEvent.click(moreButton()!);
+      return (await screen.findAllByRole('menuitem')).map((x) => x.textContent ?? '');
+    };
+    // The other Feed is in the menu, so the one that is shown is not.
+    expect(await menu()).toContain('API docs');
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Pause' }));
+    expect(await screen.findByRole('button', { name: 'Go on' }, SOON)).toBeVisible();
+    const after = await menu();
+    expect(after).toContain('API docs');
+    expect(after).toContain('Go on');
+    expect(after).not.toContain('Pause');
+    expect(engineOf('two')!.feeds.map((f) => [f.wire.name, f.wire.state])).toEqual(expect.arrayContaining([['CLI launch', 'paused'], ['API docs', 'running']]));
   });
 });
 
-describe('the arrow keys on the tabs', () => {
-  it('control: nothing is kept: the keyboard stays on the tabs', async () => {
-    await open();
-    await arrowToMap();
-    expect(document.activeElement).toBe(tab(/^Map/));
-  });
-
-  it('with words kept on the Map: the keyboard stays on the tabs, and the next arrow goes to Now', async () => {
-    await userEvent.click(await open());
-    await screen.findByRole('textbox', { name: 'Your answer to: Price' }, { timeout: 5000 });
+describe('words that are half written on the Map', () => {
+  it('Escape asks before they go, and "Keep editing" leaves them in their field',async () => {
+    await renderPage(page, { state: 'played', path: '/feed?sheet=map' });
+    const map = within(await screen.findByRole('dialog', { name: 'Map' }, SOON));
+    await userEvent.click(await map.findByRole('button', { name: 'Change Price' }, SOON));
+    await screen.findByRole('textbox', { name: 'Your answer to: Price' }, SOON);
     await userEvent.keyboard('12 euros');
-    await arrowToMap();
-    expect(document.activeElement?.getAttribute('role') ?? document.activeElement?.tagName).toBe('tab');
-    await userEvent.keyboard('{ArrowLeft}');
-    await pause();
-    expect(tab(/^Now/)).toHaveAttribute('aria-selected', 'true');
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(await screen.findByRole('button', { name: 'Keep editing' }, SOON));
+    await expect.poll(() => screen.queryByRole('button', { name: 'Keep editing' }), SOON).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Your answer to: Price' })).toHaveValue('12 euros');
+    expect(engineOf('played')!.feeds[0]!.places.find((p) => p.id === 'price')?.value).not.toBe('12 euros');
   });
 });

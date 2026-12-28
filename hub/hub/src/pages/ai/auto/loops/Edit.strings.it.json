@@ -12,6 +12,8 @@
   "pause.title": "Mettere in pausa il ciclo?",
   "pause.effect": "Si ferma finché non lo riprendi.",
   "pause.note": "Se nessuno tiene aperta la chat, la chat potrebbe essere chiusa e il ciclo termina.",
+  "run.title": "Vuoi eseguire il ciclo ora?",
+  "run.effect": "Questa azione riattiva anche il ciclo.",
   "delete.title": "Vuoi eliminare il ciclo?",
   "delete.effect": "Il ciclo si ferma e viene rimosso. La chat resta.",
   "extend.title": "Cambia la scadenza del ciclo",

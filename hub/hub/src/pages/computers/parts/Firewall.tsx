@@ -18,16 +18,20 @@
 // would be hit first.
 // A block that touches SSH (22) or a Hoody kit port needs the computer's name typed: that traffic arrives from the
 // host, so blocking it can cut the computer off from the Hub.
-import { firewallSource, FW_LOCK, useAddRule, useFirewall, useRemoveRule, useNetworkSetting, useResetFirewall, useToggleRule, type RuleVars, type ToggleVars } from '../firewall.data';
-import { alive, capture, heldChanges, onAuthPurge, sendingChanges, useChangesVersion, useCore, useRealms, type Ctx, type HeldChange } from '@core';
+// A change of several steps the person confirmed (Block / Allow internet access, a preset, an edit) goes on to its end when
+// this section goes away; how it ended is then said in a toast with the way back to the Network tab (sayEnd).
+import { firewallSource, FW_LOCK, readRules, useAddRule, useFirewall, useRemoveRule, useNetworkSetting, useResetFirewall, useToggleRule, type RuleVars, type ToggleVars } from '../firewall.data';
+import { alive, capture, computerSel, heldChanges, onAuthPurge, readBeforeSend, sendingChanges, useChangesVersion, useCore, useRealms, type Ctx, type HeldChange } from '@core';
 import { readProblem, refusalOf, unreadableIn, namedBlocked, toggleBlocked, accessPill } from './Firewall.pure';
 import type { T, Outcome } from './Firewall.pure';
 export { readProblem, shownOrder, refusalOf, namedBlocked, toggleBlocked, accessPill } from './Firewall.pure';
 export type { ReadProblem } from './Firewall.pure';
-import { AnatomySection, artShield, AskAgentDrawer, Band, Button, ChoiceCards, createColumnHelper, DataTable, ConfirmDialog, DangerConfirm, Drawer, Drawing, EmptyState, FormFooter, FormSection, IconMark, IpAllowlistField, readIpFrom, resetAskAgentForTests, Row, SegmentedControl, Select, Stack, StatusPill, Switch, TextField, ReasonButton, useAskAgent, Verdict, useStrings, withAskAgent, type IconName, type IpDetails, type OutcomeLike, type RowActionEntry, type SectionActions, type SectionState } from '@kit';
+import { AnatomySection, artShield, AskAgentDrawer, Band, Button, ChoiceCards, createColumnHelper, DataTable, ConfirmDialog, DangerConfirm, Drawer, Drawing, EmptyState, FormFooter, FormSection, IconMark, IpAllowlistField, readIpFrom, resetAskAgentForTests, Row, SegmentedControl, Select, showToast, Stack, StatusPill, Switch, TextField, ReasonButton, useAskAgent, useGo, Verdict, useStrings, withAskAgent, type IconName, type IpDetails, type OutcomeLike, type RowActionEntry, type SectionActions, type SectionState } from '@kit';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useMyIp } from '../data';
+import { links } from '../links';
 import type { Computer } from '../types';
+import { runOf, useRun, withRun } from './Firewall.runs';
 import {
   addProved,
   agentStartOf,
@@ -60,6 +64,7 @@ import { shownAccess } from './NetworkSetting.logic';
 import { ExitIp } from './ExitIp';
 import { QuietNote } from './TabA';
 import strings from './Firewall.strings.en.json';
+import networkStrings from './Network.strings.en.json';
 import f from './Firewall.module.css';
 import s from './parts.module.css';
 const shownWithIndex = (rs: readonly FwRule[]) => {
@@ -108,6 +113,8 @@ type Ask =
   | { kind: 'cut'; ports: number[]; intent: Intent }
   | { kind: 'preset'; id: PresetId; addresses: string }
   | { kind: 'reset' };
+/** A refusal keeps core's result (code, status, trace id) for the kit's Details; the page's own sentence stays. */
+interface Notice { tone: 'neutral' | 'warn' | 'danger'; text: string; error?: Outcome }
 interface Left { old: FwRule; added: FwRule }
 /** What a typed lock-out confirmation goes on to do, kept as data: it runs through the handlers of the render the
  *  press happens in, so it is judged against the list as read then (a saved callback would judge an older list). */
@@ -130,9 +137,13 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
   const holds = useHolds(c.id, realm);
   const sending = useSending(c.id, realm);
   const [busy, setBusy] = useState(false);
-  // This page's own Block / Allow run (several changes, a read between each): while it runs the section says so, and
-  // the rules read mid-run are not shown as a group someone left half done.
-  const [groupRun, setGroupRun] = useState<'on' | 'off' | null>(null);
+  // A change of several steps of this computer, started here or by this section before it was left (Firewall.runs.ts). A Block /
+  // Allow run (a read between its changes): while it runs the section says so, and the rules read mid-run are not
+  // shown as a group someone left half done.
+  const account = useCore().account ?? '';
+  const runKey = agentKey(account, realm, c.id);
+  const run = useRun(runKey);
+  const groupRun = run === 'steps' ? null : run;
   // Read at the moment of sending, not from the last render: a dialog opened earlier, or an edit's second step after
   // an await, must not send while another change of this computer is on its way or held (rules have no id).
   const busyRef = useRef(false);
@@ -146,21 +157,49 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
   const settingBlocks = net.setting === 'blocks';
   const settingRef = useRef(net.setting);
   settingRef.current = net.setting;
-  // A change of several steps (an edit's remove, a preset's rules, the Internet access group) belongs to the view it
-  // started in: once this section is gone (another tab or computer shown) or the context it started in ended (account,
-  // realm or computer switched: core's alive), no later step is read or sent. `ctx` is the one captured at its start.
+  // A change of several steps (an edit's remove, a preset's rules, the Internet access group) goes on when this section is
+  // gone (another tab, page or computer shown): it was confirmed, and half of it would leave the computer less closed than the
+  // person thinks. Once the context it started in ended (account or realm switched, sign-out: core's alive), no later step is
+  // read or sent. `ctx` is the one captured at its start; the section is keyed by its computer, so `c` stays the run's own.
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
-  const waitNow = (ctx?: Ctx) => !mounted.current || (!!ctx && !alive(ctx)) || !canWriteRef.current || busyRef.current || holdsOf(realm, c.id).length > 0 || sendingOf(realm, c.id) > 0;
+  const waitNow = (ctx?: Ctx) => (!!ctx && !alive(ctx)) || !canWriteRef.current || busyRef.current || holdsOf(realm, c.id).length > 0 || sendingOf(realm, c.id) > 0;
+  /** As waitNow, for a press: a run of several steps on this computer, between two of its sends, keeps it off too. */
+  const waitPress = () => runOf(runKey) !== null || waitNow();
+  /** The rules read now, between two steps. A section that goes away cancels its own read: the run then reads by itself. */
+  const rulesNow = async (): Promise<FwList | undefined> => {
+    if (mounted.current) {
+      // Only a fresh answer counts; without a connection there is none at once, so nothing goes out later by itself.
+      const got = await readBeforeSend(q.refetch);
+      if (mounted.current) return got?.data;
+    }
+    return readRules(c.id);
+  };
   const waitText = () => (canWriteRef.current ? t('fw.wait', { name: c.name }) : t('ni.reason.noWrite', { name: c.name }));
   const [editing, setEditing] = useState<Editing | null>(null);
   const [formOutcome, setFormOutcome] = useState<FormOutcome | undefined>(undefined);
   const [ask, setAsk] = useState<Ask | null>(null);
-  // A refusal keeps core's result (code, status, trace id) for the kit's Details; the page's own sentence stays.
-  const [notice, setNotice] = useState<{ tone: 'neutral' | 'warn' | 'danger'; text: string; error?: Outcome } | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const go = useGo();
+  const tabName = useStrings(networkStrings)('network.tab');
+  /** How a change of several steps ended: on this section while it shows, else in a toast wherever the person is now.
+   *  `stays` says, without this page beside it, what is in place when the change did not get to its end. */
+  const sayEnd = (n: Notice, ctx: Ctx, stays?: { title?: string; body: string }) => {
+    if (mounted.current) return setNotice(n);
+    // Another account is shown: this one's computer is not its business.
+    if (capture().account !== ctx.account) return;
+    const at = `${c.name} · ${t('fw.title')}`;
+    if (n.tone === 'neutral') return void showToast({ title: n.text, body: at, tone: 'ok' });
+    showToast({ /* noDetails: the Network tab it opens shows the rules, and a held change with its own Check again */
+      title: stays?.title ?? at,
+      body: stays?.body ?? n.text,
+      tone: 'error',
+      ...(alive(ctx) ? { action: { label: tabName, onAction: () => go(links.network(computerSel(c))) } } : {}),
+    });
+  };
   const [left, setLeft] = useState<Left | null>(null);
   // The open confirm names the computer it was opened for; it shows (and sends) only while that computer is still the one
   // shown and this sign-in can still write (a boolean followed the page to another computer).
@@ -179,8 +218,7 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
   // The timer depends on the stable refetch only, so other renders (typing in a form) never restart its countdown.
   // Its deadline lives per realm and computer (agentPolls), so a late 'sent' reaches whichever Firewall shows the
   // computer then, and another computer never polls for it.
-  const account = useCore().account ?? '';
-  const pollUntil = useAgentPoll(agentKey(account, realm, c.id));
+  const pollUntil = useAgentPoll(runKey);
   const agentAsk = useFirewallAsk(c, account, realm, l, q.isError, { run: () => void q.refetch(), busy: q.isFetching });
   const withAskIfRead = (a: SectionActions) => (l && !q.isPending ? withAskAgent(a, agentAsk.action) : a);
   const refetch = q.refetch;
@@ -210,15 +248,15 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
     if (staleAsk) setAsk(null);
   }, [staleAsk]);
 
-  const waiting = busy || holds.length > 0 || sending > 0;
+  // This page's own send or run of several steps is not "another" change: it is named as the person's own.
+  const own = busy || run !== null;
+  const waiting = own || holds.length > 0 || sending > 0;
   // A failed re-read keeps the last list on screen for drafts and open dialogs, but nothing is sent against it:
   // every write waits for a successful read, and says so.
   const stale = q.isError;
   const locked = !canWrite || waiting || !l || stale;
   // A standing reason on a control that is off: it claims nothing about what was sent (this page's own change may be
   // the one on its way). 'fw.wait' ("nothing was sent") is only for a press that was refused (sayWait, the form).
-  // This page's own send (or its Block / Allow run) is not "another" change: it is named as the person's own.
-  const own = busy || groupRun !== null;
   const waitWhyOwn = own ? t('fw.reason.own', { name: c.name }) : t('ni.reason.wait', { name: c.name });
   const lockedWhy = stale ? t('fw.reason.stale', { name: c.name }) : waitWhyOwn;
   const waitWhyText = !canWrite ? t('ni.reason.noWrite', { name: c.name }) : waitWhyOwn;
@@ -259,68 +297,54 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
   /** The second step of an edit: remove the old rule once a fresh read shows the new one and names the old alone.
    *  While it reads and removes, the page says it is working; "the old rule is still there" (`left`, with Remove it)
    *  is set only once the old rule is known to stay or the remove's outcome is unknown or refused. */
-  const removeOld = async (lf: Left, ctx: Ctx = capture()) => {
-    if (waitNow(ctx)) {
+  const removeOld = async (lf: Left, ctx: Ctx) => {
+    const stay = (n: Notice) => {
       setLeft(lf);
-      return sayWait();
-    }
+      sayEnd(n, ctx, { body: t('fw.left.text', { old: ruleSentence(lf.old, t), added: ruleSentence(lf.added, t) }) });
+    };
+    if (waitNow(ctx)) return stay({ tone: 'warn', text: waitText() });
     setNotice({ tone: 'neutral', text: t('fw.edit.working') });
-    const res = await q.refetch();
-    if (!mounted.current || !alive(ctx)) return;
-    // Only a successful fresh read counts: a failed refetch still carries the cached list.
-    const fresh = res.isSuccess ? res.data : undefined;
-    if (!fresh) {
-      setLeft(lf);
-      setNotice({ tone: 'warn', text: t('fw.left.readFailed') });
-      return;
-    }
-    if (!addProved({ computer: c.id, key: exactKey(lf.added) }, [[fresh]])) {
-      setLeft(lf);
-      setNotice({ tone: 'warn', text: t('fw.left.notShown') });
-      return;
-    }
+    const fresh = await rulesNow();
+    if (!fresh || !alive(ctx)) return stay({ tone: 'warn', text: t('fw.left.readFailed') });
+    if (!addProved({ computer: c.id, key: exactKey(lf.added) }, [[fresh]])) return stay({ tone: 'warn', text: t('fw.left.notShown') });
     const list = fresh[lf.old.direction];
-    if (unreadableIn(fresh, lf.old.direction) > 0) {
-      setLeft(lf);
-      setNotice({ tone: 'warn', text: t('fw.match.unreadable') });
-      return;
-    }
+    if (unreadableIn(fresh, lf.old.direction) > 0) return stay({ tone: 'warn', text: t('fw.match.unreadable') });
     const index = list.findIndex((r) => exactKey(r) === exactKey(lf.old));
     if (index < 0) {
       setLeft(null);
-      setNotice({ tone: 'neutral', text: t('fw.edit.done') });
+      sayEnd({ tone: 'neutral', text: t('fw.edit.done') }, ctx);
       return;
     }
     const m = matchesOf(list, index, 'remove');
-    if (!m.first || m.others > 0) {
-      setLeft(lf);
-      setNotice({ tone: 'warn', text: m.first ? t('fw.left.notAlone', { count: m.others }) : t('fw.left.notFirst') });
-      return;
-    }
-    if (waitNow(ctx)) {
-      setLeft(lf);
-      return sayWait();
-    }
+    if (!m.first || m.others > 0) return stay({ tone: 'warn', text: m.first ? t('fw.left.notAlone', { count: m.others }) : t('fw.left.notFirst') });
+    if (waitNow(ctx)) return stay({ tone: 'warn', text: waitText() });
     const sent = send(() => muts[lf.old.direction].remove.mutateAsync({ computer: c.id, rule: list[index] as FwRule }));
     // send() clears the last line as it starts: the edit's own remove says it is working until its answer is in.
     setNotice({ tone: 'neutral', text: t('fw.edit.working') });
     const r = await sent;
     if (r.outcome === 'done') {
       setLeft(null);
-      setNotice({ tone: 'neutral', text: t('fw.edit.done') });
+      sayEnd({ tone: 'neutral', text: t('fw.edit.done') }, ctx);
       return;
     }
     // Unknown (held, never resent; a read settles it) or refused: the old rule may still be there.
+    if (!isPending(r)) return stay({ tone: 'danger', text: refusalText(r), error: r });
     setLeft(lf);
-    if (isPending(r)) setNotice(null);
-    else setNotice({ tone: 'danger', text: refusalText(r), error: r });
+    setNotice(null);
+    if (!mounted.current) sayEnd({ tone: 'warn', text: t('fw.held.remove', { rule: ruleSentence(lf.old, t) }) }, ctx);
+  };
+  /** Remove it, on an edit whose old rule stayed. */
+  const removeLeft = async (lf: Left) => {
+    if (waitPress()) return sayWait();
+    const ctx = capture();
+    await withRun(runKey, 'steps', () => removeOld(lf, ctx));
   };
 
   const submit = async (e: Editing) => {
     const ctx = capture();
     const rule = ruleOfForm(e.form);
     setFormOutcome(undefined);
-    if (waitNow()) {
+    if (waitPress()) {
       setFormOutcome({ kind: 'failed', message: t('fw.wait', { name: c.name }) });
       return;
     }
@@ -351,15 +375,21 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
       return;
     }
     const lf: Left = { old: e.old, added: plan.add };
-    const r = await send(() => muts[plan.add.direction].add.mutateAsync({ ...addVars(plan.add) }));
-    if (r.outcome === 'done') {
-      setEditing(null);
-      await removeOld(lf, ctx);
-    } else if (isPending(r)) {
-      // The add may have gone through: its hold says so; the old rule stays until it is checked.
-      setEditing(null);
-      setLeft(lf);
-    } else setFormOutcome({ kind: 'failed', message: refusalText(r), error: r });
+    await withRun(runKey, 'steps', async () => {
+      const r = await send(() => muts[plan.add.direction].add.mutateAsync({ ...addVars(plan.add) }));
+      if (r.outcome === 'done') {
+        setEditing(null);
+        await removeOld(lf, ctx);
+      } else if (isPending(r)) {
+        // The add may have gone through: its hold says so; the old rule stays until it is checked.
+        setEditing(null);
+        setLeft(lf);
+        if (!mounted.current) sayEnd({ tone: 'warn', text: t('fw.held.add', { rule: ruleSentence(lf.added, t) }) }, ctx);
+      } else {
+        setFormOutcome({ kind: 'failed', message: refusalText(r), error: r });
+        if (!mounted.current) sayEnd({ tone: 'danger', text: refusalText(r), error: r }, ctx);
+      }
+    });
   };
   /** Every way a rule can be switched on or added passes here: a block on SSH or a kit port asks for the name. */
   const runIntent = (i: Intent) => {
@@ -376,7 +406,7 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
 
   const runDelete = async (rule: FwRule) => {
     setAsk(null);
-    if (waitNow()) return sayWait();
+    if (waitPress()) return sayWait();
     if (!l || namedBlocked(l, rule, 'remove').why) return setNotice({ tone: 'warn', text: t('fw.match.changed') });
     const r = await send(() => muts[rule.direction].remove.mutateAsync({ computer: c.id, rule }));
     if (r.outcome === 'done') {
@@ -386,16 +416,19 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
   };
   const runToggle = async (rule: FwRule) => {
     setAsk(null);
-    if (waitNow()) return sayWait();
+    if (waitPress()) return sayWait();
     if (!l || toggleBlocked(l, rule)) return setNotice({ tone: 'warn', text: t('fw.match.changed') });
     const v: ToggleVars = { computer: c.id, rule, state: rule.state === 'enabled' ? 'disabled' : 'enabled' };
     const r = await send(() => muts[rule.direction].toggle.mutateAsync(v));
     if (r.outcome !== 'done' && !isPending(r)) setNotice({ tone: 'danger', text: refusalText(r), error: r });
   };
   const runPreset = async (rules: FwRule[]) => {
-    const ctx = capture();
     setAsk(null);
-    if (waitNow(ctx)) return sayWait();
+    if (waitPress()) return sayWait();
+    const ctx = capture();
+    await withRun(runKey, 'steps', () => presetSteps(rules, ctx));
+  };
+  const presetSteps = async (rules: FwRule[], ctx: Ctx) => {
     const have = new Set(l ? [...l.ingress, ...l.egress].map(exactKey) : []);
     let added = 0;
     for (const [i, rule] of rules.entries()) {
@@ -404,23 +437,26 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
         continue;
       }
       // Each send is judged at its own moment: a change of this computer that started meanwhile stops the rest.
+      const partial = t('fw.preset.partial', { done: added, total: rules.length, count: rules.length });
       if (i > 0 && waitNow(ctx)) {
-        setNotice({ tone: 'warn', text: `${t('fw.preset.partial', { done: added, total: rules.length, count: rules.length })} ${canWriteRef.current ? t('fw.preset.stoppedWait', { name: c.name }) : t('ni.reason.noWrite', { name: c.name })}` });
+        const text = `${partial} ${canWriteRef.current ? t('fw.preset.stoppedWait', { name: c.name }) : t('ni.reason.noWrite', { name: c.name })}`;
+        sayEnd({ tone: 'warn', text }, ctx, { body: alive(ctx) ? text : partial });
         return;
       }
       const r = await send(() => muts[rule.direction].add.mutateAsync(addVars(rule)));
       if (r.outcome === 'done') added++;
       else {
         // Stop at the first that did not go: an unknown one is held (shown below), the rest were not sent.
-        setNotice({ tone: isPending(r) ? 'warn' : 'danger', text: `${t('fw.preset.partial', { done: added, total: rules.length, count: rules.length })} ${isPending(r) ? t('fw.preset.stoppedUnknown') : refusalText(r)}`, ...(isPending(r) ? {} : { error: r }) });
+        if (isPending(r)) sayEnd({ tone: 'warn', text: `${partial} ${t('fw.preset.stoppedUnknown')}` }, ctx, { body: `${partial} ${t('fw.held.add', { rule: ruleSentence(rule, t) })}` });
+        else sayEnd({ tone: 'danger', text: `${partial} ${refusalText(r)}`, error: r }, ctx);
         return;
       }
     }
-    setNotice({ tone: 'neutral', text: t('fw.preset.done', { total: rules.length, count: rules.length }) });
+    sayEnd({ tone: 'neutral', text: t('fw.preset.done', { total: rules.length, count: rules.length }) }, ctx);
   };
   const runReset = async () => {
     setAsk(null);
-    if (waitNow()) return sayWait();
+    if (waitPress()) return sayWait();
     const r = await send(() => reset.mutateAsync({ computer: c.id }));
     if (r.outcome === 'done') {
       setLeft(null);
@@ -437,36 +473,46 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
   const runGroup = async (mode: 'on' | 'off') => {
     setNiAsk(null);
     if (!canWrite) return;
+    if (waitPress()) return sayWait();
     const ctx = capture();
-    setGroupRun(mode);
-    try {
-      await runGroupSteps(mode, ctx);
-    } finally {
-      setGroupRun(null);
-    }
+    await withRun(runKey, mode, () => runGroupSteps(mode, ctx));
   };
   const runGroupSteps = async (mode: 'on' | 'off', ctx: Ctx) => {
     const stoppedAt = (n: number) => (n > 0 ? `${t('ni.stopped', { count: n })} ` : '');
     let done = 0;
+    // The switch's own rules in place, from the last read and the changes made since (null: not read yet).
+    let have: number | null = null;
+    /** It stopped: said here, or away from here what that leaves open ("Partly blocked" with the count). */
+    const stop = (n: Notice, held?: string) => {
+      const total = NO_INTERNET_RULES.length;
+      const partly = have !== null && have > 0 && have < total;
+      sayEnd(n, ctx, partly ? { title: t('ni.partlyState'), body: `${t('ni.partial', { name: c.name, have: have ?? 0, total })}${held ? ` ${held}` : ''}` }
+        : { body: held ?? (alive(ctx) ? n.text : t(have === total ? 'ni.now.on' : have === 0 ? 'ni.now.off' : 'ni.unknown', { name: c.name })) });
+    };
     for (;;) {
-      if (waitNow(ctx)) return done ? setNotice({ tone: 'warn', text: `${stoppedAt(done)}${waitText()}` }) : sayWait();
-      const res = await q.refetch();
-      const fresh = res.isSuccess ? res.data : undefined;
-      if (waitNow(ctx)) return done ? setNotice({ tone: 'warn', text: `${stoppedAt(done)}${waitText()}` }) : sayWait();
+      if (waitNow(ctx)) return stop({ tone: 'warn', text: `${stoppedAt(done)}${waitText()}` });
+      const fresh = await rulesNow();
+      if (fresh) have = inPlace(fresh);
+      if (waitNow(ctx)) return stop({ tone: 'warn', text: `${stoppedAt(done)}${waitText()}` });
       const next = fresh ? nextStep(fresh, mode) : ({ kind: 'unknown' } as const);
-      if (next.kind === 'unknown') return setNotice({ tone: 'warn', text: `${stoppedAt(done)}${t('ni.readFailed')}` });
-      if (next.kind === 'blocked') return setNotice({ tone: 'warn', text: `${stoppedAt(done)}${t(next.why === 'twins' ? 'ni.blockedErr' : 'ni.blockedOther')}` });
-      if (next.kind === 'done') return setNotice({ tone: 'neutral', text: t(mode === 'on' ? 'ni.done.on' : settingRef.current === 'open' ? 'ni.done.off' : 'ni.done.offSetting', { name: c.name }) });
+      if (next.kind === 'unknown') return stop({ tone: 'warn', text: `${stoppedAt(done)}${t('ni.readFailed')}` });
+      if (next.kind === 'blocked') return stop({ tone: 'warn', text: `${stoppedAt(done)}${t(next.why === 'twins' ? 'ni.blockedErr' : 'ni.blockedOther')}` });
+      if (next.kind === 'done') return sayEnd({ tone: 'neutral', text: t(mode === 'on' ? 'ni.done.on' : settingRef.current === 'open' ? 'ni.done.off' : 'ni.done.offSetting', { name: c.name }) }, ctx);
       // The way on names what the page shows after this read: the Blocked choice when off, Finish / Remove when partly set.
-      if (done >= NI_MAX_STEPS) return setNotice({ tone: 'warn', text: t(noInternetState(fresh) === 'off' ? 'ni.limitOff' : 'ni.limit', { count: done }) });
+      if (done >= NI_MAX_STEPS) return stop({ tone: 'warn', text: t(noInternetState(fresh) === 'off' ? 'ni.limitOff' : 'ni.limit', { count: done }) });
       const m = muts[next.rule.direction];
       const rule = next.rule;
       const r = await send(() => (next.kind === 'add' ? m.add.mutateAsync(addVars(rule)) : m.remove.mutateAsync({ computer: c.id, rule })));
       if (r.outcome !== 'done') {
+        // The context ended while this change was out: whether it is in place is not known here any more, whichever way its
+        // answer came back (lost or cut off), and there is no "Check again" to point to.
+        if (!alive(ctx)) have = null;
         const text = `${stoppedAt(done)}${isPending(r) ? t('ni.stoppedUnknown') : refusalText(r)}`;
-        return setNotice({ tone: isPending(r) ? 'warn' : 'danger', text, ...(isPending(r) ? {} : { error: r }) });
+        if (isPending(r) && alive(ctx)) return stop({ tone: 'warn', text }, t(next.kind === 'add' ? 'fw.held.add' : 'fw.held.remove', { rule: ruleSentence(rule, t) }));
+        return stop({ tone: 'danger', text, error: r });
       }
       done++;
+      if (have !== null && NO_INTERNET_RULES.some((x) => exactKey(x) === exactKey(rule))) have += next.kind === 'add' ? 1 : -1;
     }
   };
   const ni = q.isError ? 'unknown' : noInternetState(l);
@@ -632,8 +678,8 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
               actions={
                 <>
                   {/* A read-only session gets no write action: the notice and Check again stay. */}
-                  {!canWrite ? null : busy ? <ReasonButton size="sm" reason={waitWhyText}>{t('fw.left.remove')}</ReasonButton> : <Button size="sm" onPress={() => void removeOld(left)}>{t('fw.left.remove')}</Button>}
-                  {busy ? <ReasonButton size="sm" reason={waitWhyText}>{t('fw.held.check')}</ReasonButton> : <Button size="sm" variant="ghost" onPress={() => void q.refetch()}>{t('fw.held.check')}</Button>}
+                  {!canWrite ? null : own ? <ReasonButton size="sm" reason={waitWhyText}>{t('fw.left.remove')}</ReasonButton> : <Button size="sm" onPress={() => void removeLeft(left)}>{t('fw.left.remove')}</Button>}
+                  {own ? <ReasonButton size="sm" reason={waitWhyText}>{t('fw.held.check')}</ReasonButton> : <Button size="sm" variant="ghost" onPress={() => void q.refetch()}>{t('fw.held.check')}</Button>}
                 </>
               }
             >
@@ -889,6 +935,7 @@ function RuleDrawer({ editing, busy, locked, lockedWhy, captured, outcome, onCha
       // Unsaved input is a form that differs from how it opened: an untouched one closes without the leave ask.
       dirty={!!editing && !sameForm(editing.form, editing.start)}
       busy={busy}
+      {...(busy ? {} : { guardParams: ['sel', 'tab'] })}
       footer={
         <FormFooter
           // "Unsaved changes" only for a ready form that differs from how it opened (an untouched edit has none).
@@ -1028,7 +1075,7 @@ export function resetAgentStartsForTests(): void {
 
 /**
  * The Agent, through the kit's Ask the Agent: Explain (a fixed question) and "Tell the Agent what you
- * want" each start a NEW Agent conversation with the rules as context (agentStartOf: the computer's name, never its id;
+ * want" each start a NEW Agent conversation with the rules as context (agentStartOf: "this computer", never its name or id;
  * a description's keys hidden and ids shortened; a Tell that may hold a key is refused). The Agent
  * changes rules only with its own tools, which ask the person to approve each
  * change; the list re-reads like any other change. While the last read failed (stale), nothing is asked: a snapshot
@@ -1037,7 +1084,7 @@ export function resetAgentStartsForTests(): void {
 function useFirewallAsk(c: Computer, account: string, realm: string | null | undefined, l: FwList | undefined, stale: boolean, reread: { run: () => void; busy: boolean }) {
   const t = useStrings(strings);
   const key = agentKey(account, realm, c.id);
-  const explainStart = l ? agentStartOf({ kind: 'explain' }, c.name, l, t) : null;
+  const explainStart = l ? agentStartOf({ kind: 'explain' }, l, t) : null;
   return useAskAgent({
     askKey: `firewall:${key}`,
     subject: t('fw.agent.subject', { name: c.name }),
@@ -1053,7 +1100,7 @@ function useFirewallAsk(c: Computer, account: string, realm: string | null | und
       description: t('fw.agent.tellHint'),
       check: (request) => {
         if (!l) return null;
-        const st = agentStartOf({ kind: 'tell', request }, c.name, l, t);
+        const st = agentStartOf({ kind: 'tell', request }, l, t);
         if (st.secret) return { problem: t('fw.agent.secret') };
         if (!st.text) return null;
         return st.fits ? { q: { text: st.text, context: st.context } } : { problem: t('fw.agent.tooLong') };

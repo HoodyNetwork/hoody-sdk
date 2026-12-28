@@ -90,7 +90,7 @@ export function BackgroundWork({ label, lineSays = true, tasks, busyCount, stale
       status: { tone: STATE_TONE[word], label: t(STATE_KEY[word]) },
       statusBelow: true,
       ...(line && report ? { meta: [line, report] as const } : line || report ? { meta: [line || report] as const } : {}),
-      ...(ai ? { actions: { inline: [{ id: `ai-${d.sessionId}`, label: t('task.view.openAI'), name: t('bg.openAIName', { title }), href: ai, icon: 'external' as const }] as const } } : {}),
+      ...(ai ? { actions: { inline: [{ id: `ai-${d.sessionId}`, label: t('task.view.openAI'), name: t('bg.openAIName', { title }), href: ai, icon: 'arrow-right' as const }] as const } } : {}),
     };
   };
   const warn = words?.kind === 'tasks' && words.bg.waiting > 0;

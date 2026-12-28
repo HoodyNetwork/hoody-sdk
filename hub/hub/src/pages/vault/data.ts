@@ -464,7 +464,12 @@ export async function savePut(req: PutRequest): Promise<Change> {
   if (list.kind !== 'rows') return { outcome: 'not_sent', why: 'unread' };
   const existing = list.rows.find((r) => r.key === req.key);
   if (req.mode === 'new' && existing) return { outcome: 'not_sent', why: 'exists' };
-  if (req.mode === 'replace' && !existing) return { outcome: 'not_sent', why: 'gone' };
+  // Deleted since the person saw it: the page's list is read again, or it goes on showing the entry.
+  const gone = async (): Promise<Change> => {
+    if (req.refresh !== false) await refreshAfterChange();
+    return { outcome: 'not_sent', why: 'gone' };
+  };
+  if (req.mode === 'replace' && !existing) return gone();
   // Written since the person saw it: nothing goes out, the page's list shows the newer entry, and `now` is what the next
   // press replaces knowingly.
   const changed = async (now?: string): Promise<Change> => {
@@ -488,6 +493,7 @@ export async function savePut(req: PutRequest): Promise<Change> {
   if (existing) {
     const tag = await entryTag(req.partition, req.key, ctx);
     if (moved()) return { outcome: 'not_sent', why: 'moved' };
+    if (tag === 'gone') return gone();
     if (typeof tag === 'string') return { outcome: 'not_sent', why: tag };
     if ('problem' in tag) return { outcome: 'failed', problem: tag.problem, error: tag.error, unsent: true };
     if (tag.version !== existing.updated_at) return changed(tag.version);
@@ -507,10 +513,11 @@ export async function savePut(req: PutRequest): Promise<Change> {
   // A Replace refused because the entry was written or deleted after its ETag was read: it was sent, and nothing was written.
   if (req.mode === 'replace' && c.outcome === 'failed' && isPrecondition(c.error)) {
     const again = await readListFresh(req.partition);
-    const row = again.kind === 'rows' ? again.rows.find((r) => r.key === req.key) : undefined;
-    if (again.kind === 'rows' && !row) return { outcome: 'refused', why: 'gone' };
     if (req.refresh !== false) await refreshAfterChange();
-    return { outcome: 'refused', why: 'changed', ...(row ? { now: row.updated_at } : {}) };
+    // The list could not be read: written or deleted is not known, so neither is said. The refusal stands as the failure it is.
+    if (again.kind !== 'rows') return c;
+    const row = again.rows.find((r) => r.key === req.key);
+    return row ? { outcome: 'refused', why: 'changed', now: row.updated_at } : { outcome: 'refused', why: 'gone' };
   }
   if (c.outcome === 'done' && req.refresh !== false) await refreshAfterChange();
   return c.outcome === 'done' ? { outcome: 'done', writeId: write_id } : c;
@@ -546,6 +553,13 @@ export interface ImportHooks {
   tickMs?: number;
 }
 
+/** Whether a row's end says that the page's list is old: a save, a name found taken, an entry found written or deleted
+ *  elsewhere (also when the list could not be read to tell which: the 412 alone). */
+function listIsOld(c: Change): boolean {
+  if (c.outcome === 'not_sent') return c.why === 'exists' || c.why === 'changed' || c.why === 'gone';
+  return c.outcome === 'done' || c.outcome === 'refused' || (c.outcome === 'failed' && isPrecondition(c.error));
+}
+
 /** Whether a row's end stops the rest: anything that says the next send would be refused, held or unknown. */
 function endsRun(c: Change): boolean {
   if (c.outcome === 'pending' || c.outcome === 'held' || c.outcome === 'stale') return true;
@@ -560,8 +574,8 @@ function endsRun(c: Change): boolean {
  * stops the run at once; so does Stop, a moved epoch and any end that would refuse the next row. Every row not sent
  * is reported `stopped`, never unknown. Returns whether the loop stopped early (true) or went through every row
  * (false), whatever each row's own end: a refused or vanished row does not stop it. The page's list and counts are
- * refreshed once, before it returns, when a row was saved or found taken; never after each row (that was a list and a
- * count read per row, which also spent the vault's rate limit).
+ * refreshed once, before it returns, when a row's end says the list is old (listIsOld); never after each row (that was a
+ * list and a count read per row, which also spent the vault's rate limit).
  */
 export async function runImport(p: Partition, steps: readonly ImportStep[], epochAtStart: number, h: ImportHooks): Promise<boolean> {
   let changed = false;
@@ -589,8 +603,7 @@ async function sendSteps(p: Partition, steps: readonly ImportStep[], epochAtStar
     if (h.stopped() || epochAtStart !== epoch) return stopRest(i);
     const s = steps[i]!;
     const c = await savePut({ partition: p, key: s.key, mode: s.mode, value: h.value(i), password: h.password(), epoch: epochAtStart, ...(s.seen !== undefined ? { seen: s.seen } : {}), still: () => !h.stopped() && epochAtStart === epoch, refresh: false });
-    // The ends after which savePut alone would have refreshed: a save, and a name found taken.
-    if (c.outcome === 'done' || (c.outcome === 'not_sent' && c.why === 'exists')) changed();
+    if (listIsOld(c)) changed();
     if (c.outcome === 'failed' && c.problem.kind === 'rate') {
       // (a 429 on the read before the PUT: no PUT of this row went out by it)
       if (!c.unsent) refused429 = i;

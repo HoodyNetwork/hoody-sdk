@@ -22,7 +22,7 @@ vi.mock('./changes', async (orig) => {
 vi.mock('./link/LinkBand', () => ({ LinkBand: () => <div data-testid="link-band" /> }));
 
 // Both sides on atlas: pane A in Ada's home folder, pane B in a second top-level folder.
-const TWO = '/files?a=atlas.00a1&ap=%2Fhome%2Fada&b=atlas.00a1&bp=%2Fsrv&panes=two';
+const TWO = '/files?files=old&a=atlas.00a1&ap=%2Fhome%2Fada&b=atlas.00a1&bp=%2Fsrv&panes=two';
 
 describe('both sides on one computer', () => {
   it('on a phone, side B drawn alone shows every band: held changes of pane A’s folder, uploads and the link band', async () => {

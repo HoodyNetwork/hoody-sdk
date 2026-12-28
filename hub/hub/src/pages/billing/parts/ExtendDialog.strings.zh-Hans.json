@@ -34,7 +34,7 @@
   "ext.freeTitle": "无需续租",
   "ext.free": "免费服务器没有到期日，无需续租。",
   "ext.sliceTitle": "通过订阅续费",
-  "ext.slice": "此处只能续租 Bare metal 服务器。付费服务器通过订阅续费。",
+  "ext.slice": "此处只能续租物理服务器。付费服务器通过订阅续费。",
   "ext.endedTitle": "租约已结束",
   "ext.ended": "这笔租约已结束，无法再续租。",
   "ext.noPriceTitle": "暂无续租价格",

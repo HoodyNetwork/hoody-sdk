@@ -1,157 +1,307 @@
-// A Bot and its Feed, from the Bot's side: over its chat box one framed line for the Feed it is in, with the way there; in Details
-// one row that names its Feeds, or the quiet way to put it into one; and the Feed itself beside the conversation. None of them
-// changes anything: that is the Feed's own page and its view here (pages/feed/beside.tsx).
-import { capture, chooseComputer, isRealmId, useCore, useCurrentComputer } from '@core';
-import { Band, Button, CountBadge, Drawer, Icon, IconButton, PanelFrame, Row, Skeleton, TextButton, useContributions, useGo, usePageLink, useStringParts, useStrings } from '@kit';
-import { Suspense } from 'react';
-import { links as feedLinks } from '../../feed/links';
-import { computerTarget, useBotFeeds } from '../data';
-import { feedsWith, type BotFeed } from '../inFeed';
+// A Bot and its Feed, from the Bot's side: the tab "Feed" with its cards, the same cards beside the conversation where a wide
+// window has room for both, over the chat box one framed line that says how many questions wait there, and in Details one row that
+// names its Feeds. The line and the row lead to the tab. None of them changes anything: that is the Feed's own view
+// (pages/feed/beside.tsx), which the tab and the side show, never both at once.
+import { chooseComputer, computerHref, computerSel, isRealmId, useCore, useCurrentComputer } from '@core';
+import { Band, Button, Drawing, EmptyState, ErrorState, IconButton, LinkButton, PanelFrame, Row, Skeleton, TextButton, artFeed, useContributions, useGo, usePageLink, usePaneWidth, useStringParts, useStrings, type EmptyStateProps, type PaneRange } from '@kit';
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { NEW, fromBot, links as feedLinks } from '../../feed/links';
+import { computerTarget, rereadBotFeeds, useBotFeeds, useFeedsThere, type Computer } from '../data';
+import { PUT } from '../fromFeed';
+import { feedsWith, type BotFeed, type OwnFeed } from '../inFeed';
+import { botLinks } from '../links';
 import { parseBotKey } from '../logic';
+import { AgentTooOld } from './AgentTooOld';
 import strings from './InFeed.strings.en.json';
+import { PanelEdge, type PanelWidth } from './PanelEdge';
+import { focusLost } from './paneFocus';
 import s from './pane.module.css';
 
+/** Until the Feeds are read and the Feed's own view is loaded. */
+const READING = <Skeleton variant="card" rows={3} />;
+
+/** The Feed page's own view for a Bot, as the shell hands it on; undefined where this Hub has none. */
+const useView = () => useContributions().tileViews.find((v) => v.pageId === 'feed' && v.id === 'beside');
+
 interface Here {
-  bot: string;
   /** The Feeds this Bot is in, first the one that is meant where nobody named one (feed/links.ts byNeed). */
-  mine: readonly BotFeed[];
+  mine: readonly OwnFeed[];
   all: readonly BotFeed[];
-  open: (path: string) => void;
 }
 
 /** null: nothing is known of Feeds there, or this Hub has no Feed page. */
 function useHere(botKey: string): Here | null {
   const feeds = useBotFeeds(botKey);
   const page = usePageLink('feed');
-  const go = useGo();
-  const { realm: shown } = useCore();
+  const view = useView();
   const at = parseBotKey(botKey);
-  // The Feed's page is of one realm. The Feeds of a Bot of Global are on it only while All realms is shown, so while one realm
-  // is, nothing leads there.
-  if (!feeds || !page || !at || !(isRealmId(at.realm) || (at.realm === 'global' && shown === 'all'))) return null;
-  // The Feed's page shows the Hub's own computer and realm, and the Bot's may be others.
-  const open = (path: string): void => {
-    if (capture().target?.container.id !== at.computerId) {
-      const { project, container } = computerTarget(at.computerId);
-      chooseComputer({ id: container.id, project_id: project.id, ...(container.server_name !== undefined ? { server_name: container.server_name } : {}) });
-    }
-    go(isRealmId(at.realm) && shown !== at.realm ? `${path}&open_realm=${at.realm}` : path);
-  };
-  return { bot: at.id, mine: feedsWith(feeds, at.id), all: feeds, open };
+  return feeds && page && view && at ? { mine: feedsWith(feeds, at.id), all: feeds } : null;
 }
 
-/** The Feed page's own view for a Bot, as the shell hands it on; undefined where this Hub has none. */
-const useView = () => useContributions().tileViews.find((v) => v.pageId === 'feed' && v.id === 'beside');
-
-/** Whether the Feed can stand beside this Bot's conversation: its agent has Feeds, and the Bot is of the computer and the realm
- *  the Hub shows (All realms: Global), which are the ones the Feed's view reads. For any other Bot the ways here lead to the
- *  Feed's page. */
-export function useFeedBeside(botKey: string): boolean {
-  const feeds = useBotFeeds(botKey);
+/** The tab "Feed" and its number: how many questions wait in this Bot's Feeds. null: this Hub has no Feed page, so no such tab. */
+export function useFeedTab(botKey: string): { waits: number } | null {
+  const here = useHere(botKey);
+  const page = usePageLink('feed');
   const view = useView();
+  return page && view ? { waits: here?.mine.reduce((n, f) => n + f.waits, 0) ?? 0 } : null;
+}
+
+/** Whether this Bot's Feed can stand beside its conversation: the Bot is in one, on the computer and in the realm the Hub shows
+ *  (the cards are always of those). Everything else the tab says. null: its Feeds are still read. */
+export function useFeedBeside(botKey: string): boolean | null {
+  const here = useHere(botKey);
+  const reading = useFeedsThere(botKey).now.k === 'reading';
   const shown = useCurrentComputer();
   const { realm } = useCore();
   const at = parseBotKey(botKey);
-  return feeds !== null && view !== undefined && at !== null && at.computerId === shown?.container.id && at.realm === (realm === 'all' ? 'global' : realm);
+  if (!here) return reading ? null : false;
+  return here.mine.length > 0 && at !== null && at.computerId === shown?.container.id && at.realm === (realm === 'all' ? 'global' : realm);
 }
 
-/** The Feed beside the conversation, in the place Details has; where there is no room for both (`sheet`), a drawer over it. The
- *  conversation stays as it is under both: its place, and what is written in the chat box. `feed` is the one it shows ('' while
- *  none was named, or the Bot is in none), and `onFeed` hears of another one chosen in it: its page button opens that same one. */
-export function FeedPanel({ botKey, name, feed, sheet, onFeed, onClose }: { botKey: string; name: string; feed: string; sheet: boolean; onFeed: (feed: string) => void; onClose: () => void }) {
+/** Kept like the width of a panel, and in the same place: 1, the Feed stands beside the conversation. */
+const SIDE: PaneRange = { min: 0, max: 1, def: 0 };
+
+/** The person's choice to have the Feed beside the conversation. This browser remembers it, for every Bot. */
+export function useFeedSide(): [boolean, (on: boolean) => void] {
+  const [kept, keep] = usePaneWidth('bots', 'feed-side', SIDE);
+  return [kept === 1, useCallback((on: boolean) => keep(on ? 1 : 0), [keep])];
+}
+
+/** On Messages: opens the Feed beside the conversation and closes it. Its number stands on the tab under it. Pressed says that it is
+ *  open, so its name is its word in both cases. */
+export function FeedToggle({ isOpen, onPress }: { isOpen: boolean; onPress: () => void }): ReactNode {
   const t = useStrings(strings);
-  const here = useHere(botKey);
+  return <Button data-header-fold="feed" data-feed-toggle="" variant="ghost" pressed={isOpen} onPress={onPress}>{t('row')}</Button>;
+}
+
+interface SideProps {
+  botKey: string;
+  /** As on the tab: '' while none was named. */
+  feed: string;
+  width: PanelWidth;
+  onFeed: (feed: string) => void;
+  /** Shows the same Feed in the tab. */
+  onTab: () => void;
+  onClose: () => void;
+}
+
+/** The Feed beside the conversation, in the place Details has. The conversation stays as it is: its place, and what is written in
+ *  the chat box. */
+export function FeedSide({ botKey, feed, width, onFeed, onTab, onClose }: SideProps): ReactNode {
+  const t = useStrings(strings);
   const View = useView()?.Component;
-  const shown = feed !== '' ? feed : here?.mine[0]?.id;
-  const page = here ? <IconButton icon="maximize" label={t('page')} onPress={() => here.open(shown ? feedLinks.item(shown) : feedLinks.list)} /> : null;
+  const box = useRef<HTMLDivElement>(null);
+  useCountAgain(box);
+  /** The Feed's own menu stands in the head, between the two buttons. */
+  const [menuAt, setMenuAt] = useState<HTMLElement | null>(null);
   const target = `${botKey}~`;
-  // `data-panel-sections`: the frame around it gives up its padding, for the Feed has its own edge and scrolls by itself.
-  const body = (
-    <div className={s.feedBeside} data-panel-sections="">
-      {View && (
-        <Suspense fallback={<Skeleton variant="card" rows={3} />}>
-          <View target={feed === '' ? botKey : `${target}${feed}`} onTarget={(now) => onFeed(now.startsWith(target) ? now.slice(target.length) : '')} />
-        </Suspense>
-      )}
-    </div>
-  );
-  if (sheet) {
-    return (
-      <Drawer overlayId="bots-feed-drawer" resizeKey="bots-feed" size="sm" title={t('row')} subtitle={name} actions={page} isOpen onOpenChange={(open) => { if (!open) onClose(); }}>
-        {body}
-      </Drawer>
-    );
-  }
   return (
     <aside className={s.inspector} data-feed-panel="" aria-label={t('row')} tabIndex={-1}>
-      <PanelFrame title={t('row')} actions={<>{page}<IconButton icon="x" label={t('close')} onPress={onClose} /></>}>{body}</PanelFrame>
+      <PanelEdge width={width} of="feed" onClose={onClose} />
+      <PanelFrame title={t('row')} actions={<><Button size="sm" variant="ghost" onPress={onTab}>{t('side.tab')}</Button><span ref={setMenuAt} className={s.feedMenu} /><IconButton icon="x" label={t('side.close')} onPress={onClose} /></>}>
+        {/* `data-panel-sections`: the frame around it gives up its padding, for the Feed has its own edge and scrolls by itself. */}
+        <div ref={box} className={s.feedBeside} data-panel-sections="">
+          {View && (
+            <Suspense fallback={READING}>
+              <View target={feed === '' ? botKey : `${target}${feed}`} onTarget={(to) => onFeed(to.startsWith(target) ? to.slice(target.length) : '')} menuAt={menuAt} />
+            </Suspense>
+          )}
+        </div>
+      </PanelFrame>
     </aside>
   );
 }
 
-/** The header's button that opens the panel and closes it: its sign and its word, and the number of questions that wait. Where
- *  the room is short the word goes (.feedWord), never the sign; on a page without room for either it is an icon like the
- *  others (`asIcon`). */
-export function FeedToggle({ botKey, isOpen, asIcon, onPress }: { botKey: string; isOpen: boolean; asIcon: boolean; onPress: () => void }) {
-  const t = useStrings(strings);
-  const at = parseBotKey(botKey);
-  const waits = feedsWith(useBotFeeds(botKey) ?? [], at?.id ?? '').reduce((n, f) => n + f.waits, 0);
-  const says = isOpen ? t('close') : waits > 0 ? t('besideWaits', { count: waits }) : t('beside');
-  const same = { 'data-header-fold': 'feed', 'data-feed-toggle': '', pressed: isOpen, onPress };
-  return asIcon
-    ? <IconButton {...same} icon="page-feed" label={says} />
-    : (
-      <Button {...same} variant="secondary" chip={false} aria-label={says} nameTooltip>
-        <span className={s.feedSays}><Icon name="page-feed" /><span className={s.feedWord}>{t('row')}</span>{waits > 0 && <CountBadge count={waits} tone="accent" hidden />}</span>
-      </Button>
-    );
+/** Hands the keyboard to the side that was opened, or back to the button that closed it. A Feed that is read already stands there
+ *  at once, and its keys (the answers' numbers) act only inside of it: then the card on show gets the keyboard, or the question of a
+ *  new one that is begun. While it is still read the side has it, right before them. */
+export function focusFeed(pane: HTMLElement, what: 'panel' | 'toggle'): void {
+  const to = what === 'panel' ? pane.querySelector<HTMLElement>('[data-feed-panel] :is([data-now], [data-feed-place])') ?? pane.querySelector<HTMLElement>('[data-feed-panel]') : pane.querySelector<HTMLElement>('[data-feed-toggle]');
+  to?.focus({ preventScroll: true });
 }
 
-/** Hands the keyboard to the panel that was opened, or back to the button that closed it. A Feed that is read already stands in
- *  the panel at once, and its keys (the answers' numbers) act only inside of it: then its question gets the keyboard. While it is
- *  still read the panel has it, and the Feed takes it from there (pages/feed/parts/Run.tsx). */
-export function focusFeed(pane: HTMLElement, what: 'panel' | 'toggle'): void {
-  const to = what === 'panel' ? pane.querySelector<HTMLElement>('[data-feed-panel] [data-feed-place]') ?? pane.querySelector<HTMLElement>('[data-feed-panel]') : pane.querySelector<HTMLElement>('[data-feed-toggle]');
-  to?.focus({ preventScroll: true });
+interface TabProps {
+  botKey: string;
+  name: string;
+  /** The Bot's own computer, and its realm's name. */
+  computer: Computer | undefined;
+  realmName: string;
+  /** The Bot's address is open to visitors: such a Bot can't be in a Feed. */
+  visitors: boolean;
+  /** The Feed that is shown: '' while none was named, NEW while a new one is begun, PUT while one is chosen for the Bot. */
+  feed: string;
+  /** Another one is shown now. */
+  onFeed: (feed: string) => void;
+  /** Shows it beside the conversation; not given where there is no room for both. */
+  onBeside?: (() => void) | undefined;
+  onOpenLink: () => void;
+}
+
+/** The cards of this Bot, and in every other case what is so and the one way on. It reads the Feeds of the Bot's own computer and
+ *  realm. The cards themselves are of the computer and the realm the Hub shows, so for a Bot of another one the button changes the
+ *  Hub to it and stays on this tab. */
+export function FeedTab({ botKey, name, computer, realmName, visitors, feed, onFeed, onBeside, onOpenLink }: TabProps) {
+  const t = useStrings(strings);
+  const { now, retry } = useFeedsThere(botKey);
+  const View = useView()?.Component;
+  const go = useGo();
+  const shown = useCurrentComputer();
+  const { realm } = useCore();
+  const cards = useRef<HTMLDivElement>(null);
+  /** A button here that is gone with its press: the keyboard goes on in what came in its place. */
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (!pressed.current || !cards.current) return;
+    pressed.current = false;
+    if (focusLost()) cards.current.focus({ preventScroll: true });
+  });
+  const at = parseBotKey(botKey);
+  if (!at || !View) return null;
+  if (computer && computer.state !== 'running') {
+    return (
+      <Band
+        size="table"
+        tone={computer.state === 'starting' ? 'neutral' : 'warn'} /* noDetails: nothing failed; the computer does not run, and its page has Start or says why */
+        actions={<LinkButton size="sm" href={computerHref(computerSel(computer))} iconEnd="arrow-right" literal>{t('goComputer', { computer: computer.name })}</LinkButton>}
+      >
+        {t(computer.state, { computer: computer.name })}
+      </Band>
+    );
+  }
+  if (now.k === 'reading') return READING;
+  if (now.k === 'failed') return <ErrorState size="sm" title={t('failed')} error={now.error} onRetry={retry} />;
+  if (now.k === 'old') return computer ? <AgentTooOld computer={computer} words={t('old', { computer: computer.name })} needs="feeds" onReady={retry} /> : <Band size="table">{t('oldAny')}</Band>;
+
+  const isComputer = at.computerId === shown?.container.id;
+  const isRealm = at.realm === (realm === 'all' ? 'global' : realm);
+  const isHere = isComputer && isRealm;
+  /** That address, with the Hub on the Bot's computer and in its realm. */
+  const change = (path: string): void => {
+    if (!isComputer) {
+      const { project, container } = computerTarget(at.computerId);
+      chooseComputer({ id: container.id, project_id: project.id, ...(container.server_name !== undefined ? { server_name: container.server_name } : {}) });
+    }
+    go(isRealm ? path : `${path}&open_realm=${isRealmId(at.realm) ? at.realm : 'all'}`);
+  };
+  const open = (which: string): void => {
+    pressed.current = true;
+    if (isHere) onFeed(which); else change(botLinks.withFeed(botKey, which));
+  };
+  const where = isHere ? undefined
+    : !isComputer ? t('away.computer', { computer: computer?.name ?? '' })
+    : isRealmId(at.realm) ? t('away.realm', { realm: realmName })
+    : t('away.all');
+  /** No cards to show: what is so, and the one way on. */
+  const says = (words: Pick<EmptyStateProps, 'title' | 'body' | 'hint' | 'action' | 'secondary'>) => <EmptyState size="sm" icon="page-feed" picture={<Drawing art={artFeed} />} {...words} />;
+  if (now.k === 'off') {
+    return says({ title: t('off', { computer: computer?.name ?? '' }), body: where ?? t('none.body'), action: <Button variant="primary" onPress={() => change(fromBot(feedLinks.list, botKey))}>{t('page')}</Button> });
+  }
+
+  const mine = feedsWith(now.feeds, at.id);
+  if (mine.length === 0 && visitors) {
+    return says({ title: t('visited.title', { bot: name }), body: t('visited.body'), action: <Button variant="primary" onPress={onOpenLink}>{t('visited.go')}</Button> });
+  }
+  if (mine.length === 0 && (feed === '' || !isHere)) {
+    return says({
+      title: t('none.title', { bot: name }),
+      body: t('none.body'),
+      hint: where,
+      action: <Button variant="primary" onPress={() => open(NEW)}>{t('begin')}</Button>,
+      secondary: now.feeds.length > 0 ? <TextButton onPress={() => open(PUT)}>{t('put')}</TextButton> : undefined,
+    });
+  }
+  if (!isHere) {
+    const meant = mine.find((f) => f.id === feed) ?? mine[0]!;
+    return says({
+      title: meant.waits > 0 ? t('away.waits', { count: meant.waits, feed: meant.name }) : t('away.in', { bot: name, feed: meant.name }),
+      body: where,
+      action: <Button variant="primary" literal onPress={() => open(meant.id)}>{t('openOne', { feed: meant.name })}</Button>,
+    });
+  }
+  const target = `${botKey}~`;
+  const onTarget = (to: string): void => {
+    const next = to.startsWith(target) ? to.slice(target.length) : '';
+    // In none yet: the list of those it can be put into stays, it does not fall back to the words that led there.
+    if (next === '' && mine.length === 0 && now.feeds.length > 0) return;
+    rereadBotFeeds();
+    // Where none was named yet it only says which one it shows: nobody pressed anything, and the keyboard stays where it is.
+    if (feed !== '') pressed.current = true;
+    onFeed(next);
+  };
+  return (
+    <Cards box={cards}>
+      <View
+        target={feed === '' ? botKey : `${target}${feed}`}
+        onTarget={onTarget}
+        end={onBeside && <Button variant="secondary" chip={false} icon="panel-right" onPress={onBeside}>{t('side.show')}</Button>}
+      />
+    </Cards>
+  );
+}
+
+/** How long after a press the number on the tab is read again: the answer is on the agent by then. */
+const COUNT_AGAIN_MS = 1500;
+
+/** What is answered in the Feed's view is not in the list of the Bots page yet, so that one is read again after each press in the
+ *  box around the view, and once more when the box goes. */
+function useCountAgain(box: RefObject<HTMLDivElement | null>): void {
+  useEffect(() => {
+    const el = box.current;
+    let id: ReturnType<typeof setTimeout> | undefined;
+    const soon = (): void => { clearTimeout(id); id = setTimeout(rereadBotFeeds, COUNT_AGAIN_MS); };
+    for (const on of ['click', 'keyup'] as const) el?.addEventListener(on, soon);
+    return () => {
+      for (const on of ['click', 'keyup'] as const) el?.removeEventListener(on, soon);
+      clearTimeout(id);
+      rereadBotFeeds();
+    };
+  }, [box]);
+}
+
+/** The Feed's view in the tab. */
+function Cards({ box, children }: { box: RefObject<HTMLDivElement | null>; children: ReactNode }) {
+  const t = useStrings(strings);
+  useCountAgain(box);
+  return (
+    <div ref={box} role="region" aria-label={t('row')} tabIndex={-1} className={s.feedTab}>
+      <Suspense fallback={READING}>{children}</Suspense>
+    </div>
+  );
 }
 
 interface Ways {
   botKey: string;
-  /** Opens the Feed beside the conversation, the one that was pressed; without it (see useFeedBeside) the way leads to the Feed's
-   *  page. */
-  onBeside?: ((feed?: string) => void) | undefined;
+  /** Opens the tab "Feed" at this one of its Feeds, NEW or PUT. */
+  onOpen: (feed: string) => void;
 }
 
 /** "In the Feed Candle shop: 3 questions wait", over the chat box: the thread opens at its end, so there it is always in sight. */
-export function InFeedLine({ botKey, onBeside }: Ways) {
+export function InFeedLine({ botKey, onOpen }: Ways) {
   const t = useStrings(strings);
   const tp = useStringParts(strings);
-  const here = useHere(botKey);
-  const feed = here?.mine[0];
-  if (!here || !feed) return null;
+  const feed = useHere(botKey)?.mine[0];
+  if (!feed) return null;
   const name = <strong data-literal="">{feed.name}</strong>;
   return (
-    <Band size="table" icon="page-feed" live="off" className={s.inFeed} actions={<Button size="sm" onPress={() => { if (onBeside) onBeside(feed.id); else here.open(feedLinks.item(feed.id)); }} aria-label={t('openOne', { feed: feed.name })}>{t('open')}</Button>}>
+    <Band size="table" icon="page-feed" live="off" className={s.inFeed} actions={<Button size="sm" onPress={() => onOpen(feed.id)} aria-label={t('openOne', { feed: feed.name })}>{t('open')}</Button>}>
       {feed.waits > 0 ? tp('waits', { count: feed.waits, feed: name }) : tp('in', { feed: name })}
     </Band>
   );
 }
 
 /** The row under Access in Details. `visitors`: the Bot's address is open to visitors, and such a Bot can't be in a Feed. */
-export function InFeedRow({ botKey, visitors, onBeside }: Ways & { visitors: boolean }) {
+export function InFeedRow({ botKey, visitors, onOpen }: Ways & { visitors: boolean }) {
   const t = useStrings(strings);
   const here = useHere(botKey);
   if (!here) return null;
-  const { bot, mine, all, open } = here;
-  const first = all[0];
-  const way = (path: string, feed?: string) => () => { if (onBeside) onBeside(feed); else open(path); };
+  const { mine, all } = here;
   return (
     <Row justify="between" wrap>
       <span className={s.help}>{t('row')}</span>
       {mine.length > 0
-        ? <Row justify="end" gap={3} wrap>{mine.map((f) => <TextButton key={f.id} literal onPress={way(feedLinks.item(f.id), f.id)} aria-label={t('openOne', { feed: f.name })}>{f.name}</TextButton>)}</Row>
+        ? <Row justify="end" gap={3} wrap>{mine.map((f) => <TextButton key={f.id} literal onPress={() => onOpen(f.id)} aria-label={t('openOne', { feed: f.name })}>{f.name}</TextButton>)}</Row>
         : visitors ? <span>{t('visitors')}</span>
-        : <TextButton onPress={way(first ? feedLinks.sheet(first.id, 'settings') : feedLinks.beginWith(bot))}>{t(first ? 'put' : 'begin')}</TextButton>}
+        : <TextButton onPress={() => onOpen(all.length > 0 ? PUT : NEW)}>{t(all.length > 0 ? 'put' : 'begin')}</TextButton>}
     </Row>
   );
 }

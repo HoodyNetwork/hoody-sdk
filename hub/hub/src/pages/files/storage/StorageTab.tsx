@@ -12,19 +12,23 @@
 // Layout: At a glance (counts from the reads above, and the computer's own
 // disk when the host page gives it), Waiting to upload first and only while something waits, then one table with a row
 // per storage and the folder it is open as, so the same folder never shows twice.
+// A row leads to its files where the host gives the way (ways.ts): a press on it and its Browse files button go there, and
+// beside its path stands the same folder in the computer's own files program. One whose files can't be opened says why, and has
+// no button for it.
 // This folder imports nothing from the computers page (only @core, @kit and the Files page's questions), so both
 // Files and a computer's Storage tab can show it.
 // Every other type the files program can connect has a form generated from its openapi (providers.gen.json),
 // picked from one searchable list with the S3-compatible services as their own choices.
-import { computerStanding, portAddress, refusal, routingNode, subjectOf, useHeldChangeOf, useRunner, type HeldChange } from '@core';
-import { AnatomySection, artDrive, Band, Button, Checkbox, cliCommand, CodeBlock, Combobox, ComputerRequired, ConfirmDialog, createColumnHelper, currentPlatformHosts, DangerConfirm, DataTable, Disclosure, Drawer, Drawing, EmptyState, ErrorState, Facts, FeaturePlate, formatBinaryBytes, formatBytes, formatDate, formatRelative, FormFooter, HeldBand, Icon, maskId, Meter, Outcome, Row, RowNote, SecretInput, Select, Skeleton, Stack, StatusPill, StepList, SubSection, Tag, TextField, useNow, useStrings, useWipeOn, Verdict, VerdictMark, type ActionSpec, type Fact, type OutcomeLike, type PlateStat, type RowActionEntry, type SectionState, type Tone } from '@kit';
+import { computerStanding, portAddress, readBeforeSend, refusal, routingNode, subjectOf, useHeldChangeOf, useRunner, type HeldChange } from '@core';
+import { AnatomySection, artDrive, Band, Button, Checkbox, cliCommand, CodeBlock, Combobox, ComputerRequired, ConfirmDialog, createColumnHelper, currentPlatformHosts, DangerConfirm, DataTable, Disclosure, Drawer, Drawing, EmptyState, ErrorState, ExtLink, Facts, FeaturePlate, formatBinaryBytes, formatBytes, formatDate, formatRelative, FormFooter, HeldBand, Icon, maskId, Meter, Outcome, Row, RowNote, SecretInput, Select, Skeleton, Stack, StatusPill, StepList, SubSection, Tag, TextField, useNow, useStrings, useWipeOn, Verdict, VerdictMark, type ActionSpec, type Fact, type OutcomeLike, type PlateStat, type RowActionEntry, type SectionState, type Tone } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CONNECT_LOCK, DELIVER_LOCK, DISCARD_LOCK, MOUNT_LOCK, REMOVE_LOCK, STOP_LOCK, UNMOUNT_LOCK, downloadHeld, placed, storageHeldBy, type ConnectVars, type HeldVars, type MountVars, useBackendTest, useBackends, useConnect, useDeliver, useDiscard, useHeld, useHeldFiles, useMount, useMounts, useRemove, useStopHeld, useUnmount } from './data';
-import { HELD_REASONS, LABEL_MAX, STALE_MS, addressHasCredentials, boolShown, connectBody, folderLeaf, heldFileArgs, heldGone, isMounted, portOk, staleRead, suggestLabel, syncOf, tokenText, validLabel, validName, type Backend, type Held, type HeldFile, type Listed, type Mount, type WriteSync } from './logic';
+import { HELD_REASONS, LABEL_MAX, STALE_MS, addressHasCredentials, boolShown, connectBody, folderLeaf, heldFileArgs, heldGone, isMounted, mountFound, mountMade, ownLabel, portOk, rowTitles, shortPath, staleRead, suggestLabel, syncOf, tokenText, validLabel, validName, type Backend, type Held, type HeldFile, type Listed, type Mount, type WriteSync } from './logic';
 import { EmptyBody } from './EmptyBody';
 import { BEST_KNOWN, CHOICES, SECRET_KEYS, STORAGE_KINDS, choiceOf, providerOf, type Choice, type Field, type ProviderId } from './providers';
 import strings from './strings.en.json';
 import s from './storage.module.css';
+import type { StorageWays } from './ways';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 type Key = keyof typeof strings;
@@ -43,9 +47,9 @@ function fieldHelp(t: T, f: Field): string | undefined {
   return parts.filter(Boolean).join(' ') || undefined;
 }
 /** A provider's name: the page's words, a generated type's own name, or (connected elsewhere, unknown here) as it is. */
-const provName = (t: T, type: string): string => (type in PROV_LABEL ? t(PROV_LABEL[type as HandId]) : providerOf(type)?.label ?? type);
-const choiceLabel = (t: T, c: Choice): string => c.label ?? provName(t, c.type);
-const backendName = (t: T, type: string, user: string): string => (user ? t('row.name', { provider: provName(t, type), user }) : provName(t, type));
+export const provName = (t: T, type: string): string => (type in PROV_LABEL ? t(PROV_LABEL[type as HandId]) : providerOf(type)?.label ?? type);
+export const choiceLabel = (t: T, c: Choice): string => c.label ?? provName(t, c.type);
+export const backendName =(t: T, type: string, user: string): string => (user ? t('row.name', { provider: provName(t, type), user }) : provName(t, type));
 /** The name with the end of the id, where one entry must be told from another of the same kind (removal). */
 const backendNameId = (t: T, b: Backend): string => t('row.nameId', { name: backendName(t, b.type, b.user), id: b.id.slice(-6) });
 /** A choice's starting values: the fields' own (never a secret's), and an S3-compatible service's provider. */
@@ -61,13 +65,13 @@ function initialValues(value: string): Record<string, string> {
 // A removal refused after it closed some of the storage's folders (the files program's removal: a folder opened
 // elsewhere meanwhile refuses, the ones closed before stay closed, the storage stays): failed, worded as such.
 const REMOVE_PARTIAL = new Set(['MOUNT_PATH_CHANGED', 'MOUNT_PATH_IN_USE']);
-const removedInPart = (o: { outcome?: string; kind?: string; code?: string } | null | undefined): boolean =>
+export const removedInPart = (o: { outcome?: string; kind?: string; code?: string } | null | undefined): boolean =>
   !!o && (o.outcome ?? o.kind) === 'failed' && typeof o.code === 'string' && REMOVE_PARTIAL.has(o.code);
-const dismissBodyFor = (t: T, type: string): string =>
+export const dismissBodyFor = (t: T, type: string): string =>
   providerOf(type)?.token ? t('held.dismissBodyToken', { name: provName(t, type) }) : t('held.dismissBodyConnect');
 const withoutSecrets = (v: Record<string, string>): Record<string, string> => Object.fromEntries(Object.entries(v).filter(([k]) => !SECRET_KEYS.includes(k)));
 /** Whether a hold may be dismissed here: not one core says another sender made (that sender settles it). */
-const ownHold = (key: string, h: HeldChange | null): boolean => !h || storageHeldBy(key, h) !== 'other';
+export const ownHold = (key: string, h: HeldChange | null): boolean => !h || storageHeldBy(key, h) !== 'other';
 
 /** What Storage reads of a computer (the API's computer row has these fields, and more). */
 export interface StorageComputer { id: string; status: string; server_expired?: boolean; project_id: string; server_name?: string; name?: string }
@@ -82,10 +86,11 @@ export function SyncWords({ state, storage }: { state: WriteSync; storage: strin
 
 /** What the host page adds. `disk`: the computer's own disk use in bytes (Files: its stats read while it runs; the
  *  computer page: its usage read while usage is on), 'reading' before it answers, null when it cannot say; `onStart`:
- *  Start for a stopped computer, given only when the person can start it. */
+ *  Start for a stopped computer, given only when the person can start it; `ways`: from each open folder to its files. */
 export interface StorageExtras {
   disk?: { used: number; total: number } | null | 'reading';
   onStart?: () => void;
+  ways?: StorageWays;
 }
 
 /** One row of the storage list: a connected storage with one folder it is open as (or none), or a folder whose
@@ -96,7 +101,7 @@ const STORAGE_COL = createColumnHelper<Row>();
 const HELD_COL = createColumnHelper<Held>();
 
 /** Show disk use, sharing and unresolved file operations for one computer. */
-export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer: Computer; canWrite: boolean } & StorageExtras) {
+export function StorageTab({ computer: c, canWrite, disk, onStart, ways }: { computer: Computer; canWrite: boolean } & StorageExtras) {
   const t = useStrings(strings);
   const id = c.id;
   const subject = subjectOf(c);
@@ -135,6 +140,13 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
   const [closing, setClosing] = useState<Mount | null>(null);
   const [removing, setRemoving] = useState<Backend | null>(null);
   const [testing, setTesting] = useState<string | null>(null);
+  // The folder this page opened last, by its own id, and when that was known: its row leads the list, under the message that
+  // it is open. `label`: its name until the list has it. `over`: a read had it closed, failed or gone, so the message is over
+  // for good; its row keeps its place.
+  const [opened, setOpened] = useState<{ id: string; label: string; at: number; over?: true } | null>(null);
+  // The computer shown now, for an answer that comes after another one was picked.
+  const shownId = useRef(id);
+  shownId.current = id;
   // The one storage being tested (a read: no write right needed); its rows show the answer.
   const test = useBackendTest(c, testing ?? '', testing !== null);
   // Nothing kept from another computer: open forms, questions, tests and the last outcomes.
@@ -144,6 +156,7 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
     setClosing(null);
     setRemoving(null);
     setTesting(null);
+    setOpened(null);
     setUnread(false);
     connectM.reset();
     connect.reset();
@@ -160,7 +173,29 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
     void mounts.refetch();
     // Closing a folder keeps what it could not upload (uploads=keep): it shows as waiting.
     void held.refetch();
+    ways?.again();
   };
+  /** The folder an open made whose answer did not say which: in a list read now that has just one it can be. Its form closes
+   *  then; with none found nothing is said. */
+  const findOpened = async (sent: MountSent) => {
+    const l = await mounts.refetch();
+    const found = l.isSuccess ? mountFound(l.data.items, sent) : null;
+    if (!found || shownId.current !== id) return;
+    setOpening(null);
+    setOpened({ id: found.id, label: sent.label, at: Date.now() });
+  };
+  // An open whose answer was lost ends once a list proves it, by Check again or by the read core sends for it: then it ends as
+  // any other. One the person stopped tracking may be found the same way, and is open then.
+  const lost = mount.held ? JSON.stringify([mount.held.backend, mount.held.leaf, mount.held.label]) : null;
+  const lostBefore = useRef<string | null>(null);
+  useEffect(() => {
+    const was = lostBefore.current;
+    lostBefore.current = lost;
+    if (lost !== null || was === null) return;
+    const [backend, leaf, label] = (JSON.parse(was) as unknown[]).map((x) => (typeof x === 'string' ? x : ''));
+    void findOpened({ backend: backend ?? '', leaf: leaf ?? '', label: label ?? '' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the held open's end counts
+  }, [lost]);
   const busyRows = !canWrite || !live;
   // Opening and removing wait for each other, and for both lists read whole: whether a folder is open decides
   // whether a removal is offered.
@@ -178,13 +213,25 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
   const mountNow = useRef(mountLocked);
   mountNow.current = mountLocked;
   const [unread, setUnread] = useState(false);
+  /** false once this tab is left: a removal still reading then sends nothing, whoever else keeps the lists read. */
+  const isHere = useRef(true);
+  useEffect(() => {
+    isHere.current = true;
+    return () => { isHere.current = false; };
+  }, []);
 
   // The row's Close rule, also for a confirmation opened before it changed (a fresh read failing meanwhile).
   const closeBlocked = busyRows || unmountLocked || mounts.isError;
   const closeNow = (m: Mount) => {
     setClosing(null);
     if (closeBlocked) return;
-    void unmount.run({ ...subject, mount: m.id, label: m.label || m.path }).then((r) => { if (r.outcome === 'done') refresh(); });
+    void unmount.run({ ...subject, mount: m.id, label: m.label || m.path }).then((r) => { if (r.outcome === 'done') closedNow(m.id); });
+  };
+  /** A folder is closed for certain: nothing here says it is open, or shows files of it from before. */
+  const closedNow = (gone: string) => {
+    setOpened((was) => (was?.id === gone ? null : was));
+    ways?.closed();
+    refresh();
   };
   const removeNow = async (b: Backend) => {
     setRemoving(null);
@@ -195,15 +242,16 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
     try {
       // Never a removal of storage with a folder open: both lists are read again first, and it goes only if both
       // reads succeeded, whole, and neither shows a folder of it, and no folder of this page is being opened.
-      const [fb, fm] = await Promise.all([backends.refetch(), mounts.refetch()]);
-      if (fb.isError || fm.isError || !fb.data?.complete || !fm.data?.complete) {
+      const still = () => isHere.current;
+      const [fb, fm] = await Promise.all([readBeforeSend(backends.refetch, still), readBeforeSend(mounts.refetch, still)]);
+      if (!fb?.data.complete || !fm?.data.complete) {
         setUnread(true);
         return;
       }
       const cur = fb.data.items.find((x) => x.id === b.id);
       if (!cur || isMounted(cur, fm.data.items) || mountNow.current) return;
       const r = await remove.run({ ...subject, backend: cur.id, name: backendNameId(t, cur) });
-      if (r.outcome === 'done' || removedInPart(r)) refresh();
+      if (r.outcome === 'done' || removedInPart(r)) { ways?.closed(); refresh(); }
     } finally {
       removeGate.current = false;
       setRemoveChecking(false);
@@ -219,8 +267,10 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
       for (const m of ms) out.push({ key: `m:${m.id}`, b, m });
     }
     for (const m of mItems) if (!bItems.some((b) => b.id === m.backend)) out.push({ key: `m:${m.id}`, b: null, m });
-    return out;
-  }, [bItems, mItems]);
+    // The folder just opened comes first: it is what the person looks for next.
+    const fresh = opened ? out.filter((r) => r.m?.id === opened.id) : [];
+    return fresh.length ? [...fresh, ...out.filter((r) => r.m?.id !== opened?.id)] : out;
+  }, [bItems, mItems, opened]);
   // The provider and account do not tell entries apart (two servers, one user name; sign-in storage): where two
   // read the same, the end of the id does.
   const nameOf = (b: Backend): string => {
@@ -231,39 +281,60 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
   // A row says a storage is not open, or a folder's storage is gone, only from a list read whole.
   const foldersWhole = !!mounts.data?.complete;
   const storageWhole = !!backends.data?.complete;
+  /** A row's title: its storage's name, and which folder of it where that storage is open as several (logic.ts rowTitles). */
+  const titles = rowTitles(rows.map(({ key, b, m }) => ({
+    key, name: b ? nameOf(b) : storageWhole ? t('pu.noStorage') : t('row.storageUnread'), plain: b ? backendName(t, b.type, b.user) : '', label: m?.label ?? '', id: m?.id ?? b?.id ?? key,
+  })), (name, end) => t('row.nameId', { name, id: end }));
+  const rowName = (r: Row): string => titles.get(r.key) ?? '';
 
   // Every hook sits above the not-running return: a computer that starts or gains its address while shown renders
   // the same hooks in the same order.
   const testWord = !testing ? null : test.isFetching ? 'checking' : test.isError ? 'unknown' : test.data ?? null;
-  /** The folder column's words: the folder's own name (chosen when it was opened) where it says more than the path. */
-  const folderText = ({ b, m }: Row): string =>
-    m ? (m.label && m.label !== m.path ? t('row.folder', { label: m.label, path: m.path }) : m.path) : b && b.mountPaths.length ? b.mountPaths.join(', ') : foldersWhole ? t('row.notMounted') : t('row.folderUnread');
+  /** A path as a row shows it: shortened in the middle only where Copy path gives it whole. */
+  const pathText = (path: string): string => (ways ? shortPath(path) : path);
+  /** The folder's words: where it is, after the name the person gave it where the row's title does not say that one already. */
+  const folderText = (r: Row): string => {
+    const { b, m } = r;
+    if (!m) return b && b.mountPaths.length ? b.mountPaths.map(pathText).join(', ') : foldersWhole ? t('row.notMounted') : t('row.folderUnread');
+    const told = !m.label || m.label === m.path || rowName(r).includes(m.label) || (!!b && !ownLabel(m.label, backendName(t, b.type, b.user)));
+    return told ? pathText(m.path) : t('row.folder', { label: m.label, path: pathText(m.path) });
+  };
   /** The state column's words, for its width (RowState draws them). */
   const stateText = ({ b, m }: Row): string => {
     const f = m ? FOLDER_PILL[m.status as keyof typeof FOLDER_PILL] : undefined;
     const tw = b && b.id === testing && testWord ? t(`test.pill.${testWord}`) : '';
     return [f ? t(f.key) : '', !m && !(b && b.mountPaths.length) ? (foldersWhole ? t('row.notMounted') : t('row.folderUnread')) : '', tw].filter(Boolean).join(' ');
   };
-  /** Line 2: the folder it is open as, then its sync in a word or two; for storage not open yet, what to do. Each
-   *  part is its own element, so the folder's words and the sync's words are each found as written. */
+  /** Line 2: the folder it is open as, its sync in a word or two, and the same folder in the computer's own files program, or
+   *  why its files can't be opened; for storage not open yet, what to do. Each part is its own element, so the folder's words
+   *  and the sync's words are each found as written. */
   const facts = (r: Row): ReactNode => {
     const { b, m } = r;
     if (m) {
       const sync = m.status === 'active' || m.status === 'mounting' ? syncShort(t, m) : '';
+      const way = ways?.of(m);
       return (
         <>
           <RowNote>{folderText(r)}</RowNote>
           {sync ? SEP : null}
           {sync ? <RowNote>{sync}</RowNote> : null}
+          {way?.why ? SEP : null}
+          {way?.why ? <RowNote>{way.why}</RowNote> : null}
+          {way?.url ? SEP : null}
+          {ways && way?.url ? <ExtLink url={way.url} secret look="nav">{ways.words.outside}</ExtLink> : null}
         </>
       );
     }
-    return b && b.mountPaths.length ? folderText(r) : foldersWhole ? t('row.openHint') : null;
+    if (!b || !b.mountPaths.length) return foldersWhole ? t('row.openHint') : null;
+    // Its storage says it is open there, and the list of folders, read whole, does not have it.
+    return ways && foldersWhole ? <><RowNote>{folderText(r)}</RowNote>{SEP}<RowNote>{ways.words.unlisted}</RowNote></> : folderText(r);
   };
+  // The ways are found out folder by folder: the cells are drawn anew when one of them changes, not with every render.
+  const waysNow = rows.map(({ m }) => { const w = m ? ways?.of(m) : undefined; return w ? `${w.browse ? 1 : 0} ${w.url} ${w.why ?? ''}` : ''; }).join('|');
   const columns = useMemo(() => [
     // The row's mark: storage; red while its folder is not working.
     STORAGE_COL.display({ id: 'mark', meta: { list: 'lead', table: false }, cell: (x) => <Icon name="database" tone={x.row.original.m?.status === 'error' ? 'danger' : 'muted'} /> }),
-    STORAGE_COL.display({ id: 'storage', header: t('col.storage'), meta: { pinned: true, list: 'primary', listWraps: true, label: t('col.storage') }, cell: (x) => (x.row.original.b ? nameOf(x.row.original.b) : storageWhole ? t('pu.noStorage') : t('row.storageUnread')) }),
+    STORAGE_COL.display({ id: 'storage', header: t('col.storage'), meta: { pinned: true, list: 'primary', listWraps: true, label: t('col.storage') }, cell: (x) => rowName(x.row.original) }),
     // One quiet state: the folder's (open, opening, not working, closing), "Not open" for storage with no folder, and
     // a test's answer while its storage is tested.
     STORAGE_COL.display({
@@ -278,8 +349,16 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
     // Line 2, one quiet note: where it is open and how its sync stands.
     STORAGE_COL.display({ id: 'folder', header: t('col.folder'), meta: { list: 'meta', listWraps: true, label: t('col.folder'), table: false }, cell: (x) => <RowNote>{facts(x.row.original)}</RowNote> }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- cell closures read current state when TanStack renders rows
-  ], [t, bItems, mItems, testing, testWord, foldersWhole, storageWhole]);
-  const reread = useCallback(() => { void backends.refetch(); void mounts.refetch(); }, [backends, mounts]);
+  ], [t, bItems, mItems, testing, testWord, foldersWhole, storageWhole, waysNow, opened]);
+  const reread = useCallback(() => { void backends.refetch(); void mounts.refetch(); ways?.again(); }, [backends, mounts, ways]);
+  // The folder opened last, as the list has it now. Until a read since then has it, the message says it is opening; a read since
+  // then without it, or one in which it failed or closes, ends the message: the row says that.
+  const openedRow = opened ? rows.find((r) => r.m?.id === opened.id) : undefined;
+  const openedStatus = openedRow?.m?.status;
+  const openedOver = !!opened && (opened.over === true
+    || (openedRow ? openedStatus === 'error' || openedStatus === 'unmounting' || openedStatus === 'unmounted' : foldersWhole && !mounts.isFetching && mounts.dataUpdatedAt > opened.at));
+  useEffect(() => { if (openedOver) setOpened((was) => (was && !was.over ? { ...was, over: true } : was)); }, [openedOver]);
+  const openedState = !opened || openedOver ? 'none' : !openedRow ? 'wait' : openedStatus === 'active' ? 'open' : openedStatus === 'mounting' ? 'wait' : 'none';
   // The empty list names the best-known storage kinds the picker connects, by the picker's own names.
   const known = useMemo(() => BEST_KNOWN.map((v) => { const k = choiceOf(v); return k ? choiceLabel(t, k) : v; }), [t]);
 
@@ -311,15 +390,36 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
     const { b, m } = r;
     const name = b ? nameOf(b) : '';
     const unknownSync = !!m && syncUnknown(m);
+    const way = m ? ways?.of(m) : undefined;
+    const browse = way?.browse;
+    // Every path the row shows, whole: the folder's own, or those its storage alone tells of.
+    const paths = m ? [m.path] : b?.mountPaths ?? [];
     return [
-      ...(b ? [{ id: 'open', label: t('row.mountName', { name }), short: t('row.mount'), inline: !m, opens: true, onAction: () => { mount.reset(); setOpening(b); }, ...off(writeWhy) }] : []),
-      // Reads only: the folder list again.
-      ...(unknownSync ? [{ id: 'check', label: t('held.check'), inline: true, onAction: () => void mounts.refetch(), ...off(mounts.isFetching ? t('why.reading') : undefined) }] : []),
+      ...(ways && browse ? [
+        { id: 'files', label: ways.words.browseName(rowName(r)), rowOpen: true as const, onAction: browse },
+        { id: 'browse', label: ways.words.browseName(rowName(r)), short: ways.words.browse, inline: true, onAction: browse },
+      ] : []),
+      ...(b ? [{ id: 'open', label: t('row.mountName', { name }), short: t('row.mount'), inline: !m, opens: true, onAction: () => { mount.reset(); setOpened(null); setOpening(b); }, ...off(writeWhy) }] : []),
+      ...(ways ? paths.map((path) => ({ id: `copy-path:${path}`, label: paths.length > 1 ? ways.words.copyPathOf(shortPath(path)) : ways.words.copyPath, icon: 'copy' as const, copy: path, onAction: () => undefined })) : []),
+      // Reads only: the folder list again, and with it whether the folders that couldn't be checked open.
+      ...(unknownSync || way?.again ? [{ id: 'check', label: t('held.check'), inline: true, onAction: () => { void mounts.refetch(); ways?.again(); }, ...off(mounts.isFetching ? t('why.reading') : undefined) }] : []),
       ...(b ? [{ id: 'test', label: t('row.test'), onAction: () => (testing === b.id ? void test.refetch() : setTesting(b.id)), ...off(testing === b.id && test.isFetching ? t('test.checking') : undefined) }] : []),
       ...(m ? ['-' as const, { id: 'close', label: t('m.unmount'), tone: 'danger' as const, opens: true, onAction: () => setClosing(m), ...off(closeWhy) }] : []),
       ...(b ? [...(m ? [] : ['-' as const]), { id: 'remove', label: t('row.remove'), tone: 'danger' as const, opens: true, onAction: () => setRemoving(b), ...off(isMounted(b, mItems) ? t('row.removeBlocked') : writeWhy) }] : []),
     ];
   };
+
+  const openedWay = openedState === 'open' && openedRow?.m ? ways?.of(openedRow.m) : undefined;
+  const openedName = openedRow ? rowName(openedRow) : opened?.label ?? '';
+  /** A folder was opened on this computer: which one, the program's own answer says (`made`). */
+  const openedNow = (sent: MountSent, made: { id: string } | null) => {
+    if (shownId.current !== id) return;
+    setOpening(null);
+    if (made) setOpened({ id: made.id, label: sent.label, at: Date.now() });
+    refresh();
+    if (!made) void findOpened(sent);
+  };
+  const checkMount = async () => { if (await mount.check()) refresh(); };
 
   const unreadB = (backends.isError && !backends.data?.listed) || (!!backends.data && !backends.data.listed);
   const unreadM = (mounts.isError && !mounts.data?.listed) || (!!mounts.data && !mounts.data.listed);
@@ -373,15 +473,26 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
               </Band>
             ) : null}
             {remove.held ? (
-              <HeldBand overlayId="files-storage-dismiss-confirm-remove" text={t('held.remove', { name: String(remove.held.name ?? '') })} readOnly={!own.remove} onCheck={async () => { if (await remove.check()) refresh(); }} attempt={remove.hold} onDismiss={remove.dismiss} />
+              <HeldBand overlayId="files-storage-dismiss-confirm-remove" text={t('held.remove', { name: String(remove.held.name ?? '') })} readOnly={!own.remove} onCheck={async () => { if (await remove.check()) { ways?.closed(); refresh(); } }} attempt={remove.hold} onDismiss={remove.dismiss} />
             ) : (
               <Outcome outcome={remove.outcome} doneText={t('remove.done')} detail={removedInPart(remove.outcome) ? t('remove.partial') : undefined} />
             )}
             {mount.held && opening === null ? (
-              <HeldBand overlayId="files-storage-dismiss-confirm-mount" text={t('held.mount', { name: String(mount.held.label ?? '') })} readOnly={!own.mount} onCheck={async () => { if (await mount.check()) refresh(); }} attempt={mount.hold} onDismiss={mount.dismiss} />
+              <HeldBand overlayId="files-storage-dismiss-confirm-mount" text={t('held.mount', { name: String(mount.held.label ?? '') })} readOnly={!own.mount} onCheck={checkMount} attempt={mount.hold} onDismiss={mount.dismiss} />
+            ) : null}
+            {ways && opened && openedState !== 'none' ? (
+              <Band
+                tone={openedState === 'open' ? 'ok' : 'neutral'}
+                size="table"
+                onDismiss={() => setOpened(null)}
+                /* noDetails: it says what went well, or waits for a read; no rejection to show */
+                actions={openedWay?.browse ? <Button size="sm" literal onPress={openedWay.browse}>{ways.words.browse}</Button> : undefined}
+              >
+                {[openedState === 'open' ? ways.words.opened(openedName) : ways.words.opening(openedName), openedWay?.why ?? ''].join(' ').trim()}
+              </Band>
             ) : null}
             {unmount.held ? (
-              <HeldBand overlayId="files-storage-dismiss-confirm-unmount" text={t('held.unmount', { name: String(unmount.held.label ?? '') })} readOnly={!own.unmount} onCheck={async () => { if (await unmount.check()) refresh(); }} attempt={unmount.hold} onDismiss={unmount.dismiss} />
+              <HeldBand overlayId="files-storage-dismiss-confirm-unmount" text={t('held.unmount', { name: String(unmount.held.label ?? '') })} readOnly={!own.unmount} onCheck={async () => { const gone = String(unmount.held?.mount ?? ''); if (await unmount.check()) closedNow(gone); }} attempt={unmount.hold} onDismiss={unmount.dismiss} />
             ) : (
               <Outcome outcome={unmount.outcome} doneText={t('unmount.done')} />
             )}
@@ -401,9 +512,7 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
           noViewMenu
           presentation="list"
           railLayout={{ standalone: true }}
-          railTextWord
           sortParam={false}
-          onRowAction={false}
           countLabel={(n) => t('rows.count', { count: n })}
           empty={<EmptyState icon="link" size="sm" picture={<Drawing art={artDrive} />} title={t('backends.empty')} body={<EmptyBody names={known} more={STORAGE_KINDS - known.length} />} />}
           actions={rowActions}
@@ -430,8 +539,9 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
         runner={mount}
         ownHold={own.mount}
         canSend={canWrite && live && listsWhole && !removeLocked}
-        onDone={() => { refresh(); setOpening(null); }}
-        onCheck={async () => { if (await mount.check()) refresh(); }}
+        name={opening ? nameOf(opening) : ''}
+        onDone={(sent, data) => openedNow(sent, mountMade(data))}
+        onCheck={checkMount}
       />
       <ConfirmDialog
         overlayId="files-storage-close-confirm"
@@ -478,15 +588,15 @@ function StorageGlance({ backends, mounts, unreadB, unreadM, held, disk, kinds }
     : !h || (!mounts && !unreadM) ? t('glance.reading')
     : h.items.length === 0 ? (whole ? t('glance.nothing') : t('glance.cantTell'))
     : (whole ? (x: string) => x : (x: string) => t('glance.atLeast', { value: x }))(files === 1 ? t('pu.count.one', { size: formatBytes(bytes) }) : t('pu.count.many', { files, size: formatBytes(bytes) }));
-  // Under each figure, what it counts (the kinds of storage, where the folders are: the first two, then how many
-  // more), or what to do while it is none. Never a row's own name again: the list under the plate says those.
+  // Under each figure, what it counts (the kinds of storage: the first two, then how many more), or what to do while it is
+  // none. Never a row's own name or path again: the list under the plate says those, once.
   const named = (list: readonly string[]): string => (list.length > NAMED ? t('glance.more', { names: list.slice(0, NAMED).join(', '), count: list.length - NAMED }) : list.join(', '));
   // Only a folder the list says is open counts as open (opening, closing or failed ones do not).
   const open = mounts ? mounts.items.filter((m) => m.status === 'active') : [];
   const read = (l: Listed<unknown> | undefined, unreadL: boolean) => !unreadL && !!l;
   const items: PlateStat[] = [
     { label: t('glance.storage'), value: count(backends, unreadB, (n) => t('glance.storage.n', { count: n })), ...(read(backends, unreadB) ? { detail: kinds.length ? t('glance.storage.kinds', { kinds: named(kinds) }) : backends?.complete ? t('glance.storage.hint') : undefined } : {}) },
-    { label: t('glance.folders'), value: count(mounts && { ...mounts, items: open }, unreadM, (n) => t('glance.folders.n', { count: n })), ...(read(mounts, unreadM) ? { detail: open.length ? t('glance.folders.at', { paths: named(open.map((m) => m.path)) }) : mounts?.complete ? t('glance.folders.hint') : undefined } : {}) },
+    { label: t('glance.folders'), value: count(mounts && { ...mounts, items: open }, unreadM, (n) => t('glance.folders.n', { count: n })), ...(read(mounts, unreadM) && !open.length && mounts?.complete ? { detail: t('glance.folders.hint') } : {}) },
     // "Nothing" is the waiting list's own answer, said only while the sync of every folder is known: whether a folder's files
     // have arrived is each row's sync word, never promised here (two lists, read at two times, can't say it for every file).
     { label: t('pu.title'), value: waiting, ...(h && h.listed && !held.isError && h.items.length ? { detail: t('glance.waiting.hint'), dot: 'warn' as const } : {}) },
@@ -548,7 +658,7 @@ const TEST_TONE = { checking: 'info', unknown: 'neutral', connected: 'ok', disco
 const syncUnknown = (m: Mount): boolean => syncOf(m) === 'unknown' && !(m.status === 'mounting' && m.delivery.waitsOn);
 
 /** A folder's sync state in a word or two; the row it stands in names the storage. */
-function syncShort(t: T, m: Mount): string {
+export function syncShort(t: T, m: Mount): string {
   if (m.status === 'mounting' && m.delivery.waitsOn) return t('sync.opening');
   return t(`sync.${syncOf(m)}`);
 }
@@ -560,14 +670,22 @@ type HeldKind = 'deliver' | 'stop' | 'discard';
 const HELD_LOCK = { deliver: DELIVER_LOCK, stop: STOP_LOCK, discard: DISCARD_LOCK } as const satisfies Record<HeldKind, string>;
 const HELD_PILL = { pending: 'warn', uploading: 'info', delivering: 'info' } as const satisfies Record<Held['state'], Tone>;
 
+/** What a delivery is about: the storage's account, told apart from another connection of the same one; the folder the files were
+ *  written to ('' when it is closed); and how many files it sends, the ones that are whole. */
+export interface DeliverNames { readonly account: string; readonly folder: string; readonly files: number }
+
 /** What waits on the computer (pending uploads). Deliver, stop and discard are each sent once; a lost answer holds
  *  them all (one change at a time here) until a fresh list proves it or its sender dismisses exactly that hold. A
  *  deliver or stop whose item is gone from the list is not proved: the band then says it was delivered or discarded
  *  and that this page cannot tell which, and only Dismiss ends it. Shown first, and only while
  *  something waits, the list could not be read whole, or one of its changes has something to say; proven empty, the
- *  glance says "Nothing" and the card is not drawn (its runners stay, so a hold is never lost). */
-function PendingSection({ c, canWrite, live, held, backends, mounts, storageWhole, foldersWhole }: {
+ *  glance says "Nothing" and the card is not drawn (its runners stay, so a hold is never lost).
+ *    `only`: the items this place shows (a page about one storage shows that storage's); the changes that may have gone through
+ *  show whatever they are of, as they hold every one. `onDeliver`: asks before a delivery itself, with what it is about and the way
+ *  to send it; without it this section asks. `always`: drawn also when empty, and says so (the page that is about nothing else). */
+export function PendingSection({ c, canWrite, live, held, backends, mounts, storageWhole, foldersWhole, only, onDeliver, always = false }: {
   c: Computer; canWrite: boolean; live: boolean; held: HeldQuery; backends: readonly Backend[]; mounts: readonly Mount[]; storageWhole: boolean; foldersWhole: boolean;
+  only?: (h: Held) => boolean; onDeliver?: (x: DeliverNames, send: () => void) => void; always?: boolean;
 }) {
   const t = useStrings(strings);
   const id = c.id;
@@ -587,7 +705,14 @@ function PendingSection({ c, canWrite, live, held, backends, mounts, storageWhol
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
   const locked = (['deliver', 'stop', 'discard'] as const).some((k) => run[k].busy || run[k].held !== null);
-  const items = held.data?.items ?? [];
+  const listed = held.data?.items ?? [];
+  const items = only ? listed.filter(only) : listed;
+  const names = (h: Held): DeliverNames => {
+    const b = backends.find((x) => x.id === h.backend);
+    const m = mounts.find((x) => x.id === h.mount);
+    const twin = !!b && backends.some((x) => x.id !== b.id && x.type === b.type && x.user === b.user);
+    return { account: !b ? t('pu.noStorage') : twin ? backendNameId(t, b) : backendName(t, b.type, b.user), folder: m ? m.label || shortPath(m.path) : '', files: Math.max(0, h.files - h.incomplete) };
+  };
   /** An item's storage by name ('' when it is no longer listed). */
   const storageOf = (h: Held): string => {
     const b = backends.find((x) => x.id === h.backend);
@@ -608,6 +733,9 @@ function PendingSection({ c, canWrite, live, held, backends, mounts, storageWhol
     if (locked) return;
     void run[k].run({ ...subject, item: h.id, name, storage: storageOf(h) });
   };
+  // Pressed a while after it was handed out: it goes by what is under way then.
+  const sendNow = useRef(send);
+  useEffect(() => { sendNow.current = send; });
   const band = (k: HeldKind) => {
     const r = run[k];
     if (!r.held) return <Outcome outcome={r.outcome} doneText={t(`pu.${k}.done`)} error={refusal(r.outcome)} />;
@@ -625,7 +753,7 @@ function PendingSection({ c, canWrite, live, held, backends, mounts, storageWhol
   const rowActions = (h: Held): RowActionEntry[] => {
     const name = nameOf(h);
     return [
-      ...(h.state === 'pending' && h.deliverable ? [{ id: 'deliver', label: t('pu.deliverName', { name }), short: t('pu.deliver'), inline: true, opens: true, onAction: () => setAsking({ kind: 'deliver', item: h, name }), ...off(why) }] : []),
+      ...(h.state === 'pending' && h.deliverable ? [{ id: 'deliver', label: t('pu.deliverName', { name }), short: t('pu.deliver'), inline: true, opens: true, onAction: () => (onDeliver ? onDeliver(names(h), () => sendNow.current('deliver', h, name)) : setAsking({ kind: 'deliver', item: h, name })), ...off(why) }] : []),
       { id: 'files', label: t('pu.files'), opens: true, onAction: () => setFiles({ item: h, name }), ...off(!live ? t('notRunning') : undefined) },
       ...(h.state !== 'pending' ? ['-' as const, { id: 'stop', label: t('pu.stop'), tone: 'danger' as const, opens: true, onAction: () => setAsking({ kind: 'stop', item: h, name }), ...off(why) }] : []),
       ...(h.state === 'pending' ? ['-' as const, { id: 'discard', label: t('pu.discard'), tone: 'danger' as const, opens: true, onAction: () => setAsking({ kind: 'discard', item: h, name }), ...off(why) }] : []),
@@ -666,7 +794,7 @@ function PendingSection({ c, canWrite, live, held, backends, mounts, storageWhol
         : { kind: 'ready' };
   // Proven empty, with nothing of its own to say: the card is not drawn (the glance says "Nothing").
   const says = (['deliver', 'stop', 'discard'] as const).some((k) => run[k].held !== null || !!run[k].outcome);
-  const quiet = !!held.data && held.data.listed && held.data.complete && !held.isError && items.length === 0 && !says;
+  const quiet = !always && !!held.data && held.data.listed && held.data.complete && !held.isError && items.length === 0 && !says;
   return (
     <>
       {quiet ? null : (
@@ -827,9 +955,11 @@ function HeldFileRow({ c, item, f }: { c: Computer; item: string; f: HeldFile })
 
 /** The add form. Order: where the keys go (the verdict), the storage's type, then its fields; a sign-in storage puts
  *  them in the one open step that says how to get its token. Rarely needed fields are folded under More options. Its
- *  secret fields are never prefilled and are cleared on send, close, failure and computer change. */
-function ConnectDrawer({ c, isOpen, onClose, runner, ownHold: mine, forget, canSend, onDone, onCheck }: {
-  c: Computer; isOpen: boolean; onClose: () => void; runner: Runner<ConnectVars>; ownHold: boolean; forget: () => void; canSend: boolean; onDone: () => void; onCheck: () => Promise<void>;
+ *  secret fields are never prefilled and are cleared on send, close, failure and computer change. `start`: the service it opens
+ *  with (a picker value); S3 without one. `onDone`: connected, with the connection the answer named (none: null) and the kind that
+ *  was sent. */
+export function ConnectDrawer({ c, isOpen, start, onClose, runner, ownHold: mine, forget, canSend, onDone, onCheck }: {
+  c: Computer; isOpen: boolean; start?: string | undefined; onClose: () => void; runner: Runner<ConnectVars>; ownHold: boolean; forget: () => void; canSend: boolean; onDone: (made: { id: string } | null, type: ProviderId) => void; onCheck: () => Promise<void>;
 }) {
   const t = useStrings(strings);
   const [choice, setChoice] = useState('s3');
@@ -863,8 +993,9 @@ function ConnectDrawer({ c, isOpen, onClose, runner, ownHold: mine, forget, canS
   // Closed: nothing typed survives, secrets least of all (another computer remounts the form: key={id}).
   useEffect(() => {
     if (!isOpen) reset('s3');
+    else if (start && choiceOf(start)) reset(start);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
+  }, [isOpen, start]);
   // The typed values live here, so their wipe does too: a hold band unmounts the fields and their own wipe with them.
   const dropSecrets = () => setValues((x) => (SECRET_KEYS.some((k) => x[k]) ? withoutSecrets(x) : x));
   useWipeOn(dropSecrets);
@@ -886,7 +1017,7 @@ function ConnectDrawer({ c, isOpen, onClose, runner, ownHold: mine, forget, canS
       // secret is left in the form (the fields are locked while the send is out; this holds even if one was not).
       forget();
       setValues((x) => withoutSecrets(x));
-      if (r.outcome === 'done') onDone();
+      if (r.outcome === 'done') onDone((r.data as { id: string } | null | undefined) ?? null, type);
     });
   };
   const outcome: OutcomeLike | undefined = runner.outcome?.kind === 'failed' ? { ...runner.outcome, message: t('connect.failed') } : runner.outcome;
@@ -898,6 +1029,7 @@ function ConnectDrawer({ c, isOpen, onClose, runner, ownHold: mine, forget, canS
       subtitle={t('where')}
       size="md"
       dirty={edited && !runner.held && !runner.busy}
+      guardParams={['sel', 'tab', 'place', 'a', 'acid']}
       footer={
         runner.held ? undefined : (
           <FormFooter
@@ -1040,16 +1172,19 @@ function FieldInput({ t, f, value, onChange, resetKey, needsMissing, locked }: {
   );
 }
 
-/** Open a backend as a folder: one name, unique on the computer, so a lost answer can be found again. */
-function MountDrawer({ c, backend, mounts, onClose, runner, ownHold: mine, canSend, onDone, onCheck }: {
-  c: Computer; backend: Backend | null; mounts: readonly Mount[]; onClose: () => void; runner: Runner<MountVars>; ownHold: boolean; canSend: boolean; onDone: () => void; onCheck: () => Promise<void>;
+/** What a folder was opened with: its storage, the folder made for it, and its name. */
+interface MountSent { backend: string; leaf: string; label: string }
+
+/** Open a backend as a folder: one name, unique on the computer, so a lost answer can be found again. `name`: the storage's,
+ *  as the list calls it; `onDone`: with what was sent, and the program's answer. */
+export function MountDrawer({ c, backend, name, mounts, onClose, runner, ownHold: mine, canSend, onDone, onCheck }: {
+  c: Computer; backend: Backend | null; name: string; mounts: readonly Mount[]; onClose: () => void; runner: Runner<MountVars>; ownHold: boolean; canSend: boolean; onDone: (sent: MountSent, data: unknown) => void; onCheck: () => Promise<void>;
 }) {
   const t = useStrings(strings);
   const [label, setLabel] = useState('');
   const [edited, setEdited] = useState(false);
-  const name = backend ? backendName(t, backend.type, backend.user) : '';
   useEffect(() => {
-    setLabel(backend ? suggestLabel(name, mounts) : '');
+    setLabel(backend ? suggestLabel(backendName(t, backend.type, backend.user), mounts) : '');
     setEdited(false);
     // A new list read never replaces what the person typed: only a new backend or computer does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1064,6 +1199,7 @@ function MountDrawer({ c, backend, mounts, onClose, runner, ownHold: mine, canSe
       subtitle={t('mount.lede')}
       size="sm" height="fit"
       dirty={edited && !runner.held && !runner.busy}
+      guardParams={['sel', 'tab', 'place', 'a', 'acid']}
       footer={
         runner.held ? undefined : (
           <FormFooter
@@ -1079,8 +1215,9 @@ function MountDrawer({ c, backend, mounts, onClose, runner, ownHold: mine, canSe
             onSubmit={() => {
               if (!backend || !ok || !canSend || runner.busy || runner.held) return;
               // Its folder is made now, once: a lost answer is found again by it (logic.ts mountProved).
-              void runner.run({ ...subjectOf(c), backend: backend.id, label: clean, leaf: folderLeaf(clean) }).then((r) => {
-                if (r.outcome === 'done') onDone();
+              const sent: MountSent = { backend: backend.id, label: clean, leaf: folderLeaf(clean) };
+              void runner.run({ ...subjectOf(c), ...sent }).then((r) => {
+                if (r.outcome === 'done') onDone(sent, r.data);
               });
             }}
           />
@@ -1094,6 +1231,8 @@ function MountDrawer({ c, backend, mounts, onClose, runner, ownHold: mine, canSe
           label={t('mount.label')}
           value={label}
           onChange={(v) => { setEdited(true); setLabel(v); }}
+          // Locked from the press until the answer: what was typed meanwhile would be in neither the folder nor the form.
+          isDisabled={runner.busy}
           maxLength={LABEL_MAX}
           description={t('mount.labelHelp')}
           errorMessage={label && !validLabel(clean, mounts) ? t('mount.labelHelp') : undefined}

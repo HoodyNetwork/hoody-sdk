@@ -53,6 +53,8 @@ export interface ChatRow {
   agy?: true;
   /** The name of the Bot this chat is a delegate of ('' when its Bot cannot be named here). */
   bot?: string;
+  /** That Bot, as the chat's own row names it (a current agent's row; the open chat's header leads to it). */
+  origin?: Origin;
   group: ChatGroup;
   /** The time shown in the row ("2 minutes ago", "yesterday", "3 days ago"), from the same day count as `group`. */
   when?: string;
@@ -206,6 +208,7 @@ export function chatRows(i: RowsInput): ChatRow[] {
       claude: s.claude,
       ...(s.agy ? { agy: true as const } : {}),
       bot,
+      ...(b9 && s.origin ? { origin: s.origin } : {}),
       group: needs ? 'needs' : dayGroup(at, i.now),
       when: whenLabel(at, i.now),
       mark: needs ? 'needs' : state === 'running' ? 'running' : i.noted?.has(key) ? noteMark(state ?? i.noted.get(key)) : null,

@@ -12,6 +12,7 @@ import { computersPage, type ComputerWire } from './power';
 import { queryClient, useCore } from './query';
 import { coreSource, sourceReads } from './source';
 import { defineRoute } from './routes';
+import { isoTime } from './shape';
 import { useCan } from './token';
 import type { Reading } from '../kit/tiles/tile.read';
 
@@ -447,6 +448,42 @@ export function useBotsWaitingRead(): BotsWaitingRead | undefined {
   return total === 0 && !whole ? undefined : { count: total, atLeast: !whole };
 }
 
+/** One running computer's Bots by when they last did something. `at`: null for a Bot nobody wrote to yet, undefined where its
+ *  row does not say. `waits`: it needs the person (botNeedsYou). `more`: there are Bots past the list's first page. */
+export interface BotActivity {
+  readonly computer: string;
+  readonly state: 'loading' | 'failed' | 'ok';
+  readonly bots: readonly { readonly key: string; readonly id: string; readonly realm: string; readonly name: string; readonly at: number | null | undefined; readonly waits: boolean }[];
+  readonly more: boolean;
+  /** Reads this computer's list again. */
+  readonly again: () => void;
+}
+/** When the Bots of the running computers last did something, from the badge's own reads (none of its own): Home reads a
+ *  Bot's log only when that is newer than the last visit. A computer whose agent asks for a password is 'failed': not known.
+ *  A Bot another agent program serves is left out: its log is not here. undefined: no account, or no list of computers yet. */
+export function useBotActivity(): readonly BotActivity[] | undefined {
+  const { on, rows, targets, ids, lists } = useRunningBotLists();
+  if (!on || !rows.data) return undefined;
+  return targets.map((t): BotActivity => {
+    const computer = t.container.id;
+    const list = lists[ids.indexOf(computer)];
+    const again = () => void list?.refetch();
+    if (!list || list.isError) return { computer, state: 'failed', bots: [], more: false, again };
+    if (!list.data) return { computer, state: 'loading', bots: [], more: false, again };
+    const known = new Map(list.data.items.filter((b) => !botServedElsewhere(b)).map((b) => [`${String(b.realm)}~${String(b.id)}`, b] as const));
+    return {
+      computer,
+      state: 'ok',
+      bots: list.data.bots.flatMap((b) => {
+        const raw = known.get(`${b.realm}~${b.id}`);
+        return raw ? [{ key: botKeyOf(computer, b.realm, b.id), id: b.id, realm: b.realm, name: b.name, at: raw.last_activity === null ? null : isoTime(raw.last_activity), waits: botNeedsYou(raw) }] : [];
+      }),
+      more: list.data.hasMore,
+      again,
+    };
+  });
+}
+
 /** A Bot as a dashboard's tiles name it. `waits`: it needs the person (botNeedsYou). */
 export interface DashboardBot { readonly key: string; readonly name: string; readonly waits: boolean; /** What it waits for, in the Bot's own line. */ readonly asks?: string }
 /** The line of the approval a Bot waits for, cut to a row's length; undefined where its row has none. */
@@ -630,7 +667,55 @@ const botGateRead = {
   keepFailed: true as const,
   paceWhile: { ms: WAITING_POLL_MS, when: (d: unknown) => (d as BotGate | null)?.waiting === true },
 };
-const botsSource = coreSource('bots', { reads: { computerBots: computerBotsRead, botGate: botGateRead } });
+/** One Bot by its key, for its name alone (useBotNamed): a Bot another page names, which its computer's list did not. */
+interface BotCard { readonly name: string; readonly uid: string }
+const cardOf = (b: Record<string, unknown>): BotCard => ({
+  name: typeof b.name === 'string' && b.name.trim() !== '' ? b.name.trim() : botServedElsewhere(b) ? '' : String(b.id),
+  uid: typeof b.uid === 'string' ? b.uid : '',
+});
+const botCardRead = {
+  route: botGetRoute,
+  input: botGateRead.input,
+  select: (raw: unknown, key: string): BotCard => {
+    const b = rec(raw);
+    const [, realm = '', id = ''] = key.split('~');
+    if (!b || b.id !== id || b.realm !== realm) throw new Error('bots: not the Bot asked for');
+    return cardOf(b);
+  },
+  staleTime: 60_000,
+  waitAfterRefusal: true as const,
+  keepFailed: true as const,
+};
+const botsSource = coreSource('bots', { reads: { computerBots: computerBotsRead, botGate: botGateRead, botCard: botCardRead } });
+
+/** What is known of a Bot another page names: `name` is '' when another agent program serves it (its name is not told
+ *  here). `gone`: it was deleted (one made again under its id is another Bot). `unsure`: a Bot is there under its id, and that it is
+ *  this one can't be told (its answer has no uid). `unread`: nothing can be said now. */
+export type BotNamed = { readonly k: 'reading' | 'gone' | 'unsure' | 'unread' } | { readonly k: 'found'; readonly name: string };
+
+/** One Bot of a computer: its realm, its id and which instance of it (its uid). Found only when all three are that Bot's, as
+ *  the chat list names one. From the computer's list, which the side bar's badge reads already, so it is mostly known at once;
+ *  the Bot itself is asked when that list does not name it, or could not be read again (its old rows prove nothing then).
+ *  Polls nothing. Without a Bot (or a uid) or a computer: 'reading', and nothing is asked. */
+export function useBotNamed(target: Target | null, bot: { readonly realm: string; readonly id: string; readonly uid: string } | null): BotNamed {
+  if (target) noteBotTarget(target);
+  const computer = target?.container.id ?? '';
+  const on = target !== null && bot !== null && bot.uid !== '' && botIdOk(bot.id) && botRealmOk(bot.realm);
+  const key = on ? botKeyOf(computer, bot.realm, bot.id) : '';
+  const list = botsSource.useQuery<BotList, string>('computerBots', computer, { enabled: on, refetchInterval: false });
+  const row = on && !list.isError ? list.data?.items.find((b) => b.id === bot.id && b.realm === bot.realm) : undefined;
+  const ask = on && !row && (list.isError || list.data !== undefined);
+  const one = botsSource.useQuery<BotCard, string>('botCard', key, { enabled: ask, refetchInterval: false });
+  const card = row ? cardOf(row) : ask && !one.isError ? one.data : undefined;
+  const k = card ? (card.uid === '' ? 'unsure' : card.uid === bot?.uid ? 'found' : 'gone') : ask && one.isError ? (one.error.kind === 'not_found' ? 'gone' : 'unread') : 'reading';
+  const name = card?.name ?? '';
+  // What was known of this very Bot stands while it is asked again (its list failed a moment ago): the words do not go and come.
+  const last = useRef<{ key: string; uid: string; is: BotNamed } | null>(null);
+  const is = useMemo<BotNamed>(() => (k === 'found' ? { k, name } : { k }), [k, name]);
+  const kept = last.current;
+  if (k !== 'reading') last.current = { key, uid: bot?.uid ?? '', is };
+  return k === 'reading' && on && kept?.key === key && kept.uid === bot.uid ? kept.is : is;
+}
 
 /** Observe one computer for the Board picker and expose an explicit retry. */
 export function useComputerBots(target: Target | null): { bots: ComputerBot[] | undefined; failed: boolean; retry: () => void } {

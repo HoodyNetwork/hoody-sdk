@@ -15,12 +15,12 @@ On atlas ▾             │ │ DE Bright Lynx ▾
  Scripts               │ ┃ Pick a project ▾
  Logs                  │ ✗ This computer's project is not in this realm. Pick a project here for the new computer.
  Tunnels               │
- Notes                 │
+ Notes                 │ ──────────────────────────────────────────────────────────────────────────────────────────
  AI    Waiting for you │
- VMs                   │
-                       │
-                       │
-                       │
+ VMs                   │ Also copy (as set now, not as in the  [x] Firewall rules
+                       │ snapshot)
+                       │ Blocked internet access stays
+                       │ blocked on the copy, or it fails.
                        │
                        │
                        │

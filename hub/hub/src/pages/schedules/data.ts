@@ -6,8 +6,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useShellData } from '@kit';
 import type { OutcomeKind } from '@kit';
 import { type Call, loadSchedules, type OnceKnown } from './live';
-import { type Act, needsSignIn, type RawSchedules, type SchedRow, tookMs } from './logic';
-import { liveAct, liveDismiss, liveDismissSave, liveHold, liveHoldSave, liveSave, liveSettle, liveSettleSave } from './live-act';
+import { type Act, needsSignIn, type NewWeb, type RawSchedules, type SchedRow, tookMs } from './logic';
+import { askTime, liveAct, liveDismiss, liveDismissSave, liveHold, liveHoldSave, liveSave, liveSettle, liveSettleSave } from './live-act';
 
 export { routes } from './routes';
 import { routes } from './routes';
@@ -391,6 +391,20 @@ export function useDescribe(): (expr: string) => Promise<Preview | null> {
   };
 }
 
+/** Asks the AI `model` for the time in the words of a new AI task (readTime.ts checks what comes back). null: no usable answer. */
+export function useReadTime(): (model: string, words: string, now: number, zone: string, signal: AbortSignal) => Promise<string | null> {
+  const m = useFxMutation<string, { model: string; words: string }>('readTime');
+  return async (model, words, now, zone, signal) => {
+    if (!m) return askTime(model, words, now, zone, signal);
+    try {
+      const res = await m.mutateAsync({ model, words });
+      return res.outcome === 'done' && typeof res.data === 'string' ? res.data : null;
+    } catch {
+      return null;
+    }
+  };
+}
+
 // ── Changes (one request per press, never resent) ────────────────────────────────
 
 export interface ActArgs {
@@ -408,10 +422,16 @@ export interface SaveArgs {
   schedule: string;
   runAs: 'user' | 'root';
   computer?: string;
+  /** A new web address instead of a command. */
+  web?: NewWeb;
+  /** A new command that runs once: when its entry goes from the list (epoch ms). */
+  expires?: number;
 }
 export interface ActResult {
   outcome: OutcomeKind;
   code?: string;
+  /** A create that is done: the key of the row it made, when its answer named one. */
+  made?: string;
   /** Pending (or READ_BACK_FIRST): the hold of the send that is held, for the settle of its proof. */
   hold?: string;
 }

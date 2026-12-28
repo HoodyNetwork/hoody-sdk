@@ -1,0 +1,11 @@
+{
+  "gone": "{{computer}}, ana klasör olarak {{home}} klasörünü bildiriyor ama bu klasör yok. Yerine gösterilen: {{folder}}.",
+  "refused": "{{computer}}, ana klasör olarak {{home}} klasörünü bildiriyor ama bu klasör okunamıyor. Yerine gösterilen: {{folder}}.",
+  "last.gone": "Son bulunduğunuz {{last}} artık yok. Yerine gösterilen: {{folder}}.",
+  "last.refused": "Son bulunduğunuz {{last}} şu anda okunamıyor. Yerine gösterilen: {{folder}}.",
+  "silent": "{{computer}} ana klasörünü henüz bildirmedi. Bu sırada gösterilen: {{folder}}.",
+  "said": "{{computer}} bilgisayarının ana klasörü: {{home}}.",
+  "open": "Ana klasörü aç",
+  "top": "kök klasör",
+  "waits": "{{folder}} hâlâ açılıyor."
+}

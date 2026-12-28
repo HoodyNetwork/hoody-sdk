@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { fixtureWorld } from '@core';
 import { interpolate } from '@kit';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { memberReads, projectSends } from './fixtures';
+import { held, memberReads, memberServer, projectSends } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -38,6 +38,8 @@ async function sendsOnce(d: HTMLElement) {
 beforeEach(() => {
   projectSends.length = 0;
   memberReads.length = 0;
+  memberServer.holdNext = 0;
+  held.release();
 });
 
 describe('Delete project: whose membership ends', () => {
@@ -47,6 +49,19 @@ describe('Delete project: whose membership ends', () => {
     expect(line).toBe('It also ends the membership of 2 people: jane_smith, bob.');
     await waitFor(() => expect(d).toHaveTextContent(line));
     expect(d).not.toHaveTextContent('ada');
+    await sendsOnce(d);
+  });
+
+  it('while the people are still being read the question says so and Delete waits; then it names them', async () => {
+    memberServer.holdNext = 20;
+    const d = await openDelete('projectEmptyPeople');
+    const go = within(d).getByRole('button', { name: strings['projx.go'] });
+    expect(d).toHaveTextContent(strings['pp.people.loading']);
+    expect(go).toBeDisabled();
+    memberServer.holdNext = 0;
+    held.release();
+    await waitFor(() => expect(d).toHaveTextContent(interpolate(strings['pp.del.people_other'], { count: 2, names: 'jane_smith, bob' })));
+    expect(d).not.toHaveTextContent(strings['pp.people.loading']);
     await sendsOnce(d);
   });
 

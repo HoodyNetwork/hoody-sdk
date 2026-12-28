@@ -500,8 +500,12 @@ export function Inbox() {
 
   /** Every notice a row stands for: itself, or its whole fold (newest first). */
   const membersOf = (n: Notice): readonly Notice[] => feed?.folds.get(n.id)?.members ?? [n];
+  // The notice open now, as a bulk run reads it when an answer comes.
+  const openNow = useRef(selected);
+  openNow.current = selected;
   /** Marks each of `list` read, one request each, in order. It stops at the first one that may have gone through or
-   *  failed and opens it, so its answer is read where it stands. One run at a time (the bulk bar and a fold share it).
+   *  failed and opens it, so its answer is read where it stands; a notice opened or closed since the press stays as it
+   *  is, and the line above the list says it. One run at a time (the bulk bar and a fold share it).
    *  Resolves to that answer when it stopped, to 'open' when a mark sent before this run has no answer yet, else to
    *  null. */
   const markMany = async (list: readonly Notice[]): Promise<Change | 'open' | null> => {
@@ -511,6 +515,7 @@ export function Inbox() {
     // The rows are this account's: a switch of account ends the run, and an answer that comes
     // after it is never recorded or selected under the new account (nor under it shown again).
     const at = start();
+    const was = openNow.current;
     try {
       for (const n of list) {
         if (!still(at)) break;
@@ -521,7 +526,7 @@ export function Inbox() {
         if (!still(at)) break;
         const kind = record(n.id, r);
         if (kind === 'pending' || kind === 'failed') {
-          select(n.id);
+          if (openNow.current === was) select(n.id);
           return r;
         }
         // Its own mark (from opening it) is still on its way: what becomes of it is not known here.

@@ -31,14 +31,14 @@ function clean(p: PageSession): void {
 test('a starter chip fills the Ask box and moves the keyboard to its end', async () => {
   s = await renderPage({ page: 'home', cols: 120, rows: 40 });
   await s.settle();
-  await tabTo(s, /^Install the popular coding agents$/);
+  await tabTo(s, /^Install or update coding agents$/);
   await s.keys.press('enter');
   await s.settle();
   clean(s);
   expect(focused(s)).toMatchObject({ role: 'textbox' });
   // The cursor is at the end: typing continues the sentence.
   await s.keys.type(' now');
-  expect(await s.settle()).toContain('the popular coding agents now');
+  expect(await s.settle()).toContain('that are already here now');
 }, 240_000);
 
 test('hiding the welcome keeps the page', async () => {

@@ -4,7 +4,7 @@
  Files                 │   @ Addresses           │
  Bots                  │  ▌  Domains             │
 ▌Email               3 │     Forwarding          │ ┌─────────────────────────────────────────────────────────────────┐█
- Domains               │     Webhooks            │ │ SETUP                                               2 OF 3 DONE │█
+ Domains               │     Webhooks            │ │ SETUP                                 2 OF 3 DONE · 0 ADDRESSES │█
  Board                 │     Senders             │ │ The last check failed on Oct 23, 2026, 8:00 AM. Email may stop  │█
  Demo                  │     Usage               │ │ arriving until the records are back.                            │█
  Vault                 │                         │ │ Next: fix step 3, Receive email.                                │█

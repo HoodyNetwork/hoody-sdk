@@ -1,11 +1,13 @@
 // The page's one read model: every section's projection from the reads, each with its own load state so
 // one failing read leaves the other sections drawn.
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { capture, providers, useCore, type Ctx, type Target } from '@core';
+import { capture, plan, providers, useCore, type Ctx, type Target } from '@core';
+import { usePlanJob, usePlanStep, usePlanView } from '@kit';
 import { parseAcpAgents } from '../acp';
+import { agentsOf, type AgentRow } from '../agents/logic';
 import { GONE } from '../api';
 import { planDefaultOf, type PlanDefault } from '../planDefault';
-import { useAiApi, useBundleSource, useComputer, usePageReads, type Query } from '../data';
+import { askedAtOf, useAiApi, useBundleSource, useComputer, usePageReads, type Query } from '../data';
 import {
   accountsOf, agyOf, botList, cap, CAPS, checkerOf, claudeHead, claudeOf, defaults, helperBackend, guarded, headline, list, parseVersion, problemOf, realmOf, rows, t, usable,
   type Account,
@@ -51,8 +53,9 @@ export interface AiModel {
   computer: { id: string; name: string } | null;
   /** The computer the catalogue bundle reads (null: none). */
   target: Target | null;
-  /** The bundle's snapshot and when it answered, or the failed run's outcome with no snapshot held (evidenceOfAi). */
-  bundle: { snap: providers.Snapshot | null; at: number; err: Outcome | null; refreshFailed: boolean };
+  /** The bundle's snapshot and when it answered, or the failed run's outcome with no snapshot held (evidenceOfAi). `ended`: when its
+   *  last run ended, answered or failed, for what is read again beside it. */
+  bundle: { snap: providers.Snapshot | null; at: number; err: Outcome | null; refreshFailed: boolean; ended: number };
   /** The bundle's reader for one read bound to `ctx`: the model chooser reads through it (useModelCatalogue `reads`). */
   readerFor: (t: Target, ctx: Ctx) => providers.CatalogueReader;
   realm: string | null;
@@ -72,6 +75,8 @@ export interface AiModel {
   acpDefaultCap: boolean;
   /** The default agent's own stored model, where the agent says it (planDefault.ts); null or absent: it does not. */
   planDefault?: PlanDefault | null;
+  /** The agent new chats start with, as its own page shows it; null or absent: none is set, or the list does not say. */
+  helperAgent?: AgentRow | null;
   checker: Checker | null;
   checkerChoices: unknown;
   guarded: Record<string, number>;
@@ -123,6 +128,16 @@ export function useAiModel(): AiModel {
     if (latest.current.comp.data) void latest.current.bundle.refetch();
     void latest.current.comp.refetch();
   }, []);
+  // A plan that was signed in to here a moment ago: the page's own answer may not know of it yet, and says "sign in" no more.
+  const planRealm = comp.data ? realmOf(comp.data.realmIds ?? null, comp.data.selectedRealm ?? null) : null;
+  const claudeHere = usePlanHere('claude', planRealm === null ? null : src.computer, planRealm ?? '', r.acp);
+  const agyHere = usePlanHere('antigravity', planRealm === null ? null : src.computer, planRealm ?? '', r.acp);
+  const doneAt = Math.max(claudeHere ?? 0, agyHere ?? 0);
+  const readFor = useRef(doneAt);
+  useEffect(() => {
+    if (doneAt > readFor.current) reload();
+    readFor.current = doneAt;
+  }, [doneAt, reload]);
   return useMemo<AiModel>(() => {
     const caps = parseVersion(r.version.data);
     // Not told (no computer, or a record that proves no realm list) stays null: realmOf never reads it as Global.
@@ -140,8 +155,10 @@ export function useAiModel(): AiModel {
     const botRowsAll = r.bots.data ? botList(r.bots.data) : null;
     const acpDefaultCap = cap(caps, CAPS.acpDefault);
     const here = !!comp.data && realm !== null;
-    const claude = !here || r.acp.isPending ? null : claudeOf(settled(r.acp, true), acpDefaultCap ? settled(r.acpDefault) : null);
-    const antigravity = !here || r.acp.isPending ? null : agyOf(settled(r.acp, true), acpDefaultCap ? settled(r.acpDefault) : null);
+    const claudeSaid = !here || r.acp.isPending ? null : claudeOf(settled(r.acp, true), acpDefaultCap ? settled(r.acpDefault) : null);
+    const claude = claudeSaid && claudeHere !== null ? plan.signedInHere(claudeSaid) : claudeSaid;
+    const agySaid = !here || r.acp.isPending ? null : agyOf(settled(r.acp, true), acpDefaultCap ? settled(r.acpDefault) : null);
+    const antigravity = agySaid && agyHere !== null ? plan.signedInHere(agySaid) : agySaid;
     const checker = !here || r.jev.isPending ? null : checkerOf(settled(r.jev), { realm, realmSettings: cap(caps, CAPS.jevRealm) });
     const u = d ? usable(d, cat, claude, antigravity) : null;
     const name = comp.data?.name ?? t('name.computer');
@@ -152,7 +169,7 @@ export function useAiModel(): AiModel {
       computer,
       target: src.computer,
       // A held snapshot keeps its own time (its age shows); a later failed refresh is marked, never dropped.
-      bundle: { snap: shown ? shown.snap : null, at: shown ? bundle.dataUpdatedAt : bundle.errorUpdatedAt, err: shown ? null : failed, refreshFailed: !!shown && bundle.isError },
+      bundle: { snap: shown ? shown.snap : null, at: shown ? bundle.dataUpdatedAt : bundle.errorUpdatedAt, err: shown ? null : failed, refreshFailed: !!shown && bundle.isError, ended: Math.max(bundle.dataUpdatedAt, bundle.errorUpdatedAt) },
       readerFor: (_t: Target, ctx: Ctx) => readerFor({ ctx, signal: NEVER }),
       realm,
       realmIds,
@@ -167,6 +184,7 @@ export function useAiModel(): AiModel {
       antigravity,
       acpDefaultCap,
       planDefault: here && acpDefaultCap ? planDefaultOf(settled(r.acpDefault), settled(r.acp, true)) : null,
+      helperAgent: here && r.agents.data ? agentsOf(r.agents.data)?.find((a) => a.isDefault) ?? null : null,
       checker,
       checkerChoices: r.jevModels.data ?? null,
       guarded: botRowsAll ? guarded(botRowsAll) : {},
@@ -191,5 +209,16 @@ export function useAiModel(): AiModel {
     comp.isPending, r.version.isPending,r.agents.isPending, r.bots.isPending, r.acp.isPending, r.jev.isPending, reload,
     // The errors settled() reads: a later failure of another kind (a 404 unknown_agent, then a 502) changes what is shown
     // while the status stays 'error' and the data stays as it was.
-    r.acp.error, r.acpDefault.error, r.jev.error]);
+    r.acp.error, r.acpDefault.error, r.jev.error, claudeHere, agyHere]);
+}
+
+/** When the person signed in to this plan here (epoch ms), while that stands; null without one. The plans are read again until the page's
+ *  own answer knows of it (kit usePlanStep), and one asked long enough after that says otherwise ends it (kit usePlanView). */
+function usePlanHere(member: plan.PlanMember, target: Target | null, realm: string, acp: Query): number | null {
+  const cc = target !== null && acp.data !== undefined && !acp.error ? plan.planOf({ ok: true, body: acp.data }, member) : null;
+  const can = cc ? plan.planAnswers(cc) : null;
+  const view = usePlanView(usePlanJob(member, target, realm), cc ? { from: askedAtOf(acp.data), can } : null);
+  const here = view?.at === 'done' ? view.doneAt : null;
+  usePlanStep({ member: here !== null && cc !== null && can === false ? member : null, view, known: false, models: true, read: () => void acp.refetch() });
+  return here;
 }

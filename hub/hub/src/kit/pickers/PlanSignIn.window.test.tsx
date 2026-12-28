@@ -43,7 +43,7 @@ it.each([[true, 'why.unsure'], [false, 'why.unsureHere']] as const)('nobody can 
   j.view = { at: 'problem', why: 'unsure', doing: null, url: 'https://claude.ai/oauth/authorize?x=1', term: 7, code: 'checking', note: null, doneAt: 1 };
   show(windowed);
   expect(screen.getByText(words(key))).toBeInTheDocument();
-  expect(screen.queryByText(strings.done)).toBeNull();
+  expect(screen.queryByText(strings['done.claude'])).toBeNull();
   // The window stands open, and the used address does not stand beside it.
   expect(screen.queryByText('the window')?.closest('[inert]') ?? null).toBeNull();
   expect(screen.queryAllByText('the window')).toHaveLength(windowed ? 1 : 0);

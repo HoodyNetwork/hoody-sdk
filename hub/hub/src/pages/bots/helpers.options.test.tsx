@@ -3,10 +3,11 @@
 // Each saves with the section's one PATCH; an agent that does not report them gets the old words and sends none of them.
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, render, screen, userEvent } from '@app/testing';
+import { act, cleanup, render, screen, userEvent, within } from '@app/testing';
 import { renderHook } from '@testing-library/react';
 import { CoreQueryProvider, queryClient } from '@core';
 import { boot, onFetch, settle, type Call, type Reply } from '@core/test/env';
+import levels from '@kit/agent/ThinkLevel.strings.en.json';
 import chooserStrings from '@kit/pickers/ModelChooser.strings.en.json';
 import pickStrings from '@kit/pickers/ModelPick.strings.en.json';
 import { useState, type ReactNode } from 'react';
@@ -34,7 +35,7 @@ const botWith = (workers: Workers, extra: Partial<BotView> = {}): BotView =>
     ...extra,
   }) as BotView;
 
-const row = (spec: string, label: string, reasoning = false): ModelRow => ({ spec, label, provider: spec.split('/')[0] ?? '', providerLabel: spec.split('/')[0] ?? '', source: 'provider', ready: 'ready', computerDefault: false, reasoning });
+const row = (spec: string, label: string, reasoning = false): ModelRow => ({ spec, label, provider: spec.split('/')[0] ?? '', providerLabel: spec.split('/')[0] ?? '', source: 'provider', ready: 'ready', computerDefault: false, reasoning, ...(reasoning ? { efforts: ['low', 'high'] as const } : {}) });
 const MODELS: ModelRow[] = [
   row('hoody-ai/hoody-free', 'Hoody Free'),
   row('acme/swift-1', 'Swift 1'),
@@ -71,7 +72,7 @@ const CAT_PROVIDERS = { providers: [
 const CAT_MODELS = { models: [
   { spec: 'hoody-ai/hoody-free', display_name: 'Hoody Free' },
   { spec: 'acme/swift-1', display_name: 'Swift 1' },
-  { spec: 'acme/deep-9', display_name: 'Deep 9', reasoning: true },
+  { spec: 'acme/deep-9', display_name: 'Deep 9', reasoning: true, efforts: ['low', 'high'] },
   { spec: 'nokey/big-1', display_name: 'Big 1' },
   { spec: 'fusion/council', display_name: 'Council', source: 'fusion', members: ['acme/swift-1'] },
 ] };
@@ -142,6 +143,12 @@ const main = () => screen.getByRole('radio', { checked: true });
 const openFold = () => userEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings['experts.title']}`) }));
 const field = (label: string) => screen.getByRole('button', { name: new RegExp(`${label}$`) });
 const queryField = (label: string) => screen.queryByRole('button', { name: new RegExp(`${label}$`) });
+/** How hard they think: the line in the row of the model they run on, and nowhere else. */
+const level = () => within(screen.getByRole('radiogroup')).getByRole('button', { name: /^Thinking: / });
+const pickLevel = async (to: string) => {
+  await userEvent.click(level());
+  await userEvent.click(screen.getByRole('menuitemradio', { name: new RegExp(`^${to}`) }));
+};
 
 describe('an agent that does not report the options', () => {
   it('offers no model, no second one and no thinking, says why once, and has nothing to save', async () => {
@@ -189,8 +196,7 @@ describe('the Hoody-model helper model', () => {
     await userEvent.click(await screen.findByRole('option', { name: /Swift 1/ }));
     await flush();
     expect(main()).toHaveAccessibleName(/Swift 1/);
-    await openFold();
-    expect(queryField(strings['helpers.think'])).toBeNull(); // Swift 1 does not think
+    expect(screen.queryByRole('button', { name: /^Thinking: / })).toBeNull(); // Swift 1 does not think
     await userEvent.click(save());
     await flush();
     expect(sent).toEqual([{ patch: { worker_model: 'acme/swift-1' }, uid: 'u-chief', revision: 6 }]);
@@ -201,9 +207,9 @@ describe('the Hoody-model helper model', () => {
     await openHelperChooser();
     await userEvent.click(await screen.findByRole('option', { name: /Deep 9/ }));
     await flush();
-    await openFold();
-    await userEvent.click(field(strings['helpers.think']));
-    await userEvent.click(screen.getByRole('option', { name: strings['routing.thinking.high'] }));
+    // There at once, in the row of the model that was picked.
+    expect(level().closest('[data-choice]')).toHaveAttribute('data-choice', 'acme/deep-9');
+    await pickLevel(levels['tl.high']);
     await userEvent.click(save());
     await flush();
     expect(sent[0]?.patch).toEqual({ worker_model: 'acme/deep-9', worker_thinking: 'high' });
@@ -278,12 +284,32 @@ describe('a Bot that follows the AI page: a failed agents refetch cannot tell', 
   });
 });
 
+describe('Settings > Model: how hard the Bot itself thinks', () => {
+  const thinks = (supported: boolean) => {
+    answer = (c) => (/\/version(\?|$)/.test(c.url) ? { status: 200, body: { capabilities: [{ name: 'bot_effort', supported, available: supported }] } } : undefined);
+    return show(botWith(opts(llmOnly, '', '', 'high'), { model: 'acme/deep-9', effort: 'low', lead: { backend: 'llm', delegatedModel: '', sessionBackend: null } }), 'model');
+  };
+  it('stands in the chosen model\'s row, is saved alone at once, and the page says that it counts sooner than a model', async () => {
+    await thinks(true);
+    expect(level()).toHaveTextContent('Thinking: Low');
+    expect(level().closest('[data-choice]')).toHaveAttribute('data-choice', 'acme/deep-9');
+    expect(screen.getByText(strings['model.explainerLevel'])).toBeInTheDocument();
+    await pickLevel(levels['tl.high']);
+    await flush();
+    expect(sent.map((s) => s.patch)).toEqual([{ effort: 'high' }]);
+  });
+  it('an agent without it: no level there, not the helpers\' either, and nothing said of one', async () => {
+    await thinks(false);
+    expect(main()).toHaveAccessibleName(/Deep 9/);
+    expect(screen.queryByRole('button', { name: /^Thinking: / })).toBeNull();
+    expect(screen.getByText(strings['model.explainer'])).toBeInTheDocument();
+  });
+});
+
 describe('the Claude Code effort', () => {
   it('picking an effort sends worker_delegated_effort', async () => {
     await show(botWith(opts({ ...both, backend: 'acp' })));
-    await openFold();
-    await userEvent.click(field(strings['helpers.think']));
-    await userEvent.click(screen.getByRole('option', { name: strings['routing.thinking.high'] }));
+    await pickLevel(levels['tl.high']);
     await userEvent.click(save());
     await flush();
     expect(sent[0]?.patch).toEqual({ worker_delegated_effort: 'high' });

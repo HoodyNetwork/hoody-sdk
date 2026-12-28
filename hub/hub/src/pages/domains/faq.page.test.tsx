@@ -61,6 +61,11 @@ describe('domains questions', () => {
     expect(answer.textContent).toMatch(/ICANN-accredited/);
   });
 
+  it.each(['point', 'custom'])('a link to the earlier question #faq-%s opens the one that answers it now', async (old) => {
+    await renderPage(page, { path: `/domains#faq-${old}` });
+    expect(await screen.findByRole('button', { name: q('connect') })).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('a #faq-partners link opens that answer', async () => {
     await renderPage(page, { path: '/domains#faq-partners' });
     expect(await screen.findByRole('button', { name: q('partners') })).toHaveAttribute('aria-expanded', 'true');

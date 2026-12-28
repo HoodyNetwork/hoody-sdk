@@ -23,6 +23,7 @@ const lastSent = () => execSends[execSends.length - 1] as { command?: string; cw
 async function openRun(folder: string) {
   await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=run' });
   const box = await screen.findByRole('textbox', { name: strings['run.label'] }, { timeout: 30000 });
+  await userEvent.clear(box); // a command another case typed and did not run is still there
   await userEvent.clear(folderField());
   if (folder) await userEvent.type(folderField(), folder);
   return box;
@@ -60,6 +61,24 @@ describe('computers: Run tab, the Command box and the keyboard', () => {
     fireEvent.keyDown(box, { key: 'Enter' });
     await waitFor(() => expect(execSends.length).toBe(before + 1), { timeout: 8000 });
     expect(lastSent()?.command).toBe('uptime');
+  });
+
+  it('an Enter held down runs the command once, also after its answer; pressed again, it runs again', { timeout: 60000 }, async () => {
+    const before = execSends.length;
+    const box = await openRun('');
+    await userEvent.type(box, 'uptime');
+    fireEvent.keyDown(box, { key: 'Enter' });
+    await waitFor(() => expect(execSends.length).toBe(before + 1), { timeout: 8000 });
+    // The answer is there and the button is live again: only now could a repeat start the next run.
+    await screen.findByText(strings['run.exit.ok'], undefined, { timeout: 8000 });
+    await waitFor(() => expect(screen.getByRole('button', { name: strings['run.go'] })).toBeEnabled(), { timeout: 8000 });
+    fireEvent.keyDown(box, { key: 'Enter', repeat: true });
+    fireEvent.keyDown(box, { key: 'Enter', repeat: true });
+    await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
+    expect(execSends.length).toBe(before + 1);
+    fireEvent.keyUp(box, { key: 'Enter' });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    await waitFor(() => expect(execSends.length).toBe(before + 2), { timeout: 8000 });
   });
 
   it('a command the box refuses is marked, and the reason is the box\'s description', { timeout: 60000 }, async () => {

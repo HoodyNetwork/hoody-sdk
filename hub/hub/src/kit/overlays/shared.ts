@@ -24,9 +24,10 @@ export function useIsPhone(): boolean {
 
 // ── Stack ────────────────────────────────────────────────────────────────────────────
 
-export type OverlayKind = 'drawer' | 'dialog' | 'sheet' | 'tray';
+/** `over`: the one drawer that may stand over another (Drawer.shared.ts Beside). */
+export type OverlayKind = 'drawer' | 'over' | 'dialog' | 'sheet' | 'tray';
 
-const open: Record<OverlayKind, number> = { drawer: 0, dialog: 0, sheet: 0, tray: 0 };
+const open: Record<OverlayKind, number> = { drawer: 0, over: 0, dialog: 0, sheet: 0, tray: 0 };
 
 /** How many overlays of a kind are open now (tests and the dev warning read it). */
 export function openCount(kind: OverlayKind): number {
@@ -35,6 +36,7 @@ export function openCount(kind: OverlayKind): number {
 
 const STACK_HINT: Record<OverlayKind, string> = {
   drawer: 'kit Drawer: a drawer never opens a second drawer. Replace the body and pass onBack instead.',
+  over: 'kit Beside: only one panel over another. Replace the body and pass onBack instead.',
   dialog: 'kit Dialog: only one dialog at a time. Close the first before opening another.',
   sheet: 'kit Sheet: only one sheet at a time. Replace its body instead of opening a second.',
   tray: 'kit ActionMenu: only one phone menu tray at a time.',

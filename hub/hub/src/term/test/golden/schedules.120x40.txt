@@ -10,7 +10,7 @@
  Vault                 │  ▌ in 3 minutes                ping-api   Web request              ✓ Worked       [■ on ]    ⋯
                        │    in 4 minutes              ! queue-drain   Script                ✗ Failed             −    ⋯
 On atlas ▾             │    in 4 minutes                Watch the build   Agent loop        ✓ Worked       [■ on ]    ⋯
- Programs              │    in 8 minutes              ! sync-photos   Command               ✗ Failed       [■ on ]    ⋯
+ Programs & apps       │    in 8 minutes              ! sync-photos   Command               ✗ Failed       [■ on ]    ⋯
 ▌Schedules             │    in 9 hours                  Nightly backup   Command            ✓ Worked       [■ on ]    ⋯
  Scripts               │    in 13 hours                 nightly-digest   Script             ✓ Worked             −    ⋯
  Logs                  │    in 15 hours                 morning-check   Agent timer         · Ran          [■ on ]    ⋯

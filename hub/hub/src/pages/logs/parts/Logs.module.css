@@ -68,13 +68,18 @@
   }
 }
 
-/* contain: size keeps the rows from giving the list its height: it is the track's height, and the rows scroll inside. */
+/* contain: size keeps the rows from giving the list its height: it is the track's height, and the rows scroll inside.
+   The room of a classic scrollbar is always kept (as the page keeps it, AppShell.module.css .main): the list's height
+   follows its rows, so a scrollbar that took its room from them would wrap them anew, change the height and go again.
+   The reading place is kept by LogList itself, so the browser's own scroll anchoring is off: two would move it twice. */
 .list {
   contain: size;
   position: relative;
   flex: 1 1 auto;
   min-block-size: 0;
   overflow-y: auto;
+  overflow-anchor: none;
+  scrollbar-gutter: stable;
   background: var(--hx-card);
   padding-inline: var(--sp-px);
 }
@@ -216,6 +221,7 @@
   min-block-size: 0;
   max-block-size: 65dvh;
   overflow: auto;
+  scrollbar-gutter: stable;
 }
 
 /* The terminal Hub only (ProgramOutput adds it where the page is not a browser's, in place of .outCap): the block and
@@ -308,8 +314,11 @@
   min-inline-size: min(120px, 100%);
 }
 
-/* The virtual window of the list: the rows not drawn above and below it are its padding. */
+/* The virtual window of the list: the rows not drawn above and below it are its padding. Its whole height is said as well: while
+   the drawn rows are changed for others, the row with the focus leaves first, the browser measures the page at that moment, and a
+   list shorter by the rows that are gone would have its scroll position cut (End after some PageUps stopped short of the last row). */
 .window {
+  min-block-size: var(--win-all, 0);
   padding-block: var(--win-before, 0) var(--win-after, 0);
 }
 

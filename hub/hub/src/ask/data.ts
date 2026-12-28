@@ -29,7 +29,7 @@ export function approvalModeOf(body: unknown): string {
   const m = typeof a === 'object' && a !== null ? (a as { mode?: unknown }).mode : undefined;
   return typeof m === 'string' ? m : '?';
 }
-const CREATE_FIELDS = ['realm', 'computer', 'agent', 'tool_mode', 'dir_scope', 'backend', 'delegated_agent', 'cwd', 'approval', 'helper_gates', 'expected_binding', 'model', 'model_settings', 'fork', 'fork_turn_idx', 'auto_review'] as const;
+const CREATE_FIELDS = ['realm', 'computer', 'agent', 'tool_mode', 'dir_scope', 'backend', 'delegated_agent', 'cwd', 'approval', 'helper_gates', 'expected_binding', 'model', 'model_settings', 'effort', 'fork', 'fork_turn_idx', 'auto_review'] as const;
 export const routes = {
   health: defineRoute({ method: 'GET', path: '/health', scope: 'agent', realm: 'none' }),
   version: defineRoute({ method: 'GET', path: '/version', scope: 'agent', realm: 'none', maxBytes: 262144 }),
@@ -153,6 +153,9 @@ export interface AgentIO {
   planAgents(realm: string): Promise<unknown>;
   /** Switches a plan on for this realm. It repeats without harm, so it needs no key; asked only where the read says it is off. */
   planOn(member: plan.PlanMember, realm: string): Promise<unknown>;
+  /** The plan was signed in to here (core plan job), and an answer asked for at `from` (epoch ms) that says it is not only lags behind
+   *  that. Such an answer that ends the sign-in instead: it is forgotten, so the row offers it again. */
+  planDone(member: plan.PlanMember, realm: string, from: number): boolean;
   /** Read back by the idempotency key (ask/journal/recover.ts is the only caller). A read admits, reserves and waits for nothing; a miss proves nothing. */
   createKeyGet(key: string, realm: string): Promise<unknown>;
   /** Fences a create key (nothing can be admitted with it afterwards); answers what the key already admitted instead. Never runs the create. */
@@ -291,6 +294,13 @@ export function liveIO(target: Target): AgentIO {
     acpDefault: (realm) => api(routes.acpDefault, { ...base, ...realmOf(realm) }),
     planAgents: (realm) => api(plan.planRoutes.acp, { ...base, ...realmOf(realm) }),
     planOn: (member, realm) => api(member === 'claude' ? plan.planRoutes.acpEnabled : plan.planRoutes.acpAgyEnabled, { ...base, ...realmOf(realm), body: { enabled: true } }),
+    planDone: (member, realm, from) => {
+      const job = plan.planJob({ target, realm }, member);
+      if (job.view().at !== 'done') return false;
+      if (!plan.planOver(job.view(), from)) return true;
+      job.reset();
+      return false;
+    },
     createKeyGet: (key, realm) => api(routes.createKeyGet, { ...base, ...realmOf(realm), params: { key } }),
     createKeyRetire: (key, realm) => api(routes.createKeyRetire, { ...base, ...realmOf(realm), params: { key }, body: {} }),
     turnByKey: (id, key, realm) => api(routes.turnByKey, { ...base, ...realmOf(realm), params: { id, key } }),

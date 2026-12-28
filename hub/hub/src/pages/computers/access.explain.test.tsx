@@ -74,8 +74,8 @@ describe('computers: explain who can open with the Agent', () => {
     expect(q?.source).toBe(strings['acc.explainSource']);
     // The message opens with its one-line request (what the thread shows); the question and the rules go with it, whole.
     const parts = parseAskMessage(q?.text ?? '');
-    expect(parts.title).toBe(strings['acc.agent.oneTitle'].replace('{{name}}', SECOND.name));
-    expect(parts.contextLabel).toBe(strings['acc.agent.oneContext'].replace('{{name}}', SECOND.name));
+    expect(parts.title).toBe(strings['acc.agent.oneTitle']);
+    expect(parts.contextLabel).toBe(strings['acc.agent.oneContext']);
     expect(parts.text).toBe(EXPLAIN_QUESTION);
     expect(parts.context).toContain('"terminal"');
     const text = q?.text ?? '';

@@ -6,7 +6,7 @@
   "new.mode.write": "La scrivo io",
   "new.mode.ask": "Chiedo a un agente",
   "f.title": "Titolo",
-  "f.titleEx": "Per esempio: aggiornare il banner delle feste",
+  "f.titleEx": "Per esempio: aggiornare le dipendenze",
   "f.title.empty": "Dai un titolo all'attività.",
   "f.title.long": "Usa al massimo {{max}} caratteri (ora {{n}}).",
   "f.details": "Dettagli",

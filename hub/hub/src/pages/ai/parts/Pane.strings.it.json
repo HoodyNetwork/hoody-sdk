@@ -1,5 +1,6 @@
 {
   "pane.label": "AI",
+  "pane.lead": "Assegna un'attività a un agente su questo computer o chatta con un modello.",
   "pane.newChat": "Nuova chat",
   "pane.resize": "Ridimensiona l'elenco delle chat",
   "pane.search": "Cerca chat",

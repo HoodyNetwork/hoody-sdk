@@ -1,0 +1,86 @@
+/* HoverCard: a few facts beside what they are about. .pop is a registered popover surface (app/conformance.surfaces.test.ts):
+   the one --pop-line / --pop-bg / --sh-pop frame. */
+
+/* Around the words or the control: it takes no room and has no look of its own. */
+.words {
+  display: contents;
+}
+
+/* Unseen until it has its place (HoverCard.tsx sets it before the first paint). */
+.pop {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: var(--z-popover);
+  visibility: hidden;
+  display: grid;
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: min(300px, calc(100vw - 2 * var(--sp-2)));
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--bw) solid var(--pop-line);
+  border-radius: var(--r-2); /* a floating shell's corner (tokens.css corner roles) */
+  background: var(--pop-bg);
+  box-shadow: var(--sh-pop);
+  color: var(--hx-ink);
+  font: var(--t-body);
+  overflow-wrap: anywhere;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.title {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  margin: 0;
+  font-weight: var(--fw-semibold);
+}
+
+/* What it is for, in the person's own words: two lines, the rest stands in its settings. */
+.about {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--hx-muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.now {
+  margin: 0;
+}
+
+.facts {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+}
+
+/* The names of the facts stand in one column, so the eye finds a value without reading. */
+.fact {
+  display: grid;
+  grid-template-columns: minmax(5rem, max-content) minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: var(--sp-3);
+}
+
+.label {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.value {
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.note {
+  display: block;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}

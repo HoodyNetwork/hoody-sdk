@@ -337,6 +337,65 @@ describe('Suggest a message', () => {
     await settle(200);
     expect(writes().map((r) => r.body)).toEqual([{ model: 'openai/gpt-5' }]);
   });
+  it('the box waits with the suggestion, so nothing typed meanwhile is written over', async () => {
+    const user = userEvent.setup();
+    let answer = () => {};
+    await open({ suggest: () => new Promise((r) => { answer = () => r(answers.ok({ status: 'ok', message: MSG, cost_usd: 0 })); }) });
+    const box = () => screen.getByRole('textbox', { name: strings['write.message'] });
+    await user.click(button(strings['write.suggest']));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(box()).toBeDisabled();
+    await act(async () => { answer(); });
+    await waitFor(() => expect(box()).toHaveValue(MSG));
+    expect(box()).toBeEnabled();
+  });
+  it('a suggestion that comes after the box was left and opened again does not write over what was typed there since', async () => {
+    const user = userEvent.setup();
+    let answer = () => {};
+    await open({ suggest: () => new Promise((r) => { answer = () => r(answers.ok({ status: 'ok', message: MSG, cost_usd: 0 })); }) });
+    await user.click(button(strings['write.suggest']));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    await user.click(screen.getByRole('radio', { name: strings['repo.history'] }));
+    await user.click(screen.getByRole('radio', { name: new RegExp(`^${strings['repo.changes']}`) }));
+    await user.type(await screen.findByRole('textbox', { name: strings['write.message'] }), 'My own words');
+    await act(async () => { answer(); });
+    await settle(100);
+    expect(screen.getByRole('textbox', { name: strings['write.message'] })).toHaveValue('My own words');
+  });
+});
+
+describe('the message being written', () => {
+  const box = () => screen.findByRole('textbox', { name: strings['write.message'] });
+  it('stands after a look at the history', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.type(await box(), 'Half a message');
+    await user.click(screen.getByRole('radio', { name: strings['repo.history'] }));
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: strings['write.message'] })).toBeNull());
+    await user.click(screen.getByRole('radio', { name: new RegExp(`^${strings['repo.changes']}`) }));
+    expect(await box()).toHaveValue('Half a message');
+  });
+  it('stands after a look at another tab of the folder', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.type(await box(), 'Half a message');
+    await user.click(screen.getByRole('tab', { name: strings['folder.tab.memory'] }));
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: strings['write.message'] })).toBeNull());
+    await user.click(screen.getByRole('tab', { name: strings['folder.tab.repository'] }));
+    expect(await box()).toHaveValue('Half a message');
+  });
+  it('is gone once its commit was made, also when the answer came while the history was open', async () => {
+    const user = userEvent.setup();
+    let answer = () => {};
+    await open({ commit: () => new Promise((r) => { answer = () => r(answers.ok({ status: 'ok', success: true, committed: true })); }) });
+    await commitPush(user, 'write.commit');
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    await user.click(screen.getByRole('radio', { name: strings['repo.history'] }));
+    await act(async () => { answer(); });
+    await settle(100);
+    await user.click(screen.getByRole('radio', { name: new RegExp(`^${strings['repo.changes']}`) }));
+    expect(await box()).toHaveValue('');
+  });
 });
 
 describe('the model and the answer as the page reads them', () => {

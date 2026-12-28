@@ -40,7 +40,7 @@ describe("share drawer: the computers it reaches", () => {
     shareComputersFixture.answer = () => answers.ok({ data: { computers } });
     await renderPage(page, { state: "shared", path: links.shareRealm(REALM_A) });
     const item = await within(await list(await drawer())).findByRole("listitem");
-    expect(item.textContent).toContain(countryFlag("US") + "Paid · Denver · 6 vCPU · 16 GB · " + PROJECT_A);
+    expect(item.textContent).toContain(countryFlag("US") + "Paid · Denver · 6\u00a0vCPU · 16\u00a0GB · " + PROJECT_A);
   });
 
   it("in a realm view it lists that realm's computers by name, read with realm_id on the base list", async () => {

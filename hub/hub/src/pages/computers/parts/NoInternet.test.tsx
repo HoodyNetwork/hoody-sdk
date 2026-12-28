@@ -2,7 +2,9 @@
 // outbound Block rules created and removed as one group, its state read from the rules (all = on, none = off, else
 // partial with Finish / Remove), each rule sent once (a lost answer is held, nothing resent), a fresh read before
 // any send, and the rules table shows the group as one note, never as three loose rows.
-import { answers, bootFixtureCore, queryClient, reply, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
+import { answers, bootFixtureCore, leaveCount, queryClient, reply, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
+import { bump } from '@core/ctx';
+import { closeToast, toastQueue } from '@kit/states/Toast.store';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the part, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render as rtlRender, screen, waitFor, within, type RenderOptions } from '@testing-library/react';
@@ -10,8 +12,9 @@ import { act, cleanup, render as rtlRender, screen, waitFor, within, type Render
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { createContext, useContext, useState, type ReactElement, type ReactNode } from 'react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { isOff } from '@app/testing';
+import { pressOffline } from '@app/testing.offline';
 import { firewallRoutes, networkSettingRoute, useAddRule } from '../firewall.data';
 import type { Computer } from '../types';
 import { Firewall } from './Firewall';
@@ -21,11 +24,13 @@ import { NO_INTERNET_MARK } from './NoInternet.logic';
 /** The rules table (kit DataTable) reads the URL: the part mounts inside a memory router, one per mount, so a rerender
  *  keeps the part's state. */
 const Mounted = createContext<ReactNode>(null);
+/** The last mount's history: where a toast's action went. */
+let went: ReturnType<typeof createMemoryHistory> | null = null;
 function Routed({ children }: { children?: ReactNode }) {
   const [router] = useState(() =>
     createRouter({
       routeTree: createRootRoute({ component: function Root() { return <>{useContext(Mounted)}</>; } }),
-      history: createMemoryHistory({ initialEntries: ['/'] }),
+      history: (went = createMemoryHistory({ initialEntries: ['/'] })),
     }),
   );
   return <Mounted.Provider value={children}><RouterProvider router={router} /></Mounted.Provider>;
@@ -42,8 +47,10 @@ const PING: Wire = { action: 'drop', protocol: 'icmp4', description: NO_INTERNET
 const MAIL: Wire = { action: 'drop', protocol: 'tcp', description: 'No outbound mail', destination_port: '25', state: 'enabled' };
 
 interface Host { ingress: Wire[]; egress: Wire[]; sent: FixtureRequest[]; failReads: boolean }
-function boot(o: { egress?: Wire[]; addAnswer?: (n: number) => FixtureAnswer | null; onRead?: (h: Host, n: number) => void; readDelay?: (n: number) => number } = {}): Host {
+function boot(o: { egress?: Wire[]; addAnswer?: (n: number) => FixtureAnswer | null; onRead?: (h: Host, n: number) => void; readDelay?: (n: number) => number; late?: () => number } = {}): Host {
   const h: Host = { ingress: [], egress: [...(o.egress ?? [])], sent: [], failReads: false };
+  // A change that applies at once and answers late.
+  const late = (a: FixtureAnswer): FixtureAnswer => (o.late ? { ...a, delayMs: o.late() } : a);
   let adds = 0;
   let reads = 0;
   const matches = (r: Wire, crit: Wire) => FIELDS.every((k) => crit[k] === undefined || r[k] === crit[k]);
@@ -54,14 +61,14 @@ function boot(o: { egress?: Wire[]; addAnswer?: (n: number) => FixtureAnswer | n
     if (forced) return forced;
     const body = { state: 'enabled', ...(r.body as Wire) };
     if (!h[dir].some((x) => JSON.stringify(Object.entries(x).sort()) === JSON.stringify(Object.entries(body).sort()))) h[dir].push(body);
-    return answers.ok({ statusCode: 201, data: { ingress: h.ingress, egress: h.egress } });
+    return late(answers.ok({ statusCode: 201, data: { ingress: h.ingress, egress: h.egress } }));
   };
   const remove = (dir: Dir) => (r: FixtureRequest) => {
     h.sent.push(r);
     const i = h[dir].findIndex((x) => matches(x, r.body as Wire));
     if (i < 0) return answers.refused(404, 'RULE_NOT_FOUND');
     h[dir].splice(i, 1);
-    return answers.ok({ statusCode: 200, data: { direction: dir, removed_count: 1 } });
+    return late(answers.ok({ statusCode: 200, data: { direction: dir, removed_count: 1 } }));
   };
   const rules: FixtureRule[] = [
     reply(networkSettingRoute, answers.ok({ statusCode: 200, data: { configured: false } })),
@@ -168,6 +175,16 @@ describe('Internet access: one choice, three marked outbound blocks', () => {
     await waitFor(() => expect(within(table).getAllByText('No outbound mail')).toHaveLength(1));
     expect((table.closest('section') ?? table).textContent).toContain(`${strings['ni.group'].replace('{{count}}', '3')} (${strings['ni.setBy']})`);
     expect(screen.queryAllByText(NO_INTERNET_MARK)).toHaveLength(0);
+  });
+
+  it.each([['block', []], ['allow', [TCP, UDP, PING]]] as const)('%s pressed without a connection: refused at once, and no rule changes when it is back', async (what, egress) => {
+    const h = boot({ egress: [...egress] });
+    mount();
+    if (what === 'block') await flip();
+    else await isFree();
+    const said = await pressOffline(what === 'block' ? confirm : flip, () => screen.queryAllByText(strings['ni.readFailed']).length);
+    expect(writes(h)).toEqual([]);
+    expect(said).toBeGreaterThan(0);
   });
 
   it('turning off removes the three marked rules (and no other rule)', async () => {
@@ -400,5 +417,102 @@ describe("Internet access: this page's own Block / Allow run says what it is doi
     expect(shown).toContain(named('ni.working.off'));
     expect(shown).not.toMatch(/partly blocked/);
     expect(shown).not.toContain(named('ni.reason.wait'));
+  });
+});
+
+// Another tab, page or computer shown in the middle: the confirmed run goes on, and its end is told in a toast.
+describe('Internet access: the run goes on when its section goes away', () => {
+  const named = (k: 'ni.done.on' | 'ni.done.off' | 'ni.working.on' | 'ni.partial', have = 0) => strings[k].replaceAll('{{name}}', 'atlas').replace('{{have}}', String(have)).replace('{{total}}', '3');
+  const toasts = () => toastQueue().visibleToasts.map((x) => x.content);
+  const noToasts = () => { for (const x of [...toastQueue().visibleToasts]) closeToast(x.key); };
+  beforeEach(noToasts);
+  afterEach(noToasts);
+  const wait = (ms: number) => act(async () => { await new Promise((ok) => setTimeout(ok, ms)); });
+  const ALL = ['POST egress tcp', 'POST egress udp', 'POST egress icmp4'];
+  /** Presses Block and leaves once `sent` changes are out, while the answer of the last one is still on its way. */
+  const blockAndLeave = async (h: Host, sent: number) => {
+    const r = mount();
+    await flip();
+    await confirm();
+    await waitFor(() => expect(writes(h)).toHaveLength(sent));
+    r.unmount();
+  };
+
+  it.each([1, 2, 3])('Block, left while rule %i is on its way: all three rules are set, once each, and the toast says so', async (n) => {
+    const h = boot({ egress: [MAIL], late: () => 200 });
+    await blockAndLeave(h, n);
+    expect(leaveCount()).toBe(1);
+    await waitFor(() => expect(toasts()).toHaveLength(1), { timeout: 6000 });
+    expect(toasts()[0]).toMatchObject({ title: named('ni.done.on'), body: 'atlas · Firewall', tone: 'ok' });
+    expect(writes(h)).toEqual(ALL);
+    expect(h.egress).toEqual([MAIL, TCP, UDP, PING]);
+    expect(leaveCount()).toBe(0);
+  });
+  it.each([3, 4])('Block, left during read %i, between two rules: the run reads by itself and goes on', async (n) => {
+    let reads = 0;
+    const h = boot({ onRead: (_h, x) => { reads = x; }, readDelay: (x) => (x >= n ? 200 : 0) });
+    const r = mount();
+    await flip();
+    await confirm();
+    await waitFor(() => expect(reads).toBeGreaterThanOrEqual(n));
+    r.unmount();
+    await waitFor(() => expect(toasts()).toHaveLength(1), { timeout: 6000 });
+    expect(toasts()[0]).toMatchObject({ title: named('ni.done.on'), tone: 'ok' });
+    expect(writes(h)).toEqual(ALL);
+  });
+  it('Allow, left while the first remove is on its way: all three rules go', async () => {
+    const h = boot({ egress: [MAIL, TCP, UDP, PING], late: () => 200 });
+    const r = mount();
+    await isBlocked();
+    await flip();
+    await waitFor(() => expect(writes(h)).toHaveLength(1));
+    r.unmount();
+    await waitFor(() => expect(toasts()).toHaveLength(1), { timeout: 6000 });
+    expect(toasts()[0]).toMatchObject({ title: named('ni.done.off'), tone: 'ok' });
+    expect(h.egress).toEqual([MAIL]);
+  });
+  it.each([[2, 'refused'], [3, 'refused'], [2, 'lost']] as const)('left, then rule %i is %s: "Partly blocked" with the count, it stays, and Network is one press away', async (n, how) => {
+    const h = boot({ late: () => 200, addAnswer: (x) => (x === n ? (how === 'lost' ? answers.pending5xx() : answers.refused(400, 'INVALID_RULE_DEFINITION')) : null) });
+    await blockAndLeave(h, 1);
+    await waitFor(() => expect(toasts()).toHaveLength(1), { timeout: 6000 });
+    const [x] = toasts();
+    expect(x).toMatchObject({ title: strings['ni.partlyState'], tone: 'error', action: { label: 'Network' } });
+    if (how === 'lost') expect(x!.body).toMatch(new RegExp(`^${esc(named('ni.partial', n - 1))} Adding .* may have gone through\\.`));
+    else expect(x!.body).toBe(named('ni.partial', n - 1));
+    expect(writes(h)).toEqual(ALL.slice(0, n));
+    act(() => x!.action!.onAction());
+    await waitFor(() => expect(went!.location.href).toBe(`/computers?sel=atlas.${'c'.repeat(12)}&tab=network`));
+  });
+  it('shown again mid-run: it says "Blocking…", offers no second run, and says the end here', async () => {
+    const h = boot({ late: () => 700 });
+    await blockAndLeave(h, 1);
+    mount();
+    expect((await screen.findAllByText(named('ni.working.on'))).length).toBeGreaterThan(0);
+    expect(isOff(headNow())).toBe(true);
+    await waitFor(() => expect(toasts()).toHaveLength(1), { timeout: 6000 });
+    expect(writes(h)).toEqual(ALL);
+    await isBlocked();
+    await isFree();
+    expect(screen.queryByText(named('ni.working.on'))).toBeNull();
+  });
+  it('the realm switched after leaving, a rule on its way: nothing more is sent, and the toast claims neither blocked nor allowed', async () => {
+    // Late enough that the switch comes first on a slow computer too: once the answer is in, one rule is known to be in place, and the toast rightly says "Partly blocked".
+    const h = boot({ late: () => 3000 });
+    await blockAndLeave(h, 1);
+    act(() => { bump('realm'); });
+    await waitFor(() => expect(toasts()).toHaveLength(1), { timeout: 6000 });
+    expect(toasts()[0]).toMatchObject({ title: 'atlas · Firewall', body: strings['ni.unknown'].replaceAll('{{name}}', 'atlas'), tone: 'error' });
+    expect(toasts()[0]!.action).toBeUndefined();
+    await wait(600);
+    expect(writes(h)).toEqual(ALL.slice(0, 1));
+    expect(leaveCount()).toBe(0);
+  });
+  it('stayed: the end is said in the section, no toast', async () => {
+    boot();
+    mount();
+    await flip();
+    await confirm();
+    expect(await screen.findByText(named('ni.done.on'))).toBeInTheDocument();
+    expect(toasts()).toEqual([]);
   });
 });

@@ -93,7 +93,7 @@ test('over a limit: a big log and a binary file each get their line, are never a
     { name: 'huge.log', mimeType: 'text/plain', buffer: Buffer.alloc(30 * 1024, 'a') },
     { name: 'tool.bin', mimeType: 'application/octet-stream', buffer: Buffer.from([0, 1, 2, 0xff, 0xfe, 0, 3]) },
   ]);
-  await expect(page.getByText(/^huge\.log is 30 KB\. Text files up to 24 KB go into the message/)).toBeVisible();
+  await expect(page.getByText(/^huge\.log is 30\sKB\. Text files up to 24\sKB go into the message/)).toBeVisible();
   await expect(page.getByText("tool.bin isn't an image or a text file.")).toBeVisible();
   await expect(chips(page)).toHaveCount(0);
   await page.getByRole('status').filter({ hasText: 'huge.log' }).getByRole('button', { name: 'Dismiss' }).click();
@@ -120,7 +120,7 @@ test('a screenshot over 4 MB is made smaller in the browser and says so', async 
   expect(buffer.length).toBeGreaterThan(4 * 1024 * 1024);
   await pick(page, [{ name: 'retina.png', mimeType: 'image/png', buffer }]);
   await expect(chips(page).getByText('retina.png')).toBeVisible({ timeout: 20_000 });
-  await expect(chips(page).getByText(/^Made smaller to fit \(\d[\d.,]* MB → \d[\d.,]* (MB|KB)\)$/)).toBeVisible();
+  await expect(chips(page).getByText(/^Made smaller to fit \(\d[\d.,]*\sMB → \d[\d.,]*\s(MB|KB)\)$/)).toBeVisible();
 });
 
 test('while the agent works, Send queues a message with an image: it stays in the box, marked queued, and nothing goes yet', async ({ page }) => {
@@ -147,7 +147,7 @@ test('a file that only looks like an image is refused by name, before anything i
   await expect(chips(page)).toHaveCount(0);
 });
 
-test('closing the panel lets the attached files go, and says so when it opens again', async ({ page }) => {
+test('closing the panel keeps the attached files for when it opens again', async ({ page }) => {
   await open(page, 'attach');
   await pick(page, [{ name: 'shot.png', mimeType: 'image/png', buffer: PNG }]);
   await expect(chips(page).getByText('shot.png')).toBeVisible();
@@ -155,6 +155,5 @@ test('closing the panel lets the attached files go, and says so when it opens ag
   await expect(composer(page)).toHaveCount(0);
   await page.keyboard.press('Control+j');
   await expect(composer(page)).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText('The files you had attached were let go when the panel closed. Add them again to send them.')).toBeVisible();
-  await expect(chips(page)).toHaveCount(0);
+  await expect(chips(page).getByText('shot.png')).toBeVisible();
 });

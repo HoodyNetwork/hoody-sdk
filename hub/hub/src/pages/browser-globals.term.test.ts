@@ -40,7 +40,7 @@ const KNOWN: Readonly<Record<string, number>> = {
   'ai/parts/openRowKept.ts': 2,
   'apps/launch/FindPane.tsx': 7,
   // Behind its own terminal return (the terminal draws the table alone, with no row handlers).
-  'apps/launch/LaunchList.tsx': 2,
+  'apps/launch/LaunchList.tsx': 1,
   // Not a global: a billing document in a field named `document`.
   'billing/documents/logic.ts': 1,
   'billing/parts/Funds.tsx': 1,
@@ -67,9 +67,13 @@ const KNOWN: Readonly<Record<string, number>> = {
   'board/parts/outOfView.ts': 17,
   // revealControl returns in a terminal first, and so does the effect that gives the chat box the keyboard back (`web`).
   'bots/parts/ActivityTab.tsx': 3,
+  // Web Home only: home/stage/Stage.tsx alone draws it, and a terminal never loads that (home/view.tsx `web`).
+  'bots/parts/BotAsk.tsx': 2,
   'bots/parts/BotPane.tsx': 1,
   // Its focus effect returns in a terminal first.
   'bots/parts/SettingsDrawer.tsx': 2,
+  // Its effect returns in a terminal first (`reads`).
+  'bots/parts/filePicture.ts': 2,
   'bots/tileState.ts': 3,
   'bots/voice/session.ts': 1,
   'computers/parts/ConnectProxy.tsx': 1,
@@ -89,6 +93,8 @@ const KNOWN: Readonly<Record<string, number>> = {
   // The app-install events: the whole block runs on a browser page only.
   'home/page.ts': 2,
   'home/parts/focus.ts': 2,
+  // Web Home only: home/view.tsx draws and loads it behind `web` (`staged`), which is false in a terminal.
+  'home/stage/Stage.tsx': 3,
   'keys/parts/KeyFields.tsx': 1,
   'keys/parts/MintPanels.tsx': 1,
   'keys/parts/words.ts': 1,
@@ -165,4 +171,13 @@ test('a .testkit file is a web-test helper, and no file a terminal can load impo
   // A product file named `.testkit.` to leave the count would import neither the test runner nor the testing library.
   expect(kits.filter((p) => !isTestHelper(readFileSync(p, 'utf8'))).map((p) => relative(ROOT, p))).toEqual([]);
   expect(scanned.filter((p) => importsTestkit(readFileSync(p, 'utf8'))).map((p) => relative(ROOT, p))).toEqual([]);
+});
+
+// The pictures are what mounts every sample state of a page under the strict globals. A page without them is mounted by nothing:
+// Dashboards came without, and one of its samples ended the page in a terminal.
+test('every page has its stored terminal pictures', () => {
+  const pages = readdirSync(ROOT).filter((d) => existsSync(join(ROOT, d, 'page.ts')));
+  expect(pages.length).toBeGreaterThan(25);
+  // To add them: record the page (`scripts/term/check.ts --page <id> --update`) and look at every one.
+  expect(pages.filter((d) => !existsSync(join(ROOT, d, 'term-golden')))).toEqual([]);
 });

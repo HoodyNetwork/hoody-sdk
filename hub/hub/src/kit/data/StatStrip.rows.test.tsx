@@ -47,11 +47,17 @@ describe('StatStrip narrow (Referrals counts)', () => {
     expect(rule(".ss[data-narrow=rows]")).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\);/);
     const item = rule(".ss[data-narrow=rows] .ssItem");
     expect(item).toMatch(/display:\s*grid/);
-    // The number's track can shrink below its content (a long value is cut by .ssNumber, never past the strip).
-    expect(item).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*max-content\)/);
+    // The number's track can shrink below its content (a long value is cut by .ssNumber, never past the strip); the
+    // label's can't be squeezed by a long caption ("Compu…" beside "31 running · 17 stopped · 6 failed · 6 starting").
+    expect(item).toMatch(/grid-template-columns:\s*fit-content\(60%\)\s+minmax\(0,\s*1fr\)/);
     expect(item).toMatch(/border-inline-start:\s*0/);
     expect(rule(".ss[data-narrow=rows] .ssItem + .ssItem")).toMatch(/border-block-start:\s*var\(--bw\) solid var\(--hx-line\)/);
     expect(rule(".ss[data-narrow=rows] .ssValue")).toMatch(/text-align:\s*end/);
+  });
+
+  it('below 600 px a label is never cut: it wraps', () => {
+    expect(rule('  .ssLabel')).toMatch(/white-space:\s*normal/);
+    expect(rule('  .ssLabel')).toMatch(/overflow:\s*visible/);
   });
 
   it('the rows rules live only under the narrow query: a wide strip stays one row of cells', () => {

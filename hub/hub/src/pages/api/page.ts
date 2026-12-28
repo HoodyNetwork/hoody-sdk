@@ -6,6 +6,7 @@ export default definePage({
   id: 'api',
   path: '/api',
   title: 'title',
+  art: 'disk',
   description: 'Connect agents and tools to Hoody and browse API examples and documentation.',
   // In the sidebar right after Keys, outside the Help foot; shell/nav.ts NAV_PLACE places it (this matches it).
   nav: { group: 'account', order: 35, icon: 'hoody-api', label: 'nav' },

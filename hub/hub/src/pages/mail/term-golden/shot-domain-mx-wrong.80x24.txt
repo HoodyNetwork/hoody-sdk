@@ -2,7 +2,7 @@
  Domains › mail.example.test
  mail.example.test  ● Setup incomplete                       [⋯]   ↻ Check now
  ┌───────────────────────────────────────────────────────────────────────────┐█
- │ SETUP                               2 OF 3 DONE · LAST CHECK: 19 DAYS AGO │█
+ │ SETUP                 2 OF 3 DONE · 0 ADDRESSES · LAST CHECK: 19 DAYS AGO │█
  │ Ownership is verified. Email won't arrive until you add the               │█
  │ records below.                                                            │█
  │ Next: step 3, Receive email.                                              │█

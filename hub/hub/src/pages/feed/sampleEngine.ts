@@ -1,8 +1,12 @@
 // Fixture data only: a small scripted engine that answers as a real agent does, so that the
 // sample can really be played: answers change the map, cards are withdrawn, drafts appear after a while, some questions
 // have a suggested answer, a key sent twice gives its first result. It asks no model; the texts are example data about a
-// candle shop. It speaks the wire's own names, and the page reads it through the same parsers as a real agent.
+// command-line tool. It speaks the wire's own names, and the page reads it through the same parsers as a real agent.
+import type { Chief, Growing } from './sample/chief/fixtures';
+import { SampleDispatch, type Ended, type Matter } from './sample/dispatch';
+import type { Laid, Step } from './sample/laid/fixtures';
 import { MADE_TEXTS, SAYS, SCRIPT, saidOf, type ScriptCard } from './sample/fixtures';
+import type { Reply, Tale, Work } from './sample/story/fixtures';
 
 type Wire = Record<string, unknown>;
 
@@ -18,22 +22,80 @@ const refuse = (status: number, code: string, details: Wire = {}): never => {
 
 interface WCard {
   id: string; feed: string; bot: string; kind: string; from: string; title: string; body: string; why: string; topic: string; place: string;
-  rests_on: string[]; made: string; can: string[]; choices: { id: string; text: string; sub: string }[]; spoken: string; state: string;
+  rests_on: string[]; made: string; can: string[]; choices: { id: string; text: string; sub: string; show?: Tale['show'] }[]; show?: Tale['show']; spoken: string; state: string;
   answer: Wire | null; unsure: boolean; suggesting: boolean; small: boolean; items: { card: string; place: string; question: string; value: string }[];
   suggested: Wire | null; made_at: string; model: string; cost_usd: number;
+  /** Only an agent with the field sheet of 27 December sends these. */
+  outcomes?: Wire[]; answers_point?: number; goes_on_from?: Wire | null; recommended?: string;
 }
+/** Whether a waiting card asks something. A finished thing only shows itself. */
+const asksIn = (c: WCard): boolean => !['result', 'outcome', 'for_you'].includes(c.kind);
 interface WPlace { id: string; area: string; question: string; state: string; value: string; bot: string; card: string; rests_on: string[]; at: string; earlier: Wire[] }
 interface WMade {
   id: string; title: string; kind: string; file: string; bytes: number; sum: string; state: string; version: number; before: string; rests_on: string[]; open: string[];
   stale: boolean; made_for: string; why: string; seen: boolean; at: string; put_in: { path: string; at: string } | null; model: string; cost_usd: number;
   /** The person said what they think of it. An older agent does not send it. */
   judged?: boolean;
+  /** It could not be compared with what was decided. */
+  unchecked?: boolean;
   /** What was decided for the first time after the draft was ordered. An older agent does not send it. */
   since?: { id: string; place: string; question: string; value: string; short: string }[];
 }
 interface Hint { choice: string; reason: string; source: string; proposal?: true }
 /** `done`: what came of it. */
 interface Job { kind: 'cards' | 'draft'; title: string; made: string; since: number; until: number; done?: WMade }
+/** An answer one new card is to know. */
+interface Heard { tale: Tale | undefined; r: Reply; key: string; from: Wire }
+/** The card that was made for one answer, or for several quick ones. */
+interface Known { by: Heard[]; card: WCard; undo: () => void }
+/** The answer a finished thing came of. */
+interface Finished { point: number; item: { question: string; value: string }; reply: number }
+/** A told story (sample/chief/fixtures.ts), and what of it is on its cards. */
+interface Told {
+  by: Chief;
+  /** What its Bot is told, and how far that is. */
+  dispatch: SampleDispatch;
+  tales: Map<string, Tale>;
+  /** The answers the next card will know, the first of them, and when it is made. */
+  asks: Heard[];
+  asksSince: number;
+  asksAt: number;
+  made: Known[];
+  /** The cards that were made because of an answer. */
+  knows: Set<string>;
+  /** Cards gone past, the one longest ago first: how many cards were gone past and how many answers given then, and how often it has
+   *  come back. */
+  left: Map<string, { passed: number; answered: number; times: number }>;
+  /** Cards there was no room for, and that nobody has seen: they come before any new one, in the order of the story. */
+  put: WCard[];
+  /** What the Bot has made of answers from before the story, and after how many cards each is shown. */
+  before: { after: number; ended: Ended }[];
+  /** `passed` when one of them came back last. */
+  back: number;
+  /** New cards since the last answer. */
+  anew: number;
+  /** Until then the waiting cards are compared with what the Bot has answered, and a page names the first two alone. */
+  comparesUntil: number;
+  /** What the Bot has finished and no card tells of yet, and what it thinks of next. */
+  finished: Ended[];
+  nexts: string[];
+  /** What there is to see on a finished card, by the number of the answer and the place in its list. */
+  files: Map<string, Wire>;
+  /** The Bot's own cards, and what it thought of behind them: they are never put off. */
+  keeps: Set<string>;
+  /** Laid out by hand: no card comes any more. */
+  isStill?: boolean;
+  laid?: Pick<Laid, 'making' | 'ready'>;
+  /** How that goes on, and since when it stands as it does. */
+  steps?: readonly Step[];
+  stepAt?: number;
+  /** What the Bot is making while no card waits, its number, and since when none does (0: one waits). */
+  growing: Growing | null;
+  growingPoint: number;
+  emptySince: number;
+  /** The finished things, the newest first and one per file. */
+  ready: (Wire & { path: string })[];
+}
 /** `begun`: the drafts this press began. */
 interface Last { key: string; card: string; begun: Job[]; undo: () => void }
 
@@ -67,6 +129,10 @@ export interface SampleFeed {
   tries: number;
   /** What a state sets of today's costs, in place of what the sample counts. */
   today?: Wire;
+  told?: Told;
+  /** What a state sets of the Feed itself, and what that is after "Send again". */
+  over?: Wire | undefined;
+  again?: Wire | undefined;
 }
 
 export interface SampleOptions {
@@ -77,6 +143,23 @@ export interface SampleOptions {
 
 const READY = 5;
 const READY_MOST = 8;
+// A told story, after the contract for version 1. New cards are made when so few are left. The story is told to its end also to somebody
+// who gives no answer (a real agent makes ten without one); after it so many more come, and then those left for later.
+const FEW = 3;
+const ANEW_MOST = 10;
+/** One that was left for later comes back after so many others, once: sooner where something was answered since. */
+const LATER = 6;
+const LATER_MOST = 15;
+/** The card on the screen and the one whose edge is seen: nothing is put before or between them. */
+const FIXED = 2;
+/** How long the card that knows an answer takes, anew with each quick answer, and at most. (A real one takes some seconds.) */
+const MAKE_MS = 700;
+const MAKE_MOST = 2000;
+const COMPARE_MS = 1200;
+/** What the Bot is making is finished so long after the last card. */
+const GROWN_MS = 8000;
+/** So many finished things are listed. */
+const READY_LIST = 12;
 const CARDS_MS = 8000;
 const DRAFT_MS = 12_000;
 /** How long the search for a suggested answer takes. */
@@ -90,6 +173,10 @@ export class SampleEngine {
   /** Bots that are open to visitors, and those whose visitors cannot be read: a Feed takes neither. */
   readonly open = new Set<string>();
   readonly unread = new Set<string>();
+  /** The agent is not signed in to Hoody: it cannot read any Bot's visitors, and says so. */
+  agentOut = false;
+  /** The agent as it was until 28 December: of what somebody went past it took an answer to a question only. */
+  isBefore1228 = false;
   /** Files that lie in the folder and are not the Feed's: name to text. */
   readonly lying = new Map<string, string>();
   private readonly now: () => number;
@@ -155,7 +242,8 @@ export class SampleEngine {
     const folder = String(body.folder ?? '');
     if (folder !== '' && !/^\/(?!home(\/[^/]*)?$)./.test(folder)) refuse(400, 'bad_request', { field: 'folder' });
     for (const k of ['name', 'goal', 'folder', 'bots'] as const) if (body[k] !== undefined) (f.wire as Wire)[k] = body[k];
-    for (const k of ['tone', 'suggestions', 'models', 'limit', 'limit_usd'] as const) if (body[k] !== undefined) f.wire.settings[k] = body[k];
+    for (const k of ['tone', 'suggestions', 'models', 'limit', 'limit_usd', 'dispatch'] as const) if (body[k] !== undefined) f.wire.settings[k] = body[k];
+    if (body.dispatch === 'off') f.told?.dispatch.stop();
     if (body.suggestions === 'when_asked') for (const c of f.cards) if (!c.unsure) c.suggested = null;
     if (body.suggestions === 'every_card') f.cards.forEach((c, i) => { if (c.state === 'waiting' && i % 4 !== 3) c.suggested ??= this.suggestion(f, c); });
     this.bump(f);
@@ -165,7 +253,7 @@ export class SampleEngine {
   private mayUse(bot: string): void {
     const details = { bot, name: bot.charAt(0).toUpperCase() + bot.slice(1).replace('-', ' ') };
     if (this.open.has(bot)) refuse(409, 'bot_has_visitors', details);
-    if (this.unread.has(bot)) refuse(409, 'bot_visitors_unknown', details);
+    if (this.agentOut || this.unread.has(bot)) refuse(409, 'bot_visitors_unknown', { ...details, sign_in: this.agentOut });
   }
 
   /** Questions a day of one attached Bot. */
@@ -190,6 +278,7 @@ export class SampleEngine {
     f.wire.started_at ??= this.iso();
     f.wire.problem = null;
     this.bump(f);
+    if (f.told) this.goOn(f, f.told);
     this.write(f, 0);
     this.tick(f);
     return this.feedWire(f);
@@ -204,22 +293,31 @@ export class SampleEngine {
 
   // ── cards ───────────────────────────────────────────────────────────────────────
 
-  page(f: SampleFeed, ahead: number, since = 0): Wire {
+  /** `bot`: only its cards, finished ones too, and how many of the others ask something. All else is the whole Feed's. */
+  page(f: SampleFeed, ahead: number, since = 0, bot?: string): Wire {
+    const most = (f.told?.comparesUntil ?? 0) > this.now() ? FIXED : ahead;
+    const waiting = f.cards.filter((c) => c.state === 'waiting');
     return {
       revision: f.wire.revision,
       feed: this.feedWire(f),
-      cards: structuredClone(f.cards.filter((c) => c.state === 'waiting').slice(0, ahead)).map((c) => ({ ...c, progress: progressOf(f, c.place) })),
-      withdrawn: f.gone.filter((g) => g.revision > since).map((g) => g.id),
+      ...(bot === undefined ? {} : { waiting_elsewhere: waiting.filter((c) => c.bot !== bot && asksIn(c)).length }),
+      cards: structuredClone(waiting.filter((c) => bot === undefined || c.bot === bot).slice(0, most)).map((c) => ({ ...c, progress: progressOf(f, c.place) })),
+      // As the agent does it: a card stands in `cards` or here, never in both. One that waits again is not put away.
+      withdrawn: f.gone.filter((g) => g.revision > since && !(f.told && f.cards.some((c) => c.id === g.id && c.state === 'waiting'))).map((g) => g.id),
       for_you: structuredClone(f.forYou),
     };
   }
 
-  cards(id: string, ahead: number, since: number): Wire {
-    return this.page(this.feed(id), ahead, since);
+  cards(id: string, ahead: number, since: number, bot?: string): Wire {
+    const f = this.feed(id);
+    if (bot === '') refuse(400, 'bad_request', { field: 'bot' });
+    if (bot !== undefined && !(f.wire.bots as readonly string[]).includes(bot)) refuse(404, 'bot_not_attached');
+    return this.page(f, ahead, since, bot);
   }
 
-  /** One press. The same key again gives the first result, whatever happened since. */
-  answer(id: string, cardId: string, key: string, body: Wire): Wire {
+  /** One press. The same key again gives the first result, whatever happened since. `name`: the key the page knows it by, where that is
+   *  another one (fixtures.ts keyOf). */
+  answer(id: string, cardId: string, key: string, body: Wire, name = key): Wire {
     const f = this.feed(id);
     const before = f.results.get(key);
     if (before) {
@@ -232,17 +330,53 @@ export class SampleEngine {
     };
     try {
       const c = f.cards.find((x) => x.id === cardId) ?? refuse(404, 'card_not_found');
+      const isLate = this.takesLater(f, c, String(body.kind ?? ''));
+      /** Undo of a late answer makes it gone past or ignored again; a question that was gone past waits again. */
+      const past = isLate && (c.kind !== 'question' || c.answer?.kind === 'ignore') ? { state: c.state, answer: c.answer } : null;
+      if (isLate) c.state = 'waiting';
       if (c.state === 'withdrawn') refuse(409, 'card_withdrawn');
       if (c.state !== 'waiting') refuse(409, 'card_closed', { state: c.state });
       const kind = String(body.kind ?? '');
       if (!c.can.includes(kind)) refuse(409, 'answer_not_allowed');
-      this.apply(f, c, kind, body, key);
+      this.apply(f, c, kind, body, name);
+      const { last } = f;
+      if (past && last) {
+        const { undo } = last;
+        last.undo = () => {
+          undo();
+          Object.assign(c, past);
+        };
+      }
       const out = { card: structuredClone(c), page: this.page(f, READY) };
       keep(200, out);
       return structuredClone(out);
     } catch (e) {
       if (e instanceof EngineError) keep(e.status, e.code);
       throw e;
+    }
+  }
+
+  /** Whether a card somebody went past or ignored, and came back to, takes this answer: exactly as the agent decides it.
+   *  Kinder than the agent, this sample once hid that a finished draft one had gone past could not be answered any more. */
+  private takesLater(f: SampleFeed, c: WCard, kind: string): boolean {
+    if (c.state !== 'skipped' || kind === 'skip') return false;
+    // A question of a story has no place in this sample; at the agent every one has.
+    const isOpen = (place: string): boolean => (f.places.find((p) => p.id === place)?.state ?? 'open') === 'open';
+    if (c.answer?.kind === 'ignore') {
+      if (c.kind === 'idea') return kind === 'good';
+      return c.kind === 'question' && (kind === 'choice' || kind === 'own') && isOpen(c.place);
+    }
+    if (c.kind === 'question') return ['choice', 'own', 'unsure', ...(this.isBefore1228 ? [] : ['ignore'])].includes(kind) && isOpen(c.place);
+    // What a watch noticed is kept at the Bot, which knows no going past: it takes its answers as long as the fault is open.
+    if (c.kind === 'notice') return true;
+    if (this.isBefore1228) return false;
+    switch (c.kind) {
+      case 'result': return f.made.some((m) => m.id === c.made && m.state === 'draft' && !m.stale);
+      case 'idea': return isOpen(c.place);
+      case 'take': return c.items.every((i) => isOpen(String(i.place)));
+      case 'for_you': case 'outcome': return true;
+      // An approval: its yes or no is given in the chat.
+      default: return false;
     }
   }
 
@@ -267,11 +401,13 @@ export class SampleEngine {
     const undos: (() => void)[] = [];
     /** Of "Take all": the answers that were taken. */
     const taken: string[] = [];
-    c.state = kind === 'skip' ? 'skipped' : 'answered';
+    // Neither of the two is an answer: the card still takes one.
+    const isPassed = kind === 'skip' || kind === 'ignore';
+    c.state = isPassed ? 'skipped' : 'answered';
     c.answer = { kind, choice: String(body.choice ?? ''), text, reason: String(body.reason ?? ''), at: this.iso(), by: 'person', said: '' };
     f.passed++;
     undos.push(() => { f.passed--; });
-    if (kind === 'skip') f.skips++;
+    if (isPassed) f.skips++;
     else {
       f.skips = 0;
       f.answered++;
@@ -318,8 +454,9 @@ export class SampleEngine {
     }
     if (kind === 'one_by_one') for (const i of c.items) this.again(f, i.card);
     if (kind === 'all_fine') f.forYou = [];
+    if (f.told) this.hear(f, f.told, c, body, key, undos);
     // To go past the card of a draft says nothing about the draft.
-    if (c.kind === 'result' && kind !== 'skip') {
+    else if (c.kind === 'result' && kind !== 'skip') {
       const m = f.made.find((x) => x.id === c.made);
       if (m) {
         const before = { ...m };
@@ -332,7 +469,7 @@ export class SampleEngine {
         }
       }
     }
-    if (c.kind === 'idea' && kind === 'good') this.job(f, { kind: 'draft', title: c.title, made: 'idea' });
+    if (!f.told && c.kind === 'idea' && kind === 'good') this.job(f, { kind: 'draft', title: c.title, made: 'idea' });
     f.last = c.kind === 'notice' ? null : {
       key, card: c.id, begun: [],
       undo: () => {
@@ -340,7 +477,7 @@ export class SampleEngine {
         c.state = 'waiting';
         c.answer = null;
         f.skips = wasSkips;
-        if (kind !== 'skip') f.answered--;
+        if (!isPassed) f.answered--;
         f.cards = [c, ...f.cards.filter((x) => x !== c)];
       },
     };
@@ -353,6 +490,7 @@ export class SampleEngine {
       begun: drafts[0]?.title ?? '',
       fell: f.gone.length - was.gone,
       stale: f.made.filter((m) => m.stale && !old.has(m)).map((m) => m.title),
+      bot: f.told !== undefined,
     }));
   }
 
@@ -517,8 +655,15 @@ export class SampleEngine {
       counts: { waiting: f.cards.filter((c) => c.state === 'waiting').length, new: f.made.filter((m) => !m.seen && m.state === 'draft').length, open: by('open'), decided: by('decided') },
       today: { day: this.iso().slice(0, 10), usd: cents, key_usd: plan ? 0 : cents, price_known: true, limit_usd: f.wire.settings.limit === 'amount' ? f.wire.settings.limit_usd : f.wire.settings.limit === 'auto' && !plan ? 0.5 : null, pays: plan ? 'plan' : 'key', ...f.today },
       working: f.jobs.map((j) => ({ kind: j.kind, title: j.title, made: j.made, since: this.iso(j.since) })),
+      // The other states are of an agent that does not tell its Bots yet.
+      ...(f.told ? {
+        work: { ...f.told.dispatch.wire(f.wire.settings.dispatch === 'off' ? 'off' : f.wire.state === 'paused' ? 'paused' : ''), ...makingOf(f.told) }, no_card: null,
+        ...(f.told.laid?.ready ? { ready: f.told.laid.ready } : f.told.by.growing ? { ready: f.told.ready.map(({ path: _, ...x }) => x) } : {}),
+        working: f.told.asks.length === 0 ? [] : [{ kind: 'cards', title: SAYS.cards, answers: f.told.asks.map((x) => x.key), since: this.iso(f.told.asksSince) }],
+      } : {}),
+      ...f.over,
       match_small: { topic: '', ...f.match, enough: enough(f) },
-      attached: (f.wire.bots as string[]).map((bot) => ({ bot, cards_day: f.days.has(bot) ? f.days.get(bot) : 3, cards_today: f.asked.get(bot) ?? 0 })),
+      attached: (f.wire.bots as string[]).map((bot) => ({ bot, cards_day: f.days.has(bot) ? f.days.get(bot) : 3, cards_today: f.asked.get(bot) ?? 0, waiting: f.cards.filter((c) => c.state === 'waiting' && c.bot === bot && asksIn(c)).length })),
     });
   }
 
@@ -562,15 +707,18 @@ export class SampleEngine {
   put(f: SampleFeed, s: ScriptCard): WCard {
     f.script = f.script.filter((x) => x !== s);
     const places = (s.restsOn ?? []).filter((r) => f.places.some((p) => p.id === r));
+    // Only a Bot of this Feed asks in it: beside the one Bot of a new Feed its first card would be missing otherwise.
+    const bots = f.wire.bots as string[];
+    const bot = bots.includes(s.bot) ? s.bot : bots[0] ?? s.bot;
     const c = this.card(f, {
-      kind: s.kind, bot: s.bot, title: s.title, body: s.body, why: s.why, topic: s.topic, place: s.place ?? '', rests_on: places, small: s.small === true,
-      can: s.kind === 'idea' ? ['good', 'not_for_me', 'skip'] : s.kind === 'notice' ? ['repair', 'already', 'quiet', 'never', 'skip'] : [...QUESTION_CAN],
+      kind: s.kind, bot, title: s.title, body: s.body, why: s.why, topic: s.topic, place: s.place ?? '', rests_on: places, small: s.small === true,
+      can: s.kind === 'idea' ? ['good', 'not_for_me', 'skip'] : s.kind === 'notice' ? ['repair', 'already', 'never', 'skip'] : [...QUESTION_CAN],
       from: s.kind === 'notice' ? 'noticed' : 'made',
-      choices: s.choices?.map(([text, sub], i) => ({ id: s.kind === 'notice' ? ['repair', 'already', 'quiet', 'never'][i]! : 'abcd'[i]!, text, sub: sub ?? '' })) ?? [],
+      choices: s.choices?.map(([text, sub], i) => ({ id: s.kind === 'notice' ? ['repair', 'already', 'never'][i]! : 'abcd'[i]!, text, sub: sub ?? '' })) ?? [],
     });
-    if (s.suggest) f.hints.set(c.id, { choice: s.suggest[0], reason: s.suggest[1], source: 'orders.csv' });
+    if (s.suggest) f.hints.set(c.id, { choice: s.suggest[0], reason: s.suggest[1], source: 'installs.csv' });
     if (s.place && s.area && !f.places.some((p) => p.id === s.place)) {
-      f.places.push({ id: s.place, area: s.area, question: s.asks ?? s.title, state: 'open', value: '', bot: s.bot, card: c.id, rests_on: places, at: this.iso(), earlier: [] });
+      f.places.push({ id: s.place, area: s.area, question: s.asks ?? s.title, state: 'open', value: '', bot, card: c.id, rests_on: places, at: this.iso(), earlier: [] });
     }
     if (f.wire.settings.suggestions === 'every_card' && f.cards.length % 4 !== 3) c.suggested = this.suggestion(f, c);
     if (f.wire.settings.suggestions === 'by_itself' && c.small && f.hints.has(c.id)) {
@@ -599,11 +747,457 @@ export class SampleEngine {
     if (after !== undefined) f.jobs.at(-1)!.until = this.now() + after;
   }
 
+  // ── a told story ────────────────────────────────────────────────────────────────
+
+  /** From now on this Feed is told by `by`, card after card, without an end. `isSecondDay`: some answers were given the day before, and
+   *  what the Bot has made of them is shown among the first cards. */
+  tell(f: SampleFeed, by: Chief, isSecondDay = false): void {
+    const dispatch = new SampleDispatch((f.wire.bots as string[])[0] ?? '');
+    const known = isSecondDay ? dispatch.knew(by.before.map(({ question, value, work }, i) => ({ item: { id: `before_${i}`, what: 'decided', question, value, before: '' }, work })), this.now() - 14 * 3_600_000) : [];
+    f.told = {
+      by, dispatch, tales: new Map(), asks: [], asksSince: 0, asksAt: 0, made: [], knows: new Set(), left: new Map(), put: [], before: known.map((ended, i) => ({ after: by.before[i]!.after, ended })),
+      back: 0, anew: 0, comparesUntil: 0, finished: [], nexts: [], files: new Map(), keeps: new Set(), growing: by.growing, growingPoint: 0, emptySince: 0, ready: [],
+    };
+    for (const work of by.ready) this.isReady(f.told, '', { point: dispatch.number(), item: { question: work.done, value: '' }, reply: 0 }, work);
+    if (by.growing) f.told.growingPoint = dispatch.number();
+    Object.assign(f, { script: [], cards: [], places: [], jobs: [] });
+    f.wire.settings.dispatch = 'auto';
+    this.next(f);
+    this.bump(f);
+  }
+
+  /** A told Feed in one state that is laid out by hand (sample/laid/fixtures.ts). */
+  lay(f: SampleFeed, { card, over, making, ready, files, again, isStill = false, steps = [] }: Laid): void {
+    const told = f.told!;
+    Object.assign(told, { isStill, laid: { making, ready }, steps: [...steps], stepAt: this.now() });
+    if (isStill) f.cards = [];
+    if (card) f.cards = [this.card(f, { bot: (f.wire.bots as string[])[0] ?? '', kind: '', title: '', can: [], ...card }), ...f.cards];
+    for (const [at, content] of Object.entries(files ?? {})) told.files.set(at, content);
+    Object.assign(f, { over, again });
+    this.bump(f);
+  }
+  /** What is laid out goes on by one step, when that is due. */
+  private stepOn(f: SampleFeed, told: Told, isFaulty = false): void {
+    const step = told.steps?.[0];
+    if (!step || (step.after === 'faulty' ? !isFaulty : this.now() - (told.stepAt ?? 0) < step.after * this.pace)) return;
+    told.steps = told.steps!.slice(1);
+    told.stepAt = this.now();
+    for (const c of f.cards) if (c.state === 'waiting') this.withdraw(f, c);
+    if (step.card) f.cards.push(this.card(f, { bot: (f.wire.bots as string[])[0] ?? '', kind: '', title: '', can: [], ...step.card }));
+    for (const [at, content] of Object.entries(step.files ?? {})) told.files.set(at, content);
+    told.laid = { ...told.laid, making: step.making };
+    f.over = step.over;
+    this.bump(f);
+  }
+  /** What the page found when it looked a finished sheet over. The first time counts, and only for the text it has now. */
+  measured(id: string, card: string, point: string, n: string, { sum, faults }: Wire): Wire {
+    const f = this.feed(id);
+    if (!Array.isArray(faults)) return refuse(400, 'bad_request');
+    const c = f.cards.find((x) => x.id === card) ?? refuse(404, 'card_not_found');
+    const file = (c.outcomes?.find((o) => String(o.point) === point)?.files as Wire[] | undefined)?.[Number(n)];
+    if (file?.measure === true && file.sum === sum) {
+      Object.assign(file, { measure: false, measured: faults.length > 0 ? 'still_faulty' : 'fine' });
+      this.bump(f);
+      if (f.told && faults.length > 0 && c.state === 'waiting') this.stepOn(f, f.told, true);
+    }
+    return this.page(f, READY);
+  }
+
+  private taleCard(f: SampleFeed, told: Told, tale: Tale): WCard {
+    const c = this.card(f, {
+      kind: tale.kind, bot: (f.wire.bots as string[])[0] ?? '', title: tale.title, body: tale.body ?? '', why: tale.why ?? '', topic: tale.topic ?? 'other',
+      can: [tale.kind === 'idea' ? 'good' : 'choice', 'own', 'ignore', 'skip'],
+      choices: tale.choices?.map(([text, sub, show], i) => ({ id: 'abcd'[i]!, text, sub: sub ?? '', ...(show ? { show } : {}) })) ?? [],
+      ...(tale.show ? { show: tale.show } : {}),
+    });
+    c.recommended = c.choices.find((x) => x.id === tale.takes)?.id ?? '';
+    // Every question has a place on the Map, and its answer is named by that.
+    if (tale.kind === 'question') c.place = `place_${c.id}`;
+    const was = tale.from === undefined ? undefined : told.by.answerTo(tale.from);
+    if (was) c.goes_on_from = { what: 'answer', place: String(tale.from), question: was.question, value: was.reply.text };
+    told.tales.set(c.id, tale);
+    return c;
+  }
+
+  /** An answer to a card of the story: the Bot is told, and one new card is made that knows it (make). `key`: that of the press. */
+  private hear(f: SampleFeed, told: Told, c: WCard, body: Wire, key: string, undos: (() => void)[]): void {
+    const [kind, choice, reason] = [String(body.kind), String(body.choice ?? ''), String(body.reason ?? '')];
+    // What is finished was seen once and does not come back.
+    if (kind === 'skip') return c.kind === 'outcome' ? undefined : this.leave(f, told, c);
+    const tale = told.tales.get(c.id);
+    if (kind === 'ignore') return this.ignore(f, told, c, tale, undos);
+    told.anew = 0;
+    const text = kind === 'own' ? String(body.text) : kind === 'good' ? 'Good' : kind === 'not_for_me' ? reason || 'Not like this' : c.choices.find((x) => x.id === choice)?.text ?? '';
+    const r: Reply = { id: (kind === 'choice' ? choice : kind) as Reply['id'], text };
+    if (tale?.id !== undefined && kind !== 'not_for_me') {
+      const { id } = tale;
+      told.by.hears(tale, r);
+      this.retell(f, told, id);
+      undos.push(() => this.forget(f, told, id));
+    }
+    const matter = this.matterOf(told, c, body, tale, r);
+    if (matter && f.wire.settings.dispatch !== 'off') {
+      told.dispatch.tell(matter, this.now());
+      undos.push(() => told.dispatch.takeBack(matter.item.id, this.now()));
+    }
+    if (tale?.fills) {
+      // The answer is all that was missing: the finished thing is the next card, and the Bot only hears of it.
+      const { ready } = told;
+      const card = this.ownResult(f, told, 0, { point: told.dispatch.number(), item: { question: c.title, value: text }, reply: 0 }, tale.fills(r));
+      undos.push(() => {
+        this.withdraw(f, card);
+        told.ready = ready;
+      });
+      return;
+    }
+    // What somebody says of a finished thing, or to what the Bot asked back about it, leads to the next finished one.
+    if (c.kind === 'outcome' || c.answers_point || told.by.growing) return;
+    const heard: Heard = { tale, r, key, from: { what: 'answer', place: c.place, question: c.title, value: text } };
+    if (told.asks.length === 0) told.asksSince = this.now();
+    told.asks.push(heard);
+    told.asksAt = Math.min(this.now() + MAKE_MS * this.pace, told.asksSince + MAKE_MOST * this.pace);
+    undos.push(() => this.unhear(f, told, heard));
+  }
+
+  /** It never comes back, the Bot hears nothing, and no card is made of it. After two of one sort the others of that sort come last. */
+  private ignore(f: SampleFeed, told: Told, c: WCard, tale: Tale | undefined, undos: (() => void)[]): void {
+    const left = told.left.get(c.id);
+    told.left.delete(c.id);
+    undos.push(() => { if (left) told.left.set(c.id, left); });
+    if (!tale) return;
+    told.by.ignores(tale, 1);
+    undos.push(() => told.by.ignores(tale, -1));
+    const isUnwanted = (x: WCard): boolean => { const of = told.tales.get(x.id); return of?.id !== undefined && !told.knows.has(x.id) && told.by.isUnwanted(of); };
+    for (const x of [...f.cards.filter((w) => w.state === 'waiting').slice(FIXED), ...told.put].filter(isUnwanted)) {
+      this.withdraw(f, x);
+      told.by.untell(told.tales.get(x.id)!.id!);
+    }
+    told.put = told.put.filter((x) => !isUnwanted(x));
+  }
+
+  /** An answer has come: a chapter that waits already, that nobody has seen, and that goes on from it is told anew and says so. */
+  private retell(f: SampleFeed, told: Told, id: string): void {
+    const anew = (c: WCard): WCard | null => {
+      const tale = told.tales.get(c.id);
+      const now = tale?.id === undefined || tale.from !== undefined || told.knows.has(c.id) ? null : told.by.retold(tale.id);
+      if (now?.from !== id) return null;
+      const card = this.taleCard(f, told, now);
+      if (told.keeps.has(c.id)) told.keeps.add(card.id);
+      return card;
+    };
+    for (const c of f.cards.filter((x) => x.state === 'waiting').slice(FIXED)) {
+      const card = anew(c);
+      if (!card) continue;
+      this.withdraw(f, c);
+      f.cards = f.cards.flatMap((x) => (x === c ? [c, card] : [x]));
+    }
+    told.put = told.put.map((c) => anew(c) ?? c);
+  }
+
+  /** An answer was taken back: a chapter that goes on from it, and that nobody has seen, is told again in its turn. */
+  private forget(f: SampleFeed, told: Told, id: string): void {
+    told.by.forgets(id);
+    const goesOn = (c: WCard): boolean => told.tales.get(c.id)?.from === id;
+    for (const c of [...f.cards.filter((x) => x.state === 'waiting').slice(FIXED), ...told.put].filter(goesOn)) {
+      this.withdraw(f, c);
+      told.by.untell(told.tales.get(c.id)!.id!);
+    }
+    told.put = told.put.filter((c) => !goesOn(c));
+  }
+
+  /** What the Bot hears of a press: a decision, a yes to an idea, and what should be different about something it made. "Good" to
+   *  that and "Not for me" stay here (null). */
+  private matterOf(told: Told, c: WCard, body: Wire, tale: Tale | undefined, r: Reply): Matter | null {
+    const [kind, choice, reason] = [String(body.kind), String(body.choice ?? ''), String(body.reason ?? '')];
+    if (c.kind === 'outcome') {
+      const o = c.outcomes?.find((x) => String(x.point) === choice) ?? c.outcomes?.[0];
+      if (kind !== 'not_for_me' || !o) return null;
+      const file = told.files.get(`${String(o.point)}/0`);
+      const was = { file: String(file?.path ?? ''), text: String(file?.content ?? '') };
+      return {
+        item: { id: `outcome:${c.id}:${String(o.point)}`, what: 'wish', question: String(o.title), value: reason, before: '' },
+        work: reason ? told.by.instead(String(body.instead ?? '')) ?? told.by.again(was, reason) : null, ...(reason ? {} : { back: told.by.different(String(o.title), was) }),
+      };
+    }
+    if (kind === 'not_for_me') return null;
+    const isWanted = kind === 'good';
+    return { item: { id: isWanted ? `idea:${c.id}` : c.place, what: isWanted ? 'wanted' : 'decided', question: c.title, value: isWanted ? '' : r.text, before: '' }, work: tale?.starts?.(r) ?? null };
+  }
+
+  /** One new card that knows the answer, and only one for several quick ones. It stands third, also with a full stock: behind the card
+   *  on the screen and the one whose edge is seen, and behind one that was promised a place there before. */
+  private make(f: SampleFeed, told: Told): void {
+    const by = told.asks;
+    told.asks = [];
+    const own = by.reduceRight<Tale | null>((found, { tale, r }) => found ?? tale?.heard?.(r) ?? null, null);
+    const { from } = by.at(-1)!;
+    const known = own ? this.ownCard(f, told, own) : this.nameIt(f, told, from);
+    if (own) known.card.goes_on_from = from;
+    told.made.push({ by, ...known });
+    this.putOff(f, told);
+  }
+
+  /** Taken back: the card that knew it goes. If it knew others as well, a new one is made for them. */
+  private unhear(f: SampleFeed, told: Told, heard: Heard): void {
+    if (told.asks.includes(heard)) {
+      told.asks = told.asks.filter((x) => x !== heard);
+      return;
+    }
+    const known = told.made.find((x) => x.by.includes(heard));
+    if (known?.card.state !== 'waiting') return;
+    told.made = told.made.filter((x) => x !== known);
+    known.undo();
+    told.asks.unshift(...known.by.filter((x) => x !== heard));
+    told.asksAt = this.now();
+  }
+
+  private ownCard(f: SampleFeed, told: Told, tale: Tale): Omit<Known, 'by'> {
+    const card = this.taleCard(f, told, tale);
+    this.insert(f, this.behindKnown(f, told), card);
+    told.knows.add(card.id);
+    return { card, undo: () => this.withdraw(f, card) };
+  }
+
+  /** A small answer brings no question of its own: the card that is due next, and that nobody has seen, is made anew and names it.
+   *  If every answer brought one more card, whoever answers all of them would never come to what is finished. */
+  private nameIt(f: SampleFeed, told: Told, from: Wire): Omit<Known, 'by'> {
+    const all = f.cards.filter((c) => c.state === 'waiting').slice(FIXED).filter((c) => !told.knows.has(c.id) && c.from !== 'bot');
+    const old = all[0] ?? this.oneMore(f, told, true)!;
+    const { goes_on_from: before } = old;
+    const anew = (goesOn: Wire | null): WCard => {
+      const c: WCard = { ...old, id: this.id('card'), state: 'waiting', goes_on_from: goesOn };
+      const tale = told.tales.get(old.id);
+      if (tale) told.tales.set(c.id, tale);
+      if (told.keeps.has(old.id)) told.keeps.add(c.id);
+      this.insert(f, this.behindKnown(f, told), c);
+      return c;
+    };
+    this.withdraw(f, old);
+    told.left.delete(old.id);
+    // One that goes on from an earlier answer says that one.
+    const card = anew(before ?? from);
+    told.knows.add(card.id);
+    return {
+      card,
+      undo: () => {
+        this.withdraw(f, card);
+        anew(before ?? null);
+      },
+    };
+  }
+
+  /** One more card behind the others: one there was no room for before, or the next of the story. */
+  private oneMore(f: SampleFeed, told: Told, mayGoOn: boolean): WCard | null {
+    const tale = told.put.length > 0 ? null : told.by.next(mayGoOn);
+    const card = told.put.shift() ?? (tale && this.taleCard(f, told, tale));
+    if (!card) return null;
+    if (tale) told.anew++;
+    card.state = 'waiting';
+    this.insert(f, READY_MOST, card);
+    return card;
+  }
+
+  /** Gone past: it stands last among those that come back. */
+  private leave(f: SampleFeed, told: Told, c: WCard): void {
+    const times = told.left.get(c.id)?.times ?? 0;
+    told.left.delete(c.id);
+    told.left.set(c.id, { passed: f.passed, answered: f.answered, times });
+  }
+  /** It waits again, under its own name: behind the others, or at this place among them. */
+  private comeBack(f: SampleFeed, told: Told, c: WCard, at = READY_MOST): void {
+    const left = told.left.get(c.id);
+    if (left) left.times++;
+    told.back = f.passed;
+    Object.assign(c, { state: 'waiting', answer: null });
+    this.insert(f, at, c);
+  }
+  /** No room for all of them: the last ones wait until there is, so the story keeps its order. Never the first two, and never one that
+   *  knows an answer. */
+  private putOff(f: SampleFeed, told: Told): void {
+    for (;;) {
+      const waits = f.cards.filter((c) => c.state === 'waiting');
+      const all = waits.slice(FIXED).filter((c) => !told.knows.has(c.id) && c.from !== 'bot');
+      const last = all.findLast((c) => !told.keeps.has(c.id)) ?? all.at(-1);
+      if (waits.length <= READY_MOST || !last) return;
+      this.withdraw(f, last);
+      last.state = 'skipped';
+      told.put.unshift(last);
+    }
+  }
+
+  /** Puts cards among those that wait, `at` places behind the first. */
+  private insert(f: SampleFeed, at: number, ...cards: WCard[]): void {
+    const waits = f.cards.filter((c) => c.state === 'waiting' && !cards.includes(c));
+    f.cards = [...f.cards.filter((c) => c.state !== 'waiting' && !cards.includes(c)), ...waits.slice(0, at), ...cards, ...waits.slice(at)];
+  }
+  /** Behind the first two cards and behind those that know an answer: they were promised for that place. */
+  private behindKnown(f: SampleFeed, told: Told): number {
+    const waits = f.cards.filter((c) => c.state === 'waiting');
+    let at = FIXED;
+    while (at < waits.length && told.knows.has(waits[at]!.id)) at++;
+    return at;
+  }
+
+  /** The Bot has replied. What it did comes on a finished card and what it asks back on one of its own, both right behind the card on
+   *  the screen; of what it only took note of there is nothing to show. */
+  private ended(f: SampleFeed, told: Told, all: readonly Ended[]): void {
+    told.finished.push(...all.filter((e) => e.work));
+    for (const e of all) {
+      if (!e.back) continue;
+      const card = this.taleCard(f, told, e.back);
+      Object.assign(card, { from: 'bot', answers_point: e.point, can: [...card.can, 'unsure'] });
+      told.dispatch.shows(e.point, card.id);
+      this.cutIn(f, told, card);
+    }
+  }
+  /** Right behind the card on the screen. The one in that place shows its edge, and somebody may be on the way to it: it keeps a place
+   *  in front and is not made anew. */
+  private cutIn(f: SampleFeed, told: Told, card: WCard): void {
+    const edge = f.cards.filter((c) => c.state === 'waiting')[1];
+    if (edge) told.knows.add(edge.id);
+    told.keeps.add(card.id);
+    this.insert(f, 1, card);
+  }
+  /** Never more than one finished card waits, and what is finished meanwhile is added to it. While one is on the screen the next one
+   *  waits, so a question always stands between two. */
+  private showEnded(f: SampleFeed, told: Told): void {
+    if (told.by.growing) {
+      for (const { point, item, work, reply } of told.finished.splice(0)) if (work) this.ownResult(f, told, 1, { point, item, reply }, work);
+      return;
+    }
+    const waits = f.cards.filter((c) => c.state === 'waiting');
+    if (told.finished.length === 0 || waits[0]?.kind === 'outcome') return;
+    const all = told.finished;
+    told.finished = [];
+    let card = waits.find((c) => c.kind === 'outcome');
+    if (!card) {
+      card = this.card(f, { kind: 'outcome', from: 'bot', bot: (f.wire.bots as string[])[0] ?? '', title: all[0]!.work!.done, can: ['good', 'not_for_me', 'skip'], outcomes: [], answers_point: 0 });
+      this.cutIn(f, told, card);
+    }
+    for (const { point, item, work, reply } of all) {
+      if (!work) continue;
+      card.outcomes!.push(this.result(told, { point, item, reply }, work));
+      told.dispatch.shows(point, card.id);
+      told.nexts.push(...(work.next ?? []));
+    }
+    this.putOff(f, told);
+  }
+  /** One finished thing as the agent sends it. Its file can be read from now on. */
+  private result(told: Told, { point, item, reply }: Finished, work: Work): Wire {
+    const kind = work.file.endsWith('.html') ? 'page' : work.file.endsWith('.svg') ? 'picture' : 'text';
+    if (work.file !== '') told.files.set(`${point}/0`, { path: work.file, kind, encoding: 'utf-8', content: work.text, same: true });
+    return {
+      point, state: work.needs ? 'not_done' : 'done', question: item.question, value: item.value, title: work.done, text: work.body, needs: work.needs ?? '', link: '', link_answers: '', reply,
+      files: work.file === '' ? [] : [{ path: work.file, change: 'changed', kind, bytes: work.text.length, sum: `sum_${point}` }], files_more: 0, ...(work.other === undefined ? {} : { other: work.other }),
+    };
+  }
+  /** A finished thing on a card of its own, `at` places behind the first one that waits. */
+  private ownResult(f: SampleFeed, told: Told, at: number, of: Finished, work: Work): WCard {
+    const card = this.card(f, { kind: 'outcome', from: 'bot', bot: (f.wire.bots as string[])[0] ?? '', title: work.done, can: ['good', 'not_for_me', 'skip'], outcomes: [this.result(told, of, work)], answers_point: 0 });
+    this.insert(f, at, card);
+    told.dispatch.shows(of.point, card.id);
+    this.isReady(told, card.id, of, work);
+    return card;
+  }
+  private isReady(told: Told, card: string, of: Finished, work: Work): void {
+    if (work.file === '') return;
+    told.ready = [{ card: card || `card_${of.point}`, name: work.name ?? '', file: 0, path: work.file, ...this.result(told, of, work) }, ...told.ready.filter((x) => x.path !== work.file)].slice(0, READY_LIST);
+  }
+  /** What the Bot was making is finished, when no card has waited for a while. true: it is on its card now. */
+  private isGrown(f: SampleFeed, told: Told): boolean {
+    if (!told.growing || f.cards.some((c) => c.state === 'waiting')) {
+      told.emptySince = 0;
+      return false;
+    }
+    told.emptySince ||= this.now();
+    if (this.now() - told.emptySince < GROWN_MS * this.pace) return false;
+    this.ownResult(f, told, 0, { point: told.growingPoint, item: { question: '', value: '' }, reply: 0 }, told.growing.work);
+    told.growing = null;
+    return true;
+  }
+  /** What somebody says of a thing that is being made. It can be finished by now: it is told with the number it had, and nothing ever
+   *  becomes of the number the words get themselves. */
+  tellMaking(id: string, point: unknown, text: unknown): Wire {
+    const f = this.feed(id);
+    if (typeof point !== 'number' || typeof text !== 'string' || text.trim() === '') return refuse(400, 'bad_request');
+    if (!f.told) return refuse(404, 'feed_not_found');
+    const title = f.told.laid?.making?.title ?? f.told.growing?.title ?? '';
+    f.told.dispatch.tell({ item: { id: `words:${this.id('words')}`, what: 'words', question: String(title), value: text, before: '' }, work: null }, this.now());
+    this.bump(f);
+    return this.page(f, READY);
+  }
+  /** What the Bot has in hand, as far as it is, for a state in which the Feed names only its sum. */
+  making(id: string, point: string): Wire {
+    return structuredClone(this.feed(id).told?.files.get(`making/${point}`) ?? refuse(404, 'file_gone'));
+  }
+  /** What the Bot thinks of next stands behind what led to it, as soon as all that must stay leaves it a place among the eight. */
+  private thinkOn(f: SampleFeed, told: Told): void {
+    for (;;) {
+      const waits = f.cards.filter((c) => c.state === 'waiting');
+      const stay = waits.filter((c, i) => i < FIXED || told.knows.has(c.id) || told.keeps.has(c.id));
+      if (told.nexts.length === 0 || stay.length + 1 >= READY_MOST) return;
+      const id = told.nexts.shift()!;
+      // Its chapter may stand further down already: then that one comes forward.
+      const isIt = (c: WCard): boolean => told.tales.get(c.id)?.id === id && !told.knows.has(c.id);
+      const tale = told.by.called(id);
+      const card = tale ? this.taleCard(f, told, tale) : waits.slice(FIXED).find(isIt) ?? told.put.find(isIt);
+      if (!card) continue;
+      told.put = told.put.filter((c) => c !== card);
+      card.state = 'waiting';
+      this.insert(f, Math.max(this.behindKnown(f, told), waits.findLastIndex((c) => told.keeps.has(c.id)) + 1), card);
+      told.keeps.add(card.id);
+      this.putOff(f, told);
+    }
+  }
+
+  /** A file on a finished card. */
+  file(id: string, point: string, n: string): Wire {
+    return structuredClone(this.feed(id).told?.files.get(`${point}/${n}`) ?? refuse(404, 'file_gone'));
+  }
+  /** What the Bot could not answer goes to it once more (sample/laid/fixtures.ts). */
+  sendNow(id: string): Wire {
+    const f = this.feed(id);
+    if (!f.again) refuse(409, 'nothing_to_send');
+    f.over = f.again;
+    f.again = undefined;
+    this.bump(f);
+    return this.feedWire(f);
+  }
+
+  /** There is always a next card: a new one, or one that was left for later. */
+  private goOn(f: SampleFeed, told: Told): void {
+    if (f.wire.state !== 'running' || told.isStill) return;
+    if (told.before[0] && f.passed >= told.before[0].after) told.finished.push(told.before.shift()!.ended);
+    this.showEnded(f, told);
+    this.thinkOn(f, told);
+    const waits = (): number => f.cards.filter((c) => c.state === 'waiting').length;
+    const left = [...told.left].flatMap(([id, x]) => f.cards.filter((c) => c.id === id && c.state === 'skipped').map((card) => ({ card, ...x })));
+    if (told.by.growing) {
+      while (this.oneMore(f, told, false));
+      // Nothing else waits: what was left for later comes back, once, and never right after itself.
+      const again = left.find((x) => x.times === 0 && f.passed > x.passed);
+      if (again && waits() === 0) this.comeBack(f, told, again.card);
+      return;
+    }
+    const since = (x: { passed: number }, others: number): boolean => f.passed - Math.max(x.passed, told.back) >= others;
+    const due = left.find((x) => x.times === 0 && since(x, f.answered > x.answered ? LATER : LATER_MOST));
+    if (due && waits() < READY_MOST) {
+      // Somebody left it for later: it is promised a place like those that know an answer, else the new ones would always be before it.
+      this.comeBack(f, told, due.card, this.behindKnown(f, told));
+      told.knows.add(due.card.id);
+    }
+    if (waits() > FEW) return;
+    while (waits() < READY_MOST) if (!this.oneMore(f, told, told.anew < ANEW_MOST)) break;
+    // Nothing new without an answer: those left for later come back, the one gone past longest ago first.
+    for (const { card } of left) if (waits() < READY_MOST && card.state === 'skipped') this.comeBack(f, told, card);
+  }
+
   /** What a press sets free. */
   private next(f: SampleFeed): void {
+    if (f.told) return this.goOn(f, f.told);
     const has = (place: string): boolean => f.places.some((p) => p.id === place && p.state === 'decided');
-    if (f.wire.state === 'running' && has('scent') && !f.made.some((m) => m.file === 'refills.html') && !f.jobs.some((j) => j.made === 'refills.html')) this.job(f, { kind: 'draft', title: SAYS.page, made: 'refills.html' });
-    if (f.wire.state === 'running' && f.answered >= 4 && !f.made.some((m) => m.file === 'clean-the-glass.md') && !f.jobs.some((j) => j.made === 'clean-the-glass.md')) this.job(f, { kind: 'draft', title: SAYS.clean, made: 'clean-the-glass.md' });
+    if (f.wire.state === 'running' && has('install') && !f.made.some((m) => m.file === 'landing.html') && !f.jobs.some((j) => j.made === 'landing.html')) this.job(f, { kind: 'draft', title: SAYS.page, made: 'landing.html' });
+    if (f.wire.state === 'running' && f.answered >= 4 && !f.made.some((m) => m.file === 'quick-start.md') && !f.jobs.some((j) => j.made === 'quick-start.md')) this.job(f, { kind: 'draft', title: SAYS.quick, made: 'quick-start.md' });
     // Three small questions skipped: one card offers their suggested answers, never among the first five.
     const small = f.cards.filter((c) => c.state === 'skipped' && c.small && !c.unsure && f.hints.has(c.id) && f.places.some((p) => p.id === c.place && p.state === 'open'));
     const past = f.cards.filter((c) => c.state !== 'waiting').length;
@@ -642,6 +1236,24 @@ export class SampleEngine {
       this.bump(f);
     }
     if (f.wire.state !== 'running') return;
+    if (f.told) {
+      const { told } = f;
+      this.stepOn(f, told);
+      const now = this.now();
+      const { changed, ended } = told.dispatch.tick(now, this.pace);
+      const answered = ended.length > 0;
+      this.ended(f, told, ended);
+      // Where three that were promised a place still stand there, it waits, and comes with the next answer: one card for both.
+      const isMade = told.asks.length > 0 && told.asksAt <= now && !told.isStill && this.behindKnown(f, told) < FIXED + 3;
+      if (isMade) this.make(f, told);
+      const isCompared = !answered && told.comparesUntil > 0 && told.comparesUntil <= now;
+      if (answered) told.comparesUntil = now + COMPARE_MS * this.pace;
+      else if (isCompared) told.comparesUntil = 0;
+      if (!told.isStill && this.isGrown(f, told)) this.bump(f);
+      if (!changed && !isMade && !isCompared) return;
+      this.bump(f);
+      return this.next(f);
+    }
     this.askAgain(f);
     const due = f.jobs.filter((j) => j.until <= this.now());
     if (due.length === 0) return;
@@ -672,7 +1284,7 @@ export class SampleEngine {
 
   /** What a file rests on, what of it is still open, and its words, all with what is decided now. */
   private written(f: SampleFeed, file: string): { needs: string[]; open: string[]; text: string } {
-    const needs = file === 'refills.html' ? ['scent', 'price', 'photo', 'line', 'pack'] : [];
+    const needs = file === 'landing.html' ? ['install', 'price', 'demo', 'line', 'length'] : [];
     const decided = (id: string): WPlace | undefined => f.places.find((p) => p.id === id && p.state === 'decided');
     return {
       needs,
@@ -697,7 +1309,7 @@ export class SampleEngine {
     const { needs, open, text } = this.written(f, file);
     const m: WMade = {
       id: this.id('made'), title: j.title, kind: file.endsWith('.html') ? 'page' : file.endsWith('.csv') ? 'table' : 'text', file, bytes: 900, sum: '', state: 'draft', version: (before?.version ?? 0) + 1, before: before?.id ?? '',
-      rests_on: needs, open, stale: false, made_for: '', why: 'Your answers, and nine pages of your shop.', seen: false, judged: false, at: this.iso(), put_in: null, model: 'hoody-ai/hoody-free', cost_usd: 0.03,
+      rests_on: needs, open, stale: false, made_for: '', why: 'Your answers, and nine pages of your docs.', seen: false, judged: false, at: this.iso(), put_in: null, model: 'hoody-ai/hoody-free', cost_usd: 0.03, unchecked,
     };
     // Written once, with what was decided then: a later answer makes it out of date and does not change it.
     this.texts.set(m.id, text);
@@ -707,11 +1319,10 @@ export class SampleEngine {
     const from = f.places.filter((p) => needs.includes(p.id) && p.state === 'decided').map((p) => p.value);
     // What the person must not miss stands last, as the agent writes it.
     const body = [
-      from.length > 0 ? `Made from ${from.length} of your decisions: ${from.join('; ')}.` : 'Made from your goal; nothing was decided for it yet.',
-      open.length > 0 ? `Still open: ${open.join('; ')}.` : '',
-      unchecked ? 'Not checked against your decisions.' : '',
+      from.length === 0 ? 'Made from your goal; nothing was decided for it yet.' : `Made from ${from.length === 1 ? 'one' : from.length} of your answers.`,
+      open.length > 0 ? `Still open: ${open.join('; ')}${open.at(-1)?.endsWith('?') ? '' : '.'}` : '',
     ].filter((x) => x !== '').join(' ');
-    f.cards.unshift(this.card(f, { kind: 'result', bot: 'release-notes', title: `Ready to look at: ${j.title}`, body, why: m.why, made: m.id, rests_on: needs, can: ['good', 'not_for_me', 'skip'] }));
+    f.cards.unshift(this.card(f, { kind: 'result', bot: 'release-notes', title: j.title, spoken: `Ready to look at: ${j.title}.`, body, why: m.why, made: m.id, rests_on: needs, can: ['good', 'not_for_me', 'skip'] }));
     return m;
   }
 
@@ -722,6 +1333,9 @@ export class SampleEngine {
     this.bump(f);
   }
 }
+
+/** What the Bot is making, as far as it is. */
+const makingOf = ({ laid, growing, growingPoint }: Told): Wire => (laid?.making ? { making: laid.making } : growing ? { making: { title: growing.title, what: growing.what, point: growingPoint, show: { ...growing.show, sum: `sum_${growingPoint}` }, can: ['own'] } } : {});
 
 /** The first words of a value, at most 28 characters. */
 const short = (v: string): string => (v.length <= 28 ? v : `${v.slice(0, 27).trimEnd()}…`);
@@ -736,7 +1350,7 @@ const progressOf = (f: SampleFeed, place: string): Wire | null => {
 /** "Answer by itself" opens at ten compared answers of which at least seven were the person's. */
 const enough = (f: SampleFeed): boolean => f.match.of >= 10 && f.match.same >= 7;
 
-const OPEN_WORDS: Record<string, string> = { scent: 'First scent', price: 'Price', photo: 'Photo', line: 'First line', pack: 'Wrapping' };
+const OPEN_WORDS: Record<string, string> = { install: 'Install command', price: 'Price', demo: 'Demo', line: 'First line', length: 'Length' };
 
 const ref = (model: string, via: string): Wire => ({ model, via });
 /** The example person's sign-ins. The model names are the free one of this Hub: no price or name of another is made up. */

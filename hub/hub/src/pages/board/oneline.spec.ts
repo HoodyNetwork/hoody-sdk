@@ -13,6 +13,27 @@ const frame = (page: Page, n: number) => page.locator(`iframe[title="terminal-${
 const row = (page: Page) => page.locator('[data-strip-step]');
 const paged = (shown: number, count: number) => strings['overflow.paged'].replace('{{shown}}', String(shown)).replace('{{count}}', String(count));
 
+/** Presses New Board until `more` Boards have come, one after the other: a press while one is being made, or in the first
+ *  moment after it came (a double-click's second press), makes none. */
+async function newBoards(page: Page, more: number) {
+  const tabs = page.getByRole('tab');
+  const add = page.getByRole('button', { name: strings['board.new'], exact: true });
+  for (let had = await tabs.count(), end = had + more; had < end; had++) {
+    await expect(async () => {
+      if ((await tabs.count()) === had) await add.click();
+      await expect(tabs).toHaveCount(had + 1, { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+  }
+}
+
+/** Opens Main from Boards ▾, which lists every Board at every width. Its tab may lie past the strip's edge, where it takes no
+ *  press; a script that scrolls it into view isn't a hand on the strip, so the strip goes back to the open tab. */
+async function openMain(page: Page) {
+  await page.getByRole('button', { name: strings.boards, exact: true }).click();
+  await page.getByRole('menuitemradio', { name: new RegExp(`^${strings['board.main']} · `) }).click();
+  await expect(page.getByRole('tab', { name: strings['board.main'] })).toHaveAttribute('aria-selected', 'true');
+}
+
 /** Main with terminal-1 on atlas and copies up to 6 tiles (a page of 4 and a page of 2), then 4 more Boards, back on Main. */
 async function board(page: Page) {
   await gotoHub(page, '/board');
@@ -27,11 +48,8 @@ async function board(page: Page) {
     await page.getByRole('menuitem', { name: strings['tile.duplicate'] }).click();
     await expect(frame(page, n)).toBeAttached();
   }
-  for (let k = 0; k < 4; k++) {
-    await page.getByRole('button', { name: strings['board.new'], exact: true }).click();
-  }
-  await page.getByRole('tab', { name: strings['board.main'] }).click();
-  await expect(page.getByRole('tab', { name: strings['board.main'] })).toHaveAttribute('aria-selected', 'true');
+  await newBoards(page, 4);
+  await openMain(page);
 }
 
 /**
@@ -44,8 +62,8 @@ async function oneRow(page: Page, coarse: boolean) {
   await page.mouse.move(1, vp.height - 1);
   await expect.poll(() => row(page).evaluate((el, c) => {
     const r = el.getBoundingClientRect();
-    // One control (32 with a mouse, 44 by touch) plus the 8 px the controls keep above the strip's line.
-    const tall = c ? 52 : 40;
+    // One control (32 with a mouse, 44 by touch) with 8 px over and under it, the strip's line in the lower 8.
+    const tall = c ? 60 : 48;
     const inside = [...el.querySelectorAll('[role="tablist"], [data-tabs-before], [data-strip-new], [data-strip-end] > *')]
       .map((n) => n.getBoundingClientRect())
       .filter((b) => b.width > 0)
@@ -55,18 +73,35 @@ async function oneRow(page: Page, coarse: boolean) {
 }
 
 /**
- * The folder line under the row is the row's own inset shadow (board.module.css .stripRow, as the kit bar's), drawn
- * inside the row's box: it never adds height, so it is not a second header row. The tile area starts where the row ends,
- * with nothing between.
+ * The folder line under the row is the row's own lower border (board.module.css .stripRow), inside the row's height, so
+ * it is not a second header row. The tile area starts where the row ends, with nothing between.
  */
 async function folderLine(page: Page) {
   const tiles = (await surface(page).boundingBox())!;
   const r = await row(page).evaluate((el, top) => {
-    const shadow = getComputedStyle(el).boxShadow;
     const box = el.getBoundingClientRect();
-    return { inset: /inset/.test(shadow) && /-\d*\.?\d+px/.test(shadow), tilesAfter: top >= box.bottom - 0.5 && top - box.bottom <= 24 };
+    return { line: getComputedStyle(el).borderBottomWidth, tilesAfter: top >= box.bottom - 0.5 && top - box.bottom <= 24 };
   }, tiles.y);
-  expect(r).toEqual({ inset: true, tilesAfter: true });
+  expect(r).toEqual({ line: '1px', tilesAfter: true });
+}
+
+/**
+ * One line with the top bar: with a mouse, everything in the strip has the same top and the same height, the first
+ * control starts where the top bar's first one does, and the last ends where the top bar's last one ends.
+ */
+async function ruled(page: Page) {
+  const r = await row(page).evaluate((el) => {
+    const box = (e: Element) => e.getBoundingClientRect();
+    const shown = (e: Element) => box(e).width > 0;
+    const all = [...el.querySelectorAll('button, [role="tab"]')].filter(shown).map(box);
+    const main = document.querySelector('#hub-main')!;
+    const bar = [...document.querySelectorAll('button, a, input')].filter((e) => shown(e) && !main.contains(e) && box(e).left >= box(main).left && box(e).bottom <= box(main).top).map(box);
+    const edge = (xs: DOMRect[]) => [Math.round(Math.min(...xs.map((b) => b.left))), Math.round(Math.max(...xs.map((b) => b.right)))];
+    return { tops: [...new Set(all.map((b) => Math.round(b.top)))].length, heights: [...new Set(all.map((b) => Math.round(b.height)))], strip: edge(all), bar: edge(bar) };
+  });
+  expect(r.tops).toBe(1);
+  expect(r.heights).toEqual([32]);
+  expect(r.strip).toEqual(r.bar);
 }
 
 /** The open tab whole inside the strip's scroller (unless `tabMayScroll`: a name wider than the scroller); every control
@@ -108,6 +143,7 @@ for (const [w, h, coarse, rtl] of [
       if (rtl) await page.evaluate(() => void (document.documentElement.dir = 'rtl'));
       await oneRow(page, coarse);
       await folderLine(page);
+      if (!coarse) await ruled(page);
       await noSideScroll(page);
       await whole(page, coarse);
       // The tile note: the whole sentence in words, or its short form, which is named by it and opens it on a press.
@@ -199,7 +235,7 @@ test.describe('the steps', () => {
     await expect(five).toBeVisible();
     await five.click();
     await expect(page.getByRole('tab', { name: 'Board 5' })).toHaveAttribute('aria-selected', 'true');
-    await page.getByRole('tab', { name: strings['board.main'] }).click();
+    await openMain(page);
     await page.setViewportSize({ width: 2400, height: 1000 });
     await expect.poll(step).toBe('0');
   });
@@ -214,9 +250,9 @@ for (const [w, h, coarse] of [[1440, 900, false], [1024, 768, true], [768, 1024,
     test(`at ${w} ${coarse ? 'touch' : 'mouse'} with nine Boards: one row, New Board soft-disabled after the tabs, every control whole`, async ({ page }) => {
       test.setTimeout(180_000);
       await board(page);
-      for (let k = 0; k < 4; k++) await page.getByRole('button', { name: strings['board.new'], exact: true }).click();
+      await newBoards(page, 4);
       await expect(page.getByRole('tab')).toHaveCount(9);
-      await page.getByRole('tab', { name: strings['board.main'] }).click();
+      await openMain(page);
       const make = page.getByRole('button', { name: strings['board.new'], exact: true });
       await expect(make).toHaveAttribute('aria-disabled', 'true');
       await expect(make).toHaveAccessibleDescription(/9 Boards/);

@@ -615,9 +615,17 @@ button.groupSwitch {
   padding: var(--sp-3);
 }
 
+/* Two columns, halves while the names fit. A longer name takes room the other column leaves free, and breaks only when
+   both do not fit. */
 .drawer .group .list {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(2, auto);
+}
+
+/* The least width of a column, just under a third of the drawer (AppShell.module.css sets its width): groups of short names
+   start their second column on one edge. */
+.drawer:not([data-cols='1']) .group .list > li {
+  min-inline-size: calc(min(var(--drawer-sm), 92vw) * 0.32);
 }
 
 .drawer .machine .list > li:last-child:nth-child(odd) {
@@ -641,6 +649,7 @@ button.groupSwitch {
 .drawer .itemLabel {
   white-space: normal;
   overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .drawer .foot {

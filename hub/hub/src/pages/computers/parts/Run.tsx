@@ -43,6 +43,12 @@ const folders = new Map<string, string>();
 onAuthPurge(() => folders.clear());
 /** Tests only: the folders kept now. */
 export const runFoldersForTests = folders;
+// The same for a command that was typed and not run: it is there again after a look at another tab or computer. Never stored: it
+// may hold a password. A command that ran is in the history.
+const commands = new Map<string, string>();
+onAuthPurge(() => commands.clear());
+/** Tests only: the commands kept now. */
+export const runCommandsForTests = commands;
 const FOLDER_REFUSED = { INVALID_CWD: 'run.folder.refused.missing', CWD_PERMISSION_DENIED: 'run.folder.refused.denied', CWD_PREPARE_FAILED: 'run.folder.refused.failed' } as const satisfies Record<CwdCode, string>;
 /** The program's refusal of a folder: kept with the folder and the computer it was about. */
 type Refused = { code: CwdCode; cwd: string; computer: string };
@@ -57,7 +63,12 @@ export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: 
   // The band's own held change: its hold token is what Dismiss frees (this render's, never read at press time).
   const heldChange = useHeldChangeOf('computer.run', (i) => i.computer === c.id);
   const held = heldChange ? ((heldChange.identity ?? {}) as Record<string, unknown>) : null;
-  const [text, setText] = useState('');
+  // Each computer has its own form (the detail's key): what is read here once is this computer's.
+  const [text, setTextNow] = useState(() => commands.get(c.id) ?? '');
+  function setText(v: string) {
+    commands.set(c.id, v);
+    setTextNow(v);
+  }
   // The line under the Command box: the hint, or why the command is not accepted (the box's description).
   const helpId = useId();
   // The Folder field's text, written from the top folder (PathField shows the "/" before it).
@@ -118,6 +129,7 @@ export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: 
   async function sendOnce(command: string, cwd: string) {
     setShown({ kind: 'running' });
     setRefused(null);
+    commands.delete(c.id);
     // Kept before the send's answer: a Clear while it runs is never undone by it.
     changeHistory((list) => addHistory(list, command));
     const r = asUnknown(await run.mutateAsync({ ...subjectOf(c), command, cwd }).catch(() => ({ outcome: 'pending' as OutcomeKind, code: undefined, data: undefined })));
@@ -186,9 +198,10 @@ export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: 
                   inputRef={commandBox}
                   isDisabled={!running}
                   // An Enter that picks an input method's candidate (Chinese, Japanese, Korean) is the IME's: it never
-                  // runs the half-typed command (Safari reports it as keyCode 229 instead of isComposing).
+                  // runs the half-typed command (Safari reports it as keyCode 229 instead of isComposing). An Enter held down
+                  // is one press: the command stays in the field, so its repeats would run it again after every answer.
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) submit();
+                    if (e.key === 'Enter' && !e.repeat && !e.nativeEvent.isComposing && e.keyCode !== 229) submit();
                   }}
                   isInvalid={!checked.ok && text.trim() ? true : undefined}
                   aria-describedby={helpId}

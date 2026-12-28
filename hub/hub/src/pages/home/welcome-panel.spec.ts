@@ -50,10 +50,13 @@ const places = (page: Page) =>
       range.selectNodeContents(el);
       return box(range as unknown as Element)!;
     };
+    // The actions as a person sees them: the row's own room above its first control is no part of it.
+    const row = panel.querySelector('[class*="actions"]')!;
+    const acts = box(row)!;
     return {
       card: box(panel)!,
       lead: words(panel.querySelector('#home-welcome-lead')!),
-      actions: box(panel.querySelector('[class*="actions"]'))!,
+      actions: { ...acts, top: acts.top + parseFloat(getComputedStyle(row).paddingTop) },
       hide: box([...panel.querySelectorAll('button')].at(-1)!)!, // Hide: the panel's one button (Open and the tour are links)
       art: box(panel.querySelector('[data-intro-picture] svg'))!,
       call: box(panel.querySelector('[data-intro-callout]')),

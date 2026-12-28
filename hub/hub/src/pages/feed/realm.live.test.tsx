@@ -57,6 +57,10 @@ describe.each([['All realms', 'all', 'global'], ['one realm', R1, R1]] as const)
     await press(changes.again, { feed: 'f1', made: 'm3' });
     await press(changes.addWish, { feed: 'f1', text: 'Shorter' });
     await press(changes.removeWish, { feed: 'f1', wish: 'w1' });
+    await press(changes.sendNow, 'f1');
+    await press(changes.tellMaking, { feed: 'f1', point: 7, text: 'Larger', key: 'key-1', known: [] });
+    // The words go out with the key of their press.
+    expect(new Headers(calls.at(-1)?.headers).get('Idempotency-Key')).toBe('key-1');
     await press(changes.remove, 'f2');
     const writes = ofFeeds().filter((c) => c.method !== 'GET');
     expect(writes).toHaveLength(Object.keys(changes).length - 1);

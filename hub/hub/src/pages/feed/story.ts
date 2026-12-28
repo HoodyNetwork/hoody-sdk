@@ -9,7 +9,7 @@ import type { Topic } from './topics';
 export type StoryKey = keyof typeof strings;
 type Say = (key: StoryKey, vars?: Record<string, string>) => string;
 
-const EXAMPLES = ['menu', 'stall', 'move'] as const;
+const EXAMPLES = ['ship', 'tool', 'issues'] as const;
 type Example = (typeof EXAMPLES)[number];
 const FORMS = ['page', 'message', 'plan'] as const;
 
@@ -55,17 +55,17 @@ function fridays({ now, locale }: Clock): string[] {
   return [first, first + 14].map((n) => words.format(new Date(day.getFullYear(), day.getMonth(), day.getDate() + n)));
 }
 
-/** The third question: a number or a price in two of the examples, else the day. */
+/** The third question: two of the examples have their own, everything else is asked for the day. */
 export function lastOf(about: string | undefined, t: Say, clock: Clock): Question {
   const example = exampleOf(about);
-  if (example === 'menu' || example === 'stall') return { title: t(`${example}.last`), choices: LETTERS.map((l) => ({ id: l, text: t(`${example}.last.${l}`), sub: '' })) };
+  if (example === 'tool' || example === 'issues') return { title: t(`${example}.last`), choices: LETTERS.map((l) => ({ id: l, text: t(`${example}.last.${l}`), sub: '' })) };
   return { title: t('when'), choices: [...fridays(clock).map((date, i) => ({ id: `by-${i}`, text: t('when.by', { date }), sub: '' })), { id: 'never', text: t('when.never'), sub: '' }] };
 }
 
 /** What comes up next in a draft of this kind. Read from the words themselves, so it is the same when the page is opened again. */
 export function placesOf(words: string, t: Say): string[] {
   const kind = EXAMPLES.find((e) => words.includes(t(e))) ?? FORMS.find((f) => words.includes(t(`need.${f}`))) ?? 'plan';
-  return LETTERS.map((l) => t(kind === 'move' ? `plan.${l}` : `${kind}.${l}`));
+  return LETTERS.map((l) => t(`${kind}.${l}`));
 }
 
 /** Everything the three answers can write: for each first answer, what can stand in each line of the draft. */

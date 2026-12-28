@@ -1,13 +1,16 @@
 // Playwright: a page's prefill the person never touched is the page's, not theirs. The
-// path: Schedules puts "Schedule" in the Agent's composer (its agent step's panel way), the panel is closed, Home's Ask starts a
+// path: the Guide puts one of its questions in the Agent's composer, the panel is closed, Home's Ask starts a
 // question; the composer is then empty. Typed text and an edited prefill are never removed.
 import { expect, type Page } from '@playwright/test';
 import { hubUrl, test } from '@app/e2e';
-import sched from './strings.en.json';
 
 // Other pages' and the Agent's words, as they show (a page spec imports no other page and no src/ask file).
-const COMPOSER = 'Message to your agent', CLOSE = 'Close Agent', HOME_IDEA = 'Back up my files daily', HOME_ASK = 'Ask';
-const EXPLAIN = 'Explain with the Agent';
+const COMPOSER = 'Message to your agent', CLOSE = 'Close Agent', HOME_IDEA = 'Copy my home folder every night', HOME_ASK = 'Ask';
+const GUIDE_ASK = 'Which folders take up the most space?';
+// What that idea writes into Home's box, and so the first message of the conversation it starts.
+const HOME_SENT = 'Keep a nightly copy of my home folder';
+// The firewall's button, the one in its drawer that sends, and how the sent question begins.
+const FIREWALL = 'Ask the Agent about the firewall of atlas', SEND = 'Ask the Agent', QUESTION = /^Explain /;
 
 const composer = (page: Page) => page.getByRole('textbox', { name: COMPOSER });
 
@@ -15,18 +18,23 @@ async function open(page: Page, path: string) {
   await page.goto(hubUrl(path).replace('/?', '/?ask=1&'));
   await page.locator('#hub-main').waitFor();
 }
-/** New schedule › Agent timer or loop › "Write it in the Agent panel instead" with the box untouched (the agent way is a
- *  step of the drawer now; this is its prefill, not sent). */
+/** Guide › one of its two questions: the words go into the Agent panel's composer, not sent (New schedule sends its task itself). */
 async function toPanel(page: Page) {
-  await page.getByRole('button', { name: sched['new'], exact: true }).click();
-  await page.getByRole('button', { name: new RegExp(sched['new.agent']) }).click();
-  await page.getByRole('dialog', { name: sched['new.agentTitle'] }).getByRole('button', { name: sched['new.agentPanel'] }).click();
+  await page.evaluate(() => { location.hash = '#/guide'; });
+  await page.locator('#hub-main').getByRole('button', { name: GUIDE_ASK }).click();
 }
-/** Schedules › New schedule › Agent timer or loop › the panel way: the Agent panel opens with "Schedule " in its composer. */
+/** The Agent panel opens with the question in its composer. */
 async function prefill(page: Page) {
-  await open(page, '/schedules');
+  await open(page, '/guide');
   await toPanel(page);
-  await expect(composer(page)).toHaveValue(/Schedule\s*$/, { timeout: 20_000 });
+  await expect(composer(page)).toHaveValue(GUIDE_ASK, { timeout: 20_000 });
+}
+/** The firewall of a computer asked about: a start (sent as a new conversation's first message). */
+async function firewallAsk(page: Page) {
+  await page.evaluate(() => { location.hash = '#/computers?sel=atlas.00a1&tab=network'; });
+  await page.getByRole('button', { name: FIREWALL, exact: true }).click();
+  await page.getByRole('dialog', { name: FIREWALL }).getByRole('button', { name: SEND, exact: true }).click();
+  await expect(page.getByText(QUESTION).last()).toBeVisible({ timeout: 45_000 }); // reason: the conversation's first message; its name in the list may say the same
 }
 async function closePanel(page: Page) {
   await page.getByRole('button', { name: CLOSE }).click();
@@ -38,7 +46,7 @@ async function homeAsk(page: Page) {
   await page.getByRole('button', { name: HOME_IDEA }).click();
   await page.locator('main form').getByRole('button', { name: HOME_ASK }).click();
   await expect(composer(page)).toBeVisible({ timeout: 45_000 });
-  await expect(page.getByText(HOME_IDEA).last()).toBeVisible({ timeout: 20_000 }); // reason: the idea shows on its Home chip and then as the conversation's first message, the last one
+  await expect(page.getByText(HOME_SENT).last()).toBeVisible({ timeout: 20_000 }); // reason: the conversation's first message; a list of recent chats may name it too
 }
 
 test('prefill, close, Home\'s Ask: the composer is empty', async ({ hubPage: page }) => {
@@ -61,7 +69,7 @@ test('an edited prefill is the person\'s: close and Home\'s Ask keep it', async 
   await composer(page).pressSequentially('a backup at 3am');
   await closePanel(page);
   await homeAsk(page);
-  await expect(composer(page)).toHaveValue('Schedule a backup at 3am');
+  await expect(composer(page)).toHaveValue(`${GUIDE_ASK}a backup at 3am`);
 });
 
 test('typed text, then a prefill, then a close: the typed text stays, exactly', async ({ hubPage: page }) => {
@@ -69,25 +77,23 @@ test('typed text, then a prefill, then a close: the typed text stays, exactly', 
   await page.keyboard.press('Control+j');
   await composer(page).fill('check the logs first');
   await toPanel(page);
-  await expect(composer(page)).toHaveValue('check the logs first\nSchedule ', { timeout: 20_000 });
+  await expect(composer(page)).toHaveValue(`check the logs first\n${GUIDE_ASK}`,{ timeout: 20_000 });
   await closePanel(page);
   await page.keyboard.press('Control+j');
   await expect(composer(page)).toHaveValue('check the logs first', { timeout: 20_000 });
 });
 
-test('a start while the panel is open takes out an untouched prefill (Firewall\'s Explain with the Agent)', async ({ hubPage: page }) => {
+test('a start while the panel is open takes out an untouched prefill (the firewall\'s Ask the Agent)', async ({ hubPage: page }) => {
   await prefill(page);
-  await page.evaluate(() => { location.hash = '#/computers?sel=atlas.00a1&tab=network'; });
-  await page.getByRole('button', { name: EXPLAIN }).click();
-  await expect(page.getByText(/Explain/).last()).toBeVisible({ timeout: 45_000 }); // reason: the button and then the started conversation's message both say Explain; the message is the last
+  await firewallAsk(page);
   await expect(composer(page)).toHaveValue('', { timeout: 20_000 });
 });
 
-test('a later prefill replaces an untouched one: one "Schedule", not two', async ({ hubPage: page }) => {
+test('a later prefill replaces an untouched one: one question, not two', async ({ hubPage: page }) => {
   await prefill(page);
   await toPanel(page);
   await page.waitForTimeout(800);
-  await expect(composer(page)).toHaveValue('Schedule ');
+  await expect(composer(page)).toHaveValue(GUIDE_ASK);
 });
 
 test('replacing the prefill\'s first letter with the same letter is an edit: the draft is the person\'s', async ({ hubPage: page }) => {
@@ -95,7 +101,7 @@ test('replacing the prefill\'s first letter with the same letter is an edit: the
   const v = await composer(page).inputValue();
   await composer(page).press('Control+Home');
   await composer(page).press('Shift+ArrowRight');
-  await composer(page).pressSequentially('S');
+  await composer(page).pressSequentially(GUIDE_ASK.slice(0, 1));
   await expect(composer(page)).toHaveValue(v);
   await closePanel(page);
   await page.keyboard.press('Control+j');
@@ -107,7 +113,7 @@ async function sameLetter(page: Page): Promise<string> {
   const v = await composer(page).inputValue();
   await composer(page).press('Control+Home');
   await composer(page).press('Shift+ArrowRight');
-  await composer(page).pressSequentially('S');
+  await composer(page).pressSequentially(GUIDE_ASK.slice(0, 1));
   await expect(composer(page)).toHaveValue(v);
   return v;
 }
@@ -115,9 +121,7 @@ async function sameLetter(page: Page): Promise<string> {
 test('the same letter typed over the prefill\'s first one, then a start: the text stays', async ({ hubPage: page }) => {
   await prefill(page);
   const v = await sameLetter(page);
-  await page.evaluate(() => { location.hash = '#/computers?sel=atlas.00a1&tab=network'; });
-  await page.getByRole('button', { name: EXPLAIN }).click();
-  await expect(page.getByText(/Explain/).last()).toBeVisible({ timeout: 45_000 }); // reason: the Explain button, then the started conversation's own message; the message is the last
+  await firewallAsk(page);
   await expect(composer(page)).toHaveValue(v);
 });
 
@@ -125,5 +129,5 @@ test('the same letter typed over the prefill\'s first one, then a later prefill:
   await prefill(page);
   await sameLetter(page);
   await toPanel(page);
-  await expect(composer(page)).toHaveValue('Schedule\nSchedule ', { timeout: 20_000 });
+  await expect(composer(page)).toHaveValue(`${GUIDE_ASK}\n${GUIDE_ASK}`,{ timeout: 20_000 });
 });

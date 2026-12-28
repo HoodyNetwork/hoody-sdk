@@ -84,6 +84,7 @@
   "computer.open": "Ouvrir dans Ordinateurs",
   "computer.openAccess": "Ouvrir ses autorisations",
   "err.computerSharesFolders": "Rien n’a été restauré\u00a0: cet ordinateur partage un dossier, ou le partage est encore en cours de désactivation. Créez un nouvel ordinateur à partir de la version enregistrée. Ou désactivez le partage, patientez quelques minutes, créez une nouvelle version enregistrée pour garder les fichiers les plus récents, puis restaurez l’ancienne.",
+  "err.rentalOnHold": "La location de ce serveur est terminée, ses ordinateurs sont donc arrêtés. Une fois la location prolongée, les ordinateurs qui étaient en marche redémarrent d’eux-mêmes.",
   "err.computerQuarantined": "Cet ordinateur est bloqué le temps d’une vérification. Il ne peut pas être modifié.",
   "err.computerBusy": "Une autre opération est encore en cours sur cet ordinateur, par exemple un redémarrage. Patientez un instant, puis réessayez.",
   "err.computerNameInUse": "Ce projet contient déjà un ordinateur portant ce nom. Choisissez-en un autre.",

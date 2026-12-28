@@ -5,7 +5,7 @@
 // Sizes go through the kit: disks by formatStorage (1,000 GB and up read in TB), memory by formatMemory (1,024 GB and
 // up). The labels and value words are
 // listing-facts.strings.en.json; both pages read them from here.
-import { formatMemory, formatNumber, formatStorage } from '../kit/format';
+import { formatMemory, formatNumber, formatStorage, keepUnits } from '../kit/format';
 import { makeT } from '../kit/strings';
 import type { MarketDisk, MarketRow } from './commerce-pure';
 import words from './listing-facts.strings.en.json';
@@ -194,14 +194,14 @@ export function ramLine(row: Pick<FactsInput, 'ramGb' | 'ramType'>): string {
  *  thread count; the threads alone ("8 threads") when it gives no cores; '' when it gives neither. The detail's Cores
  *  fact says the same. */
 export function coresLine(row: Pick<FactsInput, 'cores' | 'threads'>): string {
-  if (row.cores === null) return row.threads === null ? '' : t('value.threadsOnly', { threads: formatNumber(row.threads) });
-  return row.threads !== null ? t('value.coresThreads', { cores: formatNumber(row.cores), threads: formatNumber(row.threads) }) : formatNumber(row.cores);
+  if (row.cores === null) return row.threads === null ? '' : keepUnits(t('value.threadsOnly', { threads: formatNumber(row.threads) }));
+  return row.threads !== null ? keepUnits(t('value.coresThreads', { cores: formatNumber(row.cores), threads: formatNumber(row.threads) })) : formatNumber(row.cores);
 }
 
 /** "500 Mbit/s" below 1 Gbit/s; from 1 Gbit/s up in Gbit/s with at most one decimal: "1 Gbit/s", "2.5 Gbit/s",
  *  "10 Gbit/s". */
 export function bandwidthLine(mbps: number): string {
-  return mbps >= 1000 ? t('value.gbps', { n: formatNumber(Math.round(mbps / 100) / 10) }) : t('value.mbps', { n: formatNumber(mbps) });
+  return keepUnits(mbps >= 1000 ? t('value.gbps', { n: formatNumber(Math.round(mbps / 100) / 10) }) : t('value.mbps', { n: formatNumber(mbps) }));
 }
 
 /** Where the machine is, each place once: "Singapore", "Falkenstein, Germany", "Ashburn, Virginia, United States".
@@ -271,11 +271,11 @@ export function listingFacts(row: FactsInput): ListingFact[] {
   out.push(
     f('ram', or(row.ramGb, formatMemory)),
     f('ramType', or(row.ramType, (s) => s)),
-    f('ramSpeed', or(row.ramMhz, (n) => t('value.mhz', { n: formatNumber(n) }))),
+    f('ramSpeed', or(row.ramMhz, (n) => keepUnits(t('value.mhz', { n: formatNumber(n) })))),
     f('disks', disks),
     f('diskTotal', or(row.diskGb, formatStorage)),
     f('bandwidth', or(row.bandwidthMbps, bandwidthLine)),
-    f('traffic', row.trafficUnlimited ? t('value.unlimited') : or(row.trafficTb, (n) => t('value.tb', { n: formatNumber(n) }))),
+    f('traffic', row.trafficUnlimited ? t('value.unlimited') : or(row.trafficTb, (n) => keepUnits(t('value.tb', { n: formatNumber(n) })))),
     f('ipv4', or(row.ipv4Count, formatNumber)),
     // No IPv6 fact: IPv6 is not part of Hoody, so a listing never says whether it has it.
     f('machine', typeof row.isVm !== 'boolean' ? NOT_LISTED : t(row.isVm ? 'value.vm' : 'value.whole')),

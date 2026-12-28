@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Machines
+
+ ── My two computers ─────────────────────────────────────────────────────────█
+ Build                                                                        █
+ Processor  32%                                                               █
+ Memory     84%                                                               █
+ Disk       76%                                                               █
+                                                                              █
+ Live                                                                         █
+ Processor  74%                                                               █
+ Memory     70%                                                               █
+ Disk       48%                                                               █
+ ── Programs on the build computer ────────────────────────────────── Open › ─█
+ ✓ build-runner                                                        Running█
+ ✓ package-cache                                                       Running█
+ ✓ web                                                                 Running█
+ · docs-preview                                                        Stopped█
+ ── Programs on the live computer ─────────────────────────────────── Open › ─█
+ ✗ worker                                                          Not working█
+ ✓ api                                                                 Running█
+ ✓ database                                                            Running
+ ✓ web                                                                 Running
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

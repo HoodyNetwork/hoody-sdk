@@ -16,13 +16,13 @@ const radios = async () => {
 describe('panes toggle on a phone', () => {
   it('draws icons only, the names kept', async () => {
     L.phone = true;
-    await renderPage(page, { path: '/files?a=atlas.00a1' });
+    await renderPage(page, { path: '/files?files=old&a=atlas.00a1' });
     for (const r of await radios()) expect(r.closest('[data-icon-only]')).not.toBeNull();
   }, 40000);
 
   it('draws the words on a wider screen', async () => {
     L.phone = false;
-    await renderPage(page, { path: '/files?a=atlas.00a1' });
+    await renderPage(page, { path: '/files?files=old&a=atlas.00a1' });
     for (const r of await radios()) expect(r.closest('[data-icon-only]')).toBeNull();
   }, 40000);
 });

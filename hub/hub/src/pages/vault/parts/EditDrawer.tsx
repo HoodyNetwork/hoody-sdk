@@ -247,8 +247,9 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
       size="md" height="fit"
       dirty={dirty && !pending}
       busy={busy}
-      // Only while there is text to lose: during a save, or with one held, this page may be opened again as before.
-      {...(dirty && !pending && !busy ? { guardParams: OWN_GUARD } : {})}
+      // Only while there is text to lose: during a save too, since a refused one leaves the value here and nowhere else. With
+      // a save held (it may have gone through) this page may be opened again as before.
+      {...(dirty && !pending ? { guardParams: OWN_GUARD } : {})}
       {...(showFooter
         ? {
             footer: (

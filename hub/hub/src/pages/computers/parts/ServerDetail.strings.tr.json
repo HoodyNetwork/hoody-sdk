@@ -192,7 +192,7 @@
   "sub.fact.termScheduled_other": "{{date}} tarihinde {{count}} aylık faturalandırmaya geçer",
   "sub.fact.nextRenewal": "Sonraki yenileme",
   "sub.fact.renews": "Yenilenme tarihi",
-  "sub.fact.ends": "Bitiş tarihi",
+  "sub.fact.ends": "Şu tarihten bir gün sonra durur",
   "sub.fact.nextRenewalValue": "{{date}} · {{price}}",
   "sub.fact.nextRenewalFallback": "{{date}} · {{price}} (aylık yenilenir)",
   "sub.fact.unpaidSince": "Ödenmediği tarih",

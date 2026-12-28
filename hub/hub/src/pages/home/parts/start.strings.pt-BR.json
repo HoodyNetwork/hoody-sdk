@@ -7,6 +7,7 @@
   "server": "Resgate seu servidor",
   "server.below": "Escolha abaixo como obtê-lo.",
   "server.waiting":"Na lista de espera",
+  "server.skip":"{{state}}. Não quer esperar?",
   "server.ready": "Seu servidor grátis está pronto. Resgate-o para começar a configurar seu primeiro computador.",
   "server.done": "Seu servidor já está aqui",
   "computer": "Abra seu computador",

@@ -19,6 +19,8 @@ import {
   computerSel,
   computerState,
   computerDisplayState,
+  computerNeedsLook,
+  useComputersAll,
   pickComputer,
   type ComputerState,
   type ComputerDisplayState,
@@ -110,6 +112,9 @@ export interface Overview {
   shared: boolean;
   realm: { id: string; name: string; all: boolean };
   computers: HomeComputer[];
+  /** The computers that need a look, by core's one rule (computerNeedsLook) over every page of the list: the same ones the
+   *  Computers page counts and its "Need a look" filter shows. Absent while later pages are still being read. */
+  needLook?: { name: string; handle: string }[];
   pickedId?: string;
   /** No computer in the whole account (not only in the shown realm): setup, not an empty realm. */
   accountEmpty?: boolean;
@@ -180,6 +185,7 @@ interface RawComputer {
   id?: unknown;
   name?: unknown;
   status?: unknown;
+  server_expired?: unknown;
   project_id?: unknown;
   server_name?: unknown;
   created_at?: unknown;
@@ -204,6 +210,7 @@ const flagOf = (country: string): string | undefined => countryFlag(country) || 
 interface Row extends HomeComputer {
   projectId: string;
   status: unknown;
+  needsLook: boolean;
   realmIds: string[];
   /** When it was made (ms since the epoch); NaN when the list did not say. */
   madeAt: number;
@@ -229,6 +236,7 @@ export function rowOf(r: RawComputer | null): Row | null {
     server: r.server || r.server_name || placement.display ? serverDisplay(placement).label : undefined,
     projectId: typeof r.project_id === 'string' ? r.project_id : '',
     status: r.status,
+    needsLook: computerNeedsLook(r),
     // Core's strict reader (realmSetOf): a list holding anything but realm ids is no membership, never the ids that parse.
     realmIds: realmSetOf(r.realm_ids) ?? [],
     madeAt: typeof r.created_at === 'string' ? Date.parse(r.created_at) : NaN,
@@ -316,6 +324,14 @@ export function useOverview(o: { setupAsked?: boolean } = {}): OverviewResult {
   // whose body holds no list) has no rows: the read error with Try again.
   const rows = useMemo(() => (list.data ? inRealm(toRows(list.data.rows), realms.selected) : undefined), [list.data, realms.selected]);
   const whole = list.data?.complete === true;
+  // What needs a look is counted over the whole list, as the Computers page counts it: a realm of more than one page is
+  // walked (core's walk, one cache with that page), and nothing is said while a page is still to come. Where the walk
+  // stands still (offline, a page that failed, the most pages core reads) what was read counts, as on that page.
+  const walk = useComputersAll({ enabled: list.data !== undefined && !whole });
+  const needLook = useMemo(() => {
+    const every = whole ? rows : walk.rows && (!walk.more || walk.paused) ? inRealm(toRows(walk.rows), realms.selected) : undefined;
+    return every?.filter((r) => r.needsLook).map(({ name, handle }) => ({ name, handle }));
+  }, [whole, rows, walk.rows, walk.more, walk.paused, realms.selected]);
   // Empty only when the answer is the whole list: a realm whose computers sit beyond page 1 is not empty.
   const empty = !!rows && rows.length === 0 && whole;
   // Home follows a setup through: it alone reads the away-ending states again by itself (core setup.ts).
@@ -364,6 +380,7 @@ export function useOverview(o: { setupAsked?: boolean } = {}): OverviewResult {
       shared: !account,
       realm: { id: realms.selected, name, all },
       computers: rows.map(({ id, name: n, running, state: st, displayState, handle, flag, country, city, server }) => ({ id, name: n, running, state: st, displayState, handle, flag, country, city, server })),
+      needLook,
       pickedId,
       accountEmpty: accountEmpty && (state?.kind !== 'empty' || coming), // 'empty' is the empty realm view
       ...(sk === 'provisioning' && coming ? { setupComing: true, setupComingSince: comingSince } : {}),
@@ -401,7 +418,7 @@ export function useOverview(o: { setupAsked?: boolean } = {}): OverviewResult {
         lastDataAt: list.isError && list.dataUpdatedAt ? new Date(list.dataUpdatedAt).toISOString() : undefined,
       },
     };
-  }, [rows, realms, shell.account?.name, current, account, prefs, prefsStatus, setup.data, setup.isError, setup.error, setupAsked, empty, whole, coming, comingSince, list.isError, list.error, list.dataUpdatedAt]);
+  }, [rows, needLook, realms, shell.account?.name, current, account, prefs, prefsStatus, setup.data, setup.isError, setup.error, setupAsked, empty, whole, coming, comingSince, list.isError, list.error, list.dataUpdatedAt]);
 
   const refetch = useCallback(async () => {
     // A read under way is waited for, never cut short by the next check (a slow list read would never finish).

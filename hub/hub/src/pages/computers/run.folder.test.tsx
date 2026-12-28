@@ -46,10 +46,11 @@ describe('the folder in the run body and the answer', () => {
 
 const folderField = () => screen.getByRole('combobox', { name: strings['run.folder'] });
 
-/** Opens atlas's Run tab with `folder` typed in the Folder field (the field keeps a computer's folder for the visit). */
+/** Opens atlas's Run tab with `folder` typed in the Folder field and no command (both fields are kept for the visit). */
 async function openRun(folder: string, state?: string) {
   await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=run', ...(state ? { state } : {}) });
   const box = await screen.findByRole('textbox', { name: strings['run.label'] }, { timeout: 30000 });
+  await userEvent.clear(box);
   await userEvent.clear(folderField());
   if (folder) await userEvent.type(folderField(), folder);
   return box;

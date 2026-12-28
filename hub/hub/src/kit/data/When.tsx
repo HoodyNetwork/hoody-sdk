@@ -24,6 +24,9 @@ export interface WhenProps {
    *  what a screen reader reads, and what shows while the moment is too far ahead for relative words. A sentence of
    *  its own, because a language words a date differently from "5 minutes ago". Without it, the bare date. */
   dateLabel?: (date: string) => string;
+  /** The words stand in a HoverCard that says the full date: no tip of their own beside it. A screen reader, which gets no
+   *  card, reads the full date and time in place of the words, as with `live`. */
+  carded?: boolean;
 }
 
 /**
@@ -31,12 +34,20 @@ export interface WhenProps {
  * and for assistive technology (`<time dateTime>`). Every "when" a page shows is this part, so the two formats never
  * differ from page to page. A value that is not a date shows the words alone (nothing when there are none).
  */
-export function When({ at, text, live, label, dateLabel }: WhenProps) {
+export function When({ at, text, live, label, dateLabel, carded = false }: WhenProps) {
   const d = at instanceof Date ? at : new Date(at);
   if (Number.isNaN(d.getTime())) return <>{text ?? ''}</>;
   // Keyed by the moment: another moment in the same place (another computer opened) starts its own clock, never
   // reading the last one's time.
   if (live === 'past' && text === undefined) return <LivePast key={d.getTime()} at={d} label={label} dateLabel={dateLabel} />;
+  if (carded) {
+    return (
+      <time className={s.when} dateTime={d.toISOString()}>
+        <span aria-hidden="true">{text ?? formatRelative(d)}</span>
+        <span className={SR_ONLY}>{formatDateTime(d)}</span>
+      </time>
+    );
+  }
   return (
     <time className={s.when} dateTime={d.toISOString()} title={formatDateTime(d)}>
       {text ?? formatRelative(d)}

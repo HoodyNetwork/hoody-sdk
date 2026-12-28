@@ -5,6 +5,7 @@
 // open or its computer list answers, so no entry the Board showed keeps the id. No URL of the program itself, no token.
 
 import { hostEnv, hubSiteOrigin, type Target } from '@core';
+import { lazy } from 'react';
 import { computersDomain } from './computers';
 import { CATALOG, type TileProgram } from './embed/catalog';
 import { tileUrl } from './embed/options';
@@ -12,7 +13,7 @@ import { parseConvTileUrl, parseNewConvTileUrl } from './links.pure';
 import { isUrlTile, type ConvRef, type NewConvRef, type Tile } from './model/boards';
 import { useHubScheme } from './parts/scheme';
 import { boardDefaults } from './parts/tileInfo.pure';
-export { links, boardConnectSshLink, parseConnectSsh, convTileUrl, parseConvTileUrl, convTile, newConvTileUrl, parseNewConvTileUrl, newConvTile, programViewPath, ROUTE_MAX, routeOk, portViewPath, parseView, parseProgramView, tileHostFits, isNewTerminal, openTile, openFits, boardAddPath, parseBoardAdd, linkBoardAddPath } from './links.pure';
+export { links, boardConnectSshLink, parseConnectSsh, convTileUrl, parseConvTileUrl, convTile, newConvTileUrl, parseNewConvTileUrl, newConvTile, programViewPath, ROUTE_MAX, routeOk, portViewPath, parseView, withViewPage, parseProgramView, tileHostFits, isNewTerminal, openTile, openFits, boardAddPath, parseBoardAdd, linkBoardAddPath } from './links.pure';
 export type { ConnectSshRef, ProgramViewRef, PortViewRef, ViewRef, BoardOpen, BoardKey, BoardAddAt, BoardAddRef, NewTerminalRef } from './links.pure';
 
 /** The origin whose /auth/ pages are this Hub (core hubSiteOrigin: this page's when served, the chosen Hoody's in the
@@ -57,5 +58,7 @@ export { BoardAddButton, useBoardAddEntry } from './BoardAddButton';
 /** The Board's program frame (its sandbox and allow lists), for a page that shows one program session inline: the AI
  *  page's Claude Code setup terminal, a run-band terminal no Board tile can hold. */
 export { Frame } from './parts/Frame';
+/** The realm's Boards themselves, for a page that shows them in a place of its own (Home). Loaded on demand. */
+export const BoardHere = lazy(() => import('./parts/BoardView').then((m) => ({ default: m.BoardView })));
 /** The terminal of a plan's sign-in as that frame (kit PlanSignIn `screen`), for every page that draws one. */
 export { PlanScreen } from './parts/PlanScreen';

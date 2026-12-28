@@ -55,6 +55,18 @@ test('Network has the firewall, no exit and no proxy address', async () => {
   expect(s!.failures).toEqual([]);
 }, 240_000);
 
+for (const tab of ['run', 'programs'] as const) {
+  test(`${tab}: says why it has nothing to offer`, async () => {
+    // The page's side only: a sentence over two lines has the menu on the left between its halves.
+    const frame = (await open(`/computers?sel=atlas.00a1&tab=${tab}`)).split('\n').map((line) => line.slice(line.indexOf('│') + 1)).join(' ').replace(/\s+/g, ' ');
+    const key = tab === 'run' ? 'run.noKit' : 'prog.noKit';
+    expect(frame).toContain(strings[key]);
+    expect(frame).toContain(strings[`${key}.body`]);
+    expect(queryAllByRole(tree(), 'textbox', { name: strings['run.label'] }), frame).toHaveLength(0);
+    expect(s!.failures).toEqual([]);
+  }, 240_000);
+}
+
 test('the row menu\'s "Open terminal" is off and says why', async () => {
   await open('/computers');
   await s!.keys.press('.');

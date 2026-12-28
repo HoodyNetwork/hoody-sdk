@@ -129,7 +129,7 @@
   "q.ai_access.v1.o.chatgpt_sub": "ChatGPT 订阅",
   "q.ai_access.v1.o.gemini": "Gemini",
   "q.ai_access.v1.o.copilot": "GitHub Copilot",
-  "q.ai_access.v1.o.cursor": "Cursor",
+  "q.ai_access.v1.o.cursor": "Grok Build (Cursor)",
   "q.ai_access.v1.o.api_key": "AI 提供商的 API Key",
   "q.ai_access.v1.o.none": "暂无",
   "q.ai_access.v1.o.other": "其他",

@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { exists, resetFiles } from '../fixtures';
 import page from '../page';
+import ps from '../places/strings.en.json';
 import { heldLinks, resetLinksForTest, setBusyWaitsForTest } from './data';
 import { linkSends } from './fixtures';
 import ls from './link.strings.en.json';
@@ -19,7 +20,7 @@ const fill = (s: string, v: Record<string, string> = {}) => s.replace(/\{\{(\w+)
 const at = (path: string) => `/files?a=atlas.00a1&ap=${encodeURIComponent(path)}`;
 /** The pane's More menu item (Download from link sits in the bar's More menu), its menu open. */
 const moreItem = async (name: string) => {
-  await userEvent.click((await screen.findAllByRole('button', { name: fs['action.more'] }))[0]!);
+  await userEvent.click((await screen.findAllByRole('button', { name: new RegExp(`^${fs['action.more']}(?! actions)`) }))[0]!);
   // A menu item that opens a dialog ends with "…" (kit Menu); the label before it is the link strings' own.
   return screen.findByRole('menuitem', { name: `${name}…` });
 };
@@ -42,7 +43,7 @@ const notice = (words: string) => screen.findByText(words, {}, { timeout: 8000 }
 /** Its See Transfers opens Transfers, where each download is a row. */
 const toTransfers = async () => {
   await userEvent.click(await screen.findByRole('button', { name: ls['notice.open'] }, { timeout: 8000 }));
-  await waitFor(() => expect(screen.getByRole('tab', { name: xs['tab.transfers'] })).toHaveAttribute('aria-selected', 'true'));
+  await screen.findByRole('heading', { level: 1, name: xs.title });
 };
 /** The Transfers row of the download ("big file.iso → tmp"). */
 async function rowOf(timeout = 8000): Promise<HTMLElement> {
@@ -129,7 +130,7 @@ describe('Download from link: sending', () => {
     const ended = await notice(n(ls['notice.ended_one'], 1));
     await userEvent.click(within(ended.closest('[role="status"]') as HTMLElement).getByRole('button', { name: ks['action.close'] }));
     await waitFor(() => expect(screen.queryByRole('button', { name: ls['notice.open'] })).toBeNull());
-    await userEvent.click(screen.getByRole('tab', { name: xs['tab.transfers'] }));
+    await userEvent.click(within(screen.getByRole('navigation', { name: ps.list })).getByRole('link', { name: new RegExp(`^${xs['tab.transfers']}`) }));
     await screen.findByText(xs['empty.body'], {}, { timeout: 8000 });
     expect(screen.queryByText('big file.iso → tmp')).toBeNull();
   });
@@ -258,7 +259,7 @@ describe("the pane bar's More menu", () => {
     await renderPage(page, { path: at(path), ...(state ? { state } : {}) });
     const pane = await screen.findByRole('region', { name: fs['pane.a'] });
     // The folder is listed once More is offered in the folder bar (Upload is hidden in read-only sessions).
-    const more = await within(pane).findByRole('button', { name: fs['action.more'] }, { timeout: 8000 });
+    const more = await screen.findByRole('button', { name: new RegExp(`^${fs['action.more']}`) }, { timeout: 8000 });
     await waitFor(() => expect(more).toBeEnabled());
     expect(within(pane).queryByRole('button', { name: ls.action })).toBeNull();
     await userEvent.click(more);

@@ -54,6 +54,7 @@ export const ReviewModel: typeof Web.ReviewModel = ({ member, name, value, targe
           inherit={{ label: t('review.auto'), detail: t('review.autoHelp') }}
           offer={{ endpoint: false, claude: false }}
           hasClaudePlan={hasClaudePlan}
+          planRealm={realm}
           onCommit={(_d, c) => {
             if (c) choose(c);
             return { kind: 'done' };

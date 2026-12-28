@@ -52,6 +52,21 @@ describe('Send waits for the "/" list', () => {
     expect(onSend).toHaveBeenCalledTimes(1);
   });
 
+  it('the Enter that picks a command sends nothing while it is held; the next press sends', () => {
+    const onSend = vi.fn();
+    render(<Host slash={{ items: [{ name: 'review', description: 'Reads the change' }], reading: false }} onSend={onSend} />);
+    const repeat = () => fireEvent.keyDown(box(), { key: 'Enter', repeat: true });
+    type('/rev');
+    enter();
+    expect(box().value).toBe('/review ');
+    repeat();
+    repeat();
+    expect(onSend).not.toHaveBeenCalled();
+    expect(box().value).toBe('/review ');
+    enter();
+    expect(onSend).toHaveBeenCalledTimes(1);
+  });
+
   it('a "/" draft that was not typed into an empty box (taken back, or pasted over text) starts the read', () => {
     const slash = reading();
     render(<Host slash={slash} onSend={() => {}} start="/usage" />);

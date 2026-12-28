@@ -5,12 +5,12 @@ import path from 'node:path';
 import stylelint from 'stylelint';
 import { describe, expect, it } from 'vitest';
 import { lintMs } from './conformance/budget';
+import { realConfig } from './conformance/stylelintConfig';
 
 const HUB = path.resolve(__dirname, '..', '..');
 const FILE = path.join(HUB, 'src', 'kit', 'data', 'plant.module.css');
 const RULE = 'declaration-property-value-disallowed-list';
 
-const realConfig = async () => (await import(path.join(HUB, 'stylelint.config.mjs'))).default as object;
 /** The declarations the raw-length rule rejects in a stylesheet, as "prop: value". */
 async function rejected(css: string): Promise<string[]> {
   const { results } = await stylelint.lint({ code: css, codeFilename: FILE, config: await realConfig() });

@@ -21,17 +21,18 @@ import { Kbd } from '@kit/controls/Kbd';
 import { RowNote } from '@kit/data/Display';
 import { Icon } from '@kit/icons';
 import { useGo, usePathname } from '@kit/nav';
-import { hidesTail, type PageManifest, type SearchHide } from '@kit/page';
+import { hidesTail, type PageManifest, type SearchFound, type SearchHide } from '@kit/page';
 import { makeT, useStrings } from '@kit/strings';
 import { useShellData } from './context';
 import { JUMPS } from './keys';
 import { LongMenu, MenuRow } from './LongMenu';
-import { NavItemsProbes, type NavItem } from './navCount';
+import { NavItemsProbes } from './navCount';
 import { runPageShortcut, usePageShortcutGroups } from './pageShortcuts';
 import { servesPath } from './pageLinks';
 import { loadDeep } from './search/deep';
 import { resetHref } from './resetLoad';
 import { endThemePreview } from './themePreview';
+import { SearchFindProbes } from './search/find';
 import { SearchHideProbes } from './search/hide';
 import { prepare, search, type Prepared, type SearchKind } from './search/match';
 import type { DeepEntry } from './search/types';
@@ -51,6 +52,8 @@ const GET_COMPUTER = 'do:get-computer';
 const GET_COMPUTER_TO = '/computers?get=1';
 /** A realm row: `realm:<id>` (or `realm:all`), run in place through ShellData.setRealm, never a route. */
 const REALM = 'realm:';
+/** What a page's searchFind reader found: its rows' ids, and its place beside the page's named things. */
+const FOUND = 'found:';
 
 interface Entry {
   id: string;
@@ -163,8 +166,8 @@ export function CommandPalette({ pages, isOpen, onOpenChange, themed = false }: 
   // after the text, so its rows can arrive on a list that had none (a pasted name, one letter): the answer is judged
   // like a searchHide's (which row was active then), and with no row active the new list's first row becomes the
   // active one, so Enter opens it.
-  const [navItems, setNavItems] = useState<Readonly<Record<string, readonly NavItem[]>>>({});
-  const onItems = useCallback((page: string, items: readonly NavItem[] | null) => {
+  const [navItems, setNavItems] = useState<Readonly<Record<string, readonly SearchFound[]>>>({});
+  const onItems = useCallback((page: string, items: readonly SearchFound[] | null) => {
     const rows = menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]');
     const row = menuRef.current?.querySelector<HTMLElement>('[role="menuitem"][data-focused="true"]') ?? null;
     setWasActive((w) => w ?? { key: row?.dataset.key ?? null, top: row !== null && row === rows?.[0] });
@@ -178,6 +181,9 @@ export function CommandPalette({ pages, isOpen, onOpenChange, themed = false }: 
       return JSON.stringify(prev[page]) === JSON.stringify(items) ? prev : { ...prev, [page]: items };
     });
   }, []);
+  // What each page's searchFind reader finds for the typed words (an app of the computer shown), judged as the named
+  // things are and kept beside them.
+  const onFound = useCallback((page: string, found: readonly SearchFound[] | null) => onItems(FOUND + page, found), [onItems]);
 
   // The entries of the pages this load serves, folded for the matcher once per page list and index, never per keystroke.
   const { pageEntries, commandEntries, prepared, deepPrepared } = useMemo(() => {
@@ -246,16 +252,20 @@ export function CommandPalette({ pages, isOpen, onOpenChange, themed = false }: 
     [realms, realmId, setRealm, switchingTo, t],
   );
   // A page's own named things (a named Board), found by name once text is typed: each opens at the route its page gave
-  // (at or below that page's path, checked by the probe). None for a page this load does not serve.
+  // (at or below that page's path, checked by the probe). None for a page this load does not serve. A page's finds
+  // (searchFind) stand with them, each with its own mark and place.
   const itemEntries = useMemo(
     () =>
-      pages.flatMap((p) =>
-        (navItems[p.id] ?? []).flatMap((it) =>
+      pages.flatMap((p) => [
+        ...(navItems[p.id] ?? []).flatMap((it) =>
           servesPath(pages, it.to)
             ? [prepare<Entry>({ id: `item:${p.id}:${it.id}`, kind: 'command', label: it.label, to: it.to, icon: p.nav?.icon ?? 'arrow-right', keywords: '', under: makeT(p.strings)(p.title), where: makeT(p.strings)(p.title) })]
             : [],
         ),
-      ),
+        ...(navItems[FOUND + p.id] ?? []).flatMap((it) =>
+          servesPath(pages, it.to) ? [prepare<Entry>({ id: `${FOUND}${p.id}:${it.id}`, kind: 'command', label: it.label, to: it.to, icon: it.icon ?? p.nav?.icon ?? 'arrow-right', keywords: '', where: it.where })] : [],
+        ),
+      ]),
     [pages, navItems],
   );
   // The current page's own commands (usePageShortcuts rows meant for the palette: not moving around),
@@ -340,6 +350,7 @@ export function CommandPalette({ pages, isOpen, onOpenChange, themed = false }: 
           {/* Draw nothing: they read, while the palette is open, what each page's view leaves out now. */}
           <SearchHideProbes pages={pages} onHide={onHide} />
           {typed !== '' && <NavItemsProbes pages={pages} onItems={onItems} />}
+          {typed !== '' && <SearchFindProbes pages={pages} query={typed} onFound={onFound} />}
           {/* No filter here: the list below is already the search's, in its order. */}
           <Autocomplete inputValue={query} onInputChange={setQuery}>
             {/* Escape in a field with text is the search field's own clear; the palette closes on that same press

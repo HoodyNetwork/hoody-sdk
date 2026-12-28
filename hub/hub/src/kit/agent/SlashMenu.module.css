@@ -111,6 +111,64 @@
   text-overflow: ellipsis;
 }
 
+/* What a mark means: read whole, never cut. */
+.why {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* A menu with a last line: the rows scroll above it, the line stays. */
+.box {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.box > .list {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.end {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--pop-row-gap);
+  margin: 0;
+  padding: var(--pad-menu);
+  list-style: none;
+}
+
+.list + .end {
+  border-block-start: var(--bw) solid var(--pop-line);
+}
+
+.endItem {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.end > .endItem {
+  margin-block-start: 0;
+}
+
+.endQuiet {
+  flex: 0 0 auto;
+  color: var(--hx-muted);
+}
+
+.endQuiet .name {
+  font: var(--t-body);
+}
+
+.endHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
 .note {
   margin: 0;
   padding: var(--pad-menu) var(--pop-row-x);

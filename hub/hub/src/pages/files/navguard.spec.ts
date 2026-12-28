@@ -1,5 +1,5 @@
 // Playwright: the computer page's link (#/files?computer=) becomes pane A
-// with one history replace, Back from it goes back to the page it came from, and leaving it changes the route once (the
+// in place (history replaces, no new entry), Back from it goes back to the page it came from, and leaving it changes the route once (the
 // Files page makes no move of its own after the person left). Times are noted on the test, never asserted: the run's load
 // sets them. Whole-Hub only: the cases come from and go to other pages.
 import { type Page, expect, test } from '@playwright/test';
@@ -31,26 +31,28 @@ test.describe('Files ?computer= moves only on its own route', () => {
     });
   });
 
-  test('the link becomes pane A with one replace, and Back goes back to Computers', async ({ page }) => {
+  test('the link becomes pane A in place, and Back goes back to Computers', async ({ page }) => {
     await gotoHub(page, `/computers?sel=${H}`);
     await expect.poll(() => h1(page), { timeout: WAIT }).toBe('Computers');
     const before = await page.evaluate(() => history.length);
     await page.evaluate((h) => { location.hash = `#/files?computer=${h}`; }, H);
     await expect.poll(() => hash(page), { timeout: WAIT }).toBe(`#/files?a=${H}`);
-    await expect.poll(() => h1(page), { timeout: WAIT }).toBe('Files');
+    await expect.poll(() => h1(page), { timeout: WAIT }).toBe('Disk of atlas');
     expect(await page.evaluate(() => history.length), 'the link is one new entry').toBe(before + 1);
     const t0 = Date.now();
     await page.goBack();
     await expect.poll(() => h1(page), { timeout: WAIT }).toBe('Computers');
     test.info().annotations.push({ type: 'back-ms', description: String(Date.now() - t0) });
-    expect(await hash(page), 'Back went to the entry before the link').toBe(`#/computers?sel=${H}`);
-    expect((await moves(page)).filter((m) => m.startsWith('replaceState #/files')), 'one replace, no loop').toEqual([`replaceState #/files?a=${H}`]);
+    // Computers puts its own long handle into the address in place, once its list is there (computers/view.tsx, namedHandle).
+    await expect.poll(() => hash(page), { message: 'Back went to the entry before the link', timeout: WAIT }).toBe('#/computers?sel=atlas.0000000000a1');
+    // Two on purpose: the pane first waits for the computer's home folder (`ap=~`, homeFolder.ts), then opens; no home here, so the top one.
+    expect((await moves(page)).filter((m) => m.startsWith('replaceState #/files')), 'the link, then the folder, no loop').toEqual([`replaceState #/files?a=${H}&ap=%7E`, `replaceState #/files?a=${H}`]);
   });
 
   test('leaving it changes the route once', async ({ page }) => {
     await gotoHub(page, `/files?computer=${H}`);
     await expect.poll(() => hash(page), { timeout: WAIT }).toBe(`#/files?a=${H}`);
-    await expect.poll(() => h1(page), { timeout: WAIT }).toBe('Files');
+    await expect.poll(() => h1(page), { timeout: WAIT }).toBe('Disk of atlas');
     const made = (await moves(page)).length;
     const t0 = Date.now();
     await page.evaluate(() => { location.hash = '#/notes'; });

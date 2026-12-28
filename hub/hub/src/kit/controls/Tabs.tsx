@@ -144,9 +144,9 @@ interface CommonProps<K extends string> {
   /** A tab something the page drags (not a tab) would land on: drawn as a drop place. The page finds it under the
    *  pointer by the tab label's `data-tab-id`. */
   dropTargetId?: K | null;
-  /** The bar shares its row with toolbar controls (a strip's own buttons beside it): the tabs reach --sp-2 below those
-   *  controls, onto the line, the open tab --sp-2 taller than them with its label on their text line, and the `before`
-   *  and `after` slots end --sp-2 above the line, level with the row's other controls. */
+  /** The bar shares its row with toolbar controls (a strip's own buttons beside it): the tabs and the `before` and `after`
+   *  slots are one height, that of the row's other controls, and the open tab's underline is level with their lower edge.
+   *  The row draws the line under itself; the bar draws none. */
   toolbarRow?: boolean;
 }
 

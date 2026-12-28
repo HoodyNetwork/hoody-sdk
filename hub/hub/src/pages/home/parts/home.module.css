@@ -2,9 +2,11 @@
    Tokens only; light and dark come from them. */
 
 /* Ask and the computer summary share the cut widget. The dot field fills the card; --hx-ask-plate (none by default)
-   covers the content box, so a look with strong dots keeps them in the card's edge, off the text. */
+   covers the content box, so a look with strong dots keeps them in the card's edge, off the text. The one column is never
+   wider than the card: an input has a width of its own, and on a small phone it pushed the Ask button over the edge. */
 .composer {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-2);
   padding: var(--sp-4) var(--sp-5);
   background:

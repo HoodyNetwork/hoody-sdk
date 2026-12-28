@@ -180,7 +180,7 @@
   "sub.fact.termScheduled_other": "{{date}}에 {{count}}개월 결제로 전환",
   "sub.fact.nextRenewal": "다음 갱신",
   "sub.fact.renews": "갱신일",
-  "sub.fact.ends": "종료일",
+  "sub.fact.ends": "다음 날짜 하루 뒤 중지",
   "sub.fact.nextRenewalValue": "{{date}} · {{price}}",
   "sub.fact.nextRenewalFallback": "{{date}} · {{price}}(매월 갱신)",
   "sub.fact.unpaidSince": "미결제 시작일",

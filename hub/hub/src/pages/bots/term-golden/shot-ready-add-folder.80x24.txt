@@ -6,7 +6,7 @@
                                                                               █
  Which website should I watch? * (required)                                   █
  │ https://shop.example                                                       █
- For example: https://shop.example                                            █
+ For example: https://my-app.example                                          █
                                                                               █
  ─────────────────────────────────────────────────────────────────────────────█
  Where it lives                                                               █

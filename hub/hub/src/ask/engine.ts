@@ -28,8 +28,8 @@ import { ForkRecovery, checkAnswer, drainReplyPending, markMaking, type ForkRow 
 import * as G from './gates';
 import * as L from './logic';
 import type { AskRecord, AskStore, Gate } from './logic';
-import { agent, computerBeingMade, computerDisplayState, computerStanding, computerState, plan, RANKS, type Level, type Rank, type Target, type Ticket } from '@core';
-import { pickedModel } from './modelPick';
+import { agent, computerBeingMade, computerDisplayState, computerStanding, computerState, plan, providers, RANKS, type Level, type Rank, type Target, type Ticket } from '@core';
+import { pickedLevel, pickedModel, pickLevel } from './modelPick';
 import { tix, type ApproverHandle, type ApproverRef } from '@kit/agent/approver';
 import { approvers } from '@kit/agent/approver-live';
 import { parseRateLimit, rateLimitSupersedes, type RateLimitReading } from '@kit/agent/rateLimit';
@@ -279,10 +279,16 @@ function lostAnswer(e: unknown): boolean {
  *  be on its way), `bad` (not read, or not readable: never "no turn") or `stale` (the record or its key moved while the read was out: the
  *  answer is about a key this conversation no longer holds, so it is applied nowhere). The turn list names no key, so it never stands in for this. */
 type KeyedTurn = { k: 'hit'; id: string; state: string } | { k: 'miss' } | { k: 'bad' } | { k: 'stale' };
-/** The person's plans on the computer; `def`: the one new chats run on here by the computer's own default (null: none, or not known). */
-export interface PlansNow { claude: plan.ClaudeCode; agy: plan.Antigravity; def: plan.PlanMember | null; at: number }
+/** The person's plans on the computer; `def`: the one new chats run on here by the computer's own default (null: none, or not known).
+ *  `from`: when it was asked (epoch ms). */
+export interface PlansNow { claude: plan.ClaudeCode; agy: plan.Antigravity; def: plan.PlanMember | null; from: number }
 /** The person's plan a create runs on, or null for a Hoody model or one paid with a key. */
 const planOfOpts = (o: L.CreateOpts): plan.PlanMember | null => (o.claude ? 'claude' : o.antigravity ? 'antigravity' : null);
+/** The same choices on the model's own thinking level. */
+function withoutLevel(o: L.CreateOpts): L.CreateOpts {
+  const { effort: _level, ...rest } = o;
+  return rest.antigravity ? { ...rest, antigravity: { model: rest.antigravity.model } } : rest;
+}
 
 /** The words of a refusal that is proven (nothing ran). errorView reads the status alone, where any 5xx may have gone through:
  *  beside "Not sent" that would contradict itself. */
@@ -347,8 +353,12 @@ const FOLLOW_CHECK_MS = 12 * 3600 * 1000;
  *  the hold (an answer from before the sign-in) never lifts it. */
 const signHeld = new Map<string, number>();
 let signSeq = 0;
+/** Chats whose "Allow everything" the person turned Off in this page while nothing has said Off yet: the answer is still out, was lost or
+ *  refused, or the wake before the write failed. Kept beyond the engine and its reset(): the chat left and opened again, or moved to its
+ *  own engine, still owes that Off, so an On read there is not kept. It ends when the session says Off, or with a press of On. */
+const offOwed = new Set<string>();
 /** Tests only. */
-export function resetSignHoldsForTests(): void { signHeld.clear(); signSeq = 0; }
+export function resetSignHoldsForTests(): void { signHeld.clear(); signSeq = 0; offOwed.clear(); }
 
 /** What a recovery that proved nothing tells the person (journal/recover.ts `check`): the verdict's machine reason, never its text. */
 function unknownReason(why: string): string {
@@ -500,17 +510,31 @@ export class AskEngine {
   // Approve automatically starts On for a NEW conversation: the first send arms it through the session's own answer, so its first action already runs in the
   // chosen mode. A conversation that already exists is never switched On for the person (reopen and endStart start Off),
   // and turning it back On by hand after Off asks first (the Composer's confirm). Off is guarded (turnOut): nothing that
-  // can start a turn goes out before the session confirms Off. An On the session shows that this page did not arm (another
-  // client's) is put Off before the next turn, visibly: the chip turns Off with its note. Any Off seen ends the wish; a
-  // refused or unconfirmed On ends it too (a locked or Strict policy), and the chip says why.
+  // can start a turn goes out before the session confirms Off. A chat keeps the mode its chip shows, where the agent asks before each
+  // purchase (mayStay): a chat opened again, or moved to this engine, whose On a read or the session's own event brought to the chip
+  // stays On (onStays). A message then writes nothing; only a new conversation's first send and a press ever write On. Any other On
+  // the session shows is put Off before the next turn, visibly: the chip turns Off with its note. That is an On of an older agent, one
+  // nobody here has seen (the chip said Off, and only the read before a message finds it), and one that shows while the person's own
+  // Off is not confirmed yet (offOwed). Any Off seen ends the wish; a refused or unconfirmed On ends it too (a locked or Strict
+  // policy), and the chip says why.
   // One narrow exception (StartOpts.askFirst, New workflow's start): that start goes Off so the person sees the workflow on its save
   // card. That is a usability choice, a review step they asked for, not containment; the same Off guard applies, and they can turn
   // it On in the Agent panel (the chat page has no switch). autoAside keeps the wish that start set aside and gives it back when that
   // conversation is left, so the next start gets the choice from before, not the default.
   private wantAuto = true;
   private autoAside: boolean | null = null;
+  /** What the person themselves chose with the switch here since the last New conversation, or null: only this is carried to a page's
+   *  start (nextWish). `wantAuto` is also false for a chat that was opened again or that another client put Off: nobody chose that for
+   *  the next new chat. */
+  private autoPick: boolean | null = null;
+  /** The On this chat's chip shows is the chat's own and stays: no message turns it Off. Never a reason to write On. */
+  private onStays = false;
+  /** The mode this chat's chip last told since the chat was opened here (null: none yet). */
+  private modeSeen: boolean | null = null;
+  /** Off was pressed while the stored chat was not picked up yet: it is that chat's, and reopen notes it there (offOwed). */
+  private offEarly = false;
   /** A page's start waiting to be sent or watched, and a prefill's owed new conversation. */
-  private pend: { text: string; tell: StartTell; uid: string | null; told: StartOutcome | null; opts?: L.CreateOpts; askFirst?: true } | null = null;
+  private pend: { text: string; tell: StartTell; uid: string | null; told: StartOutcome | null; opts?: L.CreateOpts; askFirst?: true; pick?: { spec: string; level: string } } | null = null;
   // A start's explicit choices while its send() runs (nextOpts), then by its row (rowOpts), and each create's options by its
   // key k1 (createOpts); in memory only: a reload recovers by reading, never by sending again.
   private nextOpts: L.CreateOpts | null = null;
@@ -720,7 +744,7 @@ export class AskEngine {
   private phaseNow: Snapshot['phase'] = 'checking';
   private att: { items: A.Att[]; refused: A.Refusal[]; dropped: string } = { items: [], refused: [], dropped: '' };
   /** Files being read for this draft (beginRead tokens). A token leaves when its files arrive, or when the draft it
-   *  was read for goes (New conversation, the panel closing, the engine ending): late files are then let go. */
+   *  was read for goes (New conversation, the engine ending): late files are then let go. */
   private attReads = new Set<number>();
   /** This page's own unsure verdict not kept by the store yet (see save): the conversation and turn it was about,
    *  and whether it was unsure. It stays through a write the browser refused, until a later save keeps it. */
@@ -1032,9 +1056,8 @@ export class AskEngine {
       this.owner.automatic = null;
     }
     this.markBlind(true); // polling also stops while the dock is closed
-    // The panel closed or another computer took it: the draft's files are let go (said when it opens again), and
-    // files still being read for it are dropped when they arrive. Sent messages keep theirs for when it reopens.
-    this.dropDraft('ask.attDroppedClosed');
+    // The panel closed or another computer took it: the draft's files stay with its text for when it opens again, and
+    // files still being read for it join them when they arrive.
     this.publish();
   }
   resume(): void {
@@ -1703,6 +1726,8 @@ export class AskEngine {
         if (stands === 'starting') onItsWay = true;
         // Twice in a row: a restart passes through stopped too.
         stopped = computerState(st) === 'stopped' ? stopped + 1 : 0;
+        // Its server ended meanwhile: nothing brings it up, so nothing is waited for.
+        if (stopped > 0 && row && computerStanding(row) === 'expired') { over(); return this.standsStopped(g, row); }
         if (onItsWay && stopped > 1) { over(); return this.standsStopped(g, row); }
         again();
       });
@@ -1724,7 +1749,8 @@ export class AskEngine {
     this.publish();
     void settle(this.io.start(this.slot.computer)).then((r) => {
       if (!this.live(g)) return;
-      if (!r.ok && !lostAnswer(r.e)) {
+      // Core's own refusal (this access key may not start it, say) has no status, but says that nothing was sent or nothing changed.
+      if (!r.ok && (!lostAnswer(r.e) || (L.isObj(r.e) && (r.e.notSent === true || r.e.notApplied === true)))) {
         this.startingNow = false;
         // The stopped computer's check came back while this Start ran (and settled nothing then): the refusal is that check's
         // end too, so the engine settles ready with the refusal said. A check still out settles later (stoppedSettled keeps it).
@@ -1913,9 +1939,11 @@ export class AskEngine {
       const w = convs.find((r) => r.k1 === want.k1);
       if (w && !(w.s && this.held?.(w.r, w.s))) return this.reopen(g, w);
     }
-    // The front record may be a conversation another engine holds now (handed to its reference): this engine starts blank.
+    // The front record may be a conversation another engine holds now (handed to its reference), or a start without a session that the
+    // person stopped tracking: this engine starts blank. The stopped one stays in Recent, where a pick opens it with its Check.
     const rec = convs[0] ?? null;
-    if (rec && !(rec.s && this.held?.(rec.r, rec.s))) return this.reopen(g, rec);
+    if (rec && !(rec.s ? this.held?.(rec.r, rec.s) : this.stoppedCreate(rec.k1))) return this.reopen(g, rec);
+    this.offEarly = false;   // no stored chat: an Off pressed meanwhile is the new conversation's wish (wantAuto)
     if (this.owner.sid) this.releaseConversation();
     this.set('ready', { blocked: null, band: this.bandNow && this.bandNow.k === 'stopped' ? this.bandNow : null });
   }
@@ -1926,9 +1954,13 @@ export class AskEngine {
   private reopen(g: number, rec0: AskRecord, listed?: 'hit' | 'none' | 'failed'): void {
     // With a journal the request evidence (w, k3, kw, da) is what its entries hold, joined to the record.
     const rec = this.jr ? this.jr.j.attach(this.jr.handle, rec0) ?? stripEvidence(rec0) : rec0;
-    // A conversation that already exists is never switched On for the person: only a new one starts with the default.
-    this.wantAuto = false;
+    // A conversation that already exists is never switched On for the person: only a new one starts with the default. One that runs On
+    // is read as On and stays On (onStays).
+    this.wantAuto = this.onStays = false;
+    // The same engine opened again still shows this chat's last answer (open() keeps it); any other chat's is gone.
+    this.modeSeen = rec.s && this.autoSid === rec.s ? this.auto.on : null;
     this.rec = { ...rec };
+    if (this.offEarly) { this.offEarly = false; this.owe(); }
     this.ptr = { k1: rec.k1, k2: rec.k2, t: rec.t };
     if (rec.s) this.bind(rec.s);
     else if (this.owner.sid) this.releaseConversation();
@@ -1970,13 +2002,13 @@ export class AskEngine {
       if (pointer(this.rec) !== pointer(rec)) return this.reopen(g, stored ?? this.rec ?? rec);
       const ok = t.ok && this.install(stamp, rec, t.b);
       if (!ok) {
-        if (this.pinSid && !store.view.saved && !store.view.rewritePending && !store.view.turns.length &&
+        if (this.pinSid && !this.said && !store.view.saved && !store.view.rewritePending && !store.view.turns.length &&
             !store.view.loose.length && !rec.w && !rec.t && !rec.k3?.length && !rec.kw?.length &&
             !this.attempts.size && !t.ok && L.isObj(t.e) && t.e.status === 404) return this.block('ask.goneOrUnreachable');
-        // A chat just started has no saved history until its first answer ends: while the record's own turn runs, a 404 of it is
-        // "not written yet", never "can't reach". It is read again; a chat that is really gone is told by the /state read below.
-        const absent = !t.ok && L.isObj(t.e) && t.e.status === 404;
-        if (!(absent && live && rec.t)) this.bandNow = { k: 'unreachable', ...(absent ? { chat: true as const } : {}) };
+        // A 404 of the saved history alone is never "can't reach": it may not be written yet (a chat's first answer still runs), or the
+        // agent finds it again only with the next saved turn (after its first sign-in). It is read again; a chat that is really gone
+        // is told by the session's own /state read below.
+        if (t.ok || !L.isObj(t.e) || t.e.status !== 404) this.bandNow = { k: 'unreachable' };
         this.retryHistory(store);
       }
       if (!this.autoOff()) this.readLedger(t.ok && L.isObj(t.b) && t.b.live === false);
@@ -2329,8 +2361,10 @@ export class AskEngine {
     void settle(this.io.authStatus()).then((r) => {
       if (!this.live(g)) return;
       const rd = r.ok ? L.readiness(this.version, r.b, this.slot.account) : null;
-      if (rd?.state === 'otherAccount') this.rdBefore = null;
-      if (!rd || rd.state !== 'ready') return notYet ? notYet() : this.signStopped(uid, rd?.state === 'otherAccount' ? 'ask.otherAccount' : 'ask.signUnknown');
+      // Another account's: a plain sign-in never replaces it, so none starts (it could ask for a code each time), and the next try reads
+      // the status first again.
+      if (rd?.state === 'otherAccount') { this.rdBefore = null; this.signNotHere = true; return this.signStopped(uid, 'ask.otherAccount'); }
+      if (!rd || rd.state !== 'ready') return notYet ? notYet() : this.signStopped(uid, 'ask.signUnknown');
       this.liftSignHold(rd, since);
       this.rd = rd;
       this.rdBefore = null;
@@ -2392,10 +2426,12 @@ export class AskEngine {
    *  the answer says that it is signed in and off. It never signs in. 'out': the computer says that nobody is signed in.
    *  What could not be read or told is 'go': the agent decides, and "not known" stops nobody. */
   private async planReady(member: plan.PlanMember, realm: string): Promise<'go' | 'out'> {
+    const from = this.clock.now();
     const r = await settle(this.io.planAgents(realm));
     const now = r.ok ? plan.planOf({ ok: true, body: r.b }, member) : null;
     if (!now || plan.planAnswers(now) !== false || now.state === 'unavailable' || now.state === 'agent_update') return 'go';
-    if (now.state !== 'signed_in' && now.state !== 'sign_in_unknown') return 'out';
+    // Signed in here a moment ago: an answer that does not know of it yet keeps no message back.
+    if (now.state !== 'signed_in' && now.state !== 'sign_in_unknown') return this.io.planDone(member, realm, from) ? 'go' : 'out';
     if (!now.enabled) await settle(this.io.planOn(member, realm));
     return 'go';
   }
@@ -2404,18 +2440,33 @@ export class AskEngine {
   private dockOpts(then: (o: L.CreateOpts | null) => void): void {
     // A model the person picked in the panel is the answer; the computer's default is asked only while they picked none.
     const picked = pickedModel(this.slot.account);
-    if (picked !== null) {
-      const p = plan.planModelOf(picked), model = p && p.model === '' ? '' : picked;
-      return then(!p ? { model, helperGates: true } : p.member === 'claude' ? { claude: { model }, helperGates: true } : { antigravity: { model }, helperGates: true });
-    }
+    if (picked !== null) return then(this.optsOf(picked, pickedLevel(this.slot.account, picked)));
     if (!L.capOn(this.version, 'acp_default')) return then({ helperGates: true });
     const g = this.gen;
     void settle(this.io.acpDefault(this.realm)).then((r) => {
       if (!this.live(g)) return;
       // The one decoder of the field (core agent.delegatedOf), as Settings and New chat read it.
       const d = r.ok ? agent.delegatedOf(r.b) : null;
-      then(d === 'claude' ? { claude: { model: '' }, helperGates: true } : d === 'antigravity' ? { antigravity: { model: '' }, helperGates: true } : d === '' ? { helperGates: true } : null);
+      if (d === 'claude') return then({ claude: { model: '' }, ...this.dockLevel(plan.planSpec(d, '')), helperGates: true });
+      if (d === 'antigravity') return then({ antigravity: { model: '', ...this.agyLevel(plan.planSpec(d, '')) }, helperGates: true });
+      then(d === '' ? { helperGates: true } : null);
     });
+  }
+  /** A new conversation on this AI: an ordinary model, or a plan's (then its own agent runs it). */
+  private optsOf(picked: string, level: string): L.CreateOpts {
+    const p = plan.planModelOf(picked), model = p && p.model === '' ? '' : picked;
+    if (p && p.member !== 'claude') return { antigravity: { model, ...this.agyLevel(picked, level) }, helperGates: true };
+    return { ...(p ? { claude: { model } } : { model }), ...this.dockLevel(picked, level), helperGates: true };
+  }
+  /** The level the person picked for that model (in the panel, or with a start), as a create says it: nothing for an agent that
+   *  would drop it. */
+  private dockLevel(spec: string, picked: string = pickedLevel(this.slot.account, spec)): Pick<L.CreateOpts, 'effort'> {
+    const level = agent.EFFORTS.find((e) => e === picked);
+    return level && L.capOn(this.version, providers.CAPS.sessionEffort) ? { effort: level } : {};
+  }
+  private agyLevel(spec: string, picked: string = pickedLevel(this.slot.account, spec)): { effort?: agent.AgyEffort } {
+    const level = agent.AGY_EFFORTS.find((e) => e === picked);
+    return level ? { effort: level } : {};
   }
   /** A row that reached a send path it cannot leave from (an assumption its callers keep was broken, or a key could not be
    *  minted) never stays Sending… with nothing to land it: Not sent when its key never left, unknown
@@ -2590,12 +2641,21 @@ export class AskEngine {
     const dropped = this.dropRec(rec);
     this.rec = null;
     const opts = this.createOpts.get(rec.k1), member = v.key === 'claude' && opts ? planOfOpts(opts) : null;
-    const land = (reason: string) => {
-      this.conv = C.patchUser({ ...this.conv, sid: null }, uid, { state: 'notSent', reason });
+    const land = (reason: string, level?: C.UserMsg['level']) => {
+      this.conv = C.patchUser({ ...this.conv, sid: null }, uid, { state: 'notSent', reason, ...(level ? { level } : {}) });
       this.publish();
     };
     const stopped = this.loginStopped(e);
     if (stopped) return land(stopped);
+    // A thinking level the model does not have: the choice goes back to the model's own setting, so Send again goes through, and the row
+    // says which levels it has.
+    const takes = agent.refusedLevel(code, L.isObj(e) && L.isObj(e.details) ? e.details : null);
+    if (takes !== undefined) {
+      const own = this.rowOpts.get(uid);
+      if (own) this.rowOpts.set(uid, withoutLevel(own));
+      else pickLevel(this.slot.account, '', '');
+      return land('ask.failed', takes ? { efforts: takes } : {});
+    }
     if (!member || !opts) return land(v.key === 'claude' ? 'ask.claudeUnavailable' : code === 'creation_interrupted' ? 'ask.notOpened' : provenKey(v));
     // `delegated_agent_unavailable`: the agent proves that nothing was made, because the plan is not on here. It is switched on
     // and the create goes once more under a new key; a second refusal of the same Send is the row's outcome, never a third send.
@@ -3665,11 +3725,11 @@ export class AskEngine {
       const ok = (): void => res(true), no = (): void => res(false);
       if (mode === 'owed') return this.armAuto(uid, ok, no);
       if (!this.auto.cap || this.wantAuto) return ok();
-      const sid = this.rec?.s ?? null;
+      const sid = this.rec?.s ?? null, off = this.auto.on === false;
       this.readAuto((known) => {
-        if (known && this.auto.on === false && sid && this.autoSid === sid) return ok();
+        if (this.modeStands(known, sid, off)) return ok();
         this.armAuto(uid, ok, no);
-      });
+      }, true, true);
     });
   }
   /** Attaches a recovered (allocated, or not proven live) session by id: 'ok' when it answered, 'helperGates' on 400
@@ -4968,7 +5028,9 @@ export class AskEngine {
   }
 
   // ---- Approve automatically: the session's own YOLO mode (the old auto-approve, unchanged) ----
-  private readAuto(done?: (known: boolean) => void, openHandle = true): void {
+  /** `guard`: the read a message, or a write of the switch, makes for itself: nobody has seen its answer on the chip. An On in it is kept
+   *  only when the chip did not say Off before. */
+  private readAuto(done?: (known: boolean) => void, openHandle = true, guard = false): void {
     const g = this.gen, rec = this.rec, seq = this.autoSeq, n = ++this.readN;
     if (!this.auto.cap || !rec || !rec.s) { done?.(false); return; }
     const aSid = rec.s;
@@ -5016,11 +5078,15 @@ export class AskEngine {
       if (known) {
         this.auto.on = yolo; this.autoSid = rec.s; if (this.auto.err === 'ask.autoUnknown') this.auto.err = '';
         if (!this.auto.on) this.wantAuto = false;
+        if (!yolo) this.offTold();
+        this.onStays = yolo && this.mayStay() && !(guard && this.modeSeen === false);
+        // An On found by a guard and not kept is about to be put Off: until that is answered the chip's Off stands as the last one told.
+        if (!yolo || !guard || this.onStays) this.modeSeen = yolo;
       }
       // An unparsable answer leaves the switch unknown, and an answer without yolo never keeps the chip On; a failed read keeps
       // what was last heard. noDetails: the mode could not be read back, so there is no rejection to show.
       else {
-        if (r.ok && (!ap || this.auto.on === true)) this.auto.on = null;
+        if (r.ok && (!ap || this.auto.on === true)) { this.auto.on = null; this.onStays = false; }
         if (this.auto.on === null) { this.auto.err = 'ask.autoUnknown'; this.auto.errE = undefined; }
       }
       this.publish();
@@ -5037,8 +5103,11 @@ export class AskEngine {
     // bringing is not left unread.
     if (this.readPending > 0) this.readAuto(undefined, false);
     this.auto.on = ev.enabled; this.auto.err = ''; this.auto.errE = undefined; this.autoSid = this.rec?.s ?? null;
-    // An On another client set is shown but never taken as the person's choice (the Off guard reads); an Off ends it.
-    if (!ev.enabled) this.wantAuto = false;
+    // An On another client set is on the chip from now on and stays there, but is never taken as the person's choice (wantAuto); an Off
+    // ends both.
+    if (!ev.enabled) { this.wantAuto = false; this.offTold(); }
+    this.onStays = ev.enabled && this.mayStay();
+    this.modeSeen = ev.enabled;
     // Shown at once (the frame's own paint comes later): the page's approvals chip reads the chat again when this changes.
     this.publish();
   }
@@ -5052,7 +5121,11 @@ export class AskEngine {
   setAuto(want: boolean, outcome?: (o: 'answered' | 'unknown') => void): boolean {
     if (!this.auto.cap || this.auto.busy) return false;
     this.autoAside = null;   // the person's own choice replaces what the start set aside
-    this.wantAuto = want;
+    this.wantAuto = this.autoPick = want;
+    // Noted at the press, before the wake and the write.
+    if (want) this.offTold(); else this.owe();
+    this.offEarly = !want && !this.rec && !this.loaded && !this.freshOwed;
+    this.onStays = false;
     if (!this.rec || !this.rec.s) { this.auto.on = want; this.auto.err = ''; this.auto.errE = undefined; this.publish(); return false; }
     if (this.dormant) {
       // The switch is a live-chat write: a chat asleep on the computer is woken first. A wake that fails sent nothing (a definite answer).
@@ -5082,6 +5155,7 @@ export class AskEngine {
       outcome = once;
     }
     this.autoSeq++;
+    this.onStays = false;
     a.busy = true; a.err = ''; a.errE = undefined; a.note = '';
     this.publish();
     const settled = (o: 'answered' | 'unknown') => {
@@ -5098,11 +5172,12 @@ export class AskEngine {
     void settle(this.io.yolo(rec.s as string, want, rec.r)).then((r) => {
       if (!this.live(g)) { outcome?.('unknown'); return; }
       if (r.ok && L.isObj(r.b) && typeof r.b.yolo === 'boolean') {
-        a.on = r.b.yolo; this.autoSid = rec.s;
+        a.on = this.modeSeen = r.b.yolo; this.autoSid = rec.s;
+        if (!a.on) this.offTold();
         // A session this engine just made has not had its approval MODE read (only an opened one is): until it is, the chat counts as Strict
         // and a gate in its first turn cannot be decided (the active source needs a held approver lease for a Strict chat). Read it now.
         // The read only tells an OPEN handle (a Strict create opened one with its ticket): a default chat opens none for it.
-        if (this.strictMode === null) this.readAuto(undefined, false);
+        if (this.strictMode === null) this.readAuto(undefined, false, true);
         return settled('answered');
       }
       const e = r.ok ? null : r.e;
@@ -5115,7 +5190,7 @@ export class AskEngine {
         return settled('answered');
       }
       // The answer was lost: only a read tells the current mode; without one it is unknown, never the old value.
-      this.readAuto((known) => { if (!known) a.on = null; const shown = known && a.on === want; if (!shown) { a.err = 'ask.autoUnknown'; a.errE = undefined; } settled(shown ? 'answered' : 'unknown'); });   // noDetails: a lost answer has no rejection
+      this.readAuto((known) => { if (!known) a.on = null; const shown = known && a.on === want; if (!shown) { a.err = 'ask.autoUnknown'; a.errE = undefined; } settled(shown ? 'answered' : 'unknown'); }, true, true);   // noDetails: a lost answer has no rejection
     });
   }
   // Before the first message: as the chip says (off unless switched on); the message waits for the answer, so its
@@ -5145,13 +5220,31 @@ export class AskEngine {
     if (this.dormant && this.rec?.s) return this.wakeThen(uid);
     this.withMode(uid, () => this.conv.users[uid]?.via === 'command' ? this.command(uid) : this.dispatch(uid));
   }
+  /** The open chat's names in offOwed: its session, and its own key from before it had one. */
+  private offKeys(): string[] {
+    const rec = this.rec;
+    return rec ? [rec.s, rec.k1].filter((x) => !!x).map((x) => JSON.stringify([this.slot.account, this.slot.computer, rec.r, x])) : [];
+  }
+  private owe(): void { for (const k of this.offKeys()) offOwed.add(k); }
+  private owesOff(): boolean { return this.offKeys().some((k) => offOwed.has(k)); }
+  /** Whether an On the session tells may stay in this chat (onStays). Only with an agent that lists `timer_look`: the name says nothing about
+   *  it, but the agent's card for each purchase came in the same build. An older one, which a running computer keeps until its next
+   *  restart, buys without asking while the switch is On, so there (and while the list is not read) a message puts Off first, as ever. */
+  private mayStay(): boolean { return L.capOn(this.version, 'timer_look') && !this.owesOff(); }
+  private offTold(): void { for (const k of this.offKeys()) offOwed.delete(k); }
+  /** After the read a message made: whether it goes as the chat stands, with nothing written. The session said Off; or it is On and that is
+   *  what the chip shows and keeps (a read that failed leaves the last answer standing, readAuto). Anything else puts Off first (armAuto).
+   *  `off`: the chip said Off when the message was sent; an On that arrives while it reads is not what the person saw. */
+  private modeStands(known: boolean, sid: string | null, off: boolean): boolean {
+    return !!sid && this.autoSid === sid && (this.auto.on === false ? known : this.auto.on === true && this.onStays && !off);
+  }
   private withMode(uid: string, go: () => void, fail?: () => void): void {
     if (!this.auto.cap || this.wantAuto) return go();
-    const sid = this.rec?.s ?? null;
+    const sid = this.rec?.s ?? null, off = this.auto.on === false;
     this.readAuto((known) => {
-      if (known && this.auto.on === false && sid && this.autoSid === sid) return go();
+      if (this.modeStands(known, sid, off)) return go();
       this.armAuto(uid, go, fail);
-    });
+    }, true, true);
   }
   /** The one wake in flight for this engine's chat: every message sent while it is out waits for the same answer. */
   private waking: { sid: string; p: Promise<Woken> } | null = null;
@@ -5198,7 +5291,8 @@ export class AskEngine {
   /** What a page's start made now would put its new conversation in before the first message: true Approve automatically On, false Off;
    *  null when the agent here has no such switch (nothing is put), undefined while the agent's version is not read. The wish a start
    *  set aside counts (the next start gets it back: endAside). Reads only: it changes nothing a start does. */
-  autoAtStart(): boolean | null | undefined { return this.version === null ? undefined : this.auto.cap ? (this.autoAside ?? this.wantAuto) : null; }
+  autoAtStart(): boolean | null | undefined { return this.version === null ? undefined : this.auto.cap ? this.nextWish() : null; }
+  private nextWish(): boolean { return this.autoAside ?? this.autoPick ?? AUTO_DEFAULT; }
   /** What the chip shows: before a session exists, the person's choice; once it exists, the session's mode as last
    *  read or heard, null while that is not known (never the choice standing in for it). */
   autoShown(): boolean | null { return this.rec?.s ? this.auto.on : this.auto.on ?? this.wantAuto; }
@@ -5394,7 +5488,7 @@ export class AskEngine {
     const had = this.att.items.length > 0 || this.attReads.size > 0;
     this.attReads.clear();
     for (const a of this.att.items) if (a.kind === 'image') this.letGoDraftUrl(a.url);
-    // A note already standing stays when there is nothing new to drop (a second close, React's double effects).
+    // A note already standing stays when there is nothing new to drop.
     this.att = { items: [], refused: [], dropped: had ? say : this.att.dropped };
   }
 
@@ -5419,16 +5513,30 @@ export class AskEngine {
     this.conn = { lost: false, reconnecting: false };
     this.freshSession();
     this.wantAuto = AUTO_DEFAULT;
+    this.autoPick = null;
+    this.onStays = false;
+    this.modeSeen = null;
     this.auto = { ...this.auto, on: null, busy: false, err: '', errE: undefined, note: '' };
     this.autoSid = null;
-    this.set('ready', { blocked: null });
+    // "This chat is gone or not reachable" is of the chat left here: the agent itself answered, so the new one starts without it.
+    this.set('ready', { blocked: null, ...(this.chatGone() ? { band: null } : {}) });
   }
+  /** The agent answered, but not for the conversation open here (404: deleted elsewhere, or hidden from this account). */
+  private chatGone(): boolean { return this.bandNow?.k === 'unreachable' && this.bandNow.chat === true; }
   // ---- text a page brought: always a NEW conversation; the one open before stays in Recent, untouched ----
   // Both wait on the engine, which outlives the panel: until the stored conversation is picked up (so it is not
   // restored over the new one) and until nothing of the open one is in flight (a reset would drop a send or a
   // decision still on its way, and its text with it). pumpStart runs at every publish.
   /** Whether a conversation is open here (a session, or a message on its way to one). */
   hasConversation(): boolean { return !!this.rec || Object.keys(this.conv.users).length > 0; }
+  private said = false;
+  /** This browser keeps a copy of this chat's messages (source.ts), so a 404 of its saved history alone is not "gone": the session is
+   *  asked. A new Bot's chat, where nobody has said anything yet, has no copy and stays as it is until somebody does. */
+  knownSaid(): void {
+    if (this.said) return;
+    this.said = true;
+    if (this.phaseNow === 'blocked' && this.blockedNow?.key === 'ask.goneOrUnreachable' && !this.inFlight()) this.open();
+  }
   /** Something of the open conversation still on its way, or a first message whose create cannot be proven either way. */
   private unsettled(): boolean { return this.inFlight() || this.holdsUnknownCreate(); }
   /** Whether the person's New conversation waits: a first message whose create may be on its way (no session known yet)
@@ -5445,15 +5553,20 @@ export class AskEngine {
    *  only here (the journal keeps the key, no session carries it), so a new conversation made over it would take both from view.
    *  An unknown turn or command row belongs to a session that stays in Recent, and is not held. */
   holdsUnknownCreate(): boolean {
-    return !this.rec?.s && Object.values(this.conv.users).some((u) => u.state === 'unknown' && u.via === 'create' && !this.untracked.has(this.rowKey.get(u.id) ?? this.rec?.k1 ?? ''));
+    return !this.rec?.s && Object.values(this.conv.users).some((u) => u.state === 'unknown' && u.via === 'create' && !this.stoppedCreate(this.rowKey.get(u.id) ?? this.rec?.k1 ?? ''));
   }
   /** Create keys whose Check the person stopped tracking on a start surface: a new conversation is then their own choice, and the journal
    *  keeps the key untouched (nothing is read or retired). */
   private readonly untracked = new Set<string>();
-  /** The person stopped tracking the first message made under `k1`: it no longer holds a new conversation back. */
+  /** Whether the person stopped tracking the start under `k1`: on this page, or in this browser before (the journal remembers it). */
+  stoppedCreate(k1: string): boolean {
+    return this.untracked.has(k1) || (!!k1 && !!this.jr && currentAccount() === this.slot.account && this.jr.j.stoppedCreates().has(k1));
+  }
+  /** The person stopped tracking the first message made under `k1`: it no longer holds a new conversation back, also after a page load. */
   releaseCreate(k1: string): void {
     if (this.untracked.has(k1)) return;
     this.untracked.add(k1);
+    if (this.jr && currentAccount() === this.slot.account) this.jr.j.stopCreate(k1);
     this.publish();
   }
   // ---- handing the open conversation to its reference ----
@@ -5467,8 +5580,9 @@ export class AskEngine {
    *  is still on its way or unknown: no row sending, unknown or queued, no decision attempt, no send holding the
    *  stream, no start or new conversation owed, no switch being decided; and no words or files only this engine holds (a
    *  message not sent, refused or superseded that can be edited or retried, the draft's files). Anything else waits: a hand-off then
-   *  would drop evidence or content only this engine holds. */
-  quiet(): boolean {
+   *  would drop evidence or content only this engine holds. `closing`: only the panel closes and the engine keeps everything, so a
+   *  message that stands here for good (otherChat: it belongs to a chat of its own) is nothing to wait for. */
+  quiet(closing = false): boolean {
     if (this.phaseNow === 'checking' || this.phaseNow === 'ended' || !this.loaded || !this.session()) return false;
     if (this.unsettled() || this.holds.size > 0 || this.pend || this.freshOwed || this.gating.size > 0 || this.dismissing.size > 0) return false;
     if (this.attempts.size > 0) return false;
@@ -5478,7 +5592,7 @@ export class AskEngine {
     // and the draft's files (attached, or still being read). A hand-off would drop them with the New-conversation note.
     if (this.att.items.length > 0 || this.attReads.size > 0) return false;
     return !Object.values(this.conv.users).some((u) => u.state === 'sending' || u.state === 'unknown' || u.state === 'queued'
-      || ((u.state === 'notSent' || u.state === 'refused' || u.state === 'superseded') && (u.text !== '' || (u.imgs?.length ?? 0) > 0 || (u.files?.length ?? 0) > 0)));
+      || (!(closing && u.otherChat) && (u.state === 'notSent' || u.state === 'refused' || u.state === 'superseded') && (u.text !== '' || (u.imgs?.length ?? 0) > 0 || (u.files?.length ?? 0) > 0)));
   }
   /** Lets the open conversation go to its reference: only the dock's engine, only at a quiet point. It ends its stream and
    *  its lease and starts blank; the conversation stays in Recent and keeps running on the agent. The draft's files go with a
@@ -5507,13 +5621,13 @@ export class AskEngine {
   }
   /** A start (Home's quick ask): the text is sent as the first message of a new conversation once it can be, and
    *  `tell` hears how it went (unknown first, possibly sent later). One at a time: a second one while the first is
-   *  still unsent is refused at once ('notSent'). */
-  queueStart(text: string, tell: StartTell, opts?: L.CreateOpts, askFirst?: boolean): void {
+   *  still unsent is refused at once ('notSent'). `pick`: the AI chosen on the page that starts it, for this conversation only. */
+  queueStart(text: string, tell: StartTell, opts?: L.CreateOpts, askFirst?: boolean, pick?: { spec: string; level: string }): void {
     if (this.pinSid) { tell('notSent', null); return; }
     if (this.pend && !this.pend.uid) { tell('notSent', null); return; }
     // An earlier start still watched: its watch ends here, as far as it is known (it may have gone through).
     if (this.pend) this.endStart('unknown');
-    this.pend = { text: text.trim(), tell, uid: null, told: null, ...(opts ? { opts } : {}), ...(askFirst ? { askFirst: true as const } : {}) };
+    this.pend = { text: text.trim(), tell, uid: null, told: null, ...(opts ? { opts } : {}), ...(askFirst ? { askFirst: true as const } : {}), ...(pick ? { pick } : {}) };
     this.pumpStart();
   }
   // ---- a start's key, read by the start provider (ask/active.ts starter) ----
@@ -5526,9 +5640,9 @@ export class AskEngine {
   /** The session the create under key `k1` made, when this engine holds that chat and its session is proven; else null. */
   sessionOfKey(k1: string): string | null { return this.rec && this.rec.k1 === k1 ? this.rec.s || null : null; }
   /** A first-message row's state and reason as shown now, or null when this engine no longer shows the row. */
-  rowState(uid: string): { state: C.UserMsg['state']; reason: string | null } | null {
+  rowState(uid: string): { state: C.UserMsg['state']; reason: string | null; level?: C.UserMsg['level'] } | null {
     const u = this.conv.users[uid];
-    return u ? { state: u.state, reason: u.reason || null } : null;
+    return u ? { state: u.state, reason: u.reason || null, ...(u.level ? { level: u.level } : {}) } : null;
   }
   /** Whether the journal still holds a request under key `k` on this computer: true, false, or null when it cannot be read or another
    *  account is shown. */
@@ -5549,8 +5663,10 @@ export class AskEngine {
     const sc = this.jr.j.scan(this.jr.handle);
     if (sc.s !== 'ok' || sc.acct !== this.slot.account) return null;
     let best: { k: string; at: number } | null = null;
+    // One the person stopped tracking is not shown again, on any later page; an older one behind it still is.
+    const stopped = this.jr.j.stoppedCreates();
     for (const x of sc.entries) {
-      if (x.kind !== 'create' || x.s !== null || x.r !== this.slot.realm || x.ct !== this.slot.computer || skip?.has(x.k)) continue;
+      if (x.kind !== 'create' || x.s !== null || x.r !== this.slot.realm || x.ct !== this.slot.computer || skip?.has(x.k) || stopped.has(x.k)) continue;
       // A record that moved to its proven session is found too; records that cannot be read say nothing about project or fork.
       const at = this.jr.j.lookupK1(this.jr.handle, x.r, x.k, this.slot.account);
       if (at.t === 'unreadable') return null;
@@ -5589,6 +5705,9 @@ export class AskEngine {
   }
   private freshNow(): void {
     this.freshOwed = false;
+    // The person's own Approve automatically choice carries over, else a new conversation starts with the default; the first send arms
+    // it through the normal guard. How the chat open until now stands (opened again, or put On or Off by another client) is not carried.
+    const want = this.nextWish(), pick = this.autoPick;
     this.endAside();
     // A page's start with choices of its own (Strict, a folder, an agent) is not carried: sent again it would go as a message of the
     // other chat, without them. Where no chat was made, its page keeps the text and offers the start again. Where one was made, the page
@@ -5598,10 +5717,7 @@ export class AskEngine {
     const unsent = this.unsentFirsts().filter((u) => !u.ownChoices);
     // A conversation that never began already is the new one: a page's text goes below the message that was not sent. Not where a row of
     // unknown outcome stands in it that the person stopped tracking: that row would hold every send, so a new one is made.
-    if (!this.hasConversation() || (unsent.length && !this.rec && C.canSendMore(this.conv))) return;
-    // As New conversation, except the person's own Approve automatically choice carries over; the first send arms it
-    // through the normal guard (an On only seen from another client is not the person's and is not carried).
-    const want = this.wantAuto;
+    if (!this.hasConversation() || (unsent.length && !this.rec && C.canSendMore(this.conv))) { this.wantAuto = want; return; }
     // A first message that was not sent goes along to the new conversation, its pictures too: Recent brings back only what was sent.
     const pics = unsent.flatMap((u) => u.imgs ?? []).map((i) => [i.url, this.urls.get(i.url)] as const);
     for (const [url] of pics) this.urls.delete(url);
@@ -5614,6 +5730,7 @@ export class AskEngine {
     for (const u of unsent) this.conv = C.addUser(this.conv, u);
     if (unsent.length) this.publish();
     this.wantAuto = want;
+    this.autoPick = pick;
   }
   private endStart(o: StartOutcome): void {
     const p = this.pend;
@@ -5626,7 +5743,8 @@ export class AskEngine {
     try {
       const ph = this.phaseNow, k = this.bandNow?.k;
       if (ph === 'ended') return this.endStart(this.pend?.uid ? 'unknown' : 'notSent');
-      const gone = ph === 'blocked' && this.blockedNow?.key === 'ask.gone';
+      // A stored chat the agent no longer has holds nothing back: the agent is there, and a new conversation needs only the agent.
+      const gone = (ph === 'blocked' && this.blockedNow?.key === 'ask.gone') || (ph === 'ready' && this.loaded && this.chatGone());
       // A new conversation is made only once the stored one is picked up (else it would come back over it) and
       // nothing of the open one is still on its way; a failed or stopped start keeps it owed (Try again, Start).
       const settled = ((ph === 'ready' && this.loaded && k !== 'unreachable' && k !== 'stopped') || gone) && !this.unsettled();
@@ -5638,15 +5756,18 @@ export class AskEngine {
       if (!p.uid) {
         // The computer is stopped, or the agent did not answer (polling a start ran out too): nothing goes now.
         if (ph === 'blocked' && !gone) return this.endStart('notSent');
-        if ((k === 'unreachable' || k === 'stopped') && !this.startingNow) return this.endStart('notSent');
+        if (!gone && (k === 'unreachable' || k === 'stopped') && !this.startingNow) return this.endStart('notSent');
         // Nothing goes over a first message that may exist (its Check lives only in this conversation): the start ends not sent, its text kept.
         if (this.holdsUnknownCreate()) return this.endStart('notSent');
         if (!settled) return;   // checking, starting, provisioning, or something of the open one still in flight
-        if (!this.canSend() || L.checkText(p.text)) return this.endStart('notSent');
+        if (L.checkText(p.text)) return this.endStart('notSent');
+        // The chat that is gone is left first: while it stands here, nothing can be sent.
+        if (gone) this.freshNow();
+        if (!this.canSend()) return this.endStart('notSent');
         this.freshNow();
         if (p.askFirst) { this.autoAside = this.wantAuto; this.wantAuto = false; }
         // A start's explicit choices are what its create is made with; send() reaches create() synchronously or not at all.
-        this.nextOpts = p.opts ?? null;
+        this.nextOpts = p.opts ?? (p.pick ? this.optsOf(p.pick.spec, p.pick.level) : null);
         // An empty carry: a start sends its own text only, never the dock's draft files (the draft is the place's, not the start's).
         const went = this.send(p.text, false, {});
         this.nextOpts = null;
@@ -5807,10 +5928,11 @@ export class AskEngine {
    *  now (the panel's model list). Reads only. */
   async plans(): Promise<PlansNow> {
     const realm = this.realm || this.slot.realm;
+    const from = this.clock.now();
     const [a, d] = await Promise.all([settle(this.io.planAgents(realm)), L.capOn(this.version, 'acp_default') ? settle(this.io.acpDefault(realm)) : null]);
     const acp = a.ok ? { ok: true as const, body: a.b } : null;
     const def = d?.ok ? agent.delegatedOf(d.b) : null;
-    return { claude: plan.claudeOf(acp, null), agy: plan.agyOf(acp, null), def: def === 'claude' || def === 'antigravity' ? def : null, at: this.clock.now() };
+    return { claude: plan.claudeOf(acp, null), agy: plan.agyOf(acp, null), def: def === 'claude' || def === 'antigravity' ? def : null, from };
   }
   get record(): AskRecord | null { return this.rec ? { ...this.rec } : null; }
   /** Every unsettled row of a journaled engine can be checked (a read by its key); one without a journal only by an id it holds. */

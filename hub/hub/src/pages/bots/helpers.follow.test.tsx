@@ -8,7 +8,7 @@ import { CoreQueryProvider, queryClient } from '@core';
 import { boot, settle } from '@core/test/env';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { followsBot, registerTargets, workersOf, type BotView, type Change, type GuardrailsResult, type ModelRow, type SavedSettings, type SettingsPatch, type Workers } from './data';
+import { followsBot, helpersElsewhere, helpersOnBot, registerTargets, workersOf, type BotView, type Change, type GuardrailsResult, type ModelRow, type SavedSettings, type SettingsPatch, type Workers } from './data';
 import { FOLLOW_BOT, helperFieldsOf, helpersSpec, isCombined, workersAfter, workersDirty, workersFormOf, workersPatch, type SettingsSection } from './logic';
 import { BOT_PROOFS } from './parts/proofs';
 import { SettingsDrawer } from './parts/SettingsDrawer';
@@ -49,6 +49,19 @@ describe('a model of the helpers\' own: exactly that model', () => {
   it('a combined model is known by its spec', () => {
     expect(isCombined('fusion/best-of-three')).toBe(true);
     expect(isCombined('hoody-ai/hoody-free')).toBe(false);
+  });
+  it('a Bot just made: sent only where the agent does not say whether they follow, and there is a model for them', () => {
+    expect(helpersOnBot({}, 'p/a')).toEqual(helperFieldsOf('p/a'));
+    expect(helpersOnBot({}, 'claude-code/')).toEqual(helperFieldsOf('claude-code/'));
+    for (const said of [true, false]) expect(helpersOnBot({ workers_follow_bot: said }, 'p/a')).toBeUndefined();
+    for (const spec of ['', 'fusion/best-of-three']) expect(helpersOnBot({}, spec)).toBeUndefined();
+  });
+  it('they may run on another model until the agent\'s answer holds every field that was sent', () => {
+    expect(helpersElsewhere({}, 'p/a')).toBe(true);
+    expect(helpersElsewhere({ ...helperFieldsOf('p/b'), worker_thinking: '' }, 'p/a')).toBe(true);
+    expect(helpersElsewhere({ ...helperFieldsOf('p/a'), worker_thinking: '' }, 'p/a')).toBe(false);
+    expect(helpersElsewhere({ ...helperFieldsOf('p/a'), allowed_worker_backends: ['llm', 'acp'] }, 'p/a')).toBe(true);
+    for (const said of [true, false]) expect(helpersElsewhere({ workers_follow_bot: said }, 'p/a')).toBe(false);
   });
 });
 

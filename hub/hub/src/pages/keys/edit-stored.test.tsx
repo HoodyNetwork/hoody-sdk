@@ -10,7 +10,7 @@ import { setRealm } from "@core/ctx";
 import { resetChanges } from "@core/changes";
 import { useKeyReader } from "./data";
 import { catalogueFixture, createBodies, editBodies, keys, listHold, sent, slowGate, templates } from "./fixtures";
-import { catalogue, editForm, keyMovedSince, normToken, rebaseEdit, rebaseIps, treeOf, type Body } from "./logic";
+import { catalogue, editDraft, editForm, heldLeaves, keptLeaves, keyMovedSince, normToken, rebaseEdit, rebaseIps, treeOf, type Body } from "./logic";
 import { keyFacts } from "./parts/KeySummary";
 import page from "./page";
 import strings from "./strings.en.json";
@@ -80,6 +80,33 @@ describe("edit: counted from the key as stored", () => {
     const out = keyFacts(t, body, { cat, realms: [], ends: before.ends, before, held, only: ["access"] });
     expect(out.find((f) => f.id === "removes")?.value).toBe("admin.tokens.read");
     expect(out.find((f) => f.id === "adds")).toBeUndefined();
+  });
+
+  it("an old key with Withdraw and End rentals keeps both through an edit, and the summary names neither", () => {
+    const both = ["financial.server_rental.terminate_rentals", "financial.wallet.withdraw"];
+    const old = normToken({ ...ci, permissions: treeOf([...editForm(k, cat).rights, ...both]) }, cat, NOW);
+    const before = editForm(old, cat);
+    const keep = keptLeaves(old, cat);
+    expect([...keep].sort()).toEqual(both);
+    expect(before.rights).toContain("computers.read");
+    const { body, errors } = editDraft(before, { ...before, access: "choose", rights: before.rights.filter((r) => r !== "computers.read") }, cat, NOW, keep);
+    expect(errors).toEqual({});
+    expect(leaves(body.permissions)).toEqual(expect.arrayContaining(both));
+    const out = keyFacts(t, body, { cat, realms: [], ends: before.ends, before, held: heldLeaves(old), only: ["access"] });
+    expect(out.find((f) => f.id === "removes")?.value).toBe(strings["right.computers.read"]);
+    expect(out.find((f) => f.id === "adds")).toBeUndefined();
+  });
+
+  it("a switch to Full sends both with the rest of Full's rights, and the summary does not name them", () => {
+    const before = editForm(k, cat);
+    expect(before.access).toBe("choose");
+    const { body } = editDraft(before, { ...before, access: "full" }, cat, NOW, keptLeaves(k, cat));
+    // Full goes out as the server lists it: a key that sends a whole tree for a new key has to hold each of its rights.
+    expect(leaves(body.permissions)).toEqual(expect.arrayContaining(["financial.server_rental.terminate_rentals", "financial.wallet.withdraw"]));
+    const adds = keyFacts(t, body, { cat, realms: [], ends: before.ends, before, held: heldLeaves(k), only: ["access"] }).find((f) => f.id === "adds")?.value ?? "";
+    expect(adds).toContain(strings["right.financial.wallet.transfer"]);
+    // Every name is a plain one: none falls back to its path.
+    expect(adds).not.toMatch(/financial\.|terminate|withdraw/i);
   });
 
   it("a key changed elsewhere: only the groups the body replaces are compared, and the form is rebased on it", () => {

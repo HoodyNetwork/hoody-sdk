@@ -5,9 +5,11 @@ import { join } from 'node:path';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { findDialog } from '@app/testing.either';
+import { answers, reply } from '@core';
 import { answerJumpWait } from '@kit/jumpWait';
 import { resetFiles, sentChanges } from './fixtures';
 import page from './page';
+import { mountsRoute } from './routes';
 import strings from './strings.en.json';
 
 const ADA = '/files?a=atlas.00a1&ap=%2Fhome%2Fada';
@@ -33,7 +35,7 @@ describe('new folder', () => {
   it('makes a folder in the folder the pane shows', async () => {
     await renderPage(page, { path: ADA });
     await table();
-    await userEvent.click(within(paneA()).getByRole('button', { name: strings['action.newFolder'] }));
+    await userEvent.click(screen.getByRole('button', { name: strings['action.newFolder'] }));
     const d = await dialog();
     await userEvent.type(within(d).getByRole('textbox', { name: strings['name.label'] }), 'drafts');
     await userEvent.click(within(d).getByRole('button', { name: strings['action.create'] }));
@@ -43,7 +45,7 @@ describe('new folder', () => {
   it('says why a name cannot be used and keeps Create off', async () => {
     await renderPage(page, { path: ADA });
     await table();
-    await userEvent.click(within(paneA()).getByRole('button', { name: strings['action.newFolder'] }));
+    await userEvent.click(screen.getByRole('button', { name: strings['action.newFolder'] }));
     const d = await dialog();
     const field = within(d).getByRole('textbox', { name: strings['name.label'] });
     await userEvent.type(field, 'a/b');
@@ -79,7 +81,7 @@ describe('new folder', () => {
   it('a lost answer may have gone through: Check again reads, and proves it from the listing', async () => {
     await renderPage(page, { path: ADA });
     await table();
-    await userEvent.click(within(paneA()).getByRole('button', { name: strings['action.newFolder'] }));
+    await userEvent.click(screen.getByRole('button', { name: strings['action.newFolder'] }));
     const d = await dialog();
     await userEvent.type(within(d).getByRole('textbox', { name: strings['name.label'] }), 'lost');
     await userEvent.click(within(d).getByRole('button', { name: strings['action.create'] }));
@@ -234,6 +236,18 @@ describe('delete: the one planner', () => {
     expect(await within(d).findByRole('textbox')).toBeInTheDocument();
   });
 
+  it('that refusal reads the storages again with Check again, and offers no Delete', async () => {
+    let asked = 0;
+    await renderPage(page, { path: ADA, rules: [reply(mountsRoute, () => { asked += 1; return answers.refused(500, 'SERVER_ERROR'); })] });
+    await rowAction(/projects/, strings['action.delete']);
+    const d = await dialog();
+    expect(await within(d).findByText(strings['delete.mountsUnknown'])).toBeInTheDocument();
+    const before = asked;
+    await userEvent.click(within(d).getByRole('button', { name: strings['action.checkAgain'] }));
+    await waitFor(() => expect(asked).toBeGreaterThan(before));
+    expect(screen.queryByRole('button', { name: strings['action.delete'] })).toBeNull();
+  });
+
   it('a reopened planner waits for its own fresh reads: a cached answer never arms Delete', async () => {
     await renderPage(page, { path: ADA, state: 'realSlowAgain' });
     await rowAction(/notes\.txt/, strings['action.delete']);
@@ -316,7 +330,7 @@ describe('delete: the one planner', () => {
     await userEvent.click(await within(d).findByRole('button', { name: strings['action.delete'] }));
     // It ends on the unknown (until a fresh listing proves it), never on a later item's refusal, and only the first
     // item was sent.
-    expect(await screen.findAllByText(/may have gone through/i)).not.toHaveLength(0);
+    expect(await screen.findAllByText(/may have gone through/i, undefined, { timeout: 12_000 })).not.toHaveLength(0);
     expect(screen.queryByText(/didn't go through/i)).toBeNull();
     expect(sentChanges.filter((x) => x.startsWith('delete:'))).toEqual(['delete:/home/ada/lost']);
     expect(await row(/report\.pdf/)).toBeInTheDocument();
@@ -336,7 +350,7 @@ describe('delete: the one planner', () => {
     await renderPage(page, { path: ADA });
     await table();
     // Make a file named lost, then delete it: its answer is lost.
-    await userEvent.click(within(paneA()).getByRole('button', { name: strings['action.newFolder'] }));
+    await userEvent.click(screen.getByRole('button', { name: strings['action.newFolder'] }));
     let d = await dialog();
     await userEvent.type(within(d).getByRole('textbox', { name: strings['name.label'] }), 'lostdir');
     await userEvent.click(within(d).getByRole('button', { name: strings['action.create'] }));
@@ -367,12 +381,12 @@ describe('changes off', () => {
   it('a token session without exec hides the change actions and says "Read only" once in the folder bar, its sentence on press', async () => {
     await renderPage(page, { path: ADA, state: 'tokenRead' });
     await table();
-    expect(within(paneA()).queryByRole('button', { name: strings['action.newFolder'] })).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['action.newFolder'] })).toBeNull();
     expect(within(paneA()).queryByRole('button', { name: 'Upload' })).toBeNull();
     // No notice band of its own: the sentence is not on screen until the bar's word is pressed.
-    const shown = () => within(paneA()).queryAllByText(strings['changes.readOnly']).filter((el) => !el.closest('[hidden]'));
+    const shown = () => screen.queryAllByText(strings['changes.readOnly']).filter((el) => !el.closest('[hidden]'));
     expect(shown()).toHaveLength(0);
-    const ro = within(paneA()).getAllByRole('button', { name: strings['changes.readOnlyShort'] });
+    const ro = screen.getAllByRole('button', { name: strings['changes.readOnlyShort'] });
     expect(ro).toHaveLength(1);
     await userEvent.click(ro[0]!);
     expect(await screen.findByText(strings['changes.readOnly'])).toBeVisible();
@@ -388,7 +402,7 @@ describe('a folder not listed', () => {
     it(`${what}: no New folder or Upload, and the reason shows`, async () => {
       await renderPage(page, { path });
       expect(await within(paneA()).findByText(reason)).toBeVisible();
-      expect(within(paneA()).queryByRole('button', { name: strings['action.newFolder'] })).toBeNull();
+      expect(screen.queryByRole('button', { name: strings['action.newFolder'] })).toBeNull();
       expect(within(paneA()).queryByRole('button', { name: 'Upload' })).toBeNull();
       expect(within(paneA()).queryByRole('button', { name: strings['changes.readOnlyShort'] })).toBeNull();
     });

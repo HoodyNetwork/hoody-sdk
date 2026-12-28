@@ -39,6 +39,6 @@ describe('programs on a phone: Start a port', () => {
     const start = await within(pane).findByRole('button', { name: strings['port.startA'] }, { timeout: 8000 });
     expect(start.closest('[role="menu"]')).toBeNull();
     // The Running tab keeps its own New program action alongside Start a port.
-    expect(screen.getAllByRole('button', { name: /New program/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: /Keep a program running/ }).length).toBeGreaterThan(0);
   }, 40000);
 });

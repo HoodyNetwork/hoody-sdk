@@ -11,7 +11,7 @@
 // The change shares the list's read (source 'ai-skills', read 'skills'), so its read-back re-reads the list the page shows.
 import { coreSource, defineRoute, useRunner, type HeldChange, type SourceTable, type Target } from '@core';
 import { useCallback } from 'react';
-import { skillsTable, type SkillsAt } from './data';
+import { SHOWN_IN, skillsTable, type SkillsAt } from './data';
 import type { SkillList, SkillRow } from './logic';
 
 export const SKILL_TRUST_LOCK = 'agent.skill_trust';
@@ -88,7 +88,8 @@ const table: SourceTable = {
         realm: v.realm,
         body: { root_dir: v.rootDir, rel_dir: v.relDir, trusted: v.trusted, ...(v.trusted && v.verify ? { verify_unchanged: true } : {}) },
       }),
-      reads: ['skills'],
+      reads: SHOWN_IN,
+      explicitRealm: true,
       lock: SKILL_TRUST_LOCK,
       // One held trust change per skill folder on a computer (the realm is in core's scope).
       lockKey: (v: TrustVars) => ({ computer: v.target.container.id, dir: v.dir }),

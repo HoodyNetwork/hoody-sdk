@@ -169,7 +169,6 @@
 .pre {
   margin: 0;
   overflow-x: auto;
-  scrollbar-color: var(--hx-faint) transparent;
   padding: var(--sp-3);
   color: var(--hx-ink);
   font-family: var(--font-mono);
@@ -183,10 +182,12 @@
   overflow-wrap: anywhere;
 }
 
-/* CodeBlock maxHeight="md": the MarkdownViewer's md height (--viewer-h-md, kit/tokens.css), inside a viewer or alone. */
+/* CodeBlock maxHeight="md": the MarkdownViewer's md height (--viewer-h-md, kit/tokens.css), inside a viewer or alone. The
+   bar's room is kept always, so wrapped lines break at the same words with a bar and without one. */
 .maxMd {
   max-block-size: var(--viewer-h-md);
   overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 .prompt::before {
@@ -396,7 +397,6 @@ button.codeCopy {
   min-width: 0;
   overflow-x: auto;
   padding-block: calc((var(--codeline-h) - var(--lh-box-body)) / 2);
-  scrollbar-color: var(--hx-faint) transparent;
   color: var(--hx-ink);
   font-family: var(--font-mono);
   font-size: var(--fs-md);

@@ -187,39 +187,92 @@ samp {
 /* The "whisper thumb": where the engine draws ::-webkit-scrollbar (Chromium, Safari), a thin bar with
    no buttons on a transparent track, a square thumb inside it and a darker thumb under the pointer. Chromium ignores
    these pseudo-elements while the standard properties are set, so they go back to auto here; an element that sets
-   `scrollbar-width: none` itself (a strip) still hides its bar. */
-@supports selector(::-webkit-scrollbar) {
+   `scrollbar-width: none` itself (a strip) still hides its bar.
+   Asked by the thumb, not by ::-webkit-scrollbar alone: Firefox says yes to that name and draws nothing of it, so it lost
+   the thin bar above and showed the desktop's own (12 px, on a grey band). -moz-appearance is Firefox's alone: it stays
+   out also when it learns the thumb's name (scrollbar.engines.test.ts).
+   High contrast keeps the system's own bar, its width and its colours: neither block is for it. */
+@supports selector(::-webkit-scrollbar-thumb) and (not (-moz-appearance: none)) {
   * {
     scrollbar-width: auto;
     scrollbar-color: auto;
   }
 
-  ::-webkit-scrollbar {
-    width: var(--scrollbar-size);
-    height: var(--scrollbar-size);
-    background: transparent;
-  }
+  @media (forced-colors: none) {
+    ::-webkit-scrollbar {
+      width: var(--scrollbar-size);
+      height: var(--scrollbar-size);
+      background: transparent;
+    }
 
-  ::-webkit-scrollbar-button {
-    display: none;
-    width: 0;
-    height: 0;
-  }
+    ::-webkit-scrollbar-button {
+      display: none;
+      width: 0;
+      height: 0;
+    }
 
-  ::-webkit-scrollbar-track,
-  ::-webkit-scrollbar-corner {
-    background: transparent;
-  }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
 
-  ::-webkit-scrollbar-thumb {
-    border: var(--scrollbar-inset) solid transparent;
-    border-radius: var(--r-0);
-    background: var(--hx-scroll-thumb) padding-box;
-  }
+    ::-webkit-scrollbar-thumb {
+      border: var(--scrollbar-inset) solid transparent;
+      border-radius: var(--r-0);
+      background: var(--hx-scroll-thumb) padding-box;
+    }
 
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--hx-scroll-thumb-hover) padding-box;
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--hx-scroll-thumb-hover) padding-box;
+    }
   }
+}
+
+@media (forced-colors: active) {
+  * {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+}
+
+/* What a box that scrolls down keeps free at its end. --bar-room is what a kept gutter (`scrollbar-gutter: stable`) takes
+   from its box in this browser, measured (kit/barRoom.ts): the bar's own width, or nothing where the bar lies over the page.
+   No layout rule guesses it from the pointer or from --scrollbar-size. --bar-gap is the padding beside that gutter: together
+   they are always --sp-4, so a bar that lies over the page has room too, and never less than --sp-2 stands between what the
+   box holds and its bar, however wide the system draws it. */
+:root {
+  --bar-room: 0px;
+  --bar-gap: max(var(--sp-2), calc(var(--sp-4) - var(--bar-room)));
+}
+
+[data-bar-probe] {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: var(--sp-10);
+  block-size: var(--sp-10);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+[data-bar-probe] > div {
+  block-size: var(--sp-1);
+}
+
+/* A frame where an approval's card stood a moment ago: the second tap of a double tap would go into it (kit/agent/useLatePress.ts). */
+iframe[data-late-press] {
+  pointer-events: none;
+}
+
+/* A box that scrolls inside a padded place (a wizard's aside, a card's text): its bar stands in that padding, not on what
+   the box holds. The box reaches out over the padding and keeps the bar's room always, so what it holds stands on the same
+   edge as its neighbours, a gap away from the bar, and nothing moves when the bar comes. */
+[data-bar-beside] {
+  margin-inline-end: calc(-1 * var(--sp-4));
+  padding-inline-end: var(--bar-gap);
+  scrollbar-gutter: stable;
 }
 
 [hidden] {

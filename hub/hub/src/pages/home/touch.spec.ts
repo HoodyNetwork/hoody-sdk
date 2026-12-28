@@ -30,6 +30,8 @@ for (const [state, path] of [
     for (const card of HOME_ONLY ? [] : ['Bots', 'Notifications']) {
       await expect(page.locator('[data-flow]').getByRole('heading', { name: card, exact: true })).toBeVisible();
     }
+    // A card shows its heading before its own code is there and says "Loading…" until then: its controls come after that.
+    await expect(page.locator('[data-flow]').getByRole('status').filter({ hasText: 'Loading…' })).toHaveCount(0);
     expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
     const { measured, small } = await page.evaluate(() => {
       // Every control in Home's cards (its own and the ones other pages contribute) and its header buttons. The kit's
@@ -42,8 +44,11 @@ for (const [state, path] of [
           el.scrollIntoView({ block: 'center', behavior: 'instant' });
           const r = el.getBoundingClientRect();
           const y = r.top + r.height / 2;
-          // Near both ends and in the middle, so a neighbour's target overlapping one end shows too.
-          const xs = [r.left + 2, r.left + r.width / 2, r.right - 2];
+          // Near both ends and in the middle, so a neighbour's target overlapping one end shows too. Inside the end by the
+          // control's own corner: outside a rounded corner a press lands on nothing, whatever the control's height.
+          const c = getComputedStyle(el);
+          const inset = Math.min(r.width / 2, 2 + Math.max(...[c.borderTopLeftRadius, c.borderTopRightRadius, c.borderBottomRightRadius, c.borderBottomLeftRadius].map((v) => Math.min(parseFloat(v) || 0, 12))));
+          const xs = [r.left + inset, r.left + r.width / 2, r.right - inset];
           const takes = (dy: number) =>
             xs.every((x) => {
               const t = document.elementFromPoint(x, y + dy);

@@ -128,6 +128,7 @@ const sites: Dashboard = {
 /** What the shop's script answers: every field its dashboards read. The newest order is a few minutes old. */
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 const orders = {
+  days: ['Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu'],
   wait_minutes: 25, next: [{ pet: 'Luna', kind: 'cat' }, { pet: 'Bruno', kind: 'dog' }, { pet: 'Pip', kind: 'budgie' }, { pet: 'Hazel', kind: 'rabbit' }],
   pool_open: 'Open', people_inside: 64, lockers_free: 118, water_degrees: 27.5,
   orders_today: 42, orders_yesterday: 37, sales_today: 1893.4, orders_week: [31, 28, 40, 35, 44, 37, 42], week_days: ['Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu'],

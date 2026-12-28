@@ -852,7 +852,7 @@ export function SshTab({
 
   return (
     // The page's line is about this tab's keys, as on Shared access (a computer has one key, no end date).
-    <DetailPage header={c ? { ...chrome.header, subtitle: t("ssh.sub") } : chrome.header} views={chrome.views} banner={hasBanner(chrome.held) ? <KeysBanner held={chrome.held} /> : undefined}>
+    <DetailPage header={{ ...chrome.header, subtitle: t(c ? "ssh.sub" : "ssh.what") }} views={chrome.views} banner={hasBanner(chrome.held) ? <KeysBanner held={chrome.held} /> : undefined}>
       {body}
       {/* With no computer on screen, or one that can no longer be read (deleted), the banners sit below. */}
       {(!c || !!comp.error) && bannerNodes}

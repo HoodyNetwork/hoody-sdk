@@ -227,6 +227,7 @@ function OwnerChangeDrawer({ d, write, onClose, onAddress, onConfirming }: {
       title={t('owner.changeTitle', { name: d.name })}
       subtitle={notYet ? undefined : t('owner.warning')}
       dirty={!notYet && (agreed || pick !== null)}
+      {...(write.running ? {} : { guardParams: ['owner'] })}
       busy={write.running}
       reason={notYet ? undefined : off}
       cancel={notYet ? t('close') : undefined}
@@ -356,6 +357,7 @@ function AddressDrawer({ d, write, onClose, onConfirming, onApplied }: {
       title={t('owner.addressTitle', { name: d.name })}
       subtitle={t('owner.addressSub')}
       dirty={dirty}
+      {...(write.running ? {} : { guardParams: ['owner'] })}
       busy={write.running}
       reason={off ?? (shown && fix ? t('contact.fixFields') : undefined)}
       primary={
@@ -464,6 +466,7 @@ function PrivacyDrawer({ d, on: start, write, onClose }: { d: Domain; on: boolea
       onOpenChange={(o) => (o ? undefined : onClose())}
       title={t('privacy.drawerTitle', { name: d.name })}
       dirty={dirty}
+      {...(write.running ? {} : { guardParams: ['privacy'] })}
       busy={write.running}
       reason={off}
       primary={

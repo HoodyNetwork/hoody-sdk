@@ -42,6 +42,9 @@ export function RailFrame({ width, regionHeight, single, fill, children, ...rest
 export interface RailPaneProps {
   /** Label that identifies this control. */
   label: string;
+  /** What the page is for, in one sentence above everything else: for a rail that is the whole screen, where no page header
+   *  with its subtitle is drawn. */
+  intro?: ReactNode;
   /** The page's one primary action, above the nav. */
   head?: ReactNode;
   /** A RailNav. */
@@ -67,7 +70,7 @@ export interface RailPaneProps {
 const RAIL_NAV_AT = { 'nav-top': 'top', 'nav-bottom': 'bottom' } as const;
 
 /** Arrange a collapsible rail beside its active pane. */
-export function RailPane({ label, head: givenHead, nav: givenNav, children: givenChildren, foot: givenFoot, handle, strip, navAt: givenNavAt = 'top', arrangement, blocks }: RailPaneProps) {
+export function RailPane({ label, intro, head: givenHead, nav: givenNav, children: givenChildren, foot: givenFoot, handle, strip, navAt: givenNavAt = 'top', arrangement, blocks }: RailPaneProps) {
   // A theme's arrangement picks where the nav sits and leaves slots out (annotate.ts); the strip is the page's (by width).
   const themed = arrangedVariant(arrangement, ['nav-top', 'nav-bottom'] as const);
   const navAt = themed ? RAIL_NAV_AT[themed] : givenNavAt;
@@ -78,6 +81,7 @@ export function RailPane({ label, head: givenHead, nav: givenNav, children: give
   const low = navAt === 'bottom' && !strip;
   return (
     <nav className={cx(s.rail, strip && s.strip)} aria-label={label}>
+      {intro && <p className={s.lead}>{intro}</p>}
       {head && <div className={s.head}>{head}</div>}
       {!low && nav}
       <div className={s.body}>

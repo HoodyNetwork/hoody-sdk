@@ -32,8 +32,8 @@ export interface Op {
 }
 
 /** The arguments of each held save, for its read-back and release (key: the op key `save:<target>`), and the hold of
- *  the send that is held when its answer named one. */
-export const savedArgs = new Map<string, { args: unknown; before: number | null; hold?: string; earlier?: boolean }>();
+ *  the send that is held when its answer named one. `words`: a new schedule as its window said it, for a window opened later. */
+export const savedArgs = new Map<string, { args: unknown; before: number | null; words?: unknown; hold?: string; earlier?: boolean }>();
 
 let ops: ReadonlyMap<string, Op> = new Map();
 const listeners = new Set<() => void>();

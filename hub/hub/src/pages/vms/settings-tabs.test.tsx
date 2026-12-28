@@ -4,6 +4,7 @@
 // of the same VM (or Stop tracking) frees it; a disc swapped in place is proved by no read; a framed Hub sends nothing.
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { heldChanges, reply, type FixtureRule } from '@core';
+import { keepUnits } from '@kit';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 // fixtures.ts first: it imports the VM fixture files and calls their states().
 import './fixtures';
@@ -234,7 +235,7 @@ describe('Settings', () => {
     Object.assign(web.spec as Record<string, unknown>, { file_sharing: true, share_quota_bytes: 10 * 1024 ** 3 });
     await renderPage(page, { state: 'settings-saved', path: '/vms/web-1?tab=settings' });
     await screen.findByText(strings['settings.chg.why.notStopped'], undefined, WAIT);
-    expect(factValue(strings['settings.shareQuota'])).toBe(say('settings.readOnly.quota', { size: 10 }));
+    expect(factValue(strings['settings.shareQuota'])).toBe(keepUnits(say('settings.readOnly.quota', { size: 10 })));
     expect(document.body.textContent).not.toContain('{{');
   });
 

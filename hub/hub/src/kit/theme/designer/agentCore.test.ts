@@ -112,12 +112,12 @@ describe('what is read from the agent on the computer', () => {
     const { deps, ctx, at } = agentThere();
     const row = (id: string, more: object = {}) => ({ id, realm: R1, agent: HUB_DESIGNER, state: 'idle', ...more });
     answer['/sessions'] = { items: [row('s1', { agent: 'build' }), row('s2', { state: 'closed' }), row('s3'), row('s4')] };
-    answer['/sessions/s3'] = { status: 'ok', session: row('s3', { model: 'acme/small' }) };
-    expect(await deps.newest(ctx, at)).toEqual({ sid: 's3', spec: 'acme/small' });
+    answer['/sessions/s3'] = { status: 'ok', session: row('s3', { model: 'acme/small', effort: 'high' }) };
+    expect(await deps.newest(ctx, at)).toEqual({ sid: 's3', spec: 'acme/small', level: 'high' });
     answer['/sessions/s3'] = { status: 'ok', session: row('s3', { backend_kind: 'acp', delegated_agent: 'claude', delegated_model: 'sonnet' }) };
-    expect(await deps.newest(ctx, at)).toEqual({ sid: 's3', spec: 'claude-code/sonnet' });
+    expect(await deps.newest(ctx, at)).toEqual({ sid: 's3', spec: 'claude-code/sonnet', level: null });
     delete answer['/sessions/s3'];
-    expect(await deps.newest(ctx, at)).toEqual({ sid: 's3', spec: null });
+    expect(await deps.newest(ctx, at)).toEqual({ sid: 's3', spec: null, level: null });
     answer['/sessions'] = { items: [row('s1', { agent: 'build' })] };
     expect(await deps.newest(ctx, at)).toBeNull();
   });
@@ -141,6 +141,17 @@ describe('what is read from the agent on the computer', () => {
     answer['/acp/agents'] = { status: 'ok', report: { agents: [row('claude', { logged_in: 'logged_out' })] } };
     expect(await specs()).toEqual(['hoody-ai/hoody-free']);
     expect(await usual()).toEqual(['hoody-ai/hoody-free']);
+  });
+  it('the levels a model takes, as the computer lists them, and only from an agent that takes one with a chat', async () => {
+    const { deps, ctx } = agentThere();
+    const levels = async () => (await deps.models(ctx, new AbortController().signal)).map((m) => [m.spec, m.levels]);
+    answer['/providers'] = { providers: [{ id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', status: { state: 'ready', via: 'stored_key', methods: ['api_key'], alternatives: {}, output_cap: true, shares_with: [] } }] };
+    answer['/models'] = { models: [{ spec: 'hoody-ai/hoody-free', efforts: ['low', 'high'] }] };
+    answer['/acp/agents'] = { status: 'ok', report: { agents: [{ name: 'claude', installed: true, enabled: true, startable: true, logged_in: 'logged_in' }] }, claude_code: { models: [], efforts: ['low', 'max'] } };
+    answer['/version'] = { capabilities: [{ name: 'session_effort', supported: true, available: true }] };
+    expect(await levels()).toEqual([['hoody-ai/hoody-free', ['low', 'high']], ['claude-code', ['low', 'max']]]);
+    answer['/version'] = { capabilities: [] };
+    expect(await levels()).toEqual([['hoody-ai/hoody-free', undefined], ['claude-code', undefined]]);
   });
   it('the person\'s own pick on New chat is read as New chat reads it; anything else is no pick', () => {
     expect(pickedBefore({ v: 2, agent: null, approvals: 'default', runsWith: 'claude' })).toBe('claude');

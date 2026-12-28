@@ -1,6 +1,8 @@
 // GRID POLICY. A grid container becomes a flex box when its template is a single line of tracks:
 //   column        one column track (`minmax(0, 1fr)`, `1fr`, none)       → flexDirection column (exact)
-//   equal-n       N equal fr tracks (`repeat(2, minmax(0, 1fr))`, `1fr 1fr`) → row, each child grow 1 basis 0
+//   equal-n       N equal fr tracks (`repeat(2, minmax(0, 1fr))`, `1fr 1fr`) → row, each child grow 1 basis 0; and `auto` tracks
+//                 alone (`repeat(2, auto)`): the web shares what their words leave over, here a list with a sign of its own has no
+//                 width of its words and would stand as narrow as its title
 //   fill-auto     one fr track among auto/max-content (`minmax(0,1fr) auto`, `auto 1fr`, `auto 1fr auto`)
 //   tracks        any mix of fr, auto, fixed (px/ch/rem) and minmax(L, fr) tracks (`88px 148px minmax(0,1fr)`)
 //   auto-flow-column `grid-auto-flow: column` with no column template   → row of auto children
@@ -190,7 +192,8 @@ export function planGrid(g: GridInput): GridResult {
       plan: { pattern: 'column', tracks: rts.length, axis: 'column', childStyles: rts.map((t) => trackStyle(t, 'column')), fallback: 'column', aligned: true, source: shape },
     };
   }
-  const ts = cols.tracks.map((c) => parseTrack(c, 'h'));
+  const read = cols.tracks.map((c) => parseTrack(c, 'h'));
+  const ts = read.every((t) => t.kind === 'auto' && t.how === 'auto') ? read.map((): Track => ({ kind: 'fr', fr: 1 })) : read;
   const bad = ts.find((t) => t.kind === 'bad');
   if (bad && bad.kind === 'bad') return { ok: false, why: bad.why, shape };
   const frs = ts.filter((t) => t.kind === 'fr');

@@ -9,7 +9,7 @@
                                                                               █
  Which folder should it copy? * (required)                                    █
  │ ___________________________________________________________________________█
- For example: /home/user/my-shop                                              █
+ For example: /home/user/my-cli                                               █
                                                                               █
  The Bot asks in its chat which time zone counts.                             █
 

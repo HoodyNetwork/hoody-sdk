@@ -1,6 +1,7 @@
 // Numbers and dates through Intl in the language in use (kit/lang.ts hubLocale). Money is never formatted here:
 // core/commerce owns money rules and its own formatting.
-import { byLocale, hubLocale } from './lang';
+import { onBrowserPage } from '../core/browserPage';
+import { byLocale, hubDir, hubLocale } from './lang';
 import { countryFlag as flagOf } from './countryFlag';
 import { FLAG_GAP, flagCode } from './flag';
 import { shownInOrder } from './strings';
@@ -9,6 +10,8 @@ const numberFmt = byLocale((l) => new Intl.NumberFormat(l));
 const compactFmt = byLocale((l) => new Intl.NumberFormat(l, { notation: 'compact', maximumFractionDigits: 1 }));
 const dateFmt = byLocale((l) => new Intl.DateTimeFormat(l, { dateStyle: 'medium' }));
 const dateTimeFmt = byLocale((l) => new Intl.DateTimeFormat(l, { dateStyle: 'medium', timeStyle: 'short' }));
+const dateTimeUtcFmt = byLocale((l) => new Intl.DateTimeFormat(l, { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23', timeZone: 'UTC' }));
+const momentFmt = byLocale((l) => new Intl.DateTimeFormat(l, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' }));
 const timeFmt = byLocale((l) => new Intl.DateTimeFormat(l, { hour: '2-digit', minute: '2-digit' }));
 const relFmt = byLocale((l) => new Intl.RelativeTimeFormat(l, { numeric: 'auto' }));
 const pctSmall = byLocale((l) => new Intl.NumberFormat(l, { maximumFractionDigits: 1 }));
@@ -43,6 +46,14 @@ const MEMORY_STEP = 1024;
 const STORAGE_UNITS = ['GB', 'TB', 'PB'] as const;
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'] as const;
 
+/** The space between a number and its unit. A page gets a no-break space, so no line ends between the two; a terminal
+ *  draws plain spaces only, because a person marks and copies its cells. */
+const unitSpace = (): string => (onBrowserPage() ? '\u00a0' : ' ');
+
+/** A text whose numbers keep the word after them on their line ("3 vCPU", "8 cores"): for a count that comes from a
+ *  strings file. A size from the formatters below has it already. */
+export const keepUnits = (text: string): string => text.replace(/(\d) (?=\p{L})/gu, `$1${unitSpace()}`);
+
 /**
  * The one unit walk both storage formatters share: step to the next unit when the value rounded to a whole number
  * reaches a whole step (so 1023.6 B is "1 KB", 1023.75 GB is "1 TB" from bytes and from GB alike, whatever digits
@@ -62,7 +73,7 @@ function scaleSize(value: number, step: number, units: readonly string[], digits
     }
     const digits = digitsOf(i, v);
     const rounded = Math.round(v * 10 ** digits) / 10 ** digits;
-    return shownInOrder(`${new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(rounded)} ${units[i]}`);
+    return shownInOrder(`${new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(rounded)}${unitSpace()}${units[i]}`);
   }
 }
 
@@ -112,6 +123,21 @@ export function formatDate(d: Date | string | number): string {
 export function formatDateTime(d: Date | string | number): string {
   const at = toDate(d);
   return Number.isNaN(at.getTime()) ? NO_DATE : dateTimeFmt().format(at);
+}
+
+/** A moment in full, for a card about it: the day of the week, the date, the time to the second and this device's time zone. */
+export function formatMoment(d: Date | string | number): string {
+  const at = toDate(d);
+  return Number.isNaN(at.getTime()) ? NO_DATE : momentFmt().format(at);
+}
+
+/** The language's medium date and 24-hour time in UTC, with the zone said ("Dec 1, 2026, 13:30 UTC"), for a moment the
+ *  server counts in UTC and its mails name in UTC; "—" for a date that does not read. In a right-to-left language the
+ *  date is a first-strong isolate and "UTC" a left-to-right one, so neither is reordered. */
+export function formatDateTimeUtc(d: Date | string | number): string {
+  const at = toDate(d);
+  if (Number.isNaN(at.getTime())) return NO_DATE;
+  return hubDir() === 'rtl' ? `\u2068${dateTimeUtcFmt().format(at)}\u2069 \u2066UTC\u2069` : `${dateTimeUtcFmt().format(at)} UTC`;
 }
 
 /** A clock time, hours and minutes, in the Hub's language ("09:05", "9:05 AM", "09:05"); "—" for a date that does not read. */

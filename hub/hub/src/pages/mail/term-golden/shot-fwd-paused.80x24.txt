@@ -1,6 +1,8 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  │ Forwarding ▾
  Forwarding                                                         + New rule
+ Send incoming email on to another address, and choose if a copy stays
+ here.
   Rules   Forwarding addresses
  ━━━━━━━───────────────────────────────────────────────────────────────────────
  │ ! Forwarding to ada@example.com is paused: it   [Open forwarding addresses]
@@ -11,8 +13,6 @@
  / Search                                   1 rule  [↻ Refresh]  View options ▾
    From ↑            To               How              State
  ▌ ada@hoody.email   ada@example.com  Keep a copy      ● Address paused       ⋯
-
-
 
 
 

@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { reply, type FixtureAnswer, type FixtureRequest } from '@core';
+import kitStrings from '@kit/strings.en.json';
 import { resetFixtureServer } from './fixtures';
 import page from './page';
 import { routes } from './routes';
@@ -51,6 +52,29 @@ describe('leaving the checkout asks when a choice would be lost', () => {
     await user.click(within(dialog).getByText(strings['buy.privacy.accept']));
     await user.keyboard('{Escape}');
     expect(await screen.findByText(ASKS)).toBeInTheDocument();
+  }, 60000);
+
+  it('a new owner\'s details typed, then a saved owner chosen: Escape still asks, and Keep editing keeps what was typed', async () => {
+    const user = userEvent.setup();
+    await renderPage(page, { path: '/domains/new?quote=ada-studio.com' });
+    const dialog = await screen.findByRole('dialog', { name: 'Buy ada-studio.com' }, { timeout: 20000 });
+    const owner = async (option: RegExp) => {
+      await user.click(await within(dialog).findByRole('button', { name: new RegExp(strings['buy.owner.label']) }, { timeout: 20000 }));
+      await user.click(await screen.findByRole('option', { name: option }, { timeout: 20000 }));
+    };
+    const city = () => within(dialog).queryByLabelText(strings['contact.f.city']) as HTMLInputElement | null;
+    const someoneNew = new RegExp(`^${strings['buy.owner.new']}`);
+    await owner(someoneNew);
+    await waitFor(() => expect(city()).not.toBeNull(), { timeout: 20000 });
+    await user.type(city()!, 'Fixtureville');
+    await owner(/^Personal/);
+    await waitFor(() => expect(city()).toBeNull(), { timeout: 20000 });
+    await user.keyboard('{Escape}');
+    expect(await screen.findByText(ASKS)).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: kitStrings['drawer.keepEditing'] }));
+    await waitFor(() => expect(screen.queryByText(ASKS)).toBeNull());
+    await owner(someoneNew);
+    await waitFor(() => expect(city()?.value).toBe('Fixtureville'), { timeout: 20000 });
   }, 60000);
 
   it('nothing chosen: Escape closes at once', async () => {

@@ -8,11 +8,12 @@
 // steps: install by every method (the script, PowerShell, npm, npx), what else the PC needs in the open, then the lines.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cliCommand, maskId, platformHosts } from '@kit';
-import { containersRoute, fixtureWorld, reply } from '@core';
+import { computerRuntimeRoute, containersRoute, fixtureWorld, reply } from '@core';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetFiles } from '../fixtures';
 import { mountFolderName, mountPathOk } from '../logic';
 import page from '../page';
+import places from '../places/strings.en.json';
 import { CLI_INSTALL, NPX, SDK_INSTALL, WAYS, sh, wayOf } from './PcPanel';
 import ps from './pc.strings.en.json';
 import ms from '../Mount.strings.en.json';
@@ -43,9 +44,9 @@ beforeEach(() => {
 afterEach(() => { written.length = 0; });
 
 describe('Use from your PC', () => {
-  it('is the third tab, in tab=pc; mount and share commands show the id masked and copy it whole', async () => {
+  it('stands in the places list, in tab=pc; mount and share commands show the id masked and copy it whole', async () => {
     const { router } = await renderPage(page, { path: '/files?a=atlas.00a1&ap=%2Fsrv%2Fapp' });
-    await userEvent.click(await screen.findByRole('tab', { name: ps['tab.pc'] }, { timeout: 20_000 }));
+    await userEvent.click(within(await screen.findByRole('navigation', { name: places.list }, { timeout: 20_000 })).getByRole('link', { name: new RegExp(`^${ps['tab.pc']}`) }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: 'pc' }));
     const mount = await block(fill(ps['mount.label'], { name: 'atlas' }));
     expect(codes(mount)).toContain(`hoody mount ${maskId(ATLAS.id)} ~/hoody/atlas`);
@@ -56,9 +57,28 @@ describe('Use from your PC', () => {
     await userEvent.click(await wayRadio('share'));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: 'pc', way: 'share' }));
     const share = await block(fill(ps['share.label'], { name: 'atlas' }));
-    await userEvent.click(within(share).getByRole('button', { name: new RegExp(`Copy.*${ps['share.readOnly']}`) }));
+    // Each share in a box of its own: no Copy all runs the writable one after the read-only one.
+    expect(within(share).getAllByRole('listitem')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`Copy.*${ps['share.readOnly']}`) }));
     await waitFor(() => expect(written.at(-1)).toBe(`hoody -c ${ATLAS.id} share ~/Projects/site --read-only`));
+    const part = screen.getByRole('region', { name: step(3, fill(ps['share.title'], { name: 'atlas' })) });
+    await userEvent.click(within(part).getByRole('button', { name: 'Copy all' }));
+    await waitFor(() => expect(written.at(-1)).toBe('hoody share list\nhoody share stop site'));
     expect(document.body.textContent).not.toContain(ATLAS.id);
+  }, 40_000);
+
+  it('a computer a link names by id, not among the rows Files read: read by its id, never "choose a computer"', async () => {
+    let answer!: () => void;
+    const gate = new Promise<void>((res) => { answer = res; });
+    const rules = [
+      reply(containersRoute, () => ({ status: 200, body: { data: { computers: fixtureWorld.computers.filter((c) => c.id !== ATLAS.id) } } })),
+      reply(computerRuntimeRoute, async () => { await gate; return { status: 200, body: { data: ATLAS } }; }),
+    ];
+    await renderPage(page, { path: `/files?a=atlas.00a1&acid=${ATLAS.id}&tab=pc`, rules });
+    expect(await screen.findByRole('heading', { name: ps['way.title'] }, { timeout: 20_000 })).toBeInTheDocument();
+    expect(screen.queryByText(ps['pick.title'])).toBeNull();
+    answer();
+    expect(codes(await block(fill(ps['mount.label'], { name: 'atlas' })))).toContain(`hoody mount ${maskId(ATLAS.id)} ~/hoody/atlas`);
   }, 40_000);
 
   it('a session that can change files sees the read-write line first and no sign-in line', async () => {
@@ -356,8 +376,9 @@ describe('Use from your PC: which way', () => {
     expect(radios).toHaveLength(WAYS.length);
     for (const w of WAYS) expect(ask.textContent).toContain(fill(ps[`way.${w}`], { name: 'atlas' }));
     expect(await wayRadio('folder')).toBeChecked();
-    // the choice is the first thing on the tab
-    expect(within(screen.getByRole('tabpanel', { name: ps['tab.pc'] })).getAllByRole('region')[0]).toBe(ask);
+    // the choice is the first thing under the page's name: every other part of it comes after
+    const parts = screen.getAllByRole('region').filter((r) => screen.getByRole('heading', { level: 1 }).compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(parts[0]).toBe(ask);
     // the folder way: install, needs, mount, in that order, numbered; no other way's lines
     const titles = screen.getAllByRole('heading').map((h) => h.textContent ?? '');
     const at = (t: string) => titles.findIndex((x) => x.includes(t));

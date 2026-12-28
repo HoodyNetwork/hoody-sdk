@@ -16,7 +16,7 @@ import strings from './SessionTab.strings.en.json';
 import apStrings from './ApprovalSection.strings.en.json';
 import svStrings from './SessionView.strings.en.json';
 
-type Settled = { ok: true; body: unknown } | { ok: false; err: { kind: 'failed' | 'pending' | 'not_sent' | 'stale'; code: string; status: number; retryAfter: null; details: Record<string, never> } };
+type Settled = { ok: true; body: unknown } | { ok: false; err: { kind: 'failed' | 'pending' | 'not_sent' | 'stale'; code: string; status: number; retryAfter: null; details: { field?: string; efforts?: string[] } } };
 const W = vi.hoisted(() => ({
   row: {} as Record<string, unknown>,
   agents: [] as string[] | null,
@@ -83,7 +83,8 @@ const W = vi.hoisted(() => ({
 vi.mock('@core', async (orig) => {
   const real = await orig<typeof CoreMod>();
   const ok = (body: unknown): Promise<Settled> => Promise.resolve({ ok: true, body });
-  const err = (kind: 'failed' | 'pending', code: string, status: number): Settled => ({ ok: false, err: { kind, code, status, retryAfter: null, details: {} } });
+  // A refused level names the levels the model has (400 unsupported_setting).
+  const err = (kind: 'failed' | 'pending', code: string, status: number): Settled => ({ ok: false, err: { kind, code, status, retryAfter: null, details: code === 'unsupported_setting' ? { field: 'effort', efforts: ['low'] } : {} } });
   const answer = (k: string, v: string): Promise<Settled> => {
     W.sent.push(`${k}=${v}`);
     if (W.stateOnSend) W.row.state = W.stateOnSend;
@@ -197,8 +198,9 @@ vi.mock('@core', async (orig) => {
 // The rows of a new chat, down to a press on one: what they read and draw has its own tests (ChatModels.test.tsx).
 vi.mock('./ChatModels', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
-  ChatModels: ({ value, onPick, onConnected, isDisabled }: ChatModelsProps) => (
+  ChatModels: ({ value, onPick, onConnected, isDisabled, think }: ChatModelsProps) => (
     <>
+      {think ? <button type="button" disabled={think.isDisabled} onClick={() => think.onPick('high')}>{`Level in the row: ${think.levels.join(' ')}, on ${think.value}`}</button> : null}
       <button type="button" disabled={isDisabled} onClick={() => onPick('openai/o10')}>{`Row, on ${value}`}</button>
       <button type="button" disabled={isDisabled} onClick={() => onConnected('openai/o10')}>Connected here</button>
     </>
@@ -324,6 +326,20 @@ describe('Details → Session: the model', () => {
     expect(screen.getByRole('button', { name: 'Row, on openai/o10' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: S['st.modelUse'] }));
     await waitFor(() => expect(W.sent).toEqual(['model=openai/o10']));
+  });
+
+  it('with the rows the level stands in the row of the chat\'s model and nowhere else; it goes while another model is picked', async () => {
+    Object.assign(W.row, { model: 'openai/o11', effort: 'low' });
+    W.later = [{ spec: 'openai/o11', display_name: 'O11', reasoning: true, efforts: ['low', 'high'] }, { spec: 'openai/o10', display_name: 'O10' }];
+    render(<SessionTab realmId="r-work" target={TARGET} session="s1" computer="atlas" modelRows agents={W.agents} />);
+    const level = await screen.findByRole('button', { name: 'Level in the row: low high, on low' });
+    expect(screen.queryByRole('button', { name: new RegExp(S['st.effort']!) })).toBeNull();
+    await waitFor(() => expect(level).toBeEnabled());
+    await userEvent.click(level);
+    await waitFor(() => expect(W.sent).toEqual(['effort=high']));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Row, on/ })).toBeEnabled());
+    await userEvent.click(screen.getByRole('button', { name: /^Row, on/ }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Level in the row/ })).toBeNull());
   });
 
   it('a provider connected in the rows: its model is the pick, and the list is read again exactly once', async () => {
@@ -859,6 +875,37 @@ describe('Details → Session: a Claude Code chat with the claudeCode flag', () 
     expect(screen.getByText(S['st.nextTurn']!)).toBeInTheDocument();
   });
 
+  it('an effort set for another model, which this one does not have: the model\'s default shows, the line says why, and picking it takes the effort away', async () => {
+    claudeChat({ effort: 'max' });
+    await claudeReady();
+    expect(sel(S['st.effort']!)).toHaveTextContent(S['st.effort.default']!);
+    expect(screen.getByText(/^Maximum is set, but this model doesn't have it/)).toBeInTheDocument();
+    await userEvent.click(sel(S['st.effort']!));
+    expect(screen.queryByRole('option', { name: S['st.effort.max']! })).toBeNull();
+    await userEvent.click(await screen.findByRole('option', { name: S['st.effort.default']! }));
+    await waitFor(() => expect(W.sent).toEqual(['effort=']));
+  });
+
+  it('a level the agent refuses for this model: the line says which it has, and the last one that worked shows', async () => {
+    claudeChat({ effort: 'low' });
+    W.effortRefuse = 'unsupported_setting';
+    await claudeReady();
+    await userEvent.click(sel(S['st.effort']!));
+    await userEvent.click(await screen.findByRole('option', { name: S['st.effort.high']! }));
+    expect(await screen.findByText("This model doesn't have that level. It has Low.")).toBeInTheDocument();
+    expect(sel(S['st.effort']!)).toHaveTextContent(S['st.effort.low']!);
+  });
+
+  it('the chat runs at another level than the one that is set: that one shows, and the line says both', async () => {
+    claudeChat({ effort: 'max', effort_applied: 'high' });
+    await claudeReady();
+    expect(sel(S['st.effort']!)).toHaveTextContent(S['st.effort.high']!);
+    expect(screen.getByText('Maximum is set, but this model runs at High.')).toBeInTheDocument();
+    await userEvent.click(sel(S['st.effort']!));
+    await userEvent.click(await screen.findByRole('option', { name: S['st.effort.high']! }));
+    await waitFor(() => expect(W.sent).toEqual(['effort=high']));
+  });
+
   // The fields lock while an effort change is unknown, so its Check again must stay reachable whatever else the reopened tab can draw.
   const effortUnknownThenReopen = async () => {
     claudeChat();
@@ -1110,6 +1157,14 @@ describe('Details → Session: the agent', () => {
     view();
     await waitFor(() => expect(screen.getByText(S['st.agentsFailed']!)).toBeInTheDocument());
     expect(sel(S['st.agent']!)).toBeDisabled();
+  });
+
+  it('unreadable agents: Try again asks the page to read them again', async () => {
+    const again = vi.fn();
+    render(<SessionTab realmId="r-work" target={TARGET} session="s1" computer="atlas" realm="Work" agents={null} onAgentsRetry={again} />);
+    const said = await screen.findByText(S['st.agentsFailed']!, { exact: false });
+    await userEvent.click(within(said).getByRole('button', { name: S['st.modelClaudeRetry'] }));
+    expect(again).toHaveBeenCalledTimes(1);
   });
 });
 

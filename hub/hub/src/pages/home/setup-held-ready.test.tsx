@@ -3,7 +3,7 @@
 // frees it. The band has no Check again: no read can tell whether the send ran.
 import { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { heldChanges } from '@core';
 import kitStates from '@kit/states/strings.en.json';
 import { resetActionHolds } from './data';
@@ -50,8 +50,10 @@ describe('home: a lost setup send once a computer appeared', () => {
     });
     await waitFor(() => expect(screen.queryByLabelText(strings['setup.invite.field'])).toBeNull());
     expect(heldChanges('invite.redeem')).toHaveLength(1);
-    expect(await screen.findByText(strings['setup.redeemUnclear'])).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull();
+    // The band itself, from its words out to its Stop tracking: other parts of Home have a Check again of their own.
+    let band: HTMLElement = await screen.findByText(strings['setup.redeemUnclear']);
+    while (band.parentElement && !within(band).queryByRole('button', { name: kitStates['err.stopTracking'] })) band = band.parentElement;
+    expect(within(band).queryByRole('button', { name: 'Check again' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: kitStates['err.stopTracking'] }));
     await userEvent.click(await screen.findByRole('button', { name: strings['setup.dismiss.confirm'] }));
     await waitFor(() => expect(heldChanges('invite.redeem')).toHaveLength(0));

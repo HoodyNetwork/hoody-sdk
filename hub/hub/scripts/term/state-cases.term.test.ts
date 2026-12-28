@@ -180,9 +180,11 @@ test('Files: the folder-read states draw the folder, not another page\'s compute
   expect(error).toContain('[Up one folder]');
   expect(error).toContain('Couldn\'t read this folder');
   expect(error).not.toContain('needs the list of your computers');
+  // Files asks first which folder of the computer opens (homeFolder.ts); until that is answered there is no way up.
   const loading = await draw('loading');
-  expect(loading).toContain('[Up one folder]');
+  expect(loading).toContain('Loading…');
   expect(loading).toContain('atlas');
+  expect(loading).not.toContain('needs the list of your computers');
   const unreachable = await draw('unreachable');
   expect(unreachable).toContain('[Up one folder]');
   expect(unreachable).toContain('isn\'t reachable right now');

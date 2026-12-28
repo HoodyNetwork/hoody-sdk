@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useForkChanges } from '@kit/agent/forkList';
 import type { PageManifest } from '@kit/page';
+import tm from '@kit/agent/ForkMenu.strings.en.json';
 import fp from '@kit/agent/ForkPending.strings.en.json';
 import { ShellDataProvider } from '../shell/context';
 import { PagesProvider } from '../shell/pageLinks';
@@ -71,6 +72,18 @@ describe('the chat band', () => {
     await userEvent.click(screen.getByRole('button', { name: fp['fp.check'] }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/ai/c/sess-9'));
     expect(router.state.location.search).toEqual({ computer: 'atlas.1234', realm: 'global', idend: '22cc33dd1234' });
+  });
+  it.each(['another chat is shown', 'the panel is closed'] as const)('a Check that finds the chat after %s opens nothing: a toast says it is there', async (how) => {
+    let found: (o: F.ForkOutcome) => void = () => undefined;
+    const { eng, checkFork } = fakeEng([row()], () => new Promise((r) => { found = r; }));
+    const router = await mount(eng);
+    await userEvent.click(screen.getByRole('button', { name: fp['fp.check'] }));
+    await waitFor(() => expect(checkFork).toHaveBeenCalledTimes(1));
+    if (how === 'the panel is closed') cleanup();
+    else (eng.record as { s: string }).s = 's2';
+    await act(async () => { found({ k: 'opened', sid: 'sess-9', k1: 'hx-1' }); });
+    await waitFor(() => expect(toasts.map((x) => x.title)).toEqual([tm['tm.forkMade'].replace('{{n}}', '1')]));
+    expect(router.state.location.pathname).toBe('/home');
   });
   it.each([['none', 'info'], ['gone', 'warn'], ['unconfirmed', 'warn']] as const)('a Check that ends the fork (%s) drops its row and the band, and the result is still said (a toast)', async (reason, tone) => {
     let rows: ForkRow[] = [row()];

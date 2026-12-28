@@ -90,7 +90,7 @@ type Section = 'mail' | 'addresses' | 'domains' | 'forwarding' | 'hooks' | 'send
 const SECTIONS: readonly { id: Section; href: string; icon: RailNavItem['icon'] }[] = [
   { id: 'mail', href: '/mail', icon: 'inbox' },
   { id: 'addresses', href: '/mail/addresses', icon: 'at' },
-  { id: 'domains', href: '/mail/domains', icon: 'globe' },
+  { id: 'domains', href: '/mail/domains', icon: 'page-domains' },
   { id: 'forwarding', href: '/mail/forwarding', icon: 'forward' },
   { id: 'hooks', href: '/mail/hooks', icon: 'link' },
   // People who write to you (blocked, allowed, unsubscribed); what your plan allows and how much of it is used.

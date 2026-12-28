@@ -36,23 +36,65 @@ export interface TaskReportProps {
   ending?: boolean;
 }
 
-/** Whether the words take more than one line past the fold: measured, and a guess from the text where nothing is laid out. */
-function useLong(words: RefObject<HTMLDivElement | null>, body: string): boolean {
-  const [seen, setSeen] = useState<boolean | null>(null);
+/** `long`: the words take more than one line past the fold, over the report's whole width. `beside`: they are short, and still
+ *  are with Copy at the end of their first line. */
+interface Shape { long: boolean; beside: boolean }
+
+/**
+ * The shape for the sizes there are now, read from both ways the words can stand (taskReport.module.css, `data-beside`); null
+ * where nothing is laid out. Copy beside the words makes them narrower, and so maybe longer than the fold. Judged from the one
+ * way they are drawn in, that goes round without end (too long beside Copy, short without it, beside it again), and a memory
+ * that stops it can keep a shape the sizes no longer ask for. So both are tried in one step, the drawn one is put back before
+ * anything is painted, and the same sizes always give the same shape. The report's own height is held meanwhile: a log that
+ * follows its end would be cut by the lower one and lose its place.
+ */
+function shapeOf(report: HTMLElement, words: HTMLElement, may: boolean): Shape | null {
+  const line = Number.parseFloat(getComputedStyle(words).lineHeight);
+  const height = () => words.getBoundingClientRect().height;
+  if (!(line > 0) || !(height() > 0)) return null;
+  const over = () => height() > (FOLD_LINES + 1) * line + 1;
+  if (!may) return { long: over(), beside: false };
+  const drawn = report.hasAttribute('data-beside');
+  report.style.blockSize = `${report.getBoundingClientRect().height}px`;
+  report.style.overflow = 'clip';
+  report.toggleAttribute('data-beside', false);
+  const long = over();
+  report.toggleAttribute('data-beside', !long);
+  const beside = !long && !over();
+  report.toggleAttribute('data-beside', drawn);
+  report.style.removeProperty('block-size');
+  report.style.removeProperty('overflow');
+  return { long, beside };
+}
+
+/** The report's shape, measured again whenever a size it depends on changes: its width, its words' type, Copy. A guess from
+ *  the text until something is laid out. `may`: nothing but Copy stands in its foot. */
+function useShape(refs: { report: RefObject<HTMLDivElement | null>; words: RefObject<HTMLDivElement | null>; foot: RefObject<HTMLDivElement | null> }, body: string, may: boolean): Shape {
+  const { report, words, foot } = refs;
+  const [seen, setSeen] = useState<(Shape & { body: string }) | null>(null);
+  const known = seen?.body === body ? seen : null;
+  const long = known ? known.long : looksLong(body);
   useLayoutEffect(() => {
-    const el = words.current;
-    if (!el) return undefined;
+    const whole = report.current;
+    const text = words.current;
+    if (!whole || !text) return undefined;
     const measure = () => {
-      const line = Number.parseFloat(getComputedStyle(el).lineHeight);
-      const height = el.getBoundingClientRect().height;
-      setSeen(line > 0 && height > 0 ? height > (FOLD_LINES + 1) * line + 1 : null);
+      const now = shapeOf(whole, text, may);
+      // Hidden, it has no sizes: it keeps the shape it had.
+      if (now) setSeen((was) => (was && was.body === body && was.long === now.long && was.beside === now.beside ? was : { ...now, body }));
     };
     measure();
+    // A font can change what fits beside Copy and leave every size as it is.
+    const fonts: FontFaceSet | undefined = document.fonts;
+    fonts?.addEventListener?.('loadingdone', measure);
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-    ro?.observe(el);
-    return () => ro?.disconnect();
-  }, [words, body]);
-  return seen ?? looksLong(body);
+    for (const el of [whole, text, foot.current]) if (el) ro?.observe(el);
+    return () => {
+      fonts?.removeEventListener?.('loadingdone', measure);
+      ro?.disconnect();
+    };
+  }, [report, words, foot, body, may]);
+  return { long, beside: may && (known ? known.beside : !long) };
 }
 
 /** How the task ended, as one small word: in the row's head, or above the report where no head says it. Muted, and a failed one
@@ -70,7 +112,9 @@ export function TaskReport({ report, id, title, href, reading = false, ending = 
   const foot = useRef<HTMLDivElement>(null);
   const wordsId = useId();
   const copied = useMemo(() => copyOf(report), [report]);
-  const long = useLong(words, report.body);
+  const whole = useRef<HTMLDivElement>(null);
+  // A short report with nothing but its Copy has it beside its words, not on a line of its own.
+  const { long, beside } = useShape({ report: whole, words, foot }, report.body, !href && !report.cut);
   const folded = long && !open;
   // The buttons' names say whose they are: a thread holds several reports. Each starts with the words it shows.
   const named = <K extends 'report.showAll' | 'report.showLess' | 'report.open' | 'report.newTab'>(key: K) => (title ? t(`${key}One`, { title }) : t(key));
@@ -79,8 +123,7 @@ export function TaskReport({ report, id, title, href, reading = false, ending = 
     if (folded && e.target.getBoundingClientRect().bottom > e.currentTarget.getBoundingClientRect().bottom + 1) keepPlace(() => setOpen(true));
   };
   return (
-    // A short report with nothing but its Copy has it beside its words, not on a line of its own.
-    <div className={s.report} data-task-report="" data-reading={reading ? '' : undefined} data-beside={!long && !href && !report.cut ? '' : undefined} data-ending={ending && report.state ? report.state : undefined}>
+    <div ref={whole} className={s.report} data-task-report="" data-reading={reading ? '' : undefined} data-beside={beside ? '' : undefined} data-ending={ending && report.state ? report.state : undefined}>
       {ending && report.state && <ReportEnding state={report.state} />}
       {report.body !== '' && (
         <div className={s.fold} data-report-words="" data-folded={folded ? '' : undefined} style={{ '--report-lines': FOLD_LINES } as CSSProperties} onFocus={reveal}>

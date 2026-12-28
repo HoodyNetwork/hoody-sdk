@@ -40,7 +40,11 @@ describe.skipIf(SPEC_AT === null)('the computers fixtures send only published co
     expect(keys).toContain('computer_image');
     expect(keys.filter((k) => !published.has(k))).toEqual([]);
   });
+});
+
+describe('the computers fixtures by themselves (no spec needed)', () => {
   it('every fixture computer carries its image as computer_image, never image', () => {
+    expect(computers.length).toBeGreaterThan(0);
     for (const c of computers) {
       expect(typeof c.computer_image).toBe('string');
       expect('image' in c).toBe(false);

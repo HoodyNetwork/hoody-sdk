@@ -13,7 +13,7 @@
   "conv.clear.title": "要清空此对话吗？",
   "conv.clear.body": "此聊天中的所有消息都会清除，智能体也无法再读取。此操作无法撤销。",
   "conv.clear.confirm": "清除",
-  "conv.clear.wait": "/clear 要等智能体回复结束。未发送任何内容。",
+  "conv.clear.wait": "未清除任何内容。请等智能体完成且没有等待处理的内容后，再次发送 /clear。",
   "conv.clear.files": "此聊天中有准备随下一条消息发送的附件。先在 AI 页面移除附件。未发送任何内容。",
   "conv.stop.unknown": "停止操作可能已生效。本轮结束时会在聊天中显示。",
   "conv.stop.refused": "本轮未停止。"

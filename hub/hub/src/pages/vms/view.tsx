@@ -43,7 +43,7 @@ function VmScreenLoading() {
 export default function VmsView() {
   const t = useStrings(strings);
   const link = useLinkedComputer();
-  return link ? <LinkedComputerPage link={link} header={{ title: t('title') }} /> : <Vms />;
+  return link ? <LinkedComputerPage link={link} header={{ title: t('title'), subtitle: t('subtitle.none') }} /> : <Vms />;
 }
 
 function Vms() {

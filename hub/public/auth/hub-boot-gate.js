@@ -23,9 +23,30 @@
   function ls(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 
   var HUB_TEMPLATES = ['v3'];
-  var HUB_VIEWS = ['home', 'bots', 'board', 'guide', 'computers', 'keys', 'market', 'account', 'wallet', 'notify', 'scripts', 'logs', 'ai', 'apps', 'notes', 'schedules', 'programs'];
+  var HUB_VIEWS = ['home', 'bots', 'board', 'guide', 'computers', 'keys', 'market', 'account', 'wallet', 'notify', 'scripts', 'logs', 'ai', 'apps', 'notes', 'schedules', 'programs', 'api', 'dashboards', 'domains', 'feed', 'files', 'mail', 'onboarding', 'realms', 'referrals', 'support', 'tunnels', 'vault', 'vms'];
   // What ?lang= takes, lower case (fouc.js hubLang: the Hub's languages, and the sign-in codes br and zh).
   var HUB_LANGS = ['en', 'ar', 'de', 'es', 'fr', 'id', 'it', 'ja', 'ko', 'pt-br', 'tr', 'zh-hans', 'br', 'zh'];
+  // The page a hash route (#/files/…?tab=…) names, by its sign-in view name: billing is the wallet view, notifications notify.
+  function routeView() {
+    var id = (location.hash.replace(/^#\/*/, '').split(/[\/?#]/)[0]) || '';
+    return id === 'billing' ? 'wallet' : id === 'notifications' ? 'notify' : id;
+  }
+  // The whole route of a link waits in this tab (sessionStorage) while the person signs in: its tab, its open window and
+  // its names never travel in an address, so no server log holds them. The Hub reads it once after the sign-in, checks it
+  // again and uses it as its own hash only (hub/src/shell/hubUrl.ts). A visit without a known page's route clears an older one.
+  // Nobody is signed in here, but this tab may have shown an account before (hub_tab_account_v1, written by the Hub): Back
+  // after a sign-out, or an old tab loaded again. The address may then be that account's, so the record names it and only
+  // that account gets it. In a tab that showed none, whoever signs in next gets the link it opened.
+  function keepRoute() {
+    try {
+      var route = location.hash.slice(1);
+      if (/^\/[a-z]/.test(route) && route.length <= 1024 && HUB_VIEWS.indexOf(routeView()) !== -1) {
+        var rec = { route: route, at: Date.now() }, was = sessionStorage.getItem('hub_tab_account_v1');
+        if (was) rec.uid = was;
+        sessionStorage.setItem('hub_return_v1', JSON.stringify(rec));
+      } else sessionStorage.removeItem('hub_return_v1');
+    } catch (e) {}
+  }
   // `?hub=…&view=…&lang=…` from the current URL, known values only, fixed order; '' when none.
   function hubStateQuery() {
     try {
@@ -36,12 +57,9 @@
       var hub = hubs.length === 1 && HUB_TEMPLATES.indexOf(hubs[0]) !== -1 ? hubs[0] : '';
       var v3 = hub === 'v3' || hub === '';
       // Hub v3 routes live in the hash (#/programs/…), which sign-in cannot carry: its page rides
-      // along as the view (the billing and notifications pages go as the wallet and notify views), unless the query
+      // along as the view (routeView; the rest of the route waits in this tab, keepRoute), unless the query
       // names a known view (an unknown one, such as the view=hub marker os.hoody.com and hub.hoody.com send, is dropped below anyway).
-      if (v3 && !(view && HUB_VIEWS.indexOf(view) !== -1)) {
-        var id = (location.hash.replace(/^#\/*/, '').split(/[\/?#]/)[0]) || '';
-        view = id === 'billing' ? 'wallet' : id === 'notifications' ? 'notify' : id;
-      }
+      if (v3 && !(view && HUB_VIEWS.indexOf(view) !== -1)) view = routeView();
       // The preview flag travels only as `hub=v3&preview=1` (the one form safeFinalPath accepts), so the
       // default Hub's preview names v3.
       var preview = v3 && q.get('preview') === '1';
@@ -178,6 +196,7 @@
     location.replace(url);
   }
   if (cls === 'none') {
+    keepRoute();
     away((ls('two_factor_token') ? '/auth/2fa' : '/auth/login') + hubStateQuery());
     return;
   }

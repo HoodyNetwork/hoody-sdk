@@ -36,7 +36,7 @@
   "ext.freeTitle": "Rien à prolonger",
   "ext.free": "Un serveur gratuit n’a pas de date de fin et il n’y a rien à prolonger.",
   "ext.sliceTitle": "Renouvelé par abonnement",
-  "ext.slice": "Seule la location d’un serveur Bare metal se prolonge ici. Les serveurs payants se renouvellent par leur abonnement.",
+  "ext.slice": "Seule la location d’un serveur physique se prolonge ici. Les serveurs payants se renouvellent par leur abonnement.",
   "ext.endedTitle": "Location terminée",
   "ext.ended": "Cette location est terminée et ne peut plus être prolongée.",
   "ext.noPriceTitle": "Tarif de prolongation indisponible",

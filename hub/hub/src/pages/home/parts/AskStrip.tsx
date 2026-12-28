@@ -5,7 +5,7 @@
 // chips only fill the input; they never send. While the dock is open the card hands off to it: one
 // line saying Agent is open and a Go to Agent button (into the dock's composer), never a second composer
 // beside the dock's own.
-import { Button, Icon, StatusPill, TextField, Widget, askOn, cx, useAskDock, useIsPhone, useStrings, type AskStartOutcome } from '@kit';
+import { Button, Icon, StatusPill, TextField, Widget, askOn, cx, unfinishedStart, useAskDock, useIsPhone, useStrings, type AskStartOutcome } from '@kit';
 import { hostEnv } from '@core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HomeComputer } from '../data';
@@ -15,7 +15,8 @@ import h from './home.module.css';
 import s from './parts.module.css';
 
 // Starter ideas (each one the shipped Agent can finish with its own tools). A chip
-// fills the box and never sends; 'bot' is open: it starts the sentence and the person finishes it. Each is a
+// fills the box and never sends: its label is short (ask.chip.<id>), the words it writes are whole enough to be sent as
+// they stand (ask.chip.<id>.p); 'bot' is open: it starts the sentence and the person finishes it. Each is a
 // labelled suggestion in a list, and the row wraps onto more rows instead of scrolling sideways.
 const IDEA_ICONS = { agents: 'ai', online: 'reload', running: 'computer', backup: 'clock', bot: 'bot' } as const;
 const CHIPS = ['agents', 'online', 'running', 'backup', 'bot'] as const;
@@ -33,8 +34,8 @@ export function AskStrip({ name, computer, bare, state, fleet, quiet = false }: 
   const [outcome, setOutcome] = useState<AskStartOutcome | null>(null);
   // The box itself (the kit field's inputRef: the same element on the web, the field's handle in a terminal).
   const inputRef = useRef<HTMLInputElement>(null);
-  // The box's words and the 'running' chip name the computer only while that name is known (never a raw {{name}}
-  // or "Ask  to…").
+  // The box's words and the 'running' chip's label name the computer only while that name is known (never a raw {{name}}
+  // or "Ask  to…"). The sentence a chip writes says "this computer": it is sent to the agent that runs there.
   const named = String(name ?? '').trim() !== '';
   const up = state === undefined || state === 'running';
   const chips = CHIPS.filter((id) => id !== 'running' || (named && up));
@@ -57,10 +58,12 @@ export function AskStrip({ name, computer, bare, state, fleet, quiet = false }: 
   }, [picked, toEnd]);
   // One start in flight at a time: a second press (a double click) starts nothing.
   const busy = useRef(false);
+  // The Bot's sentence as the idea wrote it says nothing yet: Ask and Enter wait until something was added to it.
+  const unfinished = unfinishedStart(text, [t('ask.chip.botStart')]);
   const submit = () => {
     const q = text.trim();
     if (!q) { open(''); return; }
-    if (busy.current) return;
+    if (busy.current || unfinished) return;
     busy.current = true;
     setOutcome(null);
     open(q, (o) => {
@@ -111,9 +114,9 @@ export function AskStrip({ name, computer, bare, state, fleet, quiet = false }: 
         )}
         <div className={s.askRow}>
           <div className={s.askField}>
-            <TextField description={!up && named ? t(state === 'starting' ? 'ask.state.starting' : state === 'stopped' ? 'ask.state.stopped' : 'ask.state.down', { name }) : undefined} aria-label={named ? t('ask.label', { name }) : t('ask.labelNoName')} placeholder={named ? t('ask.placeholder', { name }) : t('ask.placeholderNoName')} value={text} onChange={setText} inputRef={inputRef} />
+            <TextField description={!up && named ? t(state === 'starting' ? 'ask.state.starting' : state === 'stopped' ? 'ask.state.stopped' : 'ask.state.down', { name }) : unfinished ? t('ask.unfinished') : undefined} aria-label={named ? t('ask.label', { name }) : t('ask.labelNoName')} placeholder={named ? t('ask.placeholder', { name }) : t('ask.placeholderNoName')} value={text} onChange={setText} inputRef={inputRef} />
           </div>
-          <Button type="submit" variant={up && !quiet ? 'primary' : 'secondary'} size="toolbar" className={s.askBtn}>
+          <Button type="submit" variant={up && !quiet ? 'primary' : 'secondary'} size="toolbar" className={s.askBtn} isDisabled={unfinished} disabledReason={t('ask.unfinished')}>
             {t('ask.submit')}
           </Button>
         </div>
@@ -121,7 +124,7 @@ export function AskStrip({ name, computer, bare, state, fleet, quiet = false }: 
       <ul className={cx(s.chips, hero && s.heroIdeas)} aria-label={t('ask.chips')}>
         {chips.map((id) => (
           <li key={id}>
-            <Button variant="ghost" size="sm" icon={IDEA_ICONS[id]} wrap className={s.ideaButton} onPress={() => pick(id === 'bot' ? t('ask.chip.botStart') : t(`ask.chip.${id}`, { name }))}>
+            <Button variant="ghost" size="sm" icon={IDEA_ICONS[id]} wrap className={s.ideaButton} onPress={() => pick(id === 'bot' ? t('ask.chip.botStart') : t(`ask.chip.${id}.p`))}>
               {t(`ask.chip.${id}`, { name: chipName })}
             </Button>
           </li>

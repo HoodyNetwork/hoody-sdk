@@ -15,6 +15,9 @@ import { skillRoutes } from './routes';
 export const SKILL_TOGGLE_LOCK = 'agent.skill_toggle';
 export const SKILL_INSTALL_LOCK = 'agent.skill_install';
 export const SKILL_IMPORT_LOCK = 'agent.skill_import';
+/** The two lists that show a change: this page's, and a chat folder's (its "/" list, where a skill can be changed too). A change
+ *  names its own realm (explicitRealm): beside a chat that need not be the one the top bar shows. */
+export const SHOWN_IN: readonly string[] = ['skills', 'skillsIn'];
 const SOURCE = 'ai-skills';
 
 /** Where a read goes: the computer and the realm. */
@@ -58,12 +61,12 @@ export const skillsTable: SourceTable = {
     // The hub and the scan read no realm (the agent refuses one there): only the computer.
     hubSearch: {
       route: skillRoutes.hubSearch,
-      input: (p: HubAt) => ({ target: p.target, query: { query: p.query } }),
+      input: (p?: HubAt) => (p ? { target: p.target, query: { query: p.query } } : {}),
       select: (raw): HubSearch => hubSearchOf(raw),
     },
     hubPreview: {
       route: skillRoutes.hubPreview,
-      input: (p: PreviewAt) => ({ target: p.target, query: { provider: p.ref.provider, source: p.ref.source, skill_id: p.ref.skillId } }),
+      input: (p?: PreviewAt) => (p ? { target: p.target, query: { provider: p.ref.provider, source: p.ref.source, skill_id: p.ref.skillId } } : {}),
       select: (raw, p: PreviewAt): HubPreview | null => hubPreviewOf(raw, p.ref),
     },
     importScan: {
@@ -76,7 +79,8 @@ export const skillsTable: SourceTable = {
     toggle: {
       route: skillRoutes.toggle,
       input: (v: ToggleVars) => ({ target: v.target, realm: v.realm, body: { name: v.name, disabled: v.disabled } }),
-      reads: ['skills'],
+      reads: SHOWN_IN,
+      explicitRealm: true,
       lock: SKILL_TOGGLE_LOCK,
       // One held change per name on a computer (the realm is in core's scope): a second press waits for the first.
       lockKey: (v: ToggleVars) => ({ computer: v.target.container.id, name: v.name }),
@@ -88,7 +92,8 @@ export const skillsTable: SourceTable = {
     install: {
       route: skillRoutes.hubInstall,
       input: (v: InstallVars) => ({ target: v.target, realm: v.realm, body: { package_digest: v.digest, overwrite: v.overwrite } }),
-      reads: ['skills'],
+      reads: SHOWN_IN,
+      explicitRealm: true,
       lock: SKILL_INSTALL_LOCK,
       lockKey: (v: InstallVars) => ({ computer: v.target.container.id, rel: v.ref.skillId }),
       identity: (v: InstallVars): InstallIdentity => ({
@@ -96,7 +101,8 @@ export const skillsTable: SourceTable = {
       }),
       select: (raw) => {
         const r = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
-        return { name: typeof r.name === 'string' ? r.name : '' };
+        const dir = typeof r.root_dir === 'string' && typeof r.rel_dir === 'string' ? `${r.root_dir}/${r.rel_dir}` : '';
+        return { name: typeof r.name === 'string' ? r.name : '', id: dir };
       },
       proves: installProved,
     },
@@ -106,7 +112,8 @@ export const skillsTable: SourceTable = {
       input: (v: ImportVars) => ({
         target: v.target, realm: v.realm, body: { source: v.source, items: [{ source: v.source, rel_dir: v.relDir }], overwrite: v.overwrite },
       }),
-      reads: ['skills'],
+      reads: SHOWN_IN,
+      explicitRealm: true,
       lock: SKILL_IMPORT_LOCK,
       lockKey: (v: ImportVars) => ({ computer: v.target.container.id, dest: v.dest }),
       identity: (v: ImportVars): ImportIdentity => ({ computer: v.target.container.id, realm: v.realm, dest: v.dest, source: v.source, relDir: v.relDir, before: [...v.before] }),

@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { describe, expect, it, vi } from 'vitest';
 import kitStrings from '@kit/agent/Conversation.strings.en.json';
 import { GATE_SEND } from '@kit/agent/gateSend';
+import overlayWords from '@kit/overlays/strings.en.json';
 import { Composer } from './Composer';
 import * as C from './conv';
 import type { AskEngine, Snapshot } from './engine';
@@ -12,17 +13,17 @@ import { MAX_TEXT } from './logic';
 import stateStrings from '@kit/states/strings.en.json';
 import strings from './strings.en.json';
 
-function mount(draft: string, o: { accept?: boolean; snap?: Record<string, unknown>; note?: string | null } = {}) {
+function mount(draft: string, o: { accept?: boolean; snap?: Record<string, unknown>; note?: string | null; ended?: boolean; /** An image waits for the running turn to end: Send queues. */ queues?: boolean } = {}) {
   const send = vi.fn(() => o.accept ?? true);
   const setDraft = vi.fn();
-  const eng = { autoShown: () => false, send, setAuto: () => {}, attBlock: () => null, clearAttNotes: vi.fn() } as unknown as AskEngine;
+  const eng = { autoShown: () => false, send, setAuto: () => {}, attBlock: () => (o.queues ? 'ask.attImgLater' : null), clearAttNotes: vi.fn() } as unknown as AskEngine;
   const input = { current: null };
   const view = (over: Record<string, unknown>) => {
     const snap = {
       auto: { cap: false, on: false, busy: false, err: '', note: '' }, conv: C.emptyConv(), dup: null, followUps: true, gate: null, gates: [],
       needLogin: false, sendable: true, att: { items: [], refused: [], dropped: false }, ...over,
     } as unknown as Snapshot;
-    return <Composer eng={eng} snap={snap} computer="box" draft={draft} setDraft={setDraft} note={o.note ?? null} onDismissNote={() => {}} flash={false} inputRef={input} onTyping={() => {}} />;
+    return <Composer eng={eng} snap={snap} computer="box" ended={o.ended ?? false} draft={draft} setDraft={setDraft} note={o.note ?? null} onDismissNote={() => {}} flash={false} inputRef={input} onTyping={() => {}} />;
   };
   const r = render(view(o.snap ?? {}));
   /** The same box with the engine's next snapshot. */
@@ -43,6 +44,29 @@ describe('Send in the dock', () => {
     fireEvent.click(sendBtn());
     expect(send).toHaveBeenCalled();
     expect(setDraft).not.toHaveBeenCalled();
+  });
+  it('/clear alone asks first, as on the AI page: Cancel sends nothing and keeps the draft, Clear sends it once', () => {
+    const { send, setDraft } = mount('/clear ');
+    fireEvent.click(sendBtn());
+    expect(send).not.toHaveBeenCalled();
+    const ask = screen.getByRole('alertdialog', { name: strings['ask.clearChatTitle'] });
+    expect(within(ask).getByText(strings['ask.clearChatBody'])).toBeTruthy();
+    fireEvent.click(within(ask).getByRole('button', { name: overlayWords.cancel }));
+    expect(send).not.toHaveBeenCalled();
+    expect(setDraft).not.toHaveBeenCalled();
+    fireEvent.click(sendBtn());
+    fireEvent.click(screen.getByRole('button', { name: strings['ask.clearChatGo'] }));
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith('/clear ', false);
+    expect(setDraft).toHaveBeenCalledWith('');
+  });
+  it('other words with /clear, and other commands, go as typed', () => {
+    for (const text of ['/clear the cache folder', 'what does /clear do', '/compact']) {
+      const { send } = mount(text);
+      fireEvent.click(sendBtn());
+      expect(send, text).toHaveBeenCalledWith(text, false);
+      cleanup();
+    }
   });
   it('an empty draft and a draft past the limit cannot be sent; the limit itself can', () => {
     mount('   ');
@@ -73,6 +97,55 @@ describe('Send in the dock', () => {
     const b = screen.getByRole('button', { name: kitStrings['agent.send'] });
     expect(b).toHaveAccessibleDescription(strings['ask.sendsWhenReady'].replace('{{computer}}', 'box'));
     expect(b.getAttribute('aria-disabled')).toBe('true');
+  });
+  it('a computer whose server ended: Send is off and promises nothing (the band above the box says why)', () => {
+    const { send } = mount('Hello', { snap: { sendable: false }, ended: true });
+    expect(screen.queryByText(strings['ask.sendsWhenReady'].replace('{{computer}}', 'box'))).toBeNull();
+    fireEvent.click(sendBtn());
+    expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe('an open idea ("Write me a small script that ") waits for its end', () => {
+  const OPEN = [strings['ask.s.scrWrite.p'], strings['ask.s.notesFind.p']];
+  it.each(OPEN)('%j: Send says why, a press and Enter send nothing', (text) => {
+    const { send, setDraft } = mount(text);
+    const b = screen.getByRole('button', { name: kitStrings['agent.send'] });
+    expect(b).toHaveAccessibleDescription(strings['ask.unfinished']);
+    expect(b.getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByText(strings['ask.unfinished'])).toBeTruthy();
+    fireEvent.click(b);
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
+    expect(send).not.toHaveBeenCalled();
+    expect(setDraft).not.toHaveBeenCalled();
+  });
+  it('dots and spaces after it finish nothing; one word does, wherever it stands', () => {
+    const { send } = mount('Write me a small script that …  ');
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
+    expect(send).not.toHaveBeenCalled();
+    cleanup();
+    for (const text of ['Write me a small script that waits', 'Write me a small Python script that ', 'Please write me a small script that ']) {
+      const m = mount(text);
+      fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
+      expect(m.send, text).toHaveBeenCalledTimes(1);
+      cleanup();
+    }
+  });
+  it('it is not queued behind a running turn either', () => {
+    const { send } = mount(OPEN[0]!, { queues: true });
+    fireEvent.click(screen.getByRole('button', { name: kitStrings['agent.send'] }));
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
+    expect(screen.queryByText(strings['ask.queuedNext.on'])).toBeNull();
+    expect(send).not.toHaveBeenCalled();
+    cleanup();
+    mount(`${OPEN[0]}waits`, { queues: true });
+    fireEvent.click(screen.getByRole('button', { name: kitStrings['agent.send'] }));
+    expect(screen.getByText(strings['ask.queuedNext.on'])).toBeTruthy();
+  });
+  it('"Send anyway" does not go round it', () => {
+    const { send } = mount(OPEN[0]!, { snap: { dup: { text: OPEN[0], earlier: false } } });
+    fireEvent.click(screen.getByRole('button', { name: strings['ask.sendAnyway'] }));
+    expect(send).not.toHaveBeenCalled();
   });
 });
 

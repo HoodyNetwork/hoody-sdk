@@ -15,6 +15,8 @@ import {
   returnView,
   stateChip,
   stateWords,
+  subRow,
+  subRows,
   topupWords,
   upgradeWords,
   usd,
@@ -89,6 +91,23 @@ describe('subscription state words', () => {
     expect(stateChip({ state: 'active' }).k).toBe('subs.chipActive');
     expect(stateChip({ state: 'past_due' }).k).toBe('subs.chipUnpaid');
     expect(stateChip({ state: 'held', delete_at: '2026-11-01T00:00:00Z' }).k).toBe('subs.chipOnHold');
+  });
+  it('not renewed, its computers still running: unpaid, the exact time they stop in UTC and what to do, no Pay now', () => {
+    const at = '2026-11-02T18:20:00Z';
+    const raw = { id: 's1', state: 'active', auto_renew: true, paid_through: '2026-11-01T18:20:00Z', hold_stop_at: at, delete_at: '2026-12-01T18:20:00Z' };
+    const row = subRow(raw, {});
+    expect(row).toMatchObject({ chip: { k: 'subs.chipUnpaid' }, words: { k: 'subs.stPastDue' }, tone: 'warn', pay: null, renewable: true });
+    expect(row.dates).toEqual({ k: 'subs.stopSoon', v: { date: 'Nov 2, 2026, 18:20 UTC' } });
+    expect(subRow({ ...raw, auto_renew: false }, {}).dates?.k).toBe('subs.stopSoonOff');
+    expect(subRow({ ...raw, delete_at: at }, {}).dates?.k).toBe('subs.stopSoonDelete');
+    expect(row.stopSoon).toBe(true);
+    expect(subRow({ ...raw, hold_stop_at: null }, {})).toMatchObject({ chip: { k: 'subs.chipActive' }, tone: 'ok', stopSoon: false, dates: { k: 'subs.renews' } });
+  });
+  it('one whose computers stop soon stands before the active ones, with past due', () => {
+    const active = { id: 'a', state: 'active', auto_renew: true, paid_through: '2026-11-20T00:00:00Z' };
+    const soon = { ...active, id: 's', hold_stop_at: '2026-11-02T18:20:00Z', delete_at: '2026-12-01T18:20:00Z' };
+    const held = { ...active, id: 'h', state: 'held', delete_at: '2026-12-01T18:20:00Z' };
+    expect(subRows([active, soon, held], []).map((r) => r.id)).toEqual(['h', 's', 'a']);
   });
 });
 
@@ -196,7 +215,7 @@ describe('refusals', () => {
     expect(w('PLAN_CHANGE_NOT_UPGRADE')).toMatchObject({ reread: true });
     expect(w('SUBSERVER_DORMANT')).toMatchObject({ reread: true });
     expect(w('PLAN_NOT_AVAILABLE')).toMatchObject({ reread: true });
-    expect(w('SUBSCRIPTION_PERIOD_ENDED')).toMatchObject({ pay: true });
+    expect(w('SUBSCRIPTION_PERIOD_ENDED')).toMatchObject({ reread: true });
     expect(w('SOMETHING_ELSE')?.word.k).toBe('up.refused');
     expect(w('INSUFFICIENT_BALANCE')).toMatchObject({ funds: true });
   });

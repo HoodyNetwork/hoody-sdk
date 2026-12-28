@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { renderPage, screen, within } from "@app/testing";
 import { templates } from "./fixtures";
-import { access, catalogue, fullRights, heldGroups, rightKind } from "./logic";
+import { access, catalogue, fullRights, heldGroups, leafOf, rightKind } from "./logic";
 import { links } from "./links";
 import page from "./page";
 import strings from "./strings.en.json";
@@ -20,8 +20,28 @@ describe("keys: rights by area", () => {
     for (const p of ["computers.read", "computers.actions.logs", "financial.wallet.read", "financial.billing.read", "resources.events", "resources.realms"])
       expect(rightKind(p)).toBe("read");
     // projects.read also answers pool invitations; download_invoices also generates an invoice.
-    for (const p of ["projects.read", "financial.billing.download_invoices", "computers.create", "computers.update", "computers.actions.exec", "financial.wallet.withdraw", "resources.vault"])
+    for (const p of ["projects.read", "financial.billing.download_invoices", "computers.create", "computers.update", "computers.actions.exec", "financial.wallet.transfer", "resources.vault"])
       expect(rightKind(p)).toBe("write");
+  });
+
+  it("Withdraw and End rentals open nothing: the server lists them, the page never offers, counts or names them", () => {
+    const fullTree = templates.find((t) => t.name === "full_access")!.permissions;
+    const cat = catalogue(templates);
+    for (const p of ["financial.wallet.withdraw", "financial.server_rental.terminate_rentals"]) {
+      // the template still has it, as the server sends it
+      expect(leafOf(fullTree, p)).toBe(true);
+      expect(cat.rights).not.toContain(p);
+      for (const t of cat.templates) expect(t.rights).not.toContain(p);
+      expect(strings).not.toHaveProperty([`right.${p}`]);
+    }
+    // an old Full key that holds both, and one made without them, are Full alike
+    const without = structuredClone(fullTree) as { financial: Record<string, Record<string, boolean>> };
+    delete without.financial.wallet!.withdraw;
+    delete without.financial.server_rental!.terminate_rentals;
+    for (const tree of [fullTree, without as never]) {
+      expect(access(tree, cat)).toMatchObject({ full: true });
+      expect(access(tree, cat)?.beyond).toBeUndefined();
+    }
   });
 
   it("billing details: discoverable from the template's explicit false, marked Read, never granted by Full", () => {

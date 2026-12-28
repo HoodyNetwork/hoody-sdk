@@ -16,7 +16,7 @@
 import { FREE } from '../logic';
 import { refusal, useChangesVersion, type SourceResult } from '@core';
 import { formatTime, ActionMenu, Band, Button, ConfirmDialog, Facts, OutcomeBanner, Row, Stack, TextButton, TextField, useStrings, type Fact } from '@kit';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { matchingCommit, wordsOf, type CommitPushAnswer, type CommitStep, type PushStep, type SyncDirection, type SyncStep } from './commit';
 import { useRepoBranches, useRepoIdentity, useRepoLog, useRepoStatus, type FolderAt } from './data';
 import type { AccountFailure, Branch, RepoStatus } from './logic';
@@ -56,6 +56,18 @@ export const createdIn = (a: WriteAnswer): boolean =>
 
 /** What a held write shows when its answer is gone (a reload, another mount): every step unknown. */
 const unknownAnswer = (v: WriteNames): WriteAnswer => answerOf(v, { kind: 'lost' });
+
+/** The commit message being written. The folder's page keeps it, so it stands when the person looks at the history or another
+ *  tab and comes back; only the box that shows it is drawn again for a letter. */
+function messageBox() {
+  let text = '';
+  const listeners = new Set<() => void>();
+  return {
+    get: () => text,
+    set: (next: string) => { text = next; for (const l of [...listeners]) l(); },
+    subscribe: (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; },
+  };
+}
 
 /** The folder's writes and the band's state, shared by the head, the band and the commit box. */
 export function useFolderWrites(at: FolderAt) {
@@ -106,7 +118,8 @@ export function useFolderWrites(at: FolderAt) {
     if (freed) setLast(null);
     return freed;
   }, [held]);
-  return { at, writes, send, shown, answer, mine, clear, stopTracking };
+  const [message] = useState(messageBox);
+  return { at, writes, send, shown, answer, mine, clear, stopTracking, message };
 }
 export type FolderWrites = ReturnType<typeof useFolderWrites>;
 
@@ -511,7 +524,8 @@ export function suggestSpec(configured: string | undefined, unreadable: boolean)
 /** The commit box of the Repository tab's Changes: the message, Commit and push, Commit, Suggest a message. */
 export default function CommitBox({ flow, at }: { flow: FolderWrites; at: FolderAt }) {
   const t = useStrings(strings);
-  const [message, setMessage] = useState('');
+  const box = flow.message;
+  const message = useSyncExternalStore(box.subscribe, box.get, box.get);
   const [suggested, setSuggested] = useState<Suggested | null>(null);
   const model = useSuggestModel(at);
   const suggest = useSuggest();
@@ -525,17 +539,21 @@ export default function CommitBox({ flow, at }: { flow: FolderWrites; at: Folder
     // again on its own, and the lock keeps a second commit from being sent while the first is held).
     const reply = replyOf(r);
     const created = !!reply && createdIn(answerOf({ op }, reply));
-    if (created) { setMessage(''); setSuggested(null); }
+    if (created) { box.set(''); setSuggested(null); }
   };
   const ask = async () => {
     if (!spec) return;
+    // The suggestion takes the place of what stood here at the press, never of words written since (the box waits with it, but
+    // a box left and opened again does not).
+    const was = box.get();
     setSuggesting(true);
     setSuggested(null);
     try {
       const r = await suggest.mutateAsync({ ...at, model: spec }).catch(() => null);
       const data = r?.outcome === 'done' && r.data && typeof r.data === 'object' ? (r.data as Record<string, unknown>) : null;
       const text = data ? wordsOf(data.message) : undefined;
-      if (text) { setMessage(text); setSuggested({ kind: 'ok', model: spec, cost: costWords(t, data!.cost_usd, spec) }); }
+      if (text && box.get() !== was) return;
+      if (text) { box.set(text); setSuggested({ kind: 'ok', model: spec, cost: costWords(t, data!.cost_usd, spec) }); }
       else setSuggested(r?.outcome === 'failed' && r.code === 'nothing_to_commit' ? { kind: 'nothing' } : { kind: 'failed' });
     } finally { setSuggesting(false); }
   };
@@ -548,7 +566,7 @@ export default function CommitBox({ flow, at }: { flow: FolderWrites; at: Folder
   // The box heads the Changes view of the Repository tab: the field's label names it, the actions follow it.
   return (
     <Stack gap={2}>
-      <TextField label={t('write.message')} multiline rows={3} value={message} onChange={setMessage} description={description} isDisabled={writes.busy} />
+      <TextField label={t('write.message')} multiline rows={3} value={message} onChange={box.set} description={description} isDisabled={writes.busy || suggesting} />
       <Row gap={2} wrap>
         <Button size="sm" variant="primary" onPress={() => void send('commitPush')} isDisabled={blocked || empty} busy={writes.runners.commitPush.busy}>{t('write.commitPush')}</Button>
         <Button size="sm" variant="secondary" onPress={() => void send('commit')} isDisabled={blocked || empty} busy={writes.runners.commit.busy}>{t('write.commit')}</Button>

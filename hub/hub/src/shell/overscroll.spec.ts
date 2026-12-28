@@ -31,9 +31,12 @@ const LEAF_ROOM = 128;
 const MAX_TABS = 8;
 
 const pathOf = (file: string) => /\bpath:\s*['"]([^'"]+)['"]/.exec(fs.readFileSync(file, 'utf8'))?.[1] ?? '';
+/** A page held back from people (status 'hidden' in its manifest) has nothing to scroll: allpages.axe.spec.ts checks that no
+ *  one reaches it. */
+const hidden = (id: string) => /status:\s*'hidden'/.test(fs.readFileSync(path.join(SRC, 'pages', id, 'page.ts'), 'utf8'));
 const pages = fs
   .readdirSync(path.join(SRC, 'pages'), { withFileTypes: true })
-  .filter((d) => d.isDirectory() && !EXCLUDED.has(d.name) && fs.existsSync(path.join(SRC, 'pages', d.name, 'page.ts')))
+  .filter((d) => d.isDirectory() && !EXCLUDED.has(d.name) && fs.existsSync(path.join(SRC, 'pages', d.name, 'page.ts')) && !hidden(d.name))
   .map((d) => ({ id: d.name, path: pathOf(path.join(SRC, 'pages', d.name, 'page.ts')) }))
   .sort((a, b) => a.id.localeCompare(b.id));
 

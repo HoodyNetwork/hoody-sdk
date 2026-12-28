@@ -3,7 +3,7 @@
 import { Button, Heading, TextButton, useStrings, type Translate } from '@kit';
 import type { ReactNode } from 'react';
 import type { FeedBots } from '../bots';
-import { changes, useChange, useModelChoices } from '../data';
+import { changes, isAt, useChange, useModelChoices, type At } from '../data';
 import { choiceFor } from '../models';
 import { money } from '../money';
 import { useRoom } from '../room';
@@ -14,27 +14,32 @@ import pageStrings from '../strings.en.json';
 import s from '../feed.module.css';
 import { editOf, refusalWords, useAbout, wrongIn } from './AboutFields';
 import { BetaTag } from './BetaTag';
+import { BotWaits, waitsFor } from './BotWaits';
 import { ChangeOutcome } from './ChangeOutcome';
 import f from './First.module.css';
 import strings from './First.strings.en.json';
 import { Asker, FirstDraft, NOBODY } from './FirstDraft';
 import { Head } from './Lines';
+import making from './Making.strings.en.json';
 import { Mark } from './Mark';
 import { namedOf } from './SettingsModels';
 import { WorkTip } from './Tips';
 
 export interface StartProps {
+  at: At;
   feed: Feed;
   feeds: readonly Feed[];
   bots?: FeedBots;
   onFeed: (id: string) => void;
-  onNewFeed: () => void;
+  onNewFeed: (bot?: string) => void;
   goal?: string | undefined;
   tone?: Tone | undefined;
   /** What waits for the person at its Bots. */
   needs?: ReactNode;
   onSettings: () => void;
   onLeave?: (() => void) | undefined;
+  /** The words of that way back, where it leads to something else than the Feeds (beside a Bot). */
+  leaveSays?: string | undefined;
 }
 
 /** What stands beside Start: that nothing costs before the press, and who pays for what costs after it. Free questions do not
@@ -55,9 +60,10 @@ function costOf(feed: Feed, choices: readonly ModelChoice[], t: Translate<typeof
   ].join(' ');
 }
 
-export function Start({ feed, feeds, bots, onFeed, onNewFeed, goal, tone, needs, onSettings, onLeave }: StartProps) {
+export function Start({ at, feed, feeds, bots, onFeed, onNewFeed, goal, tone, needs, onSettings, onLeave, leaveSays }: StartProps) {
   const t = useStrings(pageStrings);
   const tf = useStrings(strings);
+  const tm = useStrings(making);
   const { wide } = useRoom();
   const update = useChange(changes.update);
   const start = useChange(changes.start);
@@ -71,6 +77,8 @@ export function Start({ feed, feeds, bots, onFeed, onNewFeed, goal, tone, needs,
   const press = async (): Promise<void> => {
     const edit = editOf(about, feed);
     if (edit && (await update.run({ feed: feed.id, edit })) === null) return;
+    // Somebody may have gone to another computer or realm while that was on its way. Then nothing starts there.
+    if (!isAt(at)) return;
     await start.run(feed.id);
   };
   // One line while one provider answers for every model, and a line per model where they differ: nothing is said for all then.
@@ -91,7 +99,7 @@ export function Start({ feed, feeds, bots, onFeed, onNewFeed, goal, tone, needs,
     <div className={wide ? s.run : `${s.run} ${f.column}`} data-feed-start="">
       {wide
         ? <Head feeds={feeds} current={feed.id} onFeed={onFeed} onNewFeed={onNewFeed} bots={bots} what={<p className={s.what}>{t('what')}</p>}>{needs}</Head>
-        : <>{needs}{onLeave && <div className={s.top}><TextButton icon="arrow-left" onPress={onLeave}>{t('gone.open')}</TextButton></div>}</>}
+        : <>{needs}{onLeave && <div className={s.top}><TextButton literal icon="arrow-left" onPress={onLeave}>{leaveSays ?? t('gone.open')}</TextButton></div>}</>}
       {!wide && <div className={f.above}>{draft}</div>}
       <div className={wide ? f.pair : `${s.frames} ${f.flow}`}>
         <div className={s.left} data-feed-left="">
@@ -103,15 +111,17 @@ export function Start({ feed, feeds, bots, onFeed, onNewFeed, goal, tone, needs,
             <dl className={f.rows}>{rows.map((r) => <div key={r.name} className={f.row}><dt>{r.name}</dt><dd>{r.value}</dd></div>)}</dl>
           </div>
           <div className={`${s.panelFoot} ${f.stays}`}>
-            <ChangeOutcome change={update} words={words} />
-            <ChangeOutcome change={start} words={words} />
+            {waitsFor(update) || waitsFor(start)
+              ? <BotWaits key={`${update.attempt} ${start.attempt}`} at={at} change={waitsFor(update) ? update : start} onAgain={() => void press()} />
+              : <><ChangeOutcome change={update} words={words} /><ChangeOutcome change={start} words={words} /></>}
             {/* The agent's rule about who puts a Bot to work holds for every Bot while there is a Feed: never scrolled away. */}
             <div className={s.workLine} data-feed-work=""><span>{t('start.work')}</span><WorkTip /></div>
             <div className={s.panelDo}>
               <Button variant="primary" busy={update.running || start.running} isDisabled={wrong !== null} {...(wrong ? { disabledReason: wrong } : {})} onPress={() => void press()}>{t('start.press')}</Button>
               <Button onPress={onSettings}>{t('back.change')}</Button>
             </div>
-            <span className={s.small}>{costOf(feed, choices, t)}</span>
+            {/* Beside a Bot that runs on something else, "your plan pays it" reads like that Bot's. */}
+            <span className={s.small}>{costOf(feed, choices, t)}{models && names[0] !== undefined ? ` ${tm('ownModel', { bot: names[0] })}` : ''}</span>
           </div>
         </div>
         {wide && draft}

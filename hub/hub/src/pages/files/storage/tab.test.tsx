@@ -228,7 +228,8 @@ describe('storage tab', () => {
     // A name stops at the 64 characters the rule allows: a longer one was an error that spoke only of unique names.
     expect(field).toHaveAttribute('maxlength', '64');
     await userEvent.click(within(dlg()).getByRole('button', { name: strings['mount.go'] }));
-    expect(await within(await findSec()).findByText(/^deploy on SFTP server at /)).toBeInTheDocument();
+    // The suggested name is the row's title: before the path it is not said again.
+    expect(await within(await findSec()).findByText(/^\/mnt\/hoody\/deploy-on-sftp-server-[0-9a-f]{16}$/)).toBeInTheDocument();
     expect(sent).toHaveLength(1);
     expect(sent[0]!.body).toMatchObject({ backend_id: B1, label: 'deploy on SFTP server' });
     // Its own folder, made once for this press: the name made plain plus a random part.
@@ -251,7 +252,7 @@ describe('storage tab', () => {
     await screen.findByText('deploy on SFTP server');
     await userEvent.click(await ctl(rowOf(strings['backends.title'], 'deploy on SFTP server'), 'row.mount'));
     await userEvent.click(within(dlg()).getByRole('button', { name: strings['mount.go'] }));
-    expect(await within(await findSec()).findByText(/^deploy on SFTP server at /)).toBeInTheDocument();
+    expect(await within(await findSec()).findByText(/^\/mnt\/hoody\/deploy-on-sftp-server-[0-9a-f]{16}$/)).toBeInTheDocument();
     expect(screen.queryByText(strings['held.mount'].replace('{{name}}', 'deploy on SFTP server'))).toBeNull();
     expect(sent).toHaveLength(1);
   });

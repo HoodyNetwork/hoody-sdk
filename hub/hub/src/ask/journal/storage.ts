@@ -12,9 +12,11 @@ export const REQ_KEY = 'hub_ai_req_v1';
 export const MIG_KEY = 'hub_ai_mig_v1';
 export const LEASE_KEY = 'hub_ai_lease_v1';
 export const JOURNAL_KEY = 'hub_ai_journal_v1';
+/** Create keys whose start the person stopped tracking, {"<k>": when}. No evidence: the entry under the key stays as it is. */
+export const STOPPED_KEY = 'hub_ai_stopped_v1';
 export type { Tri, StoreUpdate, StoreUpdateFn };
 /** A storage event key that says another tab changed the journal's stores or the old source (null: everything). */
-export const isWatchedKey = (k: string | null): boolean => k === null || k === REQ_KEY || k === MIG_KEY || k === JOURNAL_KEY || k === L.STORE_KEY;
+export const isWatchedKey = (k: string | null): boolean => k === null || k === REQ_KEY || k === MIG_KEY || k === JOURNAL_KEY || k === STOPPED_KEY || k === L.STORE_KEY;
 
 /** The account core shows now ('' when none). */
 export function currentAccount(): string {

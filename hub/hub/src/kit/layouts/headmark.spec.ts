@@ -4,7 +4,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { gotoHub } from '@app/e2e';
 
-const PAGES = ['/domains', '/domains/new', '/ai/new', '/bots/ready/hoody/site-guard', '/realms/new'] as const;
+// The pages about one thing. A page's own drawn object is measured in headart.spec.ts.
+const PAGES = ['/bots/ready/hoody/site-guard'] as const;
 const LONG = 'Welcome, Maximiliana-Theodora Featherstonehaugh of the Northern Realm, and everybody who came along with them today';
 
 /** The mark's box against the title's capitals, on the title's first line. `text`: put into the title first. */

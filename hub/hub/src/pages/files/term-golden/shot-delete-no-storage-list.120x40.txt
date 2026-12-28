@@ -12,7 +12,7 @@
 On atlas ▾             │    [ │ Couldn't read which storages are open on this computer,  │, 6:13 AM  Folder           ⋯
  Programs              │    [ │ so folders can't be deleted now. Try again in a moment.  │, 6:13 AM  Folder           ⋯
  Schedules             │    [ │                                                          │, 6:13 AM  Folder           ⋯
- Scripts               │    [ │                                                  [Close] │, 4:13 AM  Text document    ⋯
+ Scripts               │    [ │                                   [Close]   Check again  │, 4:13 AM  Text document    ⋯
  Logs                  │    [ └──────────────────────────────────────────────────────────┘, 3:13 AM  File             ⋯
  Tunnels               │    [ ] Text document notes.txt               1.2 KB  Oct 23, 2025, 6:13 AM  Text document    ⋯
  Notes                 │    [ ] PDF report.pdf                        482 KB  Oct 23, 2025, 5:13 AM  PDF              ⋯

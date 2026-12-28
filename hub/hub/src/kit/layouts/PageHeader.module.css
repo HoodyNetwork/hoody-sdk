@@ -32,6 +32,9 @@
 
 /* The title row is at least --head-row-h: a header with a button and one without are the same height. */
 .row {
+  --art: 50px; /* the page's drawn object, below */
+  --art-gap: var(--sp-3);
+
   display: flex;
   align-items: center;
   gap: var(--sp-4);
@@ -94,6 +97,57 @@
   .header:not(.sm) .leading {
     --head-mark: var(--sp-7);
   }
+}
+
+/* The page's own drawn object (PageArt.tsx): its left edge is the page's, its middle the middle of the title's capitals. --art is
+   its size, --art-w and --art-h its shape (artBox.ts; ART_LARGE there is this 50): the same area for every object, at most
+   72 px wide on a page and 44 px on a phone. It stands in a line of its own over the title's first line, in the title's type and
+   without height: the head is as high as without it, and nothing in it or below it moves. The title block keeps its place free
+   at the start (--art-room). .row above gives the size on a page. */
+.sm .row {
+  --art: 24px;
+  --art-gap: var(--sp-2);
+}
+
+.titles:has(> .art) {
+  --art-room: calc(var(--art) * var(--art-w) + var(--art-gap));
+
+  padding-inline-start: var(--art-room);
+}
+
+.art {
+  --head-cap: 0.7em;
+
+  block-size: 0;
+  margin-block-end: calc(-1 * var(--sp-half)); /* the column's gap */
+  margin-inline-start: calc(-1 * var(--art-room));
+  font: var(--t-title);
+  white-space: nowrap;
+}
+
+@supports (block-size: 1cap) {
+  .art {
+    --head-cap: 1cap;
+  }
+}
+
+.lg .art {
+  font: var(--t-display);
+}
+
+.sm .art {
+  font-size: var(--fs-xl);
+  line-height: var(--lh-box-heading);
+}
+
+/* Layout containment as for .mark: it stands on its own bottom edge, which the margins put in its middle. */
+.artBox {
+  display: inline-grid;
+  contain: layout;
+  inline-size: calc(var(--art) * var(--art-w));
+  block-size: calc(var(--art) * var(--art-h));
+  margin-block: calc(var(--art) * var(--art-h) / -2);
+  vertical-align: calc(var(--head-cap) / 2);
 }
 
 .titles {
@@ -660,6 +714,40 @@
   /* A readout whose read failed takes the line alone (HeaderReadout.module.css): the primary wraps under it. */
   .row > .actions:has(> [data-header-readout='error']) {
     flex-wrap: wrap;
+  }
+}
+
+/* On a phone the page's drawn object (.art, 8 px to the title) stands beside the title alone: the lines under the title keep the
+   whole width and start under it. */
+@media (width < 600px) {
+  .header:not(.sm) .row {
+    --art: 30px;
+    --art-gap: var(--sp-2);
+  }
+
+  .header:not(.sm) .titles:has(> .art) {
+    padding-inline-start: 0;
+  }
+
+  .header:not(.sm) .art {
+    margin-inline-start: 0;
+  }
+
+  .header:not(.sm) .art + .titleLine {
+    padding-inline-start: calc(var(--art) * var(--art-w) + var(--art-gap));
+  }
+
+  /* A title without a line under it may share its row with buttons, and then its block is about as wide as its word: the object
+     takes what the word leaves (0.6 em a letter; a title of many words may wrap), and under 20 px it is not drawn. So the
+     buttons stay on the line they have without it. */
+  .header:not(.sm) .titles:has(> .art):not(:has(> :is(.subtitle, .context))) {
+    container-type: inline-size;
+  }
+
+  .header:not(.sm) .titles:not(:has(> :is(.subtitle, .context))) > :is(.art, .art + .titleLine) {
+    --art-left: min(30px, (100cqi - min(var(--title-chars, 14), 14) * 0.6 * var(--fs-xl) - var(--sp-2)) / var(--art-w));
+    --art: max(0px, min(var(--art-left), (var(--art-left) - 20px) * 99));
+    --art-gap: min(var(--sp-2), var(--art));
   }
 }
 

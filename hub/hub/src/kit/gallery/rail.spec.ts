@@ -10,7 +10,7 @@ import strings from './rail.strings.en.json';
 const RAIL = '[data-gallery-rail] nav[class*="RailPane"]';
 
 /** What the specimen's main region shows: its width, which values its `@container content (width < 600px)` rules give (the
- *  anatomy's --gap-between-sections: --sp-5 narrow, --sp-6 wide), and whether its ActionBar folded (Import off the bar). The page region's width is there to show the region, not the page, decides. */
+ *  anatomy's --gap-between-sections: --sp-5 narrow, the look's own value wide), and whether its ActionBar folded (Import off the bar). The page region's width is there to show the region, not the page, decides. */
 async function fold(page: Page) {
   const region = page.locator('[data-gallery-rail] [data-hub-content]');
   await expect(region.getByRole('button', { name: strings['fold.add'] })).toBeVisible();
@@ -21,7 +21,8 @@ async function fold(page: Page) {
     const root = getComputedStyle(document.documentElement);
     const gap = section ? getComputedStyle(section).getPropertyValue('--gap-between-sections').trim() : '';
     const narrow = root.getPropertyValue('--sp-5').trim();
-    const wide = root.getPropertyValue('--sp-6').trim();
+    // Each look sets its own gap on the page's root.
+    const wide = root.getPropertyValue('--gap-between-sections').trim();
     return {
       page: document.getElementById('hub-main')?.clientWidth ?? 0,
       region: el?.getBoundingClientRect().width ?? 0,
@@ -96,6 +97,27 @@ test.describe('beside the page', () => {
     // The page says the drawn width (its subtitle's own words up to the room, which depends on the window).
     const said = strings['main.subtitle'].replace('{{rail}}', String(max)).split('{{room}}')[0] ?? '';
     await expect(page.getByText(said, { exact: false })).toBeVisible();
+  });
+});
+
+// The grip lies over the page's start: every press beside it must still reach the slim line. A real mouse press fails when
+// something else lies over the button.
+test.describe('Focus mode in the example', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('the grip narrows the rail and brings it back, and the slim line takes the mouse', async ({ page }) => {
+    await gotoHub(page, '/_kit?layout=rail&focus=1');
+    const handle = page.getByRole('separator', { name: strings.resize });
+    await expect(handle).toHaveAttribute('aria-valuenow', '340');
+    await page.getByRole('button', { name: strings['grip.least'] }).click();
+    await expect(handle).toHaveAttribute('aria-valuenow', '280');
+    await page.getByRole('button', { name: strings['foot.reset'] }).click();
+    await expect(handle).toHaveAttribute('aria-valuenow', '340');
+    const main = page.locator('[data-gallery-rail] [data-hub-content]');
+    await main.getByRole('button', { name: strings['foot.note'] }).click();
+    await main.getByRole('button', { name: strings['focus.leave'] }).click();
+    await expect(page).not.toHaveURL(/focus=1/);
+    await expect(page.getByRole('heading', { level: 1, name: strings['main.title'] })).toBeVisible();
   });
 });
 

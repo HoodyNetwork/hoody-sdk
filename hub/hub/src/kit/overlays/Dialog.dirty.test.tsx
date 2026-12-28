@@ -1,6 +1,7 @@
 // A Dialog that holds typed text (`dirty`) asks before it closes, as the side panel does: Cancel, the x and Esc each show
 // "Discard changes?" in the footer, Keep editing keeps the text and the focus, Discard closes. Nothing typed: it closes at
 // once. Sending or a pending outcome never asks. Browser Back asks too, and Keep editing leaves the address where it was.
+// So does a link on the same page that changes a search value the dialog names (`guardParams`).
 import { createBrowserHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -173,6 +174,30 @@ describe('Dialog: typed text and browser Back', () => {
     await back();
     expect(screen.getByRole('alert')).toHaveTextContent(strings.discardAsk);
     expect(log).toEqual([]);
+  });
+
+  it('a step on the same page: asks only where it changes a value the dialog names', async () => {
+    // Typed once the page stands: a note there from the start would ask at the address `mount` itself opens.
+    const Named = () => {
+      const [note, setNote] = useState('');
+      return (
+        <ConfirmDialog isOpen onOpenChange={() => undefined} title="Report this email?" onConfirm={() => undefined} dirty={note !== ''} guardParams={['sel']}>
+          <input aria-label="Note" value={note} onChange={(e) => setNote(e.target.value)} />
+        </ConfirmDialog>
+      );
+    };
+    const router = await mount(Named);
+    await userEvent.type(screen.getByRole('textbox', { name: 'Note' }), 'x');
+    const go = async (search: Record<string, string>) => {
+      await act(async () => { void router.navigate({ to: '/rules' as never, search: search as never }); });
+      await settle();
+    };
+    await go({ sel: 'a', q: 'b' });
+    expect(router.state.location.search).toEqual({ sel: 'a', q: 'b' });
+    expect(screen.queryByText(strings.discardAsk)).toBeNull();
+    await go({ q: 'b' });
+    expect(screen.getByRole('alert')).toHaveTextContent(strings.discardAsk);
+    expect(router.state.location.search).toEqual({ sel: 'a', q: 'b' });
   });
 
   it('nothing typed, or a pending outcome: Back leaves with no word', async () => {

@@ -51,6 +51,20 @@ export interface LoadRecord {
 const records: LoadRecord[] = [];
 /** Every hub/src module loaded so far, in load order (the coverage board reads this). */
 export const loadRecords = (): readonly LoadRecord[] => records;
+
+/** How long React may keep a Suspense stand-in up after its code has come: it shows one for at least 300 ms (its
+ *  FALLBACK_THROTTLE_MS), and draws nothing in between. */
+const SHOWN_AFTER_MS = 350;
+let late = 0;
+/** import() calls of hub/src code (a lazy panel, a tab) whose code has not come yet, or came a moment ago: a frame drawn
+ *  now may show the stand-in, and stand still. Nothing settles meanwhile (render.ts). */
+export const lateImports = (): number => late;
+/** Counts one import() (the loader writes the call around each; a test calls it with a promise of its own). */
+export const countLate = (p: Promise<unknown>): void => {
+  late++;
+  const shown = (): void => { setTimeout(() => { late--; }, SHOWN_AFTER_MS); };
+  p.then(shown, shown);
+};
 const stylesheets = new Set<string>();
 /** Every hub/src CSS module imported so far (absolute paths): goldens' --affected selects a page by the stylesheets its
  *  modules import. */
@@ -116,7 +130,7 @@ export class TransformContext {
       }
     }
     const js = this.transpile(file, expandGlobs(file, src));
-    return { code: rewriteImports(file, js, resolver), record };
+    return { code: rewriteImports(file, js, resolver, o.flavour === 'fixture'), record };
   }
 
   /** Bun's transpiler refuses `<X {...p} key={k} />` in the automatic runtime; such a file goes through TypeScript with
@@ -308,8 +322,9 @@ function target(r: Resolved, spec: string, file: string, typeResidue: boolean): 
   }
 }
 
-/** Rewrites the module specifiers of emitted JavaScript to the files the terminal loads (by syntax). */
-export function rewriteImports(file: string, js: string, resolver: TermResolver = termResolver): string {
+/** Rewrites the module specifiers of emitted JavaScript to the files the terminal loads (by syntax). `counted`: each import()
+ *  also reports itself to lateImports (runners and tests, never the ship build). */
+export function rewriteImports(file: string, js: string, resolver: TermResolver = termResolver, counted = false): string {
   const sf = ts.createSourceFile(file + '.js', js, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
   const edits: Edit[] = [];
   const put = (lit: ts.StringLiteralLike, to: string): void => { if (to !== lit.text) edits.push({ start: lit.getStart(sf), end: lit.end, text: JSON.stringify(to) }); };
@@ -341,6 +356,7 @@ export function rewriteImports(file: string, js: string, resolver: TermResolver 
       const r = resolver.resolve(a.text, file);
       put(a, target(r, a.text, file, false)!);
       if (r.kind === 'raw') throw new TermLoadError('TERM_IMPORT_FORM', `${rel(file)}: import() of ?raw text is not supported; use a static import`);
+      if (counted) edits.push({ start: n.getStart(sf), end: n.getStart(sf), text: '((p) => { globalThis.__hubLate?.(p); return p; })(' }, { start: n.end, end: n.end, text: ')' });
     } else if (ts.isCallExpression(n) && isRequire(n.expression)) {
       throw new TermLoadError('TERM_IMPORT_FORM', `${rel(file)}:${sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1}: ${n.expression.getText(sf)}() bypasses the terminal resolver; use an import`);
     }
@@ -438,6 +454,7 @@ export function installTermLoader(o: TermLoaderOptions): void {
     return;
   }
   installed = ctx;
+  (globalThis as { __hubLate?: typeof countLate }).__hubLate = countLate;
   const cache = transformCacheOn() ? transformCacheFor(ctx) : null;
   const loadFile = (p: string): { contents: string; loader: 'js' | 'ts' | 'tsx' } => {
     const file = termResolver.real(p);

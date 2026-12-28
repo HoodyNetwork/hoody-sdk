@@ -7,7 +7,7 @@
  / Search               Filters ▾          4 Bots  [↻ Refresh]  View options ▾█
  ▌ S Support desk                                                     ● Idle ⋯█
      Last active 19 days ago                                                  █
-      · Answers questions about the shop and drafts replies · atlas · Global  █
+      · Answers questions about my-cli and drafts replies · atlas · Global    █
       · Model Hoody Free ▂▄___                                                █
      Hub only                                                                 █
    F Front desk                                                       ● Idle ⋯█
@@ -19,6 +19,6 @@
       · atlas · Global · Model Hoody Free ▂▄___                               █
      Hub only                                                                 █
    S Scout                                                            ● Idle ⋯
-     Last active 19 days ago · Watches the shops nearby · atlas · Global
+     Last active 19 days ago · Watches similar tools · atlas · Global
       · Model Hoody Free ▂▄___
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

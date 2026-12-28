@@ -174,7 +174,9 @@ for (const look of LOOKS) {
     expect((await box(items.nth(2))).x).toBeCloseTo((await box(items.nth(1))).x, 0);
     const [rb, kb] = (await bodies(page)) as [Body, Body];
     expect(Math.round(rb.height)).toBe(SIZES[look].body);
-    expect(Math.round(kb.height)).toBe(SIZES[look].body);
+    // The shortcuts stand in a row of their own here: their body is as high as its tiles, never lower than the realms'.
+    expect(Math.round(kb.height)).toBeGreaterThanOrEqual(SIZES[look].body);
+    expect(await body(keysCard(page)).evaluate((el) => el.scrollHeight - el.clientHeight), 'nothing scrolls inside the card').toBeLessThanOrEqual(1);
   });
 
   // The one width of these where the two stand side by side, and narrow: a description on two lines makes a tile higher,

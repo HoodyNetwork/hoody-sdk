@@ -531,6 +531,91 @@ describe('Approve automatically carries over through the normal guard', () => {
     const newSid = t.eng.record!.s!;
     expect(calls(t.agent, 'yolo').filter((c) => c[1][0] === newSid).map((c) => c[1][1])).toEqual([false]);
   });
+
+  // An earlier chat that the page opened again starts Off for itself; that is nobody's choice for the next new chat.
+  const yolos = (agent: FakeAgent, sid: string) => calls(agent, 'yolo').filter((c) => c[1][0] === sid).map((c) => c[1][1]);
+  async function reloaded() {
+    const a = await setup({ script: [[{ k: 'text', text: 'ok' }], [{ k: 'text', text: 'ok' }], [{ k: 'text', text: 'ok' }]] });
+    a.eng.send('Build me a small dashboard');
+    await a.flush(2000);
+    const oldSid = a.eng.record!.s!;
+    a.eng.end();
+    const t = await setup({}, { store: a.store, agent: a.agent, reload: true });
+    await t.flush(500);
+    expect(t.eng.record?.s).toBe(oldSid);   // the page opened the earlier chat again
+    return { ...t, oldSid, before: yolos(t.agent, oldSid).length };
+  }
+  it('the page loaded with an earlier chat: the first new chat says On beforehand and starts On; the earlier chat is not switched', async () => {
+    const t = await reloaded();
+    expect(t.eng.autoAtStart()).toBe(true);
+    start(t.eng, 'List the files in this folder');
+    await t.flush(2000);
+    const newSid = t.eng.record!.s!;
+    expect(newSid).not.toBe(t.oldSid);
+    expect(yolos(t.agent, newSid)).toEqual([true]);
+    expect(yolos(t.agent, t.oldSid)).toHaveLength(t.before);
+  });
+  it('New workflow\'s start in between keeps its own Off only: the new chat after it starts On', async () => {
+    const t = await reloaded();
+    t.eng.queueStart('Make a workflow', () => undefined, undefined, true);
+    await t.flush(2000);
+    expect(yolos(t.agent, t.eng.record!.s!)).toEqual([false]);
+    start(t.eng, 'List the files in this folder');
+    await t.flush(2000);
+    expect(yolos(t.agent, t.eng.record!.s!)).toEqual([true]);
+  });
+  it('an earlier chat picked from Recent: the next new chat starts On; the picked chat stays as it was', async () => {
+    const t = await reloaded();
+    const k1 = t.eng.record!.k1;
+    t.eng.newConversation();
+    await t.flush(100);
+    expect(t.eng.openConversation(k1)).toBe(true);
+    await t.flush(500);
+    expect(t.eng.autoBefore()).toBe(false);
+    expect(t.eng.autoAtStart()).toBe(true);
+    start(t.eng, 'List the files in this folder');
+    await t.flush(2000);
+    expect(yolos(t.agent, t.eng.record!.s!)).toEqual([true]);
+    expect(yolos(t.agent, t.oldSid)).toHaveLength(t.before);
+  });
+  it('Off chosen before the first message holds for that chat: put Off before its first turn, and never On after', async () => {
+    const t = await setup({ script: [[{ k: 'text', text: 'ok' }], [{ k: 'text', text: 'ok' }]] });
+    t.eng.setAuto(false);
+    t.eng.send('Build me a small dashboard');
+    await t.flush(2000);
+    t.eng.send('And a second page');
+    await t.flush(2000);
+    const sid = t.eng.record!.s!;
+    expect(calls(t.agent, 'turn').filter((c) => c[1][0] === sid)).toHaveLength(2);
+    expect(yolos(t.agent, sid)[0]).toBe(false);
+    expect(yolos(t.agent, sid)).not.toContain(true);
+    expect(t.eng.getSnapshot().auto.on).toBe(false);
+  });
+  it('a stored chat that asks is never switched On by opening it again, nor by the next message in it', async () => {
+    const a = await setup({ script: [[{ k: 'text', text: 'ok' }], [{ k: 'text', text: 'ok' }]] });
+    a.eng.setAuto(false);
+    a.eng.send('Build me a small dashboard');
+    await a.flush(2000);
+    const sid = a.eng.record!.s!;
+    a.eng.end();
+    const t = await setup({}, { store: a.store, agent: a.agent, reload: true });
+    await t.flush(500);
+    expect(t.eng.record?.s).toBe(sid);
+    t.eng.send('And a second page');
+    await t.flush(2000);
+    expect(calls(t.agent, 'turn').filter((c) => c[1][0] === sid)).toHaveLength(2);
+    expect(yolos(t.agent, sid)).not.toContain(true);
+    expect(t.eng.getSnapshot().auto.on).toBe(false);
+  });
+  it('the person switched the earlier chat Off by hand: that is their choice, and the next new chat starts Off', async () => {
+    const t = await reloaded();
+    t.eng.setAuto(false);
+    await t.flush(500);
+    expect(t.eng.autoAtStart()).toBe(false);
+    start(t.eng, 'List the files in this folder');
+    await t.flush(2000);
+    expect(yolos(t.agent, t.eng.record!.s!)).toEqual([false]);
+  });
 });
 
 describe('the dock hands a start over once', () => {

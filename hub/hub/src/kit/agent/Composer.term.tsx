@@ -28,7 +28,7 @@ import { useStrings } from '../strings';
 import { GATE_SEND, useGateSend } from './gateSend';
 import { PickComputer } from './PickComputer';
 import { mentionAt, mentionInsert, mentionMatches, mentionSplit } from './mention';
-import { slashMatches, slashQuery, slashRunOf, type SlashCommand } from './slash';
+import { slashActive, slashMatches, slashNewName, slashRunOf, slashTyped, slashWith, SLASH_BACK_MS, type SlashBack, type SlashCommand } from './slash';
 import { KeyLine } from './termKeyLine';
 import { pastedPaths, readLocalFile } from './localFiles';
 import strings from './Conversation.strings.en.json';
@@ -47,9 +47,11 @@ export const SLASH_HOLD_MS: typeof Web.SLASH_HOLD_MS = 4000;
 /** Rows of a menu shown above the box. */
 const MENU_ROWS = 8;
 
-/** A menu above the box ("/" commands, "@" files): rows, the active one inverse, an optional note. Mouse picks too. */
-function InlineMenu({ label, rows, active, note, onPick }: { label: string; rows: readonly { key: string; label: string; mark?: string | null; description?: string; hint?: string; opens?: string }[]; active: number; note: string | null; onPick: (i: number) => void }): ReactElement {
-  const start = Math.max(0, Math.min(active - Math.floor(MENU_ROWS / 2), rows.length - MENU_ROWS));
+interface MenuRow { key: string; label: string; mark?: string | null; description?: string; hint?: string; opens?: string; why?: string }
+/** A menu above the box ("/" commands, "@" files): rows, the active one inverse, an optional note. Mouse picks too. `end`: the last
+ *  line's entries, a row each, always drawn; their indexes go on after the rows'. */
+function InlineMenu({ label, rows, end = [], active, note, onPick }: { label: string; rows: readonly MenuRow[]; end?: readonly { key: string; label: string; quiet?: boolean }[]; active: number; note: string | null; onPick: (i: number) => void }): ReactElement {
+  const start = Math.max(0, Math.min(Math.min(active, rows.length - 1) - Math.floor(MENU_ROWS / 2), rows.length - MENU_ROWS));
   const shown = rows.slice(start, start + MENU_ROWS);
   return (
     <Box dir="column" border borderColour="lineStrong" title={' ' + label + ' '} padX={1} shrink={0} sem={{ role: 'listbox', name: label }}>
@@ -61,12 +63,22 @@ function InlineMenu({ label, rows, active, note, onPick }: { label: string; rows
           <Box key={r.key} dir="row" gap={1} onPress={() => onPick(i)} {...rowGround({ cursor: on, focused: true })} sem={{ role: 'option', name: r.label, selected: on }}>
             <Text bold={on} shrink={0}><Text colour="focus">{gutterText(on ? 'cursor' : 'none')}</Text>{' ' + r.label + (r.hint ? ' ' + r.hint : '')}</Text>
             {r.mark ? <Text colour="warn" shrink={0}>{r.mark}</Text> : null}
-            {r.description ? <Text colour="muted" truncate grow={1}>{r.description}</Text> : null}
+            {/* One line a row: what the mark means goes before what the command does. */}
+            {r.why || r.description ? <Text colour="muted" truncate grow={1}>{r.why ?? r.description}</Text> : null}
             {r.opens ? <Text colour="faint" shrink={0}>{r.opens}</Text> : null}
           </Box>
         );
       })}
       {rows.length > MENU_ROWS ? <Text colour="faint">{`${start + 1}-${start + shown.length} / ${rows.length}`}</Text> : null}
+      {end.map((e, j) => {
+        const i = rows.length + j;
+        const on = i === active;
+        return (
+          <Box key={'end ' + e.key} dir="row" onPress={() => onPick(i)} {...rowGround({ cursor: on, focused: true })} sem={{ role: 'option', name: e.label, selected: on }}>
+            <Text bold={on} truncate {...(e.quiet && !on ? { colour: 'muted' as const } : {})}><Text colour="focus">{gutterText(on ? 'cursor' : 'none')}</Text>{(e.quiet ? '   ' : ' + ') + e.label}</Text>
+          </Box>
+        );
+      })}
     </Box>
   );
 }
@@ -149,16 +161,23 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
   const over = n > p.max;
   // "/" menu
   const [slashOn, setSlashOn] = useState(false);
-  const [slashAt, setSlashAt] = useState(0);
-  const query = p.slash && slashOn ? slashQuery(composerPlain(draft)) : null;
-  const matches = query === null || !p.slash ? [] : slashMatches(p.slash.items, query);
+  // The row the person chose; null while they chose none (slashActive says which one Enter takes then).
+  const [slashAt, setSlashAt] = useState<number | null>(null);
+  const query = p.slash && slashOn ? slashTyped(p.slash, composerPlain(draft)) : null;
+  // A text the host offers one thing for (a link): that alone is the menu.
+  const offer = query ? p.slash?.offer?.(query) ?? null : null;
+  const matches = query === null || !p.slash || offer ? [] : slashMatches(p.slash.items, query);
   const slashShown = query !== null;
-  const active = Math.min(slashAt, Math.max(0, matches.length - 1));
-  const slashNote = !p.slash || !slashShown ? null
+  const ends = offer ? [offer] : p.slash?.end ?? [];
+  const endText = query === null || offer ? query ?? '' : slashNewName(query);
+  const slashCount = slashShown ? matches.length + ends.length : 0;
+  const active = offer ? 0 : p.slash && query !== null ? slashActive(p.slash, query, matches.length, slashAt) : -1;
+  const slashNote = !p.slash || !slashShown || offer ? null
     : p.slash.reading ? t('agent.slashReading')
       : p.slash.failed ? t('agent.slashFailed')
         : matches.length === 0 ? (query === '' ? t('agent.slashNone') : t('agent.slashNoMatch', { query })) : null;
-  const slashRows = matches.map((c) => ({ key: c.name, label: t('agent.slashName', { name: c.name }), mark: c.untrusted ? t('agent.slashUntrusted') : null, description: c.description, ...(c.hint ? { hint: c.hint } : {}), ...(c.opens ? { opens: c.opens } : {}) }));
+  const slashRows = matches.map((c) => ({ key: c.name, label: t('agent.slashName', { name: c.name }), mark: c.mark ?? (c.untrusted ? t('agent.slashUntrusted') : null), description: c.description, ...(c.hint ? { hint: c.hint } : {}), ...(c.opens ? { opens: c.opens } : {}), ...(c.why ? { why: c.why } : {}) }));
+  const slashEnds = query === null ? [] : ends.map((e) => ({ key: e.key, label: e.label(endText), ...(e.quiet ? { quiet: true } : {}) }));
   const declined = useRef<string | null>(null);
   const pick = (c: SlashCommand) => {
     const name = t('agent.slashName', { name: c.name });
@@ -168,6 +187,28 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
     } else p.setDraft(name + ' ');
     setSlashOn(false);
     ed.current?.focus();
+  };
+  // What a pick opened beside the message ends here, on the draft as it stands then. The panel gives the focus back to the box a
+  // moment after it closed: the menu opens again with it (`menuBack`, until when).
+  const latest = useRef(p);
+  latest.current = p;
+  const menuBack = useRef(0);
+  const slashBack: SlashBack = (name) => {
+    const now = latest.current;
+    const plain = composerPlain(now.draft);
+    const typed = now.slash ? slashTyped(now.slash, plain) : null;
+    if (name !== undefined) { setSlashOn(false); now.setDraft(slashWith(name, typed === null ? plain : '')); }
+    else if (typed !== null) { menuBack.current = Date.now() + SLASH_BACK_MS; setSlashOn(true); now.slash?.open?.(); }
+    ed.current?.focus();
+  };
+  /** The pick of the menu's row `i`: a command, one that is looked at first, or an entry of the last line. */
+  const pickAt = (i: number) => {
+    menuBack.current = 0;
+    const c = matches[i];
+    if (c && !c.look) { pick(c); return; }
+    setSlashOn(false);
+    if (c) c.look?.(slashBack);
+    else if (query !== null) ends[i - matches.length]?.onPick(endText, slashBack);
   };
   useEffect(() => {
     const name = declined.current;
@@ -227,9 +268,9 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
     if (mentionShut !== null && (!tk || tk.start !== mentionShut)) setMentionShut(null);
   };
   const onDraft = (v: string) => {
-    if (p.slash && composerPlain(draft) === '' && slashQuery(composerPlain(v)) !== null) { setSlashOn(true); setSlashAt(0); p.slash.open?.(); }
-    else if (slashOn && slashQuery(composerPlain(v)) === null) setSlashOn(false);
-    else if (slashOn) setSlashAt(0);
+    if (p.slash && composerPlain(draft) === '' && slashTyped(p.slash, composerPlain(v)) !== null) { setSlashOn(true); setSlashAt(null); p.slash.open?.(); }
+    else if (slashOn && (!p.slash || slashTyped(p.slash, composerPlain(v)) === null)) setSlashOn(false);
+    else if (slashOn) setSlashAt(null);
     setMentionIdx(0);
     p.onTyping(true);
     p.setDraft(v);
@@ -239,7 +280,7 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
     if (composerPlain(draft) !== '') return;
     p.setDraft('/');
     setSlashOn(true);
-    setSlashAt(0);
+    setSlashAt(null);
     p.slash?.open?.();
     ed.current?.focus();
   };
@@ -283,8 +324,8 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
   const pathEd = useRef<ComposeHandle | null>(null);
   useEffect(() => { if (attachOpen) pathEd.current?.focus(); }, [attachOpen]);
   const [fileNote, setFileNote] = useState<string | null>(null);
-  const attachPaths = async (paths: readonly string[]) => {
-    if (!p.onAddFiles) return;
+  /** Never rejects (readLocalFile answers a failed read as refused): the files that could be read. */
+  const readPaths = async (paths: readonly string[]): Promise<readonly File[]> => {
     const files: File[] = [];
     const refused: string[] = [];
     const from = chat;
@@ -292,19 +333,22 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
     setReadingFiles(true);
     try {
       for (const x of paths) {
-        const r = await readLocalFile(x);
+        const r = await readLocalFile(x, p.pathMax);
         if (r.k === 'file') files.push(r.file);
+        // A host that holds Send back for a file that is missing says it above the box; it is told before this read ends, so that
+        // nothing goes in between.
+        else if (p.onPathRefused) p.onPathRefused(x.split('/').pop() || x, tt(`file.${r.why}`, { path: x }));
         else refused.push(tt(`file.${r.why}`, { path: x }));
       }
-      if (chatNow.current !== from) return;
-      setFileNote(refused.length ? refused.join(' ') : null);
-      // From here on the host holds a send back itself until it has taken them.
-      if (files.length) p.onAddFiles(files);
+      if (chatNow.current === from) setFileNote(refused.length ? refused.join(' ') : null);
+      return files;
     } finally {
       readsOut.current--;
       if (readsOut.current === 0) setReadingFiles(false);
     }
   };
+  // The host gets the read itself, at the press: the files belong to that draft, also when this box is gone before the disk answers.
+  const attachPaths = (paths: readonly string[]) => { if (p.onAddFiles && paths.length > 0) p.onAddFiles(readPaths(paths)); };
   /** PgUp / PgDn in an open menu: a menu's height up or down, held at its ends; null: another key. */
   const paged = (k: { name: string; shift?: boolean; ctrl?: boolean; meta?: boolean }, at: number, n: number): number | null => {
     if ((k.name !== 'pagedown' && k.name !== 'pageup') || k.shift || k.ctrl || k.meta || n === 0) return null;
@@ -312,15 +356,19 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
   };
   const keys = (k: { name: string; shift?: boolean; ctrl?: boolean; meta?: boolean; repeated?: boolean }): boolean => {
     repeated.current = k.repeated === true;
+    // Takes the open list's row. The keypad's Enter is a key of its own in some terminals, and it sends as Enter does (Compose).
+    const takes = (k.name === 'return' || k.name === 'kpenter' || k.name === 'tab') && !k.shift && !k.ctrl && !k.meta;
     if (slashShown) {
-      if (k.name === 'escape') { setSlashOn(false); return true; }
-      const to = paged(k, active, matches.length);
+      if (k.name === 'escape') { menuBack.current = 0; setSlashOn(false); return true; }
+      const to = paged(k, Math.max(active, 0), slashCount);
       if (to !== null) { setSlashAt(to); return true; }
-      if ((k.name === 'down' || k.name === 'up') && !k.shift && !k.ctrl && !k.meta && matches.length > 0) {
-        setSlashAt((active + (k.name === 'down' ? 1 : matches.length - 1)) % matches.length);
+      if ((k.name === 'down' || k.name === 'up') && !k.shift && !k.ctrl && !k.meta && slashCount > 0) {
+        // From no row at all: down is the first, up the last.
+        setSlashAt(k.name === 'down' ? (active + 1) % slashCount : (Math.max(active, 0) + slashCount - 1) % slashCount);
         return true;
       }
-      if ((k.name === 'return' || k.name === 'tab') && !k.shift && !k.ctrl && !k.meta && matches.length > 0) { pick(matches[active] as SlashCommand); return true; }
+      // Tab takes a command, or the row the person went to; with nothing chosen on the last line it leaves the box as ever.
+      if (takes && active >= 0 && (k.name !== 'tab' || active < matches.length || slashAt !== null)) { pickAt(active); return true; }
     }
     if (mentionShown && token) {
       if (k.name === 'escape') { setMentionShut(token.start); return true; }
@@ -330,7 +378,7 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
         setMentionIdx((mActive + (k.name === 'down' ? 1 : entries.length - 1)) % entries.length);
         return true;
       }
-      if ((k.name === 'return' || k.name === 'tab') && !k.shift && !k.ctrl && !k.meta && entries.length > 0) { pickMention(mActive); return true; }
+      if (takes && entries.length > 0) { pickMention(mActive); return true; }
     }
     if (k.name === 'escape' && p.onEmptyEscape) {
       if (draft === '') p.onEmptyEscape();
@@ -341,6 +389,17 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
   const armed = p.auto?.shown === true;
   const live = isValidElement(p.talk);
   const counter = n >= Math.floor(p.max * COUNTER_SHARE) ? <Text colour={over ? 'danger' : 'muted'}>{(over ? '! ' : '') + t('agent.counter', { n: formatNumber(n), max: formatNumber(p.max) })}</Text> : null;
+  // More places to add files from (the host's own pickers) follow the file-by-path item in one menu.
+  const plus = p.onAddFiles ? ((p.addMenu && p.addMenu.length > 0) || p.addOff
+    ? <ActionMenu
+        items={[
+          ...(p.addOff?.cure ? [p.addOff.cure] : []),
+          { id: 'upload', label: p.uploadLabel ?? tt('attach'), description: p.attachLabel ?? t('agent.attach'), ...(p.addOff ? { isDisabled: true, disabledReason: p.addOff.why } : {}), onAction: () => setAttachOpen((v) => !v) },
+          ...(p.addMenu ?? []),
+        ]}
+        icon="plus" size="sm" placement="top start" label={t('agent.add')}
+      />
+    : <RowButton label={'+ ' + (p.attachLabel ?? tt('attach'))} onPress={() => setAttachOpen((v) => !v)} />) : null;
   const sendOff = (!p.canSend && !hostCmd) || listHold || fileHold;
   // "/" and "@" are named only while they open a list (an agent's pane or a Bot's chat may have neither): "/" in an empty box, "@"
   // while the "/" list is not open. The Page keys scroll what is behind only while neither list is open.
@@ -349,7 +408,7 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
     <Box dir="column" shrink={0} {...(p.flush ? {} : { padX: 1 })}>
       <Notes notes={p.notes} hold={holdWhy} ranHost={ranHost} maySend={maySend} />
       {live ? p.captions : null}
-      {slashShown ? <InlineMenu label={t('agent.slashList')} rows={slashRows} active={active} note={slashNote} onPick={(i) => pick(matches[i] as SlashCommand)} /> : null}
+      {slashShown ? <InlineMenu label={t('agent.slashList')} rows={slashRows} end={slashEnds} active={active} note={slashNote} onPick={pickAt} /> : null}
       {mentionShown ? <InlineMenu label={t('agent.mentionList')} rows={mentionRows} active={mActive} note={mentionNote} onPick={pickMention} /> : null}
       {p.attachments.length > 0 ? (
         <Box dir="row" gapX={2} wrap shrink={0} sem={{ role: 'list', name: t('agent.attList') }}>
@@ -376,7 +435,7 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
           handle={ed}
           onFocusChange={(f) => {
             setFocused(f);
-            if (f) p.onTyping(!!draft);
+            if (f) { p.onTyping(!!draft); if (Date.now() < menuBack.current) setSlashOn(true); }
             else { p.onTyping(false); setSlashOn(false); if (token) setMentionShut(token.start); }
           }}
           sem={{ name: p.label ?? t('agent.composer') }}
@@ -388,7 +447,7 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
           <Compose
             value={path}
             onChange={(v) => setPath(v.replace(/\n/g, ''))}
-            onSubmit={() => { const ps = pastedPaths(path) ?? (path.trim() ? [path.trim()] : []); setPath(''); setAttachOpen(false); void attachPaths(ps); ed.current?.focus(); }}
+            onSubmit={() => { const ps = pastedPaths(path) ?? (path.trim() ? [path.trim()] : []); setPath(''); setAttachOpen(false); attachPaths(ps); ed.current?.focus(); }}
             onKey={(k) => { if (k.name === 'escape') { setAttachOpen(false); ed.current?.focus(); return true; } return false; }}
             onFocusChange={(f) => { if (!f && path.trim() === '') setAttachOpen(false); }}
             handle={pathEd}
@@ -401,6 +460,7 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
       {live ? (
         <Box dir="row" gap={2} shrink={0}>
           {p.talk}
+          {p.addOff !== undefined ? plus : null}
           {armed ? <Text colour="warn">{t('agent.auto') + ': ' + t('agent.autoOn')}</Text> : null}
           {p.sendWhy ? <Text colour="muted">{p.sendWhy}</Text> : null}
           {counter}
@@ -409,10 +469,7 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
         // Two groups so a narrow row wraps as whole groups (a grow spacer in a wrapping row takes a line of its own).
         <Box dir="row" gapX={2} gapY={0} shrink={0} wrap justify="between">
           <Box dir="row" gapX={2} wrap shrink={1}>
-          {/* More places to add files from (the host's own pickers) follow the file-by-path item in one menu. */}
-          {p.onAddFiles ? (p.addMenu && p.addMenu.length > 0
-            ? <ActionMenu items={[{ id: 'upload', label: tt('attach'), description: p.attachLabel ?? t('agent.attach'), onAction: () => setAttachOpen((v) => !v) }, ...p.addMenu]} icon="plus" size="sm" placement="top start" label={t('agent.add')} />
-            : <RowButton label={'+ ' + (p.attachLabel ?? tt('attach'))} onPress={() => setAttachOpen((v) => !v)} />) : null}
+          {plus}
           {p.slash ? <RowButton label={'/ ' + t('agent.slash')} onPress={openSlash} disabled={composerPlain(draft) !== ''} why={composerPlain(draft) === '' ? undefined : t('agent.slashEmptyOnly')} /> : null}
           {p.auto ? (
             <Box dir="row" gap={1}>

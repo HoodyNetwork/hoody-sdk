@@ -118,7 +118,7 @@ const historyFor = (key: string): { data: { runs: HistoryRun[] } } => ({ data: {
 const histories = Object.fromEntries(model(base()).rows.map((r) => [`history:${r.key}`, historyFor(r.key)]));
 
 const press = { outcome: 'done' as const };
-const same = { ...histories, reveal: { outcome: 'done' as const, data: { text: 'restic backup /home --password-file /root/.pw --token=abc123' } }, describe: { outcome: 'done' as const, data: { next: [1, 2, 3, 4, 5].map((n) => NOW + n * 24 * HOUR) } }, act: press, save: press };
+const same = { ...histories, reveal: { outcome: 'done' as const, data: { text: 'restic backup /home --password-file /root/.pw --token=abc123' } }, describe: { outcome: 'done' as const, data: { next: [1, 2, 3, 4, 5].map((n) => NOW + n * 24 * HOUR) } }, act: press, save: press, readTime: { outcome: 'done' as const, data: '{"repeat":"daily","time":"08:00"}' } };
 
 const small = base({
   cron: { ...complete(entries.slice(0, 2)), hand: [], caps },
@@ -133,6 +133,8 @@ export default defineFixtures({
   states: {
     many: { computer: { data: computer }, schedules: { data: base() }, ...same },
     small: { computer: { data: computer }, schedules: { data: small }, ...same },
+    // A current agent says in which realm a loop's chat is, so the loop leads to that chat.
+    'loop-chat': { computer: { data: computer }, schedules: { data: base({ loop: { ...complete(loops.map((l) => ({ ...l, realm: fixtureWorld.realms[0]!.id }))), caps } }) }, ...same },
     attention: {
       computer: { data: computer },
       schedules: { data: base({ cron: { ...complete(entries.filter((e) => e.id === 'a3')), hand: [], caps }, exec: complete([execs[1] as RawExec]), curl: complete([curls[1] as RawCurl]), loop: { ...complete([loops[1] as RawLoop]), caps } }) },
@@ -193,13 +195,20 @@ export default defineFixtures({
     'act-slow': { computer: { data: computer }, schedules: { data: base() }, ...same, act: { outcome: 'done', delayMs: 4000 } },
     'save-pending': { computer: { data: computer }, schedules: { data: base() }, ...same, save: { outcome: 'pending' } },
     'save-failed': { computer: { data: computer }, schedules: { data: base() }, ...same, save: { outcome: 'failed', code: 'invalid' } },
+    'save-slow': { computer: { data: computer }, schedules: { data: base() }, ...same, save: { outcome: 'done', delayMs: 60000 } },
+    // The AI's answer about the time in a new task: words without a time, and one that is still to come.
+    'time-none': { computer: { data: computer }, schedules: { data: base() }, ...same, readTime: { outcome: 'done', data: '{"repeat":"none"}' } },
+    'time-slow': { computer: { data: computer }, schedules: { data: base() }, ...same, readTime: { outcome: 'done', data: '{"repeat":"none"}', delayMs: 60000 } },
     // A saved line from before the kit checked the hour: the editor opens on it and says which part is wrong.
     'preview-error': { computer: { data: computer }, schedules: { data: base({ cron: { ...complete([...entries, { user: 'user', id: 'a8', name: 'night-sweep', command: 'bash ~/bin/sweep.sh', schedule: '0 24 * * *', schedule_human: '', enabled: true, run_reports: true, next_runs: [] }]), hand, caps } }) }, ...same },
   },
 });
 
-/** Where the terminal page gate draws a state that is seen on a schedule's own detail, not on the list (StateOpen). */
+/** Where the terminal page gate draws a state that is seen on a schedule's own detail or in the New schedule window, not on the list (StateOpen). */
 export const stateOpens: Readonly<Record<string, StateOpen>> = {
   'history-timeout': { path: '?sel=cron%3Auser%2Fa1' },
   'history-sign-in': { path: '?sel=cron%3Auser%2Fa1' },
+  'save-slow': { path: '?edit=new' },
+  'time-none': { path: '?edit=new' },
+  'time-slow': { path: '?edit=new' },
 };

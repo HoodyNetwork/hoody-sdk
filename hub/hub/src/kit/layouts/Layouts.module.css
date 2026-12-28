@@ -406,6 +406,10 @@
 .fillFaq .tableBody {
   flex: none;
   min-height: auto;
+
+  /* The page scrolls, never the table: it keeps no room for a bar (DataTable.module.css). */
+  --table-gutter: auto;
+  --table-room: 0px;
 }
 
 .tabPanel {
@@ -2061,6 +2065,8 @@ button.stripBtn:focus-visible {
   .fill .tableBody {
     flex: none;
     min-height: auto;
+    --table-gutter: auto;
+    --table-room: 0px;
   }
 
   .paneBody,

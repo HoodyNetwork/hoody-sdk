@@ -9,7 +9,9 @@ import { OverlayHost } from '../../term/prim/Overlay';
 import { createTermHistory } from '../../term/app/history';
 import { parseSearch, stringifySearch } from '../../term/app/router';
 import { act, getByRole, queryByRole, semanticsOf } from '../../term/prim/semantics';
+import { switchLosses } from '@core';
 import { Drawer } from './Overlays';
+import strings from './strings.en.json';
 
 let t: TestTerm | null = null;
 afterEach(() => { t?.renderer.destroy(); t = null; });
@@ -27,6 +29,15 @@ async function mount() {
   await settled();
   return router;
 }
+
+test('typed text in an open drawer is named to q and a realm switch, until the drawer is gone', async () => {
+  await mount();
+  expect(switchLosses()).toEqual([strings.unsavedLoss]);
+  t!.renderer.destroy();
+  t = null;
+  for (let i = 0; i < 20 && switchLosses().length > 0; i++) await new Promise((r) => setTimeout(r, 10));
+  expect(switchLosses()).toEqual([]);
+});
 
 test('× on the drawer with a leave question open, then Keep editing: a later trip is asked again', async () => {
   const router = await mount();

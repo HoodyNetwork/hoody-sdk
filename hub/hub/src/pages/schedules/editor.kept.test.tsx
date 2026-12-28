@@ -10,6 +10,7 @@ import defaultFixtures from './fixtures';
 import type { RawSchedules } from './logic';
 import page from './page';
 import strings from './strings.en.json';
+import { box, fillCommand, newWindow } from './testNew';
 
 const raw = (defaultFixtures.states.many!.schedules as { data: RawSchedules }).data;
 const S = vi.hoisted(() => ({ data: null as unknown, status: 'running', lifecycle: undefined as string | undefined, ver: 0, listeners: new Set<() => void>() }));
@@ -39,11 +40,13 @@ const CMD = 'restic backup /home /srv --exclude node_modules';
 const typedIn = async (path: string) => {
   await renderPage(page, { path });
   const d = await screen.findByRole('dialog', undefined, { timeout: 8000 });
-  if (path.endsWith('new')) await userEvent.click(within(d).getByRole('button', { name: new RegExp(strings['new.cmd']) }));
-  await userEvent.type(within(d).getByRole('textbox', { name: new RegExp(`^${strings['e.cmd']}`) }), CMD);
+  if (path.endsWith('new')) await fillCommand(CMD);
+  else await userEvent.type(within(d).getByRole('textbox', { name: new RegExp(`^${strings['e.cmd']}`) }), CMD);
 };
 const drawer = () => within(screen.getByRole('dialog'));
-const field = () => drawer().getByRole('textbox', { name: new RegExp(`^${strings['e.cmd']}`) });
+/** The command's field, in the Edit drawer and in the New window. */
+const field = () => drawer().getByRole('textbox', { name: new RegExp(`^(${strings['e.cmd']}|${strings['nw.cmd'].replace('?', '\\?')})`) });
+const off = (key: 'ed.save' | 'ed.create') => { const b = drawer().getByRole('button', { name: strings[key] }); return b.hasAttribute('disabled') || b.getAttribute('aria-disabled') === 'true'; };
 const EDIT = '/schedules?edit=cron%3Auser%2Fa1';
 
 describe('the schedule drawer keeps what was typed', () => {
@@ -70,11 +73,11 @@ describe('the schedule drawer keeps what was typed', () => {
     change({ status: 'stopped' });
     expect(field()).toHaveValue(CMD);
     expect(drawer().getByText(strings['st.title.stopped'])).toBeInTheDocument();
-    expect(drawer().getByRole('button', { name: strings[button] })).toBeDisabled();
+    expect(off(button)).toBe(true);
     change({ status: 'running' });
     expect(field()).toHaveValue(CMD);
     expect(drawer().queryByText(strings['st.title.stopped'])).toBeNull();
-    await waitFor(() => expect(drawer().getByRole('button', { name: strings[button] })).toBeEnabled());
+    await waitFor(() => expect(off(button)).toBe(false));
   });
 
   it('the computer stops before the page\'s first read has answered: a new schedule stays as typed; closed, the page says that it is stopped', async () => {
@@ -119,20 +122,16 @@ describe('the schedule drawer keeps what was typed', () => {
     expect(drawer().getByRole('button', { name: strings['ed.save'] })).toBeDisabled();
   });
 
-  it('New schedule says it at its first step and at the assistant\'s too, and no longer once the computer runs again', async () => {
+  it('New schedule says it before anything is written too, and no longer once the computer runs again', async () => {
     await renderPage(page, { path: '/schedules?edit=new' });
-    await screen.findByRole('dialog', undefined, { timeout: 8000 });
-    change({ status: 'stopped' });
-    expect(drawer().getByText(strings['new.pick'])).toBeInTheDocument();
-    expect(drawer().getByText(strings['st.title.stopped'])).toBeInTheDocument();
-    change({ status: 'running' });
-    expect(drawer().queryByText(strings['st.title.stopped'])).toBeNull();
-    await userEvent.click(drawer().getByRole('button', { name: new RegExp(strings['new.agent']) }));
-    const box = drawer().getByRole('textbox', { name: new RegExp(`^${strings['new.agentWhat']}`) });
+    const words = box(await newWindow(), 'ai');
+    await userEvent.click(words);
     change({ status: 'stopped' });
     expect(drawer().getByText(strings['st.title.stopped'])).toBeInTheDocument();
     // The line comes in beside the box, not in its place: the person goes on typing where they were.
-    expect(document.activeElement).toBe(box);
+    expect(document.activeElement).toBe(words);
+    change({ status: 'running' });
+    expect(drawer().queryByText(strings['st.title.stopped'])).toBeNull();
   });
 
   it('a link to a schedule that is not listed opens no drawer', async () => {

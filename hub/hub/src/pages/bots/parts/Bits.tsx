@@ -18,6 +18,7 @@ export function DrawerFooter({
   waiting,
   pending,
   isDisabled,
+  disabledReason,
   quiet,
 }: {
   note?: ReactNode;
@@ -31,6 +32,8 @@ export function DrawerFooter({
   /** The send's outcome is unknown: the drawer closes without asking to discard. */
   pending?: boolean;
   isDisabled?: boolean;
+  /** What the disabled primary waits for: read out, and shown at the button (kit Button). */
+  disabledReason?: string;
   /** A step inside the form has the main button now (a sign-in): this one stays quiet until it is done. */
   quiet?: boolean;
 }) {
@@ -46,7 +49,7 @@ export function DrawerFooter({
       {note && <div className={s.drawerFooterNote}>{note}</div>}
       <div className={s.drawerFooterActions}>
         <DrawerCancel label={cancelLabel} />
-        <Button variant={quiet ? 'secondary' : 'primary'} busy={busy || waiting} isDisabled={isDisabled} onPress={onSubmit}>
+        <Button variant={quiet ? 'secondary' : 'primary'} busy={busy || waiting} isDisabled={isDisabled} {...(disabledReason !== undefined ? { disabledReason } : {})} onPress={onSubmit}>
           {submitLabel}
         </Button>
       </div>

@@ -127,19 +127,6 @@ export function snapTakenProved(identity: unknown, answers: readonly (readonly u
   return e.lists.every((l) => l.items.some((s) => s.label === label)) ? 'applied' : undefined;
 }
 
-/** The list a read made for a press answered, or null when it is not that: the read failed, has no data, or its data
- *  is not newer than the press (a read that was cancelled, as when the tab is left or core cancels it, resolves with
- *  what was kept before it: that is not a fresh answer). `press.at` is the press and `press.had` the stamp of the list
- *  held at the press, both this device's clock in ms. An answer stamped in the very millisecond of the press counts
- *  only when it is newer than the list held then: a kept list that landed in that millisecond never does. */
-export function freshList(
-  result: { readonly isError: boolean; readonly data: SnapshotList | undefined; readonly dataUpdatedAt: number } | null | undefined,
-  press: { readonly at: number; readonly had: number },
-): readonly Snapshot[] | null {
-  if (!result || result.isError || result.data === undefined) return null;
-  return result.dataUpdatedAt > press.at || (result.dataUpdatedAt === press.at && result.dataUpdatedAt > press.had) ? result.data.items : null;
-}
-
 /** Whether the tab's own read of the VM names another VM than the screen shows under the name. An id either side lacks
  *  says nothing (the screen's own guard covers a VM that cannot be told apart). */
 export const vmReadDisagrees = (shown: string, read: string | null | undefined): boolean =>

@@ -9,7 +9,7 @@
 // the engine's own resend, retry and take-back on a row whose outcome is DEFINITE (Not sent; the prompt of a failed turn), and a
 // journaled engine puts a resent row under a NEW key because the old one was refused, never an unknown one. The engine writes
 // its key to the journal before the first request; this module only reads.
-import { makeT } from '@kit';
+import { levelRefused, makeT } from '@kit';
 import { approvers } from '@kit/agent/approver-live';
 import { approverFactOf, activateSource, type Readiness } from '@kit/agent/activate';
 import { leases } from '@kit/agent/lease';
@@ -17,7 +17,7 @@ import type { RateLimitReading } from '@kit/agent/rateLimit';
 import type { ActiveConversationProvider, StartAt, StartAuto, StartDoor, StartOpts, StartPhase, StartState, Starter } from '@kit/agent/conversationsActive';
 import { can, type Action, type Capability } from '@kit/agent/capability';
 import { createShellJobStops, type JobAttemptView, type ShellJobStops, type ShellJobStopsSnapshot, type StopResult } from '@kit/agent/shellJobStop';
-import { fixtureModeActive, hostEnv, type Target } from '@core';
+import { fixtureModeActive, hostEnv, providers, type Target } from '@core';
 import type { ActiveSource, Answer, AskRetryConfirmation, DraftFile, ConvRef, ConvSnapshot, Decision, Draft, ForkOutcome, ForkRowView, GateRef, PendingRef, SendOutcome, TakeBack, WithdrawOutcome } from '@kit/agent/source';
 import * as A from './attach';
 import { objectUrl } from './objectUrl';
@@ -192,7 +192,7 @@ export function forkOutcome(o: F.ForkOutcome): ForkOutcome {
 }
 
 /** Adapts a retained Ask engine to the kit's active conversation interface. */
-export function engineActive(handle: { current(): AskEngine; release(): void; onSwap?(fn: () => void): () => void }, ref: ConvRef, host: () => Host, deps: ActiveDeps = liveDeps()): EngineActive {
+export function engineActive(handle: { current(): AskEngine; release(): void; copied?(): void; onSwap?(fn: () => void): () => void }, ref: ConvRef, host: () => Host, deps: ActiveDeps = liveDeps()): EngineActive {
   const source = engineSource(handle, ref, host);
   const eng = (): AskEngine => handle.current();
   // The read source cannot say the chat's approval mode (it is read-only and every write is refused for that). The mode is a fact
@@ -831,6 +831,7 @@ export function engineActive(handle: { current(): AskEngine; release(): void; on
     ...active,
     // Offered only once the agent names it: without the name every press would end at "your agent is too old".
     get continueOnHoody() { return L.capOn(eng().getSnapshot().version, ON_HOODY_CAP) ? active.continueOnHoody : undefined; },
+    get keepsLevel() { return L.capOn(eng().getSnapshot().version, providers.CAPS.sessionEffort); },
     validateTrim: read.validateTrim, stopTrackingTrim: read.stopTrackingTrim, refreshHistory: read.refreshHistory,
     removeEarlier: read.removeEarlier,
     // activateSource asks the table alone; the adapter's own refusals come first here too.
@@ -954,13 +955,13 @@ interface Place {
 }
 const places = new Map<string, Place>();
 /** Create keys this page is done with, per place key: the person took them off with Stop tracking, or this page's own start of them
- *  ended on a verdict (opened, notSent). Never taken up again on this page (memory only, so a new page shows an unproven one once
- *  more). Kept apart from the place, which goes when nobody holds it. */
+ *  ended on a verdict (opened, notSent). Never taken up again on this page. Memory only; the ones the person stopped are kept in the
+ *  browser too (the engine's releaseCreate), so no new page shows them. Kept apart from the place, which goes when nobody holds it. */
 const untracked = new Map<string, Set<string>>();
 function doneWith(p: Place, k1: string | null | undefined): void {
   if (k1) (untracked.get(p.key) ?? untracked.set(p.key, new Set()).get(p.key)!).add(k1);
 }
-const NONE: StartPhase = Object.freeze({ k: 'none' }) as StartPhase;
+const NONE: StartPhase = Object.freeze({ k: 'none' }) as StartPhase, STOPPED: StartPhase = Object.freeze({ k: 'none', stopped: true }) as StartPhase;
 const OPEN: StartDoor = Object.freeze({ ok: true }) as StartDoor;
 
 /** The starter of one place, a new hold on it. Null without an account or a named computer, or for All realms. */
@@ -1038,6 +1039,14 @@ function refresh(p: Place): void {
   const e = attach(p);
   takeUp(p, e);
   const r = p.run;
+  // Stopped in another window of this browser: it goes here too.
+  if (r?.k1 && r.unknown && !r.watched && !r.checking && r.eng.stoppedCreate(r.k1)) {
+    doneWith(p, r.k1);
+    endRun(p);
+    p.phase = STOPPED;
+    publishIn(p, e);
+    return tidy(p);
+  }
   if (r) {
     // The row is known once the engine sent it; the create key once its record was made.
     if (r.watched && !r.uid) r.uid = r.eng.startRow();
@@ -1091,12 +1100,12 @@ function opened(p: Place, sid: string, handle: string): void {
   publishIn(p);
   tidy(p);
 }
-function notSent(p: Place, reason: string | null): void {
+function notSent(p: Place, reason: string | null, level?: C.UserMsg['level']): void {
   doneWith(p, p.run?.k1);
   endRun(p);
   // The row's own reason when it is one of these words (the realm default unread, the record not kept), else the plain one.
   const key = (reason && Object.hasOwn(strings, reason) ? reason : 'ask.startNotSent') as Parameters<typeof words>[0];
-  p.phase = Object.freeze({ k: 'notSent', why: words(key), ...pickFor(reason) }) as StartPhase;
+  p.phase = Object.freeze({ k: 'notSent', why: (level && levelRefused(level)) || words(key), ...pickFor(reason), ...(level ? { level: true } : {}) }) as StartPhase;
   publishIn(p);
   tidy(p);
 }
@@ -1109,7 +1118,7 @@ function told(p: Place, r: Run, o: StartOutcome, row: string | null): void {
   // A proven session beats every first-message outcome (it is `opened`, never `notSent`).
   const sid = r.k1 ? r.eng.sessionOfKey(r.k1) : null;
   if (sid) return opened(p, sid, r.eng.handle());
-  if (o === 'notSent') return notSent(p, st?.reason ?? null);
+  if (o === 'notSent') return notSent(p, st?.reason ?? null, st?.level);
   // `sent` without a proven session, or `unknown`: the key is kept. A tell that ended the watch leaves the key to the journal.
   r.unknown = true;
   if (o !== 'unknown' || !r.eng.startRow()) r.watched = false;
@@ -1176,6 +1185,7 @@ function startIn(p: Place, text: string, o: StartOpts): boolean {
     ...(o.model !== undefined ? { model: o.model } : {}),
     ...(o.claude !== undefined ? { claude: { model: o.claude.model } } : {}),
     ...(o.antigravity !== undefined ? { antigravity: { model: o.antigravity.model, ...(o.antigravity.effort !== undefined ? { effort: o.antigravity.effort } : {}) } } : {}),
+    ...(o.effort !== undefined ? { effort: o.effort } : {}),
     ...(o.cwd !== undefined ? { cwd: o.cwd } : {}),
     strict: o.strict,
     helperGates: true,

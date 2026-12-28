@@ -13,16 +13,6 @@
   .page { padding-block-start: var(--sp-9); }
 }
 
-.emblem {
-  display: grid;
-  place-items: center;
-  inline-size: var(--sp-8);
-  block-size: var(--sp-8);
-  border-radius: var(--r-0);
-  background: var(--hx-acc-ink);
-  color: var(--hx-acc);
-}
-
 .composer { min-inline-size: 0; }
 
 /* When the kit flips above the trigger it pins the bottom. Reserve the shell bar at the other edge
@@ -158,6 +148,9 @@ button.sug:focus-visible { outline: none; box-shadow: var(--focus-ring-inset); }
 
 @container content (width < 600px) {
   .suggestions { grid-template-columns: minmax(0, 1fr); padding-block-start: var(--sp-3); }
+
+  /* With a thinking level there are four chips: they get two lines, so none of their names is cut. */
+  .four { flex-wrap: wrap; }
   .page { padding-block: var(--sp-2); }
   .sug, .sugDaily { flex-direction: row; padding: var(--sp-3); }
   button.sug { padding-inline-end: var(--sp-8); }

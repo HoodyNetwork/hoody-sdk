@@ -1,5 +1,6 @@
 {
   "pane.label": "AI",
+  "pane.lead": "Give an agent a task on this computer, or chat with a model.",
   "pane.newChat": "New chat",
   "pane.resize": "Resize the chat list",
   "pane.search": "Search chats",

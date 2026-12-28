@@ -1,6 +1,8 @@
 // An Add that was refused or broke off: what the person reads, what stays typed, and the way on.
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { plan } from '@core';
+import signStrings from '@kit/pickers/PlanSignIn.strings.en.json';
 import page from '../page';
 import type * as Create from './create';
 import type { AddInput, AddResult, AddStepNews, CreateBotFromTemplate } from './create';
@@ -66,7 +68,7 @@ const add = async (state?: string) => {
 describe('refused: nothing was made, and what was typed stays', () => {
   it('at the question it is about', async () => {
     await add('readyRefused');
-    expect(await screen.findByText('Enter a full web address, for example https://shop.example')).toBeInTheDocument();
+    expect(await screen.findByText('Enter a full web address, for example https://my-app.example')).toBeInTheDocument();
     expect(await website()).toHaveValue('https://shop.example');
     await waitFor(async () => expect(await website()).toHaveFocus());
   });
@@ -156,6 +158,23 @@ describe('refused: nothing was made, and what was typed stays', () => {
     expect(await website()).toHaveValue('https://shop.example');
     expect(await button('Add')).toBeInTheDocument();
   });
+
+  it('for Claude Code that is too old for a Bot: the sentence, never the code, and its update by one press, which ends the refusal', async () => {
+    plan.endPlanJobs();
+    answers = [{ state: 'refused', code: 'delegated_version_unsupported' }];
+    await add();
+    expect(await screen.findByText('Not added')).toBeInTheDocument();
+    // Said once, by the update's own line.
+    expect(document.body.textContent?.match(/too old/g)).toHaveLength(1);
+    expect(screen.getByText(/^Claude Code on .+ is too old\.$/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('delegated_version_unsupported');
+    expect(await website()).toHaveValue('https://shop.example');
+    await userEvent.click(await button(signStrings.update));
+    await waitFor(() => expect(screen.queryByText('Not added')).toBeNull());
+    expect(await button('Add')).toBeInTheDocument();
+    // Pressed once, for the update: the Bot is asked for again only by the person.
+    expect(sent).toHaveLength(1);
+  });
 });
 
 describe('broken off', () => {
@@ -226,6 +245,35 @@ describe('broken off', () => {
     expect(await screen.findByText(/The reason given: COMPUTER_REFUSED/)).toBeInTheDocument();
     expect(screen.queryByText(/nothing was made/i)).toBeNull();
     expect(await button('Go on')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['when it went on', [unfinished({}), { state: 'refused', code: 'delegated_version_unsupported' }]],
+    ['at its Bot', [unfinished({ code: 'delegated_version_unsupported', status: 409 })]],
+    ['with the Bot made', [unfinished({ botKey: KEY, missing: ['first message'], code: 'delegated_version_unsupported', status: 409 })]],
+  ] as [string, AddResult[]][])('Claude Code too old for a Bot (%s): said once, never the code; "Update it" takes nothing else away, and Go on stays', async (_n, ends) => {
+    plan.endPlanJobs();
+    answers = [...ends];
+    await add();
+    if (ends.length > 1) await userEvent.click(await button('Go on'));
+    const update = await button(signStrings.update);
+    expect(screen.getByText(/^Claude Code on .+ is too old\.$/)).toBeInTheDocument();
+    expect(document.body.textContent?.match(/too old/g)).toHaveLength(1);
+    expect(document.body.textContent).not.toContain('delegated_version_unsupported');
+    const made = ends.some((e) => e.state === 'unfinished' && e.botKey !== null);
+    const stands = async () => {
+      expect(screen.getByText('Not finished yet')).toBeInTheDocument();
+      expect(await button('Add another one instead')).toBeInTheDocument();
+      expect(await button('Go on')).toBeInTheDocument();
+      if (made) {
+        expect(screen.getByText(/^The Bot is made\. Still missing: the first message\./)).toBeInTheDocument();
+        expect(await button('Open the Bot')).toBeInTheDocument();
+      }
+    };
+    await stands();
+    await userEvent.click(update);
+    await waitFor(() => expect(screen.queryByText(/too old/)).toBeNull());
+    await stands();
   });
 });
 

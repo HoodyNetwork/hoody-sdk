@@ -17,7 +17,7 @@
 // terminal and the standalone Hub buy nothing: they say where (money.tsx).
 import { capture, commerce, sendProved } from '@core';
 import {
-  Band, Button, CellLines, Checkbox, ConfirmDialog, Drawer, Facts, Form, FormSection, HeldBand, LinkButton, PageLinkTo, ReasonLine, RowNote, Select, SettingGroup, SettingRow, Stack, Switch, TextButton, focusSection, formatDate, useGo, usePageLink, useSearch, useSearchParam, useStrings,
+  Band, Button, CellLines, Checkbox, ConfirmDialog, Drawer, Facts, Form, FormSection, HeldBand, LinkButton, PageLinkTo, ReasonLine, RowNote, Select, SettingGroup, SettingRow, Stack, Switch, TextButton, focusSection, formatDate, useGateArm, useGo, usePageLink, useSearch, useSearchParam, useStrings,
 } from '@kit';
 import linkStrings from '@kit/controls/Link.strings.en.json';
 import { Amount } from './Collection';
@@ -139,6 +139,9 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
   const [picked, setYears] = useState<number | null>(kept.years ?? null);
   const [pick, setPick] = useState<string | null>(kept.owner === 'new' ? 'new' : null);
   const [fields, setFields] = useState<ContactFields>({ ...EMPTY_CONTACT, label: 'checkout' });
+  // The country of the phone code the person chose themselves (null: the code follows the address). Kept here, as the
+  // fields are: they are drawn anew after a saved owner was chosen and left again.
+  const [phoneCountry, setPhoneCountry] = useState<string | null>(null);
   const [save, setSave] = useState(true);
   // The account's saved contacts are full: typed details can't be saved as one more (the API refuses the purchase then),
   // so the box is off and unticked, and says why.
@@ -311,6 +314,11 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
       : dayFull || heldFull ? (dayFull ? t('buy.off.dayFull', { max: lim!.registrationsDay!.max ?? 0 }) : t('buy.off.heldFull', { max: lim!.domainsHeld!.max ?? 0 }))
         : q.coverage === 'covers_nothing' ? t('buy.off.wallet')
           : choicesOff;
+  // What a press agrees to: the name, the years and the total. Another one takes no press for a moment after it is drawn: the second
+  // press was meant for the one before. While there is no price, the last one still counts as the one before; the tick is no part of it.
+  const terms = useRef('');
+  if (priced && !reading && !last) terms.current = `${name}|${years}|${q.totalCents}`;
+  const armed = useGateArm(terms.current, { arrivals: false });
   // As the button and the footer say it: marked fields come before the agreement (correcting one asks it again).
   const offSaid = off === t('buy.off.agree') && shown && fix && !last ? t('contact.fixFields') : off;
 
@@ -348,6 +356,8 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
       if (r.outcome === 'failed' && !r.cancelled && recorded(r.status)) setKey(buyKey());
       // The price moved or the wallet is short: the quote is read again, once (the new total shows before the next press).
       if (r.outcome === 'failed' && !r.cancelled && (r.code === 'CHARGE_EXCEEDS_MAX' || r.code === 'INSUFFICIENT_BALANCE')) void quote.refetch();
+      // Ticked for the price before: the new total asks for its own tick.
+      if (r.outcome === 'failed' && !r.cancelled && r.code === 'CHARGE_EXCEEDS_MAX') accept(false);
       // Not available: perhaps because it is this account's already (this browser's lock on the name reaches no other one).
       // The name's own row says so; no row, or no answer, leaves the refusal's own sentence.
       if (r.outcome === 'failed' && !r.cancelled && r.code === 'DOMAIN_NOT_AVAILABLE') {
@@ -404,7 +414,7 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
     }
   };
   const press = () => {
-    if (off !== undefined) return;
+    if (off !== undefined || !armed()) return;
     setShown(true);
     setPresses((n) => n + 1);
     if (last) return setAgain(true);
@@ -465,7 +475,7 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
   // Typed details: Add funds opens in a new tab, with no way back in it (that would be a second checkout, empty) and no
   // resume record here (this tab goes nowhere). Check balance reads the wallet again on this form.
   // One button in both cases, so nothing moves with the first typed letter: only its arrow changes (both take the same room).
-  const beside = isNew && typedOwner && fundsBeside();
+  const beside = typedOwner && fundsBeside();
   const failed = quote.error && quote.error.code !== 'DOMAINS_TEMPORARILY_UNAVAILABLE' ? refusalText(t, quote.error.code) : null;
   // The reasons the wallet row gives itself, each by name (the page anatomy check measures them); any other one reads
   // "Couldn't get the price." there and stands in full in the notice by the price below.
@@ -697,8 +707,9 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
     </Band>
   ) : null;
   // Something was chosen or typed that leaving would lose (a held send keeps its own): the way back from Add funds brings
-  // neither the tick for public details nor an unticked "Save as a contact" with it.
-  const dirty = !last && !made && taken === null && (agreed || (privacy === false && publicOk) || (isNew && (typedOwner || !save)));
+  // neither the tick for public details nor an unticked "Save as a contact" with it. Typed details count also while a
+  // saved owner is chosen: choosing "someone new" again shows them, so they are still there to lose.
+  const dirty = !last && !made && taken === null && (agreed || (privacy === false && publicOk) || typedOwner || (isNew && !save));
   const ownerOptions = [...(saved ?? []).map((c) => ({ value: c.id, label: ownerOption(t, c) })), { value: 'new', label: t('buy.owner.new') }];
   return (
     <>
@@ -773,7 +784,7 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
                 />
               )}
             </FormSection>
-            {isNew && (saved !== undefined || contacts.error) ? <OwnerFields f={fields} draft onField={onField} err={err} problem={(k) => (shown ? problems[k] : undefined)} focus={focus} /> : null}
+            {isNew && (saved !== undefined || contacts.error) ? <OwnerFields f={fields} draft={{ country: phoneCountry, onCountry: setPhoneCountry }} onField={onField} err={err} problem={(k) => (shown ? problems[k] : undefined)} focus={focus} /> : null}
             {privacy === null ? null : (
             <FormSection title={t('privacy.title')}>
               {privacy === false ? (

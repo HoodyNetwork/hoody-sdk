@@ -41,11 +41,10 @@ describe('DetailPage in a pane: the header', () => {
     expect(h.title).toBe('atlas');
   });
 
-  it('menuLabel names the ⋯ menu, in the pane and on the full page; in the pane it sits just before the pane control', async () => {
+  it('menuLabel names the ⋯ menu, in the pane and on the full page; in the pane it is the header\'s last button', async () => {
     await mount(() => <Detail pane header={{ title: 'atlas' }} menuLabel="Actions for atlas" />);
     const buttons = within(header()).getAllByRole('button').map(named);
-    expect(buttons.at(-2)).toMatch(/^Actions for atlas/);
-    expect(buttons.at(-1)).toBe('Hide list');
+    expect(buttons.at(-1)).toMatch(/^Actions for atlas/);
     expect(buttons.some((b) => b.startsWith(overlayStrings.more))).toBe(false);
   });
 
@@ -64,10 +63,9 @@ describe('DetailPage in a pane: the header', () => {
     const up = buttons.indexOf('Upgrade');
     expect(up).toBeGreaterThan(buttons.indexOf('Export'));
     expect(buttons.indexOf('Export')).toBeGreaterThanOrEqual(0);
-    // DetailHeader: actions, then the ⋯ menu, then the pane control last (as a Drawer's x), so the focus order is
-    // actions, primary, menu, pane control.
-    expect(buttons.at(-2)).toBe(overlayStrings.more);
-    expect(buttons.at(-1)).toBe('Hide list');
+    // DetailHeader: actions, then the ⋯ menu last (the grip between the panes folds the list), so the focus order is
+    // actions, primary, menu.
+    expect(buttons.at(-1)).toBe(overlayStrings.more);
     expect(buttons.indexOf(overlayStrings.more)).toBeGreaterThan(up);
     const btn = within(header()).getByRole('button', { name: 'Upgrade' });
     expect(btn.className).toMatch(/primary/);

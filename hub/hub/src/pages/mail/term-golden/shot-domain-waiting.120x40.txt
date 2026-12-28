@@ -4,7 +4,7 @@
  Files                 │   @ Addresses           │
  Bots                  │  ▌  Domains             │
 ▌Email               3 │     Forwarding          │ ┌─────────────────────────────────────────────────────────────────┐█
- Domains               │     Webhooks            │ │ SETUP                     0 OF 3 DONE · LAST CHECK: 19 DAYS AGO │█
+ Domains               │     Webhooks            │ │ SETUP       0 OF 3 DONE · 0 ADDRESSES · LAST CHECK: 19 DAYS AGO │█
  Board                 │     Senders             │ │ Hoody hasn't found the ownership record yet, so email to this   │█
  Demo                  │     Usage               │ │ domain is refused.                                              │█
  Vault                 │                         │ │ Next: step 1, Prove it's yours.                                 │█

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { reply, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
 import { table, type Write } from './data';
-import { diffRecordSets, isHostName, parseDnsList, parseRecordLines, recordHandle, recordKey, recordProblem, type RecordInput } from './logic';
+import { diffRecordSets, isHostName, looksElsewhere, parseDnsList, parseRecordLines, recordHandle, recordKey, recordProblem, shortName, type RecordInput } from './logic';
 import { resetFixtureServer, stateOpens } from './fixtures';
 import page from './page';
 import { heldEntries } from './parts/common';
@@ -239,11 +239,9 @@ describe('DNS', () => {
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toMatchObject({ type: 'A', name: '@', value: '192.0.2.77' });
     expect(within(dialog).queryByText(strings['dns.problem.name'])).toBeNull();
-    // The full name of the domain itself (or of www under it) is still refused, with its own words.
     expect(recordProblem({ type: 'A', name: '', value: '192.0.2.10' }, 'ada.dev')).toBeNull();
     expect(recordProblem({ type: 'A', name: '  ', value: '192.0.2.10' }, 'ada.dev')).toBeNull();
     expect(recordProblem({ type: 'CNAME', name: '', value: 'example.net' }, 'ada.dev')?.key).toBe('dns.problem.cnameApex');
-    expect(recordProblem({ type: 'A', name: 'www.ada.dev', value: '192.0.2.10' }, 'ada.dev')?.key).toBe('dns.problem.nameZone');
   });
 
   it('in text, a blank or "" name is the domain itself: read as @, no change for the same record, a repeat of @, and a replace read back as done', () => {
@@ -267,12 +265,100 @@ describe('DNS', () => {
     expect(table.changes.recordsReplace.proves(id, [[{ ...read!, domain: 'ada.dev' }]])).toBe('applied');
   });
 
-  it('a name that repeats the domain is refused in the form, and in text', async () => {
-    const { dialog } = await addA('files.ada.dev', '192.0.2.21');
-    expect(await within(dialog).findByText(filled(strings['dns.problem.nameZone'], { domain: 'ada.dev' }))).toBeTruthy();
-    expect(parseRecordLines('www.ada.dev A 192.0.2.10', 'ada.dev').problems.map((p) => p.key)).toEqual(['dns.problem.nameZone']);
-    expect(recordProblem({ type: 'A', name: 'ada.dev', value: '192.0.2.10' }, 'ada.dev')?.key).toBe('dns.problem.nameZone');
-    expect(recordProblem({ type: 'A', name: 'files', value: '192.0.2.10' }, 'ada.dev')).toBeNull();
+  it.each([
+    ['_hoody.ada.dev', '_hoody', '_hoody.ada.dev'],
+    ['HDY1._domainkey.Ada.Dev.', 'hdy1._domainkey', 'hdy1._domainkey.ada.dev'],
+    ['ada.dev', '@', 'ada.dev'],
+    ['Ada.dev.', '@', 'ada.dev'],
+  ])('a name typed in full (%s), as Email shows it: the form shows the short name before saving, and sends it', async (typed, name, full) => {
+    const bodies: unknown[] = [];
+    // Only listens: never matches, so the page's own answer adds the record.
+    const listen = reply(routes.recordAdd, ok({}), { when: (req: FixtureRequest) => { bodies.push(req.body); return false; } });
+    await renderPage(page, { path: '/domains/ada.dev?tab=dns&record=new', rules: [listen] });
+    const user = userEvent.setup();
+    const dialog = await dialogNamed(strings['dns.addTitle']);
+    await user.type(fieldIn(dialog, strings['dns.f.name']), `{Control>}a{/Control}${typed}`);
+    expect(within(dialog).getByText(filled(strings['dns.f.nameCut'], { name, full }))).toBeTruthy();
+    expect(bodies).toHaveLength(0);
+    await user.type(fieldIn(dialog, strings['dns.f.value.A']), '192.0.2.21');
+    await user.click(within(dialog).getByRole('button', { name: strings['dns.add'] }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ type: 'A', name, value: '192.0.2.21' });
+  });
+
+  it('a name of another domain is refused in the form, which says how to write one that is meant', async () => {
+    const bodies: unknown[] = [];
+    const listen = reply(routes.recordAdd, ok({}), { when: (req: FixtureRequest) => { bodies.push(req.body); return false; } });
+    const { user, dialog } = await addA('www.example.net', '192.0.2.21', { rules: [listen] });
+    expect(await within(dialog).findByText(filled(strings['dns.problem.nameOther'], { domain: 'ada.dev', full: 'www.example.net.ada.dev' }))).toBeTruthy();
+    expect(bodies).toHaveLength(0);
+    // Typed in full, it is a name of this domain like any other.
+    await user.type(fieldIn(dialog, strings['dns.f.name']), '.ada.dev');
+    await user.click(within(dialog).getByRole('button', { name: strings['dns.add'] }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ name: 'www.example.net' });
+  });
+
+  it('a name with a dot in it says where it will answer before it is saved', async () => {
+    await renderPage(page, { path: '/domains/ada.dev?tab=dns&record=new' });
+    const user = userEvent.setup();
+    const dialog = await dialogNamed(strings['dns.addTitle']);
+    await user.type(fieldIn(dialog, strings['dns.f.name']), '{Control>}a{/Control}www.other.eu');
+    expect(within(dialog).getByText(filled(strings['dns.f.nameCut'], { name: 'www.other.eu', full: 'www.other.eu.ada.dev' }))).toBeTruthy();
+    // A plain name keeps the general help, and so does one that is not finished.
+    for (const plain of ['www', 'www.']) {
+      await user.type(fieldIn(dialog, strings['dns.f.name']), `{Control>}a{/Control}${plain}`);
+      expect(within(dialog).getByText(filled(strings['dns.f.nameHelp'], { domain: 'ada.dev' }))).toBeTruthy();
+    }
+  });
+
+  it('a stored record whose name reads like one of another domain can still be changed', async () => {
+    const bodies: unknown[] = [];
+    const rules = [
+      reply(routes.records, records([rawRec(86, 'A', 'api.net', '192.0.2.86')], 8)),
+      reply(routes.recordSet, (req: FixtureRequest) => {
+        bodies.push(req.body);
+        return ok({ zone_version: 9, etag: 'zone:v9', publish_status: 'published', record: rawRec(86, 'A', 'api.net', '192.0.2.99') });
+      }),
+    ];
+    await renderPage(page, { path: `/domains/ada.dev?tab=dns&record=${recordHandle({ id: hex(86), name: 'api.net', type: 'A' })}`, rules });
+    const user = userEvent.setup();
+    const dialog = await dialogNamed(strings['dns.editTitle']);
+    await user.type(fieldIn(dialog, strings['dns.f.value.A']), '{Control>}a{/Control}192.0.2.99');
+    await user.click(within(dialog).getByRole('button', { name: strings['dns.save'] }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ value: '192.0.2.99' });
+  });
+
+  it('the domain is cut off a name at a dot only, and a name that merely contains it is one of another domain', () => {
+    const short = (name: string) => shortName(name, 'flower-shop.example');
+    expect(short('_hoody.flower-shop.example')).toBe('_hoody');
+    expect(short(' _HOODY.Flower-Shop.Example. ')).toBe('_hoody');
+    expect(short('flower-shop.example')).toBe('@');
+    expect(short('flower-shop.example.')).toBe('@');
+    expect(short('*.flower-shop.example')).toBe('*');
+    expect(short('www.flower-shop.example.flower-shop.example')).toBe('www');
+    for (const own of ['www', '@', '', '_sip._tcp', 'hdy1._domainkey', 'api.staging']) {
+      expect(short(own), own).toBe(own || '@');
+      expect(looksElsewhere(own, 'flower-shop.example'), own).toBe(false);
+    }
+    for (const other of ['flower-shop.example.other.com', 'flower-shop.example.other.eu', 'myflower-shop.example', 'www.myflower-shop.example', 'other-shop.example', 'www.other.com', 'www.other.eu.']) {
+      expect(short(other), other).toBe(other);
+      expect(looksElsewhere(other, 'flower-shop.example'), other).toBe(true);
+      expect(looksElsewhere(`${other.replace(/\.$/, '')}.flower-shop.example`, 'flower-shop.example'), other).toBe(false);
+    }
+    expect(recordProblem({ type: 'A', name: '.flower-shop.example', value: '192.0.2.10' }, 'flower-shop.example')?.key).toBe('dns.problem.name');
+    // A CNAME on the domain itself, and one that points at itself, are found under the full name too.
+    expect(recordProblem({ type: 'CNAME', name: 'ada.dev', value: 'example.net' }, 'ada.dev')?.key).toBe('dns.problem.cnameApex');
+    expect(recordProblem({ type: 'CNAME', name: 'www.ada.dev', value: 'www.ada.dev' }, 'ada.dev')?.key).toBe('dns.problem.cnameSelf');
+  });
+
+  it('in text, a full name is read as its short one, and one of another domain with its last dot is refused', () => {
+    const p = parseRecordLines('_hoody.ada.dev TXT "hoody-verify=abc"\nada.dev. MX 10 mx1.example.net\nwww A 192.0.2.10', 'ada.dev');
+    expect(p.problems).toEqual([]);
+    expect(p.records.map((r) => r.name)).toEqual(['_hoody', '@', 'www']);
+    expect(parseRecordLines('www.ada.dev A 192.0.2.10\nwww A 192.0.2.10', 'ada.dev').problems.map((x) => x.key)).toEqual(['text.problem.twice']);
+    expect(parseRecordLines('www.example.net. A 192.0.2.10', 'ada.dev').problems).toEqual([{ line: 1, key: 'text.problem.nameOther' }]);
   });
 
   it('a CNAME, MX or SRV target is a full host name as the API takes it', () => {

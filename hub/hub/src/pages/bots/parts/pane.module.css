@@ -445,6 +445,7 @@
     overflow-anchor: none;
     scroll-padding-block-start: var(--sp-2);
     scrollbar-gutter: stable;
+    padding-inline-end: var(--sp-2); /* a gap between the cards and the bar, also where the bar lies over the page */
   }
 
   /* The waiting card with the keyboard on it (kit focusCard): its focus frame is drawn on its own edge. Around the card this
@@ -463,10 +464,11 @@
   }
 
   /* A plain row now, over nothing: it needs no plate of its own (on a phone the pane's ground is the page's). As wide as the
-     thread's box, its end kept clear as the thread's scrollbar gutter is, so the chat box lines up with the messages above. */
+     thread's box, its end kept clear as the thread's is: the bar's measured room (--bar-room, kit/base.css) and the gap beside
+     it, so the chat box lines up with the messages above. */
   .sayDock {
     position: static;
-    padding-inline-end: var(--scrollbar-size);
+    padding-inline-end: calc(var(--bar-room) + var(--sp-2));
     background: transparent;
   }
 
@@ -494,6 +496,7 @@
     }
 
     .activity {
+      position: relative;
       flex: 1 1 0;
       align-self: stretch;
       max-inline-size: none;
@@ -754,22 +757,6 @@
   outline-offset: calc(-2 * var(--bw));
 }
 
-/* Sign, word and number of the header's button. Beside the list, where the pane is narrower, it keeps its sign and the number,
-   if there is one: with the word the facts under the name would break, and the header has two rows. They stand together in the
-   button's own words, so the sign is in its middle where it stands alone. */
-.feedSays {
-  display: flex; /* a box, no line of text: the button trims its lines to their letters, and would cut the number */
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-2);
-}
-
-@container bot-pane (width < 860px) {
-  .feedWord {
-    display: none;
-  }
-}
-
 /* The Details rail: its groups are kit SubSections, which draw one rule and one gap between siblings; the rail adds no
    space of its own. */
 .rail {
@@ -790,7 +777,7 @@
 
 .activity[data-inspecting] {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 330px;
+  grid-template-columns: minmax(0, 1fr) var(--panel-w, 330px);
   grid-template-rows: minmax(0, 1fr) auto;
   flex: 1 1 0;
 }
@@ -801,7 +788,7 @@
 
 /* The Feed in the place of Details: as wide as a phone, which is the arrangement its card has there. */
 .activity[data-feeding] {
-  grid-template-columns: minmax(0, 1fr) 400px;
+  grid-template-columns: minmax(0, 1fr) var(--panel-w, 400px);
 }
 
 /* Its title stands on the same edge as the card below it. */
@@ -815,9 +802,47 @@
   min-block-size: 0;
 }
 
+/* Focus mode: what stands beside the conversation steps aside and comes back as it was. */
+.pane[data-focus] .activity {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pane[data-focus] .inspector,
+.pane[data-focus] [data-panel-opener] {
+  display: none;
+}
+
+/* The grip that opens Details stands in the pane's free end, 24 px, clear of the thread's scrollbar. */
+.pane:not([data-focus]) .paneBody:has([data-panel-opener]) {
+  padding-inline-end: var(--sp-6);
+}
+
+/* The tab "Feed": the Feed has its own edges and scrolls by itself, so it gets the whole body. */
+.feedTab {
+  flex: 1 1 0;
+  min-block-size: 0;
+}
+
+.pane > .paneBody:has(> .feedTab) {
+  padding: 0;
+}
+
+/* The place for the Feed's menu in the head of the side: it takes no room while there is none (a Feed that is still begun). */
+.feedMenu {
+  display: contents;
+}
+
+/* On a phone the pane has no card and no inset: the page's edge is the Feed's own, not a second one around it. */
+@container bot-pane (max-width: 640px) {
+  .pane > .paneBody:has(> .feedTab) {
+    margin-inline: calc(-1 * max(0px, var(--pad-page) - 100 * var(--pane-inset, 0px)));
+  }
+}
+
 /* Details and the Feed are the right part of the pane, not a box in it: one line at their start, and out to the pane's own edges
    (.paneBody's padding). */
 .inspector {
+  position: relative;
   display: flex;
   grid-column: 2;
   grid-row: 1 / -1;

@@ -579,9 +579,9 @@ const UNROUTED: Record<string, string[]> = {
   'src/term/app/live-membership.ts limit': ['?'],
 };
 
-describe.skipIf(SPEC_AT === null)('Hub list reads stay within the API maximums (openapi.json)', () => {
-  const result = scan(sources, [...kits.map((k) => k.spec), spec]);
+const result = scan(sources, [...kits.map((k) => k.spec), spec]);
 
+describe.skipIf(SPEC_AT === null)('Hub list reads stay within the API maximums (openapi.json)', () => {
   it('no read sends a limit, page, offset or count above the published maximum', () => {
     expect(result.problems).toEqual([]);
   });
@@ -607,7 +607,10 @@ describe.skipIf(SPEC_AT === null)('Hub list reads stay within the API maximums (
     for (const f of ['pages/notes/coreApi.ts', 'pages/board/notesPages.ts', 'pages/schedules/data.ts', 'pages/scripts/data.ts'].map((x) => 'src/' + x))
       expect([f, files.has(f)]).toEqual([f, true]);
   });
+});
 
+// Read from the Hub's own source alone, so it runs without a spec too.
+describe('Hub list reads the scan ties to no route', () => {
   // The net under every gap the scan cannot see (a helper that builds the query, an alias, a spread): a limit
   // literal that no route or path could be tied to must be named here, with the reason it is safe.
   it('every limit the scan could not tie to a route is named in UNROUTED, with the values it is safe at', () => {

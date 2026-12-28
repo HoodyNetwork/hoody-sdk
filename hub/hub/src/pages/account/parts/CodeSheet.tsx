@@ -240,6 +240,7 @@ export function CodeSheet<T, H extends ShownHold = ShownHold>({ resizeKey, open,
         size="sm"
         height="fit"
         dirty={!held && Boolean(password || code)}
+        {...(running ? {} : { guardParams: ['sheet'] })}
         busy={running}
         footer={
           held ? (
@@ -352,6 +353,7 @@ export function CodeSheet<T, H extends ShownHold = ShownHold>({ resizeKey, open,
       size="sm"
       height="fit"
       dirty={!saved}
+      {...(running ? {} : { guardParams: ['sheet'] })}
       busy={running}
       cancel={false}
       reason={!saved ? t('2fa.reason.saved') : undefined}

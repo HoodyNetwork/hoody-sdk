@@ -129,6 +129,28 @@ export function shownTail(live: BotTail | null, seen: Seen | null, sid: string |
 const nothing = () => () => undefined;
 const none = (): ConvSnapshot | null => null;
 
+/** How long after something came to a conversation with no saved history it is read again (ms). */
+export const AGAIN_MS = [1_000, 4_000, 15_000, 60_000] as const;
+/** A new conversation has no saved history before its first answer is stored: its read says 404 and stops there. Once anything was said
+ *  in it, it is read again until its history is there: soon after each thing that comes to it (another turn, a turn's end, a reply row),
+ *  then at the last pace, since the history can be stored long after. Nothing said in it yet: not at all. */
+function useAgain(session: ConversationSource | null, missing: boolean, turnId: string | null, mark: number): void {
+  const tries = useRef({ session, turnId, mark, n: 0, said: false });
+  useEffect(() => {
+    if (tries.current.session !== session) tries.current = { session, turnId, mark, n: 0, said: false };
+    const t = tries.current;
+    // Said stays said: a turn can end and leave no row of its own.
+    t.said ||= turnId !== null || mark >= 0;
+    if (t.turnId !== turnId || t.mark !== mark) Object.assign(t, { turnId, mark, n: 0 });
+    if (!session || !missing || !t.said) return undefined;
+    // Counted as it is found missing, not as it asks: the look can be another holder's.
+    const wait = AGAIN_MS[Math.min(t.n, AGAIN_MS.length - 1)];
+    t.n += 1;
+    const id = setTimeout(() => session.again?.(), wait);
+    return () => clearTimeout(id);
+  }, [session, missing, turnId, mark]);
+}
+
 /** The Bot's source while the component is mounted. `home` null: the Bot's computer is not known yet (no live text). */
 export function useBotSource<P>(bot: string, feed: BotFeed<P>, home: BotHome | null): BotSource<P> {
   const { page, sid, turnId, mark, replies, onReplyEnd } = feed;
@@ -164,6 +186,7 @@ export function useBotSource<P>(bot: string, feed: BotFeed<P>, home: BotHome | n
   const landed = now !== null && since(now.mark) > now.owes;
   const endRef = useRef(onReplyEnd);
   endRef.current = onReplyEnd;
+  useAgain(session, snap?.facts?.reach === 'missing', turnId, mark);
   // Record what was seen when it changes.
   const nSrc = now?.src ?? null;
   const nSid = now?.sid ?? null;

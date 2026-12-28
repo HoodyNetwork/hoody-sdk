@@ -5,8 +5,7 @@ import { DangerConfirm, Disclosure, Drawer, NumberField, Select, SettingRow, Sta
 import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react';
 import { useChecksOut } from '../checksOut';
 import { changes, dropDeck, useChange, type At } from '../data';
-import { refusedOf } from '../parse';
-import type { Feed, LimitMode, Suggestions } from '../types';
+import type { Feed, LimitMode } from '../types';
 import { useLine, useModelsNow, useSave, type Line, type ModelsNow } from '../useSave';
 import strings from '../strings.en.json';
 import s from '../feed.module.css';
@@ -14,7 +13,7 @@ import { FolderField, GOAL_MOST, NAME_MOST, ToneField, folderOf, refusalWords } 
 import { ChangeOutcome } from './ChangeOutcome';
 import { Panel } from './Panel';
 import { BotRows } from './SettingsBots';
-import { ModelRows } from './SettingsModels';
+import { ModelRows, readersLine } from './SettingsModels';
 import { useSheetFocus, useSheetNeeds } from './sheetFocus';
 import tips from './Tips.strings.en.json';
 
@@ -50,7 +49,6 @@ export function SettingsSheet({ at, feed, begin, inline, onClose, onGone }: Sett
     <div>
       <Group>
         <BotRows at={at} {...rows} />
-        <SuggestRow {...rows} />
         <ToneRow {...rows} />
       </Group>
       <Group><ModelRows {...rows} models={models} begin={begin?.place === AT_MODEL ? begin : null} /></Group>
@@ -86,31 +84,6 @@ const Group = ({ children }: { children: ReactNode }) => <div className={s.setGr
 interface RowProps {
   feed: Feed;
   line: Line;
-}
-
-function SuggestRow({ feed, line }: RowProps) {
-  const t = useStrings(strings);
-  const { same, of, enough } = feed.matchSmall;
-  const save = useSave(feed, line, t('set.suggest'), (e) => {
-    const { early } = refusedOf(e);
-    return early ? t('set.suggest.early', early) : undefined;
-  });
-  const on = feed.settings.suggestions === 'by_itself';
-  const compared = of > 0 ? t('learned.same', { same, of }) : '';
-  // Switched on while too few answers were like the person's: it is on and rests, it is not off.
-  const itself = enough ? t('set.suggest.itselfHelp') : on ? t('set.suggest.rests') : t('set.suggest.itselfLater');
-  const says: Record<Suggestions, string> = { when_asked: '', every_card: t('set.suggest.everyHelp'), by_itself: [itself, compared].filter(Boolean).join(' ') };
-  const options: Option<Suggestions>[] = [
-    { value: 'when_asked', label: t('set.suggest.asked') },
-    { value: 'every_card', label: t('set.suggest.every'), description: says.every_card },
-    { value: 'by_itself', label: t('set.suggest.itself'), isDisabled: !enough && !on, description: says.by_itself },
-  ];
-  const value = save.sent.suggestions ?? feed.settings.suggestions ?? undefined;
-  return (
-    <SettingRow label={t('set.suggest')} wide {...save.ended}>
-      <Select aria-label={t('set.suggest')} width="full" descriptionSlots options={options} value={value} {...(value && says[value] ? { description: says[value] } : {})} onChange={(suggestions) => { if (suggestions !== value) void save.set({ suggestions }); }} />
-    </SettingRow>
-  );
 }
 
 function ToneRow({ feed, line }: RowProps) {
@@ -202,8 +175,10 @@ function ChecksRow({ feed, line, models: { now, send } }: RowProps & { models: M
   const save = useSave(feed, line, t('set.checks'));
   const out = useChecksOut(feed, t);
   if (!now) return null;
+  // Switched off, Hoody AI leaves the sentence about who reads the notes.
+  const help = [t('set.checksHelp'), now.checks && out ? out.text : '', readersLine(now, t)].filter(Boolean).join(' ');
   return (
-    <SettingRow label={t('set.checks')} help={now.checks && out ? `${t('set.checksHelp')} ${out.text}` : t('set.checksHelp')} wide {...save.ended}>
+    <SettingRow label={t('set.checks')} help={help} wide {...save.ended}>
       <Switch label="" aria-label={t('set.checks')} isSelected={now.checks} onChange={(checks) => send(save, { ...now, checks })} />
     </SettingRow>
   );

@@ -10,6 +10,7 @@ import { opsStore, savedArgs } from './parts/ops';
 import page from './page';
 import type * as Data from './data';
 import strings from './strings.en.json';
+import { createIn, fillCommand } from './testNew';
 import { pickRuns } from './testRuns';
 
 /** The band's allow-again press and its second step, the question's own button (never one press). */
@@ -292,10 +293,7 @@ describe('schedules: a proof is only about the send it read', () => {
     const data = (await import('./data')) as unknown as { __schedules: { data: RawSchedules } };
     data.__schedules.data = raw;
     await renderPage(page, { path: '/schedules?edit=new' });
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp(strings['new.cmd']) }));
-    await userEvent.type(screen.getByLabelText(strings['e.name']), 'cleanup');
-    await userEvent.type(screen.getByLabelText(strings['e.cmd']), '/usr/local/bin/cleanup.sh');
-    await userEvent.click(screen.getByRole('button', { name: strings['ed.create'] }));
+    await userEvent.click(createIn(await fillCommand('/usr/local/bin/cleanup.sh')));
     await screen.findByText(strings['ed.earlierNew']);
     // The held create is any earlier create on this computer, this same one included: never "another".
     expect(strings['ed.earlierNew']).toMatch(/this one or a different one/);

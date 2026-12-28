@@ -11,7 +11,7 @@ import strings from './strings.en.json';
 import { cardStands } from './testRig';
 
 const SLOW = { timeout: 5000 };
-const FIRST = 'January is empty. Shall we start with refills?';
+const FIRST = 'Installs are flat. Start with a landing page?';
 /** The sample's Bots, in Global. */
 const GLOBAL_BOTS = reply(botsListRoute, answers.ok({
   items: [{ id: 'support-desk', name: 'Support desk' }, { id: 'release-notes', name: 'Release notes' }].map((b) => ({ ...b, realm: 'global', pending_gate: null })),

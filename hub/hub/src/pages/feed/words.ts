@@ -12,11 +12,10 @@ export const VIA: Record<Via, Key> = { 'claude-code': 'via.claude', antigravity:
 export const SETUP: Record<Setup, Key> = { auto: 'set.setup.auto', thrifty: 'set.setup.thrifty', best: 'set.setup.best', own: 'set.setup.own' };
 export const PAYS: Record<Pays, Key> = { plan: 'set.pays.plan', free: 'set.pays.free', key: 'set.pays.key' };
 /** What nobody chose is "still open" here as everywhere. */
-export const PLACE: Record<PlaceState, Key> = { open: 'map.open', decided: 'map.decided', made: 'map.made', for_you: 'map.forYou' };
+export const PLACE: Record<PlaceState, Key> = { open: 'map.open', decided: 'map.decided', made: 'map.made', for_you: 'map.forYou', ignored: 'map.ignored' };
 /** The last answer with its day, and what is new since: a sentence each, for a day's name, a date and "yesterday" need other
  *  small words before them in most languages. */
 export const LAST: Record<Day, Key> = { today: 'line.last.today', yesterday: 'line.last.yesterday', weekday: 'line.last.weekday', date: 'line.last.date' };
-export const SINCE: Record<Day, Key> = { today: 'own.since.today', yesterday: 'own.since.yesterday', weekday: 'own.since.weekday', date: 'own.since.date' };
 export const MADE: Record<Made['state'], Key> = { writing: 'made.writing', draft: 'made.draft', not_finished: 'made.notFinished', rejected: 'made.rejected', put_in: 'made.putIn' };
 
 /** The six wishes; one press counts at once. The agent gets these English words in every language, so that it always reads the
@@ -54,7 +53,7 @@ export function lineKey(press: Press, kind: Card['kind']): Key {
     case 'already': return 'line.already';
     case 'quiet': return 'line.quiet';
     case 'never': return 'line.never';
-    case 'unsure': return 'line.skipPlain';
+    case 'ignore': case 'unsure': return 'line.skipPlain';
   }
 }
 

@@ -25,8 +25,9 @@ export interface OptionsDrawerProps {
   computerId: string;
   choices: Pick<Choices, 'folder' | 'approvals' | 'autoReview'>;
   /** No approvals choice is in force yet (the saved one still opens, or does not open on this browser, and none was picked
-   *  here): the Approvals control shows no segment, so pressing Default is a pick (shown as chosen, it could not be pressed). */
-  approvalsUnset?: boolean;
+   *  here): why, in words. The Approvals control shows no segment, so pressing Default is a pick (shown as chosen, it could not be
+   *  pressed), and its line says that why, never what a start would do. '': one is in force. */
+  approvalsUnset?: string;
   /** What a chat started now does about approvals (logic approvalsStart): the Approvals row says that, never more. */
   approvalsStart: ApprovalsStart;
   folders: FoldersRead;
@@ -43,7 +44,7 @@ export function OptionsDrawer(p: OptionsDrawerProps) {
   const { computer, choices } = p;
   // The row says what this start does: under Default that is the chat's Allow everything when the start switches it on (the name
   // the chat's own approvals chip shows), and asking only when the chat will ask.
-  const approvalsLine = p.approvalsStart === 'strict' ? t('approvals.strictShort')
+  const approvalsLine = p.approvalsUnset ? p.approvalsUnset : p.approvalsStart === 'strict' ? t('approvals.strictShort')
     : p.approvalsStart === 'everything' ? t('approvals.defaultOn', { mode: tm('am.state.everything') })
       : p.approvalsStart === 'asks' ? t('approvals.defaultLine') : t('approvals.defaultUnknown', { computer });
   return (

@@ -131,11 +131,16 @@ describe('tile header: order, one end group, no key caps', () => {
     expect([keysOf(plainName), keysOf(t('tile.maximise')), keysOf(t('tile.reload'))]).toEqual(['O', 'Z', 'R']);
   });
 
-  it('keys off: options and maximise name no key (count and plain); R stays (it is not one of the Board keys)', () => {
+  it('keys off (Home): options, maximise and reload name no key (count and plain)', () => {
     const r = render(<Tile {...props({ changed: 1, keys: false })} />);
-    expect([keysOf(optionsName(1)), keysOf(t('tile.maximise')), keysOf(t('tile.reload'))]).toEqual([null, null, 'R']);
+    expect([keysOf(optionsName(1)), keysOf(t('tile.maximise')), keysOf(t('tile.reload'))]).toEqual([null, null, null]);
     r.rerender(<Tile {...props({ changed: 0, keys: false })} />);
-    expect([keysOf(plainName), keysOf(t('tile.maximise'))]).toEqual([null, null]);
+    expect([keysOf(plainName), keysOf(t('tile.maximise')), keysOf(t('tile.reload'))]).toEqual([null, null, null]);
+  });
+
+  it('the program view has its own R, and of the Board’s keys none', () => {
+    render(<Tile {...props({ changed: 1, keys: false, solo: true })} />);
+    expect([keysOf(optionsName(1)), keysOf(t('tile.maximise')), keysOf(t('tile.reload'))]).toEqual([null, null, 'R']);
   });
 
   it('an inactive tile names no key (the keys act on the active tile) and keeps its header controls out of the tab order', () => {

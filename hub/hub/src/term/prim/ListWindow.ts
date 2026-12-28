@@ -89,14 +89,17 @@ export function useListWindow({ heights, cursor, view }: { heights: readonly num
   const total = offsets[heights.length] ?? 0;
   const v = Math.max(1, view);
   const [top, setTop] = useState(0);
-  // The view follows the cursor when the cursor moves (or the lines change); the wheel moves the view alone.
+  // The view follows the cursor when the cursor moves (or the lines change); the wheel moves the view alone. A window that
+  // only gets taller or shorter keeps a cursor that was in view, and never goes back to one the view had left.
   const [seen, setSeen] = useState<{ cursor: number; offsets: readonly number[]; view: number } | null>(null);
   const at = offsets[Math.max(0, Math.min(cursor, heights.length - 1))] ?? 0;
   const h = heights[cursor] ?? 1;
-  const follow = !seen || seen.cursor !== cursor || seen.offsets !== offsets || seen.view !== v;
+  const resized = !!seen && seen.view !== v;
+  const moved = !seen || seen.cursor !== cursor || seen.offsets !== offsets;
+  const follow = moved || (resized && at >= top && at + h <= top + seen.view);
   const now = follow ? keepInView(top, at, h, v, total) : scrollBy(top, 0, v, total);
   if (now !== top) setTop(now);
-  if (follow) setSeen({ cursor, offsets, view: v });
+  if (moved || resized) setSeen({ cursor, offsets, view: v });
   const { from, to } = windowOf(offsets, now, v);
   return {
     top: now, from, to, total, view: v, offsets, bar: thumb(now, v, total),

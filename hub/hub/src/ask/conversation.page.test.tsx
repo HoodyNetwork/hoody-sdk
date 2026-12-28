@@ -18,6 +18,7 @@ import { provideActiveConversations, type ActiveConversationProvider, type Shell
 import { WAIT_MS, engineActive, liveDeps, type ActiveDeps } from './active';
 import { scripts } from './fake';
 import { world, type World, type WorldOptions } from './accept/env';
+import { namesTurns } from './accept/namesTurns';
 import { onFetch } from '../core/test/env';
 import { ShellDataProvider } from '@shell/context';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
@@ -138,6 +139,24 @@ describe('the conversation page on the real engine', () => {
     fireEvent.click(log.getByRole('button', { name: 'Switch model' }));
     await waitFor(() => expect(document.querySelector('[data-model-field]')).toBeVisible());
     expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it('a message that failed, was sent again and is answered: nothing below the answer says that it failed', async () => {
+    const { sid } = await chatWorld(WAIT_MS, { script: [scripts.dashboard, [{ k: 'fail', code: 'unavailable' }], [{ k: 'text', text: 'The draft reads well.' }]] });
+    namesTurns(w!.agent);
+    await open(sid);
+    await waitFor(() => expect(screen.getByRole('button', { name: kc['agent.send'] })).toBeInTheDocument());
+    fireEvent.change(box(), { target: { value: 'Review the draft' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: kc['agent.send'] })); });
+    await act(async () => { await w!.flush(2000); });
+    const log = screen.getByRole('log');
+    await act(async () => { fireEvent.click(within(log).getByRole('button', { name: sv['sv.retry'] })); });
+    await act(async () => { await w!.flush(5000); });
+    expect(within(log).getAllByText('The draft reads well.')).toHaveLength(1);
+    const said = log.textContent ?? '', below = said.slice(said.lastIndexOf('The draft reads well.'));
+    expect(below).not.toContain('Review the draft');
+    expect(below).not.toContain('response failed');
+    expect(within(log).queryByRole('button', { name: sv['sv.retry'] })).toBeNull();
   });
 
   it('a send whose answer never comes reads "may have gone through", and no press sends it again', async () => {

@@ -17,8 +17,8 @@ On atlas ▾             │ Copy from                                │ / Sear
  Tunnels               │                                           ( ) █ ember    Bright Lynx               ✗ Failed  █
  Notes                 │                                           ( ) █ fjord    Vivid Hawk                ● Paused  █
  AI    Waiting for you │                                           ( ) █ granite  Swift Otter               ● Running █
- VMs                   │                                           ( ) █ harbor   Vivid Hawk                ● Running █
-                       │                                                                                              █
+ VMs                   │                                           ( ) █ harbor   Vivid Hawk                ● Running ▀
+                       │
                        │
                        │ ── The copy ─────────────────────────────────────────────────────────────────────────────────
                        │

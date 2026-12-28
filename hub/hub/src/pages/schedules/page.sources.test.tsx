@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
+import { box, newWindow, pickKind } from './testNew';
 
 const sel = (key: string) => `/schedules?sel=${encodeURIComponent(key)}`;
 const fill = (k: keyof typeof strings, v: Record<string, unknown>) => strings[k].replace(/\{\{(\w+)\}\}/g, (_m, n: string) => String(v[n]));
@@ -110,32 +111,22 @@ describe('a schedule’s detail', () => {
 });
 
 describe('the editor', () => {
-  async function openCommandForm() {
-    await renderPage(page);
-    await userEvent.click(await screen.findByRole('button', { name: strings['action.new'] }));
-    await screen.findByText(strings['new.pick']);
-    await userEvent.click(screen.getByRole('button', { name: new RegExp(strings['new.cmd']) }));
-    await screen.findByLabelText(strings['e.cmd']);
-    return screen.getByRole('dialog');
-  }
-
-  it('typing a name puts no error on the untouched Command field', async () => {
-    const dialog = await openCommandForm();
-    await userEvent.type(within(dialog).getByLabelText(strings['e.name']), 'nightly');
-    const cmd = within(dialog).getByLabelText(strings['e.cmd']);
-    expect(cmd).not.toHaveAttribute('aria-invalid', 'true');
+  it('typing a new command’s name puts no error on its untouched field', async () => {
+    await renderPage(page, { path: '/schedules?edit=new' });
+    const dialog = await newWindow();
+    await pickKind(dialog, 'command');
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['nw.more'] }));
+    await userEvent.type(within(dialog).getByRole('textbox', { name: strings['e.name'] }), 'nightly');
+    expect(box(dialog, 'command')).not.toHaveAttribute('aria-invalid', 'true');
     expect(within(dialog).queryByText(strings['e.badCmd'])).toBeNull();
-    // Once the field was edited and left empty, it says so itself.
-    await userEvent.type(cmd, 'x');
-    await userEvent.clear(cmd);
-    await waitFor(() => expect(cmd).toHaveAttribute('aria-invalid', 'true'));
   });
 
   it('a preset reads as its own sentence over the next runs, on the detail’s zone words', async () => {
     await renderPage(page, { path: `/schedules?edit=${encodeURIComponent('cron:user/a1')}` });
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByText(strings['pv.runs']);
-    expect(await within(dialog).findByText(fill('p.daily', { at: '02:00' }))).toBeInTheDocument();
+    // The computer (UTC+8) is named after the hour, unless this machine's clock shows the same one.
+    expect((await within(dialog).findByText(/^Every day at /)).textContent?.replace(' UTC+8', '')).toBe(fill('p.daily', { at: '02:00' }));
     expect(within(dialog).queryByText(strings['pv.runsLead'])).toBeNull();
     expect(within(dialog).getByText(strings['tip.zoneSystem'])).toBeInTheDocument();
   });

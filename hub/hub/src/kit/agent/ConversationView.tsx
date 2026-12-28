@@ -40,6 +40,8 @@ export interface ConversationViewProps {
   composer?: ReactNode;
   /** Above the transcript: the paused band, cannot-reach, closed. */
   top?: ReactNode;
+  /** Whose chat this is, with the way to it (see ConvHeader). */
+  owner?: ReactNode;
   /** The header's own buttons (Add to Board, the ⋯ menu). */
   actions?: ReactNode;
   /** The person is typing in a field the host owns (the composer): a gate arriving does not take focus. */
@@ -178,7 +180,7 @@ export function ConversationView(p: ConversationViewProps) {
         pane={p.pane}
         main={(
           <>
-            <ConvHeader size={size} title={snap.title} meta={snap.meta} detailsOpen={detailsOpen} onDetails={toggle} onBack={p.onBack} actions={p.actions} capability={p.capability} model={p.model} onModel={p.onModel} />
+            <ConvHeader size={size} title={snap.title} meta={snap.meta} detailsOpen={detailsOpen} onDetails={toggle} onBack={p.onBack} owner={p.owner} actions={p.actions} capability={p.capability} model={p.model} onModel={p.onModel} />
             <SessionView source={source} size={size} typing={p.typing || editing} empty={empty} top={p.top} turnMenu={p.turnMenu} onTakeBack={p.onTakeBack} takeBackFiles={p.takeBackFiles} onReview={review} stop={p.stop} onSwitchModel={p.onSwitchModel} upgradeHref={p.upgradeHref} limitOffer={p.limitOffer} signIn={p.signIn} />
             {/* As wide as the thread above it, centred: a wide screen does not stretch the composer past the transcript. */}
             {p.composer != null && p.composer !== false && (

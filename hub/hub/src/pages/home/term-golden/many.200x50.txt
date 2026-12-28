@@ -4,7 +4,7 @@
  Files                 │
  Bots                  │  ┌───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
  Email               3 │  │ │ Ask atlas to…                                                                                                                                                      Ask  │
- Domains               │  │ [Install the popular coding agents] [↻ Keep my app running after restarts] [What is running on atlas?] [◷ Back up my files daily] [Create a Bot that…]                    │
+ Domains               │  │ [Install or update coding agents] [↻ Start my apps after every restart] [What is running on atlas?] [◷ Copy my home folder every night] [Create a Bot that…]              │
  Board                 │  └───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
  Demo                  │
  Vault                 │  ┌ Your computer ───────────────────────────────────────────────────────── View all › ┐ ┌ Start something ───────────────────────┐ ┌ Bots ─────────────────────── View all › ┐

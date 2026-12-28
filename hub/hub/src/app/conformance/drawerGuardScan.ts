@@ -5,8 +5,12 @@
 // follows constants, props, custom hooks, lazy panels and other files back to useDrawerParam, useSearchParam and
 // useSearch. Rules and lists: app/conformance.drawerguards.test.ts.
 //
-// What it cannot see: a drawer opened by the page's own state inside a part that a search value shows (a tab, the list's
-// open item) counts as opened by state (`under` names those values); a `dirty` handed over inside a spread variable.
+// One opened by the page's own state is lost the same way when it stands inside a part that a search value shows: a tab, the
+// list's open item. `under` names those values, also the ones the kit reads itself (KIT_HOLDS).
+//
+// What it cannot see: a part shown when a value is NOT there (the first tab of a page that picks its tabs itself), or by a
+// value put together step by step (`search.set(…)`); a form a hook gives back (`create.form`) counts as standing where the
+// hook is called; a `dirty` handed over inside a spread variable.
 import { posix } from 'node:path';
 import ts from 'typescript';
 
@@ -22,15 +26,26 @@ export interface DirtyDrawer {
   readonly params: readonly string[];
   /** Those of them that useDrawerParam keeps: made to hold a drawer open, so each one has to be named. */
   readonly kept: readonly string[];
-  /** Search values further out that take the whole part away with the drawer in it. */
+  /** For one the state opens: search values further out that take the whole part away with the drawer in it. */
   readonly under: readonly string[];
+  /** Those of them by which the kit itself draws the part (the open row, a tab): sure to take it, so each is to be named. */
+  readonly held: readonly string[];
   /** What `guardParams` names (null: not readable), and whether it is named without any condition. */
   readonly guard: { readonly names: readonly string[] | null; readonly always: boolean } | null;
   /** It takes `busy`: while a write runs, a value it always names holds the person on the page. */
   readonly busy: boolean;
 }
 
-/** Marks in a set of dependencies: `d:x` a value of useDrawerParam, `s:x` one read another way, STATE a useState. */
+/** Parts of the kit that read the address themselves: what `prop` hands over is drawn while the value named by `param` (or the
+ *  `usual` one) says so. With `unless` the page keeps that choice itself, and its own condition is read. */
+const KIT_HOLDS: Readonly<Record<string, { readonly prop: string; readonly param: string; readonly usual?: string; readonly unless?: string }>> = {
+  ListDetailPage: { prop: 'detail', param: 'selectionParam', usual: 'sel', unless: 'selected' },
+  DetailPage: { prop: 'tabs', param: 'tabParam', usual: 'tab' },
+  Tabs: { prop: 'items', param: 'param' },
+};
+
+/** Marks in a set of dependencies: `d:x` a value of useDrawerParam, `s:x` one read another way, `k:x` one the kit reads for
+ *  what it draws, STATE a useState. */
 const STATE = '~';
 type Deps = ReadonlySet<string>;
 const NONE: Deps = new Set();
@@ -231,7 +246,10 @@ export function dirtyDrawers(files: ReadonlyMap<string, string>): DirtyDrawer[] 
         if (ts.isIdentifier(tag)) {
           fn = find(f, tag.text)?.fn;
           // A page's own frame (`RailDrawer`) takes `dirty` and hands the rest to its Drawer: it is read where it is used.
-          if (tag.text !== 'FormFooter' && f.startsWith('pages/') && has(n, 'dirty')) boxes.push(n);
+          // `dirty={false}` says itself that there is nothing to lose.
+          const said = valueOf(attrOf(n, 'dirty'));
+          const nothing = said !== undefined && said !== true && said.kind === ts.SyntaxKind.FalseKeyword;
+          if (tag.text !== 'FormFooter' && f.startsWith('pages/') && has(n, 'dirty') && !nothing) boxes.push(n);
         } else if (ts.isPropertyAccessExpression(tag)) fn = byName(f, tag.name.text);
         if (fn) sites.set(fn, [...(sites.get(fn) ?? []), n]);
       } else if (ts.isCallExpression(n) && ts.isIdentifier(n.expression)) {
@@ -520,20 +538,34 @@ export function dirtyDrawers(files: ReadonlyMap<string, string>): DirtyDrawer[] 
     }
     return out;
   };
-  /** What stands between `from` and the function of the module that draws it. */
-  function condsOf(from: ts.Node): { conds: Said[]; owner: Fn | undefined } {
+  /** The search value by which the kit itself draws what this attribute hands over: the open row's `detail`, a tab. */
+  function heldBy(a: ts.JsxAttribute): Deps {
+    const el = a.parent.parent;
+    const part = ts.isIdentifier(el.tagName) && Object.hasOwn(KIT_HOLDS, el.tagName.text) ? KIT_HOLDS[el.tagName.text] : undefined;
+    if (!part || !ts.isIdentifier(a.name) || a.name.text !== part.prop || (part.unless && attrOf(el, part.unless))) return NONE;
+    const said = valueOf(attrOf(el, part.param));
+    if (said === undefined || said === true) return part.usual ? new Set([`k:${part.usual}`]) : NONE;
+    // `selectionParam={made ? 'rsel' : 'sel'}`: one of them, there is no telling which.
+    const x = unwrap(said);
+    return ts.isConditionalExpression(x) ? new Set([x.whenTrue, x.whenFalse].map((e) => `s:${wordOf(e)}`)) : new Set([`k:${wordOf(x)}`]);
+  }
+  /** What stands between `from` and the function of the module that draws it; `place`: the kit's parts it stands in. */
+  function condsOf(from: ts.Node): { conds: Said[]; owner: Fn | undefined; place: Deps } {
     let owner: Fn | undefined;
+    const place: Deps[] = [];
     const climb = (start: ts.Node, follow: boolean): Said[] => {
       const conds: Said[] = [];
       for (let n = start, p = start.parent as ts.Node | undefined; p; n = p, p = p.parent) {
+        if (ts.isJsxAttribute(p)) place.push(heldBy(p));
         if (ts.isBinaryExpression(p) && p.right === n && /^(&&|\|\||\?\?)$/.test(p.operatorToken.getText())) conds.push(judge(p.left, p.operatorToken.getText() === '&&'));
         else if (ts.isConditionalExpression(p) && p.condition !== n) conds.push(judge(p.condition, p.whenTrue === n));
         else if (ts.isIfStatement(p) && p.expression !== n) conds.push(judge(p.expression, p.thenStatement === n));
         else if (ts.isCaseClause(p)) conds.push(judge(p.parent.parent.expression, true));
         else if (ts.isBlock(p)) conds.push(...past(p, n));
-        // Kept in a constant first: it stands where the constant is used, at one place or another.
-        if (follow && ts.isVariableDeclaration(p) && ts.isIdentifier(p.name)) {
-          const name = p.name.text;
+        // Kept in a constant first, or put into a list (`tabs.push({ … })`): it stands where that is used, at one place or another.
+        const into = ts.isCallExpression(p) && ts.isPropertyAccessExpression(p.expression) && p.expression !== n && p.expression.name.text === 'push' ? p.expression.expression : ts.isVariableDeclaration(p) ? p.name : undefined;
+        if (follow && into && ts.isIdentifier(into)) {
+          const name = into.text;
           const inside = enclosing(p);
           const used: Said[] = [];
           const visit = (u: ts.Node): void => {
@@ -551,7 +583,7 @@ export function dirtyDrawers(files: ReadonlyMap<string, string>): DirtyDrawer[] 
       return conds;
     };
     const conds = climb(from, true);
-    return { conds, owner };
+    return { conds, owner, place: join(place) };
   }
   function enclosing(n: ts.Node): Fn | undefined {
     for (let p = n.parent as ts.Node | undefined; p; p = p.parent) if (isFn(p)) return p;
@@ -561,21 +593,22 @@ export function dirtyDrawers(files: ReadonlyMap<string, string>): DirtyDrawer[] 
   /** The nearest condition that opens it: its own, else the one at each place that draws the part it stands in. */
   function opened(el: ts.JsxOpeningLikeElement | ts.CallExpression, way: ReadonlySet<ts.Node>): Opened {
     const node = ts.isJsxOpeningElement(el) ? el.parent : el;
-    const { conds, owner } = condsOf(node);
+    const { conds, owner, place } = condsOf(node);
     const open = ts.isCallExpression(el) ? undefined : (valueOf(attrOf(el, 'isOpen')) ?? valueOf(attrOf(el, 'open')));
     const own = open === undefined || open === true ? free : judge(open, true);
     const here = both([own, ...conds]);
+    const above = owner && !way.has(owner) ? (sites.get(owner) ?? []).map((s) => opened(s, new Set([...way, owner]))) : [];
+    const kits = join([place, ...above.map((o) => new Set([...o.under].filter((v) => v.startsWith('k:'))))]);
     // Those it asks for themselves, where there are any, and those made to keep a drawer open: `app` opens a chat app's
     // drawer, not the Bot whose list holds it.
-    if (here.by === 'address') return { opener: 'address', on: here.straight.size > 0 ? new Set([...here.on].filter((v) => here.straight.has(v) || v.startsWith('d:'))) : here.on, under: NONE };
-    const above = owner && !way.has(owner) ? (sites.get(owner) ?? []).map((s) => opened(s, new Set([...way, owner]))) : [];
+    if (here.by === 'address') return { opener: 'address', on: here.straight.size > 0 ? new Set([...here.on].filter((v) => here.straight.has(v) || v.startsWith('d:'))) : here.on, under: kits };
     const by = above.filter((o) => o.opener === 'address');
     // A part that is nothing but its drawer: its state only picks the step (the codes after the form), its own place opens it.
     let up: ts.Node = node.parent;
     while (ts.isParenthesizedExpression(up)) up = up.parent;
     const step = here.by === 'state' && own.by !== 'state' && ts.isReturnStatement(up);
-    if (by.length > 0 && (here.by !== 'state' || step)) return { opener: 'address', on: join(by.map((o) => o.on)), under: NONE };
-    const under = join([here.on, ...above.flatMap((o) => [o.on, o.under])]);
+    if (by.length > 0 && (here.by !== 'state' || step)) return { opener: 'address', on: join(by.map((o) => o.on)), under: kits };
+    const under = join([here.on, place, ...above.flatMap((o) => [o.on, o.under])]);
     return { opener: here.by === 'state' || above.some((o) => o.opener === 'state') ? 'state' : 'unread', on: NONE, under };
   }
 
@@ -595,17 +628,23 @@ export function dirtyDrawers(files: ReadonlyMap<string, string>): DirtyDrawer[] 
     if (ts.isObjectLiteralExpression(x)) return all(x.properties.map((p) => (ts.isPropertyAssignment(p) ? listed(p.initializer) : null)));
     return null;
   }
+  /** Can it come out naming nothing: one end of its choice, also behind a constant, is `undefined` or `[]`. */
+  function canBeEmpty(e: ts.Expression): boolean {
+    const x = unwrap(e);
+    if (ts.isConditionalExpression(x)) return canBeEmpty(x.whenTrue) || canBeEmpty(x.whenFalse);
+    const b = ts.isIdentifier(x) && x.text !== 'undefined' ? lookup(x) : undefined;
+    if (b?.from === 'value' && b.path.length === 0) return canBeEmpty(b.init);
+    return listed(x)?.length === 0;
+  }
   function guardOf(el: ts.JsxOpeningLikeElement): DirtyDrawer['guard'] {
     const said = valueOf(attrOf(el, 'guardParams'));
-    if (said !== undefined) {
-      const x = said === true ? null : unwrap(said);
-      return { names: x && listed(x), always: !(x && ts.isConditionalExpression(x)) };
-    }
+    if (said !== undefined) return { names: said === true ? null : listed(said), always: said === true || !canBeEmpty(said) };
     for (const p of el.attributes.properties) {
       if (!ts.isJsxSpreadAttribute(p)) continue;
       const ends = spreadEnds(p.expression).map((o) => o && propOf(o, 'guardParams'));
-      const named = ends.filter((v): v is ts.Expression => !!v).map(listed);
-      if (named.length > 0) return { names: named.some((v) => v === null) ? null : [...new Set(named.flatMap((v) => v!))], always: named.length === ends.length };
+      const said = ends.filter((v): v is ts.Expression => !!v);
+      const named = said.map(listed);
+      if (named.length > 0) return { names: named.some((v) => v === null) ? null : [...new Set(named.flatMap((v) => v!))], always: said.length === ends.length && !said.some(canBeEmpty) };
     }
     return null;
   }
@@ -613,6 +652,7 @@ export function dirtyDrawers(files: ReadonlyMap<string, string>): DirtyDrawer[] 
   return boxes.map((el): DirtyDrawer => {
     const sf = el.getSourceFile();
     const o = opened(el, new Set());
+    const around = o.opener === 'address' ? NONE : o.under;
     const id = valueOf(attrOf(el, 'overlayId'));
     return {
       key: `${sf.fileName} overlay:${(id !== true && literal(id)) || '?'}`,
@@ -621,17 +661,20 @@ export function dirtyDrawers(files: ReadonlyMap<string, string>): DirtyDrawer[] 
       opener: o.opener,
       params: paramsOf(o.on),
       kept: [...o.on].filter((d) => d.startsWith('d:')).map((d) => d.slice(2)).sort(),
-      under: paramsOf(o.under),
+      under: paramsOf(around),
+      held: paramsOf(new Set([...around].filter((d) => d.startsWith('k:')))),
       guard: guardOf(el),
       busy: has(el, 'busy'),
     };
   }).sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 }
 
-/** The search values this drawer still has to name: each one useDrawerParam keeps, else at least one of the others. */
+/** The search values this drawer still has to name: each one useDrawerParam keeps, else at least one of the others. One that
+ *  the page's state opens inside a part the address shows: each one the kit holds (`held`), else at least one around it. */
 export function unguarded(d: DirtyDrawer): readonly string[] {
-  if (d.opener !== 'address') return [];
+  if (d.opener === 'unread') return [];
   const named = d.guard?.names ?? [];
-  if (d.kept.length > 0) return d.kept.filter((p) => !named.includes(p));
-  return d.params.some((p) => named.includes(p)) ? [] : d.params;
+  const [each, any] = d.opener === 'address' ? [d.kept, d.params] : [d.held, d.under];
+  if (each.length > 0) return each.filter((p) => !named.includes(p));
+  return any.some((p) => named.includes(p)) ? [] : any;
 }

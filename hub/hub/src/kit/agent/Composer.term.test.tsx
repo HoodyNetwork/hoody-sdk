@@ -21,7 +21,7 @@ beforeAll(async () => {
   const real: typeof LocalFiles = { ...(await import('./localFiles')) };
   await mock.module(join(import.meta.dir, 'localFiles.term.ts'), () => ({
     ...real,
-    readLocalFile: (path: string) => (read.on ? new Promise<LocalFiles.LocalRead>((done) => { read.answers.push(done); }) : real.readLocalFile(path)),
+    readLocalFile: (path: string, most?: (name: string) => number) => (read.on ? new Promise<LocalFiles.LocalRead>((done) => { read.answers.push(done); }) : real.readLocalFile(path, most)),
   }));
 });
 afterEach(() => { read.on = false; read.answers = []; });
@@ -29,11 +29,16 @@ afterEach(() => { read.on = false; read.answers = []; });
 interface Log { sent: string[]; files: File[]; ran: string[] }
 
 /** `refuse`: a host that takes no files yet still passes onAddFiles to say so (the AI page's New chat, NewChat.tsx). */
-function Harness({ log, slash, stop, refuse, door }: { log: Log; slash?: SlashCommand[]; stop?: () => void; refuse?: boolean; door?: { open: (chat: string) => void } }) {
+/** `missing`: a host that is told of a path that can't be read, and holds Send for it (a Bot's chat). */
+function Harness({ log, slash, stop, refuse, door, missing }: { log: Log; slash?: SlashCommand[]; stop?: () => void; refuse?: boolean; door?: { open: (chat: string) => void }; missing?: string[] }) {
+  const [holds, setHolds] = useState(false);
   const [draft, setDraft] = useState('');
   const [chat, setChat] = useState('chat-1');
   if (door) door.open = setChat;
-  const [att, setAtt] = useState<ComposerAttachment[]>([]);
+  // Each chat keeps its own, as the real hosts do: a file belongs to the chat it was asked for, however late it is read.
+  const [atts, setAtts] = useState<Readonly<Record<string, readonly ComposerAttachment[]>>>({});
+  const att = atts[chat] ?? [];
+  const setAtt = (next: (a: readonly ComposerAttachment[]) => readonly ComposerAttachment[]) => setAtts((all) => ({ ...all, [chat]: next(all[chat] ?? []) }));
   const [refused, setRefused] = useState(false);
   const ref = useRef<HTMLTextAreaElement | null>(null);
   return (
@@ -44,14 +49,17 @@ function Harness({ log, slash, stop, refuse, door }: { log: Log; slash?: SlashCo
         inputRef={ref}
         placeholder="Message your agent"
         max={8000}
-        canSend={draft.trim() !== '' || att.length > 0}
-        onSend={() => { log.sent.push(draft); setDraft(''); setAtt([]); }}
+        canSend={!holds && (draft.trim() !== '' || att.length > 0)}
+        {...(missing ? { onPathRefused: (name: string, text: string) => { missing.push(name, text); setHolds(true); }, pathMax: () => 5 } : {})}
+        onSend={() => { log.sent.push(draft); setDraft(''); setAtt(() => []); }}
         notes={refused ? [{ key: 'files', text: 'Images can be added once the chat has started.', status: true }] : []}
         attachments={att}
-        onAddFiles={(fs) => {
-          log.files.push(...fs);
-          if (refuse) { setRefused(fs.length > 0); return; }
-          setAtt((a) => [...a, ...fs.map((f, i) => ({ id: `${a.length + i}`, name: f.name, kind: f.type.startsWith('image/') ? 'image' as const : 'text' as const, meta: `${f.size} B` }))]);
+        onAddFiles={(given) => {
+          void Promise.resolve(given).then((fs) => {
+            log.files.push(...fs);
+            if (refuse) { setRefused(fs.length > 0); return; }
+            setAtt((a) => [...a, ...fs.map((f, i) => ({ id: `${a.length + i}`, name: f.name, kind: f.type.startsWith('image/') ? 'image' as const : 'text' as const, meta: `${f.size} B` }))]);
+          });
         }}
         onRemoveAttachment={(id) => setAtt((a) => a.filter((x) => x.id !== id))}
         flash={false}
@@ -64,7 +72,7 @@ function Harness({ log, slash, stop, refuse, door }: { log: Log; slash?: SlashCo
   );
 }
 
-const draw = (log: Log, o: { slash?: SlashCommand[]; stop?: () => void; refuse?: boolean; door?: { open: (chat: string) => void } } = {}) =>
+const draw = (log: Log, o: { slash?: SlashCommand[]; stop?: () => void; refuse?: boolean; door?: { open: (chat: string) => void }; missing?: string[] } = {}) =>
   drawTest(<FocusRoot><Harness log={log} {...o} /></FocusRoot>, { width: 80, height: 20 });
 const fresh = (): Log => ({ sent: [], files: [], ran: [] });
 
@@ -298,6 +306,36 @@ test('While a file is being read Send is off and says why; it is on again once t
   t.renderer.destroy();
 });
 
+test('a path that is not there is told to a host that asks for it, and Enter then sends nothing', async () => {
+  const log = fresh();
+  const missing: string[] = [];
+  const t = await draw(log, { missing });
+  await t.settle();
+  t.mockInput.pressTab();
+  await t.settle();
+  await t.mockInput.typeText('Look');
+  await attachHeld(t, '/srv/plan.md');
+  read.answers[0]!({ k: 'refused', why: 'not_found' });
+  await t.settle();
+  expect(missing).toEqual(['plan.md', words['file.not_found'].replace('{{path}}', '/srv/plan.md')]);
+  t.mockInput.pressEnter();
+  await t.settle();
+  expect(log.sent).toEqual([]);
+  t.renderer.destroy();
+});
+
+test('a file larger than the host takes is refused by its size, before it is read', async () => {
+  const dir = mkdtempSync(join(os.homedir(), 'size-'));
+  try {
+    writeFileSync(join(dir, 'plan.md'), '# a plan\n');
+    const { readLocalFile } = await import('./localFiles');
+    expect(await readLocalFile(join(dir, 'plan.md'), () => 5)).toEqual({ k: 'refused', why: 'too_big' });
+    expect((await readLocalFile(join(dir, 'plan.md'), () => 9)).k).toBe('file');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('a file read by path lands in the chat it was asked for, never in one opened meanwhile', async () => {
   const log = fresh();
   const door = { open: (_chat: string) => {} };
@@ -307,16 +345,19 @@ test('a file read by path lands in the chat it was asked for, never in one opene
   door.open('chat-2');
   await t.settle();
   read.answers[0]!(planFile());
-  const f = await t.settle();
-  expect(log.files).toEqual([]);
-  expect(f).not.toContain('plan.md');
-  // Asked for in this chat it is added.
+  expect(await t.settle()).not.toContain('plan.md');
+  // The box handed the read over at the press, so the host has it for the chat it was asked for.
+  door.open('chat-1');
+  expect(await t.settle()).toContain('plan.md');
+  door.open('chat-2');
+  expect(await t.settle()).not.toContain('plan.md');
+  // Asked for in this chat it is added here.
   await t.mockInput.typeText('Look');
   read.answers = [];
   await attachHeld(t, '/srv/plan.md');
   read.answers[0]!(planFile());
-  await t.settle();
-  expect(log.files.map((x) => x.name)).toEqual(['plan.md']);
+  expect(await t.settle()).toContain('plan.md');
+  expect(log.files.map((x) => x.name)).toEqual(['plan.md', 'plan.md']);
   t.renderer.destroy();
 });
 

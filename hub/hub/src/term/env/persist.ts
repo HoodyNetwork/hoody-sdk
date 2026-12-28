@@ -180,6 +180,8 @@ const leaseName = (name: string): boolean => { for (let at = name.indexOf(':'); 
 /** hub_ai_lease_v1: {"<h>:<sid>": lease id} (a store kept for reading only; journal/testing.ts Leases). */
 const aiLeases = (text: string): boolean => partitionedDoc(text, (m) => isObj(m) && Object.keys(m).length <= 1024
   && Object.entries(m).every(([name, id]) => typeof id === 'string' && AI_ID.test(id) && leaseName(name)), leaseHandles);
+/** hub_ai_stopped_v1: {"<create key>": when} (journal/index.ts stopCreate): starts the person stopped tracking. */
+const aiStopped = (text: string): boolean => partitionedDoc(text, (m) => isObj(m) && Object.keys(m).length <= 1024 && Object.entries(m).every(([k, at]) => AI_KEY.test(k) && time(at)));
 /** The journal's own fields on a record (records.ts JRec); every other field is the dock record's (logic.ts AskRecord). */
 const AI_REC_FIELDS = allOf({
   p: true, c: true, r: true, s: true, t: true, k1: true, k2: true, rc: true, n: true, at: true, i: true, q: true, ph: true, l: true, k3: true, c3: true, w: true, wf: true,
@@ -234,9 +236,9 @@ const moneyPending = (text: string): boolean => listOf(text, 256, (e) => isObj(e
     : e.kind === 'pay' && typeof e.sub_id === 'string' && SHORT_ID.test(e.sub_id) && e.family_id === undefined && e.plan_id === undefined));
 /** A plan upgrade whose outcome is not known (core/commerce.ts:1870 UpgradeEntry, kept under its own key, so
  *  an upgrade is never sent with only a memory record). */
-const moneyUpgrade = (text: string): boolean => listOf(text, 256, (e) => isObj(e) && only(e, ['kind', 'user_id', 'key', 'max_charge_cents', 'at', 'sub_id', 'plan_id', 'title', 'phase'])
+const moneyUpgrade = (text: string): boolean => listOf(text, 256, (e) => isObj(e) && only(e, ['kind', 'user_id', 'key', 'max_charge_cents', 'at', 'sub_id', 'plan_id', 'asked_plan_id', 'title', 'phase'])
   && e.kind === 'upgrade' && str(e.user_id, 128) && str(e.key, 128) && count(e.max_charge_cents) && num(e.at)
-  && typeof e.sub_id === 'string' && SHORT_ID.test(e.sub_id) && str(e.plan_id, 64) && label(e.title) && opt(e.phase, sendPhase));
+  && typeof e.sub_id === 'string' && SHORT_ID.test(e.sub_id) && str(e.plan_id, 64) && opt(e.asked_plan_id, (x) => str(x, 64)) && label(e.title) && opt(e.phase, sendPhase));
 /** A server reservation whose outcome is not known (core/commerce.ts MarketPending). */
 const marketPending = (text: string): boolean => listOf(text, 256, (e) => isObj(e) && only(e, ['user_id', 'offer_id', 'days', 'ceiling', 'key', 'at', 'name', 'retry_until', 'abandoned_at', 'flights', 'sent_at', 'sends'])
   && str(e.user_id, 128) && typeof e.offer_id === 'string' && SHORT_ID.test(e.offer_id) && typeof e.days === 'string' && DAYS.test(e.days) && count(e.ceiling)
@@ -265,6 +267,7 @@ export const PERSISTED: readonly PersistRule[] = Object.freeze([
   { key: 'hub_ai_req_v1', group: 'recovery', check: aiRequests, strict: true, ownScan: true },
   { key: 'hub_ai_lease_v1', group: 'recovery', check: aiLeases, strict: true, ownScan: true },
   { key: 'hub_ai_journal_v1', group: 'recovery', check: aiRecords, strict: true, ownScan: true },
+  { key: 'hub_ai_stopped_v1', group: 'recovery', check: aiStopped, strict: true },
   { key: 'hub_money_pending', group: 'recovery', check: moneyPending },
   { key: 'hub_money_upgrade', group: 'recovery', check: moneyUpgrade },
   { key: 'hub_market_pending', group: 'recovery', check: marketPending },

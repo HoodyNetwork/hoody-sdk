@@ -79,7 +79,7 @@ export const UsageSection: typeof Web.UsageSection = ({ t, banned }) => {
           size="sm"
           isDisabled={banned}
           disabledReason={t('mkt.suspended')}
-          onPress={() => go(links.checkout('upgrade', { sub: r.sub, plan: r.upPlan, exact: true, view: 'wallet' }))}
+          onPress={() => go(links.checkout('upgrade', { sub: r.sub, plan: r.upPlan, exact: true, family: r.suggest, view: 'wallet' }))}
           aria-label={t('up.buttonNamed', { server: r.name })}
         >
           {t('up.button')}

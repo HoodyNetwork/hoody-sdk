@@ -8,7 +8,7 @@
  Board                 │
  Demo                  │ Which website should I watch? * (required)
  Vault                 │ ┃ https://shop.example
-                       │ ✗ Enter a full web address, for example https://shop.example
+                       │ ✗ Enter a full web address, for example https://my-app.example
 On atlas ▾             │
  Programs              │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Schedules             │ Where it lives

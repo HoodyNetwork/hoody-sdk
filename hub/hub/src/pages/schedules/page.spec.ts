@@ -24,12 +24,18 @@ test('@filter Needs attention shows exactly the four failed schedules', async ({
   await gotoHub(page, '/schedules');
   await expect(dataRows(page).nth(3)).toBeVisible();
   const before = await dataRows(page).count();
-  // Status draws as segments when the toolbar has room, else as a chip with a menu: pick it either way.
+  // Status has three forms: segments, a chip in the bar, or, in list rows (the Timeline this page opens with) and a tight
+  // toolbar, a chip in the panel behind the Filters button. Pick it in the one that is drawn.
   const segment = page.getByRole('radiogroup', { name: strings['f.status'] }).getByRole('radio', { name: strings['f.attention'] });
   if (await segment.isVisible()) await segment.click();
   else {
-    await page.getByRole('group', { name: 'Filters' }).getByRole('button', { name: strings['f.status'] }).click();
+    const fold = page.getByRole('button', { name: 'Filters', exact: true });
+    const folded = await fold.isVisible();
+    if (folded) await fold.click();
+    await page.getByRole(folded ? 'dialog' : 'group', { name: 'Filters' }).getByRole('button', { name: strings['f.status'] }).click();
     await page.getByRole('menuitemradio', { name: strings['f.attention'] }).or(page.getByRole('menuitem', { name: strings['f.attention'] })).first().click(); // first: radio and plain-menu variants of one item are never both present
+    // The panel covers the first rows until it is closed.
+    if (folded) { await page.keyboard.press('Escape'); await expect(page.getByRole('dialog', { name: 'Filters' })).toHaveCount(0); }
   }
   await expect(page).toHaveURL(/[?&]status=attention/);
   await expect.poll(() => dataRows(page).count()).toBeLessThan(before);
@@ -121,11 +127,11 @@ test('select a schedule, then Back returns to the list', async ({ hubPage: page 
   await expect(page).not.toHaveURL(/sel=/);
 });
 
-test('New schedule opens the chooser and Back in the browser closes it', async ({ hubPage: page }) => {
+test('New schedule opens its window and Back in the browser closes it', async ({ hubPage: page }) => {
   await gotoHub(page, '/schedules');
   await page.getByRole('button', { name: strings['action.new'] }).click();
   await expect(page).toHaveURL(/edit=new/);
-  await expect(page.getByText(strings['new.pick'])).toBeVisible();
+  await expect(page.getByRole('textbox', { name: strings['nw.ai.what'] })).toBeVisible();
   await page.goBack();
   await expect(page).not.toHaveURL(/edit=/);
 });

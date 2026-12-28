@@ -70,6 +70,37 @@ describe('the engine', () => {
     expect(t.start).toHaveBeenCalledTimes(1);
     t.eng.end();
   });
+
+  it.each([{ notSent: true }, { notApplied: true }])('a refusal of the Hub itself, without a status (%j): said at once, never "Starting"', async (proof) => {
+    const t = await stopped({ server_expired: false });
+    t.start.mockImplementationOnce(() => Promise.reject({ kind: 'not_sent', code: 'TOKEN_SESSION_REFUSED', ...proof }));
+    t.eng.startComputer();
+    await t.flush(100);
+    expect(t.eng.getSnapshot()).toMatchObject({ starting: false, band: { k: 'stopped', refused: true } });
+    t.eng.end();
+  });
+
+  it('a Start whose answer got lost is waited for, as before', async () => {
+    const t = await stopped({ server_expired: false });
+    t.start.mockImplementationOnce(() => Promise.reject({ status: 0 }));
+    t.eng.startComputer();
+    await t.flush(100);
+    expect(t.eng.getSnapshot()).toMatchObject({ starting: true, band: { k: 'starting' } });
+    t.eng.end();
+  });
+
+  it('its server ends while the Start is waited for: the next read ends the wait and says expired', async () => {
+    const row = { server_expired: false };
+    const t = await stopped(row);
+    t.start.mockImplementationOnce(() => Promise.resolve({}) as Promise<never>);
+    t.eng.startComputer();
+    await t.flush(100);
+    expect(t.eng.getSnapshot().band).toEqual({ k: 'starting' });
+    row.server_expired = true;
+    await t.flush(5100);
+    expect(t.eng.getSnapshot()).toMatchObject({ starting: false, band: { k: 'stopped', expired: true } });
+    t.eng.end();
+  });
 });
 
 describe('the dock', () => {
@@ -97,5 +128,7 @@ describe('the dock', () => {
     act(() => { (eng as unknown as { set: (p: Snapshot['phase'], o: Partial<Snapshot>) => void }).set('ready', { band, blocked: null }); });
     expect(screen.getByText(says(key))).toBeInTheDocument();
     expect(screen.queryAllByRole('button', { name: says('ask.start') })).toHaveLength(start ? 1 : 0);
+    // The box under it promises to send only where the computer can come back.
+    expect(screen.queryAllByText(strings['ask.sendsWhenReady'].replace('{{computer}}', 'atlas')).length > 0).toBe(start);
   });
 });

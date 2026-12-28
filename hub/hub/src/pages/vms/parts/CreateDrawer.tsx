@@ -13,10 +13,13 @@
 // the footer then does not say it again. In a Hub shown inside another page nothing is sent, and the form says so.
 import { refusal } from '@core';
 import {
-  AnatomySection, Band, CardScope, ChoiceCards, ConfirmDialog, Disclosure, Drawer, DrawerCancel, Form, FormFooter, FormSection, ComputerReads, formatBinaryBytes, formatBytes,
+  AnatomySection, Band, Beside, CardScope, ChoiceCards, ConfirmDialog, Disclosure, Drawer, DrawerCancel, Form, FormFooter, FormSection, ComputerReads, formatBinaryBytes, formatBytes,
   Icon, MarkCell, NumberField, Row, RowNote, SegmentedControl, Select, SettingGroup, SettingRow, SettingSwitch, Stack, TextButton, TextField, useStrings,
   type ChoiceCard, type IconName, type OutcomeLike,
 } from '@kit';
+import { useDownloads } from '../images';
+import type { Download } from '../images-logic';
+import { useAddImage } from './AddImage';
 import { VmFilePath } from './VmFilePath';
 import { useEffect, useRef, useState } from 'react';
 import { freshVmList, useCreateGate, useCreateVm, useImages, useTemplates } from '../create';
@@ -93,6 +96,28 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
   }, [made]);
   const patch = (p: Partial<CreateForm>) => { setTouched(true); setPreflight(null); setForm((f) => ({ ...f, ...p })); };
 
+  // ── an image added from here ──
+  // The Images view's own form opens over this one. What it started is followed until it is done, then it is picked here.
+  const [coming, setComing] = useState<Download | null>(null);
+  const downloads = useDownloads(reads && coming !== null);
+  const adder = useAddImage(host, setComing);
+  const comes = coming === null ? null : (downloads.data?.find((d) => d.id === coming.id) ?? coming);
+  const came = comes?.state === 'ready' ? comes.sha256 : null;
+  const listed = came !== null && (images.data ?? []).some((i) => i.sha256 === came && i.ready && i.bootable !== false);
+  const readImages = images.refetch;
+  useEffect(() => { if (came !== null) void readImages(); }, [came, readImages]);
+  useEffect(() => {
+    if (!listed || came === null) return;
+    setComing(null);
+    // One picked meanwhile stays.
+    setForm((f) => (f.image === '' ? { ...f, image: came } : f));
+  }, [listed, came]);
+  const heldImage = adder.add.held;
+  const comingWords = heldImage ? t('images.held.add', { site: String(heldImage.site ?? '') || t('images.dl.site.unknown') })
+    : comes === null ? undefined
+    : comes.state === 'failed' || comes.state === 'cancelled' || comes.state === 'interrupted' ? t(`images.dl.state.${comes.state}`)
+    : t('create.imageComing', { site: comes.place || t('images.dl.site.unknown') });
+
   useEffect(() => {
     if (isOpen) return;
     setForm(DEFAULT_FORM);
@@ -105,6 +130,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
     setPreflight(null);
     setSentName(null);
     setAskStop(false);
+    setComing(null);
     create.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
@@ -302,7 +328,8 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
           value={form.image || undefined}
           onChange={(v) => patch({ image: v })}
           options={(images.data ?? []).map((i) => ({ value: i.sha256, label: i.label ?? t('create.image.unnamed', { id: i.sha256.slice(0, 12) }), description: !i.ready ? t('create.image.uploading') : i.bootable === false ? t('create.image.otherMachine') : formatBytes(i.bytes), isDisabled: !i.ready || i.bootable === false }))}
-          description={images.isError ? undefined : images.data === undefined ? t('create.imagesLoading') : images.data.length === 0 ? t('create.imagesNone') : undefined}
+          add={adder.off ? undefined : { label: t('images.add.open'), onPress: adder.open }}
+          description={comingWords ?? (images.isError ? undefined : images.data === undefined ? t('create.imagesLoading') : images.data.length === 0 ? t('create.imagesNone') : undefined)}
           errorMessage={err('image')}
         />
       ) : (
@@ -376,6 +403,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
   const heldBody = `${t('create.held', { vm: heldName ?? '', name: computer })}${own ? '' : ` ${t('create.held.elsewhere')}`}${checkNote ? ` ${checkNote}` : ''}`;
 
   return (
+    <>
     <Drawer
       overlayId="vms-create"
       resizeKey="vms-create"
@@ -384,6 +412,8 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
       title={computer ? t('create.title', { name: computer }) : t('create.title.none')}
       size="lg"
       dirty={touched && heldName === null && made === null}
+      // The footer reports the running create, and the page stays free to leave during one.
+      {...(create.busy || reading ? {} : { guardParams: ['new'] })}
       footer={
         held ? (
           <Row gap={3} align="center" justify="end">
@@ -513,5 +543,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
         </Form>
       )}
     </Drawer>
+    {isOpen && <Beside panel={adder.panel} />}
+    </>
   );
 }

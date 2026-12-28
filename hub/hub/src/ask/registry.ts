@@ -38,6 +38,9 @@ interface Pinned {
   off: (() => void) | null;
   /** The watch levels holders asked for (RefHandle.watch). A holder that never asked counts as stream at `dock`. */
   watches: Set<HolderWatch>;
+  /** How many of the holders here now have read a kept copy of the chat (RefHandle.copied): while there is one, an engine this entry gets
+   *  later is told too. A holder that leaves takes its copy along. */
+  copies: number;
 }
 interface HolderWatch { level: Level; rank: Rank }
 let version = 0;
@@ -255,6 +258,11 @@ export interface RefHandle {
   watch(level: Level, rank?: Rank): void;
   /** Tells `fn` when `current()` becomes another engine (the dock's engine handed the conversation over); returns its off. */
   onSwap(fn: () => void): () => void;
+  /** Reads the conversation again after the agent had no saved history of it: the engine itself, for all its holders at once. Does
+   *  nothing in any other state (also while another holder's ask is still being answered). */
+  again(): void;
+  /** This browser keeps a copy of the chat's messages (engine.ts knownSaid). */
+  copied(): void;
 }
 
 /** What the dock does with its conversation: `none` (no conversation yet), `finishing` (it has one, but a send or
@@ -342,14 +350,14 @@ export function openRef(account: string, ref: ConvRef, at?: { project: string; i
     // own to finish, and the holders are lent that engine until it is quiet (watchLent).
     const dock = dockHolding(account, c.id, ref.realm, ref.sid);
     if (dock && !dock.quiet()) {
-      const lent: Pinned = { eng: dock, n: 1, unsub: dock.subscribe(() => emit()), lent: true, swaps: new Set(), account, ref, c, off: null, watches: new Set() };
+      const lent: Pinned = { eng: dock, n: 1, unsub: dock.subscribe(() => emit()), lent: true, swaps: new Set(), account, ref, c, off: null, watches: new Set(), copies: 0 };
       pinned.set(k, lent);
       dock.lend(true);
       lent.off = watchLent(k, lent);
       e = lent;
     } else {
       const eng = buildPinned(account, ref, c);
-      const fresh: Pinned = { eng, n: 1, unsub: eng.subscribe(() => emit()), lent: false, swaps: new Set(), account, ref, c, off: null, watches: new Set() };
+      const fresh: Pinned = { eng, n: 1, unsub: eng.subscribe(() => emit()), lent: false, swaps: new Set(), account, ref, c, off: null, watches: new Set(), copies: 0 };
       pinned.set(k, fresh);
       e = fresh;
       dock?.letGo();
@@ -361,11 +369,23 @@ export function openRef(account: string, ref: ConvRef, at?: { project: string; i
   // tile, or the AI tab's chat, never inherits the reduced watch of the holders before it).
   if (joined) { mine.n++; if (pinned.get(k) === mine) applyWatch(mine); }
   let done = false;
+  let copy = false;
   let w: HolderWatch | null = null;
   return {
     // A lent entry settles on every read: a listener that runs before the lend's watch still gets the right engine.
     current: () => { settleLent(k, mine); return mine.eng; },
     onSwap: (fn) => { mine.swaps.add(fn); return () => { mine.swaps.delete(fn); }; },
+    again: () => {
+      if (done || pinned.get(k) !== mine || mine.lent) return;
+      const snap = mine.eng.getSnapshot();
+      // The engine ends there only while it holds nothing the person wrote or decided (engine.ts), so opening it loses nothing.
+      if (snap.phase === 'blocked' && snap.blocked?.key === 'ask.goneOrUnreachable' && !mine.eng.inFlight()) mine.eng.open();
+    },
+    copied: () => {
+      if (done || pinned.get(k) !== mine) return;
+      if (!copy) { copy = true; mine.copies++; }
+      if (!mine.lent) mine.eng.knownSaid();
+    },
     watch: (level, rank) => {
       if (done) return;
       if (!w) { w = { level, rank: rank ?? 'dock' }; mine.watches.add(w); } else { w.level = level; if (rank) w.rank = rank; }
@@ -374,6 +394,7 @@ export function openRef(account: string, ref: ConvRef, at?: { project: string; i
     release: () => {
       if (done) return;
       done = true;
+      if (copy) mine.copies--;
       if (w) { mine.watches.delete(w); w = null; }
       if (--mine.n > 0 || pinned.get(k) !== mine) { if (pinned.get(k) === mine) applyWatch(mine); return; }
       retire(mine);
@@ -414,6 +435,7 @@ function rebuildOnServer(k: string, e: Pinned, c: Computer): void {
     e.unsub();
     e.eng.end();
     const eng = buildPinned(e.account, e.ref, c);
+    if (e.copies) eng.knownSaid();
     e.eng = eng;
     e.unsub = eng.subscribe(() => emit());
     applyWatch(e);
@@ -469,6 +491,7 @@ function swapLent(k: string, e: Pinned): void {
     e.unsub();
     e.eng.lend(false);
     const eng = buildPinned(e.account, e.ref, e.c);
+    if (e.copies) eng.knownSaid();
     e.eng = eng;
     e.lent = false;
     e.unsub = eng.subscribe(() => emit());

@@ -98,10 +98,10 @@ export interface Listed {
 
 /** One fresh, whole read of the computer's program list; null when it failed or was not the daemon's answer. Names
  *  are the wire's own, whole: the page model shortens long ones for display, which would break the comparison. */
-async function readListed(t: Target, failed?: (error: unknown) => void): Promise<Listed | null> {
+async function readListed(t: Target, failed?: (error: unknown) => void, how?: { own?: boolean }): Promise<Listed | null> {
   let raw: unknown;
   try {
-    raw = await readOverview(t);
+    raw = await readOverview(t, how);
   } catch (error) {
     failed?.(error);
     return null;
@@ -192,7 +192,7 @@ export async function sendAdd(form: AddForm, target: Target, extra: AddExtra = N
   const generated = mode === 'once' && !typed;
   const name = generated ? onceName() : typed;
   let error: unknown;
-  const before = await readListed(target, (e) => { error = e; });
+  const before = await readListed(target, (e) => { error = e; }, { own: true });
   if (!before) return { kind: 'notSent', why: 'read', error: error ?? { code: 'BAD_ANSWER' } };
   const names = namesOf(mode, before);
   if (names.includes(name)) return { kind: 'notSent', why: 'taken' };

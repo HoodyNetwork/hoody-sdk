@@ -3,7 +3,8 @@
 // reads), so every ready mark comes from the run that read those providers and models; a failed ready read
 // withholds ready.
 import { act, renderHook } from '@testing-library/react';
-import { queryClient, SourceError } from '@core';
+import { plan, queryClient, SourceError } from '@core';
+import { boot, onFetch } from '@core/test/env';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const st = (state: string, via: string) => ({ state, via, methods: ['oauth'], alternatives: {}, output_cap: false, shares_with: [] });
@@ -52,7 +53,7 @@ vi.mock('./data', async (orig) => {
     useBundleSource: (_api: unknown, shown: string | null) => {
       const k = shown ?? '';
       let s = W.sources.get(k);
-      if (!s) { s = { computer: shown === null ? null : { project: { id: 'p' }, container: { id: shown } }, readerFor: () => API }; W.sources.set(k, s); }
+      if (!s) { s = { computer: shown === null ? null : { project: { id: 'p' }, container: { id: shown, server_name: 'sv' } }, readerFor: () => API }; W.sources.set(k, s); }
       return s;
     },
   };
@@ -262,6 +263,77 @@ describe('AI page: one bundle per computer (mount, reload, computer change)', ()
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
   });
+});
+
+describe('AI page: a plan that was signed in to here a moment ago', () => {
+  const said = (logged_in: string, enabled = true) => ({ status: 'ok', report: { agents: [{ name: 'claude', installed: true, install_state: 'ok', logged_in, enabled, startable: logged_in === 'logged_in' }] } });
+  const TARGET = { project: { id: 'p' }, container: { id: 'c-atlas', server_name: 'sv' } };
+  let refetched = 0;
+  const reads = (logged_in: string, enabled = true, from = Date.now()) => {
+    W.reads = { ...pageReads(), acp: { ...q({ ...said(logged_in, enabled), hub_asked_at: from }), isSuccess: true, refetch: () => { refetched++; return Promise.resolve(); } } };
+  };
+  const signIn = async () => {
+    onFetch((c) => (new URL(c.url, 'https://base.test').pathname.endsWith('/acp/agents') ? { status: 200, body: said('logged_in') } : { status: 200, body: {} }));
+    const job = plan.planJob({ target: TARGET as never, realm: 'global' }, 'claude');
+    act(() => job.start());
+    await vi.waitFor(() => expect(job.view().at).toBe('done'), { timeout: 5000 });
+    return job;
+  };
+  // The account is there before the page is drawn: a sign-in belongs to it.
+  beforeEach(() => { boot(); plan.endPlanJobs(); refetched = 0; });
+
+  it('the page\'s own answer still says signed out: signed in, and read again until it knows', async () => {
+    reads('logged_out');
+    // Every state that is drawn once the sign-in is done, not only the last one.
+    let done = false;
+    const drawn = new Set<string | undefined>();
+    const off = plan.onPlanReady(() => { done = true; });
+    const h = renderHook(() => {
+      const m = useAiModel();
+      if (done) drawn.add(m.claude?.state);
+      return m;
+    });
+    await flush();
+    expect(h.result.current.claude?.state).toBe('signed_out');
+    await signIn();
+    await flush();
+    expect(h.result.current.claude).toMatchObject({ state: 'signed_in', enabled: true, startable: true });
+    await act(async () => { await new Promise((r) => setTimeout(r, 2600)); });
+    expect(refetched).toBeGreaterThan(1);
+    // A newer answer that still does not know, then one that does.
+    reads('logged_out');
+    h.rerender();
+    await flush();
+    reads('logged_in');
+    h.rerender();
+    await flush();
+    off();
+    expect([...drawn]).toEqual(['signed_in']);
+  }, 20_000);
+
+  it('switched off by the person since: that is shown at once', async () => {
+    reads('logged_out');
+    const h = renderHook(() => useAiModel());
+    await flush();
+    await signIn();
+    reads('logged_in', false);
+    h.rerender();
+    await flush();
+    expect(h.result.current.claude).toMatchObject({ state: 'signed_in', enabled: false });
+  }, 20_000);
+
+  it('signed out for real, by a read well after it: signed out again', async () => {
+    reads('logged_out');
+    const h = renderHook(() => useAiModel());
+    await flush();
+    const job = await signIn();
+    await flush();
+    reads('logged_out', true, Date.now() + 11 * 60_000);
+    h.rerender();
+    await flush();
+    expect(h.result.current.claude?.state).toBe('signed_out');
+    expect(job.view().at).toBe('idle');
+  }, 20_000);
 });
 
 describe('AI page: Claude Code follows the latest failure of its read (the computer record stays the same object)', () => {

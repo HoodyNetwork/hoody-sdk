@@ -113,10 +113,11 @@
 .whyHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-2); }
 .whyTitle { margin: 0; font: var(--t-group); }
 
-/* A plan's hardware: four figures under the price, the number in Oxanium, its unit and label small. */
+/* A plan's hardware: four figures under the price, the number in Oxanium, its unit and label small. The columns are equal
+   while each holds its figure and its label's longest word; one that needs more takes it from the others. */
 .specStrip {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(min-content, 1fr));
   margin: 0;
   border-block-start: var(--sp-px) solid var(--rule, var(--hx-line));
 }
@@ -127,7 +128,7 @@
   gap: var(--sp-1);
   padding-block: var(--sp-3);
   padding-inline: var(--sp-3);
-  min-inline-size: 0;
+  overflow-wrap: normal; /* a label's word is never torn */
 }
 .specCell:first-child { padding-inline-start: 0; }
 .specCell + .specCell { border-inline-start: var(--sp-px) solid var(--rule, var(--hx-line)); }
@@ -143,7 +144,7 @@
 }
 
 @container billing (inline-size < 600px) {
-  .specStrip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .specStrip { grid-template-columns: repeat(2, minmax(min-content, 1fr)); }
   .specCell:nth-child(odd) { padding-inline-start: 0; border-inline-start: 0; }
   .specCell:nth-child(n + 3) { border-block-start: var(--sp-px) solid var(--rule, var(--hx-line)); }
 }
@@ -186,7 +187,7 @@
 }
 .bareHead {
   display: grid;
-  grid-template-columns: 132px minmax(0, 1fr) auto;
+  grid-template-columns: 104px minmax(0, 1fr) auto; /* as wide as the drawing: the words get the rest */
   align-items: center;
   gap: var(--sp-5);
 }

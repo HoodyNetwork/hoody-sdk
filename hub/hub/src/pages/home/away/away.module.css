@@ -1,0 +1,86 @@
+/* The lines of "While you were away". The section round them is the kit's: here only where the words of a line stand. */
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  margin-inline: calc(-1 * var(--sp-3));
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-1);
+  color: var(--hx-ink);
+  text-decoration: none;
+}
+
+.row:hover {
+  background: var(--hx-hover);
+}
+
+.time,
+.quiet {
+  flex: none;
+  margin: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.time {
+  min-inline-size: 44px;
+}
+
+/* A Bot's own picture, or the official mark of what did it, on the plate they have on every page. */
+.mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  background: var(--hx-verdict-bg);
+  color: var(--hx-verdict-ink);
+  clip-path: polygon(0 0, 100% 0, 100% 80%, 80% 100%, 0 100%);
+}
+
+.mark svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.mark[data-bad] {
+  color: var(--hx-r-orange);
+}
+
+.words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+.words strong {
+  color: var(--hx-ink);
+  font: var(--t-group);
+}
+
+.quote {
+  color: var(--hx-ink);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  margin: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}

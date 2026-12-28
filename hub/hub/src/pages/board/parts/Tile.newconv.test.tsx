@@ -243,6 +243,22 @@ describe('a new conversation tile: the start', () => {
     expect(fs.starts).toHaveLength(1);
   });
 
+  it('stopped in another window: the words stay, the line says where the chat shows, and a chat of another start is not taken for theirs', async () => {
+    const opened = vi.fn((_r: ConvRef, _n: string) => true);
+    render(<Tile {...props(info())} onOpenedConv={opened} />);
+    type('Build the dashboard');
+    await act(async () => { fireEvent.click(sendBtn()); });
+    fs.set({ k: 'unknown' });
+    fs.set({ k: 'none', stopped: true });
+    expect(box().value).toBe('Build the dashboard');
+    expect(screen.getByText(S['newConv.untracked']!)).toBeInTheDocument();
+    expect(fs.settled).toHaveLength(0);
+    // Its own start ended there, so the next chat that opens in this place is somebody else's: a tile with words does not take it.
+    fs.set({ k: 'opened', ref: { computer: HANDLE, realm: 'global', sid: 's6' } });
+    expect(opened).not.toHaveBeenCalled();
+    expect(box().value).toBe('Build the dashboard');
+  });
+
   it('opened: settled first, then the tile becomes that chat\'s conversation tile, named after the first message', async () => {
     const opened = vi.fn((_r: ConvRef, _n: string) => true);
     render(<Tile {...props(info())} onOpenedConv={opened} />);

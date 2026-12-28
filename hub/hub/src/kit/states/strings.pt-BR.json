@@ -84,6 +84,7 @@
   "computer.open": "Abrir em Computadores",
   "computer.openAccess": "Abrir as permissões dele",
   "err.computerSharesFolders": "Nada foi restaurado: este computador compartilha uma pasta, ou o compartilhamento ainda está sendo desativado. Crie um novo computador a partir do snapshot. Ou desative o compartilhamento, aguarde alguns minutos, capture um novo snapshot para manter os arquivos mais recentes e depois restaure o anterior.",
+  "err.rentalOnHold": "O aluguel deste servidor terminou, por isso os computadores dele estão parados. Quando o aluguel for prorrogado, os computadores que estavam em execução voltam a iniciar sozinhos.",
   "err.computerQuarantined": "Este computador está retido para revisão e não pode ser alterado.",
   "err.computerBusy": "Ainda há outra operação em andamento neste computador, como uma reinicialização. Aguarde um momento e tente de novo.",
   "err.computerNameInUse": "Este projeto já tem um computador com esse nome. Escolha outro.",

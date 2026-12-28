@@ -224,6 +224,23 @@ describe('the Board count on its menu item', () => {
     await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('Board4 programs on this Board'));
   });
 
+  // A reader may say what the count is of (Schedules: which ones a Bot made). The words are for the tooltip alone.
+  it.each([
+    ['open', false, ['3 programs on this Board', 'web: shows the shop', 'made by Ada']],
+    ['on the rail', true, ['Board', '3 programs on this Board', 'web: shows the shop', 'made by Ada']],
+  ] as const)('what the count is of stands in the tip, a line for each (%s), and goes with the count', async (_, rail, want) => {
+    const user = userEvent.setup();
+    const c = countStore({ total: 3, lines: ['web: shows the shop', 'made by Ada'] });
+    await mount([home, board(async () => ({ default: c.useCount }))], rail);
+    expect(boardLink()).toHaveAccessibleName('Board, 3 programs');
+    for (let i = 0; i < 10 && document.activeElement !== boardLink(); i += 1) await user.tab();
+    const tip = await screen.findByRole('tooltip');
+    expect(tip).toHaveTextContent(want.join(''));
+    act(() => c.set({ total: 0, lines: ['web: shows the shop'] }));
+    expect(document.body.textContent).not.toContain('shows the shop');
+    expect(boardLink()).toHaveAccessibleName('Board');
+  });
+
   it('focus on the item stays through count changes: the same link keeps it while the count comes, moves and goes', async () => {
     const c = countStore(null);
     await mount([home, board(async () => ({ default: c.useCount }))]);

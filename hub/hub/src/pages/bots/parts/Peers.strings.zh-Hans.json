@@ -233,7 +233,7 @@
   "peers.log.answerInNamed": "给 {{name}} 的回答",
   "peers.log.askedOutNamed": "向 {{name}} 的提问",
   "peers.log.mark": "来自 Bot，而不是真人",
-  "peers.private": "私有：这个 Bot 的链接已关闭访客，所以只有你允许的其他 Bot 可以向它提问。你可以在它的“链接和密钥”标签页中开启访客。",
+  "peers.private": "这个 Bot 的链接已关闭访客：只有你允许的其他 Bot 可以通过链接向它提问。你可以在它的“链接和密钥”标签页中开启访客。",
   "peers.end.answererPrivate": "{{answerer}} 是私有的：只有你允许的你自己的 Bot 可以向它提问。如果也想让访客使用，请在它的“链接和密钥”标签页中开启访客。",
   "peers.end.linkOffDone": "配对完成。",
   "peers.end.linkOffRestart": "重新开始 {{name}} 的对话即可启用消息功能（在那个 Bot 的页面选择“立即重新开始”）。",

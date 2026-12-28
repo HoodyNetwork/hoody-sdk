@@ -1,17 +1,17 @@
  ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ Addresses
- Computers             │     Mail                │
- Files                 │  ▌@ Addresses           │ │ i A subdomain isn't part of your plan.     [Get your free server]
- Bots                  │     Domains             │ Mailboxes    Aliases    Throwaways    Storage limit
-▌Email                 │     Forwarding          │ 0 of 1       4          61 of 300     10 GB
- Domains               │     Webhooks            │              of 100                   account limit
- Board                 │     Senders             │
- Demo                  │     Usage               │ ── Mailboxes, aliases and throwaways ───────────────────────────────
- Vault                 │                         │ · No addresses yet
-                       │                         │   Create a mailbox to get your first address.
-On this computer       │                         │    + Create mailbox
- Programs              │                         │
- Schedules             │                         │
+ Computers             │     Email               │ Every address you receive email at. Aliases and throwaways deliver
+ Files                 │  ▌@ Addresses           │ to one of your mailboxes.
+ Bots                  │     Domains             │
+▌Email                 │     Forwarding          │ │ i A subdomain isn't part of your plan.     [Get your free server]
+ Domains               │     Webhooks            │ Mailboxes    Aliases    Throwaways    Storage limit
+ Board                 │     Senders             │ 0 of 1       4          61 of 300     10 GB
+ Demo                  │     Usage               │              of 100                   account limit
+ Vault                 │                         │
+                       │                         │ ── Mailboxes, aliases and throwaways ───────────────────────────────
+On this computer       │                         │ · No addresses yet
+ Programs & apps       │                         │   Create a mailbox to get your first address.
+ Schedules             │                         │    + Create mailbox
  Scripts               │                         │
  Logs                  │                         │
  Tunnels               │                         │

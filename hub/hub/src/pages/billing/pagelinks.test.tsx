@@ -6,6 +6,8 @@ import { usePlace } from './pagelinks';
 const fx = vi.hoisted(() => ({ link: null as { kind: string; href: string } | null, go: vi.fn(), follow: vi.fn() }));
 
 vi.mock('@kit', () => ({
+  // The Computers page's links bring its Get a computer form along (beside.ts), loaded when opened: never here.
+  lazyPanel: () => () => null,
   usePageLink: () => fx.link,
   useGo: () => fx.go,
   followPageLink: (...a: unknown[]) => fx.follow(...a),

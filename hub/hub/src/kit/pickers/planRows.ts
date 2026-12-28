@@ -36,9 +36,9 @@ export interface RowConnect {
   readonly any: boolean;
 }
 
-/** Why a row can be neither used nor connected now: what the computer offers is being read, could not be read, or its agent does
- *  not offer it. */
-export type RowWhy = 'reading' | 'unread' | 'none';
+/** Why a row can be neither used nor connected now: what the computer offers is being read, could not be read, only the plan's
+ *  program is not on the computer (`missing`), or its agent does not offer it. */
+export type RowWhy = 'reading' | 'unread' | 'missing' | 'none';
 
 export interface FormRow {
   /** The model; with `why` no model (`openai/`), only the row's own id: it is never chosen. */
@@ -143,8 +143,10 @@ function bareRow(ev: Evidence | null, m: Member, plans: boolean): FormRow {
   const p = cat?.byId[m.provider];
   // The plans' own read failed: whether this computer has Google's is then not known, and "doesn't offer it" would be a guess.
   const planUnread = m.plan !== null && plans && ev?.claude?.state === 'failed';
+  const programMissing = m.plan !== null && plans && planRead(ev, m.plan)?.missing === true;
   const why: RowWhy = read === null || read.state === 'loading' ? 'reading'
-    : cat === null || planUnread || (p && !p.custom && providers.providerState(cat, p).state === 'unknown') ? 'unread' : 'none';
+    : cat === null || planUnread || (p && !p.custom && providers.providerState(cat, p).state === 'unknown') ? 'unread'
+    : programMissing ? 'missing' : 'none';
   return {
     spec: `${m.provider}/`, label: m.name, icon: m.icon, mark: m.plan === null ? 'chatgpt' : plans ? m.plan : 'key', state: 'unknown', why,
     of: { provider: m.provider, name: m.name, press: null },

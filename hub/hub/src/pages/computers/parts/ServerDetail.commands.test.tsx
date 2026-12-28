@@ -11,6 +11,7 @@ import { queryClient } from '@core/query';
 import { coreSource, defineRoute } from '@core';
 import { boot, calls, onFetch, R1, settle, type Reply } from '@core/test/env';
 import { interpolate } from '@kit';
+import { pressOffline } from '@app/testing.offline';
 import type { Computer, Server } from '../types';
 import { useRunner } from './runner';
 import { ServerDetailBody } from './ServerDetail';
@@ -80,7 +81,10 @@ const world = {
   other: {} as Record<string, [number, number]>,
   exec: ((): Reply => ({ status: 200, body: { data: { status: 'completed', output: '{"uptime_seconds": 90000}', exit_code: 0 } } })) as () => Reply,
   reboot: ((kind: Kind): Reply => started(kind)) as (kind: Kind) => Reply,
+  /** The account's computers as the list reads now (counted again at Yes). */
+  list: ((): Reply => listed(computers)) as () => Reply,
 };
+const listed = (rows: readonly Computer[]): Reply => ({ status: 200, body: { data: { computers: rows, pagination: { totalPages: 1, total: rows.length } } } });
 const serve = () =>
   onFetch((c) => {
     if (c.method === 'POST' && c.url.includes('/execute-command')) return world.exec();
@@ -92,6 +96,7 @@ const serve = () =>
       const o = Object.entries(world.other).find(([id]) => c.url.includes(id))?.[1];
       return { status: 200, body: { data: { scope: 'server', uptime_s: o ? o[0] : world.uptime, ts: new Date(o ? o[1] : (world.ts ?? Date.now())).toISOString(), cpu: { busy_pct: 1 }, mem: { pct: 4 }, storage: { pct: 7 }, stale: world.runtimeStale } } };
     }
+    if (/\/computers(\?|$)/.test(c.url)) return world.list();
     return { status: 200, body: { data: world.rows } };
   });
 const posts = () => calls.filter((c) => c.method === 'POST');
@@ -137,6 +142,7 @@ beforeEach(() => {
   world.runtimeDown = false;
   world.exec = () => ({ status: 200, body: { data: { status: 'completed', output: '{"uptime_seconds": 90000}', exit_code: 0 } } });
   world.reboot = (kind) => started(kind);
+  world.list = () => listed(computers);
   serve();
 });
 
@@ -675,6 +681,53 @@ describe('server control', () => {
     expect(await screen.findByText(interpolate(detail['sd.cmd.notSent'], { command: reboot.name }))).toBeInTheDocument();
     // It says nothing ran and what to wait for.
     expect(detail['sd.cmd.notSent']).toMatch(/so nothing was run\. Try again once Run is available\.$/);
+  });
+
+  const goNow = async () => {
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: forcedGo }));
+    await act(flush);
+  };
+
+  it('more computers on the server than the question named: it stays open with the new number, and only a second Yes restarts', async () => {
+    await mount();
+    await press(restartBtn);
+    expect(within(await screen.findByRole('alertdialog')).getByText(interpolate(detail['sd.cmd.confirm.on_other'], { count: 2 }))).toBeInTheDocument();
+    world.list = () => listed([...computers, computer('0123456789abcdef0000e5f6', 'cygnus', SID), computer('0123456789abcdef0000a7b8', 'elsewhere', 'd'.repeat(24))]);
+    await goNow();
+    expect(await within(screen.getByRole('alertdialog')).findByText(interpolate(detail['sd.cmd.confirm.on_other'], { count: 3 }))).toBeInTheDocument();
+    expect(posts()).toHaveLength(0);
+    await goNow();
+    await waitFor(() => expect(posts()).toHaveLength(1));
+  });
+
+  it('the count cannot be read at Yes: nothing is sent yet, and the question says it is not known', async () => {
+    await mount();
+    await press(restartBtn);
+    world.list = () => ({ status: 400, body: { message: 'no' } });
+    await goNow();
+    expect(await within(await screen.findByRole('alertdialog')).findByText(detail['sd.cmd.confirm.unknown'])).toBeInTheDocument();
+    expect(posts()).toHaveLength(0);
+    await goNow();
+    await waitFor(() => expect(posts()).toHaveLength(1));
+  });
+
+  it('the panel is left while the computers are counted: nothing is sent', async () => {
+    await mount();
+    await press(restartBtn);
+    world.list = () => ({ ...listed(computers), delayMs: 150 });
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: forcedGo }));
+    cleanup();
+    await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
+    expect(calls.some((c) => /\/computers\?/.test(c.url))).toBe(true);
+    expect(posts()).toHaveLength(0);
+  });
+
+  it('Yes without a connection: refused at once, and nothing goes out when the connection is back', async () => {
+    await mount();
+    await press(restartBtn);
+    await pressOffline(goNow, () => null);
+    expect(posts()).toHaveLength(0);
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
   });
 
   it('a server with no computers of the person says so in the warning', async () => {

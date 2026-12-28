@@ -57,6 +57,16 @@ describe('a dashboard on its page', () => {
     }
   });
 
+  it('has every value its sample dashboards read in the sample answer', async () => {
+    expect(samples.length).toBeGreaterThan(10);
+    for (const { id } of samples) {
+      const drawn = await renderPage(page, { path: `/dashboards/${id}`, latency: 'instant' }); // no rules of this file: fixtures.ts answers
+      await waitFor(() => expect(document.querySelectorAll('[data-kit="tile"]:not([data-kind])'), id).toHaveLength(0));
+      expect(screen.queryAllByText(/in the answer$/).map((x) => x.textContent), id).toEqual([]);
+      drawn.unmount();
+    }
+  });
+
   it('draws a strip as one line with the way to its page, and marks the lead and the two beside it', async () => {
     await open('/dashboards/day');
     expect((await screen.findByRole('link', { name: 'Open: Bots waiting for you' })).getAttribute('href')).toContain('/bots');

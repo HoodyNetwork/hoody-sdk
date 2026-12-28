@@ -62,6 +62,7 @@ export function attemptQuote(kind: CheckoutKind, q: commerce.AttemptQuote, env: 
   // A buy's own term fields (core already refused a buy quote that fails them: BAD_QUOTE); an upgrade's, when they read.
   const bt = kind === 'buy' ? commerceRules.parseBuyQuote(q) : null;
   const up = kind === 'upgrade' ? commerceRules.parseUpgradeQuote(q, env.subId ?? undefined) : null;
+  const toPlan = kind === 'upgrade' ? commerceRules.parseUpgradePlan(q) : null;
   const first: QuoteLine =
     kind === 'upgrade'
       ? { label: 'co.upgradeDifference', cents: charge }
@@ -130,6 +131,7 @@ export function attemptQuote(kind: CheckoutKind, q: commerce.AttemptQuote, env: 
     warnings,
     // The quote's own place: the chosen location, or where Automatic would place the server right now.
     ...(kind === 'buy' ? { place } : {}),
+    ...(toPlan ? { toPlan } : {}),
   };
 }
 

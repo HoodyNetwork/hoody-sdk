@@ -29,6 +29,8 @@ vi.mock('./sourceApi', async (orig) => {
     },
   };
 });
+// The levels of the review models are reads of their own (ReviewThink.test.tsx).
+vi.mock('./ReviewThink', () => ({ ReviewThink: () => null }));
 vi.mock('@core', async (orig) => {
   const real = await orig<typeof CoreMod>();
   return { ...real, useCurrentComputer: () => W.computer };

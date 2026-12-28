@@ -81,7 +81,9 @@ export function HookAskDialog({ at, computer, scopes, onClose }: HookAskDialogPr
   const { starter, state } = useStarter(startAt, 'hooks');
   const phase = state.phase;
   const [text, setText] = useState('');
-  const [note, setNote] = useState<Note>('none');
+  const [said, setNote] = useState<Note>('none');
+  // (stopped in another window: the same line as after Stop tracking here)
+  const note: Note = said === 'none' && phase.k === 'none' && phase.stopped ? 'untracked' : said;
   // `opened` is the only phase that leaves: settled first, so a phase that moved on does nothing. Every `opened` the starter
   // shows here counts, a start taken up again after a reload included (it carries no kind; Check again may prove it here).
   useEffect(() => {

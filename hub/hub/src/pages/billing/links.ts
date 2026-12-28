@@ -18,6 +18,11 @@ export interface CheckoutLink {
   /** `plan` is a version id that must open that version or none (a Plans column's link), never an entry whose family
    *  has that name (logic.ts planByHandle). */
   exact?: boolean;
+  /** The plan (family id) an exact link's version belongs to: once a discount code came or went, the version on sale for
+   *  that plan opens instead of "gone" (logic.ts planByHandle). */
+  family?: string | null;
+  /** The price pressed was a discount code's: a checkout that opens at the normal price says so. */
+  sale?: boolean;
   /** Buy a plan: the billing term (months) the checkout opens on, while the plan sells it; none or 1 is monthly. */
   term?: number | null;
 }
@@ -36,12 +41,6 @@ export type BillingView = 'plans' | 'servers' | 'wallet' | 'documents';
 /** A drawer's own return: the link's `from` when it is a path on this Hub, else none. */
 export function returnPath(from: unknown): string | null {
   return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : null;
-}
-/** What a checkout that hands on to another checkout (an upgrade's Pay now) keeps of the link it opened with: the
- *  view behind the drawer and the return destination, so the next drawer closes where this one would have. */
-export function carriedReturn(q: { view?: unknown; from?: unknown }): Pick<CheckoutLink, 'view' | 'from'> {
-  const from = returnPath(q.from);
-  return { ...(q.view ? { view: viewOf(q.view, '') } : {}), ...(from ? { from } : {}) };
 }
 
 export function viewOf(view: unknown, hash: string): BillingView {
@@ -102,7 +101,7 @@ export const links = {
   funds: (from?: string) => `/billing${query({ sheet: 'funds', from })}`,
   /** A website buy link and the market's purchase panel land here: the Checkout drawer, opened. */
   checkout: (kind: CheckoutKind, o: CheckoutLink = {}) =>
-    `/billing${query({ view: o.view, checkout: kind, plan: o.plan, sub: o.sub, item: o.item, days: o.days, term: kind === 'buy' && o.term && o.term > 1 ? o.term : null, from: o.from, check: o.check, exact: o.exact })}`,
+    `/billing${query({ view: o.view, checkout: kind, plan: o.plan, sub: o.sub, item: o.item, days: o.days, term: kind === 'buy' && o.term && o.term > 1 ? o.term : null, from: o.from, check: o.check, exact: o.exact, family: o.exact ? o.family : null, sale: kind === 'buy' && o.sale })}`,
   /** The Plans view with its prices shown for one billing term (months; null: the shortest on sale, no key), keeping the
    *  plan marked "Suggested for you" when there is one. */
   plansTerm: (term: number | null, o: { plan?: string | null } = {}) => `/billing${query({ view: 'plans', plan: o.plan, term })}`,

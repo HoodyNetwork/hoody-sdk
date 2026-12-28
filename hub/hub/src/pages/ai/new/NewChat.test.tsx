@@ -4,7 +4,7 @@
 // picker's lines follow each agent's effective tools; product-owned agents are never offered; the choice is remembered per
 // account (never the folder); Claude Code only when ready, preselected by the realm's default; one realm only; "Work in a
 // folder" opens the folder's page.
-import { accountPref, answers, bootFixtureCore, chooseComputer, fixtureWorld, providers, queryClient, reply, type FixtureRequest, type FixtureRule } from '@core';
+import { accountPref, answers, bootFixtureCore, chooseComputer, computerSel, fixtureWorld, providers, queryClient, reply, type FixtureRequest, type FixtureRule } from '@core';
 import { interpolate, provideActiveConversations, type ShellData, type StartAt, type StartDoor, type StartOpts, type StartPhase, type StartState, type Starter, type ActiveConversationProvider } from '@kit';
 // eslint-disable-next-line no-restricted-imports -- the shell's data provider, a test harness for the computer name, not page code
 import { ShellDataProvider } from '@shell/context';
@@ -249,7 +249,9 @@ describe('New chat: the screen', () => {
     await open('/ai/new');
     await heading();
     const chip = screen.getByRole('button', { name: /^Model: / });
-    expect(chip.getAttribute('aria-label')).toMatch(/hoody[- ]free/i);
+    // By its name from the first moment: no catalogue answers here, and its id ("hoody-free") is no name.
+    expect(chip.getAttribute('aria-label')).toBe(fill(strings['model.chip'], { name: 'Hoody Free' }));
+    expect(chip).toHaveTextContent('Hoody Free');
     expect(chip.getAttribute('aria-label')).not.toMatch(/anthropic|claude/i);
   });
 
@@ -625,7 +627,8 @@ describe('ways to start', () => {
     const card = screen.getByText(strings['sug.daily']).closest('li')!;
     // The example is the one Schedules' agent step shows: one shared table.
     expect(card).toHaveTextContent(`${scheduleAsk.prompt}${scheduleAsk['ex.backups']}`);
-    expect(within(card).getByRole('link', { name: strings['sug.todos'] })).toHaveAttribute('href', '/ai/auto/todos?new=1');
+    // Beside it the way to set one up by hand: a schedule, which has a time and repeats (a TODO has neither), on the chat's computer.
+    expect(within(card).getByRole('link', { name: strings['sug.schedule'] })).toHaveAttribute('href', `/schedules?computer=${encodeURIComponent(computerSel(atlas))}&edit=new`);
     expect(within(card).getAllByRole('link')).toHaveLength(1);
     expect(screen.queryByRole('link', { name: /loop|schedules/i })).toBeNull();
     const box = screen.getByRole('textbox') as HTMLTextAreaElement;
@@ -1181,6 +1184,8 @@ function fakeStarter(door: StartDoor = { ok: true }, o: { phase?: StartPhase; au
   const set = (next: Partial<StartState>) => {
     state = { ...state, ...next };
     if (next.phase?.k === 'unknown') unresolved = true;
+    // Stopped in another window: the start ends here as after this page's own Stop tracking.
+    if (next.phase?.k === 'none' && next.phase.stopped) unresolved = false;
     if (next.phase?.k === 'opened' || next.phase?.k === 'notSent') { unresolved = false; if (!state.door.ok && state.door.why === UNRESOLVED_WHY) state = { ...state, door }; }
     // As the provider: the door never opens over an unresolved key, not even by a test's door().
     else if (next.door?.ok && unresolved) state = { ...state, door: { ok: false, why: UNRESOLVED_WHY } };
@@ -1245,8 +1250,9 @@ describe('approvals, said before Send', () => {
     await open('/ai/new');
     await heading();
     await waitFor(() => expect(optionsChip()).toHaveAccessibleName(fill(strings['options.chipSummary'], { summary: EVERYTHING })));
-    // In sight too, beside its warning sign.
+    // In sight too, beside its warning sign, and then only there.
     expect(optionsChip()).toHaveTextContent(EVERYTHING);
+    expect(screen.queryByText(strings['options.everythingOn'])).toBeNull();
     const row = await approvalsRow();
     expect(row).toHaveTextContent(fill(strings['approvals.defaultOn'], { mode: EVERYTHING }));
     expect(row).not.toHaveTextContent(strings['approvals.defaultLine']);
@@ -1254,7 +1260,7 @@ describe('approvals, said before Send', () => {
     expect(within(row).getByRole('radio', { name: strings['approvals.default'] })).toBeChecked();
   });
 
-  it('on a phone the chip stays "Options", so the three chips keep their names whole; its spoken name still says Allow everything', async () => {
+  it('on a phone the chip stays "Options", so the three chips keep their names whole; the box says in sight that Allow everything is on', async () => {
     width = 390;
     // The phone query of the kit's useIsPhone (kit/overlays/shared.ts PHONE_QUERY).
     const mm = window.matchMedia;
@@ -1265,6 +1271,12 @@ describe('approvals, said before Send', () => {
       await heading();
       await waitFor(() => expect(optionsChip()).toHaveAccessibleName(fill(strings['options.chipSummary'], { summary: EVERYTHING })));
       expect(optionsChip().textContent).toBe(strings['options.chip']);
+      // The first line of the box, above the draft and Send, and the box is described by it.
+      const line = screen.getByText(strings['options.everythingOn']);
+      const box = screen.getByRole('textbox');
+      expect(line).toBeVisible();
+      expect(line.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(box).toHaveAccessibleDescription(strings['options.everythingOn']);
     } finally {
       cleanup();
       window.matchMedia = mm;
@@ -1275,7 +1287,7 @@ describe('approvals, said before Send', () => {
   // 8 px a letter plus 30, and chips that need more than the row share what is there, as flex does.
   it.each([
     { room: 700, says: 'Allow everything' },
-    { room: 330, says: 'only Options, so no chip is cut; its spoken name says the rest' },
+    { room: 330, says: 'only Options, so no chip is cut; the box says the rest' },
   ])('on a computer with $room px for the chips, the chip says $says', async ({ room }) => {
     const isRow = (el: Element) => el.tagName === 'SPAN' && el.className.includes('chips');
     const seen = (el: Element) => [...(el.querySelector('[data-btn-label]') ?? el).childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent ?? '').join('');
@@ -1297,6 +1309,7 @@ describe('approvals, said before Send', () => {
       await waitFor(() => expect(optionsChip()).toHaveAccessibleName(whole));
       expect(isRow(optionsChip().parentElement!)).toBe(true);
       expect(optionsChip().textContent).toBe(room === 700 ? whole : strings['options.chip']);
+      expect(screen.queryAllByText(strings['options.everythingOn'])).toHaveLength(room === 700 ? 0 : 1);
     } finally {
       cleanup();
       rect.mockRestore();
@@ -1305,7 +1318,9 @@ describe('approvals, said before Send', () => {
   });
 
   it('the row\'s words for that state: it starts on and approves for you, some actions can still ask, how to change it; no promise the agent may not keep', () => {
-    expect(strings['approvals.defaultOn']).toMatch(/^This chat starts with \{\{mode\}\} on: it approves actions for you, though some can still ask\. /);
+    // "Tries to": the agent can refuse to switch it on, and the first message goes out all the same (ask/engine.ts armAuto).
+    expect(strings['approvals.defaultOn']).toMatch(/^This chat tries to start with \{\{mode\}\} on: it then approves actions for you, though some can still ask\. /);
+    expect(strings['options.everythingOn']).toMatch(/ tries to start with Allow everything on$/);
     expect(strings['approvals.defaultOn']).toMatch(/Turn it off in the chat, or pick Ask every time here\.$/);
     expect(strings['approvals.defaultOn'].replace('pick Ask every time here', '')).not.toMatch(/without asking|every action|first message|every time/);
     expect(strings['approvals.defaultOn']).not.toMatch(/\bAsks\b/);
@@ -1632,6 +1647,50 @@ describe('starting a chat (through the starter)', () => {
     expect(router.state.location.pathname).toBe('/ai/new');
   });
 
+  it('stopped in another window: the words are in the box again, the line says where the chat shows, and Send sends them', async () => {
+    const f = fakeStarter();
+    await open('/ai/new');
+    await heading();
+    await typeAndSend('maybe');
+    f.phase({ k: 'unknown' });
+    f.phase({ k: 'none', stopped: true });
+    expect(screen.getByRole('textbox')).toHaveValue('maybe');
+    expect(screen.getByText(strings['start.untracked'])).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: strings['start.check'] })).toBeNull();
+    expect(f.log.settles, 'nothing was pressed here').toBe(0);
+    await userEvent.click(sendButton());
+    expect(f.log.starts.map((x) => x.text)).toEqual(['maybe', 'maybe']);
+    expect(screen.queryByText(strings['start.untracked'])).toBeNull();
+  });
+
+  it('stopped in another window while no New chat was open here: the words are there on coming back, with the line', async () => {
+    const f = fakeStarter();
+    await open('/ai/new');
+    await heading();
+    await typeAndSend('maybe');
+    f.phase({ k: 'unknown' });
+    cleanup();
+    // Nobody held the place any more, so it starts clean: nothing but the kept words tells of the start.
+    f.phase({ k: 'none', stopped: true });
+    f.phase({ k: 'none' });
+    await open('/ai/new', { remount: true });
+    await heading();
+    await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue('maybe'));
+    expect(screen.getByText(strings['start.untracked'])).toBeInTheDocument();
+    await userEvent.click(sendButton());
+    expect(f.log.starts.map((x) => x.text)).toEqual(['maybe', 'maybe']);
+  });
+
+  it('a window that never had the words says the same line, and its box stays as it is', async () => {
+    const f = fakeStarter({ ok: true }, { phase: { k: 'unknown', taken: true } });
+    await open('/ai/new');
+    await heading();
+    await userEvent.type(screen.getByRole('textbox'), 'another');
+    f.phase({ k: 'none', stopped: true });
+    expect(screen.getByRole('textbox')).toHaveValue('another');
+    expect(screen.getByText(strings['start.untracked'])).toBeInTheDocument();
+  });
+
   it('a start the provider shows as unknown at mount (a reloaded page) shows the band with Check again, and Send stays off', async () => {
     const f = fakeStarter({ ok: false, why: UNRESOLVED_WHY }, { phase: { k: 'unknown', taken: true } });
     await open('/ai/new');
@@ -1895,6 +1954,26 @@ describe('the saved approvals and the computer a chat starts on', () => {
     await userEvent.click(sendButton());
     await waitFor(() => expect(f.log.starts).toHaveLength(1));
     expect(f.log.starts[0]!.opts.strict).toBe(true);
+  });
+
+  it('while a saved choice does not open, nothing says that Allow everything is on: not the chip, not the box, not the row; after the pick they do', async () => {
+    prefForced.status = 'locked';
+    fakeStarter({ ok: true }, { auto: 'on' });
+    await open('/ai/new');
+    await heading();
+    await userEvent.type(screen.getByRole('textbox'), 'hello');
+    await waitFor(() => sendOff(strings['send.prefsLocked']));
+    const EVERYTHING = approvalModes['am.state.everything'];
+    expect(optionsChip()).toHaveAccessibleName(new RegExp(`^${strings['options.chip']}$`));
+    expect(screen.queryByText(strings['options.everythingOn'])).toBeNull();
+    const panel = await openOptions();
+    const row = settingOf(panel, strings['approvals.legend']);
+    expect(row).toHaveTextContent(strings['send.prefsLocked']);
+    expect(row).not.toHaveTextContent(EVERYTHING);
+    await userEvent.click(within(panel).getByRole('radio', { name: strings['approvals.default'] }));
+    expect(row).toHaveTextContent(fill(strings['approvals.defaultOn'], { mode: EVERYTHING }));
+    await closeOptions();
+    await waitFor(() => expect(optionsChip()).toHaveAccessibleName(fill(strings['options.chipSummary'], { summary: EVERYTHING })));
   });
 
   it('a saved choice that does not open: no approvals segment shows chosen, and pressing Default is the pick that lets Send start', async () => {

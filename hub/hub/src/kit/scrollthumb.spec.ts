@@ -61,7 +61,7 @@ const alphaOf = (c: string) => {
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
 async function open(page: Page, theme: 'light' | 'dark') {
-  await gotoHub(page, '/api', { theme });
+  await gotoHub(page, '/api?view=endpoints', { theme });
   // The catalog is its own lazy chunk (about 330 KB of JSON).
   await expect(page.getByRole('table').locator('tbody tr').first()).toBeVisible({ timeout: 30_000 }); // reason: any row; the table only has to have rendered
 }

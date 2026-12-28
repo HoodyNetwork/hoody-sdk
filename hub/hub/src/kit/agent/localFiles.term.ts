@@ -9,15 +9,15 @@ export { LOCAL_MAX_BYTES, pastedPaths } from './localFiles.pure';
 
 const MIME: Readonly<Record<string, string>> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
 
-export const readLocalFile: typeof Web.readLocalFile = async (path) => {
+export const readLocalFile: typeof Web.readLocalFile = async (path, most) => {
   const home = process.env.HOME ?? '';
   const full = path.startsWith('~/') ? (home ? home + path.slice(1) : path) : path;
   try {
     const { readFile, stat } = await import('node:fs/promises');
     const st = await stat(full);
     if (!st.isFile()) return { k: 'refused', why: 'not_file' };
-    if (st.size > LOCAL_MAX_BYTES) return { k: 'refused', why: 'too_big' };
     const name = full.split('/').pop() || 'file';
+    if (st.size > Math.min(LOCAL_MAX_BYTES, most?.(name) ?? LOCAL_MAX_BYTES)) return { k: 'refused', why: 'too_big' };
     const ext = (name.split('.').pop() ?? '').toLowerCase();
     const type = MIME[ext] ?? 'text/plain';
     const bytes = await readFile(full);

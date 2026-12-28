@@ -28,8 +28,14 @@ describe('realms: name rules', () => {
   it('the page shows the exact rule broken: the reserved word, the length limit, a control character', async () => {
     await renderPage(page, { path: '/realms/new' });
     const field = await screen.findByLabelText(strings['name.label'], undefined, { timeout: T });
-    const next = screen.getByRole('button', { name: strings.next });
-    await waitFor(() => expect(next).toBeEnabled(), { timeout: T });
+    // Until the limit is read, Next is another button, off by aria-disabled (toBeEnabled does not see that): asked for
+    // again until the live one stands there, so the press below meets it.
+    const next = await waitFor(() => {
+      const button = screen.getByRole('button', { name: strings.next });
+      expect(button).not.toHaveAttribute('aria-disabled', 'true');
+      expect(button).toBeEnabled();
+      return button;
+    }, { timeout: T });
     const general = "This name can't be used. Pick another one.";
     await userEvent.type(field, 'Global');
     await userEvent.click(next);

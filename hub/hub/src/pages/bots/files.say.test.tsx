@@ -5,11 +5,11 @@
 import { CoreQueryProvider, heldChanges, queryClient } from '@core';
 import { boot, calls, onFetch, type Call, type Reply } from '@core/test/env';
 import { formatBytes } from '@kit';
-import conv from '@kit/agent/Conversation.strings.en.json';
 import show from '@kit/show/Show.strings.en.json';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import own from './add/Add.strings.en.json';
 import { registerTargets, SAY_LOCK, useBotAction, useFileDelete, useLeadFiles, useMessageTask, useSay, viewOf } from './data';
 import type { FileManifest, FilePolicy, InlineFile } from './files.logic';
 import { Say } from './parts/Say';
@@ -50,6 +50,15 @@ async function addAndSend(container: HTMLElement) {
   await userEvent.click(screen.getByRole('button', { name: strings['say.send'] }));
 }
 
+/** This browser can show a window or a screen. */
+const browserShares = () => {
+  vi.stubGlobal('isSecureContext', true);
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getDisplayMedia: vi.fn() } });
+};
+afterEach(() => {
+  vi.unstubAllGlobals();
+  Reflect.deleteProperty(navigator, 'mediaDevices');
+});
 beforeEach(() => {
   boot({ realm });
   queryClient.clear();
@@ -85,28 +94,42 @@ describe('a conversation started before its lead had file tools', () => {
     expect(calls.some((c) => c.url.includes('/sessions/'))).toBe(false);
     expect(botView({ session_id: '' }).sessionId).toBeNull();
   });
-  it('the composer offers no attachments and says, kindly, that a restart turns files on', () => {
+  it('the composer says, kindly, that a restart turns files on; "+" stays, and every item that adds a file is off (say.add.test.tsx)', async () => {
     mount(undefined, 'off');
     expect(screen.getByText(strings['files.leadOff'])).toBeInTheDocument();
-    expect(attach()).toBeNull();
     expect(strings['files.leadOff']).toMatch(/Restarting the conversation turns them on/);
+    await userEvent.click(attach()!);
+    const rows = await screen.findAllByRole('menuitem');
+    expect(rows[0]).toHaveTextContent(strings['files.add.cure.lead']);
+    expect(rows.length).toBeGreaterThan(4);
+    expect(rows.slice(1).filter((row) => row.getAttribute('aria-disabled') !== 'true')).toEqual([]);
   });
   it.each([['on'], [null]] as const)('the composer offers attachments with no restart note when the conversation reads %s', (state) => {
     mount(undefined, state);
     expect(attach()).toBeInTheDocument();
     expect(screen.queryByText(strings['files.leadOff'])).toBeNull();
   });
-  it('"Attach files" opens a menu: upload, and a picture of the screen', async () => {
+  it('"Attach files" opens a menu: this device, a computer, notes, the screen where the browser can show it, a web page', async () => {
+    const labels = [strings['files.add.device'], own['conv.add.computer'], own['conv.add.notes'], show['way.picture'], own['conv.add.url']].map((label) => expect.stringContaining(label));
+    const menu = async () => {
+      await userEvent.click(attach()!);
+      return (await screen.findAllByRole('menuitem')).map((row) => row.textContent);
+    };
+    const first = mount();
+    expect(await menu()).toEqual(labels.filter((_, i) => i !== 3));
+    first.unmount();
+    browserShares();
     mount();
-    await userEvent.click(attach()!);
-    expect((await screen.findAllByRole('menuitem')).map((row) => row.textContent)).toEqual([
-      expect.stringContaining(conv['agent.addUpload']), expect.stringContaining(show['way.picture'])]);
+    expect(await menu()).toEqual(labels);
   });
-  it('a Bot whose owner allows no pictures is not offered one: "Attach files" opens the file window at once', async () => {
+  it('a Bot whose owner allows no pictures and no Markdown is not offered a picture, and a note says why it can\'t go', async () => {
+    browserShares();
     onFetch(() => ({ status: 404, body: { code: 'not_found' } }));
     render(<Say bot={botView({ files: { ...policy, allowed_kinds: ['text'] } })} botKey={key} fileCap leadFiles="on" />, { wrapper: CoreQueryProvider });
     await userEvent.click(attach()!);
-    expect(screen.queryByRole('menu')).toBeNull();
+    expect(await screen.findByRole('menuitem', { name: new RegExp(strings['files.add.device']) })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: new RegExp(show['way.picture']) })).toBeNull();
+    expect(screen.getByRole('menuitem', { name: new RegExp(own['conv.add.notes']) })).toHaveTextContent(strings['files.add.why.notes']);
   });
 });
 
@@ -128,7 +151,8 @@ describe('a refused file names the Files setting that lifts it', () => {
   ])('%s', async (_what, other, words) => {
     const { container } = mount(other);
     await addAndSend(container);
-    expect(await screen.findByText(words())).toBeInTheDocument();
+    // The page keeps a number and its unit together with a no-break space; the search reads the page's spaces as plain ones.
+    expect(await screen.findByText(words().replace(/\s/g, ' '))).toBeInTheDocument();
     expect(screen.getByText(strings['say.failed'])).toBeInTheDocument();
     expect(posts()).toHaveLength(1);
   });
@@ -257,7 +281,7 @@ describe('the owner switch, cleaned names and a task message whose delivery is u
     onFetch(() => ({ status: 404, body: { code: 'not_found' } }));
     render(<Say bot={botView({ files: { ...policy, accept_owner: false } })} botKey={key} fileCap leadFiles="on" />, { wrapper: CoreQueryProvider });
     expect(screen.getByText(strings['files.server.disabled'])).toBeInTheDocument();
-    expect(attach()).toBeNull();
+    expect(attach()).toBeInTheDocument();
   });
   it('a 202 that names a file as the agent cleaned it (a soft hyphen dropped) is settled, not held', async () => {
     const named = 'no\u00adtes.txt';

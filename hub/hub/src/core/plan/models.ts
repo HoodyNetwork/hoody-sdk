@@ -72,14 +72,23 @@ export function planStandIn(spec: string): boolean {
   return p !== null && (p.model === '' || (p.member === 'claude' && ALIAS.test(p.model)));
 }
 
-/** The model a stand-in is, by the models the agent names now: an alias is the newest of its family, the default the first of
- *  the short list. The spec itself while the agent names none of them. */
+/** The model of a plan the Hub starts on while the person has picked none, from the models the agent names: for Claude the newest of
+ *  the strongest family it has (the order below), else the first of the short list; '' while it names none. */
+export function planStart(member: PlanMember, models: readonly { id: string; label: string }[] | null | undefined): string {
+  if (!models || models.length === 0) return '';
+  const { short, all } = planRows(member, models, '');
+  const family = (rows: readonly PlanRow[], f: string) => rows.find((r) => new RegExp(`[/-]${f}(?:-|$)`).test(r.spec));
+  const best = member === 'claude' ? family(short, 'opus') ?? family(all, 'opus') ?? family(short, 'sonnet') ?? family(all, 'sonnet') : undefined;
+  return (best ?? short[0])?.spec ?? '';
+}
+
+/** The model a stand-in is, by the models the agent names now: an alias is the newest of its family, the default is planStart. The
+ *  spec itself while the agent names none of them. */
 export function planPick(spec: string, models: readonly { id: string; label: string }[] | null | undefined): string {
   const p = planModelOf(spec);
   if (!p || !planStandIn(spec) || !models || models.length === 0) return spec;
-  const { short } = planRows(p.member, models, '');
-  const kin = p.model === '' ? undefined : short.find((r) => familyOf(planModelOf(r.spec)?.model ?? '') === p.model);
-  return (kin ?? (p.model === '' ? short[0] : undefined))?.spec ?? spec;
+  if (p.model === '') return planStart(p.member, models) || spec;
+  return planRows(p.member, models, '').short.find((r) => familyOf(planModelOf(r.spec)?.model ?? '') === p.model)?.spec ?? spec;
 }
 
 const familyOf = (id: string): string | null => FULL.exec(id)?.[1] ?? (ALIAS.test(id) ? id : null);

@@ -1,5 +1,6 @@
 // Board Add links (links.ts boardAddPath; Apps' Put on Board): taken from the address above the Board's readiness gate
 // and queued for the Board to settle (BoardView.tsx). Shared by the web Board and its terminal sibling.
+import { pairOnly } from '@core';
 import { showToast, useGo, useHiddenNow, useLocationEntry, useSearchParam } from '@kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { links, parseBoardAdd, type BoardAddRef } from '../links';
@@ -43,6 +44,9 @@ export function useAddLinks(): AddLinks {
   const [addParam] = useSearchParam('add');
   const [addCid] = useSearchParam('cid');
   const [addPath] = useSearchParam('path');
+  // A port's whole page, where its path can't say it (links.pure.ts pageFits). Switch board_pair off: none, so a link is known by the
+  // values it always had.
+  const addPage = pairOnly(useSearchParam('page')[0]);
   // What a files or notes tile opens on (links.ts BoardOpen): read with the link, dropped with it.
   const [addOpen] = useSearchParam('open');
   const [addAt] = useSearchParam('at');
@@ -69,18 +73,18 @@ export function useAddLinks(): AddLinks {
   useEffect(() => { waiting.current = queue.length; }, [queue]);
   useEffect(() => {
     if (addParam === undefined || connectParam === 'ssh') { if (!entry) taken.current = []; return; }
-    const key = JSON.stringify([entry, addParam, addCid, addPath, addOpen, addAt, addUser, addNode, addFor, addLabel]);
+    const key = JSON.stringify([entry, addParam, addCid, addPath, addOpen, addAt, addUser, addNode, addFor, addLabel, addPage]);
     if (taken.current.includes(key)) return;
     taken.current = entry ? [...taken.current, key].slice(-TAKEN_KEEP) : [key];
     go(bParam ? links.boardById(String(bParam)) : links.board, { replace: true });
-    const ref = parseBoardAdd({ add: addParam, cid: addCid, path: addPath, open: addOpen, at: addAt, user: addUser, node: addNode, for: addFor, label: addLabel });
+    const ref = parseBoardAdd({ add: addParam, cid: addCid, path: addPath, page: addPage, open: addOpen, at: addAt, user: addUser, node: addNode, for: addFor, label: addLabel });
     if (!ref) { showToast({ title: t('add.bad'), tone: 'info' }); return; }
     const n = ++seq.current;
     const board = bParam ? String(bParam) : '';
     setQueue((q) => [...q, board ? { n, ref, board } : { n, ref }]);
     // Only a new link counts; the values are read with it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entry, addParam, addCid, addPath, addOpen, addAt, addUser, addNode, addFor, addLabel, connectParam]);
+  }, [entry, addParam, addCid, addPath, addPage, addOpen, addAt, addUser, addNode, addFor, addLabel, connectParam]);
   useEffect(() => () => {
     // A kept Board hiding keeps its links waiting (they are added when it shows again): nothing to say then.
     if (waiting.current && !hiddenNow()) showToast({ title: t('add.left', { count: waiting.current }), tone: 'info' });

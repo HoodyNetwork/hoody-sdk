@@ -6,6 +6,7 @@ import { KIND_FILTERS, SHOW_FILTERS, attentionRank, nextAt, statusOf, clock, cur
 import { opsStore } from './parts/ops';
 import page from './page';
 import strings from './strings.en.json';
+import { box, newWindow, pickKind } from './testNew';
 import { pickRuns, runsButton } from './testRuns';
 
 const heldOp = (suffix: string) => [...opsStore.snapshot()].find(([k]) => k.endsWith(`\u0001${suffix}`))?.[1];
@@ -356,13 +357,13 @@ describe('schedules page', () => {
     expect(await screen.findByText(strings['no.disabled'])).toBeInTheDocument();
   });
 
-  it('opens the chooser from New schedule and the form from Command', async () => {
+  it('opens the window from New schedule and its command field from Command', async () => {
     const { router } = await renderPage(page);
     await userEvent.click(await screen.findByRole('button', { name: strings['action.new'] }));
-    expect(await screen.findByText(strings['new.pick'])).toBeInTheDocument();
+    const d = await newWindow();
     expect(router.state.location.search).toMatchObject({ edit: 'new' });
-    await userEvent.click(screen.getByRole('button', { name: new RegExp(strings['new.cmd']) }));
-    expect(await screen.findByLabelText(strings['e.cmd'])).toBeInTheDocument();
+    await pickKind(d, 'command');
+    expect(box(d, 'command')).toBeInTheDocument();
   });
 
   it('previews the hour and minute the fields say, not a canned time', async () => {

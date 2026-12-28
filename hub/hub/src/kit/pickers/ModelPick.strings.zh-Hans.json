@@ -92,5 +92,6 @@
   "row.unread": "已连接。{{computer}} 无法说明哪些模型已就绪。",
   "row.look": "再次查看",
   "row.why.unread": "这台电脑没有说明能否使用 {{name}}。按一下即可重新检查。",
-  "row.why.none": "这台电脑上的智能体尚未提供 {{name}}。"
+  "row.why.missing": "这台电脑上尚未安装 {{name}} 所需的程序。",
+  "row.why.none":"这台电脑上的智能体尚未提供 {{name}}。"
 }

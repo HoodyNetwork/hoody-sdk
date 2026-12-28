@@ -30,6 +30,9 @@ export function acpWire(p: AcpAgents): { status: 'ok'; report: { agents: Record<
   if (c.setupUser !== '') row.setup_user = c.setupUser;
   if (c.installHint !== '') row.install_hint = c.installHint;
   if (c.loginHint !== '') row.login_hint = c.loginHint;
+  if (c.version !== '') row.version = c.version;
+  if (c.tooOldFor.length > 0) row.min_version_for = c.tooOldFor;
+  if (c.path !== '') row.cli_path = c.path;
   return { status: 'ok', report: { agents: [row] } };
 }
 

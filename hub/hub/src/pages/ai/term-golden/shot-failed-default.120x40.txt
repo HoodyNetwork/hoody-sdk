@@ -32,8 +32,8 @@ Account                │  / Search                                            
  Notifications      26 │
  Account               │
                        │  ── Your own plans ───────────────────────────────────────────────────────────────────────
- + Rent servers        │  Sign in with your own Claude, Google or ChatGPT account. Its models then
- Guide                 │  answer on your own plan, not on Hoody AI credit.
+ + Rent servers        │  Sign in with your own Claude, Google or ChatGPT account. Its models can
+ Guide                 │  then answer on your own plan, not on Hoody AI credit.
  Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────
                        │
 hub.example.test       │  Claude on this computer                        [Open a terminal to install] Do it myself

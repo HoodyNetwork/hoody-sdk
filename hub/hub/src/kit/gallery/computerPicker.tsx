@@ -3,9 +3,11 @@
 import { useMemo, useState } from 'react';
 import { Row } from '../layouts/Stack';
 import { Panel } from '../layouts/Layouts';
+import { AddRow } from '../pickers/AddRow';
 import { ComputerPicker, type ComputerChoice } from '../pickers/ComputerPicker';
 import { useStrings } from '../strings';
 import strings from './computerPicker.strings.en.json';
+import kit2 from './kit2.strings.en.json';
 import s from './computerPicker.module.css';
 
 // Made-up sample computers (gallery only): names, realms, places, flags and colours are sample data; the state words
@@ -27,6 +29,7 @@ const longOf = (t: T): ComputerChoice[] => [
 
 export function ComputerPickerPieces() {
   const t = useStrings(strings);
+  const words = useStrings(kit2);
   const SAMPLE = useMemo(() => sampleOf(t), [t]);
   const LONG = useMemo(() => longOf(t), [t]);
   const [picked, setPicked] = useState<string | undefined>('atlas');
@@ -40,6 +43,8 @@ export function ComputerPickerPieces() {
         <div className={s.narrow}>
           <ComputerPicker label={t('long')} computers={LONG} value="long" onChange={() => undefined} />
         </div>
+        {/* The last line of a picker's open list. */}
+        <AddRow add={{ label: words('recipe.firstAction'), onPress: () => undefined }} close={() => undefined} />
       </Row>
     </Panel>
   );

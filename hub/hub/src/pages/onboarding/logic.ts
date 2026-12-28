@@ -378,10 +378,14 @@ type Term = commerceRules.BillingTerm;
 export interface PlanOffer {
   /** The plan version id: the checkout link names exactly this version. */
   id: string;
+  /** The plan (family id) that version is of: the checkout still opens the plan when a discount code changed its version. */
+  family: string;
   /** The catalogue's title; empty when the read gives none (the view names it "Paid server"). */
   title: string;
   /** The monthly list price, in cents (above zero): the "was" beside a longer term's lower figure. */
   listCents: number;
+  /** The normal monthly price, in cents, where a discount code of this account makes `listCents` lower; null without one. */
+  normalCents: number | null;
   /** The monthly price where the plan is sold monthly (the monthly term's charge, or the list price of a plan the read
    *  lists no terms for: an older catalogue, billed monthly); null when it is sold only on longer terms. */
   monthlyCents: number | null;
@@ -419,8 +423,10 @@ export function planOffers(raw: unknown): PlanOffer[] {
     for (const f of commerceRules.planFacts(p)) if (f.id === 'computers' || f.id === 'cores' || f.id === 'ram' || f.id === 'disk') facts[f.id] = f.value;
     offers.push({
       id: p.id,
+      family: p.family_id,
       title: textOf(text.title, 120) || textOf(text.type_label, 120),
       listCents: p.price_cents_per_month,
+      normalCents: (r.sale as commerceRules.PlanSale | null | undefined)?.listCentsPerMonth ?? null,
       monthlyCents: monthly ? monthly.chargeCents : terms.length === 0 ? p.price_cents_per_month : null,
       terms,
       yearly: terms.find((x) => x.termMonths === 12) ?? null,

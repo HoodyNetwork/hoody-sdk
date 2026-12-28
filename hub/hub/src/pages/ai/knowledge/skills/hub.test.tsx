@@ -19,6 +19,7 @@ import strings from './strings.en.json';
 import aiStrings from '../../strings.en.json';
 import { answerParts } from '../../faq.testing';
 import kitStrings from '@kit/strings.en.json';
+import { pressOffline } from '@app/testing.offline';
 
 let sent: FixtureRequest[] = [];
 const posts = () => sent.filter((r) => r.method === 'POST');
@@ -377,6 +378,29 @@ describe('Skill Hub: install', () => {
     drop = 'changelog';
     await userEvent.click(within(dlg).getByRole('button', { name: strings['hub.replace'] }));
     expect(await within(drawer()).findByText(fill(strings['add.notTaken'], { folder: 'changelog' }))).toBeInTheDocument();
+    expect(posts()).toHaveLength(0);
+  });
+
+  it('Install without a connection sends nothing, also not once the connection is back, and says so', async () => {
+    await openPreview();
+    const said = await pressOffline(() => userEvent.click(installBtn()), () => within(drawer()).queryAllByText(strings['add.readFirst']).length);
+    expect(posts()).toHaveLength(0);
+    expect(said).toBeGreaterThan(0);
+  });
+
+  it('a list that answers after the drawer was closed sends nothing', async () => {
+    // The list waits at the gate only from the press on.
+    const gate: { wait?: Promise<void> } = {};
+    let open = () => {};
+    await openPreview({ listGate: () => gate.wait });
+    gate.wait = new Promise<void>((r) => { open = r; });
+    const before = gets('/skills').length;
+    await userEvent.click(installBtn());
+    await waitFor(() => expect(gets('/skills').length).toBeGreaterThan(before));
+    await userEvent.click(within(drawer()).getByRole('button', { name: kitStrings['action.close'] }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['hub.title'] })).toBeNull());
+    await act(async () => { open(); });
+    await act(async () => { await new Promise((x) => setTimeout(x, 100)); });
     expect(posts()).toHaveLength(0);
   });
 

@@ -96,7 +96,7 @@ describe('server panel: Usage speaks about the server', () => {
 });
 
 describe('server panel: the renewal row is named for what it says', () => {
-  it('auto-renew off: the row is "Ends" with the date, and nothing is labelled Renews', async () => {
+  it('auto-renew off: the row is "Stops one day after" with the date, and nothing is labelled Renews', async () => {
     serve();
     await mount(<ServerDetailBody server={server} computers={computers} subs={[sub({ auto_renew: false })]} />);
     await screen.findByText(detail['sub.fact.ends'], { selector: 'dt' });
@@ -113,11 +113,11 @@ describe('server panel: the renewal row is named for what it says', () => {
     expect(screen.queryByText(detail['sub.fact.ends'], { selector: 'dt' })).toBeNull();
   });
 
-  it('the Servers page: the column that holds "Renews …" and "Ends …" has a header that fits both', async () => {
+  it('the Servers page: the column that holds "Renews …" and "Paid until …" has a header that fits both', async () => {
     await renderPage(page, { path: '/computers/servers', state: 'paidHeld' });
     await userEvent.click(await screen.findByRole('radio', { name: 'List' }, { timeout: 8000 }));
     const table = await screen.findByRole('table', { name: strings['srv.title'] }, { timeout: 8000 });
-    const ends = await within(table).findByText(/^Ends /, undefined, { timeout: 8000 });
+    const ends = await within(table).findByText(/^Paid until /, undefined, { timeout: 8000 });
     expect(ends).toBeInTheDocument();
     const headers = within(table).getAllByRole('columnheader').map((h) => h.textContent?.trim());
     expect(headers).toContain(strings['srv.sub.renews']);

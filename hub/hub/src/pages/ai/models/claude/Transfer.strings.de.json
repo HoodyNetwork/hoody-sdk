@@ -6,7 +6,7 @@
   "login.subtitle": "Das System kopiert die Datei unverändert. Nur das Konto, dem die Datei gehört, kann sie lesen. Du siehst die Änderungen, bevor das System etwas schreibt.",
   "login.subject": "Anmeldung nach {{to}} kopieren",
   "files.row": "Einstellungen auf anderen Computern",
-  "files.help": "Kopiere die Einstellungen, Agenten, Befehle und Skills von Claude auf einen anderen Computer dieses Realms. Anmeldungen und Chats werden nie mitkopiert.",
+  "files.help": "Kopiert Einstellungen, Agenten, Befehle und Skills von Claude auf einen anderen Computer dieses Realms. Anmeldedatei und Chats bleiben hier. Ein Schlüssel in einer Einstellungsdatei, einem Hook oder Skill wird mitkopiert.",
   "files.open": "Einstellungen kopieren …",
   "files.title": "Einstellungen von Claude kopieren",
   "files.subtitle": "Höchstens 200 Dateien und 8 MiB. Du wählst, welche vorhandenen Dateien ersetzt werden.",

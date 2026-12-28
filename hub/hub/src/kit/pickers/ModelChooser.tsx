@@ -49,7 +49,9 @@ import { howOf, midSentence, modelLabel, planEntry, providerLabel, startSentence
 import { useBackKey, usePickerFocus } from './pickerFocus.web';
 import { memberOf, offered, useDevice, type Member, type Memberships } from './Memberships';
 import { useClaudePlan } from './claudePlan';
-import { PlanSignIn, startPlan, type PlanScreen } from './PlanSignIn';
+import { PlanSignIn, startPlan, usePlanJob, usePlanView, type PlanScreen } from './PlanSignIn';
+import { planSaw, usePlanSeen } from './usePlanSeen';
+import { usePlanStep } from './usePlanStep';
 import { planFirst, planName } from './planName';
 import { ProviderSetup, type PlanWay } from './ProviderSetup';
 import { scopeKey, type Attempt, type AttemptResult, type ModelCatalogue } from './useModelCatalogue';
@@ -80,8 +82,11 @@ export interface ModelChooserProps {
   accountRealm?: string | null;
   /** A plan's model (Claude's) picked while its plan is not signed in: the sign-in stands in the list's place, with a way
    *  back, and the model is chosen once it is ready. `realm`: where the Bot or chat lives; `screen`: draws its terminal.
-   *  Absent: the press leads to the plan's setup on the AI page, as before. */
-  planSignIn?: { realm: string; screen?: PlanScreen; tooOld?: boolean; needs?: string };
+   *  Absent: the press leads to the plan's setup on the AI page, as before. `use`: 'bot' for a Bot's model (PlanSignIn `use`). */
+  planSignIn?: { realm: string; screen?: PlanScreen; tooOld?: boolean; needs?: string; use?: plan.PlanUse };
+  /** Without `planSignIn` and `accountRealm`: the realm `catalogue` reads the plans in, so that a sign-in that was just done there
+   *  is not asked for again while the read lags behind it (usePlanSeen). */
+  planRealm?: string | null;
   /** Opened by "use your own account": the account cards come into view. */
   startAt?: 'accounts';
   /** Terminal only: Escape on a control that does not take it itself, where the chooser is a step of a drawer. On the web the
@@ -401,8 +406,16 @@ export function ModelChooser(p: ModelChooserProps) {
     setPlanStep(spec);
     setPlanPlain(plain);
     resultFocus.current = 'heading';
-    if (p.planSignIn?.tooOld !== true) startPlan(planJobOf(spec));
+    // Signed in here a moment ago, and the read does not know of it yet: that stands, and the step says that its models are read.
+    if (p.planSignIn?.tooOld !== true) startPlan(planJobOf(spec), false, ev ? ev.from ?? ev.at : undefined, p.planSignIn?.use);
   };
+  const forBot = p.planSignIn?.use === 'bot';
+  const seen = usePlanSeen(ev, target, p.planSignIn?.realm ?? p.accountRealm ?? p.planRealm ?? null, { bot: forBot, ...(cat && planStep === null ? { read: cat.retry } : {}) });
+  // The sign-in that stands in the list's place: from the code sent until its models are read, said by that part itself.
+  const stepMember = planStep !== null && p.planSignIn ? (plan.planModelOf(planStep)?.member ?? 'claude') : null;
+  const stepSaw = stepMember !== null ? planSaw(ev, stepMember, forBot) : null;
+  const stepView = usePlanView(usePlanJob(stepMember ?? 'claude', stepMember !== null ? target : null, p.planSignIn?.realm ?? ''), stepSaw);
+  const stepNow = usePlanStep({ member: stepMember, view: stepView?.old && forBot ? null : stepView, known: stepSaw?.can === true, models: stepSaw?.can !== true, read: () => cat?.retry() });
   useEffect(() => setPlanStep(null), [key]);
   // Ready on a read of the computer itself. A model the person pressed is theirs; an account's card names none, so its models are
   // shown and the person picks (as after OpenAI's sign-in): a live list would change the model at once, without a word.
@@ -498,7 +511,8 @@ export function ModelChooser(p: ModelChooserProps) {
   const stateFor = (id: Member): Memberships[Member] => {
     const given = p.accounts?.[id];
     if (!given || given === 'checking' || given === 'unavailable' || p.accounts?.recheck) return given;
-    return report[id] === 'signedIn' || report[id] === 'signedOut' ? report[id] : given;
+    const says = report[id] === 'signedIn' || report[id] === 'signedOut' ? report[id] : given;
+    return seen.done[id] && (says === 'signedOut' || says === 'setup') ? 'signedIn' : says;
   };
   // A plan in a list that takes its models itself, where the caller passes no account of its own: one card, signed in to right here
   // (or on the AI page, where the caller has only that way). Signed in it leads to its models, as OpenAI's does. Google's models
@@ -509,13 +523,15 @@ export function ModelChooser(p: ModelChooserProps) {
   const entryOf = (id: Member) => (p.accounts || (id === 'antigravity' && (away || !p.pick)) || (away && !leave && !p.away) ? null
     // An agent too old for a Bot on a plan: the card stays, says so and leads to the key.
     : ev ? planEntry(ev, id, id === 'antigravity' && googleAway ? { ...p.rules, eligible: () => true } : p.rules) ?? (p.planSignIn?.tooOld ? 'unavailable' as const : null) : p.planSignIn && scope ? 'checking' as const : null);
-  const entries = { claude: entryOf('claude'), antigravity: entryOf('antigravity') };
+  // Signed in here, and the read lags behind that: never "Sign in" again. A press then says that its models are being read.
+  const entryNow = (id: Member) => { const e = entryOf(id); return e !== null && e !== 'unavailable' && seen.lags[id] ? (away ? 'checking' as const : 'signedIn' as const) : e; };
+  const entries = { claude: entryNow('claude'), antigravity: entryNow('antigravity') };
   const ownCard = (id: Member) => (entries[id] === null || entries[id] === 'unavailable' ? {} : { [id]: {
     away: away || (id === 'antigravity' && googleAway),
     press: () => {
       if (holding || blocked || p.isDisabled) return;
       if (id === 'antigravity' && googleAway) return startLeave('connect', 'google');
-      if (entries[id] === 'signedIn') return chooseModel(plan.planSpec(id, ''));
+      if (entries[id] === 'signedIn' && !seen.lags[id]) return chooseModel(plan.planSpec(id, ''));
       if (away) return startLeave('claude');
       openPlan(planFirst(ev, id, p.value), true);
     },
@@ -567,7 +583,9 @@ export function ModelChooser(p: ModelChooserProps) {
           computer={p.computer?.name || t('mc.computer')}
           tooOld={p.planSignIn.tooOld}
           needs={p.planSignIn.needs}
+          use={p.planSignIn.use}
           screen={p.planSignIn.screen}
+          step={stepNow}
           onReady={() => cat?.retry()}
         />
       </SetupStep>
@@ -657,7 +675,7 @@ export function ModelChooser(p: ModelChooserProps) {
     accounts,
     header: p.header,
     id: base,
-    evidence: ev,
+    evidence: seen.ev,
     noComputer: !cat || !scope,
     computerName: p.computer?.name,
     value: p.value,

@@ -19,18 +19,25 @@ export function fileKind(e: { readonly name: string; readonly dir: boolean }): F
 }
 
 /** More specific display labels do not change preview support or how a file opens. */
-type DisplayKind = FileKind | 'pdf' | 'link' | 'document';
+type DisplayKind = FileKind | 'pdf' | 'link' | 'document' | 'office' | 'sheet' | 'slides' | 'video' | 'audio';
+const NAMED: readonly (readonly [DisplayKind, RegExp])[] = [
+  ['pdf', /\.pdf$/i],
+  ['document', /\.(txt|md|markdown|log|csv|tsv)$/i],
+  ['office', /\.(docx?|odt|rtf|pages)$/i],
+  ['sheet', /\.(xlsx?|xlsm|ods|numbers)$/i],
+  ['slides', /\.(pptx?|odp)$/i],
+  ['video', /\.(mp4|m4v|mov|mkv|webm|avi|mpe?g|wmv)$/i],
+  ['audio', /\.(mp3|m4a|wav|flac|ogg|opus|aac|wma)$/i],
+];
 
 export function displayKind(entry: { readonly name: string; readonly dir: boolean; readonly type?: string }): DisplayKind {
   if (entry.type === 'symlink') return 'link';
-  if (!entry.dir && /\.pdf$/i.test(entry.name)) return 'pdf';
-  if (!entry.dir && /\.(txt|md|markdown|log|csv|tsv)$/i.test(entry.name)) return 'document';
-  return fileKind(entry);
+  return (entry.dir ? undefined : NAMED.find(([, x]) => x.test(entry.name))?.[0]) ?? fileKind(entry);
 }
 
 /** Text and the distinct glyph identify the type even without colour. */
 export function kindTone(kind: DisplayKind) {
-  return kind === 'folder' || kind === 'archive' ? 'warn' : kind === 'image' || kind === 'document' ? 'ok' : kind === 'pdf' ? 'warn' : kind === 'other' ? 'muted' : 'ink';
+  return kind === 'folder' || kind === 'archive' ? 'warn' : kind === 'image' || kind === 'document' || kind === 'office' || kind === 'sheet' || kind === 'slides' ? 'ok' : kind === 'pdf' ? 'warn' : kind === 'other' ? 'muted' : 'ink';
 }
 
 /** The kit icon of each kind. */
@@ -43,6 +50,11 @@ export const KIND_ICON: Readonly<Record<DisplayKind, IconName>> = {
   pdf: 'file',
   link: 'link',
   document: 'notes',
+  office: 'notes',
+  sheet: 'file',
+  slides: 'file',
+  video: 'file',
+  audio: 'file',
 };
 
 /** `name` at most `max` characters: a longer one keeps its start and its end (the extension) with "…" between. */

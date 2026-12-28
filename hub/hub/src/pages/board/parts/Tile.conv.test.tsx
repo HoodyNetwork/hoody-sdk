@@ -670,6 +670,24 @@ describe('a conversation tile: the composer', () => {
     });
   });
 
+  it('Send it now is there only while the box holds the refused message: other words go by Send alone', async () => {
+    render(<Tile {...props(info(), { inside: true })} />);
+    fp.set(REF, snapOf([], 'running', idle));
+    const box = screen.getByRole('textbox');
+    const again = () => screen.queryByRole('button', { name: text('conv.send.again') });
+    fireEvent.change(box, { target: { value: 'fix the build' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    await act(async () => { fp.sends[0]!.answer({ k: 'refused', code: 'busy' }); await Promise.resolve(); });
+    expect(again()).not.toBeNull();
+    fireEvent.change(box, { target: { value: 'delete the folder' } });
+    expect(again()).toBeNull();
+    expect(screen.getByText(text('conv.send.notSent'))).toBeInTheDocument();
+    fireEvent.change(box, { target: { value: 'fix the build' } });
+    fireEvent.click(again()!);
+    expect(fp.sends).toHaveLength(2);
+    expect(fp.sends[1]).toMatchObject({ sid: 's1', d: { text: 'fix the build' } });
+  });
+
   it("an unknown send holds Send in the tile and in the AI tab's record alike, until Stop tracking", async () => {
     render(<Tile {...props(info(), { inside: true })} />);
     fp.set(REF, snapOf([], 'running', idle));

@@ -251,6 +251,10 @@ describe('the checkout', () => {
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
     await user.click(within(dialog).getAllByRole('button', { name: BUY }).at(-1)!);
     expect(await within(dialog).findByText(strings['refusal.CHARGE_EXCEEDS_MAX'])).toBeTruthy();
+    // The tick was given for the price before: asked again.
+    const agree = within(dialog).getByRole('checkbox', { name: AGREE });
+    await waitFor(() => { expect(agree).not.toBeChecked(); expect(agree).toBeEnabled(); });
+    await user.click(agree);
     await user.click(within(dialog).getAllByRole('button', { name: BUY }).at(-1)!);
     await waitFor(() => expect(r.router.state.location.pathname).toBe(`/domains/orders/${ORDER_ID}`));
     expect(seq.bodies).toHaveLength(2);

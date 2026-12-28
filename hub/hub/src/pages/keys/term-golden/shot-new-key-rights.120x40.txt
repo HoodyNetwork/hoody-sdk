@@ -28,11 +28,11 @@ Account                │ └────────────────�
  Plans & Billing       │ Start from
  Referrals             │ │ Type or pick a ready-made set ▾
 ▌Keys and tokens       │
- API                   │ 0 of 44 ticked
+ API                   │ 0 of 42 ticked
  Notifications      26 │
  Account               │ [ ] [› Computers]                                                                  0 of 15
                        │ [ ] [› Projects]                                                                    0 of 7
- + Rent servers        │ [ ] [› Money]                                                                      0 of 12
+ + Rent servers        │ [ ] [› Money]                                                                      0 of 10
  Guide                 │ [ ] [› Other]                                                                      0 of 10
  Support             2 │ ▸ What can a key do?
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────

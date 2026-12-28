@@ -37,7 +37,7 @@
   "count_other": "{{count}} tarefas",
   "noMatch": "Nenhuma tarefa encontrada.",
   "empty.title": "Nenhuma tarefa ainda",
-  "empty.body": "Bom para algo a fazer depois, por exemplo: atualizar o banner de fim de ano. Anote ou peça a um agente. Na hora, clique em Executar: um agente faz.",
+  "empty.body": "Bom para algo a fazer depois, por exemplo: atualizar as dependências. Anote ou peça a um agente. Na hora, clique em Executar: um agente faz.",
   "empty.open": "Não há mais nada a fazer",
   "empty.waiting": "Nenhuma tarefa aguarda você",
   "empty.running": "Nenhum agente está trabalhando em uma tarefa agora",

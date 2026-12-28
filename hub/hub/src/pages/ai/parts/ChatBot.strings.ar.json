@@ -1,0 +1,9 @@
+{
+  "chat": "دردشة {{bot}}",
+  "chatUnnamed": "دردشة Bot",
+  "task": "مهمة لـ {{bot}}",
+  "taskUnnamed": "مهمة لـ Bot",
+  "gone": "حُذف الـ Bot الخاص بها",
+  "unread": "تتعذّر قراءة الـ Bot الخاص بها الآن",
+  "elsewhere": "الـ Bot الخاص بها في مجال آخر"
+}

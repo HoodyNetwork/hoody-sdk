@@ -119,4 +119,23 @@ describe('computers: made without the Hoody Kit', () => {
     expect(within(panel).getByText(strings['desktop.noKit.body'])).toBeInTheDocument();
     await waitFor(() => expect(panel.querySelector('iframe')).toBeNull());
   }, 60000);
+
+  it.each(['run', 'programs'] as const)('the %s tab says why it has nothing to offer, and reads no programs', async (tab) => {
+    const r = await renderPage(page, { path: at(tab) });
+    const key = tab === 'run' ? 'run.noKit' : 'prog.noKit';
+    await screen.findByText(strings[key], undefined, SLOW);
+    const panel = screen.getByRole('tabpanel');
+    expect(within(panel).getByText(strings[`${key}.body`])).toBeInTheDocument();
+    expect(within(panel).queryAllByRole('textbox')).toHaveLength(0);
+    expect(within(panel).queryAllByRole('button')).toHaveLength(0);
+    const read = r.queryClient.getQueryCache().getAll().filter((q) => JSON.stringify(q.queryKey).includes('programs') && (q.state.dataUpdatedAt > 0 || q.state.errorUpdatedAt > 0 || q.state.fetchStatus !== 'idle'));
+    expect(read).toEqual([]);
+  }, 60000);
+
+  it('with the Kit the Run tab has its command box', async () => {
+    kit = true;
+    await renderPage(page, { path: at('run') });
+    expect(await screen.findByRole('textbox', { name: strings['run.label'] }, SLOW)).toBeEnabled();
+    expect(screen.queryByText(strings['run.noKit'])).toBeNull();
+  }, 60000);
 });

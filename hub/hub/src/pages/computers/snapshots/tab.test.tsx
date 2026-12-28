@@ -12,10 +12,12 @@ import type { ReactElement } from 'react';
 import { interpolate } from '@kit';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
+import { networkSettingRoute } from '../firewall.data';
+import ruleStrings from '../parts/CopyRules.strings.en.json';
 import { routes } from '../routes';
 import type { Computer } from '../types';
 import { snapshotRows } from './fixtures';
-import { COPY_FROM_LOCK, SNAP_LOCK } from './data';
+import { COPY_FROM_LOCK, SNAP_LOCK, useTakeSnapshot } from './data';
 import { snapshotRoutes } from './routes';
 import { SnapshotsTab } from './SnapshotsTab';
 import strings from './strings.en.json';
@@ -63,6 +65,7 @@ function rules(w: World, o: { take?: 'ok' | 'pending' | string; copy?: 'ok' | 'p
       return answers.ok({ data: { computers: w.rows } });
     }),
     reply(routes.projects, answers.ok({ data: { projects: [{ id: P, alias: 'Personal' }] } })),
+    reply(networkSettingRoute, answers.ok({ statusCode: 200, data: { configured: true, type: 'block', status: 'running' } })),
     reply(routes.servers, () => answers.ok({ data: w.servers ?? o.servers ?? [{ server: { id: S1, name: 'n12', city: 'Singapore', specs: {} }, status: 'active' }] })),
   ];
 }
@@ -82,6 +85,12 @@ const tab = () => document.body;
 const dlg = () => screen.getByRole('dialog');
 const switchTo = (r: string) => act(() => { setRealm(r); bump('switch'); });
 const user = () => userEvent.setup();
+/** Another tab's sender of a snapshot, on the same core: its lost answer is held without this tab's drawer sending anything. */
+let otherTake: ReturnType<typeof useTakeSnapshot> | null = null;
+function OtherTab() {
+  otherTake = useTakeSnapshot();
+  return null;
+}
 /** The Take button in the Snapshots card head (the drawer's submit has the same words, so the card's own). */
 const takeHead = () => within(document.getElementById('snapshots')!).getByRole('button', { name: strings['take.go'] });
 /** Opens the Take drawer from the card head and gives it. */
@@ -348,6 +357,52 @@ describe('snapshots tab: an unknown take', () => {
     expect(suggested).not.toHaveValue('');
     expect(w.takes).toHaveLength(1);
   });
+
+  it("closed over a hold of another tab: the name and days typed here, never sent, are in the form when it opens again", async () => {
+    const w = world();
+    bootFixtureCore({ rules: rules(w, { take: 'pending' }) });
+    render(<QueryClientProvider client={queryClient}><OtherTab /></QueryClientProvider>);
+    mount();
+    await within(tab()).findByText('before-upgrade');
+    const d = await openTake();
+    const field = within(d).getByRole('textbox', { name: strings['field.snapName'] });
+    await user().clear(field);
+    await user().type(field, 'mine');
+    await user().type(within(d).getByRole('textbox', { name: strings['take.expiry'] }), '3');
+    // The other tab's snapshot of the same computer loses its answer: this drawer shows its hold in place of the form.
+    await act(async () => { await otherTake!.mutateAsync({ id: C.id, name: 'theirs', fresh: true }).catch(() => undefined); });
+    await within(screen.getByRole('dialog')).findByText(/A snapshot named theirs may already have been taken/);
+    await user().keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    w.snaps = [{ name: 'theirs', alias: 'theirs', created_at: '2026-10-24T06:00:00.000Z', size: 1 }, ...w.snaps];
+    await user().click(within(tab()).getByRole('button', { name: strings['held.check'] }));
+    await waitFor(() => expect(screen.queryByText(/A snapshot named .+ may already have been taken/)).toBeNull());
+    await waitFor(() => expect(takeHead()).not.toHaveAttribute('aria-disabled'));
+    const again = await openTake();
+    expect(within(again).getByRole('textbox', { name: strings['field.snapName'] })).toHaveValue('mine');
+    expect(within(again).getByRole('textbox', { name: strings['take.expiry'] })).toHaveValue('3');
+    expect(w.takes).toHaveLength(1);
+  });
+
+  it("a hold of another tab proved inside the drawer gives the form back with what was typed here", async () => {
+    const w = world();
+    bootFixtureCore({ rules: rules(w, { take: 'pending' }) });
+    render(<QueryClientProvider client={queryClient}><OtherTab /></QueryClientProvider>);
+    mount();
+    await within(tab()).findByText('before-upgrade');
+    const d = await openTake();
+    const field = within(d).getByRole('textbox', { name: strings['field.snapName'] });
+    await user().clear(field);
+    await user().type(field, 'mine');
+    await user().type(within(d).getByRole('textbox', { name: strings['take.expiry'] }), '3');
+    await act(async () => { await otherTake!.mutateAsync({ id: C.id, name: 'theirs', fresh: true }).catch(() => undefined); });
+    await within(screen.getByRole('dialog')).findByText(/A snapshot named theirs may already have been taken/);
+    w.snaps = [{ name: 'theirs', alias: 'theirs', created_at: '2026-10-24T06:00:00.000Z', size: 1 }, ...w.snaps];
+    await user().click(within(screen.getByRole('dialog')).getByRole('button', { name: strings['held.check'] }));
+    await waitFor(() => expect(within(screen.getByRole('dialog')).getByRole('textbox', { name: strings['field.snapName'] })).toHaveValue('mine'));
+    expect(within(screen.getByRole('dialog')).getByRole('textbox', { name: strings['take.expiry'] })).toHaveValue('3');
+    expect(w.takes).toHaveLength(1);
+  });
 });
 
 describe('snapshots tab: a new computer from a snapshot', () => {
@@ -360,9 +415,51 @@ describe('snapshots tab: a new computer from a snapshot', () => {
     expect(await within(dlg()).findByRole('textbox', { name: strings['field.name'] })).toHaveValue('atlas-before-upgrade');
     await user().click(within(dlg()).getByRole('button', { name: strings['from.go'] }));
     await waitFor(() => expect(w.copies).toHaveLength(1));
-    // The snapshot's created time exactly as the list gave it.
-    expect(w.copies[0]).toEqual({ name: 'atlas-before-upgrade', target_project_id: P, target_server_id: S1, source_snapshot: 'before-upgrade', source_snapshot_created_at: snapshotRows[0]!.created_at });
+    // The snapshot's created time exactly as the list gave it; the source's firewall and network rules unless a box is cleared.
+    expect(w.copies[0]).toEqual({ name: 'atlas-before-upgrade', target_project_id: P, target_server_id: S1, source_snapshot: 'before-upgrade', source_snapshot_created_at: snapshotRows[0]!.created_at, copy_firewall_rules: true, copy_network_rules: true });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('the boxes say the rules are the ones set now, not the snapshot\'s; a cleared box is sent as false', async () => {
+    const w = world();
+    bootFixtureCore({ rules: rules(w) });
+    mount();
+    await within(tab()).findByText('before-upgrade');
+    await user().click(await menuItem('before-upgrade', strings['snap.row.new']));
+    expect(await within(dlg()).findByRole('group', { name: ruleStrings['group.now'] })).toBeInTheDocument();
+    await user().click(await within(dlg()).findByRole('checkbox', { name: new RegExp(`^${ruleStrings.firewall}`) }));
+    await user().click(within(dlg()).getByRole('button', { name: strings['from.go'] }));
+    await waitFor(() => expect(w.copies).toHaveLength(1));
+    expect(w.copies[0]).toMatchObject({ copy_firewall_rules: false, copy_network_rules: true });
+  });
+
+  it('waits for the source\'s network setting: it can be sent only once the box is there', async () => {
+    const w = world();
+    const slow = reply(networkSettingRoute, answers.slow({ statusCode: 200, data: { configured: true, type: 'block', status: 'running' } }, 1500));
+    bootFixtureCore({ rules: [slow, ...rules(w)] });
+    mount();
+    await within(tab()).findByText('before-upgrade');
+    await user().click(await menuItem('before-upgrade', strings['snap.row.new']));
+    expect(await within(dlg()).findByText(ruleStrings.reading)).toBeInTheDocument();
+    await waitFor(() => expect(within(dlg()).getByRole('button', { name: strings['from.go'] })).toBeEnabled(), { timeout: 8000 });
+    expect(within(dlg()).getByRole('checkbox', { name: ruleStrings.network })).toBeChecked();
+  });
+
+  it('locks the boxes while the copy is being sent: a change then would show and never be sent', async () => {
+    const w = world();
+    const slow = reply(snapshotRoutes.copyFrom, (r: FixtureRequest) => {
+      w.copies.push(r.body);
+      return answers.slow({ statusCode: 201, data: { id: 'f'.repeat(24), status: 'copying' } }, 1500);
+    });
+    bootFixtureCore({ rules: [slow, ...rules(w)] });
+    mount();
+    await within(tab()).findByText('before-upgrade');
+    await user().click(await menuItem('before-upgrade', strings['snap.row.new']));
+    await within(dlg()).findByRole('checkbox', { name: ruleStrings.network });
+    await user().click(within(dlg()).getByRole('button', { name: strings['from.go'] }));
+    await waitFor(() => expect(w.copies).toHaveLength(1));
+    expect(within(dlg()).getByRole('checkbox', { name: ruleStrings.firewall })).toBeDisabled();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 8000 });
   });
 
   it('offers only the computer\'s own server: another listed server is never offered or sent', async () => {

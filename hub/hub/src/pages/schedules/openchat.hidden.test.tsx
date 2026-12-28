@@ -1,5 +1,5 @@
-// Vitest: with Bots hidden in this load, a loop offers no "Open chat" in its inspector or its row menu:
-// there is no classic Bots page to fall back to, so the entry would do nothing.
+// Vitest: with Bots hidden in this load, a loop whose row does not name its chat offers neither "Open chat" nor
+// "Open Bots" in its inspector or its row menu: there is no classic Bots page to fall back to, so the entry would do nothing.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as kitModule from '@kit';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
@@ -24,7 +24,7 @@ const raw = (defaultFixtures.states.many.schedules as { data: RawSchedules }).da
 const loopRow = model(raw).rows.find((r) => r.ref.sid === 'sess_01');
 
 describe('schedules: Open chat with Bots hidden', () => {
-  it('the inspector menu has no Open chat', async () => {
+  it('the inspector menu has neither Open chat nor Open Bots', async () => {
     hidden.add('bots');
     expect(loopRow?.can.open).toBe(true);
     await renderPage(page, { path: `/schedules?sel=${encodeURIComponent(loopRow!.key)}` });
@@ -33,9 +33,10 @@ describe('schedules: Open chat with Bots hidden', () => {
     await userEvent.click(more!);
     await screen.findAllByRole('menuitem');
     expect(screen.queryByRole('menuitem', { name: strings['action.chat'] })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: strings['action.bots'] })).toBeNull();
   });
 
-  // The table's own row menu, mounted: the page passes onChat only while Bots has a link.
+  // The table's own row menu, mounted: the page passes onBots only while Bots has a link.
   const openRowMenu = async () => {
     const table = await screen.findByRole('table', { name: strings['title'] }, { timeout: 8000 });
     const row = await within(table).findByRole('row', { name: /Watch the build/ }, { timeout: 8000 });
@@ -43,19 +44,20 @@ describe('schedules: Open chat with Bots hidden', () => {
     return within(await screen.findByRole('menu')).getAllByRole('menuitem');
   };
 
-  it('the table row menu has no Open chat with Bots hidden', async () => {
+  it('the table row menu has neither Open chat nor Open Bots with Bots hidden', async () => {
     hidden.add('bots');
     await renderPage(page, { path: '/schedules' });
     const items = await openRowMenu();
     expect(items.length).toBeGreaterThan(0);
     expect(items.map((i) => i.textContent)).not.toContain(strings['action.chat']);
+    expect(items.map((i) => i.textContent)).not.toContain(strings['action.bots']);
   });
 
-  it('served: the table row menu offers Open chat and it opens the Bots page', async () => {
+  it('served: the table row menu offers Open Bots and it opens the Bots page', async () => {
     const { router } = await renderPage(page, { path: '/schedules' });
-    const chat = (await openRowMenu()).find((i) => i.textContent === strings['action.chat']);
-    expect(chat).toBeDefined();
-    await userEvent.click(chat!);
+    const bots = (await openRowMenu()).find((i) => i.textContent === strings['action.bots']);
+    expect(bots).toBeDefined();
+    await userEvent.click(bots!);
     await waitFor(() => expect(router.state.location.pathname).toBe('/bots'));
   });
 

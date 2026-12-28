@@ -13,6 +13,11 @@
   min-inline-size: 0;
 }
 
+/* A list that starts with a group's bar: room between the section's title and that bar. */
+.grouped {
+  padding-block-start: var(--sp-3);
+}
+
 /* The rail's first line carries the state. Centre the dots across both lines and their gap. */
 .choices {
   --rail-pad: var(--sp-1);

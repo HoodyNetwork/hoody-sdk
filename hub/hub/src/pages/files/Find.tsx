@@ -5,10 +5,13 @@
 // computer's top folders (the pane's own listing of /, watched in its cache, never read again here) as whole clickable
 // rows inside an ItemList: the pane stays where it is, and Other folders goes back to the list.
 import { artSearch, Button, Drawer, Drawing, EmptyState, ErrorState, ItemList, Row, RowNote, SearchField, Skeleton, TextButton, ComputerReads, formatBytes, useStrings, type ItemProps } from '@kit';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useFolder, type FilesComputer } from './data';
 import { blockedPath, displayName, entryOk, joinPath, parentOf, partsOf } from './logic';
 import { FIND_CAP, findQuery, type Found } from './ro';
+import { useInFrame } from './places/frame';
+import frameStrings from './places/frame.strings.en.json';
+import { oddOf, oddWords } from './places/odd';
 import { useFind } from './ro.data';
 import s from './files.module.css';
 import strings from './strings.en.json';
@@ -18,19 +21,24 @@ const PAGE = 100;
  *  cached answer, also after the drawer was closed and opened again. */
 let asks = 0;
 
-/** Drawer for searching files by name below the open folder (or picking a top folder to search in). */
-export function Find({ c, base, onOpen, onPreview, onClose }: {
+/** Drawer for searching files by name below the open folder (or picking a top folder to search in). `words`: what to look for,
+ *  typed elsewhere already: the search runs as the drawer opens, or once a top folder is picked. */
+export function Find({ c, base, words = '', onOpen, onPreview, onClose }: {
   c: FilesComputer;
   base: string;
+  words?: string;
   onOpen: (folder: string) => void;
   onPreview: (f: Found) => void;
   onClose: () => void;
 }) {
   const t = useStrings(strings);
-  const [typed, setTyped] = useState('');
-  const [asked, setAsked] = useState('');
+  // Beside the places list a row that can't be opened says why itself, as in the folder (places/odd.ts).
+  const framed = useInFrame();
+  const tf = useStrings(frameStrings);
+  const [typed, setTyped] = useState(words);
+  const [asked, setAsked] = useState(() => (partsOf(base).length > 0 ? findQuery(words) ?? '' : ''));
   // Each Enter or Find is its own search, also for the same words: the folder may have changed since.
-  const [round, setRound] = useState(0);
+  const [round, setRound] = useState(() => (words ? ++asks : 0));
   const [shown, setShown] = useState(PAGE);
   // Opened at the top: the top folder picked in the drawer to find in, or null while the list shows.
   const [picked, setPicked] = useState<string | null>(null);
@@ -47,8 +55,15 @@ export function Find({ c, base, onOpen, onPreview, onClose }: {
   const go = (text: string) => { const q = findQuery(text); if (q) { setAsked(q); setRound(++asks); setShown(PAGE); } };
   const tooLong = typed.trim() !== '' && clean === null && typed.replace(/[/\\\s]/g, '') !== '';
 
-  /** Another folder to find in (or back to the list, null): its words and matches start over. */
-  const pick = (folder: string | null) => { setPicked(folder); setTyped(''); setAsked(''); setShown(PAGE); };
+  /** Another folder to find in (or back to the list, null): its matches start over, from the words the drawer came with. */
+  const pick = useCallback((folder: string | null) => {
+    setPicked(folder);
+    setTyped(words);
+    setShown(PAGE);
+    const q = folder !== null ? findQuery(words) : null;
+    setAsked(q ?? '');
+    if (q) setRound(++asks);
+  }, [words]);
   const tops = useMemo(() => (top.data && !top.isError ? top.data.entries.filter((e) => e.dir) : null), [top.data, top.isError]);
 
   const topItems = useMemo((): ItemProps[] => (tops ?? []).map((e) => {
@@ -57,14 +72,15 @@ export function Find({ c, base, onOpen, onPreview, onClose }: {
     const blocked = blockedPath(path);
     const why = lossy ? t('name.lossy') : blocked ? t(`blocked.${blocked}`) : null;
     const shortStatus = lossy ? t('row.lossy') : blocked ? t('row.closed') : null;
+    const odd = framed ? oddOf('/', e) : null;
     return {
       id: e.name,
       title: displayName(e.name),
       name: t('find.title', { folder: displayName(path) }),
       leading: 'files',
-      ...(why ? { status: { tone: 'neutral' as const, label: shortStatus!, tip: why } } : { onOpen: () => pick(path) }),
+      ...(odd ? { meta: [oddWords(tf, odd)] as const } : why ? { status: { tone: 'neutral' as const, label: shortStatus!, tip: why } } : { onOpen: () => pick(path) }),
     };
-  }), [tops, t]);
+  }), [tops, t, tf, framed, pick]);
 
   const foundItems = useMemo((): ItemProps[] => (find.data?.items ?? []).slice(0, shown).map((f) => {
     // The match itself must be addressable: a folder to open it, a file to preview it (and so its folder too).
@@ -78,7 +94,7 @@ export function Find({ c, base, onOpen, onPreview, onClose }: {
       name: f.dir ? t('find.openOne', { name: shownName }) : t('find.previewOne', { name: shownName }),
       leading: f.dir ? 'files' : 'notes',
       ...(why
-        ? { status: { tone: 'neutral' as const, label: shortStatus!, tip: why } }
+        ? framed ? { meta: [f.lossy ? tf('odd.lossy') : why] as const } : { status: { tone: 'neutral' as const, label: shortStatus!, tip: why } }
         : f.dir
           ? { onOpen: () => onOpen(f.path), meta: [t('kind.folder')] as const }
           : {
@@ -87,7 +103,7 @@ export function Find({ c, base, onOpen, onPreview, onClose }: {
               actions: { inline: [{ id: 'show', label: t('find.show'), name: t('find.showOne', { name: shownName }), onPress: () => onOpen(parentOf(f.path)) }] as const },
             }),
     };
-  }), [find.data, shown, onOpen, onPreview, t]);
+  }), [find.data, shown, onOpen, onPreview, t, tf, framed]);
 
   let body;
   if (atTop && !tops && !top.isError && top.isFetching) body = <Skeleton variant="text" rows={5} />;

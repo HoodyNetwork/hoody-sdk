@@ -10,7 +10,8 @@ import type * as CoreModule from '@core';
 import type * as KitModule from '@kit';
 
 const io = vi.hoisted(() => {
-  let target: { container: { id: string } } | null = null;
+  // As core has it: a computer never comes without its project.
+  let target: { project: { id: string }; container: { id: string } } | null = null;
   const ls = new Set<() => void>();
   const io = {
     reads: [] as string[],
@@ -117,7 +118,7 @@ describe('the AI page with no computer shown (live)', () => {
 
   it('clearing the computer while it is still loading goes to the none state', async () => {
     io.defer();
-    io.set({ container: { id: 'c1' } });
+    io.set({ project: { id: 'p1' }, container: { id: 'c1' } });
     const m = renderHook(() => useAiModel(), { wrapper: wrapper() });
     await flush();
     expect(m.result.current.firstLoad).toBe(true);
@@ -132,7 +133,7 @@ describe('the AI page with no computer shown (live)', () => {
     await flush();
     expect(m.result.current.firstLoad).toBe(false);
     io.defer();
-    act(() => io.set({ container: { id: 'c1' } }));
+    act(() => io.set({ project: { id: 'p1' }, container: { id: 'c1' } }));
     await flush();
     expect(m.result.current.firstLoad).toBe(true);
     await act(async () => {

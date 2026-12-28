@@ -25,16 +25,16 @@ On atlas ▾             │
                        │
                        │  Your servers                                                          How to cancel a server
 Account                │  Auto-renew is free to turn on. With it on, a plan renews from your wallet, never your card.
-▌Plans & Billing       │  If it is off or the balance is too low, the server stops on the date shown.
- Referrals             │
- Keys and tokens       │  / Search                   Filters ▾                                 34 servers  [↻ Refresh]
- API                   │
- Notifications      26 │    DE Staging 2                                                  ✗ On hold         [Pay now]█
- Account               │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo                    █
+▌Plans & Billing       │  If it is off or the balance is too low, a paid plan's server stops one day after the paid
+ Referrals             │  period ends.
+ Keys and tokens       │
+ API                   │  / Search                   Filters ▾                                 34 servers  [↻ Refresh]
+ Notifications      26 │
+ Account               │    DE Staging 2                                                  ✗ On hold         [Pay now]█
+                       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo                    █
+ + Rent servers        │                                                                                             █
+ Guide                 │    DE Staging 5                                                  ✗ On hold         [Pay now]█
+ Support             2 │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo                    █
                        │                                                                                             █
- + Rent servers        │    DE Staging 5                                                  ✗ On hold         [Pay now]█
- Guide                 │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo                    █
- Support             2 │                                                                                             █
-                       │    DE Staging 8                                                  ✗ On hold         [Pay now]█
-hub.example.test       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo                    █
+hub.example.test       │    DE Staging 8                                                  ✗ On hold         [Pay now]█
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

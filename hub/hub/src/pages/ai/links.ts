@@ -108,6 +108,23 @@ export function chatLink(r: ChatRef, details?: 'model'): string {
   return `/ai/c/${encodeURIComponent(r.sid)}?${search.toString()}`;
 }
 
+/** Knowledge → Skills opened from a message: `from` is the message's own place (New chat, or an open chat's link), the way back the
+ *  page offers. `realm` is the chat's, `page` the realm the page reads now (chatNewAgentLink's rule: another one goes along as
+ *  ?open_realm=, and '' when no link can say it). */
+export function skillsFromChat(from: string, realm: string, page: string, pinned = false): string {
+  const q = new URLSearchParams(chatBack(from) ? { from } : {});
+  if (page === '' || realm !== page) {
+    if (pinned || !isRealmId(realm)) return '';
+    q.set('open_realm', realm);
+  }
+  const s = q.toString();
+  return s ? `${links.skills}?${s}` : links.skills;
+}
+
+/** The way back such a link carries: New chat or an open chat of this tab, nothing else ('' for any other text). */
+export const chatBack = (from: unknown): string =>
+  (typeof from === 'string' && from.length <= 512 && !LONE_SURROGATE.test(from) && (from === links.newChat || /^\/ai\/c\/[A-Za-z0-9%._:-]+\?[^\s#\\]+$/.test(from)) ? from : '');
+
 /** A folder on a computer in a realm: the same computer handle and realm rules as a ChatRef, and the folder's absolute
  *  path. */
 export interface FolderRef {

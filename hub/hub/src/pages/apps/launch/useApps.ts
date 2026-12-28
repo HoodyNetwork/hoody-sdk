@@ -18,7 +18,7 @@ import { can, useCore, type Target } from '@core';
 import { showToast, useStrings } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LIVE, useCheckApp, useForgetApp, useOpenApp, useOpenApps, useRestartApp, useStopApp } from '../data';
-import { type Action, type Item, type OpenApp, candidateOf, canRetry, heldOpen, marked, savedCandidate, unresolved } from '../logic';
+import { type Action, type Item, type OpenApp, candidateOf, canRetry, heldOpen, marked, openMatches, savedCandidate, unresolved } from '../logic';
 import { itemFor, liveAck, liveAcked, liveCheck, liveForget, liveHeld, liveOpen, liveRemove, liveRemoveHold, liveRestart, liveStop, liveUndoable, recoveryFor, relistStored, useLiveApps, type OpenOpts, type RecoverAt } from '../parts/live';
 import { merge, ops, useOps } from '../parts/ops';
 import { sourceWord } from '../parts/words';
@@ -34,6 +34,11 @@ export interface AppsNav {
   onHeld?: (key: string) => void;
   /** Shows Find, with `q` typed in when given. */
   showFind?: (q?: string) => void;
+  /** Shows the apps open now, in the list of the page ("See open apps"). */
+  showOpen?: () => void;
+  /** A place with no list of its own (the small launcher): shows a row that didn't open there, with its reason. See open
+   *  apps and Switch to it do this there. */
+  follow?: (key: string) => void;
   /** Opens Files on the row's computer: the only way to start a Files launch again without its plan. */
   openFiles?: (r: OpenApp) => void;
 }
@@ -95,9 +100,29 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
     mounted.current = true;
     return () => void (mounted.current = false);
   }, []);
-  const at: RecoverAt = { live, launch: (item, op) => void launch(item, op), shows: () => mounted.current && shownNow.current === cid };
+  const at = (stays?: () => boolean): RecoverAt => ({ live, launch: (item, op) => void launch(item, op, false, stays), shows: () => mounted.current && shownNow.current === cid });
 
-  async function launch(item: Item, op: OpenOpts = {}, reopen = false) {
+  // The row open now. An answer comes after a wait, and another row may have been opened meanwhile: it closes only its
+  // own row, and opens its row only while nothing else was opened since the press (its note stands on the row either way).
+  const openNow = useRef(nav.selected);
+  openNow.current = nav.selected;
+  /** Taken at a press on row `key`: whether what is open is still what was open then, or that row itself. */
+  const opener = (key: string): (() => boolean) => {
+    const was = openNow.current;
+    return () => mounted.current && (openNow.current === was || openNow.current === key);
+  };
+  const closeOwn = (key: string) => {
+    if (mounted.current && openNow.current === key) nav.select(undefined, { replace: true });
+  };
+
+  const closeAsks = () => {
+    setOptions(null);
+    setShare(null);
+  };
+
+  /** `stays`: a launch that follows a wait (a Restart): the new copy is opened only while it says so, and an Options or a
+   *  share note opened meanwhile stays open. */
+  async function launch(item: Item, op: OpenOpts = {}, reopen = false, stays?: () => boolean) {
     const opensIn = op.opensIn ?? (item.opensIn === 'unknown' ? undefined : item.opensIn);
     if (!opensIn) return setOptions(item, reopen);
     // Never a second copy over one whose outcome is not read back (read from the store, not this render).
@@ -111,9 +136,8 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
     if (first) {
       ops.patch(first.key, { note: first.state === 'starting' ? 'opening' : 'held' });
       // Options closes too: its values never stay open over the row that holds them back.
-      setOptions(null);
-      setShare(null);
-      nav.onHeld?.(first.key);
+      if (!stays) closeAsks();
+      if (!stays || stays()) nav.onHeld?.(first.key);
       return;
     }
     const key = `local-${Date.now()}-${counter++}`;
@@ -124,9 +148,8 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
       ...(marked(item) ? { p: item.p } : {}),
       ...(op.cwd || op.shell || Object.keys(op.env ?? {}).length ? { retryNeedsOptions: true } : {}),
     });
-    setOptions(null);
-    setShare(null);
-    nav.onListed?.(key);
+    if (!stays) closeAsks();
+    if (!stays || stays()) nav.onListed?.(key);
     if (LIVE) return liveOpen(live, key, item, op, reopen);
     try {
       const r = await launchM.mutateAsync({ id: item.id, name: item.name, ...(item.type === 'starter' ? { catalogId: item.id } : {}), app: item.app || item.name, opensIn, ...(op.args?.length ? { args: op.args } : {}), ...(op.env ? { envNames: Object.keys(op.env) } : {}) });
@@ -185,6 +208,8 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
   async function restart(r: OpenApp) {
     if (busyNow(r.key, true)) return;
     const same = sameSession();
+    const stays = opener(r.key);
+    const here = at(stays);
     ops.patch(r.key, { busy: 'restart' });
     ops.unset(r.key, 'note');
     // On a row already unknown, "Didn't restart" alone reads as settled: the note says it is still unknown.
@@ -198,11 +223,11 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
         if (!can('computers.actions.exec')) return void (ops.patch(r.key, { note: 'execOff' }), nav.select(r.key));
         if (how.kind === 'plan' && heldOpen(r)) return void (ops.patch(r.key, { note: 'restartHeld' }), nav.select(r.key));
         if (how.kind === 'plan') {
-          const ready = await how.rec.prepare(at);
+          const ready = await how.rec.prepare(here);
           if (!ready.ok) {
             if (same()) {
               ops.patch(r.key, { note: ready.kept ? 'restartKept' : 'restartRefused' });
-              nav.select(r.key);
+              if (stays()) nav.select(r.key);
             }
             return;
           }
@@ -212,7 +237,7 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
             // Checked again after the claim, right before the Stop (nothing awaits in between): the permission or the
             // row, the computer this place shows, or the session, may have changed while prepare waited.
             if (!can('computers.actions.exec')) done = 'execOff';
-            else if (!at.shows() || !same()) done = 'moved';
+            else if (!here.shows() || !same()) done = 'moved';
             else if (liveHeld(r.key)) done = 'restartHeld';
             else done = await liveRestart(live, r.key, ready.go);
           } finally {
@@ -233,16 +258,16 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
             : null;
           if (note && same()) {
             ops.patch(r.key, { note });
-            nav.select(r.key);
+            if (stays()) nav.select(r.key);
           }
           return;
         }
         const from = itemFor(r.key);
-        const done = await liveRestart(live, r.key, () => void launch(from?.item ?? itemFromApp(r), from?.o ?? { opensIn: r.opensIn }, from ? from.reopen : !r.catalogId));
+        const done = await liveRestart(live, r.key, () => void launch(from?.item ?? itemFromApp(r), from?.o ?? { opensIn: r.opensIn }, from ? from.reopen : !r.catalogId, stays));
         // A restart that started nothing (live.ts liveRestart): the stop failed, or its outcome is unknown.
         if ((done === 'failed' || done === 'unconfirmed') && same()) {
           ops.patch(r.key, { note: done === 'failed' ? failedNote : 'restartUnconfirmed' });
-          nav.select(r.key);
+          if (stays()) nav.select(r.key);
         }
         return;
       }
@@ -291,17 +316,17 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
   async function remove(r: OpenApp) {
     if (!LIVE || busyNow(r.key, true)) return;
     const same = sameSession();
+    const stays = opener(r.key);
     // Busy as a Stop is (it ends something on the computer): one action of the row at a time.
     ops.patch(r.key, { busy: 'stop' });
     ops.unset(r.key, 'note');
     try {
       const out = await liveRemove(live, r.key);
       if (!same()) return;
-      if (out === 'removed') {
-        if (nav.selected === r.key) nav.select(undefined, { replace: true });
-      } else {
+      if (out === 'removed') closeOwn(r.key);
+      else {
         ops.patch(r.key, { note: 'removeUnconfirmed' });
-        nav.select(r.key);
+        if (stays()) nav.select(r.key);
       }
     } finally {
       settle(r.key, 'stop', same);
@@ -316,14 +341,15 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
       // A row an Open-with hold keeps: the warned Remove frees the hold, and the row goes only once that answered
       // freed (no Undo: a freed hold cannot come back). Otherwise it stays, with its Check and Remove, and a note.
       if (!liveUndoable(r.key)) {
+        const stays = opener(r.key);
         return void liveRemoveHold(r.key).then((out) => {
           if (!same()) return;
           if (out === 'freed') {
-            if (nav.selected === r.key) nav.select(undefined, { replace: true });
+            closeOwn(r.key);
             showToast({ title: t('forgot', { name: r.name }), tone: 'info' });
           } else {
             ops.patch(r.key, { note: 'notForgotten' });
-            nav.select(r.key);
+            if (stays()) nav.select(r.key);
           }
         });
       }
@@ -355,7 +381,8 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
   async function replan(r: OpenApp, rec: Extract<ReturnType<typeof recoveryFor>, { kind: 'plan' }>['rec']) {
     if (!can('computers.actions.exec')) return void (ops.patch(r.key, { note: 'execOff' }), nav.select(r.key));
     const same = sameSession();
-    const ready = await rec.prepare(at);
+    const stays = opener(r.key);
+    const ready = await rec.prepare(at(stays));
     // A reset while it prepared: the press was the last session's, so nothing starts in this one and what it claimed
     // is dropped (unsent cleanup).
     if (!same()) {
@@ -364,7 +391,11 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
     }
     // Refused (another computer, no machine, a claim refused): nothing was sent, and the row says so; a claim it could
     // not clear holds the next try, and the row says that instead.
-    if (!ready.ok) return void (ops.patch(r.key, { note: ready.kept ? 'openKept' : 'openRefused' }), nav.select(r.key));
+    if (!ready.ok) {
+      ops.patch(r.key, { note: ready.kept ? 'openKept' : 'openRefused' });
+      if (stays()) nav.select(r.key);
+      return;
+    }
     ready.go();
   }
 
@@ -392,11 +423,13 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
         return void launch(itemFromApp(r, savedCandidate(r)), { opensIn: r.opensIn });
       }
       case 'switch': {
+        if (nav.follow) return nav.follow(r.key);
         const twin = rows.find((x) => x.key !== r.key && x.catalogId === r.catalogId && (x.state === 'running' || x.state === 'ready'));
         return twin ? nav.select(twin.key) : undefined;
       }
       case 'apps':
-        return nav.select(undefined, { replace: true });
+        if (nav.follow) return nav.follow(r.key);
+        return nav.showOpen ? nav.showOpen() : nav.select(undefined, { replace: true });
       case 'starters':
         return nav.showFind?.();
       case 'options':
@@ -433,8 +466,12 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
   const latest = useRef({ open, act, launch, setOptions });
   latest.current = { open, act, launch, setOptions };
 
+  // What "See open apps" does here: the list of the apps open now, or the row itself where there is no list. Null when no
+  // app is open: the button would show an empty list, so it is not drawn.
+  const seeOpen: 'list' | 'row' | null = nav.follow ? 'row' : rows.some((r) => openMatches(r, 'running')) ? 'list' : null;
+
   return {
-    t, live, cid, rows, opened, snap, latest,
+    t, live, cid, rows, opened, snap, latest, seeOpen,
     launch, open, check, restart, stop, remove, forget, askForget, act, noteOf,
     options, setOptions, share, setShare, stopping, setStopping, dismissing, setDismissing,
     stopPending: stopM.isPending,

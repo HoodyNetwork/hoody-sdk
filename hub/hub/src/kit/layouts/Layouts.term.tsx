@@ -326,7 +326,8 @@ export const SettingsPage = (<K extends string = string>({ header, views, notice
   // A jump's own scroll is not reading: the spy waits until it has settled.
   const quietUntil = useRef(0);
   // The questions are one closed row until they are asked for: the menu's entry and a link that names them open them,
-  // walking past the entry with j and k does not (as on the web). `walkedTo`: the section a walk writes to the address.
+  // walking past the entry with j and k does not (as on the web). `walkedTo`: the section a walk writes to the address,
+  // until the address names another.
   const [faqAsked, setFaqAsked] = useState(0);
   const walkedTo = useRef<string | undefined>(undefined);
   const jump = (id: string, focusEntry: boolean, walking = false) => {
@@ -348,6 +349,7 @@ export const SettingsPage = (<K extends string = string>({ header, views, notice
   const place = at !== undefined && sections.some((x) => x.id === current && x.more?.some((m) => m.id === at)) ? at : current;
   const handled = useRef<{ card: string; place: string } | undefined>(undefined);
   useEffect(() => {
+    if (walkedTo.current !== current) walkedTo.current = undefined;
     if (!current || !place) { handled.current = undefined; return; }
     if (handled.current?.card === current && handled.current.place === place) return;
     handled.current = { card: current, place };

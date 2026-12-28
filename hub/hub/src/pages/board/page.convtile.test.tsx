@@ -2,7 +2,7 @@
 // focus lock reads the tile's FrameHandle with contains, not ===); arrows pressed there never move tiles; Escape there
 // leaves the tile to the Board surface; plain arrows on the Board surface still move tiles.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { computerHandle, FIXTURE_REALM, fixtureWorld } from '@core';
 import { cryptIdleForTests, storedForTests, writeSealedForTests } from '@core/cryptStore';
 import { can, provideActiveConversations, type Action, type ActiveConversationProvider, type ActiveSource, type CapFacts, type ConvSnapshot } from '@kit';
@@ -12,6 +12,7 @@ import { addTile, freshRealm, isRefusal, onActive, type Board, type RealmBoards,
 import { toStored } from './model/persist';
 import page from './page';
 import { resetFixtureSessions } from './fixtures';
+import strings from './strings.en.json';
 
 const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
 const facts: CapFacts = {
@@ -20,12 +21,14 @@ const facts: CapFacts = {
   prereq: { journal: true, recovery: true, attachment: true, approver: 'notNeeded' },
 };
 const snap: ConvSnapshot = { facts, title: 'Fix it', gates: [], meta: { computer: 'atlas', realm: 'Global', status: 'idle' }, blocks: [{ k: 'reply', key: 'r1', text: 'All done here', streaming: false, final: true, cost: null, at: null }] };
+/** What the chat shows; a test may put another one in before it opens the Board. */
+let shown = snap;
 // An active source: the tile's composer and gate cards act on it; nothing here is answered (no send runs).
 const sends: unknown[] = [];
 const provider: ActiveConversationProvider = {
   open: (_a, ref) => ({
     source: {
-      kind: 'session', ref, snapshot: () => snap, subscribe: () => () => {}, watch: () => {}, can: (a: Action) => can(a, facts),
+      kind: 'session', ref, snapshot: () => shown,subscribe: () => () => {}, watch: () => {}, can: (a: Action) => can(a, facts),
       send: (d: unknown) => { sends.push(d); return new Promise(() => {}); }, stop: () => new Promise(() => {}), decide: () => new Promise(() => {}),
       answer: () => new Promise(() => {}), check: () => new Promise(() => {}), dismissDecision: () => {}, canDismiss: () => false,
     } as unknown as ActiveSource,
@@ -87,6 +90,7 @@ beforeEach(() => {
   resetFixtureSessions();
   resetBoardsForTests();
   sends.length = 0;
+  shown = snap;
   provideActiveConversations(provider);
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => 1280);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => 800);
@@ -139,6 +143,23 @@ describe('a conversation tile on the Board', () => {
     expect(tileGroup(/Fix it/).getAttribute('data-hub-keys')).toBe('frame');
     await user.keyboard('{Escape}');
     await waitFor(() => expect(document.activeElement).toBe(area()));
+    expect(sends).toEqual([]);
+  });
+
+  it.each(['auth', 'delegated_not_enabled', 'step_limit_unavailable'])('a turn that stopped on its plan (%s) leads to the same chat in AI, where the next step stands', async (code) => {
+    shown = { ...snap, blocks: [
+      { k: 'user', key: 'u1', text: 'hello', at: 1 },
+      { k: 'line', key: 'l1', text: 'There is no answer.', tone: 'bad', end: { state: 'failed', code }, signIn: true },
+    ] } as unknown as ConvSnapshot;
+    await open(withTiles(conv(), files));
+    expect(await screen.findByText('There is no answer.')).toBeInTheDocument();
+    const way = within(screen.getByRole('log')).getByRole('link', { name: strings['tile.openInAi'] });
+    // The Hub's own route: everything stands after the '#'.
+    expect(way.getAttribute('href')).toMatch(/^#\/ai\//);
+    const to = new URL(way.getAttribute('href')!.slice(1), window.location.origin);
+    expect(to.pathname).toBe('/ai/c/s1');
+    expect(to.searchParams.get('computer')).toBe(computerHandle(atlas));
+    expect(to.searchParams.get('realm')).toBe('global');
     expect(sends).toEqual([]);
   });
 

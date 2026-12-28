@@ -48,6 +48,7 @@ export const HOSTS: Readonly<Record<string, string | null>> = {
   // Domains: the list (the page path) draws the page FAQ.
   'pages/domains/parts/List.tsx': '',
   'pages/files/view.tsx': '',
+  'pages/files/places/PlacesPage.tsx': '',
   // Home: its one FAQ (the free-server check's phone step) is drawn only while that step is on screen.
   'pages/home/view.tsx': '',
   // The API keys tab (the page path); Frame draws the same FAQ on the SSH and Shared tabs too.

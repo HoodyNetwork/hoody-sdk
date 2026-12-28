@@ -37,9 +37,10 @@ export function ProjectPick({ pick, onChange, onRetry, error, outsideText, noneT
   const choices: ProjectChoice[] = [...listed.map((p) => ({ id: p.id, name: p.name, color: computerColor(p) ?? undefined })), ...(own ? [{ id: own, name: sameText }] : [])];
   return (
     <>
-      {choices.length > 1 || state === 'pick' ? (
+      {/* One project is no choice, unless another can be made here. */}
+      {choices.length > (onNewProject ? 0 : 1) || state === 'pick' ? (
         <PickerField label={t('field.project')} errorMessage={state !== 'pick' ? undefined : outside ? outsideText : t('projpick.owed')}>
-          <ProjectPicker label={t('field.project')} projects={choices} more={more} value={dest || undefined} onChange={onChange} renderCreate={newProject ? () => newProject : undefined} />
+          <ProjectPicker label={t('field.project')} projects={choices} more={more} value={dest || undefined} onChange={onChange} add={onNewProject ? { label: t(inRealm ? 'create.newProject' : 'proj.new'), onPress: onNewProject } : undefined} />
         </PickerField>
       ) : null}
       {state === 'none' ? (

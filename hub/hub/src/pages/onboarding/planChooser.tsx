@@ -16,7 +16,7 @@ export interface PlanChooserProps {
   /** The term the prices are shown for: 12 only while some plan sells it (the switch shows), else monthly. */
   term: 1 | 12;
   /** Billing's checkout for one plan version on one term (null: monthly). */
-  checkoutHref: (planId: string, term: number | null) => string;
+  checkoutHref: (plan: Pick<PlanOffer, 'id' | 'family' | 'normalCents'>, term: number | null) => string;
   /** Billing's Plans view, the whole comparison. */
   compareHref: string;
 }
@@ -44,12 +44,12 @@ export function PlanChooser({ offers, pending, error, onRetry, term, checkoutHre
             ? t('plans.yearlyOnly')
             : t('plans.everyOnly', { months: st.months })
           : undefined;
-    if (st.months === 1) return { amount: priceText(st.perMonth, keepCents), per, note: t('plans.billedMonthly'), ...(band ? { band } : {}) };
+    if (st.months === 1) return { amount: priceText(st.perMonth, keepCents), per, ...(o.normalCents !== null ? { was: priceText(o.normalCents, keepCents) } : {}), note: t('plans.billedMonthly'), ...(band ? { band } : {}) };
     return {
       amount: priceText(st.perMonth, keepCents),
       per,
       // The monthly list price struck only where the term's own per-month figure is below it.
-      ...(st.perMonth < o.listCents ? { was: priceText(o.listCents, keepCents) } : {}),
+      ...(o.normalCents !== null ? { was: priceText(o.normalCents, keepCents) } : st.perMonth < o.listCents ? { was: priceText(o.listCents, keepCents) } : {}),
       note: st.months === 12 ? t('plans.billedYearly', { total: priceText(st.charge, true) }) : t('plans.billedEvery', { total: priceText(st.charge, true), months: st.months }),
       ...(st.savings > 0
         ? { offer: { ...(st.freeMonths >= 2 ? { label: t('plans.yearlyFree', { count: st.freeMonths }) } : {}), amount: t('plans.save', { amount: priceText(st.savings, true) }) } }
@@ -74,7 +74,7 @@ export function PlanChooser({ offers, pending, error, onRetry, term, checkoutHre
   };
   const marks = (o: PlanOffer) => (shownMonthly(o, term) === lowest ? <StatusPill tone="neutral">{t('plans.lowest')}</StatusPill> : undefined);
   const action = (o: PlanOffer, first: boolean) => (
-    <LinkButton variant={first ? 'primary' : 'secondary'} literal iconEnd="arrow-right" href={checkoutHref(o.id, termOf(o))}>
+    <LinkButton variant={first ? 'primary' : 'secondary'} literal iconEnd="arrow-right" href={checkoutHref(o, termOf(o))}>
       {t('plans.choose', { plan: o.title || t('plans.unnamed') })}
     </LinkButton>
   );

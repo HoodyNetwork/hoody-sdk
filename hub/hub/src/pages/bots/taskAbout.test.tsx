@@ -122,7 +122,7 @@ describe('on the page', () => {
     expect(steps).toEqual(['Steps', '3 of 8 done']);
     expect(computer).toEqual(['Computer', 'cinder']);
     // Stop keeps its place at the end of the line.
-    expect(line()!.nextElementSibling?.textContent).toBe('Stop');
+    expect(line()!.closest('[data-activity-line]')!.lastElementChild!.lastElementChild!.textContent).toBe('Stop');
   }, 30000);
   it('the line: a resting mouse opens it, and so does keyboard focus; both close it when they leave', async () => {
     await open('workingOtherModel');

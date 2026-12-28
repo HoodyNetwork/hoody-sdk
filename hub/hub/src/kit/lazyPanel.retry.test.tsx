@@ -1,7 +1,7 @@
 // Vitest: a lazyPanel whose code does not arrive (offline for a moment, a deploy) never takes the page around it down.
 // Closed, it says nothing and loads again when it is opened; open, only the panel says that it didn't load, with Try
-// again: in a drawer of its own when the person can close it, else in its place. React keeps a lazy component's rejection
-// for good, so the panel makes a new lazy component after a failure. An error of the panel's own code goes on to the page.
+// again: in a drawer of its own when the person can close it, else in its place. One try keeps its failure
+// for good, so the panel makes a new try after a failure. An error of the panel's own code goes on to the page.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Component, type ReactNode } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';

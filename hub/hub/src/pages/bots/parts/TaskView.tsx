@@ -34,6 +34,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import type { Delegate } from '../data';
 import { conversationSaysState, stateWordOf, taskLineOf } from '../task.logic';
 import strings from '../strings.en.json';
+import fileStrings from './Files.strings.en.json';
+import { MadeNames, useMadeOf } from './MadeOf';
 import { useReadOnlySource } from './readOnlySource';
 import { TaskReport } from './TaskReport';
 import { reportOf } from './taskReport.pure';
@@ -116,7 +118,7 @@ export function TaskView(p: TaskViewProps) {
       onOpenChange={(o) => !o && p.onClose()}
       title={task ? taskTitle(task, t) : t('task.view.title')}
       subtitle={task ? t('task.view.subtitle', { bot: p.botName }) : undefined}
-      actions={task && p.aiHref ? <LinkButton size="sm" href={p.aiHref} iconEnd="external">{t('task.view.openAI')}</LinkButton> : undefined}
+      actions={task && p.aiHref ? <LinkButton size="sm" href={p.aiHref} iconEnd="arrow-right">{t('task.view.openAI')}</LinkButton> : undefined}
       cancel={false}
       {...(actions ? { secondary: actions } : {})}
     >
@@ -142,6 +144,8 @@ export function TaskView(p: TaskViewProps) {
 
 function Body({ task, t, stopNote, botName, runsOn, chatOn, home, aiHref, now, shown, allowAll, leaving = false, stale = false, readAt, onReopen }: TaskViewProps & { task: Delegate; t: T; onReopen: () => void }) {
   const go = useGo();
+  const tf = useStrings(fileStrings);
+  const madeCount = useMadeOf(task.sessionId);
   const word = stateWordOf(task);
   const finished = task.state === 'closed';
   const line = taskLineWords(taskLineOf(task), t, now);
@@ -169,6 +173,7 @@ function Body({ task, t, stopNote, botName, runsOn, chatOn, home, aiHref, now, s
     ...(!authoritative && line && (task.state === 'working' || task.state === 'waiting') ? [{ label: t('task.view.factNow'), value: line, wide: true }] : []),
     // Its last report: always once it is idle or finished, and while the conversation does not say more. No way to the task: this is it.
     ...((finished || task.state === 'idle' || !authoritative) && report ? [{ label: t('task.view.lastReport'), value: <TaskReport report={report} id={`task:${task.sessionId}`} title={taskTitle(task, t)} href={null} ending />, wide: true }] : []),
+    ...(madeCount > 0 ? [{ label: tf('facts'), value: <MadeNames taskId={task.sessionId} />, wide: true }] : []),
     // The last workflow it ran, with the way to that run's page (which shows the top bar's computer only).
     ...(task.lastRun ? [{ label: t('task.view.lastRun'), value: <LastRun run={task.lastRun} home={home} />, wide: true }] : []),
     // With no conversation to show, the facts are all there is: when they were read.
@@ -199,7 +204,7 @@ function Body({ task, t, stopNote, botName, runsOn, chatOn, home, aiHref, now, s
       ) : aiHref ? (
         <SubSection
           title={t('task.view.conversation')}
-          state={{ kind: 'notHere', icon: 'info', title: t('task.view.noLive'), body: t('task.view.noLiveBody'), action: { id: 'task-open-ai', label: t('task.view.openAI'), href: aiHref, icon: 'external' } }}
+          state={{ kind: 'notHere', icon: 'info', title: t('task.view.noLive'), body: t('task.view.noLiveBody'), action: { id: 'task-open-ai', label: t('task.view.openAI'), href: aiHref, icon: 'arrow-right' } }}
         />
       ) : (
         <SubSection title={t('task.view.conversation')} state={{ kind: 'notHere', icon: 'info', title: t('task.view.noLive'), body: t('task.view.noLiveBody') }} />

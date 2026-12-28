@@ -18,18 +18,25 @@
 //     judgement passes. A save of an unknown-readiness pick keeps that caveat in its outcome.
 //   - Names and tags come from `m.named`, which holds the ensembles a Bots default may name.
 //
+//   - How hard the model of new chats thinks stands right under it, with only the levels it takes: Claude's own stored level
+//     while Claude is the default, else the level of the agent new chats start with (the row its own page has). A Bot's level is
+//     set on the Bot. While chats run on another plan the model here is not theirs, so neither is a level.
+//
 // A save whose outcome is unknown is held by core (../modelHold.ts), keyed by the computer,
 // the realm and the agent, never kept in this component: leaving Settings and coming back (or the agent's own page, which holds
 // the same way) shows it again with Check again, and the row's Change stays off until a read-back shows the model or the
 // person stops tracking it after the banner's warning. Its readiness caveat is kept with the hold.
-import { Band, Button, ConfirmDialog, Drawer, EmptyState, ErrorState, ModelPickPanel, PanelSummary, ProviderMark, Row, SettingGroup, SettingRow, Skeleton, SpeedBars, Stack, StatusPill, Tag, useModelCatalogue, useSearchParam, useStrings } from '@kit';
-import { hostEnv, plan, providers, type HandoffDest } from '@core';
+import { Band, Button, ConfirmDialog, Drawer, EmptyState, ErrorState, ModelPickPanel, PanelSummary, ProviderMark, Row, SettingGroup, SettingRow, Skeleton, SpeedBars, Stack, StatusPill, Tag, ThinkLevelRow, levelFor, useModelCatalogue, useSearchParam, useStrings } from '@kit';
+import { agent, hostEnv, plan, providers, type HandoffDest } from '@core';
 import { PlanScreen } from '../../board/links';
 import { checkClaude, heldOnRow, sendClaude, stopClaude, useHeldClaude, type HeldClaude } from '../claudeHold';
 import { planNameOf, planSpecOf } from '../planDefault';
 import { membershipState, noStateOf } from './modelAccounts';
 import { claudePlanOf, evidenceOfAi } from './model';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { AgentEffortRow } from '../agents/Effort';
+import { isLevel, useEffortName } from '../agents/modelLevels';
+import agentStrings from '../agents/strings.en.json';
 import { chooserApi } from '../data';
 import { DECIDE, FREE, impactOf, modelLabel, names, tagOf } from '../logic';
 import { checkHeld, sendHeld, stopHeld, useHeldModel, type HeldModel, type ModelAt } from '../modelHold';
@@ -72,6 +79,8 @@ function rulesOf(part: Part, current: string, claude: boolean): providers.JudgeR
 /** Choose the default models and keep each change on its own row. */
 export function DefaultSection() {
   const t = useStrings(strings);
+  const ta = useStrings(agentStrings);
+  const levelName = useEffortName();
   const { m, api, reload, connect, goto } = useAi();
   const [pick, setPick] = useState<Part | null>(null);
   const [again, setAgain] = useState<Again | null>(null);
@@ -84,7 +93,9 @@ export function DefaultSection() {
   }, [pickParam, setPickParam]);
   const [change, setChange] = useState<{ part: Part; spec: string; choice: Choice | null } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [ui, setUi] = useState<Partial<Record<Part, RowUi>>>({});
+  const [ui, setUi] = useState<Partial<Record<Part | 'level', RowUi>>>({});
+  // The level of Claude's that is on its way: the list shows it until the answer.
+  const [levelSent, setLevelSent] = useState<string | null>(null);
   const [dlg, setDlg] = useState<Ui | undefined>();
   // The held change whose Stop tracking warning is open (the page's own words).
   const [stopAsk, setStopAsk] = useState<{ stop: () => Promise<boolean> } | null>(null);
@@ -201,26 +212,36 @@ export function DefaultSection() {
     unknown ? t('def.savedUnknown', { computer: m.computer?.name ?? t('name.computer') }) : t('def.saved', { model: nameOf(spec) });
 
   // A change of the realm's default agent (claudeHold.ts), its answer on the helper's row. `kept`: what the row says when the
-  // default did not change. The page reads again whatever came of it, so the row shows what is stored.
-  const sendDefault = async (spec: string, unknown: boolean, sent: Parameters<typeof sendClaude>[2], kept: string) => {
+  // default did not change. The page reads again whatever came of it, so the row shows what is stored. `level`: only the level
+  // changed; its answer stands on the level's own row, with these words when it is saved.
+  const sendDefault = async (spec: string, unknown: boolean, sent: Parameters<typeof sendClaude>[2], kept: string, level?: string) => {
     if (!holdAt) return;
     setBusy(true);
     const r = await sendClaude(api, holdAt, sent, on);
     setBusy(false);
     if (r.state === 'stale') return;
     const out: Ui | null = r.state === 'saved'
-      ? { kind: 'done', message: savedText(spec, unknown) }
+      ? { kind: 'done', message: level ?? savedText(spec, unknown) }
       : r.state === 'kept' ? { kind: 'failed', message: kept }
         : r.state === 'failed' ? (sent.kind === 'backend' ? { kind: 'failed', message: kept } : failedUi(r.err))
           : r.state === 'not_held' || r.state === 'held' ? { kind: 'not_sent', message: sent.kind === 'backend' ? kept : t('def.notHeld') } : null;
     setChange(null);
     setDlg(undefined);
-    setUi((u) => ({ ...u, helper: out && out.kind !== 'pending' ? { spec, out, ...(r.state === 'saved' ? { unknown } : {}) } : undefined }));
+    const row = out && out.kind !== 'pending' ? { spec, out, ...(r.state === 'saved' ? { unknown } : {}) } : undefined;
+    setUi((u) => (level === undefined ? { ...u, helper: row, level: undefined } : { ...u, level: row }));
     reload();
   };
-  // The stored effort is the default agent's own: it goes along only from one Claude model to another, never Antigravity's.
+  // The stored effort is the default agent's own: it goes along only from one Claude model to another, never Antigravity's, and only to
+  // a model that takes it; any other starts on its own setting, as the row under it then shows.
   const saveClaude = (spec: string, model: string, unknown: boolean) =>
-    sendDefault(spec, unknown, { kind: 'model', v: model, on: claudeOn, effort: claudeOn ? stored.effort : '' }, t('def.claudeKept', { model: nameOf(d.helper.effective) }));
+    sendDefault(spec, unknown, { kind: 'model', v: model, on: claudeOn, effort: claudeOn ? levelFor(stored.effort, agent.claudeLevels(stored, model)) : '' }, t('def.claudeKept', { model: nameOf(d.helper.effective) }));
+  const saveLevel = async (effort: string) => {
+    if (stored === null || claudeSpec === null) return;
+    setLevelSent(effort);
+    setUi((u) => ({ ...u, level: undefined }));
+    await sendDefault(claudeSpec, false, { kind: 'model', v: stored.model, on: true, effort }, t('def.notHeld'), ta('effort.saved', { name: nameOf(claudeSpec), effort: levelName(effort) }));
+    setLevelSent(null);
+  };
   const leaveClaude = (spec: string, unknown: boolean) => sendDefault(spec, unknown, { kind: 'backend', v: '' }, t('def.hoodyKept', { model: nameOf(spec) }));
   // Check again of such a change: one read, nothing sent.
   const checkDefault = async (h: HeldClaude): Promise<boolean> => {
@@ -261,6 +282,21 @@ export function DefaultSection() {
   const impact = change ? impactOf(change.part, d, m.bots) : null;
   const target = change ? m.named.find((x) => x.spec === change.spec) : undefined;
   const toClaude = !!change && plan.planModelOf(change.spec) !== null;
+  const levelNow = levelSent ?? stored?.effort ?? '';
+  const claudeTakes = agent.claudeLevels(stored, stored?.model ?? '');
+  const level = claudeSpec !== null && stored !== null ? (
+    <ThinkLevelRow
+      label={ta('ov.effort')}
+      help={ta('effort.help')}
+      levels={claudeTakes}
+      value={isLevel(levelNow) ? levelNow : ''}
+      onPick={(to) => void saveLevel(to)}
+      isDisabled={busy || claudeHeldNow !== null}
+      ended={ui.level ? { outcome: ui.level.out, detail: ui.level.out.message } : {}}
+    />
+  ) : chatsOn === null && m.helperAgent ? (
+    <AgentEffortRow agent={{ ...m.helperAgent, model: d.helper.effective }} onSaved={reload} />
+  ) : null;
   return (
     <div>
       <SettingGroup variant="value">
@@ -280,8 +316,8 @@ export function DefaultSection() {
               ? `${r.hint} ${t('def.runsUnknown', { computer: m.computer?.name ?? t('name.computer') })}`
               : r.hint;
           return (
+            <Fragment key={r.part}>
             <SettingRow
-              key={r.part}
               label={r.label}
               // A model saved with unknown readiness keeps its caveat in the row while the row shows that model (the done
               // outcome itself only flashes).
@@ -325,6 +361,8 @@ export function DefaultSection() {
                 ))}
               </Row>
             </SettingRow>
+            {r.part === 'helper' && level}
+            </Fragment>
           );
         })}
       </SettingGroup>
@@ -365,6 +403,7 @@ export function DefaultSection() {
               offer={{ endpoint: true, claude: false }}
               // The page's own reading of Claude Code (the connect drawer's rule): Anthropic's setup offers the Claude plan too.
               hasClaudePlan={claudePlanOf(m)}
+              planRealm={m.realm}
               // With Claude's models in the list its sign-in stands in the list's place, and the choice goes on after it.
               {...(withClaude && m.realm ? { accountRealm: m.realm, planSignIn: { realm: m.realm, screen: PlanScreen } } : {})}
               accounts={withClaude ? undefined : {

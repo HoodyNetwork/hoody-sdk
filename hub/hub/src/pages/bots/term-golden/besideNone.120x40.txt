@@ -9,7 +9,7 @@
  Demo                  │  / Search                   Filters ▾                      4 Bots  [↻ Refresh]  View options ▾
  Vault                 │
                        │  ▌ S Support desk                                                                     ● Idle ⋯
-On atlas ▾             │      Last active 19 days ago · Answers questions about the shop and drafts replies
+On atlas ▾             │      Last active 19 days ago · Answers questions about my-cli and drafts replies
  Programs              │       · atlas · Global · Model Hoody Free ▂▄___
  Schedules             │      Hub only
  Scripts               │    F Front desk                                                                       ● Idle ⋯
@@ -20,9 +20,9 @@ On atlas ▾             │      Last active 19 days ago · Answers questions a
  VMs                   │       · Model Hoody Free ▂▄___
                        │      Hub only
                        │    S Scout                                                                            ● Idle ⋯
-                       │      Last active 19 days ago · Watches the shops nearby · atlas · Global
-                       │       · Model Hoody Free ▂▄___
+                       │      Last active 19 days ago · Watches similar tools · atlas · Global · Model Hoody Free ▂▄___
                        │      Hub only
+                       │
                        │
 Account                │
  Plans & Billing       │

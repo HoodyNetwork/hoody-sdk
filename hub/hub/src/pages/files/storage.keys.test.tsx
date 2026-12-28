@@ -16,7 +16,7 @@ afterEach(() => vi.restoreAllMocks());
 it('the Storage tab draws its parts without a duplicate key warning', async () => {
   const errors: string[] = [];
   vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => { errors.push(args.map(String).join(' ')); });
-  await renderPage(page, { path: '/files?a=atlas.00a1&tab=storage' });
+  await renderPage(page, { path: '/files?files=old&a=atlas.00a1&tab=storage' });
   expect(await screen.findByRole('tab', { name: transfersStrings['tab.storage'], selected: true }, { timeout: 20_000 })).toBeInTheDocument();
   // Both parts are drawn: the storage list's Add action and the shared folders section.
   await screen.findByRole('heading', { name: sharesStrings.title }, { timeout: 20_000 });

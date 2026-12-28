@@ -12,6 +12,8 @@
   "pause.title": "Mettre cette boucle en pause ?",
   "pause.effect": "Elle ne s’exécute plus tant que vous ne la reprenez pas.",
   "pause.note": "Si personne n’a le chat ouvert, il peut être fermé, ce qui met fin à la boucle.",
+  "run.title": "Exécuter cette boucle maintenant\u202f?",
+  "run.effect": "Cela réactive aussi la boucle.",
   "delete.title": "Supprimer cette boucle ?",
   "delete.effect": "La boucle s’arrête et est supprimée. Son chat est conservé.",
   "extend.title": "Modifier l’heure de fin de la boucle",

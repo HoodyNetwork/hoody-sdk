@@ -158,6 +158,8 @@ interface NavItemProps {
   current: boolean;
   rail: boolean;
   total?: number;
+  /** What `total` counts, one fact per line, under the count's sentence in the tooltip (kit/page NavCount.lines). */
+  notes?: string;
   attention?: number;
   dot?: boolean;
   capped?: boolean;
@@ -167,7 +169,7 @@ interface NavItemProps {
 }
 
 // Pass only the numbers this row shows. A route change normally updates two links.
-const NavItem = memo(function NavItem({ page, href = page.path, text, icon, current, rail, total, attention = 0, dot, capped, counts = 'number', onNavigate }: NavItemProps) {
+const NavItem = memo(function NavItem({ page, href = page.path, text, icon, current, rail, total, notes, attention = 0, dot, capped, counts = 'number', onNavigate }: NavItemProps) {
   const pt = makeT(page.strings);
   const t = useStrings(strings);
   const label = text ?? pt(page.nav?.label ?? page.title);
@@ -233,9 +235,12 @@ const NavItem = memo(function NavItem({ page, href = page.path, text, icon, curr
   const tip = badge?.tip;
   // A counted item keeps its tooltip wrapper while its count comes and goes, so the link is never remounted (focus stays).
   // On the rail the tip is the name, then the count sentence on its own line; in the open sidebar the count sentence.
-  if (!rail && !tip && !nc) return link;
+  // What the page's short word means comes last, or alone where nothing is counted.
+  const tagTip = tag && page.nav?.tagTip ? pt(page.nav.tagTip) : undefined;
+  if (!rail && !tip && !nc && !tagTip) return link;
+  const more = [...(tip && notes ? notes.split('\n') : []), ...(tagTip && (rail || tip) ? [tagTip] : [])];
   return (
-    <Tooltip content={rail ? (!tip && badge ? badge.label : name) : (tip ?? '')} lines={rail && tip ? [tip] : undefined} placement="end" isDisabled={!rail && !tip}>
+    <Tooltip content={rail ? (!tip && badge ? badge.label : name) : (tip ?? tagTip ?? '')} lines={rail && tip ? [tip, ...more] : more} placement="end" isDisabled={!rail && !tip && !tagTip}>
       {link}
     </Tooltip>
   );
@@ -283,7 +288,7 @@ export function Sidebar({ pages, nav = fullShellNav(), tabbed, collapsed, railOn
   const askWaiting = useAskWaiting();
   // The pages' own counts: the shell's shared set (AppShell's NavTotalsProvider, which the phone bar reads too), else
   // this menu's own probes.
-  const { totals, probes } = useSharedNavTotals(pages);
+  const { totals, notes, probes } = useSharedNavTotals(pages);
   const computer = data.computers.find((c) => c.id === data.computerId);
   const buildLabel = computer ? t('nav.group.buildOn', { name: computer.name }) : t('nav.group.buildNone');
   // A label the nav gives: its own words in the language in use, else its key's words; null: the default words.
@@ -322,7 +327,7 @@ export function Sidebar({ pages, nav = fullShellNav(), tabbed, collapsed, railOn
     const text = named(e.label) ?? (e.command ? makeT(page.strings)(e.command.label) : undefined);
     return (
       <li key={e.id}>
-        <NavItem page={page} href={e.href} text={text} icon={e.icon} current={current(e)} rail={asRail} dot={page.id === 'ai' && askWaiting} attention={attention} capped={capped} total={totals[page.id]} counts={nav.marks.counts} onNavigate={press} />
+        <NavItem page={page} href={e.href} text={text} icon={e.icon} current={current(e)} rail={asRail} dot={page.id === 'ai' && askWaiting} attention={attention} capped={capped} total={totals[page.id]} notes={notes[page.id]} counts={nav.marks.counts} onNavigate={press} />
       </li>
     );
   };

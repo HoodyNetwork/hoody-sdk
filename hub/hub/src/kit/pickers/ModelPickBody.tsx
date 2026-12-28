@@ -187,14 +187,13 @@ export function ModelPickBody(p: ModelPickBodyProps) {
   // Rows and their index: once per evidence (readiness changes with it), never per keystroke. After a settled failure
   // the caller's fallback rows stand in (can't tell, usable with consent).
   // A plan's rows take a thinking level when its read lists efforts.
-  const claudeEfforts = ev?.claude?.state === 'ok' ? ev.claude.value.efforts : undefined;
-  const googleEfforts = ev?.claude?.state === 'ok' ? ev.claude.value.google?.efforts : undefined;
+  const planSet = ev?.claude?.state === 'ok' ? ev.claude.value : undefined;
   // A good read's rows take only the rules and the words (pickBaseOf): the caller's value, offer, default and fallback
   // never rebuild them (a page passing a fresh `offer` each render, or a draft click, rebuilt 7,000 rows).
   const rowOptions: ViewOptions = useMemo(() => ({ rules: p.rules, purpose: p.purpose, value: '', providerWord: word, modelWord }), [p.rules, p.purpose, word, modelWord]);
   const okIx = useMemo(
-    () => (ev && ev.catalogue.state === 'ok' ? indexPick(pickRows(pickBaseOf(ev, rowOptions, words), cat, { claudeEfforts, googleEfforts }), fold) : null),
-    [ev, cat, rowOptions, words, claudeEfforts, googleEfforts, fold],
+    () => (ev && ev.catalogue.state === 'ok' ? indexPick(pickRows(pickBaseOf(ev, rowOptions, words), cat, { plans: planSet }), fold) : null),
+    [ev, cat, rowOptions, words, planSet, fold],
   );
   // After a failed read the caller's fallback rows (and its value) stand in.
   const failedIx = useMemo(

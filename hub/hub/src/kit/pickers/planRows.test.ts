@@ -112,6 +112,17 @@ describe('nothing connected', () => {
     // Only a key could connect it: its plan's read has nothing to say.
     expect(rows(unread(without), { plans: false })[2]).toMatchObject({ label: 'Gemini', why: 'none' });
   });
+  it('only Google\'s program is missing and no key can be given: that is said, not that the agent doesn\'t offer it', () => {
+    const none = { without: ['google/one', 'google/two'] };
+    const claude = (google?: agent.ClaudeSet['google']) => ({ state: 'setup', login: 'out', models: CLAUDES, efforts: [], ...(google ? { google } : {}) }) as agent.ClaudeSet;
+    expect(rows(evidence({ ...none, claude: claude({ state: 'absent', models: [], missing: true }) }))[2]).toMatchObject({ label: 'Gemini', why: 'missing', spec: 'google/' });
+    // The agent itself doesn't know Google's plan.
+    expect(rows(evidence({ ...none, claude: claude() }))[2]).toMatchObject({ label: 'Gemini', why: 'none' });
+    // No plan can run this at all: the program would not help.
+    expect(rows(evidence({ ...none, claude: claude({ state: 'absent', models: [], missing: true }) }), { plans: false })[2]).toMatchObject({ label: 'Gemini', why: 'none' });
+    // A key can be given: its row, as before.
+    expect(said(rows(evidence({ claude: claude({ state: 'absent', models: [], missing: true }) })))).toContain('Gemini | key | key');
+  });
   it('a Claude that could not be read keeps its row beside a list of models that was; nothing is said of Google then but the key', () => {
     // Nor is a sign-in asked for while the agent could not tell whether there is one.
     expect(said(rows(evidence({ claude: { state: 'unknown', models: [], efforts: [] } })))[1]).toBe('Claude | claude | -');

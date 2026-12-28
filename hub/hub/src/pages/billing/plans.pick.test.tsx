@@ -101,11 +101,12 @@ describe('the upgrade note: what an upgrade does, never a difference of prices',
     expect(within(column('Pro')).getByText(/^Changes Swift Otter in place$/)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/a month over/);
   });
-  it('its version is no longer on sale: the one plan of its family on sale never says the server is on it', async () => {
+  it('its version is no longer on sale: the one version of the same plan on sale is its current plan, never "not an upgrade"', async () => {
     await renderPage(page, { state: 'plans-own-gone', path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await ready();
-    expect(within(column('Plus')).queryByText(/is on this plan/)).toBeNull();
-    expect(document.body.textContent).not.toMatch(/Swift Otter is on this plan/);
+    expect(within(column('Plus')).getByText(/Swift Otter is on this plan/)).toBeInTheDocument();
+    expect(column('Plus')).toHaveTextContent(strings['plans.currentPlan']);
+    expect(document.body.textContent).not.toContain('Not an upgrade');
   });
   it('an entry no column shows has Swift Otter\'s version id as its family: no column says Swift Otter is on it, no monthly difference', async () => {
     await renderPage(page, { state: 'plans-own-hidden-family', path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });

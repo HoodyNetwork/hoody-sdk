@@ -37,7 +37,7 @@
   "count_other": "{{count}} attività",
   "noMatch": "Nessuna attività trovata.",
   "empty.title": "Ancora nessuna attività",
-  "empty.body": "Utile per dopo, per esempio: aggiornare il banner delle feste. Scrivilo tu o chiedilo a un agente. Al momento giusto premi Esegui: lo fa un agente.",
+  "empty.body": "Utile per dopo, per esempio: aggiornare le dipendenze. Scrivilo tu o chiedilo a un agente. Al momento giusto premi Esegui: lo fa un agente.",
   "empty.open": "Non resta nulla da fare",
   "empty.waiting": "Nessuna attività attende una tua azione",
   "empty.running": "Ora nessun agente sta lavorando a un'attività",

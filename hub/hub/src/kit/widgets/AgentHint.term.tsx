@@ -34,7 +34,7 @@ import {
   type AgentHintFacts,
   type AgentKind,
 } from './agentHints';
-import { AgentChoice, CapabilityGroups, HintTip, PromptDetails, PromptFold, TaskActions, useAgentChoice, useReopen, useTasks, worksOn, type PromptProps } from './AgentHintParts';
+import { AgentChoice, CapabilityGroups, HintTip, PromptDetails, PromptFold, TaskActions, useAgentChoice, useHintOffered, useReopen, useTasks, worksOn, type PromptProps } from './AgentHintParts';
 import { AgentRenew } from './AgentRenew';
 import { PressFace } from '@term/kit';
 
@@ -56,7 +56,8 @@ function PageHint({ page, facts, buying = false }: Web.AgentHintProps) {
   const [tab, setTab] = useState<TabId>('prompts');
   const choice = useAgentChoice(page, facts);
   useReopen(page, facts, () => setOpen(true));
-  if (hidden) return null;
+  const offered = useHintOffered(page, facts);
+  if (hidden || !offered) return null;
   const close = () => setOpen(false);
   const hide = () => {
     hideHint(page);

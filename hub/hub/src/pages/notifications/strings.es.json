@@ -204,7 +204,7 @@
   "faq.email.q": "¿Recibo avisos con el Hub cerrado?",
   "faq.email.a": "Solo por correo, a tu **dirección verificada**. Recibir avisos muestra qué avisos se envían por correo; algunos tienen un interruptor en la página Cuenta.",
   "faq.iphone.q": "¿Cómo recibo alertas en un iPhone o iPad?",
-  "faq.iphone.a": "Prueba el Hub como aplicación web (**iOS 16.4 o posterior**):\n\n1. En Safari, toca Compartir y luego Agregar a pantalla de inicio.\n2. Si aparece Abrir como app web, activa esa opción. Toca Agregar.\n3. Abre el Hub desde su icono nuevo.\n4. Toca Activar alertas del navegador.",
+  "faq.iphone.a": "Prueba el Hub como aplicación web (**iOS 16.4 o posterior**):\n\n1. En Safari, toca Compartir (si no aparece, abre antes el menú junto a la dirección) y luego Añadir a pantalla de inicio (si no aparece, toca antes Ver más).\n2. Si aparece Abrir como app web, activa esa opción. Toca Añadir.\n3. Abre el Hub desde su icono nuevo.\n4. Toca Activar alertas del navegador.",
   "faq.android.q": "¿Cómo recibo alertas en Android?",
   "faq.android.a": "Chrome en Android **no puede mostrar alertas** del Hub, esté instalado o no.",
   "an.lead": "Avisos que te envió Hoody sobre uno de tus servidores. Léelos y responde aquí.",

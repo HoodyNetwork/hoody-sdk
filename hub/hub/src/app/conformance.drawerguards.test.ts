@@ -3,12 +3,14 @@
 // when the drawer names that value in `guardParams`. Read from the sources (app/conformance/drawerGuardScan.ts):
 // - every drawer and dialog of a page with `dirty` that a search value opens names it, or stands in the list of known
 //   faults, app/conformance/drawerGuards.debt.ts, which only shrinks;
+// - one that the page's state opens inside a part a search value shows (a tab, the list's open item) names that value, by the
+//   same list. One that stays although the value goes stands in STAYS with its reason;
 // - one with `busy` names it under a condition: named always, it also holds a person on the page while its write runs. One
 //   that means to do that stands in HOLDS with its reason;
 // - one the scan cannot read stands in UNREAD with its reason.
-// Left out: a form drawn in the page itself, which asks with LeaveGuard and its own `params`; a drawer the page's state opens
-// inside a part that a search value shows (the scan's `under`); the terminal, where an open drawer takes every key, so that
-// no palette opens over it (term/prim/Overlay.ts).
+// Left out: a form drawn in the page itself, which asks with LeaveGuard and its own `params`; the terminal, where an open
+// drawer takes every key, so that no palette opens over it (term/prim/Overlay.ts). Only pages/ is read: ask/ and shell/ have
+// no drawer with `dirty`, and the kit's (ModelPick) is opened by its own state.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -24,8 +26,15 @@ const HOLDS: Readonly<Record<string, string>> = {
 };
 /** Drawers whose opener or guard the scan cannot read, and what opens them. */
 const UNREAD: Readonly<Record<string, string>> = {};
+/** Drawers the page's state opens that no address of the page takes away, although the scan finds a value around them. */
+const STAYS: Readonly<Record<string, string>> = {
+  'pages/ai/auto/workflows/New.tsx overlay:ai-workflow-new': 'drawn in both views at the same place, so a change of `view` leaves it as it is',
+  'pages/board/parts/BoardView.tsx overlay:board-change-tile': 'on Home the Board is drawn only with a computer, and `setup` only counts for an account without one, so a change of it leaves the Board as it is',
+  'pages/board/options/Panel.tsx overlay:board-options-panel': 'only a program has these options, and only a port\'s view reads `page` (withViewPage), so a change of it leaves a program\'s view as it is',
+};
 
-const holdsOn = (d: DirtyDrawer): boolean => d.opener === 'address' && d.busy && d.guard !== null && d.guard.always;
+const holdsOn = (d: DirtyDrawer): boolean => (d.opener === 'address' || d.under.length > 0) && d.busy && d.guard !== null && d.guard.always;
+const lost = (d: DirtyDrawer): readonly string[] => (Object.hasOwn(STAYS, d.key) ? [] : unguarded(d));
 const dark = (d: DirtyDrawer): boolean => d.opener === 'unread' || (d.guard !== null && d.guard.names === null);
 
 describe('the scan', () => {
@@ -69,10 +78,39 @@ describe('the scan', () => {
     expect(unguarded(d)).toEqual(['record']);
   });
 
-  it("the page's own state opens it: nothing to name; the values around it are told apart", () => {
-    const d = one({ 'pages/x/view.tsx': page("  const [tab] = useSearchParam('tab');\n  const [open, setOpen] = useState(false);\n  return tab === 'rules' && <Rules open={open} />;", 'function Rules({ open }) {\n  return open && <Drawer overlayId="x-rule" isOpen dirty={typed} />;\n}\n') });
-    expect(d).toMatchObject({ opener: 'state', under: ['tab'] });
-    expect(unguarded(d)).toEqual([]);
+  const rules = (guard: string) => one({ 'pages/x/view.tsx': page("  const [tab] = useSearchParam('tab');\n  const [open, setOpen] = useState(false);\n  return tab === 'rules' && <Rules open={open} />;", `function Rules({ open }) {\n  return open && <Drawer overlayId="x-rule" isOpen dirty={typed} ${guard} />;\n}\n`) });
+
+  it("the page's own state opens it inside a part a value shows: it names that value", () => {
+    expect(rules('')).toMatchObject({ opener: 'state', under: ['tab'], held: [] });
+    expect(unguarded(rules(''))).toEqual(['tab']);
+    expect(unguarded(rules("guardParams={['tab']}"))).toEqual([]);
+    expect(holdsOn(rules("busy={saving} guardParams={['tab']}"))).toBe(true);
+    expect(unguarded(one({ 'pages/x/view.tsx': page('  const [open, setOpen] = useState(false);\n  return open && <Drawer overlayId="x-own" isOpen dirty={typed} />;') })), 'nothing around it').toEqual([]);
+  });
+
+  // Parts of the kit that read the address themselves: the page's own condition says nothing of it.
+  const IN = (part: string) => one({ 'pages/x/view.tsx': page(`  const [open, setOpen] = useState(false);\n${part}`, 'function Ports() {\n  const [open, setOpen] = useState(false);\n  return open && <Drawer overlayId="x-port" isOpen dirty={typed} />;\n}\n') });
+  it.each<[string, string, string[]]>([
+    ["the list's open item", '  return <ListDetailPage list={rows} detail={<Ports />} />;', ['sel']],
+    ["the list's open item under a value of its own", '  return <ListDetailPage selectionParam="op" detail={<Ports />} />;', ['op']],
+    ['a tab', "  return <DetailPage tabs={[{ id: 'ports', content: <Ports /> }]} />;", ['tab']],
+    ['a tab added later', "  const tabs = [];\n  if (ready) tabs.push({ id: 'ports', content: <Ports /> });\n  return <DetailPage tabs={tabs} />;", ['tab']],
+    ['a tab of the open item', "  return <ListDetailPage detail={<DetailPage tabs={[{ id: 'ports', content: <Ports /> }]} />} />;", ['sel', 'tab']],
+    ['a strip of tabs with its value', '  return <Tabs param="part" items={[{ id: \'ports\', content: <Ports /> }]} />;', ['part']],
+    ['a strip of tabs the page keeps itself', "  return <Tabs value={open} items={[{ id: 'ports', content: <Ports /> }]} />;", []],
+    ['the list beside the open item', '  return <ListDetailPage list={<Ports />} detail={null} />;', []],
+  ])('in %s: each value the kit reads for it has to be named', (_, part, held) => {
+    expect(IN(part)).toMatchObject({ opener: 'state', held });
+    expect(unguarded(IN(part))).toEqual(held);
+  });
+
+  it('also when the address opens the part between them (an email of the open conversation)', () => {
+    const d = one({ 'pages/x/view.tsx': page("  return <ListDetailPage detail={<Reader />} />;", "function Reader() {\n  const [m] = useSearchParam('m');\n  const [open, setOpen] = useState(false);\n  return m && <Mail open={open} />;\n}\nfunction Mail({ open }) {\n  return open && <Drawer overlayId=\"x-report\" isOpen dirty={typed} />;\n}\n") });
+    expect(d).toMatchObject({ opener: 'state', under: ['m', 'sel'], held: ['sel'] });
+  });
+
+  it('`dirty={false}` has nothing to lose', () => {
+    expect(scan({ 'pages/x/view.tsx': page("  const [tab] = useSearchParam('tab');\n  return tab === 'x' && <Drawer overlayId=\"x-no\" isOpen dirty={false} />;") })).toEqual([]);
   });
 
   it('a tab that is the first one without any value holds nothing open', () => {
@@ -107,7 +145,10 @@ describe('the scan', () => {
   it('a guard named always is told from one under a condition; only with `busy` does it hold the person', () => {
     expect(holdsOn(guarded("busy={saving} guardParams={['new']}"))).toBe(true);
     expect(holdsOn(guarded("busy={saving} {...(typed ? { guardParams: ['new'] } : { guardParams: ['new'] })}"))).toBe(true);
+    expect(holdsOn(guarded("busy={saving} guardParams={mode === 'new' ? ['new'] : ['reply']}")), 'a choice that names something at both ends').toBe(true);
     expect(holdsOn(guarded("busy={saving} {...(typed && !saving ? { guardParams: ['new'] } : {})}"))).toBe(false);
+    expect(holdsOn(guarded('busy={saving} guardParams={saving ? undefined : NEW}', "const NEW = ['new'] as const;\n"))).toBe(false);
+    expect(holdsOn(guarded('busy={saving} guardParams={kept}', "const kept = saving ? [] : ['new'];\n"))).toBe(false);
     expect(holdsOn(guarded("guardParams={['new']}"))).toBe(false);
   });
 
@@ -135,18 +176,22 @@ describe('the drawers of the Hub', () => {
     expect(all.length).toBeGreaterThan(60);
     const known = ['pages/mail/parts/Compose.tsx overlay:mail-compose', 'pages/support/parts/NewTicket.tsx overlay:support-new', 'pages/vault/parts/EditDrawer.tsx overlay:vault-edit'];
     expect(all.filter((d) => known.includes(d.key)).map((d) => `${d.key} ${d.opener}`)).toEqual(known.map((k) => `${k} address`));
+    // By the page's state, in a tab, in the open item, and in a tab of the open item.
+    const inside = { 'pages/computers/parts/Firewall.tsx overlay:computers-firewall-drawer': ['sel', 'tab'], 'pages/mail/parts/Reader.tsx overlay:mail-reader-report': ['sel'], 'pages/vms/parts/Ports.tsx overlay:vms-ports-edit': ['tab'] };
+    expect(Object.fromEntries(all.filter((d) => Object.hasOwn(inside, d.key)).map((d) => [d.key, d.held]))).toEqual(inside);
   });
 
-  it('name the search value that opens them, but for the known faults', () => {
-    const grown = all.filter((d) => unguarded(d).length > 0 && !Object.hasOwn(DRAWER_GUARD_DEBT, d.key)).map((d) => `${d.at} (${d.key}): ${unguarded(d).join(', ')}`);
+  it('name the search value that opens them or shows the part they stand in, but for the known faults', () => {
+    const grown = all.filter((d) => lost(d).length > 0 && !Object.hasOwn(DRAWER_GUARD_DEBT, d.key)).map((d) => `${d.at} (${d.key}): ${lost(d).join(', ')}`);
     expect(grown, "an address of this page without the value takes the drawer and what was typed: name it while there is something to lose, `{...(dirty && !busy ? { guardParams: ['new'] } : {})}` (kit/overlays/Drawer)").toEqual([]);
   });
 
   it('no known fault is stale: each row is what the scan still finds (a repaired drawer deletes its row)', () => {
     const now = new Map<string, string[]>();
-    for (const d of all) if (unguarded(d).length > 0) now.set(d.key, [...(now.get(d.key) ?? []), unguarded(d).join(',')]);
+    for (const d of all) if (lost(d).length > 0) now.set(d.key, [...(now.get(d.key) ?? []), lost(d).join(',')]);
     const stale = Object.entries(DRAWER_GUARD_DEBT).filter(([key, left]) => (now.get(key) ?? []).join(' and ') !== left).map(([key, left]) => `${key}: the row says ${left}, the scan finds ${(now.get(key) ?? []).join(' and ') || 'nothing'}`);
     expect(stale, 'rows of app/conformance/drawerGuards.debt.ts that differ from the sources').toEqual([]);
+    expect(Object.keys(STAYS).filter((key) => !all.some((d) => d.key === key && unguarded(d).length > 0)), 'rows of STAYS that no drawer needs').toEqual([]);
   });
 
   it('hold nobody on the page while a write runs, but for those that say why', () => {

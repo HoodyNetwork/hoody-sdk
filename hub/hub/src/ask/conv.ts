@@ -46,6 +46,9 @@ export interface UserMsg {
   commandId: string | null;
   /** A strings key: why it was not sent (refused/notSent). */
   reason: string;
+  /** Not sent because the model does not have the thinking level it was to start with: the levels it takes, where the agent named them. In
+   *  memory only. */
+  level?: { readonly efforts?: readonly string[] };
   /** Images and text files sent with it, in memory only: a retry sends these same bytes. */
   imgs?: Img[];
   files?: TextFile[];
@@ -223,7 +226,8 @@ export function onTurn(c: Conv, a: L.Action, now?: number): Conv {
 export function patchUser(c: Conv, id: string, p: Partial<UserMsg>): Conv {
   const u = c.users[id];
   if (!u) return c;
-  return { ...c, users: { ...c.users, [id]: { ...u, ...p } } };
+  // The refused level belongs to the reason it was given with: another reason stands without it.
+  return { ...c, users: { ...c.users, [id]: { ...u, ...(u.level && p.reason !== undefined ? { level: undefined } : {}), ...p } } };
 }
 
 /** Adds a user message to the conversation. */
@@ -516,25 +520,29 @@ export function retryable(user: UserMsg, turn: TurnBlock): boolean {
 
 /**
  * The turns of this visit that saved history already draws, so each is drawn once. A turn folds only when it ended completed with
- * nothing the saved copy cannot show (its review, a step hooks held, a decided approval or question, follow-ups sent into it
- * here, files or pictures sent with it), and the record holds it: it says so by the agent's turn id
- * (Saved.proven), or the turn is the next saved turn after those saved history held when it started here (savedBase, taken in
- * order) and that saved turn has the same prompt and the same answer. A turn still running, or one that ended otherwise (its
- * outcome and Retry are this visit's), stays in this visit; so does every turn while a rewrite (clear, trim, compaction) or a
- * shorter read is unsettled. When unsure, both are drawn.
+ * nothing the saved copy cannot show (its review, a step hooks held, a decided approval or question, files or pictures sent
+ * with it, a message sent into it that the saved copy does not hold), and the record holds it: it says so by the agent's turn id
+ * (Saved.proven), or it names that id and tells the same turn (namedSame), or, in a record that names no turn at all (an older agent),
+ * the turn is the next saved turn after those saved history held when it started here (savedBase, taken in order) and that saved turn
+ * has the same prompt and the same answer. Where the record names its turns a place in it never says whose turn stands there: the same
+ * words sent twice, of which the record holds one so far, would both go. A turn still running, or one that ended otherwise (its outcome
+ * and Retry are this visit's), stays in this visit; so does every turn while a rewrite (clear, trim, compaction) or a shorter read is
+ * unsettled. When unsure, both are drawn.
  */
 export function foldedTurns(c: Conv): Set<TurnBlock> {
   const out = new Set<TurnBlock>(), saved = c.saved;
   if (!saved || c.rewritePending || c.shorter || c.trimUnknown) return out;
+  const names = !!saved.ids?.some(id => id);
   let next = 0;
   for (const t of c.turns) {
     if (t.history) continue;
     if (!t.s.terminal) break;
     const u = c.users[t.users[0] ?? ''];
-    const fits = t.s.terminal.state === 'completed' && !t.s.review && !t.s.steps.some(s => s.held) && !t.decided.length && t.users.length <= 1 &&
-      !t.marks.length && !u?.files?.length && !u?.imgs?.length && !u?.pics?.length;
-    if (fits && t.s.turnId && saved.proven?.has(t.s.turnId)) { out.add(t); continue; }
-    if (t.savedBase === undefined) continue;
+    const alone = t.users.length <= 1 && !t.marks.length;
+    const plain = t.s.terminal.state === 'completed' && !t.s.review && !t.s.steps.some(s => s.held) && !t.decided.length &&
+      !u?.files?.length && !u?.imgs?.length && !u?.pics?.length, fits = plain && alone;
+    if (plain && t.s.turnId && (saved.proven?.has(t.s.turnId) || namedSame(c, t)) && (alone || heldInto(c, t))) { out.add(t); continue; }
+    if (names || t.savedBase === undefined) continue;
     const at = Math.max(t.savedBase, next), copy = saved.said?.[at];
     next = at + 1;
     const prompt = !t.noPrompt ? u?.text : undefined;
@@ -542,6 +550,120 @@ export function foldedTurns(c: Conv): Set<TurnBlock> {
       (t.s.segs.at(-1) ?? '').trim() === copy.answer.trim()) out.add(t);
   }
   return out;
+}
+
+/**
+ * Whether the record names this turn, once, without proving it, and tells all that this visit shows of it: the question, every word the
+ * agent said (before its steps too), the very same steps and the edits. A chat through Claude or another program is like that: the agent
+ * names its turns but proves none (Saved.proven is empty). A question whose text is not known here (the page was loaded again since) is
+ * not compared. It stays with a workflow run, a correction or a review, when the agent said that output is missing, and without a word.
+ */
+function namedSame(c: Conv, t: TurnBlock): boolean {
+  const s = t.s, copy = namedTurn(c.saved, s.turnId);
+  if (copy?.prompt === undefined || !plainState(s) || !plainState(copy.s) || s.hole || s.cut || c.turns.some(x => x !== t && x.s.turnId === s.turnId)) return false;
+  // (two messages that waited can begin a turn together: the record's question holds both)
+  const asked = t.noPrompt ? [] : delivery(c, t, t.batch, t.users[0] ?? '').drawn.map(id => c.users[id]?.text ?? '');
+  // (spaces and line breaks do not count: the page parts two paragraphs around a wait by itself)
+  const words = (x: AskState) => x.segs.join('').replace(/\s+/g, ''), all = words(s), theirs = new Set(copy.s.steps.map(x => x.id));
+  return !!all && all === words(copy.s) && (!asked.some(w => w.trim()) || tells(asked, copy.prompt)) &&
+    s.stepsTotal === copy.s.stepsTotal && s.steps.every(x => x.id && theirs.has(x.id)) && s.edits.length <= copy.s.edits.length;
+}
+
+/** One delivery of the agent, as this visit has it. `drawn`: the rows blocks() draws of it, '' for a message without a row here (a Bot's).
+ *  `all`: every row that is part of it. The agent's own copy (its echo, a row without a key) stands for the whole delivery while not every
+ *  message of it is known here (ConversationStore.join). */
+function delivery(c: Conv, t: TurnBlock, commands: readonly string[] | undefined, user: string): { drawn: readonly string[]; all: readonly string[] } {
+  const own = (commands ?? []).map(id => t.users.find(key => c.users[key]?.commandId === id) ?? ''), u = c.users[user];
+  if (commands && (!u || u.key)) { const rows = u && !own.includes(user) ? [user, ...own] : own; return { drawn: rows, all: rows }; }
+  return { drawn: user ? [user] : [], all: user ? [user, ...own] : own };
+}
+/** Whether a saved message is the delivery with these words. The agent saves what it delivered together as one message, its texts a
+ *  blank line apart. '' is a text not known here (a Bot's, or one a reload lost): then each known one must stand in the message, whole
+ *  and in this order, with other words where the '' is and only there. */
+function tells(words: readonly string[], saved: string): boolean {
+  if (words.every(w => w)) return saved.trim() === words.join('\n\n').trim();
+  let rest = `\n\n${saved.trim()}\n\n`, gap = false;
+  for (const w of words) {
+    if (!w) { gap = true; continue; }
+    const i = rest.indexOf(`\n\n${w.trim()}\n\n`, gap ? 1 : 0);
+    if (i < 0 || !!rest.slice(0, i).trim() !== gap) return false;
+    rest = rest.slice(i + w.trim().length + 2);
+    gap = false;
+  }
+  return !!rest.trim() === gap;
+}
+
+/**
+ * Whether the saved copy of this turn holds every message of it, in their order. A delivery with a text known here is the next saved
+ * message that tells it. One without any (the page was loaded again since) needs a saved message of its own before the next known one, or
+ * at the end. With one message missing none counts as held: a saved one could then be another's, and a row without text may be the only
+ * trace of the one that is missing. Two messages that waited and began the turn together are its question, one saved message too.
+ */
+function heldInto(c: Conv, t: TurnBlock): boolean {
+  const copy = namedTurn(c.saved, t.s.turnId), theirs = copy?.into, left = new Set(t.users);
+  if (!theirs || t.s.runs.length) return false;
+  const words = (ids: readonly string[]) => ids.map(id => c.users[id]?.text ?? '');
+  const sure = (ids: readonly string[]) => ids.every(id => {
+    const u = c.users[id];
+    return !u || u.state === 'sent' && !u.files?.length && !u.imgs?.length && !u.pics?.length && !u.lostFiles;
+  });
+  const hold = (ids: readonly string[]) => { for (const id of ids) left.delete(id); };
+  if (!t.noPrompt) {
+    const first = t.users[0] ?? '', open = delivery(c, t, t.batch, first), one = open.all.every(id => !id || id === first);
+    // (one question alone is compared where that matters: foldedTurns, namedSame; without its text here the record must have one)
+    if (one ? copy.prompt || !first || words([first])[0] : copy.prompt && sure(open.all) && tells(words(open.drawn), copy.prompt)) hold([first, ...open.all]);
+  }
+  let at = 0, unknown: (readonly string[])[] = [];
+  /** The deliveries without a text have room before this place. */
+  const place = (until: number): boolean => { const room = until - at >= unknown.length; unknown.forEach(hold); unknown = []; return room; };
+  for (const m of t.marks) {
+    if (m.unsupported || m.run) return false;
+    const d = delivery(c, t, m.commands, m.user);
+    if (!d.all.length) continue;
+    if (!sure(d.all)) return false;
+    const said = words(d.drawn), from = (i: number) => theirs.findIndex((x, k) => k >= i && tells(said, x));
+    if (!said.some(w => w)) { unknown.push(d.all); continue; }
+    // (room for the ones before it whose text is not known, when the same words stand in the record again further on)
+    let i = from(at + unknown.length);
+    if (i < 0) i = from(at);
+    if (i < 0 || !place(i)) return false;
+    hold(d.all);
+    at = i + 1;
+  }
+  return place(theirs.length) && !left.size;
+}
+
+/** The agent's whole reply for a turn that failed before any answer. */
+const FAILED_MARK = /^\[response failed: \w+\]$/;
+/** A longer message is cut where it is drawn (source.ts userBlock). */
+const DRAWN_WHOLE = 8000;
+/**
+ * Where a failure goes that saved history has gone past, so that it does not stand below a later answer: right after its own saved copy
+ * (a place in `out`, whose first `end` blocks are saved history). -1: it stays in this visit. Only the plain case goes: `made`, all
+ * that this visit draws of the turn, is one message without files, the agent's mark, and how it ended, with no Retry; the agent names
+ * the turn once in the record, with a saved turn behind it; and that saved turn, as it is drawn, is the same message, whole, and the
+ * same mark. Its message and mark are then drawn twice and go; the line that says how it ended is what moves. Anything else (a message
+ * sent into it, a step, a card, a partial answer, a stop, an older agent that names no turns) stays where it is, drawn twice or not.
+ */
+function pastFailure(c: Conv, out: readonly Block[], end: number, t: TurnBlock, made: readonly Block[]): number {
+  const saved = c.saved, ids = saved?.ids, id = t.s.turnId;
+  if (!saved || !ids || !id || t.s.terminal?.state !== 'failed' || c.rewritePending || c.shorter || c.trimUnknown) return -1;
+  const mark = made[1]?.k === 'reply' ? made[1].text.trim() : null;
+  const asked = made[0], rest = made.slice(mark === null ? 1 : 2), ended = rest.at(-1);
+  if (asked?.k !== 'user' || ended?.k !== 'outcome' || ended.retry !== null || (mark !== null && !FAILED_MARK.test(mark))) return -1;
+  if (rest.length > 2 || (rest.length === 2 && !(rest[0]!.k === 'notice' && rest[0]!.label === 'ask.effects'))) return -1;
+  // (nor one that may be a review's findings: the saved copy does not say so)
+  const bare = (m: UserMsg): boolean => m.state === 'sent' && m.reason !== 'ask.maybeReviewFix' && !m.files?.length && !m.imgs?.length && !m.pics?.length && !m.lostFiles;
+  const words = asked.msg.text.trim();
+  if (!bare(asked.msg) || !words || asked.msg.text.length > DRAWN_WHOLE) return -1;
+  // Its saved turn, by the boundary that names it (`idx`: that boundary lies inside this very turn).
+  const n = ids.indexOf(id), turn = saved.turns[n];
+  if (!turn || turn.idx !== n || ids.lastIndexOf(id) !== n || n === saved.turns.length - 1 || c.turns.some(x => x !== t && x.s.turnId === id)) return -1;
+  if (turn.users.length !== 1 || turn.marks.length || turn.s.steps.length || !plainState(turn.s) || turn.s.segs.join('').trim() !== (mark ?? '')) return -1;
+  const at = out.findIndex((b, i) => i < end && b.key === 'saved-u' + turn.users[0]), copy = out[at], reply = out[at + 1];
+  if (copy?.k !== 'user' || !bare(copy.msg) || copy.msg.text.length > DRAWN_WHOLE || copy.msg.text.trim() !== words) return -1;
+  if (mark === null) return at + 1;
+  return at + 1 < end && reply?.k === 'reply' && reply.text.trim() === mark ? at + 2 : -1;
 }
 
 /** What the saved record holds as the answer of turn `turnId` (the text after its last tool call; '' when it ends in one), when the
@@ -553,9 +675,18 @@ export function savedAnswer(saved: Saved | undefined, turnId: string | null): st
 }
 /** A saved turn as the record tells it: its text in parts, cut at its steps as a live turn's (AskState.segs, the answer is the last
  *  one), and the steps. `plain`: one prompt at most and nothing that parts it but its steps, so it can stand for the live turn. */
-interface SavedTurn { s: AskState; plain: boolean }
+interface SavedTurn { s: AskState; plain: boolean;
+  /** Its prompt ('' for a turn started without one); not known when the span holds more than one turn. */
+  prompt?: string;
+  /** The messages sent into it while it ran, after its prompt; none known when the span holds more than one turn. */
+  into?: readonly string[] }
+/** The saved turn the record proves (Saved.proven). */
 function savedTurn(saved: Saved | undefined, turnId: string | null): SavedTurn | undefined {
-  if (!saved || !turnId || !saved.proven?.has(turnId) || !saved.ids) return undefined;
+  return turnId && saved?.proven?.has(turnId) ? namedTurn(saved, turnId) : undefined;
+}
+/** The saved turn the record names, proven or not. */
+function namedTurn(saved: Saved | undefined, turnId: string | null): SavedTurn | undefined {
+  if (!saved || !turnId || !saved.ids) return undefined;
   let turns = savedTurnsOf.get(saved);
   if (!turns) { turns = savedTurns(saved); savedTurnsOf.set(saved, turns); }
   return turns.get(turnId) ?? undefined;
@@ -575,9 +706,11 @@ function savedTurns(saved: Saved): ReadonlyMap<string, SavedTurn | null> {
     if (!id) return;
     if (out.has(id) || !span.length) { out.set(id, null); return; }
     const display = span.map((m) => ({ ...m, blocks: m.blocks.map((p) => (known.has(String(p.kind)) ? p : { kind: 'unsupported' })) }));
-    const { turns } = historyFrom({ messages: display, turn_boundaries: [span.length - 1] }, { liveTail: false, idOf: (k) => 'settle-' + k, at: 0 });
+    const { turns, users } = historyFrom({ messages: display, turn_boundaries: [span.length - 1] }, { liveTail: false, idOf: (k) => 'settle-' + k, at: 0 });
     const last = turns.at(-1);
-    out.set(id, last ? { s: last.s, plain: turns.length === 1 && !last.marks.length && !last.reviewFix && plainState(last.s) } : null);
+    const words = last && turns.length === 1 ? last.users.map((k) => users.find((u) => u.id === k)?.text ?? '') : undefined;
+    out.set(id, last ? { s: last.s, plain: turns.length === 1 && !last.marks.length && !last.reviewFix && plainState(last.s),
+      ...(words ? { prompt: last.noPrompt ? '' : words[0] ?? '', into: words.slice(last.noPrompt ? 0 : 1) } : {}) } : null);
   });
   return out;
 }
@@ -777,6 +910,8 @@ export function blocks(c: Conv, now: number): Block[] {
     }
   };
   const folded = foldedTurns(c);
+  /** What this visit draws of a turn, by its first block (pastFailure). */
+  const made = new Map<Block, { t: TurnBlock; all: Block[] }>();
   c.turns.forEach((kept, ti) => {
     const offset = out.length;
     // Saved history already draws this turn: only what followed it here is drawn.
@@ -827,6 +962,11 @@ export function blocks(c: Conv, now: number): Block[] {
     // (a follow-up committed after the turn ended cuts nothing: it is drawn before the final answer, below)
     const cuts: Mark[] = [{ commands: t.batch, user: t.noPrompt ? '' : (t.users[0] ?? ''), step: 0, seg: 0 }, ...withRuns(t.marks.filter((x) => !x.late), t.s.runs)];
     const drawn = new Set<string>();
+    // A message whose text a reload lost: no empty one beside its saved copy, once saved history holds all of this turn's. Until then its
+    // row stands.
+    let held: boolean | null = null;
+    const emptyHeld = (u: UserMsg): boolean => ended && u.state === 'sent' && !u.text && !u.pics?.length && !u.files?.length && !u.imgs?.length &&
+      (held ??= heldInto(c, t));
     cuts.forEach((m, ci) => {
       const next = cuts[ci + 1];
       const lastChunk = !next;
@@ -840,7 +980,7 @@ export function blocks(c: Conv, now: number): Block[] {
       for (const msg of members) {
         if (drawn.has(msg.id)) continue;
         drawn.add(msg.id);
-        out.push({ k: 'user', key: 'u' + msg.id, msg });
+        if (!emptyHeld(msg)) out.push({ k: 'user', key: 'u' + msg.id, msg });
       }
       const stepEnd = next ? next.step : Number.MAX_SAFE_INTEGER;
       const segEnd = next ? next.seg : t.s.segs.length;
@@ -939,7 +1079,7 @@ export function blocks(c: Conv, now: number): Block[] {
       // (follow-ups committed after the turn ended: before its final answer, their place among its steps not known)
       if (lastChunk) for (const lm of t.marks) {
         const msg = lm.late ? c.users[lm.user] : undefined;
-        if (msg && !drawn.has(msg.id)) { drawn.add(msg.id); out.push({ k: 'user', key: 'u' + msg.id, msg }); }
+        if (msg && !drawn.has(msg.id)) { drawn.add(msg.id); if (!emptyHeld(msg)) out.push({ k: 'user', key: 'u' + msg.id, msg }); }
       }
       if (text || streaming) {
         out.push({ k: 'reply', ...(provisional && lastChunk ? { underReview: true as const } : {}), ...(unfinished ? { unfinished: true as const } : {}), key: 'r' + ti + ':' + ci, text, streaming, cut: lastChunk && t.s.cut && !replacedBySaved && segs[replyAt] === t.s.segs[replyAt], cost: lastChunk ? t.s.cost : null, at: lastChunk ? t.endedAt : null, final: lastChunk && !live && !t.open && ended, ...(lastChunk && !live && t.history && t.idx !== undefined ? { turn: t.idx } : {}), ...(lastChunk && !live && turnFiles(t.s) > 0 ? { files: turnFiles(t.s) } : {}) });
@@ -978,6 +1118,7 @@ export function blocks(c: Conv, now: number): Block[] {
     const grew = runInSaved(out, offset, visitStart, t);
     visitStart += grew;
     const mine = offset + grew;
+    if (t !== newest && mine < out.length) made.set(out[mine]!, { t, all: out.slice(mine) });
     for (let i = mine; i < out.length; i++) {
       const b = out[i]!;
       if (!t.history) {
@@ -989,6 +1130,17 @@ export function blocks(c: Conv, now: number): Block[] {
   });
   if (c.unsure && !c.turns.length) out.push({ k: 'unsure', key: 'q' });
   for (const id of trailing.keys()) drawFollowing(id);
+  // Failures leave from the front of this visit only, one after the other and in the record's order: the first thing that stays there
+  // keeps all that follows it in its place.
+  for (let from = 0, next = made.get(out[visitStart]!); next; next = made.get(out[visitStart]!)) {
+    const at = pastFailure(c, out, visitStart, next.t, next.all);
+    if (at < from) break;
+    out.splice(visitStart, next.all.length);
+    const lines = next.all.filter((b) => b.k === 'notice' || b.k === 'outcome');
+    out.splice(at, 0, ...lines.map((b): Block => ({ ...b, area: undefined, operation: undefined })));
+    from = at + lines.length;
+    visitStart += lines.length;
+  }
   if (c.memory && out.length > visitStart) {
     const help = running(active) || c.unnamedBusy || !c.turns.some(t => t.s.terminal) ? 'ask.visitRunning'
       : c.saved?.closed.length ? 'ask.visitHelp' : 'ask.visitOnly';

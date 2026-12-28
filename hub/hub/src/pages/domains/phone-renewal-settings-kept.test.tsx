@@ -99,6 +99,33 @@ describe('a phone and the address\'s country', () => {
     expect(dials(dialog, '+1')).toEqual([]);
   });
 
+  it('at the checkout, a code typed by hand stays after a saved owner was picked and left again, also when it is the address\'s own', async () => {
+    await renderPage(page, { path: '/domains/new?quote=ada-studio.com' });
+    const dialog = await screen.findByRole('dialog', { name: 'Buy ada-studio.com' }, WAIT);
+    const user = userEvent.setup();
+    const owner = async (option: RegExp) => {
+      await user.click(await within(dialog).findByRole('button', { name: new RegExp(strings['buy.owner.label']) }, WAIT));
+      await user.click(await screen.findByRole('option', { name: option }, WAIT));
+    };
+    const phone = () => within(dialog).queryByLabelText(strings['contact.f.phone']) as HTMLInputElement | null;
+    const someoneNew = new RegExp(`^${strings['buy.owner.new']}`);
+    await owner(someoneNew);
+    await waitFor(() => expect(phone()).not.toBeNull(), WAIT);
+    await pickCountry(user, dialog, 'CA');
+    await user.type(phone()!, '+1 4165550123');
+    // Twice: the choice is kept each time the fields are drawn anew.
+    for (let i = 0; i < 2; i += 1) {
+      await owner(/^Personal/);
+      await waitFor(() => expect(phone()).toBeNull(), WAIT);
+      await owner(someoneNew);
+      await waitFor(() => expect(phone()?.value).toBe('4165550123'), WAIT);
+    }
+    await pickCountry(user, dialog, 'GB');
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: new RegExp(strings['contact.f.country']) }).textContent).toContain('United Kingdom'), WAIT);
+    expect(dials(dialog, '+44')).toEqual([]);
+    expect(dials(dialog, '+1').length).toBeGreaterThan(0);
+  });
+
   it('a number typed with its own code goes on showing that code when the address moves', async () => {
     await renderPage(page, { path: '/domains/contacts?contact=new' });
     const dialog = await screen.findByRole('dialog', { name: strings['contact.addTitle'] }, WAIT);
@@ -114,6 +141,11 @@ describe('a phone and the address\'s country', () => {
 describe('a renewal without an answer on an expired domain', () => {
   const RENEW = say('renew.title', { name: NAME });
   const HELD = say('held.renew', { name: NAME });
+  /** Once the window has closed: said once, and no longer with "send the same renewal again", which can't be done. */
+  const saidOnce = () => {
+    expect(screen.queryByText(HELD)).toBeNull();
+    expect(screen.getAllByText(say('held.renewClosed', { name: NAME }))).toHaveLength(1);
+  };
   const expired = () => view({ status: 'expired', expires_at: iso(Date.now() - 2 * DAY) }, { auto_renew: false, will_renew: false, renews_at: null, wallet_coverage: null, grace_ends_at: iso(Date.now() + 28 * DAY) });
   /** Sends the renewal, whose answer is lost, and closes the drawer. */
   async function unanswered() {
@@ -163,7 +195,7 @@ describe('a renewal without an answer on an expired domain', () => {
     now.dom = view({ status: 'expired', expires_at: iso(Date.now() - 31 * DAY) }, { auto_renew: false, will_renew: false, renews_at: null, charge_cents: null, wallet_coverage: null, grace_ends_at: iso(Date.now() - DAY) });
     await act(() => invalidate(['domain']));
     await waitFor(() => expect(screen.queryByRole('button', { name: strings['renew.expiredAction'] })).toBeNull(), WAIT);
-    expect(screen.getAllByText(HELD)).toHaveLength(1);
+    saidOnce();
     expect(screen.getByRole('button', { name: 'Check again' })).toBeTruthy();
     expect(screen.queryByText(say('renew.underwayBand', { name: NAME }))).toBeNull();
     expect(screen.queryByText(say('domain.closedBand', { name: NAME }))).toBeNull();
@@ -174,7 +206,7 @@ describe('a renewal without an answer on an expired domain', () => {
     now.dom = view({ status: 'redemption', expires_at: iso(Date.now() - 35 * DAY) }, { auto_renew: false, will_renew: false, renews_at: null, charge_cents: null, wallet_coverage: null, grace_ends_at: iso(Date.now() - 5 * DAY) });
     await act(() => invalidate(['domain']));
     await waitFor(() => expect(screen.queryByText(strings['ov.renewal'])).toBeNull(), WAIT);
-    expect(screen.getAllByText(HELD)).toHaveLength(1);
+    saidOnce();
     expect(screen.getByRole('button', { name: 'Check again' })).toBeTruthy();
     expect(screen.queryByText(say('renew.underwayBand', { name: NAME }))).toBeNull();
     expect(screen.queryByText(say('domain.closedBand', { name: NAME }))).toBeNull();
@@ -187,11 +219,11 @@ describe('a renewal without an answer on an expired domain', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: strings['renew.expiredAction'] })).toBeNull(), WAIT);
     await act(async () => { await r.router.navigate({ href: `/domains/${NAME}?tab=dns` } as never); });
     await waitFor(() => expect(screen.getByRole('tab', { name: strings['tab.dns'] })).toHaveAttribute('aria-selected', 'true'), WAIT);
-    await waitFor(() => expect(screen.getAllByText(HELD)).toHaveLength(1), WAIT);
+    await waitFor(saidOnce, WAIT);
     expect(screen.getByRole('button', { name: 'Check again' })).toBeTruthy();
     await act(async () => { await r.router.navigate({ href: `/domains/${NAME}` } as never); });
     await waitFor(() => expect(screen.getByRole('tab', { name: strings['tab.overview'] })).toHaveAttribute('aria-selected', 'true'), WAIT);
-    await waitFor(() => expect(screen.getAllByText(HELD)).toHaveLength(1), WAIT);
+    await waitFor(saidOnce, WAIT);
   });
 
   it('pending delete: the page\'s own band says it, with Check again', async () => {
@@ -199,7 +231,7 @@ describe('a renewal without an answer on an expired domain', () => {
     now.dom = view({ status: 'pending_delete', expires_at: iso(Date.now() - 65 * DAY) }, { auto_renew: false, will_renew: false, renews_at: null, charge_cents: null, wallet_coverage: null, grace_ends_at: iso(Date.now() - 35 * DAY) });
     await act(() => invalidate(['domain']));
     await waitFor(() => expect(screen.queryByText(strings['ov.renewal'])).toBeNull(), WAIT);
-    expect(screen.getAllByText(HELD)).toHaveLength(1);
+    saidOnce();
     expect(screen.getByRole('button', { name: 'Check again' })).toBeTruthy();
   });
 });

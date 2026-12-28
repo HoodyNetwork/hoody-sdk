@@ -36,5 +36,5 @@ Account                │    Provider                     How it connects      
  Guide                 │
  Support             2 │
                        │  ── Your own plans ───────────────────────────────────────────────────────────────────────
-hub.example.test       │  Sign in with your own Claude, Google or ChatGPT account. Its models then
+hub.example.test       │  Sign in with your own Claude, Google or ChatGPT account. Its models can
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -8,7 +8,7 @@
 // The source id is 'computers', a stable sender name, not a folder: every held change records its sender as
 // 's:<source id>:<key>', so a new id would make holds already sent another page's (no Dismiss here) for good.
 import { coreSource, download, hostEnv, save, subjectOf, targetOf, type HeldChange, type SourceTable, type Subject } from '@core';
-import { backendsOf, connectProved, deliverProved, diskOf, heldFilesOf, heldOf, mountProved, mountsOf, removeProved, stopProved, unmountProved, type Backend, type Held, type HeldFile, type HeldFiles, type Listed, type Mount } from './logic';
+import { backendsOf, connectMade, connectProved, deliverProved, diskOf, heldFilesOf, heldOf, mountProved, mountsOf, removeProved, stopProved, unmountProved, type Backend, type Held, type HeldFile, type HeldFiles, type Listed, type Mount } from './logic';
 import type { ProviderId } from './providers';
 import { storageRoutes } from './routes';
 
@@ -69,8 +69,8 @@ export const storageTable: SourceTable = {
       lock: CONNECT_LOCK,
       lockKey: (v: ConnectVars) => ({ computer: v.id }),
       identity: (v: ConnectVars) => ({ computer: v.id, type: v.type, user: userOf(v.body) }),
-      // The answer (the stored settings, masked) is not kept in the outcome.
-      select: () => undefined,
+      // Of the answer (the stored settings, masked) only the connection's id is kept in the outcome.
+      select: (raw) => connectMade(raw),
       acrossRealms: true,
       proves: connectProved,
     },

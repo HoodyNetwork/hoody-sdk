@@ -20,5 +20,5 @@
      └────────────────────────────────────────────────────────────────────┘
  Your servers                                           How to cancel a server
  Auto-renew is free to turn on. With it on, a plan renews from your wallet,
- never your card. If it is off or the balance is too low, the server stops on
+ never your card. If it is off or the balance is too low, a paid plan's server
  Page shortcuts paused

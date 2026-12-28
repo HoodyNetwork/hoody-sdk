@@ -23,11 +23,17 @@ export interface AddInput {
   botId: string;
   name: string;
   model: string;
+  /** How hard that model thinks; absent: its own setting, and nothing is sent. */
+  effort?: string;
 }
 
+/** The levels a model takes, where the agent named them in its refusal of another one. */
+export type RefusedLevel = { readonly efforts?: readonly string[] };
+
 export type AddResult =
-  /** Everything is there. programsMissing: programs it needs and this computer does not have; it is ready all the same. */
-  | { state: 'ready'; botKey: string; programsMissing: readonly string[] }
+  /** Everything is there. programsMissing: programs it needs and this computer does not have; it is ready all the same.
+   *  helpersUnset: an older agent did not take the Bot's model for its helpers, so they may run on another one. */
+  | { state: 'ready'; botKey: string; programsMissing: readonly string[]; helpersUnset?: true }
   /** Nothing was made, or it was taken back (AGENT_TOO_OLD can come after the start). field = id of the question. */
   | { state: 'refused'; code: string; field?: string }
   /** Broken off. missing: 'bot', 'file <name>', 'any file type', 'first message'. botKey = null while there is no Bot.
@@ -38,9 +44,12 @@ export type AddResult =
       checked: boolean;
       missing: readonly string[];
       programsMissing: readonly string[];
+      helpersUnset?: true;
       firstMessage: { text: string; state: 'sent' | 'not_sent' | 'unknown' };
       status?: number;
       code?: string;
+      /** It broke off because the model does not have the thinking level: going on leaves the level out. */
+      level?: RefusedLevel;
     };
 
 /** `onStep` is told when a step begins and how it ended, not always in the order of AddStep: a Bot made again in a folder

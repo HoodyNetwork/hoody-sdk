@@ -1,11 +1,11 @@
 // The programs page: the background programs of the selected computer, each row with its actions in its ⋯ menu (the
 // main one revealed on hover), and an inspector for the selected one. The selection, the filters
 // and the search live in the URL, so Back and deep links work.
-// Three tabs: Running programs (this page's list), Apps (?tab=apps: the apps launched on
-// demand, and Launch an app; the apps page's AppsSection, loaded on demand, with its own app-prefixed URL keys) and
+// Three tabs: Background programs (this page's list), Apps (?tab=apps: the apps opened on
+// demand, and Open an app; the apps page's AppsSection, loaded on demand, with its own app-prefixed URL keys) and
 // Ports & aliases (?tab=ports: every open port of the computer and its aliases, parts/PortsTab).
 import {
-  AgentHint, artPrograms, Button, ComputerLink, ComputerRequired, DataTable, Drawing, EmptyState, Link, LinkedComputerPage, ListDetailPage, StatusPill, Tag, When, createColumnHelper,
+  AgentHint, artPrograms, Button, ComputerLink, ComputerRequired, DataTable, Drawing, EmptyState, Link, LinkedComputerPage, ListDetailPage, Row as KitRow, StatusPill, Tag, When, createColumnHelper,
   followPageLink, useDataView, useGo, useLinkedComputer, usePageArrangement, usePageLink, useSearchParam, useStringParts, useStrings, UnreachableState, type PageViews, type RowAction,
 } from '@kit';
 import { reachOf, portAddress, programModel as model, programProof as proves, temporaryStopProves, useAgentScopeFacts, useCan, useChangesVersion, type Target } from '@core';
@@ -15,7 +15,7 @@ import { links as computersLinks } from '../computers/links';
 import { links as guideLinks } from '../guide/links';
 import { logsLinkFor } from '../logs/links';
 import { links as scriptsLinks } from '../scripts/links';
-import { NEW_PARAM } from './links';
+import { NEW_PARAM, links as programLinks } from './links';
 import { useNewProgramAsk } from './newAsk';
 import { useProgramsView } from './viewRoute';
 import { coreHolds, discardPress, dismissPress, errorKind, heldOf, liveHold, readOverview, completePress, useAliases, useComputer, useOpScope, useOverview, usePress, useReceipt, type CoreHold } from './data';
@@ -31,11 +31,12 @@ import { nameCell } from './parts/NameCell';
 import { IDLE_PORT_PLAIN, KIND_FIELD, NAME_META, PORTS_META, PORT_LABELLED, STATE_FIRST_FOCUS, UP_COLUMN, stateMeta } from './parts/listPlan';
 import { PortsTab, type ProgramsTab } from './parts/PortsTab';
 import { isHeld, opKey, opsStore, useOps, type Op } from './parts/ops';
+import { OtherWay } from './parts/StartWays';
 import { endsShort, endsText, stateLabel } from './parts/words';
 import strings from './strings.en.json';
 import sbStrings from './sandbox/strings.en.json';
 import { sandboxColumns } from './sandbox/SandboxChip';
-import { NewProgram } from './sandbox/NewProgram';
+import { NewProgram, type Aside } from './sandbox/NewProgram';
 import { lifecycleOut, pressBlocked, removalOut, useSandboxBusy } from './sandbox/busy';
 
 const col = createColumnHelper<Row>();
@@ -58,7 +59,7 @@ function opOfHold(h: CoreHold): Op {
 export default function ProgramsPage() {
   const t = useStrings(strings);
   const link = useLinkedComputer();
-  return link ? <LinkedComputerPage link={link} header={{ title: t('title') }} /> : <Programs />;
+  return link ? <LinkedComputerPage link={link} header={{ title: t('title'), subtitle: t('subtitle.none') }} /> : <Programs />;
 }
 
 function Programs() {
@@ -608,37 +609,58 @@ function Programs() {
   // ── Page ────────────────────────────────────────────────────────────────────────────
 
   const name = computer.data?.name ?? '';
-  // Reload lives at the right end of the list toolbar; the header's actions are the agent hint and the
-  // page's primary, Launch an app: this page's Apps tab with the apps launcher open (launchSearch, the launcher's own
-  // URL contract in apps/links), so there is one launcher. The Apps tab sets its own primary over this one.
+  // Reload lives at the right end of the list toolbar; the header's actions are the agent hint and the page's two ways
+  // to start something, on both tabs. Open an app is this page's Apps tab with the apps launcher open (launchSearch, the
+  // launcher's own URL contract in apps/links), so there is one launcher; Keep a program running is the form on the
+  // background tab (links.newProgram).
   const agentFacts = useAgentScopeFacts();
   const hint = <AgentHint page="programs" facts={agentFacts} />;
-  const launchApp = () => go(`/programs?${new URLSearchParams({ tab: 'apps', ...launchSearch() })}`);
-  // The Running tab's list also offers New program: a secondary beside the primary. Its row opens
-  // after the list refresh only if the page is still here, on the part the add was made in.
+  const openApps = () => go(`/programs?${new URLSearchParams({ tab: 'apps', ...launchSearch() })}`);
+  // The Apps tab with one open app chosen (the same address as links.app in apps/links).
+  const showApp = (key: string) => go(`/programs?${new URLSearchParams({ tab: 'apps', appsel: key })}`);
+  // Each form leads to the other in one press and keeps what was typed meanwhile: the words of the app search and the
+  // program form, in this page's memory only (never the address) and for this computer only. The header's button starts a
+  // search anew.
+  const words = useRef({ part: '', q: '' });
+  const aside = useRef<Aside | null>(null);
+  const keepWords = useCallback((q: string) => void (words.current = { part, q }), [part]);
+  const launchApp = () => {
+    words.current = { part: '', q: '' };
+    openApps();
+  };
+  const keepProgram = () => go(programLinks.newProgram);
+  // Its row opens after the list refresh only if the page is still here, on the part the add was made in.
   const addedPart = useRef(part);
   useEffect(() => {
     addedPart.current = part;
     return () => void (addedPart.current = '');
   }, [part]);
+  // Another program opened (or the open one closed) while the list is read stays: the toast names the new one.
+  const openNow = useRef(selected);
+  openNow.current = selected;
   const onAdded = async (key: string) => {
     const at = addedPart.current;
+    const was = openNow.current;
     await overview.refetch();
-    if (key && addedPart.current === at) view.open(key);
+    if (key && addedPart.current === at && openNow.current === was) view.open(key);
   };
-  // One accent on screen: while the list is empty its own EmptyState carries Launch an app, so the header's goes.
+  // One accent on screen, and no button twice: while the list is empty its own EmptyState carries Open an app, so the
+  // header's goes.
   const noPrograms = m !== null && m.rows.length === 0;
   // A state's own action takes the first focus where listPlan says so (the terminal), so Enter does what the key line
   // says; the web keeps the browser's own first focus.
   const firstFocus = STATE_FIRST_FOCUS ? ({ autoFocus: true } as const) : {};
-  // One creation action per tab: Running offers New program as its primary; Apps offers Launch an app;
-  // Ports offers Create alias inside the aliases section.
+  // Both ways on both tabs, the tab's own one the primary: Background programs keeps a program running, Apps opens an
+  // app. Ports offers Create alias inside the aliases section.
   const header = (subtitle?: ReactNode, add = false, launchPrimary = false) => ({
     title: t('title'),
     ...(subtitle ? { subtitle } : {}),
     actions: add ? (
       <>
         {hint}
+        {/* One group: on a phone the two stand on one line, under the agent hint. */}
+        <KitRow gap={2} wrap>
+        {!noPrograms && <Button icon="apps" onPress={launchApp}>{t('runApp')}</Button>}
         <NewProgram
           target={scope.target}
           onAdded={onAdded}
@@ -647,7 +669,16 @@ function Programs() {
           openAsked={newAsk.asked}
           onOpenTaken={newAsk.take}
           primary={!noPrograms && !(current?.range && current.can.portStart)}
+          onOpenApp={openApps}
+          onAppOpened={showApp}
+          aside={aside}
         />
+        </KitRow>
+      </>
+    ) : launchPrimary ? (
+      <>
+        {hint}
+        <Button icon="programs" onPress={keepProgram}>{t('way.keep')}</Button>
       </>
     ) : hint,
     ...(launchPrimary ? { primary: { label: t('runApp'), icon: 'plus' as const, onPress: launchApp } } : {}),
@@ -680,14 +711,16 @@ function Programs() {
 
   // The tab bar right under the header (the kit view bar, as Ports & aliases draws it), hidden with the list while a
   // program or an app owns a one-pane screen. A switch from these two tabs replaces the history entry, as their URL tab
-  // strip did. What each tab holds is said in a kit place: the Running tab's first question (faq.whatIsProgram) and the
-  // Apps tab's header line (subtitle.apps).
+  // strip did. What each tab holds is said under the title, the same line on both (subtitle.both), and in the first
+  // question (faq.whatIsProgram).
   const tabViews = (value: 'running' | 'apps'): PageViews => ({
     label: t('tabs.label'),
     items: TAB_IDS.map((id) => ({ id, label: t(`tab.${id}`) })),
     value,
     onChange: (id: string) => chooseTab(id as ProgramsTab, { replace: true }),
   });
+  // The computer's name, a link to it, where no summary line names it.
+  const onComputer = tp('subtitle.on', { name: <ComputerLink name={name} handle={handle} underlined /> });
   // Ports & aliases: every open port of the computer and its aliases (reads only; changes open on Computers).
   if (tab === 'ports') {
     const views = {
@@ -699,13 +732,13 @@ function Programs() {
     return <PortsTab header={header(t('subtitle.ports', { name }))} views={views} name={name} target={scope.target} {...(onAlias ? { onAlias } : {})} {...(onManagePorts ? { onManage: onManagePorts } : {})} {...(scriptHref ? { scriptHref } : {})} {...(desktopHref ? { desktopHref } : {})} />;
   }
   if (tab === 'apps') {
-    const appsHeader = header(t('subtitle.apps', { name }), false, true);
+    const appsHeader = { ...header(t('subtitle.both'), false, true), context: onComputer };
     const appsViews = tabViews('apps');
     // While the launcher's code loads, the same frame AppsSection draws (its header, the tab bar) with loading lines
     // where its list goes.
     return (
       <Suspense fallback={<ListDetailPage mode="side" header={appsHeader} views={appsViews} viewsBelongToList list={null} state={{ kind: 'loading', rows: 4 }} detail={null} />}>
-        <AppsSection header={appsHeader} views={appsViews} />
+        <AppsSection header={appsHeader} views={appsViews} words={words.current.part === part ? words.current.q : ''} onWords={keepWords} otherWay={<OtherWay to="keep" onPress={keepProgram} />} />
       </Suspense>
     );
   }
@@ -714,12 +747,12 @@ function Programs() {
     const kind = errorKind(overview.error);
     const unreachable = reachOf(overview.error) === 'unreachable';
     // The list's frame (the header, the tab bar) with the state where the list goes. The list could not
-    // be read: no Launch an app here (the state's own action is the one to press), and the computer's name stays the
-    // link it is above the list.
+    // be read: neither way to start something here (the state's own action is the one to press), and the computer's name
+    // stays the link it is above the list.
     return (
       <ListDetailPage
         mode="side"
-        header={{ ...header(undefined, false, false), context: tp('subtitle.on', { name: <ComputerLink name={name} handle={handle} underlined /> }) }}
+        header={{ ...header(t('subtitle.both')), context: onComputer }}
         views={tabViews('running')}
         viewsBelongToList
         detail={null}
@@ -862,8 +895,8 @@ function Programs() {
       arrangement={runningArr}
       blocks={{ faq: 'programs.faq', list: 'programs.running-list', detailFooter: 'programs.program-footer' }}
       // One accent per screen: while the open program offers Start a port (its Ports section's own primary), the
-      // header's Launch an app turns quiet.
-      header={{ ...header(undefined, true), context: summary, ...(current?.range && current.can.portStart ? { primaryQuiet: true } : {}) }}
+      // header's Keep a program running turns quiet.
+      header={{ ...header(t('subtitle.both'), true), context: summary, ...(current?.range && current.can.portStart ? { primaryQuiet: true } : {}) }}
       views={tabViews('running')}
       viewsBelongToList
       // The open program's Start, Restart, Stop: the pane's own footer, a bar under the scrolling detail (none when it

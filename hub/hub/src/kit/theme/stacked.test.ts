@@ -496,6 +496,8 @@ export class StackCensus {
   private readonly stack: string[] = [];
   private readonly summaries = new Map<Bind, Summary>();
   private readonly itemSummaries = new WeakMap<Item, Summary>();
+  /** What handedBy has read. */
+  private readonly handed = new Map<ts.Node, readonly { readonly node: ts.Node; readonly fi: FileInfo; readonly jsx: boolean }[]>();
   private readonly loose = new Map<Bind, Set<string>>();
   private readonly busy = new Set<Bind>();
   private readonly looseBusy = new Set<Bind>();
@@ -1692,29 +1694,48 @@ export class StackCensus {
     const out = call.arguments.map((a) => {
       const found: Item[] = [];
       const seen = new Set<ts.Node>();
-      // JSX handed in a name (`const node = <span/>; wrap(node)`) or a call's return (`wrap(render())`) too
+      const read = new Set<ts.Node>();
       const find = (c: ts.Node, cfi: FileInfo) => {
-        if (seen.has(c)) return;
-        seen.add(c);
-        if (isJsx(c)) return void found.push(this.element(cfi, c));
-        if (ts.isIdentifier(c) && StackCensus.isRef(c)) {
-          const d = this.declIn(c.text, c);
-          if (d && ts.isVariableDeclaration(d) && d.initializer) find(d.initializer, cfi);
-        }
-        if (ts.isCallExpression(c)) {
-          const fn = this.calleeOf(cfi, c.expression, c);
-          if (fn && ts.isFunctionLike(fn)) {
-            const ffi = this.info(fn.getSourceFile().fileName);
-            for (const r of returnsOf(fn as ts.FunctionLikeDeclaration)) find(r, ffi);
+        if (read.has(c)) return;
+        read.add(c);
+        for (const s of this.handedBy(c, cfi)) {
+          if (!s.jsx) find(s.node, s.fi);
+          else if (!seen.has(s.node)) {
+            seen.add(s.node);
+            found.push(this.element(s.fi, s.node as ts.JsxElement));
           }
         }
-        ts.forEachChild(c, (x) => find(x, cfi));
       };
       find(a, fi);
       if (found.length) any = true;
       return found;
     });
     return any ? out : undefined;
+  }
+  /** What an expression holds, in the order it is written: its own JSX (`jsx`), and the expressions it takes JSX from: a
+   *  name's value (`const node = <span/>; wrap(node)`), what a call returns (`wrap(render())`). Read once per expression. */
+  private handedBy(e: ts.Node, fi: FileInfo): readonly { readonly node: ts.Node; readonly fi: FileInfo; readonly jsx: boolean }[] {
+    const known = this.handed.get(e);
+    if (known) return known;
+    const out: { node: ts.Node; fi: FileInfo; jsx: boolean }[] = [];
+    this.handed.set(e, out);
+    const walk = (c: ts.Node): void => {
+      if (isJsx(c)) return void out.push({ node: c, fi, jsx: true });
+      if (ts.isIdentifier(c) && StackCensus.isRef(c)) {
+        const d = this.declIn(c.text, c);
+        if (d && ts.isVariableDeclaration(d) && d.initializer) out.push({ node: d.initializer, fi, jsx: false });
+      }
+      if (ts.isCallExpression(c)) {
+        const fn = this.calleeOf(fi, c.expression, c);
+        if (fn && ts.isFunctionLike(fn)) {
+          const ffi = this.info(fn.getSourceFile().fileName);
+          for (const r of returnsOf(fn as ts.FunctionLikeDeclaration)) out.push({ node: r, fi: ffi, jsx: false });
+        }
+      }
+      ts.forEachChild(c, walk);
+    };
+    walk(e);
+    return out;
   }
   private unread(fi: FileInfo, tag: ts.Node): Tag {
     const label = `${relOf(fi.path)}:${fi.sf.getLineAndCharacterOfPosition(tag.getStart()).line + 1} <${tag.getText(fi.sf)}>`;
@@ -2043,11 +2064,16 @@ function holdsJsxOrFunction(n: ts.Node): boolean {
   return ts.forEachChild(n, (c) => (holdsJsxOrFunction(c) ? true : undefined)) ?? false;
 }
 
+/** What returnsOf has read: the census asks for the same function thousands of times, and a parsed file never changes. */
+const returned = new WeakMap<ts.Node, readonly ts.Node[]>();
 /** The returned expressions of a function (its body, for an arrow with an expression body). */
-function returnsOf(f: ts.FunctionLikeDeclaration): ts.Node[] {
+function returnsOf(f: ts.FunctionLikeDeclaration): readonly ts.Node[] {
   if (!f.body) return [];
   if (!ts.isBlock(f.body)) return [f.body];
+  const known = returned.get(f);
+  if (known) return known;
   const out: ts.Node[] = [];
+  returned.set(f, out);
   const walk = (n: ts.Node) => {
     if (ts.isFunctionLike(n) && n !== f) return;
     if (ts.isReturnStatement(n) && n.expression) out.push(n.expression);
@@ -2666,7 +2692,7 @@ describe('the stacked-wash census', () => {
     expect(readFileSync(join(SRC, 'shell/controller.ts'), 'utf8')).toContain('const props = rootFrameProps(frame, viewportWidth);\n  const key = JSON.stringify(props);');
     expect(census.portalCalls()).toEqual(Object.keys(PORTAL_TARGETS).sort());
     // the elements the portals land in paint no wash themselves
-    for (const k of ['shell/AppShell.module.css .switchLine', 'pages/ai/agents/agents.module.css .footer', 'pages/board/parts/board.module.css .portalNode', 'kit/theme/designer/Panel.module.css .bar']) {
+    for (const k of ['shell/AppShell.module.css .switchLine', 'pages/ai/agents/agents.module.css .footer', 'pages/board/parts/board.module.css .portalNode', 'pages/bots/parts/pane.module.css .feedMenu', 'kit/theme/designer/Panel.module.css .bar']) {
       const [file, cls] = k.split(' ') as [string, string];
       expect(readFileSync(join(SRC, file), 'utf8'), k).toContain(`\n${cls} {`);
       expect(lc.byKey.has(k), k).toBe(false);
@@ -2806,9 +2832,12 @@ const PORTAL_TARGETS: Readonly<Record<string, string>> = {
   'kit/data/drag.tsx document.body': "a drag's drop hint, on the page's body: its own plate",
   'kit/layouts/PageHeader.tsx document.body': "the phone's floating action button, on the page's body",
   'kit/layouts/anatomy/ReasonButton.tsx document.body': "a disabled button's reason tip, on the page's body: its own plate",
+  'kit/lazyPanel.waits.tsx document.body': "the Loading line of a panel whose code comes late, on the page's body: its own plate (lazyPanel.waits.module.css .waits, on the opaque --pop-bg)",
   'kit/theme/designer/PreviewBar.tsx host': "the designer's Keep / Discard bar, into its own box on the page's body (panel .bar, on the opaque --hx-raised)",
+  'kit/overlays/HoverCard.tsx document.body': "a hover card, on the page's body: its own plate (HoverCard.module.css .pop, on --pop-bg)",
   'pages/board/broadcast/Broadcast.tsx overlay ?? document.body': "the broadcast's away bar: an open sheet's or dialog's root (useOverlayRoot), else the body; its own bar",
   'pages/board/parts/BoardView.tsx castNode': "the broadcast, into its own span (board.module.css .portalNode) that the board's header end slot holds (castSlot)",
+  'pages/feed/parts/Run.tsx menuAt': "the Feed's own menu beside a Bot's chat, into the span that holds its place in the side panel's head (pages/bots pane.module.css .feedMenu)",
   'shell/AppShell.tsx hintRow': "a bot's hint, into the shell's switch line (AppShell.module.css .switchLine)",
   'pages/ai/agents/Tools.tsx footerEl': "an agent's tools bar, into the agents page's footer (agents.module.css .footer)",
   'pages/ai/settings/rules/Features.tsx slot': 'an unknown outcome banner, into a bare div after the feature rows (data-features-pending): no wash on it',
@@ -2826,7 +2855,10 @@ const INLINE_STYLES: readonly (readonly [RegExp, string])[] = [
   [/^kit\/forms\/Select\.tsx:\d+ backgroundColor: c$/, "an option's colour swatches (a theme's colours): no text on them"],
   [/^pages\/board\/options\/Preview\.tsx:\d+ backgroundColor: /, "the terminal options' preview: the terminal theme's own colours (its background and cursor), as the terminal draws them, not a Hub wash"],
   [/^kit\/overlays\/usePanelViewport\.ts:\d+ setProperty\(heightVar\)$/, "a panel's height in px (the visual viewport's): a length, not a colour"],
+  [/^app\/e2e-room\.ts:\d+ setProperty\(name\)$/, 'a browser test asks a box for the width of its content: sizes, put back at once, not a colour'],
   [/^kit\/states\/Toast\.tsx:\d+ setProperty\(name\)$/, "the toast tray's lengths (px, through setVar): not a colour"],
+  [/^pages\/bots\/parts\/ActivityTab\.tsx:\d+ style panel\.style$/, "the width of the panel beside a Bot's conversation (usePanelWidth: `--panel-w`, a number of px): a length, not a colour"],
+  [/^pages\/feed\/parts\/Sheet\.tsx:\d+ --(?:table|sheet-cut): look\.\w+$/, 'the table a sheet of paper lies on, and the shade where its frame cuts it: two fixed colours (paper.json), the same in every theme, with no text of the Hub on them'],
   [/^shell\/controller\.ts:\d+ setProperty\(k\)$/, "the shell frame's lengths (rootFrameProps, from the kit's frameCss): each a number of px, pinned in the test"],
 ];
 /** The blocks that paint two washes on one element, and why no text reads on both. */

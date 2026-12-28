@@ -1,6 +1,7 @@
 // Playwright guard: a realm
-// switch while a drawer opened by its button (its own history entry, closed by stepping Back) holds unsaved text closes
-// the drawer: no "Discard changes?", nothing saved, the new realm's list shown. And a person cannot reach a realm switch
+// switch while a drawer opened by its button (its own history entry, closed by stepping Back) holds unsaved text asks first
+// (the shell's question, which names the text). Stay keeps the drawer and its text. Go on anyway switches and closes the
+// drawer: no second question, nothing saved, the new realm's list shown. And a person cannot reach a realm switch
 // with the drawer open: the switcher press is the drawer's dismiss (its guard asks first), Alt+R opens nothing over it,
 // and another tab's realm switch does not move this tab.
 // Known and left as is (script-only): a switch fired by script in the same task as a Back steps Back twice
@@ -10,7 +11,11 @@
 // The CPU is throttled 4x; each case records the tab's URL, history length, router state and navigations.
 import { type Page, type TestInfo, expect, test } from '@playwright/test';
 import { gotoHub } from '@app/e2e';
+import overlays from '@kit/overlays/strings.en.json';
 import strings from './strings.en.json';
+
+// The shell's question before a leave (shell/strings.en.json leave.*); pages don't import shell strings.
+const LEAVE = { title: 'Leave with unsaved changes?', goOn: 'Go on anyway', stay: 'Stay' };
 
 const RUNS = 5;
 // Throttled flows take longer than the default per-test budget.
@@ -63,6 +68,9 @@ async function switchByScript(page: Page) {
   }, OTHER);
 }
 
+/** The shell's question before a switch that would lose unsaved text. */
+const leaveAsk = (page: Page) => page.getByRole('alertdialog', { name: LEAVE.title });
+
 async function expectClosedOnOther(page: Page, title: string, puts: string[]) {
   await expect(switcher(page)).toContainText(OTHER);
   await expect(page.getByRole('dialog', { name: title })).toHaveCount(0);
@@ -87,7 +95,7 @@ async function dirtyNew(page: Page) {
 }
 
 for (let i = 1; i <= RUNS; i++)
-  test(`New entry, unsaved, CPU 4x: a realm switch closes it with no discard question (run ${i})`, async ({ page }, info) => {
+  test(`New entry, unsaved, CPU 4x: a realm switch asks once, then closes it (run ${i})`, async ({ page }, info) => {
     const d = diagnose(page);
     const puts: string[] = [];
     page.on('request', (r) => { if (r.method() === 'PUT') puts.push(r.url()); });
@@ -97,12 +105,25 @@ for (let i = 1; i <= RUNS; i++)
       await openRealmMenu(page);
       await d.take('drawer open, menu open');
       await switchByScript(page);
+      await expect(leaveAsk(page)).toContainText(overlays.unsavedLoss);
+      await d.take('asked');
+      await leaveAsk(page).getByRole('button', { name: LEAVE.goOn }).click();
       await d.take('right after the switch');
       await expectClosedOnOther(page, strings['edit.newTitle'], puts);
     } finally {
       await d.attach(info);
     }
   });
+
+test('New entry, unsaved: Stay at the question of a realm switch keeps the realm, the drawer and its text', async ({ page }) => {
+  await dirtyNew(page);
+  await openRealmMenu(page);
+  await switchByScript(page);
+  await leaveAsk(page).getByRole('button', { name: LEAVE.stay }).click();
+  await expect(leaveAsk(page)).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: strings['edit.newTitle'] }).getByLabel(strings['edit.name'], { exact: true })).toHaveValue('typed-before-switch');
+  await expect(switcher(page)).not.toContainText(OTHER);
+});
 
 test('a person pressing the realm switcher with an unsaved drawer open gets the drawer guard first', async ({ page }) => {
   await dirtyNew(page);

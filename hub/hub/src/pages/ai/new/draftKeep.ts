@@ -38,7 +38,11 @@ export function useDraft(place: string, idle: boolean) {
         if (k === 'opened') started.delete(place);
       });
     },
-    /** It was not sent: it comes back, under what was written since. */
-    giveBack: () => { const back = started.get(place); if (back) setDraft(kept ? `${kept}\n\n${back}` : back); },
+    /** It was not sent, or it is not followed any more: it comes back, under what was written since. False: no start took anything here. */
+    giveBack: (): boolean => {
+      const back = started.get(place);
+      if (back) setDraft(kept ? `${kept}\n\n${back}` : back);
+      return !!back;
+    },
   };
 }

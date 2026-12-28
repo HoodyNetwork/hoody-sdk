@@ -6,7 +6,7 @@
 // DockSession.
 import { RetryDialog } from '@kit/agent/RetryDialog';
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { AttachChip, AttachList, Band, Button, CardBody, CardFrame, CardHead, DecidedLine, MessageCopy, Prose, ReasonButton, ReplyBox, ReplyFooter, TextButton, cx, formatNumber, useNow, useStrings } from '@kit';
+import { AttachChip, AttachList, Band, Button, CardBody, CardFrame, CardHead, DecidedLine, MessageCopy, Prose, ReasonButton, ReplyBox, ReplyFooter, TextButton, cx, formatNumber, levelRefused, useNow, useStrings } from '@kit';
 import { StoredPicture } from '@kit/agent/StepPictures';
 import { parseAskMessage } from '@kit/ask';
 import { Author, SentText } from '@kit/agent/SentMessage';
@@ -21,7 +21,7 @@ import type { AskEngine, Snapshot } from './engine';
 import { failureKey } from './logic';
 import { hideSecrets } from './md';
 import { PlanRow, waitsForPlan } from './ModelChoice';
-import { canCheckRow, canEdit, canResend, canStopTracking, queuedWords, retryFor, retryOutcome, unknownWords } from './rowActions';
+import { canCheckRow, canEdit, canResend, canStopTracking, queuedWords, retryFor, retryOutcome, unknownWords, withoutWentAgain } from './rowActions';
 import { flowLine, runLine, runsElsewhere } from './runLine';
 import strings from './strings.en.json';
 import s from './Ask.module.css';
@@ -53,7 +53,7 @@ export function UserBlock({ msg, eng, t, onEdit }: { msg: C.UserMsg; eng: AskEng
   return (
     <div className={s.userWrap} data-copy-host="">
       <Author who="you" at={msg.at} />
-      <div className={s.userRow}>
+      {(sent || names.length > 0) && <div className={s.userRow}>
         <div className={s.user}>
           <SentText text={sent} fold={long && !all} />
           {msg.pics?.length || msg.imgs?.length || msg.files?.length ? (
@@ -74,7 +74,7 @@ export function UserBlock({ msg, eng, t, onEdit }: { msg: C.UserMsg; eng: AskEng
           ) : null}
         </div>
         <MessageCopy text={sentCopy(sent, names)} at="beside" />
-      </div>
+      </div>}
       {long && <TextButton onPress={() => setAll((v) => !v)}>{all ? t('ask.showLess') : t('ask.showAll')}</TextButton>}
       <UserState msg={msg} eng={eng} t={t} onEdit={onEdit} />
     </div>
@@ -119,7 +119,8 @@ export function UserState({ msg, eng, t, onEdit }: { msg: C.UserMsg; eng: AskEng
       return (
         <p className={cx(s.userState, s.bad)}>
           <span>{t('ask.notSent')}</span>
-          {msg.reason && msg.reason !== 'ask.failed' && <><span aria-hidden="true">·</span><span>{t(msg.reason as 'ask.failed')}</span></>}
+          {/* A thinking level the model does not have is the whole reason, with the levels it takes. */}
+          {(msg.level || (msg.reason && msg.reason !== 'ask.failed')) && <><span aria-hidden="true">·</span><span>{msg.level ? levelRefused(msg.level) : t(msg.reason as 'ask.failed')}</span></>}
           {canResend(msg) && <><span aria-hidden="true">·</span><TextButton onPress={() => eng.resend(msg.id)}>{t('ask.sendAgain')}</TextButton></>}
           {(msg.text ? canEdit(msg) && onEdit : eng.journaled) && <><span aria-hidden="true">·</span><TextButton onPress={() => (msg.text ? onEdit?.(msg.id) : eng.dismiss(msg.id))}>{t(msg.text ? 'ask.attEdit' : 'ask.stopTracking')}</TextButton></>}
         </p>
@@ -290,7 +291,7 @@ export function Column({ eng, snap, empty, top, onEdit, turnMenu }: ColumnProps)
   const t = useStrings(strings);
   const live = snap.status !== null && snap.status !== 'waiting';
   const now = useNow(live);
-  const bs = C.blocks(snap.conv, now);
+  const bs = withoutWentAgain(C.blocks(snap.conv, now));
   const retry = retryOutcome(bs);
   if (snap.conv.memory && !snap.savedCuts) turnMenu = undefined;
   // Where the newest turn starts: its message (the whole log when there is none).

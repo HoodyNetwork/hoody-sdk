@@ -151,7 +151,7 @@ function McpBody({ computer, target, realm }: McpSectionProps) {
         ) : list.isLoading || list.isError ? (
           <Skeleton variant="table" rows={3} columns={3} />
         ) : shown === null ? (
-          <EmptyState icon="warn" title={t('unreadable.title')} body={t('unreadable.body')} size="sm" />
+          <ErrorState size="sm" /* noDetails: the agent answered, in a form this page cannot read */ title={t('unreadable.title')} body={t('unreadable.body')} onRetry={() => void list.refetch()} />
         ) : (
           <Listing key={placeKey ?? ''} computer={computer} at={at} list={shown} hold={hold} write={write} t={t} reload={() => void list.refetch()} bind={bind} />
         )}
@@ -577,6 +577,7 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
           does, never past it: the form then asks. */}
       <LeaveGuard
         active={dlg?.kind === 'importConfirm' || (dlg?.kind === 'confirm' && typedIn(dlg.draft) !== typedIn(startOf(dlg.start?.draft, dlg.orig)))}
+        unsaved
         onBlock={(_leave, stay) => { stay(); setDlg(backFrom); }}
       />
       {/* A confirm is not shown while a replaced session's list is read: it stays open in state and the new list judges it. */}

@@ -34,7 +34,7 @@
   "label.radio": "요금제",
   "label.tabs": "섹션",
   "sec.tabsRow": "도구 모음 컨트롤 행의 탭",
-  "sec.tabsRowDesc": "toolbarRow: 탭은 기준선에 맞춰요. 앞뒤 컨트롤은 기준선보다 8px 위에 있고, 열린 탭의 라벨도 컨트롤과 같은 높이에 있어요.",
+  "sec.tabsRowDesc": "toolbarRow: 탭과 앞뒤 컨트롤은 높이가 같고 한 줄에 나란히 있어요.",
   "frame.title": "컨트롤 크기",
   "frame.meta": "행 전체의 크기를 변경하세요. 두 크기 모두 터치 영역이 유지돼요.",
   "frame.regular": "보통",

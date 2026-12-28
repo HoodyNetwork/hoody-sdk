@@ -6,7 +6,7 @@
   "new.mode.write": "Write it myself",
   "new.mode.ask": "Ask an agent",
   "f.title": "Title",
-  "f.titleEx": "For example: update the holiday banner",
+  "f.titleEx": "For example: update the dependencies",
   "f.title.empty": "Give it a title.",
   "f.title.long": "Make it {{max}} characters or fewer (now {{n}}).",
   "f.details": "Details",

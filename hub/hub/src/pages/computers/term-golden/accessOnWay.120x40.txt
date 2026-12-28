@@ -21,20 +21,20 @@ On atlas ▾             │  │ ACCESS                                        
                        │      No sign-in. Anyone who has a program's address, or is sent it, can open that program. · █
                        │      Open to anyone                                                                          █
                        │  (•) Only my IP                                                                              █
-                       │      Only connections from the address you are using now. Anyone else with the link is turned█
-                       │      away.                                                                                   █
+                       │      Only connections from the address you are using now. That includes others on your       █
+                       │      internet connection. Everyone else is turned away, even with the link.                  █
                        │      SG 203.0.113.7 · Singapore [copy] (i)                                                   █
 Account                │      IPv4 only. If your IP changes, you lose access to the programs.                         █
  Plans & Billing       │  ( ) Only these IPs                                                                          █
- Referrals             │      Only connections from the addresses you list. Anyone else with the link is turned away. █
+ Referrals             │      Only connections from the addresses you list. Anyone else with the link is turned away. ▀
  Keys and tokens       │  ( ) Only people or keys I pick
  API                   │      Each person signs in, or opens a link that carries a key. Everyone else is kept out.
- Notifications      26 │  ( ) Private
- Account               │      Nobody can open the programs through their addresses, you included. Shared links stop
-                       │      working.
- + Rent servers        │
+ Notifications      26 │      Only you? Pick this and add yourself.
+ Account               │  ( ) Private
+                       │      Nobody can open the programs through their addresses, you included. Shared links stop
+ + Rent servers        │      working.
  Guide                 │
- Support             2 │  ── Firewall ────────────────────────────────────────────────────── [› Open firewall rules] ─
-                       │  The firewall decides which network traffic reaches atlas at all, SSH and
-hub.example.test       │  other ports included. A visit must pass both.
+ Support             2 │
+                       │  ── Firewall ────────────────────────────────────────────────────── [› Open firewall rules] ─
+hub.example.test       │  The firewall decides which network traffic reaches atlas at all, SSH and
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

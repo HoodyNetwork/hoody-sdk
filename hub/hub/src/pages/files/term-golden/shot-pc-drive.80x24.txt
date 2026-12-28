@@ -16,8 +16,8 @@
      the Hoody CLI.
  ( ) Do it from your code
      Mount atlas's files from JavaScript or TypeScript with the Hoody SDK.
- SFTP, scp and SSH forwarding don't work over Hoody's SSH address. For files,
- use one of these ways.
+ scp, sftp and rsync work with the computer's SSH address and your SSH key.
+ SSH forwarding doesn't.
 
  ── Open atlas's files as a network drive ────────────────────────────────────
  Paste this address on your device.

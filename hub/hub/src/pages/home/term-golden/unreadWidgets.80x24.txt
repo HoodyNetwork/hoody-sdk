@@ -4,11 +4,12 @@
 
  ─────────────────────────────────────────────────────────────────────────────█
  │ Ask atlas to…                                                          Ask █
- [Install the popular coding agents] [↻ Keep my app running after restarts]   █
- [What is running on atlas?] [◷ Back up my files daily] [Create a Bot that…]  █
+ [Install or update coding agents] [↻ Start my apps after every restart]      █
+ [What is running on atlas?] [◷ Copy my home folder every night]              █
+ [Create a Bot that…]                                                         █
  ── Your computer ─────────────────────────────────────────────── View all › ─█
- atlas ● Running · SG Swift Otter · Up 5d 0h                                  █
-                                                                              █
+ atlas ● Running · SG Swift Otter · Up 5d 0h                                  ▀
+
  Terminal ⇗  [copy] [QR] [Put Terminal on Board]
  Desktop ⇗   [copy] [QR] [Put Desktop on Board]
  Files ⇗     [copy] [QR] [Put Files on Board]
@@ -20,5 +21,4 @@
  New Bot             Open the Board       ◆ Waiting for you
  Assistants that     Programs,            Support · atlas            ✓ Working
  work on your        terminals and        Digest · atlas  i 2 messages waiting
- computers           displays side by     Ledger · cinder             ! Paused
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

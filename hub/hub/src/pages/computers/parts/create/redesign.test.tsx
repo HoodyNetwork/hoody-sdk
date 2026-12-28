@@ -67,7 +67,7 @@ it('disambiguates the two old API Denver placements with their shortest masked s
   const d = await open('namesOld', '/computers?get=1');
   for (const ending of ['…1abbc', '…2abbc']) {
     // The subscription arrives before the placement read supplies the disk size.
-    const row = await within(serverRow(d)).findByRole('radio', { name: new RegExp('80 GB disk · ' + ending) }, { timeout: T });
+    const row = await within(serverRow(d)).findByRole('radio', { name: new RegExp('80\u00a0GB disk · ' + ending) }, { timeout: T });
     expect(row).toHaveTextContent(`Large · Denver · 6 vCPU · 16 GB · 80 GB disk · ${ending}`);
     expect(row).not.toHaveAccessibleName(/paid-|[0-9a-f]{24}/i);
   }

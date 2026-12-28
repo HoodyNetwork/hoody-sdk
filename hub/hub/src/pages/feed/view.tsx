@@ -3,17 +3,19 @@
 //
 // The address: `feed` is the Feed shown, `sheet` the open sheet, `begin` a new Feed, `view=card` only the card. An address
 // changes nothing and starts nothing: `goal`, `tone` and `bot` only fill the fields of a Feed that is not started, and
-// `theme` is the look of the one card.
+// `theme` is the look of the one card. `from` is the Bot beside whose conversation the page was made big: one press leads back.
 import { AgentSignIn, checksItself, useAgentSignIn, type SignInComp } from '@app/AgentSignIn';
-import { agentLogin, agentSignedOut, Button, CanvasPage, ComputerRequired, ErrorState, RestartFrame, Row, Stack, followPageLink, showToast, useDrawerParam, useGo, usePageLink, useRestartGoesOn, useSearchParam, useShellData, useStrings } from '@kit';
+import { agentLogin, agentSignedOut, Button, CanvasPage, ComputerRequired, ErrorState, RestartFrame, Row, Stack, TextButton, followPageLink, showToast, useDrawerParam, useGo, useNow, usePageLink, usePageShortcuts, useRestartGoesOn, useSearchParam, useShellData, useStrings } from '@kit';
 import { Drawing, artFeed, artKey, artLostPage } from '@kit';
-import { useCore, useRealms } from '@core';
+import { botKeyOf, hostEnv, useCore, useRealms } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { links as botLinks } from '../bots/links';
 import { useBots } from './bots';
-import { changes, useAccess, useAt, useChange, useFeeds, useWaitingAnswers, type At } from './data';
+import { changes, useAccess, useAt, useChange, useFeeds, useNewFeeds, useWaitingAnswers, type At } from './data';
 import { useKept } from './keep';
-import { links, type FeedSheet } from './links';
+import { NEW, fromBot, links, type FeedSheet } from './links';
 import { Begin } from './parts/Begin';
+import beside from './parts/Beside.strings.en.json';
 import { BetaTag } from './parts/BetaTag';
 import { ChangeOutcome } from './parts/ChangeOutcome';
 import { Frame, Reading, Said, Stop } from './parts/Frame';
@@ -32,23 +34,77 @@ import s from './feed.module.css';
 /** A new core generation (another account or realm) starts the page afresh. */
 export default function FeedPage() {
   const { gen } = useCore();
-  return <Place key={gen} />;
+  return (
+    <>
+      <Place key={gen} />
+      {/* The page ends where the top bar ends (shell/AppShell.module.css), whatever it shows: nothing moves when that changes. */}
+      <span data-canvas-edges="" hidden />
+    </>
+  );
+}
+
+const LOOKS_MS = 5000;
+/** The computer list is read once a minute. While this page says that the computer is stopped, somebody may be starting it
+ *  elsewhere: then it is read at once and every few seconds, in a tab that is looked at. */
+function useReadsWhile(isDown: boolean, read: (() => unknown) | undefined): void {
+  const last = useRef(read);
+  useEffect(() => { last.current = read; }, [read]);
+  const now = useNow(isDown, LOOKS_MS);
+  const beat = isDown ? Math.floor(now / LOOKS_MS) : 0;
+  useEffect(() => { if (beat > 0 && hostEnv().visible()) last.current?.(); }, [beat]);
 }
 
 function Place() {
   const t = useStrings(strings);
   const at = useAt();
-  const { computers } = useShellData();
+  const { computers, retryComputers } = useShellData();
   // Restarted from the frame below, the computer is down for a moment: the frame stays and says how far it is.
   const restarts = useRestartGoesOn(at === 'none' ? undefined : at.target.container.id);
+  const computer = at === 'none' ? undefined : computers.find((c) => c.id === at.target.container.id);
+  const isDown = computer?.running === false && !restarts;
+  useReadsWhile(isDown, retryComputers);
   const header = { title: t('title'), meta: <BetaTag /> };
   if (at === 'none') return <ComputerRequired state="none" header={header} body={t('computer.none')} />;
-  const computer = computers.find((c) => c.id === at.target.container.id);
-  if (computer?.running === false && !restarts) return <ComputerRequired state="stopped" header={header} name={computer.name} {...(computer.lifecycle ? { lifecycle: computer.lifecycle } : {})} />;
+  if (isDown) return <ComputerRequired state="stopped" header={header} name={computer.name} {...(computer.lifecycle ? { lifecycle: computer.lifecycle } : {})} />;
   return (
     <CanvasPage title={t('title')}>
-      <Gate key={at.key} at={at} />
+      <FromBot at={at}><Gate key={at.key} at={at} /></FromBot>
     </CanvasPage>
+  );
+}
+
+/** The Bot beside whose conversation this page was opened, by its row key; null when it was opened any other way, or the computer
+ *  or the realm was changed since. */
+function useFrom(at: At): { key: string; bot: string } | null {
+  const [from = ''] = useSearchParam('from');
+  const bot = from.split('~')[2] ?? '';
+  return bot !== '' && from === botKeyOf(at.target.container.id, at.realm, bot) ? { key: from, bot } : null;
+}
+
+/** "Back to Support desk", over the page, and Esc: to that conversation, with the Feed beside it as it stands here. */
+function FromBot({ at, children }: { at: At; children: ReactNode }) {
+  const t = useStrings(beside);
+  const from = useFrom(at);
+  const { nameOf } = useBots(from ? at : null);
+  const [feed] = useSearchParam('feed');
+  const [begin] = useSearchParam('begin');
+  const [view] = useSearchParam('view');
+  const go = useGo();
+  const bots = usePageLink('bots');
+  const name = from && nameOf(from.bot);
+  const label = name ? t('toBotNamed', { bot: name }) : t('toBot');
+  const isBig = from !== null && bots !== null && view !== 'card';
+  const back = (): void => {
+    if (!from || !bots) return;
+    if (bots.kind === 'hub') go(botLinks.withFeed(from.key, begin ? NEW : feed)); else followPageLink(bots, go);
+  };
+  usePageShortcuts([{ key: 'Escape', label, run: back, enabled: isBig, palette: false }]);
+  if (!isBig) return children;
+  return (
+    <div className={s.all}>
+      <div className={s.realmLine}><TextButton literal icon="arrow-left" onPress={back}>{label}</TextButton></div>
+      {children}
+    </div>
   );
 }
 
@@ -112,6 +168,18 @@ function Gate({ at }: { at: At }) {
   }
 }
 
+/** The list does not hold the Feed of this address. It can be a few seconds older than a Feed made elsewhere, so it is read once
+ *  more before anybody hears that the Feed was deleted; a read that fails says that, and not that it is gone. */
+function Gone({ read, error, onOpen }: { read: () => Promise<boolean>; error: unknown; onOpen: () => void }) {
+  const t = useStrings(strings);
+  const [is, setIs] = useState<'asked' | 'gone' | 'failed'>('asked');
+  const ask = useCallback(async (): Promise<void> => { setIs((await read()) ? 'gone' : 'failed'); }, [read]);
+  useEffect(() => { void ask(); }, [ask]);
+  if (is === 'asked') return <Reading />;
+  if (is === 'failed') return <Said><ErrorState title={t('read.failed')} error={error} onRetry={() => { setIs('asked'); void ask(); }} /></Said>;
+  return <Stop icon="page-feed" picture={<Drawing art={artLostPage} />} title={t('gone.title')} body={t('gone.body')} action={<Button variant="primary" onPress={onOpen}>{t('gone.open')}</Button>} />;
+}
+
 /** "1 needs you" for a Feed that is not started: its Bots work already, and what waits there waits. */
 function Needs({ at, feed, wide }: { at: At; feed: Feed; wide: boolean }) {
   const waits = useBots(at).waits(feed.bots);
@@ -120,11 +188,15 @@ function Needs({ at, feed, wide }: { at: At; feed: Feed; wide: boolean }) {
   return wide ? needs : <div className={s.top}><span className={s.on}>{needs}</span></div>;
 }
 
-const SHEETS: readonly FeedSheet[] = ['map', 'made', 'learned', 'improve', 'settings'];
+const SHEETS: readonly FeedSheet[] = ['earlier', 'map', 'made', 'learned', 'improve', 'settings'];
 
 function Feeds({ at }: { at: At }) {
   const t = useStrings(strings);
-  const go = useGo();
+  const goTo = useGo();
+  const from = useFrom(at);
+  /** Every place of this page keeps the way back to the Bot it was opened from. */
+  const go = (path: string, how?: { replace: boolean }): void => goTo(from ? fromBot(path, from.key) : path, how);
+  const begun = useNewFeeds();
   const list = useFeeds();
   const kept = useKept(at.target.container.id);
   useWaitingAnswers(at, kept);
@@ -139,6 +211,12 @@ function Feeds({ at }: { at: At }) {
   const [sheetAsked, openSheet, closeSheet] = useDrawerParam('sheet');
   const [, setSheet] = useSearchParam('sheet');
   const [theme] = useSearchParam('theme');
+  /** What the address shows at this moment, for a press that ends later; null once the page is left. */
+  const shows = useRef<{ id: string; sheet: string } | null>(null);
+  useEffect(() => {
+    shows.current = { id: id ?? '', sheet: sheetAsked ?? '' };
+    return () => { shows.current = null; };
+  }, [id, sheetAsked]);
   const { wide } = useRoom();
   const bots = useBots(at);
   useTheme(view === 'card' ? theme : undefined);
@@ -192,33 +270,43 @@ function Feeds({ at }: { at: At }) {
   const first = feeds.find((f) => f.id === stays.current) ?? feeds.find((f) => f.state === 'running') ?? feeds[0];
   stays.current = id ? '' : first?.id ?? '';
   const open = (feed: string): void => go(links.item(feed));
+  const beginNew = (bot = ''): void => go(bot === '' ? links.begin : links.beginWith(bot));
 
   if (begin || (!first && !id && !made)) {
-    return <Begin {...asked} at={at} bot={botAsked} feeds={feeds} bots={bots} onFeed={open} onMade={(feed) => { setMade(feed); /* Back never leads to the three questions of a Feed that is made. */ go(links.item(feed), { replace: true }); }} onLeave={first ? () => go(links.list) : undefined} />;
+    // Without a Feed yet the page goes on with the one that is begun, also when that was beside a Bot.
+    const bot = botAsked ?? (begin ? '' : begun[0]?.bot ?? '');
+    return <Begin key={bot} {...asked} at={at} bot={bot} feeds={feeds} bots={bots} onFeed={open} onNewFeed={beginNew} onMade={(feed) => { setMade(feed); /* Back never leads to the three questions of a Feed that is made. */ go(links.item(feed), { replace: true }); }} onLeave={first ? () => go(links.list) : undefined} />;
   }
   const feed: Feed | undefined = id ? feeds.find((f) => f.id === id) : first;
   if (!feed) {
     if (id === made || !id) return <Reading />;
-    return <Stop icon="page-feed" picture={<Drawing art={artLostPage} />} title={t('gone.title')} body={t('gone.body')} action={<Button variant="primary" onPress={() => go(links.list)}>{t('gone.open')}</Button>} />;
+    return <Gone key={id} read={readAgain} error={list.error} onOpen={() => go(links.list)} />;
   }
   const gone = (): void => {
     showToast({ title: t('set.deleted', { name: feed.name }), tone: 'ok' });
-    go(links.list);
+    // Whoever went on meanwhile, to another Feed or another page, stays there. An address that names no Feed shows the next one
+    // by itself; only the Settings that still stand open there go.
+    const now = shows.current;
+    if (now?.id === feed.id || (now?.id === '' && now.sheet === 'settings')) go(links.list);
   };
   if (feed.state === 'new') {
+    // The way back of a phone names a Feed: an address without one could show this same Feed again.
+    const others = feeds.filter((f) => f.id !== feed.id);
+    const other = others.find((f) => f.state === 'running') ?? others.find((f) => f.state !== 'new') ?? others[0];
     return (
       <>
         <Start
           key={feed.id}
+          at={at}
           feed={feed}
           feeds={feeds}
           bots={bots}
           {...asked}
           needs={<Needs at={at} feed={feed} wide={wide} />}
           onFeed={open}
-          onNewFeed={() => go(links.begin)}
+          onNewFeed={beginNew}
           onSettings={() => openSheet('settings')}
-          onLeave={feeds.length > 1 && !wide ? () => go(links.list) : undefined}
+          onLeave={other && !wide ? () => open(other.id) : undefined}
         />
         {sheet === 'settings' && <SettingsSheet at={at} feed={feed} onClose={closeSheet} onGone={gone} />}
       </>
@@ -231,9 +319,9 @@ function Feeds({ at }: { at: At }) {
       feed={feed}
       feeds={feeds}
       sheet={sheet}
-      onSheet={(x) => { if (!x) closeSheet(); else if (sheet) setSheet(x, { replace: true }); else openSheet(x); }}
+      onSheet={(x, done) => { if (!x) closeSheet(); else if (sheet) setSheet(x, { replace: true, gone: done === true }); else openSheet(x); }}
       onFeed={open}
-      onNewFeed={() => go(links.begin)}
+      onNewFeed={beginNew}
       onGone={gone}
       alone={view === 'card' ? { line: !show || show.split(',').includes('line'), onBack: () => open(feed.id) } : undefined}
     />

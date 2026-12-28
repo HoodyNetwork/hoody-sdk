@@ -1,0 +1,5 @@
+{
+  "goes": "A link of your page: {{to}}",
+  "goesWeb": "A link of your page: {{to}} · Open it below the page",
+  "web": "Other websites it links to"
+}

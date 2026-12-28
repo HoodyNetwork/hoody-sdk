@@ -160,6 +160,8 @@ export interface Subscription {
   region?: { region?: string; country?: string; city?: string } | null;
   paid_through?: string;
   delete_at?: string | null;
+  /** Active, its renewal not paid: when its computers are stopped (commerceRules.stopAhead). */
+  hold_stop_at?: string | null;
   auto_renew?: boolean;
   active_operation_id?: string | null;
   /** The billing term, the next one and what the next renewal bills, parsed by core (commerceRules.parseSubTerms) when

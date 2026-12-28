@@ -32,7 +32,8 @@ describe('files: a name and four characters, while the list goes on', () => {
     const a = await paneA();
     expect(await within(a).findByText(strings['pick.looking'], {}, { timeout: 5000 })).toBeInTheDocument();
     expect(within(a).queryByText('app')).toBeNull();
-    expect(await within(a).findByText('app', {}, { timeout: 8000 })).toBeInTheDocument();
+    // The pane is drawn anew beside the list of places once the computer is known.
+    expect(await screen.findByText('app', {}, { timeout: 8000 })).toBeInTheDocument();
   }, 40_000);
 
   it('a second match on page 2: neither opens, the pane asks', async () => {
@@ -55,7 +56,7 @@ describe('files: a name and four characters, while the list goes on', () => {
     srv.fail = true;
     const r = await renderPage(page, { path: '/files', rules: [paged] });
     await waitFor(() => expect(r.router.state.location.search).toMatchObject({ a: computerSel(atlas) }), { timeout: 12_000 });
-    expect(await within(await paneA()).findByRole('button', { name: strings['action.newFolder'] }, { timeout: 12_000 })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: strings['action.newFolder'] }, { timeout: 12_000 })).toBeInTheDocument();
   }, 40_000);
 
   it('page 2 cannot be read: the Storage and PC tabs name no computer either', async () => {

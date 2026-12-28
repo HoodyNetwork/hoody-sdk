@@ -34,5 +34,5 @@ it('says which one may not be saved, and its button opens Settings again', async
   await expect.poll(() => screen.queryByRole('dialog', { name: 'Settings' }), { timeout: 5000 }).toBeNull();
   await expect.poll(() => toasts.shown.map((c) => [c.title, c.action?.label]), { timeout: 5000 }).toEqual([['Folder may not be saved. Look at Settings again.', 'Settings']]);
   act(() => { toasts.shown[0]!.action!.onAction(); });
-  expect(await screen.findByRole('combobox', { name: 'Folder' }, { timeout: 5000 })).toHaveValue('/home/user/candle-shop');
+  expect(await screen.findByRole('combobox', { name: 'Folder' }, { timeout: 5000 })).toHaveValue('/home/user/my-cli');
 });

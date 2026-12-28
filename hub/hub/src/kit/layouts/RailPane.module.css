@@ -106,6 +106,19 @@
   flex: 1 1 auto;
 }
 
+/* The page's sentence over a rail that is the whole screen, in the type of a page header's subtitle. */
+.lead {
+  margin: 0;
+  padding: var(--pad-surface) var(--rail-pad) 0;
+  color: var(--hx-muted);
+  font-size: var(--fs-md);
+  line-height: var(--lh-box-body);
+}
+
+.lead + .head {
+  padding-block-start: var(--sp-2);
+}
+
 .body {
   display: flex;
   flex: 1 1 auto;

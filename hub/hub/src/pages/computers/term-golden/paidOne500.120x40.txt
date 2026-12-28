@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Bright Lynx                                                                          [× Close]
-▌Computers             │ Frankfurt · Shared hardware · Payment overdue
+▌Computers             │ Frankfurt · Shared hardware · Unpaid
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │                                                                                              █
  Email               3 │ This server                                                                                  █
@@ -14,7 +14,7 @@ On atlas ▾             │                                                    
  Schedules             │ ── About this server ────────────────────────────────────────────────────────────────────────█
  Scripts               │ Plan            Paid                                                                         █
  Logs                  │ Place           DE Frankfurt                                                                 █
- Tunnels               │ Status          ✗ Payment overdue                                                            █
+ Tunnels               │ Status          ✗ Unpaid                                                                     █
  Notes                 │ Technical name                                                                   fra-7 [copy]█
  AI    Waiting for you │ Server ID       5e00…0007 [copy]                                                             █
  VMs                   │                                                                                              █

@@ -37,7 +37,8 @@ import { StepTrail } from './StepTrail';
 import { SummaryNote } from './SummaryNote';
 import { Author, SentText, useAgentName } from './SentMessage';
 import { sentCopy } from './SentMessage.pure';
-import { gateIdOf, isActive, limitKeyOf, signInKeyOf, type ConversationSource, type ConvBlock, type SendOutcome, type GateEntry, type RowAction } from './source';
+import { gateIdOf, isActive, limitKeyOf, signInFailureOf, signInKeyOf, type ConversationSource, type ConvBlock, type SendOutcome, type GateEntry, type RowAction } from './source';
+import { useKeepChatDrafts } from './gateDraft';
 import { useNotUsed } from './notUsed';
 import { NotUsedCard } from './NotUsedCard';
 import { SourceGate } from './SourceGate';
@@ -64,9 +65,22 @@ function rowActionsOn(b: Extract<ConvBlock, { k: 'user' }>, row: RowCtx): RowAct
     && (a !== 'editQueued' || !!row.onTakeBack));
 }
 
-function RowActions({ b, row, on }: { b: Extract<ConvBlock, { k: 'user' }>; row: RowCtx; on: readonly RowAction[] }): ReactElement | null {
+/** The message that the failure with the sign-in part answers: the one right above it, when both are of the same turn. */
+function askedOf(blocks: readonly ConvBlock[], signInKey: string | null): Extract<ConvBlock, { k: 'user' }> | null {
+  if (signInKey === null) return null;
+  const end = blocks.findIndex((b) => b.key === signInKey);
+  const b = blocks.slice(0, Math.max(end, 0)).findLast((x) => x.k === 'user');
+  return b?.k === 'user' && b.operation && b.operation === blocks[end]!.operation ? b : null;
+}
+
+function RowActions({ b, row, on, onSendAgain }: { b: Extract<ConvBlock, { k: 'user' }>; row: RowCtx; on: readonly RowAction[]; /** Given: Retry is called Send again (what stopped the turn is put right), and this hears whether it stands there. */ onSendAgain?: (drawn: boolean) => void }): ReactElement | null {
   const t = useStrings(strings);
   const why = useWhy();
+  const sendAgain = !!onSendAgain;
+  useLayoutEffect(() => {
+    onSendAgain?.(true);
+    return () => onSendAgain?.(false);
+  }, [onSendAgain]);
   const [full, setFull] = useState(false);
   const [retry, setRetry] = useState<{ source: ConversationSource; key: string; confirm: () => Promise<SendOutcome> } | null>(null);
   const src = row.source;
@@ -93,7 +107,7 @@ function RowActions({ b, row, on }: { b: Extract<ConvBlock, { k: 'user' }>; row:
   const blocked = on.map((a) => src.can(METHOD[a])).find((c) => !c.ok);
   return (
     <Box dir="row" gapX={1} wrap>
-      {on.map((a) => <TextButton key={a} isDisabled={!src.can(METHOD[a]).ok || a === 'retry' && b.retryChecking} onPress={() => press(a)}>{t(a === 'retry' && b.retryChecking ? 'sv.retryChecking' : LABEL[a])}</TextButton>)}
+      {on.map((a) => <TextButton key={a} isDisabled={!src.can(METHOD[a]).ok || a === 'retry' && b.retryChecking} onPress={() => press(a)}>{t(a === 'retry' && b.retryChecking ? 'sv.retryChecking' : a === 'retry' && sendAgain ? 'sv.resend' : LABEL[a])}</TextButton>)}
       {blocked && !blocked.ok ? <Text colour="muted">{why(blocked)}</Text> : null}
       {full ? <Text colour="warn">{t('sv.editFull')}</Text> : null}
       {confirm && <RetryDialog confirm={confirm} close={() => setRetry(null)} />}
@@ -111,11 +125,11 @@ const agentLeads = (blocks: readonly ConvBlock[], i: number): boolean => {
 /** The mark before the "Under review" line (a mark, not a word). */
 const UNDER_REVIEW_MARK = 'i ';
 
-function Block({ b, turnMenu, row, onReview, onSwitchModel, upgradeHref }: { b: ConvBlock; turnMenu?: TurnMenu; row: RowCtx; onReview?: () => void; onSwitchModel?: () => void; upgradeHref?: string }): ReactElement | null {
+function Block({ b, turnMenu, row, retryBelow = false, onReview, onSwitchModel, upgradeHref }: { b: ConvBlock; turnMenu?: TurnMenu; row: RowCtx; /** This message's Retry stands at the sign-in part. */ retryBelow?: boolean; onReview?: () => void; onSwitchModel?: () => void; upgradeHref?: string }): ReactElement | null {
   const t = useStrings(strings);
   switch (b.k) {
     case 'user': {
-      const on = rowActionsOn(b, row);
+      const on = rowActionsOn(b, row).filter((a) => a !== 'retry' || !retryBelow);
       return (
         <Box dir="column" shrink={0}>
           {/* Your message: a rail, who wrote it and when, then its words (an action's request with its context folded). */}
@@ -126,7 +140,7 @@ function Block({ b, turnMenu, row, onReview, onSwitchModel, upgradeHref }: { b: 
                 <Author who="you" at={b.at} fallbackTime={b.area === 'recent' ? t('sv.earlier') : undefined} />
                 <MessageCopy text={sentCopy(b.text, b.files?.map((f) => f.name))} at="line" />
               </Box>
-              <SentText text={b.text} />
+              {b.text ? <SentText text={b.text} /> : null}
               {b.files && b.files.length > 0 ? (
                 <Text colour="muted">{t('sv.attSent') + ': ' + b.files.map((f) => (f.kind === 'image' ? '▣ ' : '▤ ') + f.name + (f.meta ? ` (${f.meta})` : '')).join(', ')}</Text>
               ) : null}
@@ -265,6 +279,7 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
   const waiting = snap.gates.filter((g) => g.decision === null);
   // What the person typed for a question that was already answered: its card stays, with the words, until they close it.
   const unused = useNotUsed(source, snap.blocks);
+  useKeepChatDrafts(source, snap);
   const box = useRef<ScrollBoxRenderable | null>(null);
   const [view, setView] = useState<View>({ top: 0, h: 24, w: 80, max: 0 });
   const measured = useRef(new Map<string, { w: number; h: number }>());
@@ -423,6 +438,15 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
   const items: ReactNode[] = [];
   const limitKey = limitKeyOf(blocks);
   const signInKey = signIn ? signInKeyOf(blocks) : null;
+  const asked = askedOf(blocks, signInKey);
+  const again = asked && rowActionsOn(asked, row).includes('retry') ? asked : null;
+  // Retry leaves the message only while Send again really stands below: the host may still ask for the sign-in that somebody did elsewhere.
+  const [againBelow, setAgainBelow] = useState(false);
+  const failure = signIn ? signInFailureOf(source.ref, blocks) : null;
+  // The failure whose cause the host says is put right (SignInTurn onOver): the host's part stands in its line's place. Never the next
+  // failure's line, though it may stand in the same row.
+  const [overFailure, setOverFailure] = useState<string | null>(null);
+  const onOver = useCallback((over: boolean) => setOverFailure(over ? failure : null), [failure]);
   let gap = 0, gapKey = '';
   const flushGap = () => { if (gap > 0) items.push(<Box key={'gap:' + gapKey} height={gap} shrink={0} />); gap = 0; };
   blocks.forEach((b, i) => {
@@ -438,10 +462,18 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
         onSize={(w, h) => onBlockSize(b.key, w, h)}
       >
         {agentLeads(blocks, i) ? <Author who="agent" name={agentName(snap.meta)} fallbackTime={b.area === 'recent' && blocks[i - 1]?.operation !== b.operation ? t('sv.earlier') : undefined} /> : null}
-        <Block b={b} turnMenu={turnMenu} row={row} onReview={onReview} onSwitchModel={onSwitchModel} upgradeHref={upgradeHref} />
+        {overFailure !== null && overFailure === failure && b.key === signInKey ? null
+          : <Block b={b} turnMenu={turnMenu} row={row} retryBelow={againBelow && b.key === again?.key} onReview={onReview} onSwitchModel={onSwitchModel} upgradeHref={upgradeHref} />}
         {b.key === limitKey ? limitOffer : null}
-        {/* The message's own row keeps its Retry here (the terminal has no row under the failure), so no second one is handed over. */}
-        {signIn && b.k === 'line' && b.key === signInKey ? signIn({ code: b.end?.code ?? '', text: '', at: blocks.reduce((x, y) => (y.k === 'user' ? y.at : x), 0), again: null }) : null}
+        {/* The turn's own message or none: another one above may have been answered long ago. */}
+        {signIn && b.k === 'line' && b.key === signInKey ? signIn({
+          code: b.end?.code ?? '',
+          text: asked?.text ?? '',
+          failure: failure ?? '',
+          failedAt: b.failedAt,
+          again: again ? <RowActions b={again} row={row} on={['retry']} onSendAgain={setAgainBelow} /> : null,
+          onOver,
+        }) : null}
       </Box>,
     );
   });

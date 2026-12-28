@@ -60,6 +60,28 @@ describe('Documents: Past purchases', { timeout: 90_000 }, () => {
     await waitFor(() => expect(within(g).queryByText('AI balance')).toBeNull(), T);
   });
 
+  it('another invoice opened before the answer stays open: the new one is only in the list', async () => {
+    const real = docRules().find((x) => x.route === docRoutes.generate)!.answer as (req: FixtureRequest) => FixtureAnswer;
+    let open!: () => void;
+    const gate = new Promise<void>((res) => { open = res; });
+    let asked = 0;
+    const slow = reply(docRoutes.generate, async (req) => {
+      asked += 1;
+      await gate;
+      return real(req);
+    });
+    const r = await renderPage(page, { path: PATH, rules: [slow] });
+    const q = await create('AI balance');
+    await userEvent.click(within(q).getByRole('button', { name: s['doc.gen.confirm'] }));
+    await waitFor(() => expect(asked).toBe(1), T);
+    await act(async () => { await r.router.navigate({ href: `${PATH}&docsel=${DOC_IDS.rental}` } as never); });
+    await act(async () => { open(); });
+    await waitFor(() => expect(gens()).toHaveLength(1), T);
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), T);
+    await act(async () => { await new Promise((done) => setTimeout(done, 200)); });
+    expect(r.router.state.location.search).toMatchObject({ docsel: DOC_IDS.rental });
+  });
+
   it('an answer naming the invoice the purchase already had (made meanwhile elsewhere) opens that invoice, of that purchase', async () => {
     // Another tab creates the invoice of the same purchase first; this send is answered with that invoice, replayed.
     const real = docRules().find((r) => r.route === docRoutes.generate)!.answer as (req: FixtureRequest) => FixtureAnswer;

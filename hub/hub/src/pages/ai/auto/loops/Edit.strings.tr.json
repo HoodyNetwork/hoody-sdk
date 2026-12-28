@@ -12,6 +12,8 @@
   "pause.title": "Bu döngüyü duraklatalım mı?",
   "pause.effect": "Sürdürünceye kadar çalışmaz.",
   "pause.note": "Sohbeti kimse açık tutmuyorsa sohbet kapatılabilir. Bu durumda döngü sona erer.",
+  "run.title": "Bu döngü hemen çalışsın mı?",
+  "run.effect": "Bu işlem döngüyü de yeniden açar.",
   "delete.title": "Bu döngüyü silelim mi?",
   "delete.effect": "Döngü durur ve kaldırılır. Sohbeti kalır.",
   "extend.title": "Döngünün bitiş zamanını değiştirin",

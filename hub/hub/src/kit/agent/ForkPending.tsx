@@ -17,6 +17,7 @@ import { useStrings } from '../strings';
 import type { ForkElsewhereCount } from './forkList';
 import { forkNow } from './forkNow';
 import type { ForkOutcome, ForkRowView } from './source';
+import menuStrings from './ForkMenu.strings.en.json';
 import strings from './ForkPending.strings.en.json';
 
 export interface ForkPendingProps {
@@ -26,8 +27,8 @@ export interface ForkPendingProps {
   check(k1: string): Promise<ForkOutcome>;
   /** Hides a row. Absent: no Hide. */
   hide?(k1: string): Promise<boolean>;
-  /** A Check that found the new chat. */
-  onOpened?(sid: string): void;
+  /** A Check that found the new chat. False: it was not opened (the person went on to another chat); a toast says it is there. */
+  onOpened?(sid: string): boolean;
   /** `omit`: hidden rows are not shown (a chat's band). `label`: they are, labelled Hidden (the AI page's list). */
   hidden?: 'omit' | 'label';
   /** The unconfirmed forks of other computers and realms of the account, one line each. */
@@ -39,15 +40,18 @@ export interface ForkPendingProps {
 /** Show the status of a pending conversation fork. */
 export function ForkPending({ rows, check, hide, onOpened, hidden = 'omit', elsewhere = [], faqItem }: ForkPendingProps) {
   const t = useStrings(strings);
+  const tm = useStrings(menuStrings);
   const flush = Boolean(useListPane().rail);
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   const [said, setSaid] = useState<Readonly<Record<string, string>>>({});
   const shown = rows.filter((x) => hidden === 'label' || !x.hidden);
-  const press = (k1: string, title: string) => {
+  const press = (k1: string, title: string, turn: number | null) => {
     setBusy((b) => new Set(b).add(k1));
     void check(k1).then((raw) => {
       const o = forkNow(raw);
-      if (o.k === 'opened') onOpened?.(o.sid);
+      if (o.k === 'opened') {
+        if (onOpened?.(o.sid) === false) showToast({ title: turn === null ? tm('tm.wholeMade') : tm('tm.forkMade', { n: String(turn + 1) }), tone: 'ok' });
+      }
       else if (o.k === 'refused') {
         const lost = o.reason === 'gone' || o.reason === 'unconfirmed';
         showToast({ title: t('fp.result', { title }), body: o.words, tone: lost ? 'warn' : 'info', faq: lost && faqItem ? { item: faqItem, label: t('fp.more') } : undefined });
@@ -64,7 +68,7 @@ export function ForkPending({ rows, check, hide, onOpened, hidden = 'omit', else
         const line = x.mine ? t('fp.making') : checking ? t('fp.checking') : (said[x.k1] ?? t('fp.unconfirmed'));
         const actions = x.mine ? undefined : (
           <>
-            <Button size="sm" variant="secondary" isDisabled={checking} onPress={() => press(x.k1, title)}>{t('fp.check')}</Button>
+            <Button size="sm" variant="secondary" isDisabled={checking} onPress={() => press(x.k1, title, x.turn)}>{t('fp.check')}</Button>
             {hide && !x.hidden && <TextButton onPress={() => { void hide(x.k1); }}>{t('fp.hide')}</TextButton>}
           </>
         );

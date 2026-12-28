@@ -18,6 +18,7 @@ import './netns-first'; // the OS boundary before anything else (netns.term.test
 import { installGroupReaper, spawnGroup, stopGroup } from './child-group';
 import { LOCKFILES, globalChangeWhy, hashGlobalInputs } from './global-inputs';
 import { frameRefusal, REVEAL_CASES, secretToolsFor, type SecretTools } from './golden-guard';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { HUB, SRC, existingSibling, stemOf } from './resolve';
@@ -43,6 +44,7 @@ import { actionNoop, awaitText, debtListed, waitShown, WAIT_SIZE, waitTextProble
 import { replay, replayEnvOf, shotSteps, staticSkip, type ReplayStep } from './shot-replay';
 import { crashShown } from './crash-shown';
 import { sameAsDefault, sameAsDefaultProblems } from './same-as-default';
+import { casesOfPart, joinParts, parsePart, type CaseSeen, type PageDrawn, type Part, type SeenProblem } from './goldens-parts';
 import type * as BootMod from '../../src/term/app/boot';
 import { closureOf as importClosure } from './static-imports';
 
@@ -58,7 +60,7 @@ const layoutOnly = (cols: number, rows: number): boolean => cols === LAYOUT_SIZE
 export const GOLDEN_DIR = 'term-golden';
 
 export interface Problem { file: string; rule: string; message: string; fix: string }
-type ListKey = 'crashes' | 'placeholders' | 'holes' | 'traps' | 'domRefused' | 'domUnsupported' | 'consoleErrors' | 'tableFaults';
+export type ListKey = 'crashes' | 'placeholders' | 'holes' | 'traps' | 'domRefused' | 'domUnsupported' | 'consoleErrors' | 'tableFaults';
 const LISTS: readonly ListKey[] = ['crashes', 'placeholders', 'holes', 'traps', 'domRefused', 'domUnsupported', 'consoleErrors', 'tableFaults'];
 export type Allowance = { _doc?: string; untranslatable: number; /** Shots whose waitForText the frame lacks (wait-text.ts), owned rows. */ waitTextDebt?: WaitDebt[];
   /** States that draw the page's default screen (same-as-default.ts), reviewed rows. */ sameAsDefault?: string[] } & Record<ListKey, string[]>;
@@ -306,55 +308,60 @@ type Render = (opts: { page: string; fx: string | null; cols: number; rows: numb
  */
 /** runPageGoldens on the fixture clock, held for the run only (clock.ts holdFixtureClock): a test file that runs a
  *  page's goldens leaves the real clock to the next file. */
-export async function runPageGoldens(page: string, o: { update: boolean; render: Render; strict?: boolean; /** Also write every normalised frame here (<dir>/<page>/<file>): identity checks. */ framesOut?: string; /** Golden directory (tests): default the page's own. */ dir?: string; /** Loading states (tests): default the page's fixtures.ts `loadingStates`. */ loading?: string[]; /** The page's secret tools (tests: a canary); default secretToolsFor(page). */ secrets?: SecretTools; /** Reveal cases (tests): default REVEAL_CASES[page]. */ reveal?: readonly string[] }): Promise<PageResult> {
-  const release = holdFixtureClock();
-  try { return await runPageGoldensHeld(page, o); } finally { release(); }
+export async function runPageGoldens(page: string, o: Omit<DrawOptions, 'part'>): Promise<PageResult> {
+  return judgePage(page, [await drawPage(page, o)], { update: o.update, ...(o.dir ? { dir: o.dir } : {}) });
 }
-async function runPageGoldensHeld(page: string, o: { update: boolean; render: Render; strict?: boolean; /** Also write every normalised frame here (<dir>/<page>/<file>): identity checks. */ framesOut?: string; /** Golden directory (tests): default the page's own. */ dir?: string; /** Loading states (tests): default the page's fixtures.ts `loadingStates`. */ loading?: string[]; /** The page's secret tools (tests: a canary); default secretToolsFor(page). */ secrets?: SecretTools; /** Reveal cases (tests): default REVEAL_CASES[page]. */ reveal?: readonly string[] }): Promise<PageResult> {
+
+export interface DrawOptions { update: boolean; render: Render; strict?: boolean;
+  /** Also write every normalised frame here (<dir>/<page>/<file>): identity checks. */ framesOut?: string;
+  /** Golden directory (tests): default the page's own. */ dir?: string;
+  /** Loading states (tests): default the page's fixtures.ts `loadingStates`. */ loading?: string[];
+  /** The page's secret tools (tests: a canary); default secretToolsFor(page). */ secrets?: SecretTools;
+  /** Reveal cases (tests): default REVEAL_CASES[page]. */ reveal?: readonly string[];
+  /** The page as if it had only these cases (tests of the gate itself: two cases say as much as thirty); default casesOf(page). */ cases?: readonly Case[];
+  /** Draw only this part of the page's cases (goldens-parts.ts); default all of them. */ part?: Part }
+
+/** Draws a page's cases (all, or one part of them) on the fixture clock and says what each one showed. The verdict on
+ *  the page is judgePage's, over every part. */
+export async function drawPage(page: string, o: DrawOptions): Promise<PageDrawn> {
+  const release = holdFixtureClock();
+  try { return await drawPageHeld(page, o); } finally { release(); }
+}
+async function drawPageHeld(page: string, o: DrawOptions): Promise<PageDrawn> {
   const t0 = performance.now();
-  // The fixture clock (held by runPageGoldens) before anything loads a fixture module (the secrets read below does):
+  // The fixture clock (held by drawPage) before anything loads a fixture module (the secrets read below does):
   // see secrets.ts pageNeedles.
   const dir = o.dir ?? goldenDir(page);
-  const problems: Problem[] = [];
+  const head: Problem[] = [];
   const skipped: Record<string, string> = {};
-  const cases = await casesOf(page, skipped);
+  const cases = o.cases ? o.cases.map((c) => ({ ...c })) : await casesOf(page, skipped);
+  const all = cases.map((c) => ({ name: c.name, ...(c.state ? { state: true as const } : {}) }));
   // A `stateOpens` row must name a state other than the default (the default is the page's own first screen).
-  for (const k of Object.keys((await stateOpensOf(page)) ?? {})) {
+  for (const k of o.cases ? [] : Object.keys((await stateOpensOf(page)) ?? {})) {
     const c = cases.find((x) => x.state && x.name === k);
-    if (!c || c === cases[0]) problems.push({ file: rel(path.join(SRC, 'pages', page, 'fixtures.ts')), rule: 'state-opens-unknown', message: `"${page}" stateOpens names "${k}", which is ${c ? 'the default state' : 'no fixture state of the page'}`, fix: 'Name a state of `states` other than the default, or drop the row.' });
+    if (!c || c === cases[0]) head.push({ file: rel(path.join(SRC, 'pages', page, 'fixtures.ts')), rule: 'state-opens-unknown', message: `"${page}" stateOpens names "${k}", which is ${c ? 'the default state' : 'no fixture state of the page'}`, fix: 'Name a state of `states` other than the default, or drop the row.' });
   }
   const semMod = (await import(path.join(SRC, 'term/prim/semantics.ts'))) as typeof SemanticsMod;
   if (o.loading) for (const c of cases) { if (o.loading.includes(c.name)) c.loading = true; else delete c.loading; }
   const domMod = (await import(path.join(SRC, 'term/jsx/dom.ts'))) as typeof DomMod;
   const lc = (await import(path.join(SRC, 'term/prim/layoutcheck.ts'))) as typeof LayoutcheckMod;
   const tc = (await import(path.join(SRC, 'term/prim/TableCheck.ts'))) as typeof TableCheckMod;
-  const tableHits: TableHit[] = [];
-  const waitHits: WaitHit[] = [];
-  const waitJudged = new Set<string>();
   const waitDebt = readAllowance(page, dir)?.waitTextDebt ?? [];
-  const layout: Record<string, number> = {};
-  const timing = { boot: 0, mount: 0, settle: 0, settleFrames: 0 };
-  const layoutSeen = new Set<string>();
-  const now: Allowance = { crashes: [], placeholders: [], holes: [], traps: [], domRefused: [], domUnsupported: [], consoleErrors: [], tableFaults: [], untranslatable: 0 };
-  const sets = Object.fromEntries(LISTS.map((k) => [k, new Set<string>()])) as Record<ListKey, Set<string>>;
-  const crashes = new Map<string, string>();
-  const untranslatable = new Set<string>();
   // The page's fixture secrets (golden-guard.ts): a frame holding one is never stored, a stored one fails.
   let sec: SecretTools | null = null;
   try { sec = o.secrets ?? await secretToolsFor(page); } catch (e) {
-    problems.push({ file: rel(dir), rule: 'golden-secrets-unreadable', message: `the fixture secrets of "${page}" could not be read: ${keyOf(String((e as Error)?.message ?? e))}`, fix: 'Fix the page fixtures (scripts/term/secrets.ts pageNeedles reads them); no golden is judged without them.' });
+    head.push({ file: rel(dir), rule: 'golden-secrets-unreadable', message: `the fixture secrets of "${page}" could not be read: ${keyOf(String((e as Error)?.message ?? e))}`, fix: 'Fix the page fixtures (scripts/term/secrets.ts pageNeedles reads them); no golden is judged without them.' });
   }
   const refusal = (f: string) => frameRefusal(f, crashShown, sec);
   const reveal = new Set(o.reveal ?? REVEAL_CASES[page] ?? []);
   // Redact BEFORE keyOf: its digit folding (and the 160-character cut) would turn a secret into a near-copy that no
   // longer matches the needle.
   const keyR = (m: string): string => keyOf(sec ? sec.redact(m, sec.needles) : m);
-  const checked = new Set<string>();
-  let frames = 0;
-  let changed = 0;
-  const seen = new Set<string>();
-  const unstored: Record<string, string> = {};
-  const record = (s: PageSession): void => {
+  // What is returned (a part's file, allowance.json, GOLDEN_RESULT) never carries a fixture secret: error texts,
+  // placeholder names and crash messages pass the secrets gate's redaction first.
+  const red = (t: string): string => (sec ? sec.redact(t, sec.needles) : t);
+  const redProblem = (p: SeenProblem): SeenProblem => ({ ...p, message: red(p.message), fix: red(p.fix) });
+  const record = (s: PageSession, sets: Record<ListKey, Set<string>>, untranslatable: Set<string>): void => {
     for (const r of s.placeholders.rendered) sets.placeholders.add(r.name);
     for (const r of s.placeholders.touched) sets.holes.add(r.name);
     for (const k of Object.keys(s.dom.refused)) sets.domRefused.add(k);
@@ -364,9 +371,27 @@ async function runPageGoldensHeld(page: string, o: { update: boolean; render: Re
     for (const e of s.errors) if (!ACT_WARNING.test(e) && !/TERM_GLOBAL/.test(e)) sets.consoleErrors.add(keyR(e));
   };
   let noOriginAdded = false;
-  // The frames of each state case by size, as compared (same-as-default.ts).
-  const stateFrames = new Map<string, Map<string, string>>();
-  for (const c of cases) {
+  const drawn: CaseSeen[] = [];
+  const queue = casesOfPart(cases, o.part);
+  for (const { at, c } of queue) {
+    // Everything one case shows is collected for that case alone: no case's verdict here depends on another one.
+    const problems: SeenProblem[] = [];
+    const tableHits: TableHit[] = [];
+    const waitHits: WaitHit[] = [];
+    const waitJudged = new Set<string>();
+    const layout: Record<string, number> = {};
+    const timing = { boot: 0, mount: 0, settle: 0, settleFrames: 0 };
+    const layoutSeen = new Set<string>();
+    const sets = Object.fromEntries(LISTS.map((k) => [k, new Set<string>()])) as Record<ListKey, Set<string>>;
+    const crashes = new Map<string, string>();
+    const untranslatable = new Set<string>();
+    const checked = new Set<string>();
+    const seen = new Set<string>();
+    const unstored: Record<string, string> = {};
+    // The case's frames by size, as compared (same-as-default.ts): their hashes, which say "the same" as well.
+    const stateFrames: Record<string, string> = {};
+    let frames = 0;
+    let changed = 0;
     for (const [cols, rows] of sizesOf(c)) {
       if (skipped[c.name]) break;
       const file = path.join(dir, `${fileSafe(c.name)}.${cols}x${rows}.txt`);
@@ -403,7 +428,7 @@ async function runPageGoldensHeld(page: string, o: { update: boolean; render: Re
             const k = `trap|${t}`;
             if (layoutSeen.has(k)) continue;
             layoutSeen.add(k);
-            problems.push({ file: rel(file), rule: 'trap', message: diag(`"${page}" case "${c.name}" at ${cols}x${rows} reads the DOM global ${t} during its replayed action: the live terminal Hub crashes there`, 600), fix: 'Route the read through hostEnv() (src/term/env) or a .term sibling of the reading module. No allowance accepts a trap.' });
+            problems.push({ once: k, file: rel(file), rule: 'trap', message: diag(`"${page}" case "${c.name}" at ${cols}x${rows} reads the DOM global ${t} during its replayed action: the live terminal Hub crashes there`, 600), fix: 'Route the read through hostEnv() (src/term/env) or a .term sibling of the reading module. No allowance accepts a trap.' });
           }
           for (const f of s.failures) if (!crashes.has(c.name)) crashes.set(c.name, keyR(`${f.message}${f.where ? ` (in ${f.where})` : ''}`));
           if (traps.length) why += ` (a DOM-global trap fired during the replay: ${traps[0]})`;
@@ -416,18 +441,19 @@ async function runPageGoldensHeld(page: string, o: { update: boolean; render: Re
       }
       try {
         frames++;
-        record(s);
+        record(s, sets, untranslatable);
         // Strict-global traps (every case is drawn strict, as a live mount): a hard fail no allowance accepts. The live
         // terminal crashes on the same read, so a frame drawn past it would show a page that never appears.
         for (const t of s.trapsAt) {
           const k = `trap|${t}`;
           if (layoutSeen.has(k)) continue;
           layoutSeen.add(k);
-          problems.push({ file: rel(file), rule: 'trap', message: diag(`"${page}" case "${c.name}" at ${cols}x${rows} reads the DOM global ${t}: the live terminal Hub crashes there`, 600), fix: 'Route the read through hostEnv() (src/term/env) or a .term sibling of the reading module. No allowance accepts a trap.' });
+          problems.push({ once: k, file: rel(file), rule: 'trap', message: diag(`"${page}" case "${c.name}" at ${cols}x${rows} reads the DOM global ${t}: the live terminal Hub crashes there`, 600), fix: 'Route the read through hostEnv() (src/term/env) or a .term sibling of the reading module. No allowance accepts a trap.' });
         }
         // A frame that shows the fixture origin draws a hand-off's link form: the same case also runs with no origin
         // (`<case>-no-origin`), once per page, so the path form a host without a web origin gets has its golden too.
-        if (c.webOrigin !== null && !noOriginAdded && handoffShown(s.frame)) { noOriginAdded = true; cases.push({ ...c, name: `${c.name}-no-origin`, webOrigin: null }); }
+        // A part draws it for the first such case of its own; judgePage keeps the page's first one.
+        if (c.webOrigin !== null && !noOriginAdded && handoffShown(s.frame)) { noOriginAdded = true; queue.push({ at, c: { ...c, name: `${c.name}-no-origin`, webOrigin: null } }); }
         const shown = crashShown(s.frame);
         if (shown && !crashes.has(c.name)) crashes.set(c.name, keyR(shown));
         for (const f of s.failures) if (!crashes.has(c.name)) crashes.set(c.name, keyR(`${f.message}${f.where ? ` (in ${f.where})` : ''}`));
@@ -450,14 +476,14 @@ async function runPageGoldensHeld(page: string, o: { update: boolean; render: Re
           const k = `${f.kind}|${f.path}`;
           if (layoutSeen.has(k)) continue;
           layoutSeen.add(k);
-          problems.push({ file: rel(file), rule: `layout-${f.kind}`, message: diag(`"${page}" case "${c.name}" at ${cols}x${rows}: ${f.path}: ${f.detail}`, 600), fix: f.kind === 'overdraw' ? 'Two siblings share cells: give the row room to wrap (`wrap`), or let one side shrink with a truncating Text, or drop the one that does not fit (`<Box drops>`).' : f.kind === 'offscreen' ? 'The root must be exactly the terminal (src/term/prim mount): a fault of the mount in src/term/prim, not of the page.' : f.kind === 'explosion' ? 'A box laid out many screens tall or wide: a percentage of an indefinite size, or a loop of sizes. It is a fault of src/term/prim (layout or clipping), not of the page: report it with this path.' : f.kind === 'scrolled-open' ? 'Something scrolled the page on open: a focus the person did not ask for, or a scroll effect. A page opens at the top.' : f.kind === 'popup-clipped' ? 'An absolutely placed popup is cut by the boxes around it (every box clips): put it on the overlay Layer (prim/Overlay `Layer` + `useAnchor`).' : 'Content laid out past its box is lost: make room (wrap, scroll) or declare the box drops what does not fit (`<Box drops>`, a truncating Text).' });
+          problems.push({ once: k, file: rel(file), rule: `layout-${f.kind}`, message: diag(`"${page}" case "${c.name}" at ${cols}x${rows}: ${f.path}: ${f.detail}`, 600), fix: f.kind === 'overdraw' ? 'Two siblings share cells: give the row room to wrap (`wrap`), or let one side shrink with a truncating Text, or drop the one that does not fit (`<Box drops>`).' : f.kind === 'offscreen' ? 'The root must be exactly the terminal (src/term/prim mount): a fault of the mount in src/term/prim, not of the page.' : f.kind === 'explosion' ? 'A box laid out many screens tall or wide: a percentage of an indefinite size, or a loop of sizes. It is a fault of src/term/prim (layout or clipping), not of the page: report it with this path.' : f.kind === 'scrolled-open' ? 'Something scrolled the page on open: a focus the person did not ask for, or a scroll effect. A page opens at the top.' : f.kind === 'popup-clipped' ? 'An absolutely placed popup is cut by the boxes around it (every box clips): put it on the overlay Layer (prim/Overlay `Layer` + `useAnchor`).' : 'Content laid out past its box is lost: make room (wrap, scroll) or declare the box drops what does not fit (`<Box drops>`, a truncating Text).' });
         }
         if (c.loading && s.settled) problems.push({ file: rel(file), rule: 'loading-settled', message: `"${page}" case "${c.name}" is declared a loading state (fixtures.ts loadingStates) but settled at ${cols}x${rows}`, fix: 'Remove it from `loadingStates` in the page\'s fixtures.ts (it is an ordinary state), or make the fixture keep loading.' });
         if (!s.settled && !c.loading) problems.push({ file: rel(file), rule: 'unsettled', message: `unsettled: ${s.pendingText ?? 'unknown'} ("${page}" case "${c.name}" at ${cols}x${rows} did not settle before its deadline)`, fix: 'A query that never answers, a short timer re-armed for ever (a deliberate loading state: list it in `loadingStates` of the page\'s fixtures.ts), a loop of renders or a lazy view that never resolves: find it with `bun scripts/term/render.ts --page <id> --fx <state>`.' });
         // LAYOUT_SIZE: judged by the layout and table gates above, never stored or compared.
         if (layoutOnly(cols, rows)) continue;
         const got = normal(s.frame);
-        if (c.state && c.webOrigin !== null) { if (!stateFrames.has(c.name)) stateFrames.set(c.name, new Map()); stateFrames.get(c.name)!.set(`${cols}x${rows}`, got); }
+        if (c.state && c.webOrigin !== null) stateFrames[`${cols}x${rows}`] = createHash('sha256').update(got).digest('hex');
         // A shot's waitForText (wait-text.ts): waited for above at every size; a `-no-origin` repeat is not judged. One
         // hit per case. An acting shot's text was waited for on the page before its steps.
         if (waits && atWait) waitJudged.add(c.name);
@@ -517,51 +543,88 @@ async function runPageGoldensHeld(page: string, o: { update: boolean; render: Re
         s.close();
       }
     }
+    // A case whose render threw never reached the comparison: its stored golden is still judged.
+    for (const f of [...seen].filter((x) => !checked.has(x) && fs.existsSync(path.join(dir, x)))) {
+      const r = refusal(fs.readFileSync(path.join(dir, f), 'utf8'));
+      if (r && o.update && r.kind === 'crash') fs.unlinkSync(path.join(dir, f));
+      else if (r) problems.push({ file: rel(path.join(dir, f)), rule: `golden-${r.kind}-stored`, message: `the stored golden ${f} of "${page}" is not a page (${r.why})`, fix: `\`bun scripts/term/check.ts --page ${page} --update\` removes a crash frame; a secret must be fixed in the page.` });
+    }
+    const crash = crashes.get(c.name);
+    drawn.push({ at, name: c.name, ...(c.state ? { state: true } : {}), ...(c.webOrigin === null ? { noOrigin: true } : {}), ...(crash === undefined ? {} : { crash: red(crash) }), frames, changed, problems: problems.map(redProblem),
+      lists: Object.fromEntries(LISTS.map((k) => [k, [...new Set([...sets[k]].map(red))]])) as Record<ListKey, string[]>, untranslatable: [...untranslatable],
+      tableHits: tableHits.map((h) => ({ ...h, path: red(h.path), detail: red(h.detail) })), waitHits: waitHits.map((h) => ({ ...h, text: red(h.text) })), waitJudged: waitJudged.has(c.name), layout, timing, files: [...seen], unstored, stateFrames });
   }
   // Every case above is drawn strict (render.ts default): the old separate strict pass is gone (`strict` is ignored;
   // the CLI refuses --no-strict).
-  if (fs.existsSync(dir)) {
+  return { page, ...(o.part ? { part: o.part } : {}), all, head: head.map(redProblem), cases: drawn, skipped, closure: await closureOf(), ms: Math.round(performance.now() - t0) };
+}
+
+/** The verdict on a page from what its cases showed, drawn in one process or in parts: the same rules, over the same
+ *  records in the page's own order. It draws nothing and loads no page. A case no part drew, or two did, is a problem:
+ *  a part that is missing never reads as a green page. */
+export async function judgePage(page: string, parts: readonly PageDrawn[], o: { update: boolean; dir?: string }): Promise<PageResult> {
+  diag = ((await import(path.join(SRC, 'term/prim/safe.ts'))) as typeof SafeMod).safeDiagnostic;
+  const dir = o.dir ?? goldenDir(page);
+  const whole = joinParts(page, parts, rel(dir));
+  const { all, drawn, skipped } = whole;
+  // A page with a part missing is judged no further than what was drawn, and --update never drops a row or a file on it.
+  const update = o.update && whole.complete;
+  const problems: Problem[] = [...whole.problems];
+  const layout: Record<string, number> = {};
+  const timing = { boot: 0, mount: 0, settle: 0, settleFrames: 0 };
+  const now: Allowance = { crashes: [], placeholders: [], holes: [], traps: [], domRefused: [], domUnsupported: [], consoleErrors: [], tableFaults: [], untranslatable: 0 };
+  const sets = Object.fromEntries(LISTS.map((k) => [k, new Set<string>()])) as Record<ListKey, Set<string>>;
+  const crashes = new Map<string, string>();
+  const untranslatable = new Set<string>();
+  const seen = new Set<string>();
+  const unstored: Record<string, string> = {};
+  const once = new Set<string>();
+  for (const c of drawn) {
+    // A fault of the shell or the layout shows in many cases: named once, at its first case.
+    for (const { once: k, ...p } of c.problems) { if (k !== undefined) { if (once.has(k)) continue; once.add(k); } problems.push(p); }
+    for (const k of LISTS) for (const x of c.lists[k]) sets[k].add(x);
+    for (const x of c.untranslatable) untranslatable.add(x);
+    for (const [k, n] of Object.entries(c.layout)) layout[k] = (layout[k] ?? 0) + n;
+    for (const k of ['boot', 'mount', 'settle', 'settleFrames'] as const) timing[k] += c.timing[k];
+    if (c.crash !== undefined) crashes.set(c.name, c.crash);
+    for (const f of c.files) seen.add(f);
+    Object.assign(unstored, c.unstored);
+  }
+  const frames = drawn.reduce((n, c) => n + c.frames, 0);
+  const changed = drawn.reduce((n, c) => n + c.changed, 0);
+  if (whole.complete && fs.existsSync(dir)) {
     for (const f of fs.readdirSync(dir)) {
-      if (!f.endsWith('.txt')) continue;
-      // A case whose render threw never reached the comparison: its stored golden is still judged.
-      if (seen.has(f) && !checked.has(f)) {
-        const r = refusal(fs.readFileSync(path.join(dir, f), 'utf8'));
-        if (r && o.update && r.kind === 'crash') fs.unlinkSync(path.join(dir, f));
-        else if (r) problems.push({ file: rel(path.join(dir, f)), rule: `golden-${r.kind}-stored`, message: `the stored golden ${f} of "${page}" is not a page (${r.why})`, fix: `\`bun scripts/term/check.ts --page ${page} --update\` removes a crash frame; a secret must be fixed in the page.` });
-        continue;
-      }
-      if (seen.has(f)) continue;
-      if (o.update) fs.unlinkSync(path.join(dir, f));
+      if (!f.endsWith('.txt') || seen.has(f)) continue;
+      if (update) fs.unlinkSync(path.join(dir, f));
       else problems.push({ file: rel(path.join(dir, f)), rule: 'golden-stale', message: `golden of a case or size no longer drawn: ${f}`, fix: `\`bun scripts/term/check.ts --page ${page} --update\` removes it.` });
     }
   }
-  const table = tableProblems(page, rel(path.join(dir, 'allowance.json')), tableHits, readAllowance(page, dir)?.tableFaults ?? [], { complete: crashes.size === 0, update: o.update });
+  // Listed debt that no longer happens is known to be stale only when every case was drawn.
+  const complete = whole.complete && crashes.size === 0;
+  const tableHits = drawn.flatMap((c) => c.tableHits);
+  const waitJudged = new Set(drawn.filter((c) => c.waitJudged).map((c) => c.name));
+  const table = tableProblems(page, rel(path.join(dir, 'allowance.json')), tableHits, readAllowance(page, dir)?.tableFaults ?? [], { complete, update });
   for (const x of table.seen) sets.tableFaults.add(x);
-  // What is kept (allowance.json) or printed (GOLDEN_RESULT) never carries a fixture secret: error texts, placeholder
-  // names and crash messages pass the secrets gate's redaction before they are compared, stored or returned.
-  const red = (t: string): string => (sec ? sec.redact(t, sec.needles) : t);
-  for (const k of LISTS) now[k] = [...new Set([...sets[k]].map(red))];
-  for (const [k, v] of crashes) crashes.set(k, red(v));
-  sets.placeholders = new Set(now.placeholders);
+  for (const k of LISTS) now[k] = [...sets[k]];
   // A crash is allowed by case AND message (`<case> — <message>`): a new throw in an allowed case is a new crash.
   now.crashes = [...crashes].map(([k, v]) => crashKey(k, v));
   now.untranslatable = untranslatable.size;
   const was = readAllowance(page, dir);
   const allowFile = rel(path.join(dir, 'allowance.json'));
-  const wait = waitTextProblems(page, allowFile, waitHits.map((h) => ({ ...h, text: red(h.text) })), waitJudged, was?.waitTextDebt ?? [], { complete: crashes.size === 0, update: o.update });
+  const wait = waitTextProblems(page, allowFile, drawn.flatMap((c) => c.waitHits), waitJudged, was?.waitTextDebt ?? [], { complete, update });
   // A state case that draws the default screen (same-as-default.ts): judged on the two stored sizes every case has.
   const stdSizes = new Set(SIZES.map(([c, r]) => `${c}x${r}`));
-  const std = (m: Map<string, string> | undefined): Map<string, string> => new Map([...(m ?? [])].filter(([k]) => stdSizes.has(k)));
-  const defName = cases[0]!.name;
-  const sameNow = sameAsDefault(std(stateFrames.get(defName)), new Map(cases.filter((c) => c.state && c.name !== defName && c.webOrigin !== null && stateFrames.has(c.name)).map((c) => [c.name, std(stateFrames.get(c.name))])));
-  const same = sameAsDefaultProblems(page, allowFile, sameNow, new Set(cases.filter((c) => c.state).map((c) => c.name)), was?.sameAsDefault ?? [], { complete: crashes.size === 0, update: o.update });
+  const std = (m: Record<string, string> | undefined): Map<string, string> => new Map(Object.entries(m ?? {}).filter(([k]) => stdSizes.has(k)));
+  const defName = all[0]?.name; // none when no part came back: joinParts says so
+  const sameNow = sameAsDefault(std(drawn.find((c) => c.name === defName)?.stateFrames), new Map(drawn.filter((c) => c.state && c.name !== defName && !c.noOrigin && Object.keys(c.stateFrames).length > 0).map((c) => [c.name, std(c.stateFrames)])));
+  const same = sameAsDefaultProblems(page, allowFile, sameNow, new Set([...all, ...drawn].filter((c) => c.state).map((c) => c.name)), was?.sameAsDefault ?? [], { complete, update });
   // A first allowance is written by --update with what the page shows today, this list too.
-  if (was || !o.update) problems.push(...same.problems);
+  if (was || !update) problems.push(...same.problems);
   if (!was && sameNow.length) now.sameAsDefault = sameNow;
   // A page with no allowance file yet: its misses are new (the debt was seeded once).
   if (!was) problems.push(...wait.problems);
   if (!was) {
-    if (o.update) writeAllowance(page, now, dir);
+    if (update) writeAllowance(page, now, dir);
     else problems.push({ file: allowFile, rule: 'allowance-missing', message: `page "${page}" has no allowance file`, fix: `\`bun scripts/term/check.ts --page ${page} --update\` writes the first one; review it like code.` });
   } else {
     const fixOf: Record<ListKey, string> = {
@@ -586,8 +649,8 @@ async function runPageGoldensHeld(page: string, o: { update: boolean; render: Re
       if (grew.length) problems.push({ file: allowFile, rule: `new-${k}`, message: diag(`page "${page}" now has ${k} not in its allowance: ${grew.join(', ')}`, 1200), fix: fixOf[k] });
     }
     if (now.untranslatable > was.untranslatable) problems.push({ file: allowFile, rule: 'untranslatable-grew', message: `page "${page}" uses ${now.untranslatable} untranslatable classes (allowed ${was.untranslatable}): ${[...untranslatable].slice(0, 6).join(', ')}`, fix: 'Simplify the CSS (see the css-translate report) or port the component.' });
-    if (o.update) {
-      const shrunk = { untranslatable: Math.min(was.untranslatable, now.untranslatable) } as Allowance;
+    if (update) {
+      const shrunk ={ untranslatable: Math.min(was.untranslatable, now.untranslatable) } as Allowance;
       for (const k of LISTS) shrunk[k] = was[k].filter((x) => now[k].includes(x));
       // Crashes: what is allowed now, keyed by case and message (an entry from before the key rule, a bare case name,
       // is re-keyed to the crash its case shows today: never a new case).
@@ -597,10 +660,8 @@ async function runPageGoldensHeld(page: string, o: { update: boolean; render: Re
       writeAllowance(page, shrunk, dir);
     }
   }
-  // Problem text never carries a fixture secret (a diff line, an error message): the secrets gate's redaction.
-  if (sec) for (const p of problems) { p.message = sec.redact(p.message, sec.needles); p.fix = sec.redact(p.fix, sec.needles); }
-  return { page, states: cases.filter((c) => c.state && c.webOrigin !== null).map((c) => c.name), cases: cases.map((c) => c.name), crashes: Object.fromEntries(crashes), frames, changed, problems, zeroPlaceholders: sets.placeholders.size === 0, placeholders: [...sets.placeholders].sort(), ms: Math.round(performance.now() - t0), layout, timing,
-    closure: await closureOf(), tableSeen: table.seen, skipped, frameFiles: [...seen].sort(), unstored };
+  return { page, states: all.filter((c) => c.state).map((c) => c.name), cases: [...all.map((c) => c.name), ...drawn.filter((c) => c.noOrigin).map((c) => c.name)], crashes: Object.fromEntries(crashes), frames, changed, problems, zeroPlaceholders: sets.placeholders.size === 0, placeholders: [...sets.placeholders].sort(), ms: parts.reduce((n, p) => n + p.ms, 0), layout, timing,
+    closure: [...new Set(parts.flatMap((p) => p.closure))].sort(), tableSeen: table.seen, skipped, frameFiles: [...seen].sort(), unstored };
 }
 
 // ── Many pages ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -731,7 +792,7 @@ export function affectedPages(ids: readonly string[]): { id: string; why: string
   return out;
 }
 
-export interface PagesRun { results: PageResult[]; died: Problem[]; ms: number }
+export interface PagesRun { results: PageResult[]; died: Problem[]; ms: number; /** What single parts showed (`part`): not judged. */ drawn?: PageDrawn[] }
 
 /** The line a page's golden child writes to stderr once its first frame is drawn (runGoldenPages' watchdog). */
 export const FIRST_FRAME_MARK = 'GOLDEN_FIRST_FRAME';
@@ -769,19 +830,24 @@ export async function readWatching(stream: ReadableStream<Uint8Array>, onMark: (
 }
 /** The command line of one page's child run. Every frame is drawn strict: there is no option to ask otherwise (the child
  *  refuses --no-strict, exit 2). */
-export function pageRunCommand(id: string, o: { update?: boolean; framesOut?: string }): string[] {
-  return ['nice', '-n', '10', 'bun', path.join(HUB, 'scripts/term/goldens.ts'), '--page', id, ...(o.update ? ['--update'] : []), ...(o.framesOut ? ['--frames-out', o.framesOut] : [])];
+export function pageRunCommand(id: string, o: { update?: boolean; framesOut?: string; part?: Part }): string[] {
+  return ['nice', '-n', '10', 'bun', path.join(HUB, 'scripts/term/goldens.ts'), '--page', id, ...(o.part ? ['--part', `${o.part.k}/${o.part.n}`] : []), ...(o.update ? ['--update'] : []), ...(o.framesOut ? ['--frames-out', o.framesOut] : [])];
 }
-export async function runGoldenPages(ids: readonly string[], o: { jobs?: number; update?: boolean; framesOut?: string; quiet?: boolean; env?: Record<string, string> }): Promise<PagesRun> {
+/** `parts`: every page is drawn in that many processes and judged from all of them (goldens-parts.ts); `part`: only that
+ *  part of each page is drawn and returned in `drawn`, with no verdict (judgePage gives it, from every part). */
+export async function runGoldenPages(ids: readonly string[], o: { jobs?: number; update?: boolean; framesOut?: string; quiet?: boolean; env?: Record<string, string>; parts?: number; part?: Part }): Promise<PagesRun> {
   const t0 = performance.now();
   const sd = ((await import(path.join(SRC, 'term/prim/safe.ts'))) as typeof SafeMod).safeDiagnostic;
-  const queue = [...ids];
+  const n = o.part ? 1 : Math.max(1, o.parts ?? 1);
+  const queue = ids.flatMap((id): { id: string; part?: Part }[] => o.part ? [{ id, part: o.part }] : n === 1 ? [{ id }] : Array.from({ length: n }, (_, i) => ({ id, part: { k: i + 1, n } })));
   const results: PageResult[] = [];
+  const drawn: PageDrawn[] = [];
   const died: Problem[] = [];
   const env = { ...process.env, NODE_ENV: 'test', FORCE_COLOR: '0', ...(o.env ?? {}) };
   const worker = async (): Promise<void> => {
-    for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
-      const cmd = pageRunCommand(id, o);
+    for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+      const { id, part } = next;
+      const cmd = pageRunCommand(id, { ...o, part });
       // Its own process group (child-group.ts): a signal to the runner (check.ts, or this file's CLI) stops it too.
       const p = spawnGroup(cmd, { cwd: HUB, env });
       let killed = false;
@@ -805,7 +871,11 @@ export async function runGoldenPages(ids: readonly string[], o: { jobs?: number;
         continue;
       }
       let r: PageResult;
-      try { r = JSON.parse(line.slice('GOLDEN_RESULT '.length)) as PageResult; } catch (e) {
+      try {
+        const got = JSON.parse(line.slice('GOLDEN_RESULT '.length)) as PageResult | PageDrawn;
+        if (part) { drawn.push(got as PageDrawn); continue; }
+        r = got as PageResult;
+      } catch (e) {
         died.push({ file: `src/pages/${id}`, rule: 'crash', message: sd(`the golden run of "${id}" printed an unreadable result (exit ${code}, ${line.length} characters): ${String((e as Error).message)}`, 400), fix: `\`NODE_ENV=test bun scripts/term/goldens.ts --page ${id}\` and look at its last line.` });
         continue;
       }
@@ -814,6 +884,15 @@ export async function runGoldenPages(ids: readonly string[], o: { jobs?: number;
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, o.jobs ?? 1) }, worker));
+  // One part alone is no page: nothing is judged and nothing recorded.
+  if (o.part) return { results, died, drawn, ms: Math.round(performance.now() - t0) };
+  for (const id of n > 1 ? ids : []) {
+    const parts = drawn.filter((d) => d.page === id);
+    if (!parts.length) continue; // every part died: each is named in `died`
+    const r = await judgePage(id, parts, { update: o.update ?? false });
+    results.push(r);
+    if (!o.quiet) process.stdout.write(`  ${summaryRow(r)}\n`);
+  }
   results.sort((a, b) => a.page.localeCompare(b.page));
   // Record every page's run, green or red (its closure's hashes), for --affected; a page whose run died loses its
   // record (it runs next time). An identity run (--frames-out without --update) records nothing.
@@ -848,9 +927,13 @@ export function summaryRow(r: PageResult): string {
 
 // CLI
 //   bun scripts/term/goldens.ts --page <id> [--update] [--frames-out <dir>]   (--no-strict is refused, exit 2)
-//       one page in this process; last stdout line `GOLDEN_RESULT <json>`
-//   bun scripts/term/goldens.ts [--pages a,b | --affected] [--jobs N] [--update] [--frames-out <dir>] [--json f]
-//       many pages, one process each (default jobs 1); prints the selection and a per-page summary
+//       one page in this process; last stdout line `GOLDEN_RESULT <json>`. With --part k/n: only that part, not judged
+//   bun scripts/term/goldens.ts [--pages a,b | --affected] [--jobs N] [--parts N] [--update] [--frames-out <dir>] [--json f]
+//       many pages, one process each (default jobs 1), or N processes each (--parts); prints the selection and a per-page summary
+//   bun scripts/term/goldens.ts --pages <id> --part k/n --out <file>
+//       one part of one page, watched as a page is; what its cases showed goes to <file>. Exit 0 = drawn, no verdict
+//   bun scripts/term/goldens.ts --join <file>,<file>,... [--json f]
+//       the verdict on one page from the files of all of its parts (`-`: from standard input, one part a line); draws nothing
 if (import.meta.main) {
   installGroupReaper();
   const arg = (n: string): string | undefined => { const i = process.argv.indexOf('--' + n); return i >= 0 ? process.argv[i + 1] : undefined; };
@@ -859,13 +942,35 @@ if (import.meta.main) {
   if (process.argv.includes('--no-strict')) { process.stderr.write('--no-strict is refused: every frame is drawn with the strict DOM-global traps, as the live mount runs.\n'); process.exit(2); }
   const strict = true;
   const framesOut = arg('frames-out');
+  // Fail closed: a part that can not be read never becomes a whole page, nor a page a part.
+  const refuse = (why: string): never => { process.stderr.write(`goldens: ${why}\n`); process.exit(2); };
+  const part = process.argv.includes('--part') ? parsePart(arg('part') ?? '') ?? refuse(`--part ${arg('part')} is no part (k/n, k from 1 to n)`) : undefined;
+  const parts = process.argv.includes('--parts') ? Number(arg('parts')) : 1;
+  if (!Number.isInteger(parts) || parts < 1 || parts > 99 || (part && parts > 1)) refuse('--parts takes a whole number from 1 to 99, and never goes with --part');
+  if (process.argv.includes('--join')) {
+    // `-`: the parts come on standard input, one a line (nothing is written into the tree then).
+    const from = arg('join') ?? '';
+    const texts = from === '-' ? fs.readFileSync(0, 'utf8').split('\n').filter(Boolean).map((text, i): [string, () => string] => [`on line ${i + 1}`, () => text]) : from.split(',').filter(Boolean).map((f): [string, () => string] => [f, () => fs.readFileSync(f, 'utf8')]);
+    const read = texts.map(([name, text]) => {
+      try { return JSON.parse(text()) as PageDrawn; } catch (e) { return refuse(`the part ${name} can not be read: ${String((e as Error).message)}`); }
+    });
+    const id = read[0]?.page ?? refuse('--join takes the files of all parts of one page');
+    if (!allPageIds().includes(id) || update) refuse(update ? '--join never writes: draw the page with --parts and --update' : `no page ${id} in this tree`);
+    const r = await judgePage(id, read, { update: false });
+    const to = arg('json');
+    if (to) fs.writeFileSync(to, JSON.stringify(r, null, 1));
+    // As below: an immediate exit cuts a pipe after 128 KB, and with it the problems and the last line.
+    await new Promise<void>((res) => { process.stdout.write(`${r.problems.map((p) => `${p.file}  [pages/${p.rule}]  ${p.message}\n    -> ${p.fix}\n`).join('')}${summaryRow(r)}\n`, () => res()); });
+    process.exit(r.problems.length ? 1 : 0);
+  }
   if (page) {
     const { freezeClock, seedRandom } = await import('./clock');
     freezeClock();
     seedRandom();
     const { renderPage } = await import('./render');
     let drew = false;
-    const r = await runPageGoldens(page, { update, strict, render: async (o) => { const s = await renderPage(o); if (!drew) { drew = true; process.stderr.write(`${FIRST_FRAME_MARK}\n`); } return s; }, ...(framesOut ? { framesOut } : {}) });
+    const how: DrawOptions = { update, strict, render: async (o) => { const s = await renderPage(o); if (!drew) { drew = true; process.stderr.write(`${FIRST_FRAME_MARK}\n`); } return s; }, ...(framesOut ? { framesOut } : {}) };
+    const r = part ? await drawPage(page, { ...how, part }) : await runPageGoldens(page, how);
     // Exit only once the line is out: a large write to a pipe is cut by an immediate exit.
     await new Promise<void>((res) => { process.stdout.write('\nGOLDEN_RESULT ' + JSON.stringify(r) + '\n', () => res()); });
     process.exit(0);
@@ -878,7 +983,21 @@ if (import.meta.main) {
     ids = sel.map((x) => x.id);
   }
   const jobs = Math.max(1, Number(arg('jobs') ?? 1) || 1);
-  const r = await runGoldenPages(ids, { jobs, update, ...(framesOut ? { framesOut } : {}) });
+  if (part) {
+    const out = arg('out') ?? refuse('--part needs --out <file>');
+    if (ids.length !== 1 || arg('pages') !== ids[0]) refuse('--part draws one page of this tree: --pages <id>');
+    // Before the first frame: a file that can not be written there (netns.sh shows a run only its own tree) is said now, and
+    // one that stays empty is no part.
+    try { fs.writeFileSync(out, ''); } catch (e) { refuse(`--out ${out} can not be written: ${String((e as Error).message)}`); }
+    const r = await runGoldenPages(ids, { part, update, ...(framesOut ? { framesOut } : {}) });
+    const d = r.drawn?.[0];
+    for (const p of r.died) process.stdout.write(`${p.file}  [pages/${p.rule}]  ${p.message}\n    -> ${p.fix}\n`);
+    if (!d) process.exit(1);
+    fs.writeFileSync(out, JSON.stringify(d));
+    process.stdout.write(`part ${part.k}/${part.n} of ${d.page}: ${d.cases.length} of ${d.all.length} cases, ${d.cases.reduce((a, c) => a + c.frames, 0)} frames in ${(r.ms / 1000).toFixed(0)} s, ${d.cases.reduce((a, c) => a + c.problems.length, 0)} problems so far (no verdict: --join gives it)\n`);
+    process.exit(0);
+  }
+  const r = await runGoldenPages(ids, { jobs, update, parts, ...(framesOut ? { framesOut } : {}) });
   const frames = r.results.reduce((a, x) => a + x.frames, 0);
   const problems = [...r.died, ...r.results.flatMap((x) => x.problems)];
   process.stdout.write(`\n${r.results.length} pages, ${frames} frames in ${(r.ms / 1000).toFixed(0)} s (jobs ${jobs}); ${problems.length} problems; zero placeholders: ${r.results.filter((x) => x.zeroPlaceholders).length}/${r.results.length}\n`);

@@ -1,5 +1,6 @@
 {
   "pane.label": "AI",
+  "pane.lead": "给这台电脑上的智能体分配任务，或和模型聊天。",
   "pane.newChat": "新建聊天",
   "pane.resize": "调整聊天列表大小",
   "pane.search": "搜索聊天",

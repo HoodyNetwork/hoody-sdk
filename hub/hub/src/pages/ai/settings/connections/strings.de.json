@@ -1,6 +1,6 @@
 {
   "title": "GitHub-Konten",
-  "subtitle": "Agenten klonen Repositorys, erstellen Commits und pushen Änderungen mit dem Konto, das in Gebrauch ist. Die Zugriffstoken bleiben auf diesem Computer und werden nie angezeigt.",
+  "subtitle": "Agenten klonen Repositorys, erstellen Commits und pushen Änderungen mit dem Konto, das in Gebrauch ist. Der Hub zeigt dessen Token nie an, aber Agenten können eine Kopie lesen, die in einem Checkout liegt.",
   "place": "Welche Konten",
   "place.realm": "Dieses Realm",
   "place.global": "Global",

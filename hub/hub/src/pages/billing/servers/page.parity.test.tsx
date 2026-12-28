@@ -19,9 +19,20 @@ describe('the hold after the term', () => {
     await renderPage(page, { path: '/billing?view=servers&sel=l01' });
     expect(await screen.findByText(holdWords(3))).toBeInTheDocument();
     expect(holdWords(3)).toMatch(/data is deleted/);
+    expect(holdWords(3)).toMatch(/run for the first 24 hours, then they are stopped until you extend/);
     await userEvent.click(screen.getByRole('radio', { name: /90 days/ }));
     expect(await screen.findByText(holdWords(7))).toBeInTheDocument();
     expect(screen.queryByText(holdWords(3))).toBeNull();
+  });
+
+  it('every language says that the computers stop after 24 hours, but not where the hold is one day', () => {
+    const files = import.meta.glob<Record<string, string>>('./strings.*.json', { eager: true, import: 'default' });
+    expect(Object.keys(files)).toHaveLength(12);
+    for (const [file, words] of Object.entries(files)) {
+      const held = Object.entries(words).filter(([k]) => k.startsWith('term.hold'));
+      expect(held.length, file).toBeGreaterThan(1);
+      for (const [k, text] of held) expect({ file, k, stops: text.includes('24') }).toEqual({ file, k, stops: !/(_zero|_one|\.none)$/.test(k) });
+    }
   });
 
   it('a 0-day hold still says the data is deleted when the term ends', async () => {

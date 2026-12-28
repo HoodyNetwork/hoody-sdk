@@ -338,7 +338,7 @@ function useDetailScrollInsets(inPane: boolean, hasFooter: boolean, hasTabs: boo
 }
 
 /** One object. As a full page it has a PageHeader; inside a ListDetail pane it draws the 64 px
- * DetailHeader with the pane control (Hide list / ×) instead. */
+ * DetailHeader with the pane control (×) instead. */
 export function DetailPage<K extends string = string>({ header, titleWraps, views, banner: givenBanner, notice: givenNotice, tabs: givenTabs, tabParam = 'tab', aside: givenAside, asideLabel, menu, menuLabel, footer: givenFooter, accent, faq: givenQuestions, onSelectQuestions, state, empty, children: givenChildren, arrangement, blocks, className }: DetailPageProps<K>) {
   const banner = keepSlot(givenBanner, 'banner', arrangement, blocks);
   const notice = keepSlot(givenNotice, 'notice', arrangement, blocks);
@@ -1372,7 +1372,7 @@ export function WizardPage({ header, steps, current, onStep, notice: givenNotice
               {footer && <div ref={flowFootRef} className={cx(s.wizardFooter, s.flowFooter)}>{footer}</div>}
             </div>
             {hasAside && !narrow ? (
-              <aside className={s.flowAside} aria-label={asideTitle}>
+              <aside className={s.flowAside} aria-label={asideTitle} data-bar-beside="">
                 {aside}
               </aside>
             ) : null}

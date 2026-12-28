@@ -4,7 +4,8 @@
 // with the Explain rules (output cap, no ensembles) and sends nothing when the judgement is not ok; the saved, default
 // and Hoody Free resolution and the price line are unchanged; no ensembles, no endpoint link; setup happens inline.
 // While Ask is off it says why.
-import { act, render, screen, waitFor, within } from '@app/testing';
+import { act, cleanup, render, screen, waitFor, within } from '@app/testing';
+import levels from '@kit/agent/ThinkLevel.strings.en.json';
 import userEvent from '@testing-library/user-event';
 import { useEffect, useMemo } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -40,6 +41,8 @@ interface Agent {
   noCap?: boolean;
   /** The reads never answer. */
   hold?: boolean;
+  /** The thinking levels GPT-5 takes. */
+  efforts?: string[];
 }
 function catalogueReads(a: Agent): () => CatalogueReads {
   const providersBody = { providers: [
@@ -48,7 +51,7 @@ function catalogueReads(a: Agent): () => CatalogueReads {
   ] };
   const modelsBody = { models: [
     { spec: FREE, display_name: 'Hoody Free' },
-    { spec: GPT, display_name: 'GPT-5' },
+    { spec: GPT, display_name: 'GPT-5', ...(a.efforts ? { efforts: a.efforts } : {}) },
     { spec: 'openai/gpt-4o', display_name: 'GPT-4o' },
     { spec: 'fusion/team', display_name: 'Team', source: 'fusion', members: [FREE] },
   ] };
@@ -167,6 +170,20 @@ describe('Ask judges first, and sends nothing when the judgement is not ok', () 
     await ask();
     expect(p.asks()).toHaveLength(1);
     expect((p.asks()[0]!.body as { model: string }).model).toBe(GPT);
+  });
+
+  it('how hard it thinks stands under the model, with only its levels, and is what Ask sends; a model that takes none has no such row', async () => {
+    const p = await open({ openai: 'ready', ready: [FREE, GPT], efforts: ['low', 'high'] }, { saved: GPT });
+    const thinking = () => screen.queryByRole('button', { name: new RegExp(levels['tl.title']) });
+    await userEvent.click(thinking()!);
+    const names = screen.getAllByRole('option').map((o) => o.textContent ?? '');
+    expect(names).toHaveLength(3);
+    await userEvent.click(screen.getByRole('option', { name: levels['tl.high'] }));
+    await ask();
+    expect(p.asks()[0]!.body).toMatchObject({ model: GPT, settings: { thinking: { type: 'enabled', effort: 'high' } } });
+    cleanup();
+    await open({ openai: 'ready', ready: [FREE, GPT] }, { saved: GPT });
+    expect(thinking()).toBeNull();
   });
 
   it('Ask from a drawer scrolled down to the chooser: the body goes back to its top, where the outcome stands', async () => {

@@ -28,7 +28,7 @@ import { useRouter } from '@tanstack/react-router';
 import type * as Web from './Drawer';
 import { Button } from '../controls/Button';
 import { useStrings } from '../strings';
-import { DrawerContext, drawsSomething, NavGuard, useDrawer, useDrawerReports, type DrawerApi } from './Drawer.shared';
+import { DrawerContext, drawsSomething, NavGuard, useDrawer, useDrawerReports, useOverDrawer, type DrawerApi, type PanelLeave } from './Drawer.shared';
 import { useCloseOnContextEnd, useOverlayStack } from './shared';
 import strings from './strings.en.json';
 import { Box, PaneSize, Pressable, Scroll, Text, useFocusable, type Focusable } from '../../term/prim';
@@ -39,6 +39,7 @@ import { PressOnce, surfaceOf } from '../controls/termPress';
 import { useTermSize } from '../layouts/termParts';
 import { Dom, RowItem } from '../../term/jsx/dom';
 import { DiscardAsk } from './termDiscardAsk';
+import { useUnsavedLoss, WordsKept } from './unsavedLoss';
 
 export type { DrawerProps, DrawerSize, DrawerReportState } from './Drawer';
 export { useDrawer, useDrawerParam } from './Drawer.shared';
@@ -250,7 +251,11 @@ export const Drawer: typeof Web.Drawer = ({
   const asks = dirty && !reported.pending;
   const asksRef = useRef(asks);
   asksRef.current = asks;
-  useOverlayStack('drawer', isOpen);
+  const wordsKept = useUnsavedLoss(isOpen && asks && !busy);
+  // As the web's: the one drawer that may stand over another (Beside); `leave` is set once requestClose is known.
+  const leave = useRef<PanelLeave>(() => true);
+  const { over, topFirst } = useOverDrawer(isOpen, leave);
+  useOverlayStack(over ? 'over' : 'drawer', isOpen);
   // A leave question withdrawn with no answer (the drawer closed, or nothing left to discard) tells the router's guard
   // so (reset): left untold, the step it holds never settles.
   const withdrawAsk = useCallback(() => {
@@ -278,7 +283,8 @@ export const Drawer: typeof Web.Drawer = ({
       setBusyRefused(true);
     }
   }, [busy, ask, setAsk]);
-  const onNavBlock = useCallback((proceed: () => void, reset: () => void) => {
+  const onNavBlock = useCallback((proceed: () => void, reset: () => void, back: boolean) => {
+    if (topFirst(back, reset)) return;
     if (busyRef.current) {
       reset();
       setBusyRefused(true);
@@ -289,7 +295,7 @@ export const Drawer: typeof Web.Drawer = ({
       return;
     }
     asking({ kind: 'nav', proceed, reset });
-  }, [asking]);
+  }, [asking, topFirst]);
   // Esc while busy says why nothing closed, as the web's busy hint; it goes once the drawer is free or closed.
   const [escRefused, setEscRefused] = useState(false);
   if (escRefused && (!busy || !isOpen)) setEscRefused(false);
@@ -301,6 +307,11 @@ export const Drawer: typeof Web.Drawer = ({
     if (asks) asking({ kind: 'close' });
     else onOpenChange(false);
   }, [busy, asks, ask, onOpenChange, asking]);
+  leave.current = () => {
+    if (busy) setBusyRefused(true);
+    requestClose();
+    return !busy && !asks;
+  };
   const discard = () => {
     if (busyRef.current) return;
     const current = ask;
@@ -356,7 +367,7 @@ export const Drawer: typeof Web.Drawer = ({
       onOutside={() => { if (!busy && !secondOfOpening()) requestClose(); }}
     >
       <DrawerContext.Provider value={api}>
-        {hasRouter && isOpen && (dirty || busy) && <NavGuard onBlock={onNavBlock} {...(guardParams ? { params: guardParams } : {})} />}
+        {hasRouter && isOpen && (dirty || busy || over) && <NavGuard onBlock={onNavBlock} quiet={!dirty && !busy} {...(guardParams ? { params: guardParams } : {})} />}
         <Sized width={width}>{({ full, whole, resizable, drawn, max, cols }) => (
         <Box dir="row" grow={1}>
           {/* A sheet that takes the pane draws no edge of its own: the sidebar's rule already stands on the pane's edge,
@@ -377,7 +388,7 @@ export const Drawer: typeof Web.Drawer = ({
             {/* Fills the width it gets (never a counted rule that wraps when the panel is clamped). */}
             <Box height={1} shrink={0} border={['top']} borderColour="line" />
             {tabs}
-            <PaneSize shrink={1}><DrawerBody topNote={topNote} scroll={bodyScroll}>{children}</DrawerBody></PaneSize>
+            <PaneSize shrink={1}><DrawerBody topNote={topNote} scroll={bodyScroll}><WordsKept.Provider value={wordsKept}>{children}</WordsKept.Provider></DrawerBody></PaneSize>
             {(busyRefused || escRefused) && <Text colour="warn" shrink={0}>! {busyRefused ? t('busyLeave') : t('busyHint')}</Text>}
             {ask && !busy ? (
               <DiscardAsk key={askPulse} text={discardText ?? t('discardAsk')} keepLabel={t('keepEditing')} discardLabel={discardLabel ?? t('discard')} body={bodyScroll} onKeep={keep} onDiscard={discard} />

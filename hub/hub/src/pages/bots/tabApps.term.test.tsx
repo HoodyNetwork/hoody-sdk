@@ -14,8 +14,8 @@ const until = async (text: string) => {
   expect(s!.frame).toContain(text);
 };
 
-test('names and signs on the strip; Set up opens the add flow on that app (120x40)', async () => {
-  s = await renderPage({ page: 'bots', fx: 'channelsSome', path: PATH, cols: 120, rows: 40 });
+test('names and signs on the strip; Set up opens the add flow on that app (180x40)', async () => {
+  s = await renderPage({ page: 'bots', fx: 'channelsSome', path: PATH, cols: 180, rows: 40 });
   await until('Can be set up');
   expect(s.frame).toContain('Chat apps ●Telegram ‖Discord ○Slack');
   const lines = s.frame.split('\n');

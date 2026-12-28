@@ -11,7 +11,7 @@
                        │
 On atlas ▾             │ Which folder should it copy? * (required)
  Programs              │ │ ____________________________________________________________________________________________
- Schedules             │ For example: /home/user/my-shop
+ Schedules             │ For example: /home/user/my-cli
  Scripts               │
  Logs                  │ The Bot asks in its chat which time zone counts.
  Tunnels               │

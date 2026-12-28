@@ -105,10 +105,10 @@ function rules(w: World, o: { restore?: 'ok' | 'pending' | 'lost' | string; rena
   ];
 }
 
-function mount(canWrite = true) {
+function mount(canWrite = true, computer = C) {
   return render(
     routed(<QueryClientProvider client={queryClient}>
-      <SnapshotsTab computer={C} canWrite={canWrite} />
+      <SnapshotsTab computer={computer} canWrite={canWrite} />
     </QueryClientProvider>),
   );
 }
@@ -267,6 +267,18 @@ describe('restore', () => {
     await user().click(within(q).getByRole('button', { name: /cancel/i }));
     await settle();
     expect(w.restores).toEqual([]);
+  });
+
+  it.each([['running', true], ['stopped', false]] as const)('a %s computer: the question says that it restarts and what that ends: %s', async (status, restarts) => {
+    const w = world();
+    bootFixtureCore({ rules: rules(w) });
+    mount(true, { ...C, status });
+    await within(tab()).findByText('before-upgrade');
+    await user().click(restoreIn('before-upgrade'));
+    const q = await ask();
+    expect(q).toHaveTextContent('Files and settings changed since then are lost');
+    if (restarts) expect(q).toHaveTextContent('The computer restarts: its programs stop and open sessions end.');
+    else expect(q).not.toHaveTextContent(/restarts/);
   });
 
   it('Confirm sends one PATCH for exactly that snapshot, then says the computer was restored and reads the list again', async () => {

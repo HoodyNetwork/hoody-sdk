@@ -1,5 +1,6 @@
-// DetailHeader end cluster: the page's buttons, then the ⋯ menu, then the pane control last (Close or Hide list, as a
-// Drawer's ×); one gap (--gap-actions) between all of them, no margin of the pane control's own. The menu and pane controls are ghost icon buttons.
+// DetailHeader end cluster: the page's buttons, then the ⋯ menu, then the pane control last (Close, as a Drawer's ×); one
+// gap (--gap-actions) between all of them, no margin of the pane control's own. The menu and pane controls are ghost icon
+// buttons. Folding the list is the grip's between the panes (ListDetailPage.fold.test.tsx), no button of the header.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
@@ -16,10 +17,10 @@ const inPane = (mode: 'fill' | 'side', el: ReactElement) =>
 const looks = (b: HTMLElement) => b.className.split(/\s+/).filter((c) => !/paneCtl/.test(c)).sort().join(' ');
 
 describe('DetailHeader end cluster', () => {
-  it('fill: page buttons, then More actions, then Hide list last', () => {
+  it('fill: page buttons, then More actions last, and no button for the list', () => {
     inPane('fill', <DetailHeader title="atlas" actions={<button type="button">Run</button>} menu={menu} />);
     const end = screen.getByRole('banner');
-    expect(names(end)).toEqual(['Run', 'More actions', 'Hide list']);
+    expect(names(end)).toEqual(['Run', 'More actions']);
   });
 
   it('side: page buttons, then More actions, then Close last (as a Drawer head)', () => {
@@ -29,9 +30,9 @@ describe('DetailHeader end cluster', () => {
   });
 
   it('the menu is the framed ⋯ of every head, the pane control a frameless icon button of the same size', () => {
-    inPane('fill', <DetailHeader title="atlas" menu={menu} />);
+    inPane('side', <DetailHeader title="atlas" menu={menu} />);
     const more = screen.getByRole('button', { name: /More actions/ });
-    const ctl = screen.getByRole('button', { name: /Hide list/ });
+    const ctl = screen.getByRole('button', { name: /Close details/ });
     expect(more).toHaveAttribute('data-more');
     expect(more.className).toMatch(/\bmore\b/);
     expect(ctl.className).toMatch(/\bghost\b/);
@@ -53,11 +54,11 @@ describe('DetailHeader end cluster', () => {
   });
 
   it('the pane control and the ⋯ are one end group after the page buttons; a wrapped header keeps it on the name row', () => {
-    inPane('fill', <DetailHeader title="atlas" actions={<button type="button">Run</button>} menu={menu} />);
-    const end = screen.getByRole('button', { name: /Hide list/ }).parentElement!;
+    inPane('side', <DetailHeader title="atlas" actions={<button type="button">Run</button>} menu={menu} />);
+    const end = screen.getByRole('button', { name: /Close details/ }).parentElement!;
     expect(end.hasAttribute('data-detail-end')).toBe(true);
     expect(end.firstElementChild).toBe(screen.getByRole('button', { name: /More actions/ }));
-    expect(end.lastElementChild).toBe(screen.getByRole('button', { name: /Hide list/ }));
+    expect(end.lastElementChild).toBe(screen.getByRole('button', { name: /Close details/ }));
     expect(screen.getByRole('button', { name: 'Run' }).parentElement!.nextElementSibling).toBe(end);
   });
 
@@ -68,12 +69,12 @@ describe('DetailHeader end cluster', () => {
     document.body.appendChild(main);
     try {
       render(
-        <DetailPaneContext.Provider value={{ mode: 'fill', listHidden: false, toggleList: () => undefined, close: () => undefined }}>
+        <DetailPaneContext.Provider value={{ mode: 'side', listHidden: false, toggleList: () => undefined, close: () => undefined }}>
           <DetailHeader title="atlas" actions={<button type="button">Run</button>} menu={menu} />
         </DetailPaneContext.Provider>,
         { container: main },
       );
-      expect(names(screen.getByRole('banner'))).toEqual(['More actions', 'Hide list', 'Run']);
+      expect(names(screen.getByRole('banner'))).toEqual(['More actions', 'Close details', 'Run']);
       expect(screen.getByRole('banner').className).toMatch(/detailNarrow/);
     } finally {
       main.remove();
@@ -108,8 +109,8 @@ describe('DetailHeader end cluster', () => {
 
 describe('DetailHeader menuLabel', () => {
   it('names the ⋯ menu, before the pane control', () => {
-    inPane('fill', <DetailHeader title="atlas" actions={<button type="button">Run</button>} menu={menu} menuLabel="Actions for atlas" />);
+    inPane('side', <DetailHeader title="atlas" actions={<button type="button">Run</button>} menu={menu} menuLabel="Actions for atlas" />);
     const end = screen.getByRole('banner');
-    expect(names(end)).toEqual(['Run', 'Actions for atlas', 'Hide list']);
+    expect(names(end)).toEqual(['Run', 'Actions for atlas', 'Close details']);
   });
 });

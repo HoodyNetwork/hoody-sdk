@@ -39,4 +39,15 @@ describe('useSearchParam', () => {
     expect(navigate.mock.calls[0]?.[0]).toMatchObject({ resetScroll: false });
     expect(navigate.mock.calls[1]?.[0]).toMatchObject({ resetScroll: undefined });
   });
+
+  it('gone passes every leave question, as useGo does; without it the option is left out', () => {
+    const param = renderHook(() => useSearchParam('sheet')).result;
+    const go = renderHook(() => useGo()).result;
+    param.current[1](undefined, { gone: true });
+    go.current('/account', { gone: true });
+    param.current[1]('name');
+    expect(navigate.mock.calls[0]?.[0]).toMatchObject({ ignoreBlocker: true });
+    expect(navigate.mock.calls[1]?.[0]).toMatchObject({ ignoreBlocker: true });
+    expect(navigate.mock.calls[2]?.[0]).not.toHaveProperty('ignoreBlocker');
+  });
 });

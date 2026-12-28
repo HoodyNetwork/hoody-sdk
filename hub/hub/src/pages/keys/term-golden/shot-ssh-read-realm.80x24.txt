@@ -1,7 +1,7 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Keys and tokens                                          [Use with your agent]
- A key lets your agent, the CLI or the SDK act for you. Give each one its
- own key, with an end date.
+ An SSH key lets you sign in to a computer from a terminal on your own
+ device.
   API keys 5 keys   SSH keys   Shared access 0 shares
  ──────────────────━━━━━━━━━━──────────────────────────────────────────────────
  ✗ This computer isn't in the realm you're in.

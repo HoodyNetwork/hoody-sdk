@@ -1,0 +1,9 @@
+{
+  "chat": "Chat de {{bot}}",
+  "chatUnnamed": "Chat de um Bot",
+  "task": "Tarefa de {{bot}}",
+  "taskUnnamed": "Tarefa de um Bot",
+  "gone": "O Bot deste chat foi excluído",
+  "unread": "Não é possível ler o Bot deste chat agora",
+  "elsewhere": "O Bot deste chat está em outro realm"
+}

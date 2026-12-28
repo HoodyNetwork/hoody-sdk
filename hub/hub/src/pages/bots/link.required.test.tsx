@@ -100,7 +100,7 @@ describe('Give it a link: the address shown is the address asked for', () => {
     expect(sent.map((s) => s.label)).toEqual(['chief-support-bot', offer.suggestedLabel]);
   });
 
-  it('a suggested name taken in the meantime is said at the field, until another one is suggested', async () => {
+  it('a suggested name taken in the meantime is said at the field and stays there, until the field is emptied for the next one', async () => {
     const sent: Sent[] = [];
     let suggest: (label: string) => void = () => undefined;
     const Page = () => {
@@ -112,7 +112,11 @@ describe('Give it a link: the address shown is the address asked for', () => {
     const dlg = await giveDialog();
     await userEvent.click(createLink(dlg));
     await waitFor(() => expect(labelBox(dlg)).toBeInvalid());
+    // The page's next suggestion does not change the field by itself.
     await act(async () => suggest('calm-green-otter-bot'));
+    expect(labelBox(dlg)).toBeInvalid();
+    expect(labelBox(dlg)).toHaveValue(offer.suggestedLabel);
+    fireEvent.change(labelBox(dlg), { target: { value: '' } });
     expect(labelBox(dlg)).not.toBeInvalid();
     expect(within(dlg).getByRole('group', { name: strings['giveLink.previewLabel'] }).textContent).toContain(shown('calm-green-otter-bot'));
     await userEvent.click(createLink(dlg));

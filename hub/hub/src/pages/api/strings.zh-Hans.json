@@ -146,7 +146,7 @@
   "fact.countValue": "{{services}} 个服务，共 {{ops}} 个端点",
   "computer.mine": "当前电脑",
   "agent.title": "设置 Hoody 技能",
-  "agent.desc": "适用于 Claude Code、Codex、Cursor 或 Antigravity。",
+  "agent.desc": "适用于 Claude Code、Codex、Grok Build 或 Antigravity。",
   "agent.install": "添加 Hoody 技能",
   "agent.guide": "技能指南",
   "spec.title": "OpenAPI 描述",

@@ -778,7 +778,11 @@ const buyQuoteRaw = (p: RawPlan, rule: TermRule) => {
   };
 };
 const buyTerms = (p: RawPlan) => Object.fromEntries(rulesOf(p.id).map((r) => [String(r[0]), buyQuoteRaw(p, r)]));
-/** The API's switch quotes for one subscription, by term (GET /subserver-subscriptions/:id/quote?action=switch). */
+/** n12 (auto-renew on) and Singapore M (off), not renewed six hours ago: they stop in eighteen hours. */
+const STOP_SOON_SUBS: RawSub[] = TERM_SUBS.map((x, i) =>
+  i === 0 || i === 2 ? { ...x, auto_renew: i === 0, paid_through: iso(-0.25), hold_stop_at: iso(0.75), delete_at: iso(29.75) } : x,
+);
+/** The API's switch quotes for one subscription, by term (GET/subserver-subscriptions/:id/quote?action=switch). */
 const switchQuotes = (sub: RawSub) => {
   const price = sub.plan?.price_cents_per_month ?? 0;
   const terms = [1, ...rulesOf(sub.plan_id).map((r) => r[0])];
@@ -988,6 +992,18 @@ export default defineFixtures({
       'quote.pay': { data: q({ ...quotePay, notes: [...quotePay.notes, { k: 'subs.payMonthly', v: { count: 12 } }] }) },
     }),
     'subs-terms': termsState(),
+    // Renewals that were not paid six hours ago: the computers still run and stop in eighteen hours (n12 with auto-renew
+    // on, Singapore M with it off).
+    'subs-stop-soon': termsState({
+      subs: {
+        data: {
+          subs: STOP_SOON_SUBS,
+          partial: null,
+        },
+      },
+      // Quoted from the same dates: the next period runs from the end of the one that was paid.
+      switchQuotes: { data: switchQuotes(STOP_SOON_SUBS[0]!) },
+    }),
     'subs-terms-fallback': termsState({ subs: { data: { subs: FALLBACK_SUBS, partial: null } } }),
     'term-switch-scheduled': termsState({ switchQuotes: { data: switchQuotes(TERM_SUBS[2]!) } }),
     'term-switch-unknown': termsState({ billingTerm: { outcome: 'pending' } }),
@@ -1114,7 +1130,8 @@ export default defineFixtures({
     // n12's own record says $10 while its catalogue version is $12: the columns use the catalogue's.
     'plans-own-terms': only({ subs: { data: { subs: [{ ...SUBS[0]!, plan: { ...terms(PLUS), price_cents_per_month: 1000 } }, ...SUBS.slice(1)], partial: null } } }),
     // n12's version is no longer on sale (its own record still has a price): no monthly difference is said.
-    'plans-own-gone': only({ subs: { data: { subs: [{ ...SUBS[0]!, plan_id: 'plan-plus-v1' }, ...SUBS.slice(1)], partial: null } } }),
+    // Singapore M is on that version too, so the cards count 3 on Plus and 1 on Pro (2 and 2 in the default state).
+    'plans-own-gone': only({ subs: { data: { subs: SUBS.map((x, i) => (i === 0 || i === 2 ? { ...x, plan_id: 'plan-plus-v1', plan: terms(PLUS) } : x)), partial: null } } }),
     // Long server names (hostLabel keeps 80 characters): the choice cards and the server choice stay inside 390 px.
     'plans-long-names': only({
       subs: {
@@ -1165,9 +1182,9 @@ export default defineFixtures({
     }),
     // An entry no column shows (price 0) whose family is n12's version id: the catalogue
     // reads plan-plus-v2 two ways, so no column says n12 is on it and no monthly difference is said.
-    // Singapore M is still on Medium's retired version plan-pro-v1 (same family as the plan-pro-v2 column): the column's
-    // "N of your servers" counts the version, so only fra-7 counts there.
-    'plans-sub-retired': only({ subs: { data: { subs: SUBS.map((x, i) => (i === 2 ? { ...x, plan_id: 'plan-pro-v1' } : x)), partial: null } } }),
+    // n12 and Singapore M are on Pro's retired version plan-pro-v1 (same family as the plan-pro-v2 column): the card
+    // counts every version of its plan, so 3 on Pro and 1 on Plus (2 and 2 in the default state).
+    'plans-sub-retired': only({ subs: { data: { subs: SUBS.map((x, i) => (i === 0 || i === 2 ? { ...x, plan_id: 'plan-pro-v1', plan: terms(PRO) } : x)), partial: null } } }),
     'plans-own-hidden-family': only({
       plans: {
         data: [plan('plan-zero', 'plan-plus-v2', 'Zero', 0, { cpu: 1, ram: 1, disk: 10, computers: 1, mult: 1, tier: 'plus', sort: 0 }), ...PLANS],
@@ -1456,6 +1473,7 @@ export const stateOpens: Readonly<Record<string, { path: string }>> = {
   'wallet-plan': { path: '?view=wallet' },
   'wallet-off-short': { path: '?view=wallet' },
   'wallet-due': { path: '?view=wallet' },
+  'subs-stop-soon': { path: '?view=wallet' },
   'wallet-unpaid': { path: '?view=wallet' },
   'wallet-rentals-error': { path: '?view=wallet' },
   'usage-forbidden': { path: '?view=wallet#usage' },

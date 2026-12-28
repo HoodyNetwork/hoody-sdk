@@ -4,7 +4,7 @@ import { renderPage, screen, userEvent, within } from '@app/testing';
 import { checkSshKey } from './ssh-logic';
 import { check as checkCommand, destructive, keepable, looksSecret, readHistory, addHistory, historyDoc } from './cmd-logic';
 import { parseEnv } from './create-logic';
-import { suggestName } from '@core';
+import { computerNeedsLook, suggestName } from '@core';
 import { allowedOps, allows, bucket, findByHandle, handleOf, maskUrl, opsFor, stateGroup, stripParts, subView, uptimeParts } from './logic';
 import { computers } from './fixtures';
 import { links } from './links';
@@ -52,6 +52,14 @@ describe('lifecycle logic', () => {
     const expired = { ...mk('old', 'stopped'), server_expired: true };
     expect(stateGroup(expired.status, expired.server_expired)).toBe('problems');
     expect(stripParts([expired, mk('b', 'stopped')])).toEqual({ running: 0, stopped: 1, failed: 0, starting: 0, other: 1 });
+  });
+  it('the problems are exactly the computers Home says need a look: core\'s one rule, whatever the status', () => {
+    for (const status of ['running', 'starting', 'restarting', 'claiming', 'stopped', 'paused', 'failed', 'deleting', 'deleted', 'host_reinstalled', 'mystery', '', undefined])
+      for (const expired of [false, true])
+        expect(stateGroup(status, expired) === 'problems', `${status} ${expired}`).toBe(computerNeedsLook({ status, server_expired: expired }));
+    expect(computerNeedsLook({ status: 'stopped', server_expired: true })).toBe(true);
+    expect(computerNeedsLook({ status: 'stopped' })).toBe(false);
+    expect(links.problems).toBe('/computers?state=problems');
   });
 });
 

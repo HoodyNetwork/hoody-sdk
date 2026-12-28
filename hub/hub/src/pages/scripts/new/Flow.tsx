@@ -7,9 +7,10 @@
 // a computer the person did not choose.
 import { minted, canTake, stepsOf } from './Flow.pure';
 export { DRAFT_ID, newDraftId, draftHref, mintDraft, NewScriptEntry, canTake, stepsOf } from './Flow.pure';
-import { AnatomySection, Button, ComputerRequired, ConfirmDialog, InlineActions, EmptyState, ErrorState, LeaveGuard, DetailPage, ReasonButton, Skeleton, WizardFooter, WizardPage, useComputerChoice, useSearchParam, useStrings, useWizardStep, type WizardStep } from '@kit';
+import { AnatomySection, Beside, Button, ComputerRequired, ConfirmDialog, InlineActions, EmptyState, ErrorState, LeaveGuard, DetailPage, ReasonButton, Skeleton, WizardFooter, WizardPage, useComputerChoice, useSearchParam, useStrings, useWizardStep, type WizardStep } from '@kit';
 import { computerPresentation, computersMore, EXEC_DEFAULT, capture, chooseComputer, execRoot, keepsChanges, onBump, useComputersAll } from '@core';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useNewComputer } from '../../computers/links';
 import { bindingOfRecord, compIdOf, ExecFolderProvider, useCommentsParse, useCommentsPrint, useCommentsSchema, useFolder, useResolve, useScriptsTarget, type Binding } from '../data';
 import { clearDrafts, getDraft, keepOnly, newDraft, putDraft, takesBuild, type Draft, type StepId } from './draft';
 import { parseSchema, type Draft as SettingsDraft, type Problem } from '../magic';
@@ -425,6 +426,14 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
     setSettings({});
     return true;
   };
+  // Where the flow stands now: its step and its computer; null once it is left. Continue waits while the settings go into the
+  // code, and goes on only from where it was pressed.
+  const standsAt = `${id}|${compId}`;
+  const stands = useRef<string | null>(standsAt);
+  useEffect(() => {
+    stands.current = standsAt;
+    return () => { stands.current = null; };
+  }, [standsAt]);
   const next = () => {
     if (id === 'what' && !whatDone) { setMissing(true); return; }
     if (id === 'where' && !whereDone) { setMissing(true); return; }
@@ -436,7 +445,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
     if (id === preCheck && id !== 'where' && !confirmed) { setMissing(false); go(ids.indexOf('where')); return; }
     if ((id === 'fill' || id === 'write') && !thirdDone) { setMissing(true); return; }
     setMissing(false);
-    if (id === 'write') { void put().then((done) => { if (done) go(index + 1); }); return; }
+    if (id === 'write') { void put().then((done) => { if (done && stands.current === standsAt) go(index + 1); }); return; }
     // Build it starts attempt 1 on the way to the Build step, through the sign-in press; a draft that already has an attempt
     // keeps it (Check names what changed).
     if (id === 'where' && way === 'ai' && buildApi.build.k === 'idle') {
@@ -463,6 +472,8 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
     patch({ binding: bindTo(to), builtOn: d.attempt > 0 ? (d.builtOn ?? d.binding) : null });
     if (to !== shownId) show(to);
   };
+  // A new computer over the flow: the script goes to it once it runs.
+  const adding = useNewComputer(rebind, true, (id) => (all.rows ?? []).some((r) => r.id === id && r.status === 'running'));
 
   const choice = useComputerChoice();
   // Every computer of the account: one the Hub does not show is picked by showing it (it binds once the overview has it).
@@ -567,7 +578,9 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
         compId={recLocked && resv ? resv.compId : compId}
         computerName={recLocked ? resvName : compName}
         cantTake={!recLocked && !!comp && !canTake(comp)}
-        onComputer={rebind}
+        onComputer={(id) => { adding.drop(); rebind(id); }}
+        add={adding.add}
+        waits={adding.waits}
         origin={comp?.origin ?? ''}
         route={d.route}
         onRoute={(v) => patch({ route: v, routeTouched: true })}
@@ -775,6 +788,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
           </AnatomySection>
         ) : body}
       </WizardPage>
+      <Beside panel={adding.panel} />
       <ConfirmDialog confirmIcon="sparkle"
         overlayId="scripts-new-own-code"
         isOpen={askOwn}

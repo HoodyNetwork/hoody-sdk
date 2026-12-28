@@ -8,7 +8,7 @@
                                                                               █
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
- Copy from                       │ / Search                                   █
+ Copy from                       │ / Search
                                   ( ) █ atlas    Swift Otter        ● Running
                                   ( ) █ borealis Bright Lynx        ● Running
                                  ▌(•) █ cedar    Swift Otter        ● Stopped

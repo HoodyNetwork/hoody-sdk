@@ -46,6 +46,8 @@ import { cancelJob, focusAfterDialogs, type KeysCue } from './keysCue';
 import { launcherSaveOrigin, saveLauncher } from './launcher';
 import { OldKeys, type KeyChange } from './link/KeyAccess';
 import { LinkSetup } from './link/LinkSetup';
+import { OpenApps } from './link/OpenApps';
+import type { ChatAppsRead } from './link/openApps';
 import { visitorsOf } from './link/visitors';
 import rowWords from './TabRow.strings.en.json';
 import accessWords from './link/Access.strings.en.json';
@@ -96,6 +98,10 @@ interface Props {
    *  onKeysCueSeen. Keys already there: only onKeysCueSeen. */
   keysCue?: KeysCue | null;
   onKeysCueSeen?: () => void;
+  /** What is read of the Bot's chat apps, and the way to one's settings: with visitors off, the tab names each app that is still
+   *  open to everyone (OpenApps). */
+  chatApps?: ChatAppsRead;
+  onAppSettings?: (id: string) => void;
   /** The Other Bots section (Bot-to-Bot permissions), last in the tab with or without a link: a Bot that answers other
    *  Bots gets its link when the first permission is made, so the section keeps one key across both layouts (an open drawer
    *  survives the link appearing). */
@@ -441,6 +447,7 @@ export function LinkTab(p: Props) {
     <>
       {link.propagation?.state === 'failed' && <OutcomeBanner kind="stale" title={t('link.propFailed')} />}
       {band && <Band size="table">{band.text}</Band>}
+      {!link.visitors && p.chatApps && p.onAppSettings && <OpenApps apps={p.chatApps} onChange={p.onAppSettings} />}
       {refused?.what === 'link' && p.patch.outcome !== 'pending' && <OutcomeBanner kind={refused.kind} error={{ outcome: refused.kind, code: refused.code }} attempt={refused} onDismiss={() => setRefused(null)} />}
       {p.patch.outcome === 'pending' && <OutcomeBanner kind="pending" attempt={heldAttempt(p.patch)} onCheck={() => p.patch.readBack()} onDismiss={() => p.patch.dismiss()} />}
       {p.panic.outcome === 'pending' && <OutcomeBanner kind="pending" attempt={heldAttempt(p.panic)} onCheck={() => p.panic.readBack()} onDismiss={() => p.panic.dismiss()} />}

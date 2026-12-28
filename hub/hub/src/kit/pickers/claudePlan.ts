@@ -16,6 +16,7 @@
 //     earlier one, or of a context that ended, changes nothing.
 import { agent, alive, capture, providers, useCore, type Ctx, type Target } from '@core';
 import type { Member, Memberships } from './Memberships';
+import { usePlanJob, usePlanView, type PlanSaw } from './PlanSignIn';
 import { useEffect, useState } from 'react';
 
 type Settled = providers.Settled<unknown>;
@@ -63,23 +64,38 @@ export function useClaudePlan(target: Target | null, realm: string | null, o?: {
 export function useClaudePlan(target: Target | null, realm: string | null, o: { read?: PlanRead; accounts?: true } = {}): boolean | Report {
   const snap = useCore();
   const key = target && realm ? `${target.project.id}|${target.container.id}|${target.container.server_name ?? ''}|${realm}|${snap.account}|${snap.gen}` : '';
-  const [got, setGot] = useState<{ key: string; offered: boolean; accounts: Report } | null>(null);
+  const [got, setGot] = useState<{ key: string; offered: boolean; accounts: Report; from: number } | null>(null);
   const read = o.read ?? defaultRead;
   useEffect(() => {
     if (!target || !realm || !key) return;
     let live = true;
     const ctx = capture(target);
+    const from = Date.now();
     void read(target, ctx, realm).then((r) => {
       if (!live || !alive(ctx)) return;
       // Never sent (refused before it left, or its context ended): nothing was asked, so nothing is offered.
       const asked = r.ok || (r.err.kind !== 'not_sent' && r.err.kind !== 'stale');
-      setGot({ key, offered: asked && planOffered(r), accounts: asked ? accountReport(r) : UNREAD });
+      setGot({ key, offered: asked && planOffered(r), accounts: asked ? accountReport(r) : UNREAD, from });
     });
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the read's identity (computer, realm, account, generation)
   }, [key]);
-  if (o.accounts) return !key ? {} : got?.key === key ? got.accounts : READING;
+  // A sign-in that was just done here: the cards stay signed in, whatever a read says that does not know of it yet.
+  const shown = got?.key === key ? got : null;
+  const at = o.accounts && realm !== null ? target : null;
+  const saw = (id: Member): PlanSaw | null => {
+    const is = shown?.accounts[id];
+    return shown === null || is === undefined ? null : { from: shown.from, can: is === 'signedIn' ? true : is === 'signedOut' || is === 'setup' ? false : null };
+  };
+  const claude = usePlanView(usePlanJob('claude', at, realm ?? ''), saw('claude'))?.at === 'done';
+  const google = usePlanView(usePlanJob('antigravity', at, realm ?? ''), saw('antigravity'))?.at === 'done';
+  if (o.accounts) {
+    if (!key) return {};
+    if (shown === null) return READING;
+    const now = (is: Report[Member], done: boolean): Report[Member] => (done && (is === 'signedOut' || is === 'setup') ? 'signedIn' : is);
+    return { claude: now(shown.accounts.claude, claude), antigravity: now(shown.accounts.antigravity, google) };
+  }
   return got !== null && got.key === key && got.offered;
 }

@@ -224,6 +224,7 @@ export function SetupSheet({ open, onClose, onOn }: SetupSheetProps) {
       size={secrets ? 'md' : 'sm'}
       height={secrets ? 'full' : 'fit'}
       dirty={!locked && !noPassword && Boolean(held || password || code)}
+      {...(start.running || verify.running ? {} : { guardParams: ['sheet'] })}
       busy={start.running || verify.running}
       // Locked: Close and Check again only (the drawer's own Cancel and primary are gone with the form's send).
       footer={locked ? <LockedFooter onClose={close} onCheck={() => void check()} checking={checking} /> : undefined}

@@ -15,12 +15,14 @@ import {
   type Fact,
 } from '@kit';
 import { refusal } from '@core';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useListBeforeSend } from './beforeSend';
 import { type SkillsAt, useHubPreview, useHubSearch, useInstall, usePress, useSkills } from './data';
 import {
   bodyFileName, commitUrl, fromHub, installTimes, newSince, publisherOf, recordedRow, shortCommit, sortedFrontmatter, sourceUrl, takenIn,
   type HubFile, type HubHit, type HubPreview, type HubRef,
 } from './logic';
+import { hitsOf } from './link';
 import strings from './strings.en.json';
 import { pageFaq } from '../../faq';
 import aiStrings from '../../strings.en.json';
@@ -32,6 +34,7 @@ export function SkillHub({ at, isOpen, onOpenChange, onOpen }: { at: SkillsAt; i
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<HubRef | null>(null);
+  const found = useHubSearch(at, query);
   return (
     <Drawer
       resizeKey="ai-hub"
@@ -54,8 +57,13 @@ export function SkillHub({ at, isOpen, onOpenChange, onOpen }: { at: SkillsAt; i
             </Row>
             {query === '' ? (
               <EmptyState icon="search" title={t('hub.startTitle')} body={t('hub.startBody')} size="sm" />
+            ) : found.data?.hits.length === 0 ? (
+              <>
+                {found.data.old && <Band tone="neutral">{t('hub.old')}</Band>}
+                <EmptyState icon="search" title={t('hub.none', { query })} size="compact" />
+              </>
             ) : (
-              <Results at={at} query={query} t={t} onPick={setPicked} />
+              <HubResults at={at} query={query} t={t} onPick={setPicked} />
             )}
           </>
         )}
@@ -68,9 +76,11 @@ const hitCol = createColumnHelper<HubHit>();
 const hitId = (h: HubHit) => `${h.ref.provider}\u0000${h.ref.source}\u0000${h.ref.skillId}`;
 const uniq = (xs: string[]) => [...new Set(xs)].sort().map((v) => ({ value: v, label: v }));
 
-function Results({ at, query, t, onPick }: { at: SkillsAt; query: string; t: T; onPick: (r: HubRef) => void }) {
+/** What a search found; that it found nothing is said by the panel around it. `from`: only the skills of that source (FromLink.tsx). */
+export function HubResults({ at, query, from, t, onPick }: { at: SkillsAt; query: string; from?: string; t: T; onPick: (r: HubRef) => void }) {
   const found = useHubSearch(at, query);
-  const hits = found.data?.hits;
+  const all = found.data?.hits;
+  const hits = useMemo(() => (from === undefined ? all : all && hitsOf(all, from)), [all, from]);
   const columns = useMemo(
     () => [
       hitCol.accessor('name', { header: t('hub.col.skill'), meta: { pinned: true, list: 'primary' }, }),
@@ -129,9 +139,7 @@ function Results({ at, query, t, onPick }: { at: SkillsAt; query: string; t: T; 
         actions={(h) => [{ id: 'read', label: t('hub.read', { name: h.name }), short: t('hub.preview'), inline: true, onAction: () => onPick(h.ref) }]}
         onRetry={() => void found.refetch()}
         onRefresh={() => void found.refetch()}
-        countLabel={(n) => t('hub.count', { count: n })}
-        empty={<EmptyState icon="search" title={t('hub.none', { query })} size="compact" />}
-      />
+        countLabel={(n) => t('hub.count', { count: n })}      />
     </>
   );
 }
@@ -140,6 +148,14 @@ const fileCol = createColumnHelper<HubFile>();
 
 function Preview({ at, ref_, t, onOpen }: { at: SkillsAt; ref_: HubRef; t: T; onOpen: (id: string) => void }) {
   const pv = useHubPreview(at, ref_);
+  if (pv.isPending) return <DetailBody><Skeleton variant="rows" rows={6} /></DetailBody>;
+  if (pv.error) return <DetailBody><ErrorState error={pv.error} onRetry={() => void pv.refetch()} size="compact" /></DetailBody>;
+  if (!pv.data) return <DetailBody><EmptyState icon="warn" title={t('hub.badPreview')} size="compact" /></DetailBody>;
+  return <HubReading p={pv.data} t={t}><Install at={at} p={pv.data} t={t} onOpen={onOpen} /></HubReading>;
+}
+
+/** One hub skill to read before it is installed. `children`: what installing does, after what it is and before what to read. */
+export function HubReading({ p, t, children }: { p: HubPreview; t: T; children: ReactNode }) {
   const fileColumns = useMemo(
     () => [
       fileCol.accessor('path', { header: t('hub.col.path'), meta: { pinned: true, mono: true, list: 'primary' } }),
@@ -147,10 +163,6 @@ function Preview({ at, ref_, t, onOpen }: { at: SkillsAt; ref_: HubRef; t: T; on
     ],
     [t],
   );
-  if (pv.isPending) return <DetailBody><Skeleton variant="rows" rows={6} /></DetailBody>;
-  if (pv.error) return <DetailBody><ErrorState error={pv.error} onRetry={() => void pv.refetch()} size="compact" /></DetailBody>;
-  if (!pv.data) return <DetailBody><EmptyState icon="warn" title={t('hub.badPreview')} size="compact" /></DetailBody>;
-  const p = pv.data;
   const published = sourceUrl(p.ref.source);
   const commitLink = commitUrl(p.ref.source, p.commit);
   // What it does, in its author's words (its header's description), scrubbed as the viewer scrubs its own.
@@ -191,7 +203,7 @@ function Preview({ at, ref_, t, onOpen }: { at: SkillsAt; ref_: HubRef; t: T; on
         ) : (
           <RowNote>{t('hub.noCommands')}</RowNote>
         )}
-        <Install at={at} p={p} t={t} onOpen={onOpen} />
+        {children}
         {p.commands.length > 0 && (
           // Read with the preview, whole: ready once the preview is.
           <SubSection title={t('hub.commandsLabel')} state={{ kind: 'ready' }}>
@@ -222,39 +234,81 @@ function Preview({ at, ref_, t, onOpen }: { at: SkillsAt; ref_: HubRef; t: T; on
   );
 }
 
-function Install({ at, p, t, onOpen }: { at: SkillsAt; p: HubPreview; t: T; onOpen: (id: string) => void }) {
+/** The install of the package on screen (none yet: null), for the Skill Hub and for a skill from a link (FromLink.tsx). */
+export function useHubInstall(at: SkillsAt, p: HubPreview | null) {
+  const rel = p?.ref.skillId ?? '';
   const list = useSkills(at);
-  const run = useInstall(at, p.ref.skillId);
-  const [asked, setAsked] = useState<'replace' | 'stop' | null>(null);
+  const run = useInstall(at, rel);
   const known = list.data !== undefined;
-  const taken = takenIn(list.data, p.ref.skillId);
+  const taken = p !== null && takenIn(list.data, rel);
   const held = run.outcome?.kind === 'pending';
-  const busy = run.busy || held || !known;
+  const { reading, readList } = useListBeforeSend(list);
+  const busy = run.busy || held || reading || !known;
   // The folder's install times are read fresh at the press, from a whole list (a lost answer is proved only by a time not among
   // them, so a partial list could make an old install look new); anything less sends nothing.
   const [readFailed, setReadFailed] = useState(false);
   const [notTaken, setNotTaken] = useState(false);
   // This folder's last press from this page, kept across leaving the preview (data.ts usePress).
-  const [press, setPress] = usePress(at, 'install', p.ref.skillId);
+  const [press, setPress] = usePress(at, 'install', rel);
   const send = async (overwrite: boolean) => {
+    if (!p) return;
     setReadFailed(false);
     setNotTaken(false);
-    const fresh = await list.refetch();
-    if (fresh.error || !fresh.data?.complete) { setReadFailed(true); return; }
+    const fresh = await readList();
+    if (!fresh?.complete) { setReadFailed(true); return; }
     // A Replace confirmed on an older list: the folder must still hold a skill, else nothing is sent (it may now be other files).
-    if (overwrite && !takenIn(fresh.data, p.ref.skillId)) { setNotTaken(true); return; }
-    const before = installTimes(fresh.data, p.ref.skillId);
+    if (overwrite && !takenIn(fresh, p.ref.skillId)) { setNotTaken(true); return; }
+    const before = installTimes(fresh, p.ref.skillId);
     setPress({ before, unknown: false, digest: p.digest });
     await run.run({ ...at, digest: p.digest, ref: p.ref, overwrite, before });
   };
   // The installed row: this folder, this hub skill's untampered record (also what "Open it" opens).
-  const installed = recordedRow(list.data, p.ref.skillId, fromHub(p.ref));
+  const installed = p ? recordedRow(list.data, rel, fromHub(p.ref)) : undefined;
   // Done: its answer said so, or a lost answer was proved by the list (this record with an install time not there at the press:
   // core then clears the unknown outcome, and the same fact shows it done here, also after leaving and coming back). Either way
   // only for the package sent: a newer package of the skill read since is offered again.
-  const sent = !!press && press.digest === p.digest;
+  const sent = !!press && press.digest === p?.digest;
   const proved = sent && !run.outcome && !run.busy && newSince(installed, press.before);
-  const done = sent && run.outcome?.kind === 'done' ? (run.outcome.data as { name?: string } | undefined) ?? {} : proved ? {} : undefined;
+  const done = sent && run.outcome?.kind === 'done' ? (run.outcome.data as { name?: string; id?: string } | undefined) ?? {} : proved ? {} : undefined;
+  return { run, taken, held, busy, readFailed, notTaken, installed, done, send };
+}
+
+/** What became of an install that is not done, in one line. */
+export function InstallSays({ i, p, t }: { i: ReturnType<typeof useHubInstall>; p: HubPreview; t: T }) {
+  const { run } = i;
+  return (
+    <>
+      {i.readFailed ? (
+        <Outcome
+          // noDetails: nothing was sent; the list could not be read first.
+          outcome={{ kind: 'not_sent' }}
+          detail={t('add.readFirst')}
+        />
+      ) : null}
+      {i.notTaken ? (
+        <Outcome
+          // noDetails: nothing was sent; the folder no longer holds a skill.
+          outcome={{ kind: 'not_sent' }}
+          detail={t('add.notTaken', { folder: p.ref.skillId })}
+        />
+      ) : null}
+      {i.held ? (
+        <Outcome
+          // noDetails: an install whose answer never came has no rejection; Check again reads the skills list.
+          outcome={run.outcome}
+          onCheck={run.check}
+          detail={run.elsewhere ? t('hub.heldElsewhere') : t('hub.held', { name: p.name })}
+        />
+      ) : null}
+      {run.outcome && run.outcome.kind !== 'pending' && run.outcome.kind !== 'done' ? <Outcome outcome={run.outcome} error={refusal(run.outcome)} /> : null}
+    </>
+  );
+}
+
+function Install({ at, p, t, onOpen }: { at: SkillsAt; p: HubPreview; t: T; onOpen: (id: string) => void }) {
+  const i = useHubInstall(at, p);
+  const { run, taken, busy, installed, done, send } = i;
+  const [asked, setAsked] = useState<'replace' | 'stop' | null>(null);
   const { byId } = pageFaq(useStrings(aiStrings));
   return (
     <Stack gap={2}>
@@ -270,20 +324,8 @@ function Install({ at, p, t, onOpen }: { at: SkillsAt; p: HubPreview; t: T; onOp
           )
         }
       >
-        {readFailed && (
-          <Outcome
-            // noDetails: nothing was sent; the list could not be read first.
-            outcome={{ kind: 'not_sent' }}
-            detail={t('add.readFirst')}
-          />
-        )}
-        {notTaken && (
-          <Outcome
-            // noDetails: nothing was sent; the folder no longer holds a skill.
-            outcome={{ kind: 'not_sent' }}
-            detail={t('add.notTaken', { folder: p.ref.skillId })}
-          />
-        )}
+        <InstallSays i={i} p={p} t={t} />
+        {i.held && !run.elsewhere && <Button size="sm" variant="ghost" onPress={() => setAsked('stop')}>{t('use.dismiss')}</Button>}
         {done && (
           <>
             <Outcome
@@ -294,18 +336,6 @@ function Install({ at, p, t, onOpen }: { at: SkillsAt; p: HubPreview; t: T; onOp
             {installed && <Button size="sm" variant="secondary" onPress={() => onOpen(installed.id)}>{t('hub.openIt')}</Button>}
           </>
         )}
-        {held && (
-          <>
-            <Outcome
-              // noDetails: an install whose answer never came has no rejection; Check again reads the skills list.
-              outcome={run.outcome}
-              onCheck={run.check}
-              detail={run.elsewhere ? t('hub.heldElsewhere') : t('hub.held', { name: p.name })}
-            />
-            {!run.elsewhere && <Button size="sm" variant="ghost" onPress={() => setAsked('stop')}>{t('use.dismiss')}</Button>}
-          </>
-        )}
-        {run.outcome && run.outcome.kind !== 'pending' && run.outcome.kind !== 'done' && <Outcome outcome={run.outcome} error={refusal(run.outcome)} />}
         <ConfirmDialog
           isOpen={asked === 'replace'}
           overlayId="ai-skill-hub-replace"

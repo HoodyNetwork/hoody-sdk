@@ -1,0 +1,5 @@
+{
+  "title": "Thinking level",
+  "desc": "How hard the model thinks, beside a chat's message box: one that can be changed, one set, one locked, one not read, a Bot's helpers, and the icon a narrow box shows. Sample data; nothing is sent anywhere.",
+  "waits": "Answer the waiting request first. A change made now would be lost."
+}

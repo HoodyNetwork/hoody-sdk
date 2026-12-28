@@ -1,17 +1,18 @@
 // Claude in a list that takes its models, on answers in the shape a real computer sends (it names every model also while nobody is
 // signed in): not signed in it is ONE card under "Use your own account", signed in its models stand under the heading "Claude", and
 // signed out again a Claude model in use says what is missing, once. "Set up on the AI page" stands only where a press goes there.
-import { render, screen, userEvent, within } from '@app/testing';
+import { act, render, screen, userEvent, waitFor, within } from '@app/testing';
 import { useMemo } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { agent, providers } from '@core';
+import { agent, plan, providers } from '@core';
 import { setTarget, type Target } from '@core/ctx';
-import { boot } from '@core/test/env';
+import { boot, onFetch } from '@core/test/env';
 import { evidence7k } from './fixtures/evidence7k';
 import { ModelChooser, type ModelChooserProps } from './ModelChooser';
 import { NO_MODEL_PREFS } from './modelPickLogic';
 import type { ModelCatalogue } from './useModelCatalogue';
 import mc from './ModelChooser.strings.en.json';
+import signStrings from './PlanSignIn.strings.en.json';
 
 const A: Target = { project: { id: 'p1' }, container: { id: 'c1', server_name: 'sv1' } };
 const off = () => Promise.resolve({ ok: false as const, err: { kind: 'failed' as const, code: 'unexpected', status: 500, retryAfter: null, details: {} } });
@@ -184,6 +185,63 @@ describe('Claude in a model list, as a real computer answers', () => {
     r.rerender(<Host said={IN} value="claude-code/claude-opus-5-6" onChoose={onChoose} />);
     await vi.waitFor(() => expect(onChoose).toHaveBeenCalledWith(expect.objectContaining({ kind: 'model', spec: 'claude-code/claude-opus-5-6' })));
     expect(onChoose).toHaveBeenCalledTimes(1);
+  });
+
+  describe('signed in here a moment ago, and the list\'s own read does not know of it yet', () => {
+    const SIGN = /Sign in at Claude|Not signed in|Not set up yet/;
+    /** The sign-in is done by its own job: that one's read of the computer finds it. */
+    const signIn = async () => {
+      onFetch((c) => (new URL(c.url, 'https://base.test').pathname.endsWith('/acp/agents') ? { status: 200, body: IN } : { status: 200, body: {} }));
+      const job = plan.planJob({ target: A, realm: 'global' }, 'claude');
+      act(() => job.start());
+      await waitFor(() => expect(job.view().at).toBe('done'));
+      return job;
+    };
+    beforeEach(() => plan.endPlanJobs());
+
+    it('the list with its sign-in: the card does not ask for it, a press on it says that the models are on their way, and they come', async () => {
+      const job = await signIn();
+      const onChoose = vi.fn();
+      const own = { realm: 'global' };
+      const r = render(<Host said={OUT} onChoose={onChoose} planSignIn={own} />);
+      expect(document.body.textContent).not.toMatch(SIGN);
+      // Every state that is drawn from here on, not only the last one.
+      const back: string[] = [];
+      const eyes = new MutationObserver(() => { const m = SIGN.exec(document.body.textContent ?? ''); if (m) back.push(m[0]); });
+      eyes.observe(document.body, { subtree: true, childList: true, characterData: true });
+      const doneAt = job.view().doneAt;
+      await userEvent.click(card()!);
+      expect(screen.getByText(signStrings['models.claude'])).toBeInTheDocument();
+      expect(screen.queryByText(signStrings['work.link'])).toBeNull();
+      // The press made no second sign-in.
+      expect(job.view()).toMatchObject({ at: 'done', doneAt });
+      r.rerender(<Host said={IN} onChoose={onChoose} planSignIn={own} />);
+      expect(await screen.findByRole('option', { name: /Claude Opus 5\.6/ })).toBeInTheDocument();
+      eyes.disconnect();
+      expect(back).toEqual([]);
+      expect(onChoose).not.toHaveBeenCalled();
+    });
+
+    it('a model of it in use: it is not said that one has to sign in for it', async () => {
+      await signIn();
+      const r = render(<Host said={OUT} value="claude-code/claude-opus-5-6" />);
+      expect(document.body.textContent).not.toMatch(SIGN);
+      r.unmount();
+      // Without a sign-in done here the same read says it.
+      plan.endPlanJobs();
+      render(<Host said={OUT} value="claude-code/claude-opus-5-6" />);
+      expect(screen.getByText('Sign in at Claude to use Claude Opus 5.6.')).toBeInTheDocument();
+    });
+
+    it('a list that only leads to the AI page (the review model): told its realm, it does not ask for the sign-in either', async () => {
+      await signIn();
+      const r = render(<Host said={OUT} planSignIn={undefined} planRealm="global" away={vi.fn()} />);
+      expect(card()).not.toHaveAccessibleDescription(SIGN);
+      r.unmount();
+      plan.endPlanJobs();
+      render(<Host said={OUT} planSignIn={undefined} planRealm="global" away={vi.fn()} />);
+      expect(card()).toHaveAccessibleDescription(SIGN);
+    });
   });
 
   it('where the caller has only the way to the AI page, the card says so and goes there', async () => {

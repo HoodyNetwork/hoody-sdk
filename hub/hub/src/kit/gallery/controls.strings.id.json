@@ -34,7 +34,7 @@
   "label.radio": "Paket",
   "label.tabs": "Bagian",
   "sec.tabsRow": "Tab sebaris dengan kontrol toolbar",
-  "sec.tabsRowDesc": "toolbarRow: tab berada di garis, kontrol sebelum dan sesudah tab berada 8 px di atas garis, dan label tab aktif sejajar dengan kontrol.",
+  "sec.tabsRowDesc": "toolbarRow: tab serta kontrol sebelum dan sesudahnya sama tinggi dan sejajar.",
   "frame.title": "Ukuran kontrol",
   "frame.meta": "Ubah ukuran seluruh baris. Area sentuh tetap penuh untuk kedua ukuran.",
   "frame.regular": "Normal",

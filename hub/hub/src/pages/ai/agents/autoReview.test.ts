@@ -9,7 +9,7 @@ const read = (line: string | null) => {
   if (!r.ok) throw new Error('no block');
   return r.members;
 };
-const DEFAULTS: Record<ReviewMember, MemberRead> = { enabled: { state: 'default' }, reviewer_model: { state: 'default' }, verifier_model: { state: 'default' }, max_rounds: { state: 'default' } };
+const DEFAULTS: Record<ReviewMember, MemberRead> = { enabled: { state: 'default' }, reviewer_model: { state: 'default' }, verifier_model: { state: 'default' }, reviewer_effort: { state: 'default' }, verifier_effort: { state: 'default' }, max_rounds: { state: 'default' } };
 
 describe('reading the line as the agent does', () => {
   // Real shapes: the agent's own writer and what its loader takes by hand.
@@ -59,7 +59,11 @@ describe('reading the line as the agent does', () => {
     expect(read('{verify: false, junk, max_wall_ms: 60000, enabled: true}')).toEqual({ ...DEFAULTS, enabled: { state: 'set', value: true } });
   });
   it('the defaults: off, Automatic, 2 rounds', () => {
-    expect(REVIEW_MEMBERS.map((m) => effective({ state: 'default' }, m))).toEqual([false, '', '', 2]);
+    expect(REVIEW_MEMBERS.map((m) => effective({ state: 'default' }, m))).toEqual([false, '', '', '', '', 2]);
+  });
+  it('how hard a review model thinks: a level as everywhere; a word that is none is skipped', () => {
+    expect(read('{reviewer_effort: high, verifier_effort: "max"}')).toEqual({ ...DEFAULTS, reviewer_effort: { state: 'set', value: 'high' }, verifier_effort: { state: 'set', value: 'max' } });
+    expect(read('{reviewer_effort: adaptive}').reviewer_effort).toEqual({ state: 'ignored', raw: 'adaptive' });
   });
   it('a file with no settings block has none', () => {
     expect(reviewValues('You help.\n')).toEqual({ ok: false, why: 'none' });
@@ -102,6 +106,11 @@ describe('a write changes one member and nothing else', () => {
     expect(w('{enabled: true}', 'enabled', false)).toEqual({ ok: true, content: file(null) });
     expect(w('{max_rounds: 3}', 'max_rounds', null)).toEqual({ ok: true, content: file(null) });
   });
+  it('a level stands beside its model; the model\'s own setting takes it away, and a word that is no level is not written', () => {
+    expect(w('{enabled: true, reviewer_model: "a/b"}', 'reviewer_effort', 'high')).toEqual({ ok: true, content: file('{enabled: true, reviewer_model: "a/b", reviewer_effort: high}') });
+    expect(w('{reviewer_model: "a/b", reviewer_effort: high}', 'reviewer_effort', '')).toEqual({ ok: true, content: file('{reviewer_model: "a/b"}') });
+    expect(w('{enabled: true}', 'verifier_effort', 'adaptive')).toEqual({ ok: false, why: 'value' });
+  });
   it('a part that already says the default stays as written', () => {
     expect(w('{enabled: false, verify: true}', 'enabled', false)).toEqual({ ok: true, content: file('{enabled: false, verify: true}') });
   });
@@ -121,7 +130,7 @@ describe('a write changes one member and nothing else', () => {
     expect(writeMember('You help.\n', 'enabled', true)).toEqual({ ok: false, why: 'none' });
   });
   it('what was written reads back as set', () => {
-    const cases: Array<[ReviewMember, boolean | string | number]> = [['enabled', true], ['reviewer_model', 'openai/gpt-5'], ['verifier_model', 'antigravity/g'], ['max_rounds', 5]];
+    const cases: Array<[ReviewMember, boolean | string | number]> = [['enabled', true], ['reviewer_model', 'openai/gpt-5'], ['verifier_model', 'antigravity/g'], ['reviewer_effort', 'xhigh'], ['verifier_effort', 'low'], ['max_rounds', 5]];
     for (const [m, v] of cases) for (const line of [null, '{verify: true}', 'min_severity: low']) {
       const out = writeMember(file(line), m, v);
       const back = out.ok ? reviewValues(out.content) : null;

@@ -34,7 +34,7 @@
   "ext.freeTitle": "Tidak ada yang perlu diperpanjang",
   "ext.free": "Server gratis tidak memiliki tanggal berakhir dan tidak perlu diperpanjang.",
   "ext.sliceTitle": "Diperpanjang lewat langganan",
-  "ext.slice": "Di sini hanya sewa server Bare metal yang dapat diperpanjang. Server berbayar diperpanjang melalui langganannya.",
+  "ext.slice": "Di sini hanya sewa server fisik yang dapat diperpanjang. Server berbayar diperpanjang melalui langganannya.",
   "ext.endedTitle": "Sewa telah berakhir",
   "ext.ended": "Sewa ini sudah berakhir, jadi tidak dapat diperpanjang lagi.",
   "ext.noPriceTitle": "Harga perpanjangan tidak tersedia",

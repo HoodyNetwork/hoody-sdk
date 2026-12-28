@@ -43,7 +43,7 @@ afterEach(() => setAskForFixtures(false));
 
 describe('needs you', () => {
   it('a computer that needs a look is a warning, never the red of a known failure (its status may be unknown)', () => {
-    const [item] = needsItems({ botsWaiting: undefined, computers: [{ name: 'a', handle: 'a.abcd', state: 'attention' }], held: [], sending: 0 });
+    const [item] = needsItems({ botsWaiting: undefined, computers: [{ name: 'a', handle: 'a.abcd' }], held: [], sending: 0 });
     expect(item).toMatchObject({ key: 'computers', tone: 'warn' });
   });
 

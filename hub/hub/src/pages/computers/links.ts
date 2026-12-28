@@ -1,8 +1,12 @@
 // Public hrefs of the computers page: the only file other pages may import from this folder.
+import { lazy } from 'react';
+
 // A computer is addressed by core's computerSel (its name and the last twelve characters of its id), never by its full id. A link from
 // before has its handle (name.last4): it opens while one computer has it, and asks when two do.
 export const links = {
   list: '/computers',
+  /** The list with only the computers that need a look (core computerNeedsLook), as its State filter shows them. */
+  problems: '/computers?state=problems',
   servers: '/computers/servers',
   /** The Projects view, where a project's Computers tab deletes its expired computers. */
   projects: '/computers/projects',
@@ -22,8 +26,15 @@ export const links = {
   ports: (handle: string) => `/computers?sel=${encodeURIComponent(handle)}&tab=ports`,
   /** That computer's Permissions tab: who can open its programs, its project's people, its realms, the firewall reminder. */
   permissions: (handle: string) => `/computers?sel=${encodeURIComponent(handle)}&tab=permissions`,
+  /** That computer's Permissions tab with "Also open to everyone" in view and focused, and with `port` its field filled in
+   *  (the keys `at` and `port` are dropped once read). Nothing is saved by the link. */
+  openSites: (handle: string, port?: number) => `/computers?sel=${encodeURIComponent(handle)}&tab=permissions&at=open${port === undefined ? '' : `&port=${port}`}`,
+  /** That computer's Network tab (a firewall change that ended elsewhere links here). */
+  network: (handle: string) => `/computers?sel=${encodeURIComponent(handle)}&tab=network`,
   /** That computer's Network tab with its Firewall section in view and focused (the key `at` is dropped once read). */
   firewall: (handle: string) => `/computers?sel=${encodeURIComponent(handle)}&tab=network&at=firewall`,
+  /** That computer's Ports & addresses tab with its Aliases section in view and focused (the key `at` is dropped once read). */
+  aliases: (handle: string) => `/computers?sel=${encodeURIComponent(handle)}&tab=ports&at=aliases`,
   /** The Get a computer drawer, opened (the key is dropped once read). */
   create: '/computers?new=1',
   /** The same drawer from the shell's Get a computer link (the key is dropped once read). */
@@ -45,7 +56,9 @@ export interface KitProgram {
 /** Every Hoody Kit program a computer's Connect tab links to, in the order shown. The Guide's Every link reads the same
  *  list. Desktop is the desktop address, as in Overview (urls.ts programUrl): `desktop-1` starts the desktop, while
  *  `display-1` is the screen of terminal 1. Left out on purpose: the control plane (daemon), plumbing (run, tunnel, logs,
- *  egress, cdp, d-tcp), the bare display viewer and the agent's own page (a conversation is the Hub's: AI). */
+ *  egress, cdp, d-tcp), the bare display viewer and the agent's own page (a conversation is the Hub's: AI).
+ *  Every slug is the program's own name: where the address would be too long for a browser (Notifications), core's
+ *  hostSegment takes the proxy's short name (app/conformance/programHosts.conformance.test.ts). */
 export const KIT_PROGRAMS = [
   { key: 'terminal', slug: 'terminal', use: 'open' },
   { key: 'screen', slug: 'desktop', use: 'open' },
@@ -69,6 +82,15 @@ export type KitProgramKey = (typeof KIT_PROGRAMS)[number]['key'];
  *  so that this file stays light for the pages that import it), any other program by its instance 1. */
 export const boardSession = (key: string): number => (key === 'screen' ? 1601 : 1);
 
+/** "New computer" and "New project" for any place of the Hub that picks one: the picker's last line, and the real form over what the
+ *  person was doing (kit useAdding). */
+export { useNewComputer, useNewProject } from './beside';
+
 /** How a computer's programs use Hoody AI (base URL, the computer- key, an example): the API page shows it in its
  *  "Hoody AI endpoint" way. */
 export { HoodyAiExplainer } from './parts/HoodyAiHelp';
+
+/** Start or Resume of one computer, and its desktop in a frame, for the page that shows a computer open (Home). Loaded on
+ *  demand: the pages that only link here stay light. */
+export const WakeUp = lazy(() => import('./parts/WakeUp').then((m) => ({ default: m.WakeUp })));
+export const DesktopHere = lazy(() => import('./parts/DesktopHere').then((m) => ({ default: m.DesktopHere })));

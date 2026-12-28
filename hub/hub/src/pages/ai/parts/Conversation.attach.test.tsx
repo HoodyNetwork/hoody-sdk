@@ -188,7 +188,7 @@ describe('images and text files in the AI tab composer', () => {
     expect(lastDraft(h).images).toEqual(h.send.mock.calls[0]![0].images);
   });
 
-  it.each([['the same file', false], ['another file in its place', true]] as const)('refused with "Auto-approve this reply": Send it now asks for it again only with the files it was given for (%s)', async (_what, swap) => {
+  it.each([['the same file', false], ['another file in its place', true]] as const)('refused with "Auto-approve this reply": Send it now asks for it again, and is there only with the files it was given for (%s)', async (_what, swap) => {
     const h = fake(async () => ({ k: 'refused', code: 'not_sent' } as SendOutcome));
     await open(h);
     await add(png('a.png'));
@@ -202,8 +202,9 @@ describe('images and text files in the AI tab composer', () => {
       await act(async () => { fireEvent.click(screen.getByRole('button', { name: kc['agent.attRemove'].replace('{{name}}', 'a.png') })); });
       await add(png('b.png'));
       await waitFor(() => expect(chips()).toHaveLength(1));
-    }
-    await act(async () => { fireEvent.click(again); });
+      expect(screen.queryByRole('button', { name: strings['conv.send.again'] })).toBeNull();
+      await pressSend();
+    } else await act(async () => { fireEvent.click(again); });
     expect(h.send).toHaveBeenCalledTimes(2);
     expect(lastDraft(h).images![0]!.name).toBe(swap ? 'b.png' : 'a.png');
     expect(h.send.mock.calls[1]![1]).toEqual(swap ? undefined : { autoApproveTurn: true });
@@ -277,7 +278,7 @@ describe('images and text files in the AI tab composer', () => {
     expect(lastDraft(h).files?.map((f) => f.name)).toEqual(['a.txt', 'b.txt']);
   });
 
-  it('Send it now applies the 28 KB message rule too: text files added after a refusal that take it over send nothing', async () => {
+  it('text files added after a refusal that take the message over 28 KB: no Send it now, and Send sends nothing', async () => {
     const h = fake(async () => ({ k: 'refused', code: 'not_sent' } as SendOutcome));
     await open(h);
     await add(txt('a.txt', 'short'));
@@ -288,11 +289,12 @@ describe('images and text files in the AI tab composer', () => {
     await add(txt('b.txt', 'b'.repeat(14000)), txt('c.txt', 'c'.repeat(14000)));
     await waitFor(() => expect(chips()).toHaveLength(3));
     await type('y'.repeat(1000));
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: strings['conv.send.again'] })); });
+    expect(screen.queryByRole('button', { name: strings['conv.send.again'] })).toBeNull();
+    await pressSend();
     expect(h.send).toHaveBeenCalledTimes(1);
   });
 
-  it('Send it now waits for a file still being read: nothing goes until the read lands, then the file goes too', async () => {
+  it('Send it now waits for a file still being read: nothing goes until the read lands, then it is another message and goes by Send', async () => {
     let n = 0;
     const h = fake(async () => (n++ === 0 ? { k: 'refused', code: 'not_sent' } as SendOutcome : { k: 'done' }));
     await open(h);
@@ -307,7 +309,8 @@ describe('images and text files in the AI tab composer', () => {
     expect(h.send).toHaveBeenCalledTimes(1);
     await release();
     await waitFor(() => expect(chips()).toHaveLength(2));
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: strings['conv.send.again'] })); });
+    expect(screen.queryByRole('button', { name: strings['conv.send.again'] })).toBeNull();
+    await pressSend();
     expect(h.send).toHaveBeenCalledTimes(2);
     expect(lastDraft(h).images?.map((i) => i.name)).toEqual(['a.png', 'b.png']);
   });

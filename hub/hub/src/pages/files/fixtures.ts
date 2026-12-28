@@ -10,6 +10,7 @@ import { linkRules, resetLinks, type LinkMode } from './link/fixtures';
 import { proxyAnswers, storageRules } from './storage/fixtures';
 import { archiveRules, resetArchives, type ArchiveMode } from './archive.fixtures';
 import { pageShares, shareRules } from './shares/fixtures';
+import { cedarPhotos, fivePlaces, megaClosed, megaOpen, megaTwice, megaTwoConnections, oneBroken, storageFolder, uploadsMixed, uploadsWaiting } from './places.fixtures';
 
 const W = fixtureWorld;
 const ATLAS = W.computers.find((c) => c.name === 'atlas')!;
@@ -65,15 +66,17 @@ const pathOf = (r: FixtureRequest): string => {
   const parts = (r.path.split('?')[0] ?? '').split('/').slice(4).filter(Boolean).map(decodeURIComponent);
   return '/' + parts.join('/');
 };
-// A moved item keeps its modified time (a rename does): kept here by its new path.
+// An item keeps its modified time from the first listing that names it, whatever happens beside it, and a renamed or moved one
+// takes it along: kept here by its path.
 const kept = new Map<string, number>();
+const dated = (path: string, first: number): number => { const was = kept.get(path); if (was === undefined) kept.set(path, first); return was ?? first; };
 const at = (path: string, name: string) => (path === '/' ? '/' + name : path + '/' + name);
 // Each entry carries its own type and the listing its `skipped` list (the program's listing_manifest).
 const listing = (path: string, n: Node) => ({
   path, count: n.dir.length + (n.files?.length ?? 0) + (n.links?.length ?? 0) + (n.special?.length ?? 0), skipped: [] as unknown[],
   entries: [
-    ...n.dir.map((name, i) => ({ name, is_dir: true, size: 0, modified: kept.get(at(path, name)) ?? T0 - i * 86_400, type: 'dir', mode: '755' })),
-    ...(n.files ?? []).map(([name, size], i) => ({ name, is_dir: false, size, modified: kept.get(at(path, name)) ?? T0 - i * 3_600, type: 'file', mode: '644' })),
+    ...n.dir.map((name, i) => ({ name, is_dir: true, size: 0, modified: dated(at(path, name), T0 - i * 86_400), type: 'dir', mode: '755' })),
+    ...(n.files ?? []).map(([name, size], i) => ({ name, is_dir: false, size, modified: dated(at(path, name), T0 - i * 3_600), type: 'file', mode: '644' })),
     // A link is `name` (pointing at notes.txt beside it, as written), or `name=>target` for another target as the
     // program shows it (an absolute one normalized from its serve root, one leading out as [external]).
     ...(n.links ?? []).map((l) => { const [name, target = 'notes.txt'] = l.split('=>'); return { name: name!, is_dir: false, size: 0, modified: T0, type: 'symlink', target }; }),
@@ -107,6 +110,9 @@ export function failListingWhile(path: string): () => void { failWhile.add(path)
  *  in `skipped` (reason unreadable), as the program does for an entry it cannot stat, whether or not it is there. */
 const skipWhile = new Map<string, string>();
 export function skipInListingWhile(path: string, name: string): () => void { skipWhile.set(path, name); return () => { skipWhile.delete(path); }; }
+/** The same, but only once the file is deleted: what is asked right before a delete still finds it. */
+const skipGone = new Set<string>();
+export function skipInListingOnceGone(path: string, name: string): () => void { skipGone.add(path); const stop = skipInListingWhile(path, name); return () => { skipGone.delete(path); stop(); }; }
 /** Tests only: while set, atlas answers this folder as an older files program does (no skipped list,
  *  no entry types), while the rest of the tree answers as today. */
 const oldWhile = new Set<string>();
@@ -129,7 +135,8 @@ const tree: Answer = (r, path) => {
   if (path === '/') return answers.ok(rootListing(n));
   if (r.target?.container.id === ATLAS.id && oldWhile.has(path)) return answers.ok(oldListing(path, n));
   const l = listing(path, n);
-  const skip = r.target?.container.id === ATLAS.id ? skipWhile.get(path) : undefined;
+  const named = r.target?.container.id === ATLAS.id ? skipWhile.get(path) : undefined;
+  const skip = named !== undefined && skipGone.has(path) && has(n, named) ? undefined : named;
   return answers.ok(skip === undefined ? l : { ...l, entries: l.entries.filter((e) => e.name !== skip), skipped: [{ name: skip, reason: 'unreadable', error: 'Permission denied (os error 13)' }] });
 };
 // Download from a link: a finished download's file lands in atlas's live tree under a free name (name-1.ext …).
@@ -181,11 +188,15 @@ const changes = (r: FixtureRequest, kind: 'mkdir' | 'rename' | 'delete'): Fixtur
   if (kind === 'rename') {
     if (has(n, to)) return { status: 409, body: { error: 'A file with that name already exists' } };
     const file = n.files?.find((f) => f[0] === name);
+    const was = listing(parent, n).entries.find((e) => e.name === name)?.modified;
+    kept.delete(path);
+    if (was !== undefined) kept.set(at(parent, to), was);
     if (file) file[0] = to; else { n.dir = n.dir.map((x) => (x === name ? to : x)); live[parent === '/' ? '/' + to : parent + '/' + to] = live[path] ?? { dir: [] }; delete live[path]; }
     if (to === 'lost') { lostIn = parent; return answers.lost(); }
     return answers.ok({ message: 'Renamed' });
   }
   drop(n, name);
+  kept.delete(path);
   for (const k of Object.keys(live)) if (k === path || k.startsWith(path + '/')) delete live[k];
   return name === 'lost' ? answers.lost() : answers.ok({ message: 'Deleted' });
 };
@@ -242,6 +253,7 @@ const transferAnswer = (r: FixtureRequest, kind: 'copy' | 'move', m: TransferMod
   if (mode === 'none') { failOnce = dParent; return answers.lost(); }
   if ((mode === 'becameFolder' || mode === 'becameFolderCut') && kind === 'copy' && !n.dir.includes(name)) {
     drop(n, name);
+    kept.delete(path);
     n.dir.push(name);
     live[path] = { dir: [], files: [['a.txt', 1]] };
     dn.dir.push(dName);
@@ -256,6 +268,7 @@ const transferAnswer = (r: FixtureRequest, kind: 'copy' | 'move', m: TransferMod
   if (kind === 'move') {
     const was = listing(parent, n).entries.find((e) => e.name === name)?.modified;
     if (was !== undefined) kept.set(dest, was);
+    kept.delete(path);
   }
   // A folder copy cut part way: the top folder and its first file only; COPY_INCOMPLETE, or the answer lost.
   if (isDir && kind === 'copy' && (mode === 'folderCut' || mode === 'folderCutLost')) {
@@ -302,6 +315,7 @@ export function finishCopy(from: string, to: string): void { subtree(from, to, f
 export function removeItem(path: string): void {
   const [parent, name] = split(path);
   drop(live[parent]!, name);
+  kept.delete(path);
   for (const k of Object.keys(live)) if (k === path || k.startsWith(path + '/')) delete live[k];
 }
 /** Tests only: put a link and a pipe in a folder of atlas's live tree. */
@@ -493,6 +507,36 @@ function pagedList(before: number, o: { page2?: FixtureAnswer; badRefresh?: bool
 
 /** GET /sessions/cwds: the home folder every computer's agent names. */
 const homeIs = (home: string): FixtureRule => reply(agentHomeRoute, answers.ok({ home, cwds: [] }));
+
+/** atlas with this storage, whose open folders list their files (places.fixtures.ts). storageRules stands before changeRules:
+ *  both answer the list of open folders, and the first rule of a route answers. */
+const withStorage = (o: Parameters<typeof storageRules>[0]): FixtureRule[] => [
+  openRules, byId, ...storageRules(o), ...changeRules, ...transferRules('ok'),
+  ...folders((r, p) => { const n = r.target?.container.id === ATLAS.id ? storageFolder(p) : null; return n ? answers.ok(listing(p, n)) : tree(r, p); }),
+  ...ro(), ...link('ok'), ...archives('ok'),
+];
+
+/** A state of the page with the places list: atlas's home folder is known, cedar runs, and atlas has this storage. */
+const cedarRuns = reply(containersRoute, () => ({ status: 200, body: { data: { computers: W.computers.map((c) => ({ ...c, ...(c.name === 'cedar' ? { status: 'running' } : {}), has_proxy_permissions: false, proxy_permissions_scope: 'none' })) } } }));
+const places = (o: Parameters<typeof storageRules>[0]): FixtureRule[] => [cedarRuns, homeIs('/home/ada'), ...withStorage({ ...o, seedOnly: ATLAS.id })];
+
+/** atlas's home folder as most are: what the tests' tree holds there without its odd names, and more of what people keep. */
+const HOME_MORE: Record<string, Node> = {
+  '/home/ada': { dir: ['documents', 'photos'], files: [['budget-2026.xlsx', 48_640], ['cover-02.jpg', 1_284_300], ['meeting-notes.md', 3_412], ['roadmap.pdf', 731_920], ['sunset-06.jpg', 2_145_800], ['talk.mp4', 88_412_300]] },
+  '/home/ada/documents': { dir: ['invoices', 'letters'], files: [['checklist.md', 1_980], ['contract.pdf', 264_110], ['plan.docx', 38_412]] },
+  '/home/ada/documents/invoices': { dir: [], files: [['2026-10.pdf', 61_204], ['2026-11.pdf', 60_880], ['2026-12.pdf', 62_015]] },
+  '/home/ada/documents/letters': { dir: [], files: [['draft.txt', 2_204]] },
+  '/home/ada/photos': { dir: [], files: Array.from({ length: 24 }, (_, i) => [`walk-${String(i + 1).padStart(2, '0')}.jpg`, 1_640_000 + i * 31_207] as [string, number]) },
+};
+const plain = (name: string): boolean => /^[\w.-]+$/.test(name) && name !== 'hosts-link';
+const ORDINARY: Record<string, Node> = { ...ATLAS_TREE, ...HOME_MORE, '/home/ada': { dir: [...HOME_MORE['/home/ada']!.dir, 'projects'], files: [...HOME_MORE['/home/ada']!.files!, ...ATLAS_TREE['/home/ada']!.files!.filter(([n]) => plain(n))] } };
+const homeRo = roRules((r) => (r.target?.container.id === ATLAS.id ? ORDINARY : OTHER_TREE), { thumbs: 'drawn' });
+const ordinaryHome: FixtureRule[] = folders((r, p) => {
+  const more = r.target?.container.id === ATLAS.id ? HOME_MORE[p] : undefined;
+  if (!more) { const n = r.target?.container.id === ATLAS.id ? storageFolder(p) : null; return n ? answers.ok(listing(p, n)) : tree(r, p); }
+  const now = live[p];
+  return answers.ok(listing(p, { dir: [...more.dir, ...(now?.dir ?? []).filter(plain)], files: [...(more.files ?? []), ...(now?.files ?? []).filter(([n]) => plain(n))] }));
+});
 
 /** Every state answers the Shared folders lists with no share (the Storage tab's section and the delete plan read
  *  them). A state with share rules of its own keeps them: the first rule of a route answers. */
@@ -703,6 +747,23 @@ export default defineFixtures({
     /** As pagesBadRefresh, and the refreshed later pages now end the list at page 2 (atlas no longer on any page read): the rows
      *  shown stay until a whole readable walk replaces them. */
     pagesBadShrink: [pagedList(210, { badRefresh: true, shrinkLater: true }), ...folders(tree), ...ro()],
+    /** The page with the places list and one MEGA account on atlas: connected only; open as one folder; open as
+     *  two; connected twice. */
+    megaClosed: withStorage({ seed: megaClosed }),
+    megaOpen: withStorage({ seed: megaOpen }),
+    megaTwice: withStorage({ seed: megaTwice }),
+    megaTwoConnections: withStorage({ seed: megaTwoConnections }),
+    /** The same page: nothing connected; one MEGA just opened; five places; one of them not working; uploads that wait; uploads
+     *  of every kind at once; the computer's own disk nearly full. */
+    placesNone: places({}),
+    placesMega: places({ seed: megaOpen }),
+    placesFive: [...ro({ thumbs: 'on' }), ...places({ seed: fivePlaces }), ...shareRules({ shares: [cedarPhotos] })],
+    /** An ordinary home folder in the same places: folders, papers and photos, and no name that can't be opened. */
+    placesHome: [...ordinaryHome, ...homeRo, ...places({ seed: fivePlaces }), ...shareRules({ shares: [cedarPhotos] })],
+    placesBroken: places({ seed: oneBroken }),
+    placesWaiting: places({ seed: uploadsWaiting }),
+    placesUploads: places({ seed: uploadsMixed }),
+    placesDiskFull: places({ seed: megaOpen, disk: { usage: Math.round(47.6 * 1024 ** 3), total: 50 * 1024 ** 3 } }),
     /** As many, with storage shares between atlas and cedar, one in each state, one the other way that ends on a day and
      *  one with a whole project (shares/fixtures.ts pageShares); every other state has none (withShares). */
     shares: [openRules, byId, ...changeRules, ...folders(tree), ...ro(), ...storageRules(), ...shareRules({ shares: pageShares })],

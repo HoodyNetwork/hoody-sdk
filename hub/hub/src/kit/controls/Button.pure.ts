@@ -1,6 +1,7 @@
 // The pure rules of the kit buttons (Button.tsx on the web, Button.term.tsx in the terminal): variants and the chip
 // rule, the danger look, link targets and the soft-disabled state. No React, no DOM.
 import type { LinkProps as AriaLinkProps } from 'react-aria-components';
+import { type ComposingKey, isComposing } from '../forms/ime';
 
 /**
  * `primary`: the one accent plate of a region. `secondary` (the default) and `ghost`: the grey plate; an icon-only
@@ -99,6 +100,21 @@ export function softDisabledProps(callerProps: object): Record<string, unknown> 
   const out: Record<string, unknown> = { ...SOFT_DISABLED_PROPS };
   for (const key of Object.keys(callerProps)) if (/^on[A-Z]/.test(key)) out[key] = undefined;
   return out;
+}
+
+/**
+ * A caller's onKeyDown for a React Aria control, which stops every key at a control that has such a handler: a row's
+ * Alt+Arrow handler then also ate the Escape that closes the drawer around it. Here a key the handler did not take goes
+ * on as it would without the handler. Three stay at the control: a cancelled key (preventDefault; so a handler that takes
+ * a key cancels it), any Enter, as some handlers send on Enter without cancelling it and nothing around may send again,
+ * and a key of an input method (Safari's Escape that ends a composition says so only by its keyCode 229).
+ */
+export function passKeys<E extends ComposingKey & { isDefaultPrevented: () => boolean; continuePropagation: () => void }>(handler: ((e: E) => void) | undefined): ((e: E) => void) | undefined {
+  if (!handler) return undefined;
+  return (e) => {
+    handler(e);
+    if (e.key !== 'Enter' && !isComposing(e) && !e.isDefaultPrevented()) e.continuePropagation();
+  };
 }
 
 /**

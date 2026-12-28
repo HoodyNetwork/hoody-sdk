@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ New computer from before-upgrade                                                     [× Close]
+▌Computers             │ A new computer starts from the snapshot before-upgrade of atlas. It
+ Files                 │ shows as copying in the list until it is ready.
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │ Name
+ Board                 │ ┃ atlas-before-upgrade
+ Demo                  │ 3 to 100 letters, digits, - or _.
+ Vault                 │
+                       │ Server
+On atlas ▾             │ │ SG Swift Otter ▾
+ Programs              │
+ Schedules             │ Project
+ Scripts               │ │ █ Home base ▾
+ Logs                  │
+ Tunnels               │ ──────────────────────────────────────────────────────────────────────────────────────────
+ Notes                 │
+ AI    Waiting for you │ Also copy (as set now, not as in the  [x] Firewall rules
+ VMs                   │ snapshot)                             [x] Network setting (proxy or block)
+                       │ Blocked internet access stays
+                       │ blocked on the copy, or it fails.
+                       │ Autostart is off until you turn it
+                       │ on. If the setting fails, the copy
+                       │ won't start.
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ ● Unsaved changes                                                 [Cancel]  Make the computer
+ Typing · page shortcuts paused

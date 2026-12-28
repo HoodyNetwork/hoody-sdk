@@ -899,12 +899,32 @@ function TableView<T>(props: DataTableProps<T>) {
     setScrollEl(el);
   }, []);
   const [width, setWidth] = useState(Number.POSITIVE_INFINITY);
+  // The room of the scroll box's bar (--keep-room, DataTable.module.css) while there is nothing to scroll: the rows then run to
+  // the frame and hold that room inside their last cell. `width` is without it either way, so the plan, and every row's
+  // height with it, is the same with the bar and without one: the answer cannot turn itself round.
+  const [endRoom, setEndRoom] = useState(0);
+  const measureRest = useCallback((box: HTMLElement): number => {
+    const keep = Number.parseFloat(getComputedStyle(box).getPropertyValue('--keep-room')) || 0;
+    setEndRoom(keep > 0 && box.scrollHeight <= box.clientHeight + 1 ? keep : 0);
+    return keep;
+  }, []);
   useEffect(() => {
     if (!scrollEl || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(([entry]) => entry && setWidth(entry.contentRect.width));
+    const ro = new ResizeObserver(([entry]) => {
+      if (!entry) return;
+      const keep = measureRest(scrollEl);
+      setWidth(keep > 0 ? Math.min(entry.contentRect.width, scrollEl.getBoundingClientRect().width - keep) : entry.contentRect.width);
+    });
     ro.observe(scrollEl);
-    return () => ro.disconnect();
-  }, [scrollEl]);
+    // Its rows can outgrow a box that keeps its size.
+    const rowsRo = new ResizeObserver(() => void measureRest(scrollEl));
+    if (scrollEl.firstElementChild) rowsRo.observe(scrollEl.firstElementChild);
+    return () => { ro.disconnect(); rowsRo.disconnect(); };
+  }, [scrollEl, measureRest]);
+  // Rows that arrive or go are read before they are painted.
+  useLayoutEffect(() => {
+    if (scrollEl) measureRest(scrollEl);
+  }, [scrollEl, measureRest, data]);
 
   // What the CSS draws at the two ends of a row: a flush section (layouts .flush) sets --dt-first-inset and
   // --dt-actions-end wider than the --sp-4 default, and the planner budgets the same extra for a 'fit' column drawn at
@@ -1078,7 +1098,8 @@ function TableView<T>(props: DataTableProps<T>) {
       // The parts that never break: a wrapping cell's longest word and the whole tag. They floor the column (ColumnSpec.words).
       const fitTag = meta.fitTag;
       const tag = fitTag ? textWidth(sample.map((r) => fitTag(r.original) ?? ''), { ...tagMetrics(), pad: (tagMetrics().pad ?? 0) + FIT_CELL_PAD, max: FIT_MAX }) : 0;
-      const word = meta.wraps ? measure(texts.flatMap((x) => x.split(/\s+/))) : 0;
+      // A no-break space is part of its word: "6 GB" is one.
+      const word = meta.wraps ? measure(texts.flatMap((x) => x.split(/[^\S\u00a0]+/))) : 0;
       if (tag > 0 || word > 0) {
         words[c.id] = Math.max(tag, word);
         out[c.id] = Math.max(out[c.id] ?? 0, words[c.id] ?? 0);
@@ -1656,9 +1677,9 @@ function TableView<T>(props: DataTableProps<T>) {
         const keyed = (actionMap.get(row.id) ?? []).filter((a): a is RowAction => a !== '-' && a.key === e.key);
         if (keyed.length === 0) return;
         // The key is this row's even while its action is off: passed on, the page's own shortcut of the same letter would
-        // act on whatever is open beside the list.
+        // act on whatever is open beside the list. A key held down is one press: its repeats run nothing.
         const hit = keyed.find((a) => !a.isDisabled);
-        if (hit) void runMenuAction(hit);
+        if (hit && !e.repeat) void runMenuAction(hit);
       }
     }
     e.preventDefault();
@@ -2431,19 +2452,22 @@ function TableView<T>(props: DataTableProps<T>) {
       )}
       {!bare && toolbarNote !== undefined && toolbarNote !== null && toolbarNote !== false && <div className={s.toolbarNote}>{toolbarNote}</div>}
       {Boolean(error) && staleKept && <StaleBand error={error} onRetry={onRetry} />}
-      {/* data-plan-width: the scroll box width (whole px) this render's plan was made for, written in the same commit as the
-          plan, so a test can tell the drawn columns and presentation are the ones for the box's current width. */}
-      <div className={cx(s.scroll, maxHeight !== undefined && s.capped, rail && props.railLayout?.reserveGutter && s.railGutter)} style={maxHeight !== undefined ? ({ '--dt-cap': `${maxHeight}px` } as CSSProperties) : undefined} ref={scrollCallback} data-plan-width={Number.isFinite(width) ? Math.round(width) : undefined} data-x={xFit}>
+      {/* data-plan-width: the scroll box width (whole px, without its bar's room) this render's plan was made for, written in the
+          same commit as the plan, so a test can tell the drawn columns and presentation are the ones for the box's current
+          width. data-rest: nothing to scroll, so the rows run to the frame (DataTable.module.css). */}
+      <div className={cx(s.scroll, maxHeight !== undefined && s.capped, rail && props.railLayout?.reserveGutter && s.railGutter)} style={maxHeight !== undefined ? ({ '--dt-cap': `${maxHeight}px` } as CSSProperties) : undefined} ref={scrollCallback} data-plan-width={Number.isFinite(width) ? Math.round(width) : undefined} data-rest={endRoom > 0 ? '' : undefined} data-x={xFit}>
         <table className={cx(s.table, lines === 'dashed' && s.ledger, sticksGroups && s.stickyGroups, asList && s.list, asCards && s.cards, asCards && cardRender && s.cardsCustom, asCards && !cardRender && cardShape === 'rail' && s.cardsRail, asIcons && s.icons)} data-group-header={stacked ? 'stacked' : undefined} {...role('table')} aria-label={label} aria-rowcount={(view ? view.matched : filteredRows.length) + 1}>
           {!asList && (
             <colgroup>
               {showChecks && <col className={s.colCheck} />}
-              {leafColumns.map((c) => {
-                const w = hasWidths ? colWidths[c.id] : undefined;
+              {leafColumns.map((c, i) => {
+                // The last column holds the bar's room while no bar stands there.
+                const own = hasWidths ? colWidths[c.id] : undefined;
+                const w = own !== undefined && !hasActions && i === leafColumns.length - 1 ? own + endRoom : own;
                 const style = w !== undefined ? { width: `${w}px` } : c.columnDef.meta?.width ? { width: c.columnDef.meta.width } : undefined;
                 return <col key={c.id} style={style} />;
               })}
-              {hasActions && <col style={{ width: `${endWidth}px` }} />}
+              {hasActions && <col style={{ width: `${endWidth + endRoom}px` }} />}
             </colgroup>
           )}
           {/* The first read's column placeholders sit under the real header, so it stays drawn then. */}
@@ -2572,7 +2596,7 @@ function TableView<T>(props: DataTableProps<T>) {
                     <tr key={itemKey(item)} className={s.groupRow} {...role('row')} {...vRow(vi)}>
                       <td colSpan={colCount} {...role('cell')}>
                         <span className={s.groupPlain}>
-                          <span className={s.groupLabel} role="heading" aria-level={3}>{item.group.label}</span>{' '}
+                          <span className={s.groupLabel} role="heading" aria-level={item.group.level ?? 3}>{item.group.label}</span>{' '}
                           <span className={s.groupCount}>{item.group.countLabel ?? item.count}</span>
                         </span>
                       </td>

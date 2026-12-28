@@ -90,6 +90,7 @@ export function UsageSection({ t, banned }: { t: T; banned: boolean }) {
                 sub: r.sub,
                 plan: r.upPlan,
                 exact: true,
+                family: r.suggest,
                 view: 'wallet',
               }),
             )

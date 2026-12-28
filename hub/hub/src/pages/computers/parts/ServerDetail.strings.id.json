@@ -180,7 +180,7 @@
   "sub.fact.termScheduled_other": "Beralih ke tagihan setiap {{count}} bulan pada {{date}}",
   "sub.fact.nextRenewal": "Perpanjangan berikutnya",
   "sub.fact.renews": "Diperpanjang pada",
-  "sub.fact.ends": "Berakhir pada",
+  "sub.fact.ends": "Berhenti satu hari setelah",
   "sub.fact.nextRenewalValue": "{{date}} · {{price}}",
   "sub.fact.nextRenewalFallback": "{{date}} · {{price}} (diperpanjang bulanan)",
   "sub.fact.unpaidSince": "Belum dibayar sejak",

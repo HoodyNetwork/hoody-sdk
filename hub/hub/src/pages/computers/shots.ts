@@ -199,6 +199,9 @@ export default [
   { name: 'server-paid', state: 'paidSlice', path: '/servers?server=fra-7', act: [{ waitFor: 'role=heading[name="Renewal and billing"]' }] },
   // A paid hold (paid, starting it again did not complete): its words in the Subscriptions row and in the panel.
   { name: 'server-paid-held', state: 'paidHeld', path: '/servers?server=fra-7', act: [{ waitFor: 'role=heading[name="Renewal and billing"]' }] },
+  // Its renewal was not paid and its computers still run: when they stop and what to do, in the list and in the panel.
+  { name: 'servers-stop-soon', state: 'paidStopSoon', path: '/servers' },
+  { name: 'server-stop-soon', state: 'paidStopSoon', path: '/servers?server=fra-7', act: [{ waitFor: 'role=heading[name="Renewal and billing"]' }] },
   // Subscriptions past the first page: the Servers tab with all 63 read (fra-7's overdue one, the 56th, is below the fold).
   { name: 'servers-subs-paged', state: 'subsPaged', path: '/servers' },
   // Extend rental on n12's own rental (active, and on hold): the Renewal and billing section, brought into view (its
@@ -296,6 +299,12 @@ export default [
   { name: 'copy-pick-owed', state: 'projectOutside', path: '?sel=borealis.00b2', act: [{ click: 'Actions for borealis' }, { click: 'role=menuitem[name="Make a copy…"]' }] },
   { name: 'from-pick-owed', state: 'projectOutside', path: '?sel=borealis.00b2&tab=backups', act: [{ click: 'role=table[name="Snapshots"] >> role=button[name="Row actions"] >> nth=0' }, { click: 'role=menuitem[name="New computer from this…"]' }] },
   { name: 'copy-realm-refused', state: 'copyRealmRefused', path: sel, act: [{ click: 'Actions for atlas' }, { click: 'role=menuitem[name="Make a copy…"]' }, { click: 'role=button[name="Make copy"]' }] },
+  // The boxes, on a computer with a network setting: ticked they say what the copy keeps and what happens when that fails,
+  // cleared what it goes without.
+  { name: 'copy-rules', state: 'netSettingBlocks', path: sel, act: [{ click: 'Actions for atlas' }, { click: 'role=menuitem[name="Make a copy…"]' }, { waitFor: 'role=dialog >> text="Network setting (proxy or block)"' }] },
+  { name: 'copy-rules-cleared', state: 'netSettingBlocks', path: sel, act: [{ click: 'Actions for atlas' }, { click: 'role=menuitem[name="Make a copy…"]' }, { click: 'role=dialog >> text="Firewall rules"' }, { click: 'role=dialog >> text="Network setting (proxy or block)"' }] },
+  { name: 'from-rules', state: 'netSettingBlocks', path: '?sel=atlas.00a1&tab=backups', act: [{ click: 'role=table[name="Snapshots"] >> role=button[name="Row actions"] >> nth=0' }, { click: 'role=menuitem[name="New computer from this…"]' }, { waitFor: 'role=dialog >> text="Network setting (proxy or block)"' }] },
+  { name: 'from-rules-cleared', state: 'netSettingBlocks', path: '?sel=atlas.00a1&tab=backups', act: [{ click: 'role=table[name="Snapshots"] >> role=button[name="Row actions"] >> nth=0' }, { click: 'role=menuitem[name="New computer from this…"]' }, { click: 'role=dialog >> text="Firewall rules"' }, { click: 'role=dialog >> text="Network setting (proxy or block)"' }] },
   // No project of this realm for the copy: make one from the Copy drawer, then back to the same Copy.
   { name: 'copy-new-project', state: 'projectOutsideOnly', path: '?sel=borealis.00b2', act: [{ click: 'Actions for borealis' }, { click: 'role=menuitem[name="Make a copy…"]' }] },
   { name: 'copy-new-project-open', state: 'projectOutsideOnly', path: '?sel=borealis.00b2', act: [{ click: 'Actions for borealis' }, { click: 'role=menuitem[name="Make a copy…"]' }, { click: 'role=button[name="New project in this realm"]' }] },

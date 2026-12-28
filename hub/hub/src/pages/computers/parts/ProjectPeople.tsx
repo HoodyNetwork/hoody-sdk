@@ -8,7 +8,7 @@
 // people write on that project is offered, whichever account it would name.
 import { useCore } from '@core';
 import { type ActionSpec, AnatomySection, artPeople, Band, Button, ConfirmDialog, createColumnHelper, DataTable, Drawing, EmptyState, RadioGroup, Row, type RowActionEntry, Stack, Tag, TextField, useStrings } from '@kit';
-import { type ComponentProps, useState } from 'react';
+import { type ComponentProps, useEffect, useRef, useState } from 'react';
 import { type MemberHold, type MemberAdd, type MemberRemove, type MemberSet, readRosterAll, type RosterRead, useAddMember, useMemberHolds, useRemoveMember, useSetMember } from '../data';
 import strings from '../strings.en.json';
 import type { Project } from '../types';
@@ -21,7 +21,8 @@ type T = ReturnType<typeof useStrings<typeof strings>>;
 const col = createColumnHelper<Member>();
 /** Why a level change offered nothing to confirm (the fresh read said so). */
 type LevelNote = 'unread' | 'moved' | 'already' | 'cannot';
-type Ask = { op: 'add'; vars: MemberAdd } | { op: 'set'; vars: MemberSet; from: Level } | { op: 'remove'; vars: MemberRemove };
+type AskSet = { op: 'set'; vars: MemberSet; from: Level };
+type Ask = { op: 'add'; vars: MemberAdd } | AskSet | { op: 'remove'; vars: MemberRemove };
 
 export function ProjectPeople({ project, roster, mine, onRead }: { project: Project; roster: Roster; mine: Mine; onRead: () => Promise<unknown> }) {
   const t = useStrings(strings);
@@ -41,6 +42,11 @@ export function ProjectPeople({ project, roster, mine, onRead }: { project: Proj
   // A level change reads the list first: the confirm says what changes from the level read now.
   const [preparing, setPreparing] = useState(false);
   const [note, setNote] = useState<LevelNote | null>(null);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => { here.current = false; };
+  }, []);
   const busy = add.busy || set.busy || remove.busy || preparing;
   const people = peopleOf(roster);
   const owners = roster.members.filter((m) => m.owner);
@@ -88,14 +94,38 @@ export function ProjectPeople({ project, roster, mine, onRead }: { project: Proj
     if (read.kind !== 'ok') return setNote('unread');
     // The shown list catches up with what was just read (not after a failed read: it would only fail too).
     void onRead();
-    const row = read.roster.members.find((x) => heldNames({ mid: m.id, account: m.accountId || undefined }, x));
-    const ceiling = levelsFor(myLevel(project, read.roster, core.account));
+    const next = askFrom(read.roster, m.id, m.accountId || undefined, to, name);
+    if (typeof next === 'string') return setNote(next);
+    setAsk(next);
+  }
+
+  /** The question a level change asks by this read of the list, or why it asks none. */
+  function askFrom(now: Roster, mid: string, account: string | undefined, to: Level, name: string): AskSet | LevelNote {
+    const row = now.members.find((x) => heldNames({ mid, account }, x));
+    const ceiling = levelsFor(myLevel(project, now, core.account));
     // Gone from the whole read, or the project's owner now: the list did change. A level outside the caller's ceiling as
     // read now does not prove a change, so that note says only that the change can't be confirmed.
-    if (!row || row.owner || !row.id) return setNote('moved');
-    if (row.level === to) return setNote('already');
-    if (!ceiling.includes(row.level) || !ceiling.includes(to)) return setNote('cannot');
-    setAsk({ op: 'set', vars: { pid: project.id, mid: row.id, level: to, name, ...(row.accountId ? { account: row.accountId } : {}) }, from: row.level });
+    if (!row || row.owner || !row.id) return 'moved';
+    if (row.level === to) return 'already';
+    if (!ceiling.includes(row.level) || !ceiling.includes(to)) return 'cannot';
+    return { op: 'set', vars: { pid: project.id, mid: row.id, level: to, name, ...(row.accountId ? { account: row.accountId } : {}) }, from: row.level };
+  }
+
+  /** Yes to a level change: the list is read once more, and it is sent only while the member still has the level the
+   *  question named. Another level by now asks again from that one; nothing to confirm any more closes it with its note. */
+  async function confirmSet(a: AskSet) {
+    setRefused(null);
+    setPreparing(true);
+    const read = await readRosterAll(project.id, project.owner, { own: true });
+    // The page was left while the list was read: nothing is sent.
+    if (!here.current) return;
+    setPreparing(false);
+    const next = read.kind === 'ok' ? askFrom(read.roster, a.vars.mid, a.vars.account, a.vars.level, a.vars.name) : 'unread';
+    if (typeof next !== 'string' && next.from === a.from) return void send(next);
+    if (read.kind === 'ok') void onRead();
+    set.reset();
+    setAsk(typeof next === 'string' ? null : next);
+    if (typeof next === 'string') setNote(next);
   }
 
   const runnerOf = (a: Ask | null) => (a?.op === 'add' ? add : a?.op === 'set' ? set : remove);
@@ -241,7 +271,7 @@ export function ProjectPeople({ project, roster, mine, onRead }: { project: Proj
           setRefused(null);
           shown.reset();
         }}
-        onConfirm={() => { if (ask) void send(ask); }}
+        onConfirm={() => { if (ask) void (ask.op === 'set' ? confirmSet(ask) : send(ask)); }}
       />
     </Stack>
   );

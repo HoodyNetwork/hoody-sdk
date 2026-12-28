@@ -6,7 +6,7 @@
  Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
  Domains               │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
  Board                 │
- Demo                  │  If it is off or the balance is too low, the server stops on the date shown.
+ Demo                  │  period ends.
  Vault                 │
                        │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
 On atlas ▾             │
@@ -15,12 +15,12 @@ On atlas ▾             │
  Scripts               │
  Logs                  │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
  Tunnels               │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
- Notes                 │                                                                                              ▄
+ Notes                 │
  AI    Waiting for you │    SG Swift Otter                                          ● Active               [Upgrade] ⋯█
  VMs                   │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on           █
                        │                                                                                              █
                        │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯█
-                       │    Pro plan · Singapore · Runs until Dec 5, 2026, then stops · $25.00/mo                     █
+                       │    Pro plan · Singapore · Paid until Dec 5, 2026, then stops a day later · $25.00/mo         █
                        │     · [□ off] Auto-renew off                                                                 █
                        │                                                                                              █
                        │    JP Tokyo Workshop                                       ● Manual renewal   [Extend rental]█

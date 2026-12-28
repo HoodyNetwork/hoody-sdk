@@ -1,7 +1,7 @@
 // TalkHost: Talk in the Bot's composer: the kit's MicButton, TalkBar and
 // CaptionStrip fed by the session, as the Composer's three slots plus its notes. Every words line here is one a state of
 // Talk names; a maybe-sent note stays until a log row names it exactly.
-import { CaptionStrip, MicButton, TalkBar, useStrings, useTalkShortcuts, type ComposerNote, type TalkActivity } from '@kit';
+import { CaptionStrip, MicButton, TalkBar, useEscBeforeFocusEnds, useStrings, useTalkShortcuts, type ComposerNote, type TalkActivity } from '@kit';
 import { isFramed } from '@core';
 import { useEffect, useRef, type ReactElement } from 'react';
 import { restartTarget, useVoiceCaps, type BotView, type LogRow } from '../data';
@@ -54,6 +54,9 @@ export function useTalkSlots(bot: BotView, botKey: string, rows: readonly LogRow
     ...(liveNow ? { toggleMute: () => (v.phase === 'muted' ? session.unmute() : session.mute()) } : {}),
     ...(stopNow ? { stop: stopNow } : {}),
   });
+
+  // In Focus mode Esc ends Talk first (its speech, then Talk), and never the Bot's answer.
+  useEscBeforeFocusEnds(liveNow || v.phase === 'starting', () => (canStopSpeaking ? session.stopSpeaking() : session.end()));
 
   const reason = micReason({ framed: isFramed(), caps, check: bot.speech?.ready === false ? { ready: false, ...NO_CHECK } : undefined });
   // The computer this Bot is on is what has to restart, whichever the top bar shows.

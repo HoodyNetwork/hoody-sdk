@@ -27,7 +27,6 @@ vi.mock('@kit/states/Toast', async (orig) => ({
 
 const ADA = '/files?a=atlas.00a1&ap=%2Fhome%2Fada';
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '');
-const paneA = () => screen.getByRole('region', { name: strings['pane.a'] });
 const table = async () => within(await screen.findByRole('region', { name: strings['pane.a'] })).findByRole('table', { name: fill(strings['table.label'], { name: 'atlas' }) });
 const SLOW = { timeout: 20_000 };
 // The kit's leave toast: the bare title (the dialog names no subject).
@@ -40,7 +39,7 @@ async function pendingNewFolder() {
   await renderPage(page, { path: ADA });
   await table();
   const stop = skipInListingWhile('/home/ada', 'lost');
-  await userEvent.click(within(paneA()).getByRole('button', { name: strings['action.newFolder'] }));
+  await userEvent.click(screen.getByRole('button', { name: strings['action.newFolder'] }));
   const d = await screen.findByRole('dialog');
   await userEvent.type(within(d).getByRole('textbox', { name: strings['name.label'] }), 'lost');
   await userEvent.click(within(d).getByRole('button', { name: strings['action.create'] }));

@@ -146,7 +146,7 @@
   "fact.countValue": "{{ops}} di {{services}} layanan",
   "computer.mine": "Komputer saat ini",
   "agent.title": "Siapkan skill Hoody",
-  "agent.desc": "Untuk Claude Code, Codex, Cursor, atau Antigravity.",
+  "agent.desc": "Untuk Claude Code, Codex, Grok Build, atau Antigravity.",
   "agent.install": "Tambah skill Hoody",
   "agent.guide": "Panduan skill",
   "spec.title": "Deskripsi OpenAPI",

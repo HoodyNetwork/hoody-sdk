@@ -13,6 +13,7 @@
 import type { ReactNode } from 'react';
 import { useFieldLock } from '../forms/lock';
 import { useStrings } from '../strings';
+import { AddRow, type PickerAdd } from './AddRow';
 import { ColourSquare, PickerPopover, PickerTrigger } from './ComputerPicker';
 import { PickerPanel, type ListMore, type PickerItem } from './PickerPanel';
 import strings from './ProjectPicker.strings.en.json';
@@ -47,6 +48,8 @@ export interface ProjectPickerProps {
   more?: ListMore | undefined;
   /** The panel's last stop, not searched ("New project"). */
   renderCreate?: () => ReactNode;
+  /** The panel's last line "New project" (AddRow): closes the list and opens the form. In place of `renderCreate`. */
+  add?: PickerAdd | undefined;
   /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
   /** Extra class for the component root. */
@@ -54,7 +57,7 @@ export interface ProjectPickerProps {
 }
 
 /** Choose a project by name or realm. */
-export function ProjectPicker({ label, projects, value, onChange, placeholder, status, more, renderCreate, isDisabled: disabledProp, className }: ProjectPickerProps) {
+export function ProjectPicker({ label, projects, value, onChange, placeholder, status, more, renderCreate, add, isDisabled: disabledProp, className }: ProjectPickerProps) {
   const t = useStrings(strings);
   const isDisabled = useFieldLock(disabledProp);
   const failed = !!status?.error;
@@ -89,7 +92,7 @@ export function ProjectPicker({ label, projects, value, onChange, placeholder, s
           searchable
           searchLabel={t('search')}
           emptyText={t('empty')}
-          renderCreate={renderCreate}
+          renderCreate={add ? () => <AddRow add={add} close={close} isDisabled={isDisabled} /> : renderCreate}
           status={status?.error ? { error: status.error, onRetry: status.onRetry, title: t('failed') } : undefined}
           more={more}
           onChange={(ids) => {

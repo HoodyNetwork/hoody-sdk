@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ Bright Lynx                                                                          [× Close]
+▌Computers             │ Frankfurt · Shared hardware · Unpaid
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+ Email               3 │ This server                                                                                  █
+ Domains               │ Not renewed. Its computers stop Nov 12, 2026, 03:00 UTC. Add                                 █
+ Board                 │ funds before then and it renews by itself.                                                   █
+ Demo                  │                                                                                              █
+ Vault                 │ ── Computers on this server ─────────────────────────────────────────────────────────────────█
+                       │ ██████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 2 of 8█
+On atlas ▾             │ █ borealis › ● Running   █ ember › ✗ Failed                                                  █
+ Programs              │                                                                                              █
+ Schedules             │                                                                                              █
+ Scripts               │ ── About this server ────────────────────────────────────────────────────────────────────────█
+ Logs                  │ Plan                Paid                                                                     █
+ Tunnels               │ Place               DE Frankfurt                                                             █
+ Notes                 │ Status              ● Unpaid                                                                 █
+ AI    Waiting for you │ Kind                Shared hardware                                                          █
+ VMs                   │ Allowed to run VMs  No                                                                       █
+                       │ Technical name                                                                   fra-7 [copy]█
+                       │ Server ID           5e00…0007 [copy]                                                         █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │ ── Plan limits ──────────────────────────────────────────────────────────────────────────────█
+                       │ What the Medium plan gives this server.                                                      ▀
+Account                │ Computers               8
+ Plans & Billing       │ vCPU                    4
+ Referrals             │ Memory                  8 GB
+ Keys and tokens       │ Disk                    80 GB
+ API                   │ Disk speed              200 MiB/s
+ Notifications      26 │ Network                 500 Mbps
+ Account               │ Snapshots per computer  3
+                       │ Custom computer URLs    5
+ + Rent servers        │ Bot URLs                10
+ Guide                 │ Free AI                 Plus 4×
+ Support             2 │
+                       │
+hub.example.test       │ ── Usage ────────────────────────────────────────────────────────────────────────────────────
+ Page shortcuts paused

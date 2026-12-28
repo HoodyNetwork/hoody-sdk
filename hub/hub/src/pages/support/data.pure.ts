@@ -255,7 +255,7 @@ export interface OneFieldInput<P> {
   readonly text: string;
   readonly place: P;
   readonly account: Ctx['account'];
-  readonly gen: number;
+  readonly realm: Ctx['realm'];
 }
 /** The one-field forms, by the Draft field that holds their input. */
 export type OneFieldOrigin = 'serverRequest' | 'askTeam';

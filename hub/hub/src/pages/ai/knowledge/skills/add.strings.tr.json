@@ -1,5 +1,9 @@
 {
   "add": "Beceri ekle",
+  "way.own": "Kendiniz yazın",
+  "way.own.line": "Bir ad, ne işe yaradığı ve talimatlar.",
+  "way.link": "Bağlantı yapıştır",
+  "way.link.line": "GitHub'daki, skills.sh'deki veya bir web sitesindeki bir becerinin bağlantısı. Eklemeden önce okursunuz.",
   "way.hub": "Beceri Hub'ında bul",
   "way.hub.line": "Başkalarının yayınladığı beceriler. Kurmadan önce beceriyi okursunuz.",
   "way.import": "Claude veya Codex'ten getir",

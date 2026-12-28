@@ -58,7 +58,7 @@ for (const cols of [80, 120] as const) {
   }, 180_000);
 }
 
-test('a server ready to claim: Start here holds the one Claim button; while a person waits it says so and offers none', async () => {
+test('a server ready to claim: Start here holds the one Claim button; while a person waits it says so and leads to the shared plans', async () => {
   s = await renderPage({ page: 'home', fx: 'heldClaim', cols: 120, rows: 60, afterBoot: allRealms });
   let frame = await s.settle();
   expect(rowOf(frame, start['server.ready'])).toBeGreaterThan(rowOf(frame, start.title));
@@ -70,6 +70,10 @@ test('a server ready to claim: Start here holds the one Claim button; while a pe
   expect(frame).toContain(start.title);
   expect(frame).toContain('0 of 3 done');
   expect(frame).not.toContain(strings['setup.heldClaim.claim']);
+  // The first offer's button stands in the first step, above the second step and the panel.
+  const offer = rowOf(frame, steps['offer.shared.go']);
+  expect(offer).toBeGreaterThan(rowOf(frame, start['server.skip'].replace('{{state}}', start['server.waiting'])));
+  expect(offer).toBeLessThan(rowOf(frame, start.computer));
   clean();
 }, 180_000);
 

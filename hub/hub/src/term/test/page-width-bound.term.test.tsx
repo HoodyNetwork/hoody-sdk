@@ -18,7 +18,7 @@ for (const cols of [100, 120, 140]) test(`new chat at ${cols} cols: every card w
   const at = f.split('\n').find((l) => l.includes('Do it every'))!.indexOf('Do it every');
   const card = f.split('\n').map((l) => l.slice(at)).join(' ').replace(/\s+/g, ' ');
   expect(card).toContain('failed".');
-  expect(f).toContain('New TODO');
+  expect(f).toContain('New schedule');
   // A cell draws its icon above its text: the chat card's mark stands over the start of its title.
   const lines = f.split('\n');
   const iconRow = lines.findIndex((l) => /✦(?! Chats)/.test(l));

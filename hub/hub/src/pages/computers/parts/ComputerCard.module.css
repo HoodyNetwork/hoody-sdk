@@ -82,19 +82,22 @@
   padding: var(--sp-1) var(--pad-card) var(--sp-3);
 }
 
+/* One line for the realm and the server. The server takes what its words need and stands at the line's end. The realm's
+   name gives way first, down to its first letters. Only when even that does not fit does the server take its own line. */
 .context {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--sp-2);
   align-items: center;
 }
 
 .realms {
   display: flex;
+  flex: 1 1 0;
   gap: calc(var(--sp-1) + var(--sp-half));
   align-items: center;
   min-block-size: 24px;
-  min-inline-size: 0;
+  min-inline-size: min-content;
 }
 
 .realms .chip {
@@ -111,7 +114,23 @@
   border-radius: var(--r-1);
 }
 
-.realms .chip > span:last-child {
+/* The unseen copy of the name says what the line keeps for it at least: a short name whole, a long one its first letters. */
+.realmName {
+  display: grid;
+  grid-template-columns: minmax(auto, max-content);
+  min-inline-size: 0;
+}
+
+.realmName::before {
+  grid-area: 1 / 1;
+  block-size: 0;
+  max-inline-size: 56px;
+  visibility: hidden;
+  content: attr(title);
+}
+
+.realmName > bdi {
+  grid-area: 1 / 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -133,34 +152,44 @@
 
 .where {
   display: flex;
-  flex-wrap: wrap;
+  flex: 0 1 auto;
+  min-inline-size: 0;
   overflow-wrap: anywhere;
-  gap: var(--sp-2);
   align-items: center;
 }
 
+/* One fact of the server ("Detroit", "3 vCPU"): a line ends between two of them, never inside one. */
+.fact {
+  white-space: nowrap;
+}
+
+/* Two halves while both fit. A half that needs more takes it from the other, and the second goes under the first when
+   the two do not fit side by side. The rule between them is drawn in the gap, so it is cut off on a row of its own. */
 .specs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--sp-6);
+  overflow: clip;
   font-variant-numeric: tabular-nums;
 }
 
 .spec {
+  position: relative;
   display: flex;
+  flex: 1 1 0;
   gap: var(--sp-2);
   align-items: center;
-  min-inline-size: 0;
+  min-inline-size: max-content;
   padding: var(--sp-1) 0;
   color: var(--hx-cc-icon);
 }
 
-.spec + .spec {
-  padding-inline-start: var(--sp-3);
+.spec + .spec::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(-1 * var(--sp-3));
   border-inline-start: var(--bw) solid var(--hx-line);
-}
-
-.spec:only-child {
-  grid-column: 1 / -1;
+  content: '';
 }
 
 .spec svg {
@@ -173,7 +202,6 @@
 
 .spec div {
   display: flex;
-  flex-wrap: wrap;
   gap: calc(var(--sp-1) + var(--sp-half));
   align-items: baseline;
   min-inline-size: 0;
@@ -274,15 +302,16 @@
 }
 
 @container (width < 430px) {
-  .context {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
+  .specs {
+    column-gap: var(--sp-3);
   }
 
   .spec {
     gap: var(--sp-1);
-    padding-inline: var(--sp-1);
+  }
+
+  .spec + .spec::before {
+    inset-inline-start: calc(-1 * (var(--sp-1) + var(--sp-half)));
   }
 
   .spec div {

@@ -12,6 +12,7 @@ import { attemptFor, bootFixtureCore, heldAttempts, type FixtureRequest, type Ta
 import { resetAttempts } from '@core/attempts';
 import { setTarget, snapshot } from '@core/ctx';
 import { act, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { pressOffline } from '@app/testing.offline';
 import { opsStore } from '../parts/ops';
 import page from '../page';
 import { NewProgram } from './NewProgram';
@@ -105,8 +106,8 @@ const sel = (r: Awaited<ReturnType<typeof renderPage>>) => JSON.stringify(r.rout
 
 async function openDrawer() {
   const r = await renderPage(page, { state: 'many' });
-  await userEvent.click(await screen.findByRole('button', { name: 'New program' }));
-  const dlg = await screen.findByRole('dialog', { name: 'New program' });
+  await userEvent.click(await screen.findByRole('button', { name: 'Keep a program running' }));
+  const dlg = await screen.findByRole('dialog', { name: 'Keep a program running' });
   return { r, dlg };
 }
 async function fill(dlg: HTMLElement, o: { name?: string; command?: string }) {
@@ -133,12 +134,12 @@ describe('New program: top text', () => {
 });
 
 describe('New program: keep it', () => {
-  it('is the Running tab\'s sole primary creation action (Launch an app lives on the Apps tab)', async () => {
+  it('is the Background programs tab\'s one primary creation action; Open an app stands beside it, quieter', async () => {
     await renderPage(page, { state: 'many' });
-    const add = await screen.findByRole('button', { name: 'New program' });
+    const add = await screen.findByRole('button', { name: 'Keep a program running' });
     expect(add).toBeEnabled();
     expect(add).toHaveAttribute('data-variant', 'primary');
-    expect(screen.queryByRole('button', { name: 'Launch an app' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Open an app' })).not.toHaveAttribute('data-variant', 'primary');
   });
 
   it('explains a failed preflight without sending or offering a second submit action', async () => {
@@ -163,7 +164,7 @@ describe('New program: keep it', () => {
     await userEvent.click(within(dlg).getByRole('button', { name: 'Add program' }));
     await waitFor(() => expect(sel(r)).toContain('prog:21'));
     expect(w.adds).toEqual([{ route: 'add', body: { name: 'my-app', command: 'node server.js', user: 'user', autorestart: 'unexpected', boot: false } }]);
-    expect(screen.queryByRole('dialog', { name: 'New program' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Keep a program running' })).toBeNull();
     expect(w.toasts).toContainEqual({ title: 'Added my-app.', tone: 'ok' });
     expect(document.body.textContent).not.toContain('never-shown');
     expect(heldAttempts()).toEqual([]);
@@ -243,6 +244,17 @@ describe('New program: keep it', () => {
   });
 });
 
+describe('New program: pressed without a connection', () => {
+  it.each(['Add program', 'Run now'])('%s is refused at once, and nothing starts or is saved when the connection is back', async (go) => {
+    const { dlg } = await openDrawer();
+    if (go === 'Run now') await userEvent.click(within(dlg).getByRole('radio', { name: /^Run once/ }));
+    await fill(dlg, { ...(go === 'Run now' ? {} : { name: 'late' }), command: 'sleep 1' });
+    const said = await pressOffline(() => userEvent.click(within(dlg).getByRole('button', { name: go })), () => within(dlg).queryAllByText(sbStrings['np.out.unchecked']).length);
+    expect(w.adds).toEqual([]);
+    expect(said).toBeGreaterThan(0);
+  });
+});
+
 describe('New program: an unknown outcome', () => {
   it('is held, never sent twice; Check proves it only once the list shows it, then opens it', async () => {
     w.add = () => ({ status: 502, body: { error: 'BAD_GATEWAY' } });
@@ -291,7 +303,7 @@ describe('New program: an unknown outcome', () => {
     expect(heldAttempts()).toEqual([]);
     // The list shows it (read again); the drawer and what was typed in it are as they were.
     await waitFor(() => expect(screen.getAllByText('my-app').length).toBeGreaterThan(0));
-    expect(screen.getByRole('dialog', { name: 'New program' })).toBe(dlg);
+    expect(screen.getByRole('dialog', { name: 'Keep a program running' })).toBe(dlg);
     expect(within(dlg).getByRole('textbox', { name: /^Name/ })).toHaveValue('second');
     expect(within(dlg).getByRole('textbox', { name: /^Command/ })).toHaveValue('node second.js');
     expect(sel(r)).not.toContain('prog:22');
@@ -359,10 +371,10 @@ describe('New program: an unknown outcome', () => {
     await userEvent.click(within(dlg).getByRole('button', { name: 'Add program' }));
     await within(dlg).findByText("We can't tell yet whether my-app was added.");
     await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New program' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Keep a program running' })).toBeNull());
 
-    await userEvent.click(screen.getByRole('button', { name: 'New program' }));
-    const again = await screen.findByRole('dialog', { name: 'New program' });
+    await userEvent.click(screen.getByRole('button', { name: 'Keep a program running' }));
+    const again = await screen.findByRole('dialog', { name: 'Keep a program running' });
     const band = within(again).getByText("We can't tell yet whether my-app was added.").closest('[role="alert"]') as HTMLElement;
     await userEvent.click(within(band).getByRole('button', { name: 'Stop tracking' }));
     const ask = await screen.findByRole('alertdialog', { name: 'Stop tracking this send?' });
@@ -506,14 +518,14 @@ describe("New program: a late result leaves the new computer's drawer alone", ()
     const onAdded = vi.fn();
     bootFixtureCore(); // this file's boot (overview, add and quick-start rules): test-setup's ran without them
     render(<NewProgram target={snapshot().target as Target} onAdded={onAdded} />);
-    await userEvent.click(screen.getByRole('button', { name: 'New program' }));
-    return { onAdded, dlg: await screen.findByRole('dialog', { name: 'New program' }) };
+    await userEvent.click(screen.getByRole('button', { name: 'Keep a program running' }));
+    return { onAdded, dlg: await screen.findByRole('dialog', { name: 'Keep a program running' }) };
   }
   async function draftOnOtherComputer() {
     act(() => setTarget(otherComputer()));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New program' })).toBeNull());
-    await userEvent.click(screen.getByRole('button', { name: 'New program' }));
-    const dlg = await screen.findByRole('dialog', { name: 'New program' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Keep a program running' })).toBeNull());
+    await userEvent.click(screen.getByRole('button', { name: 'Keep a program running' }));
+    const dlg = await screen.findByRole('dialog', { name: 'Keep a program running' });
     await fill(dlg, { name: 'draft-b', command: 'node b.js' });
     return dlg;
   }
@@ -546,7 +558,7 @@ describe("New program: a late result leaves the new computer's drawer alone", ()
       open();
     });
     await waitFor(() => expect(w.toasts).toContainEqual({ title: 'A program named my-app is on this computer now. It may be from this send or from somewhere else.', tone: 'info' }));
-    expect(screen.getByRole('dialog', { name: 'New program' })).toBe(b);
+    expect(screen.getByRole('dialog', { name: 'Keep a program running' })).toBe(b);
     expect(within(b).getByRole('textbox', { name: /^Name/ })).toHaveValue('draft-b');
     expect(onAdded).not.toHaveBeenCalled();
   });
@@ -591,12 +603,12 @@ describe('New program: StrictMode', () => {
         <NewProgram target={snapshot().target as Target} onAdded={onAdded} />
       </StrictMode>,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'New program' }));
-    const dlg = await screen.findByRole('dialog', { name: 'New program' });
+    await userEvent.click(screen.getByRole('button', { name: 'Keep a program running' }));
+    const dlg = await screen.findByRole('dialog', { name: 'Keep a program running' });
     await fill(dlg, { name: 'my-app', command: 'node server.js' });
     await userEvent.click(within(dlg).getByRole('button', { name: 'Add program' }));
     await waitFor(() => expect(onAdded).toHaveBeenCalledWith('prog:21'));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New program' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Keep a program running' })).toBeNull());
     expect(w.adds).toHaveLength(1);
   });
 });

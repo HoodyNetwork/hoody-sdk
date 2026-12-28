@@ -65,8 +65,8 @@ export function baseFor(c: Catalog, o: CatalogOp, place: Place, domain: string, 
 
 function hostBase(h: CatalogHost, place: Place, domain: string): string {
   const n = String(INSTANCE);
-  // The terminal's long label is `t` (hosts.ts hostSegment, the SDK's terminalHostLabel rule).
-  const seg = h.seg === 'terminal' ? hostSegment(place.project, place.computer, 'terminal', n) : h.seg;
+  // A label that would not fit takes the program's short name (hosts.ts hostSegment, the SDK's terminalHostLabel rule).
+  const seg = h.indexed ? hostSegment(place.project, place.computer, h.seg, n) : h.seg;
   return `https://${place.project}-${place.computer}-${seg}${h.indexed ? '-' + n : ''}.${place.server}.${domain}`;
 }
 

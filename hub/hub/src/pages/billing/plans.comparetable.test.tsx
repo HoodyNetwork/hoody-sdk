@@ -183,7 +183,7 @@ describe('the Compare plans table', () => {
   it('a plan column: the catalogue values; 0 is Not included, a field left out is Not listed; the website rows in words', async () => {
     await renderPage(page, { path: '/billing' });
     const tb = await table();
-    expect(row(tb, strings['plans.cmp.cores']).slice(1, 3)).toEqual(['2 vCPU', '8 vCPU']);
+    expect(row(tb, strings['plans.cmp.cores']).slice(1, 3)).toEqual(['2\u00a0vCPU', '8\u00a0vCPU']);
     expect(row(tb, strings['buy.resComputers']).slice(1, 3)).toEqual(['7', '7']);
     expect(row(tb, strings['buy.resBotUrls']).slice(1, 3)).toEqual([strings['plans.notIncluded'], '3']);
     expect(row(tb, strings['buy.resSnapshots']).slice(1, 3)).toEqual([strings['plans.notListed'], '9']);

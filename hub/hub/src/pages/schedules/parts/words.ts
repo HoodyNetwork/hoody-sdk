@@ -4,6 +4,7 @@ import { hubLocale } from '@kit';
 import { onceTime } from '@kit/pure';
 import type { Kit, Label, Last, Next, Preset, SchedRow, SourceKey, SourceState } from '../logic';
 import { clock, dayIndex, dayText, recognise } from '../logic';
+import { offsetOf } from '../newTime';
 import type strings from '../strings.en.json';
 
 export type T = Translate<typeof strings>;
@@ -34,32 +35,51 @@ function durationText(t: T, msec: number): string {
 
 const weekday = (d: number): string => new Intl.DateTimeFormat(hubLocale(), { weekday: 'long', timeZone: 'UTC' }).format(Date.UTC(2023, 0, 1 + d));
 
-/** The schedule in words: "Every day at 08:00". The expression itself goes in a tooltip. */
-export function scheduleText(t: T, r: SchedRow): string {
+/** The clock a rule's hours are kept on, by its short name in every language ("UTC", "UTC+8"): only when it shows another
+ *  hour than the reader's own, else nothing (nor when the computer's clock is not known). */
+export function zoneName(zone: Zone, source: ZoneSource | undefined, now: number): string {
+  const off = source === 'mine' ? null : source === 'utc' ? 0 : zone.offset;
+  if (off === null || off === offsetOf(zone.mine, now)) return '';
+  const min = Math.round(Math.abs(off) / 60);
+  return min === 0 ? 'UTC' : `UTC${off < 0 ? '-' : '+'}${Math.floor(min / 60)}${min % 60 ? `:${pad(min % 60)}` : ''}`;
+}
+/** The same for one schedule. One with a time zone of its own names none here: which one is not known, and its next run says so. */
+export const ruleZone = (zone: Zone, r: SchedRow, now: number): string => (r.sched.own ? '' : zoneName(zone, r.sched.zone, now));
+/** Whether an expression names an hour of the day: its hour field is anything but "every hour" (five fields, or six with the seconds first). */
+const namesHour = (expr: string): boolean => {
+  const f = expr.trim().split(/\s+/);
+  return f.length >= 5 && !f[f.length - 4]!.startsWith('*');
+};
+
+/** The schedule in words: "Every day at 08:00". The expression itself goes in a tooltip. `on`: the clock its hour is kept
+ *  on, when that is not the reader's (zoneName): "Every day at 08:00 UTC". */
+export function scheduleText(t: T, r: SchedRow, on = ''): string {
   if (r.sched.once !== undefined) return t('p.once', { at: onceTime(r.sched.once) });
   if (r.sched.every !== undefined) return t('p.interval', { d: durationText(t, r.sched.every) });
   const p: Preset | undefined = r.sched.preset;
-  if (!p) return r.sched.human || r.sched.expr || '';
-  return p.k === 'custom' ? r.sched.human || p.expr : presetText(t, p);
+  if (p && p.k !== 'custom') return presetText(t, p, on);
+  const said = r.sched.human || p?.expr || r.sched.expr || '';
+  return on && said && namesHour(p?.expr ?? r.sched.expr ?? '') ? `${said} (${on})` : said;
 }
 
-function presetText(t: T, p: Exclude<Preset, { k: 'custom' }>): string {
+function presetText(t: T, p: Exclude<Preset, { k: 'custom' }>, on: string): string {
+  const hour = (h: number, m: number): string => (on ? `${at(h, m)} ${on}` : at(h, m));
   switch (p.k) {
     case 'reboot': return t('p.reboot');
     case 'every': return t('p.every', { d: t('dur.min', { count: p.n }) });
     case 'hourly': return t('p.hourly', { m: pad(p.m) });
-    case 'daily': return t('p.daily', { at: at(p.h, p.m) });
-    case 'weekdays': return t('p.weekdays', { at: at(p.h, p.m) });
-    case 'weekly': return t('p.weekly', { days: p.days.map(weekday).join(', '), at: at(p.h, p.m) });
-    case 'monthly': return t('p.monthly', { d: p.d, at: at(p.h, p.m) });
+    case 'daily': return t('p.daily', { at: hour(p.h, p.m) });
+    case 'weekdays': return t('p.weekdays', { at: hour(p.h, p.m) });
+    case 'weekly': return t('p.weekly', { days: p.days.map(weekday).join(', '), at: hour(p.h, p.m) });
+    case 'monthly': return t('p.monthly', { d: p.d, at: hour(p.h, p.m) });
   }
 }
 
 /** What an expression typed in the editor means, in words: every minute, every n minutes (only when n divides 60: cron
  *  steps restart each hour, so `*\/7` is not every 7 minutes), or a preset as the list names it. Anything else is null
  *  (the editor still shows its next runs). A web request must already be in the shape logic.problem accepts (single
- *  spaces) with a leading seconds field of 0, so no words show beside its format error. */
-export function exprText(t: T, kit: Kit, expr: string): string | null {
+ *  spaces) with a leading seconds field of 0, so no words show beside its format error. `on`: as in scheduleText. */
+export function exprText(t: T, kit: Kit, expr: string, on = ''): string | null {
   const e = kit === 'curl' ? expr.trim() : expr.trim().replace(/\s+/g, ' ');
   const f = kit === 'curl' ? (/^0 (\S+ \S+ \S+ \S+ \S+)$/.exec(e)?.[1] ?? null) : e;
   if (f === null) return null;
@@ -70,7 +90,7 @@ export function exprText(t: T, kit: Kit, expr: string): string | null {
     return k >= 1 && k < 60 && 60 % k === 0 ? t('p.every', { d: t('dur.min', { count: k }) }) : null;
   }
   const p = recognise(kit, e);
-  return p.k === 'custom' ? null : presetText(t, p);
+  return p.k === 'custom' ? null : presetText(t, p, on);
 }
 
 export interface Zone {
@@ -116,12 +136,14 @@ export function nextText(t: T, r: SchedRow, now: number, zone: Zone): string {
   return (NEXT_KEYS as readonly string[]).includes(n.k) ? t(`next.${n.k}` as 'next.paused') : t('next.unknown');
 }
 
-/** The short next-run line for table cells: relative time, then the clock. */
+/** The short next-run line for table cells: relative time, then the hour on the clock the row's rule is kept on, named when it is not the reader's. */
 export function nextShort(t: T, r: SchedRow, now: number, zone: Zone): { rel: string; clock: string | null } | null {
   if (!('at' in r.next)) return null;
-  const src = clock(r.next.at, r.sched.zone === 'mine' ? zone.mine : r.sched.zone === 'utc' ? 'utc' : zone.offset ?? 'utc', hubLocale(), Math.abs(r.next.at - now) >= 20 * 3600000);
+  const z = zoneOf(zone, r.sched.zone);
+  const hour = clock(r.next.at, z, hubLocale(), Math.abs(r.next.at - now) >= 20 * 3600000);
+  const on = zoneName(zone, r.sched.zone, now);
   void t;
-  return { rel: relText(r.next.at, now, zoneOf(zone, r.sched.zone)), clock: src };
+  return { rel: relText(r.next.at, now, z), clock: hour && on ? `${hour} ${on}` : hour };
 }
 
 /** A list cell's next run: the short form when there is a time; a schedule that runs when the computer starts says

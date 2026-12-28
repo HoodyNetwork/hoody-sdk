@@ -65,14 +65,22 @@ function phoneCountryChoices(locale: string): (PickerItem & { name: string })[] 
 
 const typedInternational = (text: string): boolean => /^\s*(\+|00)/.test(text);
 
+/** A phone typed here and not saved yet, in a form that draws its field anew (the checkout does, when the person picks a
+ *  saved owner and comes back): the country of the code the person chose themselves (picked, or typed as "+1 …"), null
+ *  while the code is the address's. The stored number alone can't tell the two apart. */
+export interface PhoneDraft {
+  readonly country: string | null;
+  readonly onCountry: (country: string | null) => void;
+}
+
 /** The phone: the calling code (a country) and the number. For a new number the code follows the address's country until
  *  the person picks one; a saved number keeps its own; one typed with its own code ("+44 …") picks that code. `value` is the stored form; `onChange` gets it. */
-export function PhoneField({ value, onChange, country, draft = false, errorMessage, problem, focusOnError }: {
+export function PhoneField({ value, onChange, country, draft, errorMessage, problem, focusOnError }: {
   value: string;
   onChange: (phone: string) => void;
-  /** `value` was typed here and is not saved yet (the checkout draws this field anew when the person picks a saved owner and
-   *  comes back): a code that is the address's own then still follows the address, as while it was typed. */
-  draft?: boolean;
+  /** `value` was typed here and is not saved yet: a code that is the address's own then still follows the address, as
+   *  while it was typed, unless the person chose it. */
+  draft?: PhoneDraft | undefined;
   /** The address's country. */
   country: string;
   errorMessage: string | undefined;
@@ -88,13 +96,20 @@ export function PhoneField({ value, onChange, country, draft = false, errorMessa
   // with its code: moving to another country does not change it, so its code never follows the address.
   const [first] = useState(() => {
     const parts = phoneParts(value);
-    if (!parts) return { text: value, picked: null as string | null, code: null as string | null };
-    const follows = draft && callingCodes(address).includes(parts.code);
+    const chosen = draft?.country ?? null;
+    if (!parts) return { text: value, picked: chosen, code: null as string | null };
+    if (chosen !== null && callingCodes(chosen).includes(parts.code)) return { text: parts.number, picked: chosen, code: parts.code };
+    const follows = draft !== undefined && callingCodes(address).includes(parts.code);
     return { text: parts.number, picked: follows ? null : countryOfCode(parts.code, address), code: parts.code };
   });
   const [text, setText] = useState(first.text);
   // The country the person picked (or a saved or typed code implies); null: the address's country.
   const [picked, setPicked] = useState<string | null>(first.picked);
+  // Chosen by the person: the form keeps it too, for the next time this field is drawn.
+  const choose = (c: string | null) => {
+    setPicked(c);
+    draft?.onCountry(c);
+  };
   // The code a saved or typed number came with, kept while it is one of the country's (Kazakhstan's +997, say).
   const [codeHint, setCodeHint] = useState<string | null>(first.code);
   const phoneCountry = picked ?? (mainCallingCode(address) ? address : null);
@@ -116,12 +131,12 @@ export function PhoneField({ value, onChange, country, draft = false, errorMessa
       setCodeHint(intl.code);
       // A typed code picks its country (the address's own when it has the code), so the field goes on showing the code that is
       // in the number when the address moves. A country already picked that has the code stays.
-      if (picked === null || !callingCodes(picked).includes(intl.code)) setPicked(countryOfCode(intl.code, address));
+      choose(picked !== null && callingCodes(picked).includes(intl.code) ? picked : countryOfCode(intl.code, address));
     }
     send(stored(v, code));
   };
   const onPick = (c: string) => {
-    setPicked(c);
+    choose(c);
     setCodeHint(null);
     // A number typed with a code keeps only its own part: the code is now the one picked.
     const own = typedInternational(text) ? (phoneParts(internationalPhone(text)?.phone ?? '')?.number ?? text) : text;
@@ -192,10 +207,10 @@ export function PhoneField({ value, onChange, country, draft = false, errorMessa
   );
 }
 
-export function OwnerFields({ f, draft = false, onField, err, problem, focus }: {
+export function OwnerFields({ f, draft, onField, err, problem, focus }: {
   f: ContactFields;
   /** See PhoneField's `draft`. */
-  draft?: boolean;
+  draft?: PhoneDraft | undefined;
   onField: (k: ContactField) => (v: string) => void;
   err: (k: ContactField) => string | undefined;
   /** The problem a field's `err` says, when shown. */

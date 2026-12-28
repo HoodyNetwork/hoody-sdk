@@ -9,6 +9,7 @@ import path from 'node:path';
 import stylelint from 'stylelint';
 import { describe, expect, it } from 'vitest';
 import { lintMs } from './conformance/budget';
+import { realConfig } from './conformance/stylelintConfig';
 
 const HUB = path.resolve(__dirname, '..', '..');
 const SRC = path.join(HUB, 'src');
@@ -22,7 +23,6 @@ const RULES = [WEIGHT, LINE, TRACK, DUR, SHADOW];
 const X = createRequire(import.meta.url)('../../scripts/lint/exceptions.cjs') as { STYLELINT: string[] };
 
 const plugins = async () => (await import(path.join(HUB, 'scripts', 'lint', 'stylelint-hub.mjs'))).default;
-const realConfig = async () => (await import(path.join(HUB, 'stylelint.config.mjs'))).default as object;
 /** The raw values one rule finds in a stylesheet: the rule alone, or through `config`. Unknown-rule notices never count. */
 async function hits(rule: string, code: string, file = KIT_FILE, config?: object): Promise<string[]> {
   const cfg = config ?? { plugins: await plugins(), rules: { [rule]: true } };

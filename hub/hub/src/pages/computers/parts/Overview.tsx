@@ -66,6 +66,7 @@ import strings from '../strings.en.json';
 import type { Computer, Project, Realm } from '../types';
 import { links } from '../links';
 import { AccessLock, ColourButton, Flag, ServerLabel } from './Bits';
+import copyStrings from './CopyRules.strings.en.json';
 import { OnThis } from './Elsewhere';
 import { LoginRow } from './LoginRow';
 import { OpenOn } from './OpenOn';
@@ -118,6 +119,7 @@ export function Overview({
   busy?: boolean;
 }) {
   const t = useStrings(strings);
+  const copyWords = useStrings(copyStrings);
   const go = useGo();
   const out = useOut();
   const web = hostEnv().browserPage === true;
@@ -242,6 +244,8 @@ export function Overview({
   const footFacts: Fact[] = [
     ...(shared ? [{ label: t('ov.cpuMemory'), value: t('ov.sharedCompute') }] : []),
     ...(failure ? [{ label: t('ov.failed'), value: t(`ov.failed.${failure}` as 'ov.failed.CREATE_FAILED'), wide: true }] : []),
+    // The API doesn't say which step of a copy failed. Its firewall rules can be the reason, and a copy without them has a price.
+    ...(failure === 'COPY_FAILED' ? [{ label: copyWords('failed.again'), value: copyWords('failed.why'), wide: true }] : []),
   ];
   const stateItem: PlateStat = {
     id: 'state',

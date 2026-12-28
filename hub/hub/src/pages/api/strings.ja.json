@@ -146,7 +146,7 @@
   "fact.countValue": "{{services}}件のサービスに{{ops}}件",
   "computer.mine": "現在のコンピューター",
   "agent.title": "Hoodyスキルを設定する",
-  "agent.desc": "Claude Code、Codex、Cursor、Antigravity向けです。",
+  "agent.desc": "Claude Code、Codex、Grok Build、Antigravity向けです。",
   "agent.install": "Hoodyスキルを追加",
   "agent.guide": "スキルガイド",
   "spec.title": "OpenAPI定義",

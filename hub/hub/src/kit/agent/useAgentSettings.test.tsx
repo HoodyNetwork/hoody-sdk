@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as CoreMod from '@core';
 import type { Target } from '@core';
 import { forgetFieldAttempts, useAgentSettings } from './useAgentSettings';
+import { useLiveSession } from './useLiveSession';
 
 const W = vi.hoisted(() => ({
   row: {} as Record<string, unknown>,
@@ -50,9 +51,16 @@ vi.mock('@core', async (orig) => {
     setYolo: (_id, on) => write('yolo', on),
     acp: () => answer('acp', () => W.acp),
   };
+  // Details' own reads and changes of a chat's model (useLiveSession), not counted among this hook's.
+  const models: Record<string, string> = {};
+  const live = {
+    session: (id: string) => Promise.resolve({ ok: true, body: { session: { id, model: models[id] ?? 'a/b', agent: 'general', state: 'idle' } } }),
+    setModel: (id: string, model: string) => { models[id] = model; return Promise.resolve({ ok: true, body: { status: 'ok' } }); },
+    setAgent: () => Promise.reject(new Error('not used')),
+  } as unknown as CoreMod.agent.LiveApi;
   return {
     ...real,
-    agent: { ...real.agent, agentApi: () => fake },
+    agent: { ...real.agent, agentApi: () => fake, liveApi: () => live },
     providers: {
       ...real.providers,
       providersApi: () => ({
@@ -377,5 +385,61 @@ describe('useAgentSettings: the Claude Code read', () => {
     await release(old);
     expect(ids(h)).toEqual(['claude-new-1']);
     expect(h.result.current.claude?.state).toBe('ready');
+  });
+});
+
+// The message box of every open chat stands on this hook: it reads the conversation, then only what the levels of its model stand on.
+describe('useAgentSettings: only the thinking level is wanted', () => {
+  const only = async (level: 'read' | 'given') => {
+    const h = renderHook(() => useAgentSettings(TARGET, 's1', true, '', level));
+    await waitFor(() => expect(h.result.current).toMatchObject({ phase: 'done', busy: false }));
+    return h;
+  };
+  const CLAUDE = { id: 's1', verbosity: 'normal', backend_kind: 'acp', delegated_agent: 'claude', delegated_model: 'opus', effort: 'high' };
+
+  it('a chat on Claude\'s plan: the computer\'s plans, never the catalogue', async () => {
+    W.row = CLAUDE;
+    const h = await only('read');
+    expect([...W.calls].sort()).toEqual(['acp', 'approval', 'session']);
+    expect(h.result.current).toMatchObject({ settings: { effort: 'high', backend: 'claude_code' }, catalogueReading: false });
+  });
+
+  it('a chat on a Hoody model: the catalogue, never the plans; not even the catalogue where the host has it', async () => {
+    const h = await only('read');
+    expect([...W.calls].sort()).toEqual(['approval', 'catalogue', 'session']);
+    expect(h.result.current.cat).not.toBeNull();
+    h.unmount();
+    W.calls = [];
+    await only('given');
+    expect([...W.calls].sort()).toEqual(['approval', 'session']);
+  });
+
+  it('the chat\'s model was changed in Details: this chat is read again, another one is not', async () => {
+    const h = await only('given');
+    W.calls = [];
+    const change = async (session: string) => {
+      const d = renderHook(() => useLiveSession(TARGET, session));
+      await waitFor(() => expect(d.result.current.phase).toBe('done'));
+      act(() => d.result.current.save({ field: 'model', value: 'openai/o9' }));
+      await waitFor(() => expect(d.result.current.change?.kind).toBe('done'));
+    };
+    await change('s2');
+    expect(W.calls).toEqual([]);
+    W.row = { ...W.row, model: 'openai/o9' };
+    await change('s1');
+    await waitFor(() => expect(h.result.current).toMatchObject({ busy: false, settings: { model: 'openai/o9' } }));
+    expect([...W.calls].sort()).toEqual(['approval', 'session']);
+    expect(W.sent).toEqual([]);
+  });
+
+  it('a change is sent once and read back, as everywhere', async () => {
+    W.row = CLAUDE;
+    const h = await only('given');
+    W.calls = [];
+    act(() => h.result.current.save({ field: 'effort', value: 'low' }));
+    await waitFor(() => expect(h.result.current.fields.effort?.kind).toBe('done'));
+    expect(W.sent).toEqual(['effort=low']);
+    expect(W.calls).toEqual(['write effort', 'session', 'approval']);
+    expect(h.result.current.settings?.effort).toBe('low');
   });
 });

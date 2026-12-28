@@ -204,7 +204,7 @@
   "sub.fact.termScheduled_other": "Passe à la facturation sur {{count}} mois le {{date}}",
   "sub.fact.nextRenewal": "Prochain renouvellement",
   "sub.fact.renews": "Se renouvelle le",
-  "sub.fact.ends": "Se termine le",
+  "sub.fact.ends": "S’arrête un jour après le",
   "sub.fact.nextRenewalValue": "{{date}} · {{price}}",
   "sub.fact.nextRenewalFallback": "{{date}} · {{price}} (renouvellement mensuel)",
   "sub.fact.unpaidSince": "Impayé depuis",

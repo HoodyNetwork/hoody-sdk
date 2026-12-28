@@ -31,7 +31,7 @@ test('a first-use suggestion fills the composer and puts the keyboard at its end
   expect(s.errors.filter((e) => e.includes('TERM_GLOBAL'))).toEqual([]);
   expect(focused(s)).toEqual({ role: 'textbox', name: 'Message to your agent' });
   await s.keys.type(' now');
-  expect(await s.settle()).toContain('ports. now');
+  expect(await s.settle()).toContain('hours. now');
   // The dock's open state outlives the render (kit/ask.ts keeps it for the process): close it for the next test file.
   await tabTo(s, /^Close Agent$/);
   await s.keys.press('enter');

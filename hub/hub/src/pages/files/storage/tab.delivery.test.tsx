@@ -81,7 +81,9 @@ describe('storage delivery', () => {
       mountRow({ id: 'mount_' + 'e'.repeat(32), label: 'Music', uploads: { state: 'unknown', dirty: null, open_handles: null } }),
     ] } });
     mount();
-    const rows = { 'Backups box': await folderRow('Backups box'), Photos: await folderRow('Photos'), Docs: await folderRow('Docs'), Music: await folderRow('Music') };
+    // One storage open as several folders: each row's title says which folder of it.
+    const titled = async (label: string) => (await screen.findByText(`deploy on SFTP server · ${label}`)).closest<HTMLElement>('[data-row-id]')!;
+    const rows = { 'Backups box': await titled('Backups box'), Photos: await titled('Photos'), Docs: await titled('Docs'), Music: await titled('Music') };
     const row = (label: keyof typeof rows) => rows[label];
     expect(within(row('Backups box')).getByText(strings['sync.synced'])).toBeInTheDocument();
     expect(within(row('Photos')).getByText(strings['sync.syncing'])).toBeInTheDocument();

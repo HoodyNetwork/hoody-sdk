@@ -82,6 +82,7 @@
   "computer.open": "在电脑页面打开",
   "computer.openAccess": "打开其权限",
   "err.computerSharesFolders": "未恢复任何内容：这台电脑正在共享文件夹，或者共享仍在关闭中。请从该快照新建一台电脑。或者关闭共享，等待几分钟，创建一份新快照以保留最新的文件，然后恢复之前那份快照。",
+  "err.rentalOnHold": "这台服务器的租期已结束，因此其中的电脑已停止。续租后，之前正在运行的电脑会自动重新启动。",
   "err.computerQuarantined": "这台电脑正在等待审核，无法更改。",
   "err.computerBusy": "这台电脑上还有其他操作在进行，例如重启。稍等片刻后重试。",
   "err.computerNameInUse": "此项目中已有同名电脑。换一个名称。",

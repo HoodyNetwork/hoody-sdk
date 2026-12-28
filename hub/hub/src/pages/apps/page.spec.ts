@@ -32,7 +32,7 @@ test('an old link to a selected app or to Find keeps what it pointed at', async 
   await land(page, '/apps?tab=find&q=jupyter');
   await expect(page).toHaveURL(/\/programs\?tab=apps&launch=1/);
   // The old link's search still lands in the launch dialog's box, but never stays in the URL.
-  const find = page.getByRole('dialog', { name: 'Launch an app' });
+  const find = page.getByRole('dialog', { name: 'Open an app' });
   await expect(find.getByRole('searchbox', { name: 'Search apps, programs and coding agents' })).toHaveValue('jupyter');
   await expect(page).not.toHaveURL(/[?&]launchq=/);
 });

@@ -1,5 +1,9 @@
 {
   "add": "스킬 추가",
+  "way.own": "직접 쓰기",
+  "way.own.line": "이름, 용도, 지침을 입력해요.",
+  "way.link": "링크 붙여넣기",
+  "way.link.line": "GitHub, skills.sh 또는 웹사이트에 있는 스킬의 링크예요. 추가하기 전에 읽어 볼 수 있어요.",
   "way.hub": "스킬 허브에서 찾기",
   "way.hub.line": "다른 사람이 공개한 스킬이에요. 설치하기 전에 읽어 볼 수 있어요.",
   "way.import": "Claude 또는 Codex에서 가져오기",

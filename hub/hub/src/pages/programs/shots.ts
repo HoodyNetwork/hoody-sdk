@@ -4,9 +4,9 @@ import type { Shots } from '@app/shots.types';
 export default [
   { name: 'many', extra: ['1350-light', '1350-dark', '390-dark'] },
   // The header's Launch an app, pressed: the Apps tab with the launcher open.
-  { name: 'launch-from-running', click: 'role=button[name="Launch an app"] >> nth=0', act: [{ waitFor: 'role=dialog >> role=row[name=/VS Code/]' }] },
+  { name: 'launch-from-running', click: 'role=button[name="Open an app"] >> nth=0', act: [{ waitFor: 'role=dialog >> role=row[name=/VS Code/]' }] },
   // The New program drawer, with the Keep it / Run once question open.
-  { name: 'new-program', click: 'role=button[name="New program"]', act: [{ waitFor: 'text=How it runs' }, { click: 'role=button[name="Which one should I pick?"]' }, { waitFor: 'text=More about Keep it and Run once' }] },
+  { name: 'new-program', click: 'role=button[name="Keep a program running"]', act: [{ waitFor: 'text=How it runs' }, { click: 'role=button[name="Which one should I pick?"]' }, { waitFor: 'text=More about Keep it and Run once' }] },
   { name: 'running-detail', path: '?sel=prog%3A1' },
   { name: 'range-detail', path: '?sel=prog%3A2' },
   { name: 'stopped-detail', state: 'web-stopped', path: '?sel=prog%3A1' },
@@ -29,7 +29,7 @@ export default [
   // The same held change in the table (no detail open): its note has the Ports cell, with Check again.
   { name: 'op-pending-row', state: 'press-pending', click: 'role=row[name=/web/] >> role=button[name=/Restart/]', act: [{ waitFor: 'role=row[name=/web/] >> role=button[name=/Check again/]' }], noOutcome: 'the row shows the short Outcome line; the wait above proves it', extra: ['1350-light', '1350-dark', '390-dark'] },
   // New program whose send has no answer: the held band in the drawer, with what the last check said.
-  { name: 'new-program-unknown', state: 'add-unknown', click: 'role=button[name="New program"]', act: [{ fill: 'Name', text: 'my-app' }, { fill: 'Command', text: 'node server.js' }, { click: 'Add program' }, { waitFor: "text=We can't tell yet whether my-app was added." }, { click: 'Check again' }, { waitFor: 'css=[data-held-note]' }], noOutcome: 'the drawer shows the kit held band, not an Outcome line', extra: ['1350-light', '1350-dark', '390-dark'] },
+  { name: 'new-program-unknown', state: 'add-unknown', click: 'role=button[name="Keep a program running"]', act: [{ fill: 'Name', text: 'my-app' }, { fill: 'Command', text: 'node server.js' }, { click: 'Add program' }, { waitFor: "text=We can't tell yet whether my-app was added." }, { click: 'Check again' }, { waitFor: 'css=[data-held-note]' }], noOutcome: 'the drawer shows the kit held band, not an Outcome line', extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'op-failed', state: 'press-failed', path: '?sel=prog%3A6', click: 'Start docs-preview' },
   { name: 'op-working', state: 'press-slow', path: '?sel=prog%3A1', click: 'Stop web' },
   // The Ports & aliases tab: open ports, aliases and their domain target, and its states.
@@ -51,7 +51,7 @@ export default [
   { name: 'ports-addresses-none', state: 'ports-addresses-none', path: '?tab=ports', waitForText: 'No free address yet' },
   // The Apps tab: the default fixtures, then its own states (pages/apps/fixtures.ts).
   { name: 'apps-open', path: '?tab=apps', extra: ['1350-light', '1350-dark', '390-dark'] },
-  { name: 'apps-loading', state: 'loading', path: '?tab=apps', waitForText: 'Apps on atlas', extra: ['1350-light', '1350-dark', '390-dark'] },
+  { name: 'apps-loading', state: 'loading', path: '?tab=apps', waitForText: 'Apps open when you need them', extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'apps-empty', state: 'no-open', path: '?tab=apps', extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'apps-error', state: 'open-error', path: '?tab=apps', extra: ['1350-light', '1350-dark', '390-dark'] },
   // A JupyterLab copy whose Open is not read back: the held row and its details.
@@ -69,5 +69,5 @@ export default [
   { name: 'apps-launch-starters', path: '?tab=apps&launch=1' },
   { name: 'apps-launch-search', path: '?tab=apps&launch=1&launchq=jupyter', waitForText: 'jupyter-notebook' },
   { name: 'apps-launch-hidden', path: '?tab=apps&launch=1&launchq=jupyter', act: [{ click: 'role=button[name=/Show \\d+ hidden/]' }, { waitFor: 'text=jupytext-nvim' }] },
-  { name: 'apps-options', path: '?tab=apps&launch=1', act: [{ click: 'role=dialog >> role=row[name=/JupyterLab/] >> role=button[name="Row actions"]' }, { click: 'role=menuitem[name=/^Options/]' }, { waitFor: 'text=Options for JupyterLab' }] },
+  { name: 'apps-options', path: '?tab=apps&launch=1', act: [{ click: 'role=dialog >> role=table[name="Find apps"] >> role=row[name=/JupyterLab/] >> role=button[name="More actions for JupyterLab"]' }, { click: 'role=menuitem[name=/^Options/]' }, { waitFor: 'text=Options for JupyterLab' }] },
 ] satisfies Shots;

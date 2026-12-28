@@ -1,6 +1,6 @@
 {
   "title": "GitHub hesapları",
-  "subtitle": "Ajanlar, kullanımdaki hesapla depoları klonlar, commit oluşturur ve değişiklikleri uzak depoya gönderir. Erişim belirteçleri bu bilgisayarda kalır ve hiçbir zaman gösterilmez.",
+  "subtitle": "Ajanlar, kullanımdaki hesapla depoları klonlar, commit oluşturur ve değişiklikleri uzak depoya gönderir. Hub, hesabın erişim belirtecini hiçbir zaman göstermez, ancak ajanlar bir checkout içinde kalan kopyayı okuyabilir.",
   "place": "Hangi hesaplar",
   "place.realm": "Bu grup",
   "place.global": "Genel",

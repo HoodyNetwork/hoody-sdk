@@ -2,9 +2,9 @@
 // storage: rows in, view models out; the New key form in, a POST /auth/tokens body (or field errors) out.
 //
 // Rights come from the server's catalogue (GET /auth/tokens/templates), never from a client mirror: the
-// right list is every boolean leaf of the `full_access` template except `admin.*` and
-// `resources.create_tokens`. Delegation (`resources.create_tokens`) is its own switch, not a right in the
-// list. Without the catalogue Access reads "unknown", Choose rights and delegation are unavailable, and
+// right list is every boolean leaf of the `full_access` template except `admin.*`,
+// `resources.create_tokens` and the rights nothing reads (NO_EFFECT). Delegation (`resources.create_tokens`) is its
+// own switch, not a right in the list. Without the catalogue Access reads "unknown", Choose rights and delegation are unavailable, and
 // Full still works (it goes by template name).
 import { stringOrEmpty as str } from "@core";
 import type {
@@ -71,6 +71,14 @@ function hasBilling(rights: readonly string[], tree: Tree | null): boolean {
   return rights.some((r) => r.startsWith("financial.") && leafOf(tree, r));
 }
 
+/** Rights the server still lists that open nothing: no call withdraws money or ends a rental early. They are never
+ *  offered, counted or named. A key that has them keeps them (keptLeaves), and Full's tree is sent as the server lists
+ *  it, with them: a key that sends a whole tree for a new key is refused when it lacks one of the tree's rights itself. */
+export const NO_EFFECT: ReadonlySet<string> = new Set([
+  "financial.wallet.withdraw",
+  "financial.server_rental.terminate_rentals",
+]);
+
 /** The server's rights and the named templates it offers as "Start from". Odd entries are skipped, never shown. */
 export function catalogue(
   templates: readonly RawTemplate[] | null | undefined,
@@ -89,7 +97,7 @@ export function catalogue(
   (function walk(node: Tree, prefix: string) {
     for (const k of Object.keys(node)) {
       const p = prefix ? `${prefix}.${k}` : k;
-      if (p === "admin" || p === "resources.create_tokens") continue;
+      if (p === "admin" || p === "resources.create_tokens" || NO_EFFECT.has(p)) continue;
       const v = node[k];
       if (typeof v === "boolean") rights.push(p);
       else if (v && typeof v === "object") walk(v, p);
@@ -1015,6 +1023,7 @@ const REFUSED = [
   "NOT_HERE",
   "NO_STORAGE",
   "HELD_OTHER",
+  "OFFLINE",
 ] as const;
 const ERRS = [
   "DUPLICATE_ALIAS",

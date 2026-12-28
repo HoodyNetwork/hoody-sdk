@@ -2,8 +2,8 @@
 // shown once), and one hook's detail: settings (pause/resume, edit, rotate the secret, delete), Send test (then the
 // delivery is read back until it has an outcome) and the delivery log (server-paged, no bodies).
 import {
-  AnatomySection, artHook, Band, Button, Checkbox, CheckboxGroup, ComputerPicker, ConfirmDialog, DataTable, DetailPage, Drawer, Drawing, EmptyState, Facts, Link, Notice, Outcome, FormSection, NumberField, PickerField, RadioGroup, Row, SecretField, listedChoice,
-  Stack, StatusPill, TablePage, TextButton, TextField, createColumnHelper, formatDateTime, formatNumber, useDataView, useDrawerParam, useGo, statusPillMetrics, useSearchParam, useShellData, useStrings, useWipeOn,
+  AnatomySection, artHook, Band, Beside, Button, Checkbox, CheckboxGroup, ComputerPicker, ConfirmDialog, DataTable, DetailPage, Drawer, Drawing, EmptyState, Facts, Link, Notice, Outcome, FormSection, NumberField, PickerField, RadioGroup, Row, SecretField, listedChoice,
+  Stack, StatusPill, TablePage, TextButton, TextField, createColumnHelper, formatDateTime, formatNumber, useDataView, useDrawerParam, useGo, statusPillMetrics, useSearchParam, useShellData, useStrings, useWipeOn, type PickerAdd,
 } from '@kit';
 import { maskAddress } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -11,8 +11,10 @@ import { invalidate, source, useJoinedPages, useWrite, type HookVars } from '../
 import { HOOK_KINDS, HOOK_OUTCOMES, maskUrlQuery, hookDecides, hookPatch, hookPatchWidens, hookUrlProblem, type Hook, type HookDelivery, type HookKind, type HookOnTimeout, type HookOutcome, type Paged } from '../logic';
 import strings from '../strings.en.json';
 import { Breakable } from './Breakable';
+import { useNewComputer } from '../../computers/links';
 import { manageOff, sendOff } from './access.pure';
 import { HeldWrites, hookResultWords, LimitBand, NEW_PARAM, STATE_ROOM, ShowAllRealms, StoppedBand, limitReason, receiveOnlyText, tell, useFreeServerWay, useMailCtx, type MailCtx } from './common';
+import { useWhileShown } from './whileShown';
 
 const col = createColumnHelper<Hook>();
 const dcol = createColumnHelper<HookDelivery>();
@@ -145,7 +147,9 @@ export function Hooks() {
 }
 
 /** Where a hook sends: an outside address or a program on a computer, and the mailboxes and timeout it covers. */
-function TargetFields({ kind, target, setTarget, url, setUrl, computer, setComputer, port, setPort, path, setPath, mbs, setMbs, everyRealm, setEveryRealm, timeout, setTimeoutMs, onTimeout, setOnTimeout, computerTargets, hideQuery, onShowQuery, inDrawer, keep, savedMbs = [] }: {
+function TargetFields({ kind, target, setTarget, url, setUrl, computer, setComputer, port, setPort, path, setPath, mbs, setMbs, everyRealm, setEveryRealm, timeout, setTimeoutMs, onTimeout, setOnTimeout, computerTargets, hideQuery, onShowQuery, inDrawer, keep, addComputer, savedMbs = [] }: {
+  /** "New computer" (computers/links useNewComputer); its panel stands beside the drawer. */
+  addComputer: PickerAdd | undefined;
   kind: HookKind | 'other'; target: HookVars['target']; setTarget: (v: HookVars['target']) => void; url: string; setUrl: (v: string) => void;
   computer: string | undefined; setComputer: (v: string) => void; port: number; setPort: (v: number) => void; path: string; setPath: (v: string) => void;
   mbs: string[]; setMbs: (v: string[]) => void;
@@ -199,6 +203,7 @@ function TargetFields({ kind, target, setTarget, url, setUrl, computer, setCompu
               label={t('hook.computer')} value={computer} onChange={setComputer}
               computers={unlisted ? undefined : shell.computers.map((c) => listedChoice(c))}
               status={unlisted === 'unknown' ? { error: true, onRetry: shell.retryComputers } : undefined}
+              add={addComputer}
             />
           </PickerField>
           <NumberField label={t('hook.port')} value={port} onChange={setPort} minValue={1} maxValue={65535} />
@@ -288,6 +293,7 @@ function AddHook({ onClose }: { onClose: () => void }) {
   const [timeout, setTimeoutMs] = useState(draft.timeout ?? 5000);
   // A hiccup in the program asks the sending server to try again later, never files real mail as spam.
   const [onTimeout, setOnTimeout] = useState<HookOnTimeout>(draft.onTimeout ?? 'tempfail');
+  const adding = useNewComputer(setComputer);
   const keep = () => carry('new', { kind, target, url, computer: picked, port, path, mbs, timeout, onTimeout });
   const [secret, setSecret] = useState<string | null>(null);
   const [noSecret, setNoSecret] = useState(false);
@@ -325,6 +331,7 @@ function AddHook({ onClose }: { onClose: () => void }) {
   // The secret was shown and then dropped (lock, hidden page): the webhook stands, a new secret comes from Rotate.
   const wiped = created !== null && secret === null && !noSecret;
   return (
+    <>
     <Drawer resizeKey="mail-hook-new" overlayId="mail-hook-new" size="md" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t('hook.add')} busy={add.running}
       // While the create is out too: its answer carries the secret shown once, so the form stays to show it.
       guardParams={NEW_PARAM}
@@ -355,10 +362,12 @@ function AddHook({ onClose }: { onClose: () => void }) {
               options={HOOK_KINDS.map((k) => ({ value: k, label: t(`hook.kind.${k}`), description: k === 'presend' && sendingNone ? noSendWords : t(`hook.kindHelp.${k}`), ...(k === 'presend' && sendingNone ? { isDisabled: true } : {}) }))} />
           </FormSection>
           <TargetFields kind={kind} target={target} setTarget={setTarget} url={url} setUrl={setUrl} computer={computer} setComputer={setComputer} port={port} setPort={setPort} path={path} setPath={setPath}
-            mbs={mbs} setMbs={setMbs} everyRealm={everyRealm} setEveryRealm={setEveryRealm} timeout={timeout} setTimeoutMs={setTimeoutMs} onTimeout={onTimeout} setOnTimeout={setOnTimeout} computerTargets={computerTargets} inDrawer keep={keep} />
+            mbs={mbs} setMbs={setMbs} everyRealm={everyRealm} setEveryRealm={setEveryRealm} timeout={timeout} setTimeoutMs={setTimeoutMs} onTimeout={onTimeout} setOnTimeout={setOnTimeout} computerTargets={computerTargets} inDrawer keep={keep} addComputer={adding.add} />
         </>
       )}
     </Drawer>
+    <Beside panel={adding.panel} />
+    </>
   );
 }
 
@@ -381,6 +390,7 @@ function EditHook({ h, onClose }: { h: Hook & { readonly targetKind: HookVars['t
   // The saved address's query (a token can ride there) stays dots until the person asks to see or change it; only while
   // the fields still hold the saved values, so typing a new query never turns the field read-only under the person.
   const [shown, setShown] = useState(draft.shown ?? false);
+  const adding = useNewComputer(setComputer);
   const keep = () => carry(`edit:${h.id}`, { target, url, computer, port, path, mbs, timeout, onTimeout, shown });
   const shell = useShellData();
   const setW = useWrite<{ id: string; patch: Record<string, unknown> }>('hookEdit');
@@ -409,6 +419,7 @@ function EditHook({ h, onClose }: { h: Hook & { readonly targetKind: HookVars['t
     if (tell(t, t('hook.setFailed'), r, () => (revive ? resumeW : setW).check())) onClose();
   };
   return (
+    <>
     <Drawer resizeKey="mail-hook-edit" overlayId="mail-hook-edit" size="md" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t('hook.edit')} dirty={!unchanged} busy={setW.running || resumeW.running}
       {...(setW.running || resumeW.running ? {} : { guardParams: EDIT_PARAM })}
       // The footer's words and the button's reason are one, in one order.
@@ -418,8 +429,10 @@ function EditHook({ h, onClose }: { h: Hook & { readonly targetKind: HookVars['t
       <HeldWrites write={setW} text={t('held.setting')} overlay="mail-hookedit-held" />
       <HeldWrites write={resumeW} text={t('held.setting')} overlay="mail-hookeditresume-held" />
         <TargetFields kind={h.kind} target={target} setTarget={setTarget} url={url} setUrl={setUrl} computer={computer} setComputer={setComputer} port={port} setPort={setPort} path={path} setPath={setPath}
-          mbs={mbs} setMbs={setMbs} everyRealm={everyRealm} setEveryRealm={setEveryRealm} timeout={timeout} setTimeoutMs={setTimeoutMs} onTimeout={onTimeout} setOnTimeout={setOnTimeout} computerTargets={ctx.usage?.computerHooks === true || h.targetKind === 'computer'} hideQuery={!shown && url === (h.url ?? '') && path === (h.path ?? '/')} onShowQuery={() => setShown(true)} inDrawer keep={keep} savedMbs={h.mailboxIds} />
+          mbs={mbs} setMbs={setMbs} everyRealm={everyRealm} setEveryRealm={setEveryRealm} timeout={timeout} setTimeoutMs={setTimeoutMs} onTimeout={onTimeout} setOnTimeout={setOnTimeout} computerTargets={ctx.usage?.computerHooks === true || h.targetKind === 'computer'} hideQuery={!shown && url === (h.url ?? '') && path === (h.path ?? '/')} onShowQuery={() => setShown(true)} inDrawer keep={keep} addComputer={adding.add} savedMbs={h.mailboxIds} />
     </Drawer>
+    <Beside panel={adding.panel} />
+    </>
   );
 }
 
@@ -449,6 +462,7 @@ function useDeliveryLog(id: string, result: string | undefined, enabled: boolean
 export function HookDetail({ id }: { id: string }) {
   const t = useStrings(strings);
   const go = useGo();
+  const deleted = useWhileShown(() => go('/mail/hooks'));
   const ctx = useMailCtx();
   const q = source.useQuery<Hook, string>('hook', id);
   const { computers, realmId: shellRealm } = useShellData();
@@ -698,7 +712,7 @@ export function HookDetail({ id }: { id: string }) {
         onConfirm={() => {
           setRemoving(false);
           void removeW.run(h.id).then((r) => {
-            if (tell(t, t('hook.setFailed'), r, () => removeW.check())) go('/mail/hooks');
+            if (tell(t, t('hook.setFailed'), r, () => removeW.check())) deleted();
           });
         }}
       />

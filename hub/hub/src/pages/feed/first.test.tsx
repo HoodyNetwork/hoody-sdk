@@ -35,6 +35,9 @@ const made = (state: string) => engineOf(state)!.feeds.map((f) => f.wire);
 /** A computer with Bots and nothing else: no chat in a folder, and no address. */
 const ONLY_BOTS = [reply(chatListRoutes.sessions, answers.ok({ items: [], meta: { total: 0 } })), reply(aliasRoutes.list, answers.ok({ data: { aliases: [] } }))];
 
+/** The line at the foot, below the answers. */
+const note = () => document.querySelector('[data-feed-note]');
+
 beforeEach(() => { dropDecks(); resetFixtureServer(); });
 afterEach(() => { dropDecks(); resetFixtureServer(); });
 
@@ -42,8 +45,8 @@ describe('who asks, and what is offered', () => {
   it('the first Bot asks, about folders and an address that are there', async () => {
     await open('none');
     expect(asker()).toMatch(/^Support desk/);
-    expect(choices().map((c) => c.textContent)).toEqual([expect.stringMatching(/^candle-shop/), expect.stringMatching(/^spring-market/), expect.stringMatching(/^candles\.hoody\.link/)]);
-    expect(screen.getByText(first.free)).toBeVisible();
+    expect(choices().map((c) => c.textContent)).toEqual([expect.stringMatching(/^my-cli/), expect.stringMatching(/^acme-api/), expect.stringMatching(/^acme-docs\.hoody\.link/)]);
+    expect(note()).toHaveTextContent(`${first.long} ${first.free}`);
   });
   it('nothing hidden, private, of another realm or of a Bot’s own chats is named anywhere on the page', async () => {
     await open('none');
@@ -52,8 +55,8 @@ describe('who asks, and what is offered', () => {
   it('an empty computer: Hoody asks, and three small examples stand there', async () => {
     await open('firstEmpty');
     expect(asker()).toMatch(/^Hoody/);
-    expect(choices().map((c) => c.textContent)).toEqual([`${first.menu}${first['menu.sub']}`, `${first.stall}${first['stall.sub']}`, `${first.move}${first['move.sub']}`]);
-    expect(screen.getByText(first.freeNobody)).toBeVisible();
+    expect(choices().map((c) => c.textContent)).toEqual([`${first.ship}${first['ship.sub']}`, `${first.tool}${first['tool.sub']}`, `${first.issues}${first['issues.sub']}`]);
+    expect(note()).toHaveTextContent(`${first.long} ${first.freeNobody}`);
   });
   it('begun beside a Bot, that Bot asks', async () => {
     await open('besideNone', '/feed?begin=1&bot=scout');
@@ -65,7 +68,7 @@ describe('who asks, and what is offered', () => {
   });
   it('a Bot can be what it is about; the one that asks is not offered', async () => {
     await open('none', '/feed', ONLY_BOTS);
-    expect(choices().map((c) => c.textContent)).toEqual([`Release notes${first.bot}`, `Scout${first.bot}`, `${first.menu}${first['menu.sub']}`]);
+    expect(choices().map((c) => c.textContent)).toEqual([`Release notes${first.bot}`, `Scout${first.bot}`, `${first.ship}${first['ship.sub']}`]);
     await press(/^Scout/);
     await press(first['need.message']);
     await press(first['when.never']);
@@ -77,10 +80,10 @@ describe('who asks, and what is offered', () => {
     await renderPage(page, { state: 'none', path: '/feed', rules: [one, ...ONLY_BOTS] });
     // What is on the computer is read first; until then no answer stands there.
     await expect.poll(() => choices().length, SLOW).toBe(3);
-    expect(screen.getByText(first.freeNobody)).toBeVisible();
+    expect(note()).toHaveTextContent(`${first.long} ${first.freeNobody}`);
     expect(asker()).toMatch(/^Scout/);
-    expect(choices().map((c) => c.textContent)).toEqual([`${first.menu}${first['menu.sub']}`, `${first.stall}${first['stall.sub']}`, `${first.move}${first['move.sub']}`]);
-    expect(screen.queryByText(first.free)).toBeNull();
+    expect(choices().map((c) => c.textContent)).toEqual([`${first.ship}${first['ship.sub']}`, `${first.tool}${first['tool.sub']}`, `${first.issues}${first['issues.sub']}`]);
+    expect(document.body.textContent).not.toContain(first.free);
   });
 });
 
@@ -89,60 +92,62 @@ describe('the draft', () => {
     await open('none');
     expect(within(sheet()).getByText(first.example)).toBeVisible();
     expect(written()).toEqual([]);
-    expect(faint()[0]).toMatch(/candle-shop$/);
+    expect(faint()[0]).toMatch(/my-cli$/);
     // Its first answer and one more: a day or a price that nobody chose does not stand there.
     expect(faint()).toHaveLength(2);
   });
-  it('says where it goes in the end, and by which button; that button is only drawn', async () => {
+  it('nothing on it looks like a button: it cannot be pressed', async () => {
     await open('none');
-    const put = document.querySelector<HTMLElement>('[data-feed-put]')!;
-    expect(put.textContent).toContain(first.into);
-    expect(put.querySelector('[inert]')).toHaveTextContent(strings['made.put']);
-    expect(within(sheet()).queryByRole('button')).toBeNull();
+    expect(sheet().querySelector('button, [inert]')).toBeNull();
+    expect(sheet().textContent).not.toContain(strings['made.put']);
   });
-  it('a phone says once what a Feed is, with the first question', async () => {
+  it('a phone says once what a Feed is, and how long this takes, with the first question', async () => {
     await open('none');
     expect(screen.getByText(first.how)).toBeVisible();
-    await press(/^candle-shop/);
+    // Below the answers: above them it would move them with the first tap.
+    expect(note()).toHaveTextContent(`${first.long} ${first.free}`);
+    expect(document.querySelector('[data-feed-place]')).not.toHaveTextContent(first.long);
+    await press(/^my-cli/);
     await screen.findByRole('button', { name: first['need.page'] }, SLOW);
     await expect.poll(() => document.querySelector('[data-feed-place]')?.textContent, SLOW).not.toContain(first.how);
+    expect(document.body.textContent).not.toContain(first.long);
   });
   it('the answer under the mouse shows what it would write', async () => {
     await open('none');
     await cardStands();
     // A mouse that moved: one that only rests while the answers glide under it says nothing (FeedCard.tsx).
     fireEvent.pointerMove(choices()[1]!, { pointerType: 'mouse', movementX: 4 });
-    await expect.poll(() => faint()[0]).toMatch(/spring-market$/);
+    await expect.poll(() => faint()[0]).toMatch(/acme-api$/);
   });
   it('every tap writes one line, Back takes it away, and nothing is made before the third', async () => {
     await open('none');
-    await press(/^candle-shop/);
-    await expect.poll(written).toEqual(['candle-shop']);
+    await press(/^my-cli/);
+    await expect.poll(written).toEqual(['my-cli']);
     await press(first['need.page']);
-    await expect.poll(written).toEqual(['candle-shop', first['need.page']]);
+    await expect.poll(written).toEqual(['my-cli', first['need.page']]);
     // The kind of the draft is known now, so what comes next is said to everybody.
     expect(within(sheet()).getByText(first['page.a'])).toBeVisible();
     await press('Back');
-    await expect.poll(written).toEqual(['candle-shop']);
+    await expect.poll(written).toEqual(['my-cli']);
     expect(made('none')).toEqual([]);
     await press(first['need.plan']);
     await press(first['when.never']);
     await screen.findByText(first.ready, undefined, SLOW);
     // The same draft stands beside Start, still an example, and nothing is started.
-    expect(written()).toEqual(['candle-shop', first['need.plan'], first['when.never']]);
+    expect(written()).toEqual(['my-cli', first['need.plan'], first['when.never']]);
     expect(within(sheet()).getByText(first.example)).toBeVisible();
     expect(made('none')).toMatchObject([{ state: 'new' }]);
   });
   it('an example goes on with its own questions', async () => {
     await open('firstEmpty');
-    await press(new RegExp(`^${first.stall}`));
-    await screen.findByText(first['stall.need'], undefined, SLOW);
-    await press(first['stall.need.b']);
-    await screen.findByText(first['stall.last'], undefined, SLOW);
-    await press(first['stall.last.b']);
+    await press(new RegExp(`^${first.tool}`));
+    await screen.findByText(first['tool.need'], undefined, SLOW);
+    await press(first['tool.need.b']);
+    await screen.findByText(first['tool.last'], undefined, SLOW);
+    await press(first['tool.last.b']);
     await screen.findByText(first.ready, undefined, SLOW);
-    expect(made('firstEmpty')).toMatchObject([{ name: first.stall, goal: [first.stall, first['stall.need.b'], first['stall.last.b']].join('\n'), bots: [], folder: '' }]);
-    expect(within(sheet()).getByText(first['stall.a'])).toBeVisible();
+    expect(made('firstEmpty')).toMatchObject([{ name: first.tool, goal: [first.tool, first['tool.need.b'], first['tool.last.b']].join('\n'), bots: [], folder: '' }]);
+    expect(within(sheet()).getByText(first['tool.a'])).toBeVisible();
   });
 });
 
@@ -150,7 +155,7 @@ it('the agent refuses the Bot that asks, for others can write to it: said, the n
   await open('none');
   // Opened since the page read who is open.
   engineOf('none')!.open.add('support-desk');
-  await press(/^candle-shop/);
+  await press(/^my-cli/);
   await press(first['need.page']);
   await press(first['when.never']);
   expect(await screen.findByText(/^Support desk is open to visitors/, undefined, SLOW)).toBeVisible();
@@ -158,12 +163,12 @@ it('the agent refuses the Bot that asks, for others can write to it: said, the n
   await expect.poll(asker).toMatch(/^Release notes/);
   await press(first['when.never']);
   await screen.findByText(first.ready, undefined, SLOW);
-  expect(made('none')).toMatchObject([{ name: 'candle-shop', bots: ['release-notes'] }]);
+  expect(made('none')).toMatchObject([{ name: 'my-cli', bots: ['release-notes'] }]);
 });
 
 it('no model is ready: words typed as the third answer are kept, also over a look back', async () => {
   await open('noModel');
-  await press(/^candle-shop/);
+  await press(/^my-cli/);
   await press(first['need.page']);
   await press(strings['card.own']);
   await userEvent.type(await screen.findByRole('textbox', { name: strings['card.ownLabel'] }), 'Friday before noon');
@@ -177,17 +182,17 @@ it('no model is ready: words typed as the third answer are kept, also over a loo
 
 it('begun beside a Bot while the Bots cannot be read: that Bot is in the Feed all the same', async () => {
   await open('besideNone', '/feed?begin=1&bot=scout', [reply(botsListRoute, answers.refused(403, 'FORBIDDEN'))]);
-  await press(/^candle-shop/);
+  await press(/^my-cli/);
   await press(first['need.page']);
   await press(first['when.never']);
   await screen.findByText(first.ready, undefined, SLOW);
-  expect(made('besideNone').at(-1)).toMatchObject({ name: 'candle-shop', bots: ['scout'] });
+  expect(made('besideNone').at(-1)).toMatchObject({ name: 'my-cli', bots: ['scout'] });
 });
 
 it('the agent refuses the folder, for it is gone: said, and the same answer makes the Feed without a folder', async () => {
   // Once: the folder was deleted since a chat worked in it. What is asked after that, the sample agent answers.
   await open('none', '/feed', [{ ...reply(routes.create, answers.refused(400, 'bad_request', { field: 'folder' })), times: 1 }]);
-  await press(/^candle-shop/);
+  await press(/^my-cli/);
   await press(first['need.page']);
   await press(first['when.never']);
   expect(await screen.findByText(first.noFolder, undefined, SLOW)).toBeVisible();
@@ -195,12 +200,12 @@ it('the agent refuses the folder, for it is gone: said, and the same answer make
   expect(made('none')).toEqual([]);
   await press(first['when.never']);
   await screen.findByText(first.ready, undefined, SLOW);
-  expect(made('none')).toMatchObject([{ name: 'candle-shop', folder: '' }]);
+  expect(made('none')).toMatchObject([{ name: 'my-cli', folder: '' }]);
 });
 
 it('after a folder that is gone another one is chosen: nobody refused that one, so it is in the Feed', async () => {
   await open('none', '/feed', [{ ...reply(routes.create, answers.refused(400, 'bad_request', { field: 'folder' })), times: 1 }]);
-  await press(/^candle-shop/);
+  await press(/^my-cli/);
   await press(first['need.page']);
   await press(first['when.never']);
   expect(await screen.findByText(first.noFolder, undefined, SLOW)).toBeVisible();
@@ -208,30 +213,30 @@ it('after a folder that is gone another one is chosen: nobody refused that one, 
   await press('Back');
   // What was refused is not said beside another choice.
   await expect.poll(() => screen.queryByText(first.noFolder), SLOW).toBeNull();
-  await press(/^spring-market/);
+  await press(/^acme-api/);
   await press(first['need.page']);
   await press(first['when.never']);
   await screen.findByText(first.ready, undefined, SLOW);
-  expect(made('none')).toMatchObject([{ name: 'spring-market', folder: '/home/user/spring-market' }]);
+  expect(made('none')).toMatchObject([{ name: 'acme-api', folder: '/home/user/acme-api' }]);
 });
 
 it('words written for one thing never stand in the field for another, and are there again with the first', async () => {
   const words = 'Before the market opens';
   const field = () => screen.queryByRole('textbox');
   await open('none');
-  await press(/^candle-shop/);
+  await press(/^my-cli/);
   await press(first['need.page']);
   await press(strings['card.own']);
   await userEvent.type(await screen.findByRole('textbox', undefined, SLOW), words);
   await press('Back');
   await press('Back');
-  await press(/^spring-market/);
+  await press(/^acme-api/);
   await press(first['need.page']);
   await screen.findByText(first.when, undefined, SLOW);
   expect(field()).toBeNull();
   await press('Back');
   await press('Back');
-  await press(/^candle-shop/);
+  await press(/^my-cli/);
   await press(first['need.page']);
   await screen.findByText(first.when, undefined, SLOW);
   expect(field()).toHaveValue(words);

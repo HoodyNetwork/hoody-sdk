@@ -36,7 +36,7 @@ function engine(def: PlansNow['def'], own = false) {
   const eng = {
     slot: { account: ACCOUNT, name: 'atlas', project: 'p1', computer: atlas.id, server: atlas.server_name, realm: REALM },
     realmUsed: REALM,
-    plans: async (): Promise<PlansNow> => ({ claude: plan.planOf({ ok: true, body: planSays(now.signedIn, now.on) }, 'claude'), agy: plan.planOf({ ok: true, body: planSays(now.signedIn, now.on) }, 'antigravity'), def, at: Date.now() }) as PlansNow,
+    plans: async (): Promise<PlansNow> => ({ claude: plan.planOf({ ok: true, body: planSays(now.signedIn, now.on) }, 'claude'), agy: plan.planOf({ ok: true, body: planSays(now.signedIn, now.on) }, 'antigravity'), def, from: Date.now() }) as PlansNow,
     resend,
     hasOwnChoices: () => own,
   } as unknown as AskEngine;
@@ -152,11 +152,41 @@ describe('the panel’s model', () => {
     await waitFor(() => expect(plan.planJob({ target: targetOf('p1', atlas.id, atlas.server_name), realm: REALM }, 'claude').view().at).toBe('done'), soon);
     view.unmount();
     now = { signedIn: false, on: true };
-    await new Promise((r) => setTimeout(r, 20));
-    render(drawer());
-    expect(await screen.findByRole('button', { name: planStrings['sign.claude'] }, soon)).toBeInTheDocument();
-    expect(screen.queryByText(planStrings.done)).toBeNull();
+    // A read a moment later may only lag behind the sign-in: one that comes well after it is believed.
+    const clock = Date.now.bind(Date);
+    const later = vi.spyOn(Date, 'now').mockImplementation(() => clock() + 11 * 60_000);
+    try {
+      render(drawer());
+      expect(await screen.findByRole('button', { name: planStrings['sign.claude'] }, soon)).toBeInTheDocument();
+      expect(screen.queryByText(planStrings['done.claude'])).toBeNull();
+    } finally { later.mockRestore(); }
   });
+
+  it('signed in here, and the next reads do not know of it yet: it says that the models are on their way, never the sign-in again', async () => {
+    now = { signedIn: false, on: true };
+    render(<main id="hub-main"><PanelModelDrawer eng={engine(null).eng} open onOpenChange={() => undefined} /></main>);
+    const box = await screen.findByRole('dialog', { name: strings['ask.modelTitle'] }, soon);
+    const row = await within(box).findByRole('radio', { name: 'Claude' }, soon);
+    // The sign-in's own read finds it; the page's reads after it still say signed out.
+    now = { signedIn: true, on: true };
+    let done = false;
+    const off = plan.onPlanReady(() => { done = true; now = { signedIn: false, on: true }; });
+    // Every state that is drawn from then on, not only the last one.
+    const back = new Set<string>();
+    const eyes = new MutationObserver(() => {
+      if (done) for (const word of [planStrings['sign.claude'], planStrings['needs.claude'], planStrings['work.link'], pickStrings['row.signClaude']]) if (box.textContent?.includes(word)) back.add(word);
+    });
+    eyes.observe(box, { subtree: true, childList: true, characterData: true });
+    fireEvent.click(row);
+    expect(await within(box).findByText(planStrings['models.claude'], undefined, soon)).toBeInTheDocument();
+    off();
+    await act(async () => { await new Promise((r) => setTimeout(r, 2600)); });
+    expect(within(box).getByText(planStrings['models.claude'])).toBeInTheDocument();
+    now = { signedIn: true, on: true };
+    expect(await within(box).findByRole('radio', { name: /Claude Opus 5\.6/ }, { timeout: 8000 })).toBeInTheDocument();
+    eyes.disconnect();
+    expect([...back]).toEqual([]);
+  }, 20_000);
 });
 
 describe('a message that waits for the plan', () => {

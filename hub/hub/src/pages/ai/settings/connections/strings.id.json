@@ -1,6 +1,6 @@
 {
   "title": "Akun GitHub",
-  "subtitle": "Agen melakukan clone, commit, dan push dengan akun yang sedang digunakan. Token tetap di komputer ini dan tidak pernah ditampilkan.",
+  "subtitle": "Agen melakukan clone, commit, dan push dengan akun yang sedang digunakan. Hub tidak pernah menampilkan tokennya, tetapi agen dapat membaca salinan yang tersimpan di checkout.",
   "place": "Akun mana",
   "place.realm": "Ranah ini",
   "place.global": "Global",

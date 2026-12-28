@@ -74,7 +74,7 @@ describe('Dedicated auto-renew', { timeout: 45000 }, () => {
     const d = await dialog();
     expect(d).toHaveTextContent("Tokyo Workshop won't renew. Its rental ends");
     // When its data is deleted, with the days the rental's own answer gives.
-    await waitFor(() => expect(d).toHaveTextContent('After that, the server is on hold for 7 days and you can still extend it. After the hold, its data is permanently deleted.'), timeout);
+    await waitFor(() => expect(d).toHaveTextContent('After that, the server is on hold for 7 days and you can still extend it. Its computers run for the first 24 hours of the hold, then they are stopped until you extend. After the hold, its data is permanently deleted.'), timeout);
     expect(renewSent).toEqual([]);
     await userEvent.click(within(d).getByRole('button', { name: strings['subs.offConfirm'] }));
     await waitFor(() => expect(renewSent).toEqual([{ auto_renew: false }]), timeout);
@@ -92,6 +92,16 @@ describe('Dedicated auto-renew', { timeout: 45000 }, () => {
     await waitFor(() => expect(asked.length).toBeGreaterThan(0), timeout);
     expect(d).not.toHaveTextContent(/on hold for \d/);
     expect(within(d).getByRole('button', { name: strings['subs.offConfirm'] })).toBeEnabled();
+  });
+
+  it('every language says that the computers stop after 24 hours, but not where the hold is one day', () => {
+    const files = import.meta.glob<Record<string, string>>('./strings.*.json', { eager: true, import: 'default' });
+    expect(Object.keys(files)).toHaveLength(12);
+    for (const [file, words] of Object.entries(files)) {
+      const held = Object.entries(words).filter(([k]) => k.startsWith('servers.renewOffHold'));
+      expect(held.length, file).toBeGreaterThan(1);
+      for (const [k, text] of held) expect({ file, k, stops: text.includes('24') }).toEqual({ file, k, stops: !/_(zero|one)$/.test(k) });
+    }
   });
 
   it('on: the question says nothing about deleted data', async () => {

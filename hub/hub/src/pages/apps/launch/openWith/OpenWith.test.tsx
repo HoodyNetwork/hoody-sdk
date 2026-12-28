@@ -369,7 +369,7 @@ describe('the landing fence', () => {
 
 describe('Launch an app here: where it cannot land', () => {
   const app = { key: 'a1', name: 'JupyterLab', state: 'ready', opensIn: 'web', p: 'apphere', app: 'jupyterlab', computer: CID, urls: { web: 'https://w.example/' }, startedAt: 1 };
-  it('app_here_unlandable_place_offers_new_tab: a web port leaves the panel for the words, its address and Launch another app', async () => {
+  it('app_here_unlandable_place_offers_new_tab: a web port leaves the panel for the words, its address and Open another app', async () => {
     S.placeAt = { kind: 'port', port: 8888, path: '/' };
     S.rows = [app];
     S.runs = new Map([['a1', { computer: { computer_id: CID }, web: { port: 8888, path: '/' } }]]);
@@ -379,7 +379,7 @@ describe('Launch an app here: where it cannot land', () => {
     expect(screen.queryByRole('button', { name: 'placed' })).toBeNull();
     expect(S.went).toEqual([]);
     expect(screen.getByRole('link', { name: 'Open in a new tab' })).toHaveAttribute('href', 'https://w.example/');
-    await userEvent.click(screen.getByRole('button', { name: 'Launch another app' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open another app' }));
     expect(await screen.findByRole('button', { name: 'placed' })).toBeInTheDocument();
   });
   it('app_here_matches_its_own_launch: another app at the same port never lends its address or board', async () => {

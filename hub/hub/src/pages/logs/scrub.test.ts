@@ -47,8 +47,8 @@ const count = (s: string, sub: string) => s.split(sub).length - 1;
 // (16L + 256Q) / (L + Q), above 40 only when Q is more than a ninth of L: a quadratic term below that, even one that is
 // already most of the larger run, passes by design, as does a uniformly slow linear scan. The two sizes are timed in
 // turns (small first), best of 5 each, so a slowdown that lasts through the whole measurement reaches both about alike;
-// a bias that holds on one size only can still tip a round. A failing first round is measured twice more and the middle
-// ratio counts: an isolated stall passes for growth only if it repeats. A read under 0.5 ms counts as 0.5 ms and a fast
+// a bias that holds on one size only can still tip a round. A failing round is judged by the thread's own work (cpuOf):
+// a computer that holds the thread back is no growth. A read under 0.5 ms counts as 0.5 ms and a fast
 // call is repeated inside the timed block (see growthRound); detection assumes reads that long, which the real ones are
 // (1 ms or more at the smaller size).
 const SIZE_STEP = 16;
@@ -64,12 +64,26 @@ const growthRound = (small: string, big: string, run: (s: string) => unknown): n
   for (let k = 0; k < 5; k++) { a = Math.min(a, timed(small)); b = Math.min(b, timed(big)); }
   return b / Math.max(a, 0.5);
 };
+/** Milliseconds this thread has worked (Node before 23.9: this process). It stands still while a busy computer holds the
+ *  thread back, but it moves in steps of some 4 ms, too coarse for one short call. */
+const cpuNow = (): number => {
+  const p = process as unknown as Record<'threadCpuUsage' | 'cpuUsage', (() => { user: number; system: number }) | undefined>;
+  const used = (p.threadCpuUsage ?? p.cpuUsage)!.call(process);
+  return (used.user + used.system) / 1000;
+};
+/** The work of one call in milliseconds, over as many calls as the thread's own clock can read. The wall clock is never
+ *  less than the work, so what is fast by it is fast; only a call that looks slow is judged again, by this. */
+const cpuOf = (f: () => unknown): number => {
+  const start = cpuNow();
+  let calls = 0;
+  do { f(); calls++; } while (cpuNow() - start < 100);
+  return (cpuNow() - start) / calls;
+};
 /** Growth from big/16 to `big` units of the shape `build` makes. */
 function growth(build: (n: number) => string, run: (s: string) => unknown, big: number): number {
   const small = build(Math.max(1, Math.floor(big / SIZE_STEP))), large = build(big);
   const first = growthRound(small, large, run);
-  if (first <= GROWTH) return first;
-  return [first, growthRound(small, large, run), growthRound(small, large, run)].sort((x, y) => x - y)[1] as number;
+  return first <= GROWTH ? first : cpuOf(() => run(large)) / cpuOf(() => run(small));
 }
 const linear = (what: string, ratio: number) => ({ what, growth: ratio <= GROWTH ? 'linear' : ratio });
 
@@ -412,10 +426,11 @@ describe('a snapshot: every value either view redacts is absent, by value, not b
   test('linear: long hostile snapshots finish quickly', () => {
     const shapes = ['x[REDACTED]\u001b', '\u001b]0;[REDACTED]', 'password=abc\n', 'API_KEY="a\nb" ', '<private>x</private>\u001b[31m', 'QUJD'.repeat(12) + '\n', '\ud800a'];
     for (const sh of shapes) {
-      const t0 = performance.now();
-      const out = S.stripSnapshot(sh.repeat(Math.ceil(200000 / sh.length)));
+      const text = sh.repeat(Math.ceil(200000 / sh.length));
+      const t0 = cpuNow();
+      const out = S.stripSnapshot(text);
       expect(typeof out).toBe('string');
-      expect(performance.now() - t0).toBeLessThan(3000);
+      expect(cpuNow() - t0).toBeLessThan(3000);
     }
   });
 });
@@ -928,8 +943,12 @@ describe('the JWT rule is one linear scanner with the RegExp\'s matches', () => 
   };
   const best3 = (f: () => unknown) => { let b = Infinity; for (let k = 0; k < 3; k++) { const t0 = performance.now(); f(); b = Math.min(b, performance.now() - t0); } return b; };
   // The same verdict as best3 against a limit, without the rounds that cannot change it: the best only gets smaller, so a
-  // round within the limit settles it.
-  const upTo3 = (f: () => unknown, limit: number) => { let b = Infinity; for (let k = 0; k < 3 && b > limit; k++) { const t0 = performance.now(); f(); b = Math.min(b, performance.now() - t0); } return b; };
+  // round within the limit settles it. A best above the limit is judged by the thread's own work, both sides of it.
+  const upTo3 = (f: () => unknown, limit: number, plain: () => unknown) => {
+    let b = Infinity;
+    for (let k = 0; k < 3 && b > limit; k++) { const t0 = performance.now(); f(); b = Math.min(b, performance.now() - t0); }
+    return b <= limit || cpuOf(f) <= 5 * cpuOf(plain) + 100 ? 'linear' : b;
+  };
   const fill = (unit: string, bytes: number) => unit.repeat(Math.ceil(bytes / unit.length)).slice(0, bytes);
   const SHAPES = ['EYJ_', 'eyJ_', 'eyJ-', 'EyJ_', 'eYj-', 'eyj_', 'EYJ-'];
   // Near misses: a run one short, a segment one short, a missing or doubled separator, glued heads, all repeated.
@@ -939,33 +958,27 @@ describe('the JWT rule is one linear scanner with the RegExp\'s matches', () => 
   for (const size of [64 * KiB, 512 * KiB]) {
     for (const [name, call] of Object.entries(PATHS)) {
       test(`${name}: ${size / KiB} KiB of each JWT shape and near miss costs no more than ordinary text (best of 3)`, () => {
-        const base = best3(() => call(fill('abcd', size)));
-        const limit = 5 * base + 100;
-        for (const u of [...SHAPES, ...NEAR]) {
-          const ms = upTo3(() => call(fill(u, size)), limit);
-          expect([u, ms <= limit ? 'linear' : ms]).toEqual([u, 'linear']);
-        }
+        const plain = () => call(fill('abcd', size));
+        const limit = 5 * best3(plain) + 100;
+        for (const u of [...SHAPES, ...NEAR]) expect([u, upTo3(() => call(fill(u, size)), limit, plain)]).toEqual([u, 'linear']);
         // a lone head at the end of many runs that a '.' follows: one search for it, not one per run
-        const ms = upTo3(() => call(fill('A.', size - 3) + 'eyJ'), limit);
-        expect(['A.…eyJ', ms <= limit ? 'linear' : ms]).toEqual(['A.…eyJ', 'linear']);
+        expect(['A.…eyJ', upTo3(() => call(fill('A.', size - 3) + 'eyJ'), limit, plain)]).toEqual(['A.…eyJ', 'linear']);
       }, 300000);
     }
     test(`the Go-parity port: ${size / KiB} KiB of each JWT shape costs no more than ordinary text`, () => {
-      const base = best3(() => S.go.strip(fill('abcd', size)));
-      const limit = 5 * base + 100;
-      for (const u of [...SHAPES, ...NEAR]) {
-        const ms = upTo3(() => S.go.strip(fill(u, size)), limit);
-        expect([u, ms <= limit ? 'linear' : ms]).toEqual([u, 'linear']);
-      }
+      const plain = () => S.go.strip(fill('abcd', size));
+      const limit = 5 * best3(plain) + 100;
+      for (const u of [...SHAPES, ...NEAR]) expect([u, upTo3(() => S.go.strip(fill(u, size)), limit, plain)]).toEqual([u, 'linear']);
     }, 300000);
   }
 
   test('a 300 KB base64url JSON array (many eyJ, no dot) stays linear through strip and the port', () => {
     const b = btoa(JSON.stringify(Array.from({ length: 20000 }, (_, i) => ({ a: i })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     expect(b.length).toBeGreaterThan(300000);
-    const base = best3(() => S.strip(fill('abcd', b.length)));
-    expect(best3(() => S.strip(b)) <= 5 * base + 100 ? 'linear' : 'slow').toBe('linear');
-    expect(best3(() => S.go.strip(b)) <= 5 * base + 100 ? 'linear' : 'slow').toBe('linear');
+    const plain = () => S.strip(fill('abcd', b.length));
+    const limit = 5 * best3(plain) + 100;
+    expect(upTo3(() => S.strip(b), limit, plain)).toBe('linear');
+    expect(upTo3(() => S.go.strip(b), limit, plain)).toBe('linear');
   }, 300000);
 
   test.skipIf(AGENT === null)('the goldens hold with no change: the hostile section and every Strip vector, through the scanner', () => {
@@ -995,6 +1008,7 @@ describe('guard: no rule is superlinear on repeated credential prefixes', () => 
         run(s);
         let ms = performance.now() - t0;
         if (ms > 30) for (let k = 0; k < 2; k++) { t0 = performance.now(); run(s); ms = Math.min(ms, performance.now() - t0); }
+        if (ms >= 100) ms = cpuOf(() => run(s));
         if (ms >= 100) out.push(`${p}${m}: ${Math.round(ms)} ms`);
       }
     }

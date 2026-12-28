@@ -174,6 +174,21 @@ describe('the completion request', () => {
     expect(s.system).toMatch(/Reply in the language with the code en\.$/);
   });
 
+  test('a thinking level: it is sent with room and time for the thoughts, the price says so, and the guard admits exactly that', async () => {
+    const { s, f } = session();
+    await s.run(PAID, 'high');
+    const sent = (f.posts()[0] as Calls).body as any;
+    expect(sent).toMatchObject({ settings: { max_tokens: 8000, thinking: { type: 'enabled', effort: 'high' } }, timeout_ms: 240000 });
+    expect(completionOk({ body: sent })).toBe(true);
+    const row = { spec: PAID, label: 'P', ready: 'ready', price: { in: 0, out: 10 } } as unknown as X.ModelRow;
+    expect([s.estimate(row), s.estimate(row, 'high')]).toEqual([0.007, 0.08]);
+    const { settings } = sent;
+    for (const bad of [{ max_tokens: 700, thinking: settings.thinking }, { max_tokens: 8000 }, { ...settings, thinking: { type: 'enabled', effort: 'most' } }, { ...settings, thinking: { type: 'disabled' } }, { ...settings, temperature: 1 }]) {
+      expect(completionOk({ body: { ...sent, settings: bad } }), JSON.stringify(bad)).toBe(false);
+    }
+    expect(completionOk({ body: { ...sent, timeout_ms: 60000 } })).toBe(false);
+  });
+
   test('the completion guard admits only that body', () => {
     const { s } = session();
     const admit = (b: unknown) => completionOk({ body: b });
@@ -326,6 +341,11 @@ describe('outcomes', () => {
     expect((await outcome(done('No.', 'refusal'))).r).toEqual({ state: 'declined' });
     expect((await outcome(done('', 'content_filter'))).r).toEqual({ state: 'declined' });
     expect((await outcome(done('   '))).r).toEqual({ state: 'empty' });
+  });
+
+  test('a level the model does not have: the refusal names it with the levels the model has, never as a bad model', async () => {
+    expect(X.failureOf({ status: 400, code: 'unsupported_setting', details: { field: 'effort', efforts: ['low'] } })).toEqual({ state: 'choose', code: 'unsupported_setting', level: { efforts: ['low'] } });
+    expect(X.failureOf({ status: 400, code: 'unsupported_setting', details: { setting: 'max_tokens' } })).toEqual({ state: 'choose', code: 'unsupported_setting' });
   });
 
   test('400 unsupported_setting / bad_request and 422 model_unavailable: choose another model', async () => {

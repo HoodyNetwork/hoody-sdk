@@ -48,6 +48,8 @@ export interface PrOpts {
   identityFails?: FixtureAnswer;
   /** Tests only: the pulls list answers once this settles (a list still on its way). */
   pullsGate?: () => Promise<void>;
+  /** Tests only: an issue's create answers once this settles (an answer still on its way). */
+  issueGate?: () => Promise<void>;
   /** Tests only: sees each request as it arrives. */
   onSend?: (r: FixtureRequest) => void;
 }
@@ -62,7 +64,7 @@ export function prRules(o: PrOpts = {}): FixtureRule[] {
     ...(o.identity ? [reply(repoRoutes.identity, (r) => { seen(r); const i = o.identity!(); return answers.ok({ status: 'ok', ...i, full_name: `${i.owner}/${i.repo}` }); })] : []),
     reply(prRoutes.pulls, async (r) => { seen(r); if (o.pullsGate) await o.pullsGate(); return answers.ok({ status: 'ok', pulls: byState(o.pulls ? o.pulls() : PULLS, r.query.state) }); }),
     reply(prRoutes.issues, (r) => { seen(r); return answers.ok({ status: 'ok', issues: byState(o.issues ? o.issues() : ISSUES, r.query.state) }); }),
-    reply(prRoutes.createIssue, (r) => { seen(r); return sendAnswer(o.issue ?? 'made', () => ran('Creating issue in ada/shop\n\nhttps://github.com/ada/shop/issues/32\n')); }),
+    reply(prRoutes.createIssue, async (r) => { seen(r); if (o.issueGate) await o.issueGate(); return sendAnswer(o.issue ?? 'made', () => ran('Creating issue in ada/shop\n\nhttps://github.com/ada/shop/issues/32\n')); }),
     reply(prRoutes.createPull, (r) => { seen(r); return sendAnswer(o.pull ?? 'made', () => ran('https://github.com/ada/shop/pull/13\n')); }),
     reply(prRoutes.checkoutPull, (r) => { seen(r); return sendAnswer(o.checkout ?? 'made', () => ran('HEAD is now at 1a2b3c4 Read the port from the environment\n')); }),
     reply(prRoutes.mergePull, (r) => { seen(r); return sendAnswer(o.merge ?? 'made', () => ran('✓ Merged pull request #12\n')); }),

@@ -38,10 +38,11 @@ export function runWhy(item: Pick<ScriptItem, 'keyed'>, comp: Pick<CompScripts, 
 }
 
 /** `linkFaq`: the page's answer about public links; the link shows only when it is given (the page gives it). `onSetSchedule`:
- *  opens Settings > How it runs at the schedule field, the one place a schedule is written. `onRunNow`:
+ *  opens Settings > How it runs at the schedule field, the one place a schedule is written. `onOpenSettings`: opens Settings,
+ *  where a script that is turned off is turned on (given while this page may write it). `onRunNow`:
  *  runs the script once, now, through the page's one run (parts/runScript.ts), after the confirm here;
  *  `runShown`: the script's computer is the one the shell shows, where that run goes. */
-export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onRunNow, runShown = true, now = Date.now() }: { item: ScriptItem; comp: CompScripts; onChanged: () => unknown; linkFaq?: FaqItem; onSetSchedule?: () => void; onRunNow?: () => void; runShown?: boolean; now?: number }) {
+export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onOpenSettings, onRunNow, runShown = true, now = Date.now() }: { item: ScriptItem; comp: CompScripts; onChanged: () => unknown; linkFaq?: FaqItem; onSetSchedule?: () => void; onOpenSettings?: (() => void) | undefined; onRunNow?: () => void; runShown?: boolean; now?: number }) {
   const t = useStrings(strings);
   const can = !!comp.caps?.executions;
   const usage = useUsage(item.id, can);
@@ -50,6 +51,7 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
   const state = useAliasState();
   const remove = useAliasRemove();
   const links = aliasesFor(comp.aliases, item.path);
+  const turnedOff = item.status === 'off';
   // Only the alias holds of this script (the address it makes, the aliases it lists) show here and are freed by a Dismiss.
   const ids = links.map((a) => a.id);
   const field = (id: unknown, k: string): unknown => (id && typeof id === 'object' ? (id as Record<string, unknown>)[k] : undefined);
@@ -144,7 +146,14 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
           // Not read is not "Nobody has called it".
           <ErrorState size="sm" error={usage.error} onRetry={() => void usage.refetch()} />
         ) : usage.data === null || usage.data === undefined ? (
-          <EmptyState size="sm" icon="clock" title={t('overview.noCalls')} body={t('overview.noCallsBody')} />
+          // A script that is turned off answers nobody: that is why nothing shows, and the way to its switch.
+          <EmptyState
+            size="sm"
+            icon={turnedOff ? 'pause' : 'clock'}
+            title={turnedOff ? t('status.off') : t('overview.noCalls')}
+            body={turnedOff ? t('change.turned_off') : t('overview.noCallsBody')}
+            action={turnedOff && onOpenSettings ? <Button size="sm" onPress={onOpenSettings}>{t('overview.openSettings')}</Button> : undefined}
+          />
         ) : (
           <>
             <div className={s.stats}>

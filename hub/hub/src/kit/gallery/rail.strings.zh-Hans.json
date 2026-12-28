@@ -18,6 +18,8 @@
   "foot.gear": "侧栏设置",
   "foot.reset": "重置宽度",
   "resize": "调整侧栏宽度",
+  "grip.least": "收窄侧栏",
+  "focus.leave": "退出专注模式",
   "main.title": "侧栏布局",
   "main.subtitle": "共用左侧栏，包括顶部、带子页面列表的导航区、可滚动列表、底部和拖动手柄。可用宽度为 {{room}} px，侧栏宽度为 {{rail}} px。",
   "fold.title": "可收起的操作",

@@ -12,9 +12,8 @@
   "with": "Bot'lar: {{bots}}",
   "visitors": "{{bot}} bir Akışta olamaz",
   "visitorsBody": "Bu Bot için ziyaretçiler açık ve onlar sizinle aynı konuşmayı paylaşırdı. Bir Akışta yalnızca size ait olan bir Bot olabilir.",
-  "notStarted": "{{feed}} henüz başlatılmadı",
-  "notStartedBody": "“Başlat” düğmesine basana kadar ücretsizdir. Sayfasında ne yapacağı ve bunu kimin ödeyeceği yazar.",
-  "openFeed": "{{feed}} Akışını aç",
+  "toBot": "Bot sohbetine dön",
+  "toBotNamed": "{{bot}} sohbetine dön",
   "backTo": "{{feed}} Akışına dön",
   "openPage": "Akışı aç"
 }

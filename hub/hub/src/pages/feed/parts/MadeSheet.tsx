@@ -228,7 +228,7 @@ function Opened({ feed, id, inline, onBack, onOpen, onSettings, onClose }: { fee
  *  words stand: its file's name, Raw, Copy and Download belong to the opened thing. */
 export function Shown({ made, content, fill }: { made: Made; content: string; fill?: boolean }) {
   const t = useStrings(strings);
-  if (made.kind === 'page') return <DraftFrame title={made.title} html={content} fill={fill === true} />;
+  if (made.kind === 'page') return <DraftFrame title={made.title} html={content} />;
   if (made.kind === 'table') {
     const { head, rows, more } = csvOf(content);
     return (

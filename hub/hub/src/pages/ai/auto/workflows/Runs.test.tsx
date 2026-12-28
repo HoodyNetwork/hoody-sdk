@@ -102,6 +102,19 @@ describe('run detail', () => {
     expect(screen.getByText(words('step.tokens', { in: 300, out: 40 }))).toBeTruthy();
     expect(screen.getByText('exit 1')).toBeTruthy();
   });
+  it('steps that could not be read: Try again reads them once more, also for a run that is over', async () => {
+    const o: Parameters<typeof fake>[0] = { get: null };
+    const f = fake(o);
+    show(run({ state: 'completed', finishedAt: 1_700_000_100_000 }), f);
+    await settle();
+    expect(screen.getByText(words('steps.failed'))).toBeTruthy();
+    o.get = undefined;
+    fireEvent.click(button('Try again')!);
+    await settle();
+    expect(f.sent.gets).toBe(2);
+    expect(screen.queryByText(words('steps.failed'))).toBeNull();
+    expect(screen.getByText('fetch')).toBeTruthy();
+  });
   it('a run the agent no longer keeps says so; the listing row stays', async () => {
     show(run(), fake({ get: 'gone' }));
     await settle();

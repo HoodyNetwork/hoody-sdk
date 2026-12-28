@@ -10,6 +10,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { pressOffline } from '@app/testing.offline';
 import { useClearAccess } from './data';
 import { accessOwnFails, accessOwnHold, accessOwnSlow, clearSends, computers, projectRulesReads, projectRulesSwap, resetAccess } from './fixtures';
 import { handleOf } from './logic';
@@ -113,6 +114,16 @@ describe("computers: a computer's rules and its project's", () => {
     // Nothing of its own is left: no second offer.
     await waitFor(() => expect(within(d).queryByRole('button', { name: strings['acc.proj.use.go'] })).toBeNull(), SLOW);
     expect(await within(d).findByText(new RegExp(strings['acc.proj.own.missing'].slice(0, 40)), undefined, SLOW)).toBeInTheDocument();
+  }, 30000);
+
+  it('confirmed without a connection: refused at once, and the rules stay when the connection is back', async () => {
+    const d = await openDrawer('useRulesApplied');
+    await userEvent.click(await offerButton(d));
+    const c = await screen.findByRole('alertdialog', { name: strings['acc.proj.use.confirm.title'] }, SLOW);
+    const go = within(c).getByRole('button', { name: strings['acc.proj.use.confirm.go'] });
+    const said = await pressOffline(() => userEvent.click(go), () => within(d).queryAllByText(strings['acc.proj.use.readFailed']).length);
+    expect(clearSends).toEqual([]);
+    expect(said).toBeGreaterThan(0);
   }, 30000);
 
   it('a default document of its own is offered too; a missing, invalid or unread state, or a project without rules, is not', async () => {

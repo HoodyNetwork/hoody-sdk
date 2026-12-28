@@ -1,8 +1,9 @@
 // One address: its link to copy, its state in plain words (read again every few seconds while it is on its way), what it
 // opens and on which computer, and turning it off, taking it off its computer or deleting it. Save sends one request with
 // only what changed, so it counts as one change.
-import { AddressField, Band, Button, ComputerPicker, Drawer, Form, FormSection, HeldBand, PageLinkTo, PickerField, SettingGroup, SettingRow, Stack, StatusPill, useStrings } from '@kit';
+import { AddressField, Band, Beside, Button, ComputerPicker, Drawer, Form, FormSection, HeldBand, PageLinkTo, PickerField, SettingGroup, SettingRow, Stack, StatusPill, useStrings } from '@kit';
 import { useState } from 'react';
+import { useNewComputer } from '../../computers/links';
 import { links as supportLinks } from '../../support/links';
 import type { AskKind } from './Confirm';
 import { useAddress } from './data';
@@ -67,7 +68,9 @@ export function EditDrawer({ first, changes, refused, computers, onClose, onAsk 
   };
   const turnOn = async () => { refused.settle(t('fail.save'), await changes.update.run({ id: a.id, host: a.host, set: { enabled: true } })); };
   const cancel = async () => { refused.settle(t('fail.cancel'), await changes.cancelMove.run({ id: a.id, host: a.host, from: a.move?.from ?? null })); };
+  const adding = useNewComputer(setChosen);
   return (
+    <>
     <Drawer
       resizeKey="addresses-edit"
       overlayId="addresses-edit"
@@ -78,6 +81,7 @@ export function EditDrawer({ first, changes, refused, computers, onClose, onAsk 
       // Hoody's stop has a band of its own: its reason can be long.
       subtitle={gone || state === 'frozen' ? undefined : noteOf(t, a, computers.byId) ?? undefined}
       dirty={newComputer || (draft !== null && (target === null || newTarget))}
+      {...(changes.update.running ? {} : { guardParams: ['address'] })}
       busy={changes.update.running}
       reason={off}
       cancel={t('close')}
@@ -125,6 +129,7 @@ export function EditDrawer({ first, changes, refused, computers, onClose, onAsk 
                 more={computers.more}
                 value={computerId}
                 onChange={setChosen}
+                add={adding.add}
                 placeholder={a.computerId && !computer ? t('computer.other') : t('f.computerPick')}
                 status={computers.failed ? { error: computers.error, onRetry: computers.retry } : undefined}
                 isDisabled={locked !== undefined || midMove !== undefined}
@@ -154,5 +159,7 @@ export function EditDrawer({ first, changes, refused, computers, onClose, onAsk 
         </Stack>
       </Form>
     </Drawer>
+    <Beside panel={adding.panel} />
+    </>
   );
 }

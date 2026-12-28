@@ -79,7 +79,8 @@ export function progressOf(card: Pick<Card, 'progress' | 'place'>, places: reado
 export function mapPartOf(places: readonly Place[], asked: Asked | null, working: readonly Working[]): MapPart | null {
   const area = areaOf(places, asked);
   if (area === null) return null;
-  const mine = places.filter((p) => p.area === area);
+  // An ignored one counts neither as decided nor as open.
+  const mine = places.filter((p) => p.area === area && p.state !== 'ignored');
   const rowOf = (p: Place): PartRow => ({
     id: p.id, question: p.question, value: p.value, short: p.short || p.value, forYou: p.state === 'for_you', now: asked !== null && p.id === asked.place,
     state: p.state === 'made' ? 'made' : isDone(p) ? 'decided' : working.some((w) => w.made !== '' && w.made === p.id) ? 'inWork' : 'open',

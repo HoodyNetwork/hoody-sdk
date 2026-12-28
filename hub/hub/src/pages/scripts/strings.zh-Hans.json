@@ -53,6 +53,7 @@
   "notice.old": "这台电脑运行的是旧版脚本程序。可以读取和测试此脚本。要更改脚本，先更新电脑。",
   "overview.last24": "过去 24 小时",
   "overview.openLogs": "在日志中查看失败记录",
+  "overview.openSettings": "打开设置",
   "overview.noUsage": "这台电脑暂无统计数据",
   "overview.noUsageBody": "调用次数统计需要较新版本的命令执行程序。更新电脑后即可查看。",
   "overview.noCalls": "尚未被调用",

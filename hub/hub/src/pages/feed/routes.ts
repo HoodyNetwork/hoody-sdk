@@ -5,9 +5,11 @@ const FEED = '/feeds/:feed';
 const AGENT = { scope: 'agent', realm: 'bot' } as const;
 /** The switch is the whole agent's: it refuses a call that names a realm (400 realm_scope_unsupported). */
 const PROCESS = { scope: 'agent', realm: 'none' } as const;
-const EDIT = ['name', 'goal', 'folder', 'bots', 'tone', 'suggestions', 'models', 'limit', 'limit_usd'] as const;
+const EDIT = ['name', 'goal', 'folder', 'bots', 'tone', 'suggestions', 'models', 'limit', 'limit_usd', 'dispatch'] as const;
 /** A made thing's text: the agent keeps one below this. */
 const CONTENT_MOST = 2 * 1024 * 1024;
+/** A picture of 2 MB, a third longer as base64. */
+const FILE_MOST = 3 * 1024 * 1024;
 
 export const routes = {
   switch: defineRoute({ method: 'GET', path: '/feeds/settings', ...PROCESS }),
@@ -21,9 +23,20 @@ export const routes = {
   remove: defineRoute({ method: 'DELETE', path: FEED, ...AGENT }),
   start: defineRoute({ method: 'POST', path: `${FEED}/start`, ...AGENT }),
   pause: defineRoute({ method: 'POST', path: `${FEED}/pause`, ...AGENT }),
-  // The agent holds this one up to 25 s until something changes.
-  cards: defineRoute({ method: 'GET', path: `${FEED}/cards`, ...AGENT, query: ['ahead', 'since', 'wait_seconds'], timeoutMs: 40_000 }),
-  answer: defineRoute<unknown, Record<string, unknown>>({ method: 'POST', path: `${FEED}/cards/:card/answer`, ...AGENT, body: ['kind', 'choice', 'text', 'reason', 'revision'], idem: true }),
+  // The agent holds this one up to 25 s until something changes. `bot`: only the cards of this one, and never empty.
+  cards: defineRoute({ method: 'GET', path: `${FEED}/cards`, ...AGENT, query: ['ahead', 'since', 'wait_seconds', 'bot'], timeoutMs: 40_000 }),
+  answer: defineRoute<unknown, Record<string, unknown>>({ method: 'POST', path: `${FEED}/cards/:card/answer`, ...AGENT, body: ['kind', 'choice', 'text', 'reason', 'instead', 'revision'], idem: true }),
+  /** One's own words about what is being made (`work.making`); `point`: the number it had when they were begun. */
+  tellMaking: defineRoute<unknown, { point: number; text: string }>({ method: 'POST', path: `${FEED}/making/words`, ...AGENT, body: ['point', 'text'], idem: true }),
+  /** What is being made, as far as it is, by the number of the answer it is made for. It answers as `file` does. */
+  making: defineRoute({ method: 'GET', path: `${FEED}/making/:point`, ...AGENT, maxBytes: FILE_MOST }),
+  /** A file on a finished card, by the number of its answer and its place in the list. Pictures come as base64. */
+  file: defineRoute({ method: 'GET', path: `${FEED}/cards/:card/files/:point/:n`, ...AGENT, maxBytes: FILE_MOST }),
+  /** What was wrong with a finished sheet when it was looked over, before anybody saw it; no `faults`: it is fine. `sum`: the text that
+   *  was looked at. The first one counts, so it has no key. It answers with the page of the Feed. */
+  measured: defineRoute<unknown, { sum: string; faults: readonly string[] }>({ method: 'POST', path: `${FEED}/cards/:card/files/:point/:n/measured`, ...AGENT, body: ['sum', 'faults'] }),
+  /** What waits goes to the Bot now. */
+  sendNow: defineRoute({ method: 'POST', path: `${FEED}/send-now`, ...AGENT }),
   undo: defineRoute<unknown, { key?: string }>({ method: 'POST', path: `${FEED}/undo`, ...AGENT, body: ['key'] }),
   map: defineRoute({ method: 'GET', path: `${FEED}/map`, ...AGENT }),
   decide: defineRoute<unknown, { value: string }>({ method: 'PUT', path: `${FEED}/map/:place`, ...AGENT, body: ['value'] }),

@@ -1,0 +1,11 @@
+{
+  "gone": "{{computer}} names {{home}} as its home folder, but it isn't there. Shown instead: {{folder}}.",
+  "refused": "{{computer}} names {{home}} as its home folder, but it can't be read. Shown instead: {{folder}}.",
+  "last.gone": "{{last}}, where you were last, isn't there any more. Shown instead: {{folder}}.",
+  "last.refused": "{{last}}, where you were last, can't be read now. Shown instead: {{folder}}.",
+  "silent": "{{computer}} hasn't said which folder is its home folder. Shown meanwhile: {{folder}}.",
+  "said": "The home folder of {{computer}} is {{home}}.",
+  "open": "Open home folder",
+  "top": "the top folder",
+  "waits": "Still opening {{folder}}."
+}

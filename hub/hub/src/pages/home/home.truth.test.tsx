@@ -3,10 +3,12 @@
 // two bare empty states say what to do next.
 import { describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, waitFor } from '@app/testing';
-import { contextState, homeState, needsItems, startShownFor, welcomeOpenAction } from './logic';
+import { rowOf } from './data';
+import { contextState, homeState, startShownFor, welcomeOpenAction } from './logic';
 import page from './page';
 import strings from './strings.en.json';
 import './testWaits';
+import { tourOpened } from './view';
 
 vi.mock('@kit', async (orig) => {
   const kit = await orig<Record<string, unknown>>();
@@ -65,10 +67,14 @@ describe('home: the shown computer\'s state', () => {
   });
 
   it('a computer being made asks for no look', () => {
-    expect(needsItems({ botsWaiting: undefined, computers: [{ name: 'atlas', handle: 'atlas.abcd', state: homeState('claiming') }], held: [], sending: 0 })).toEqual([]);
+    const row = (status: string) => rowOf({ id: 'a'.repeat(24), name: 'atlas', status });
+    for (const s of ['claiming', 'creating', 'starting', 'running', 'stopped', 'paused']) expect(row(s)?.needsLook, s).toBe(false);
+    for (const s of ['failed', 'deleting', 'host_reinstalled', 'mystery']) expect(row(s)?.needsLook, s).toBe(true);
   });
 
   it('the context line of a computer being made says Starting, and Needs you does not name it', async () => {
+    // The first visit hands over to the tour (tour.test.tsx), which this router does not have: this is Home after it.
+    tourOpened.now = true;
     await renderPage(page, { state: 'firstMaking', realm: 'all' });
     await waitFor(() => expect(screen.getAllByText(strings['context.starting']).length).toBeGreaterThan(0));
     expect(screen.queryByText(strings['context.stopped'])).toBeNull();

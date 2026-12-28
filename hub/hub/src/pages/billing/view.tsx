@@ -261,11 +261,13 @@ function PageBalance({ wallet }: { wallet: boolean }) {
 function FundsDrawer({ t, open, from, banned }: { t: ReturnType<typeof useStrings<typeof strings>>; open: boolean; from: string | undefined; banned: boolean }) {
   const go = useGo();
   if (!open) return null;
-  return <FundsOpen t={t} banned={banned} onClose={() => go(from && from.startsWith('/') && !from.startsWith('//') ? from : links.billing, { replace: true })} />;
+  const back = from && from.startsWith('/') && !from.startsWith('//') ? from : links.billing;
+  // The drawer closes once it has asked; Cancel in the form's own footer has not, so the drawer's question holds that step.
+  return <FundsOpen t={t} banned={banned} onClose={() => go(back, { replace: true, gone: true })} onCancel={() => go(back, { replace: true })} />;
 }
 
-function FundsOpen({ t, onClose, banned }: { t: ReturnType<typeof useStrings<typeof strings>>; onClose: () => void; banned: boolean }) {
-  const funds = useFunds(t, onClose, t('action.cancel'), null, banned, { subtitleShown: true, closeLabel: t('action.close') });
+function FundsOpen({ t, onClose, onCancel, banned }: { t: ReturnType<typeof useStrings<typeof strings>>; onClose: () => void; onCancel: () => void; banned: boolean }) {
+  const funds = useFunds(t, onCancel, t('action.cancel'), null, banned, { subtitleShown: true, closeLabel: t('action.close') });
   return (
     <Drawer overlayId="billing-topup-drawer" resizeKey="billing-view"
       isOpen
@@ -276,6 +278,7 @@ function FundsOpen({ t, onClose, banned }: { t: ReturnType<typeof useStrings<typ
       height="fit"
       busy={funds.busy}
       dirty={funds.dirty}
+      {...(funds.busy ? {} : { guardParams: ['sheet'] })}
       footer={funds.footer}
     >
       {funds.body}

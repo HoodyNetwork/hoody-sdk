@@ -27,15 +27,19 @@
 //     a full stream budget cuts a tile in view before the dock and the focused tile; a cut tile reads the state every 5 s. The
 //     engine follows the strongest of its holders, so a passive tile never downgrades the AI tab's open chat.
 //   - The tile takes text only: no files (the AI tab adds them; a file dropped on it is refused, never opened by the browser), no model chip and no Options (those stay in AI).
+//   - A turn that stopped on the plan the chat runs on (its sign-in, its switch, a program too old) has "Open in AI" under it: the
+//     sign-in or the update stands there, in the same chat. "Send again" stays beside it, for once that is done.
 //   - A typed /clear asks first, in the AI page's words, and is sent only between turns; no other "/" command is the tile's own.
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
 import { useCore } from '@core';
 import {
-  CONV_MAX, ChatLinkHost, Composer, ConfirmDialog, composerPlain, usePageLink, type LinkTarget, SessionView, Spinner, StatusPill, TextButton, attemptTarget, attemptsOf, mainWaits, skippedQuestion, takeBackToDraft, useActiveConversationHold, useConvComposer, useEditing, useGo, useHeldQuestion,
+  CONV_MAX, ChatLinkHost, Composer, ConfirmDialog, composerPlain, usePageLink, type LinkTarget, LinkButton, Row, SessionView, type SignInTurn, Spinner, StatusPill, TextButton, attemptTarget, attemptsOf, mainWaits, skippedQuestion, takeBackToDraft, useActiveConversationHold, useConvComposer, useEditing, useGo, useHeldQuestion,
   useRefuseStrayFiles, useSizeClass, useStrings, useWhy, type ActiveSource, type ComposerNote, type ConvRef, type ShownComputer, type Translate,
 } from '@kit';
+import { chatLink } from '../../ai/links';
 import { linkBoardAddPath } from '../links';
 import type { BoardComputer } from '../computers';
+import boardStrings from '../strings.en.json';
 import type { FrameHandle } from './Frame';
 import strings from './ConvTile.strings.en.json';
 import s from './ConvTile.module.css';
@@ -110,6 +114,9 @@ function Live({ source, conv, computerId, inside, t }: { source: ActiveSource; c
   const { editing, onFocus, onBlur } = useEditing(wrap);
   // The one Stop is at the end of the line that says what runs, as on the AI page; the composer's machine stops the turn.
   const [stop, setStop] = useState<TileStop | null>(null);
+  const tt = useStrings(boardStrings);
+  const servesAi = !!usePageLink('ai');
+  const inAi = servesAi ? chatLink({ ...conv, id: computerId }) : '';
   return (
     // Focus events only note whether the person is typing; the wrapper draws nothing (display: contents) and takes no input.
     <div ref={wrap} className={s.live} onFocus={onFocus} onBlur={onBlur}>
@@ -120,7 +127,8 @@ function Live({ source, conv, computerId, inside, t }: { source: ActiveSource; c
       <div ref={sizeRef} className={s.view}>
         {/* typing: a passive tile's arriving gate never takes focus from wherever the person is (another tile, a field), nor
             does one arriving while focus is in a field of this tile (its composer, even empty) or the person writes in it. */}
-        <SessionView source={source} size={size} typing={!inside || typing || editing} stop={stop} />
+        <SessionView source={source} size={size} typing={!inside || typing || editing} stop={stop}
+          {...(inAi === '' ? {} : { signIn: ({ again }: SignInTurn) => <Row gap={2} wrap><LinkButton href={inAi} size="sm">{tt('tile.openInAi')}</LinkButton>{again}</Row> })} />
       </div>
       <TileComposer source={source} conv={conv} computerId={computerId} t={t} onTyping={setTyping} onStop={setStop} toLog={() => sizeRef.current?.querySelector<HTMLElement>('[role="log"]')?.focus({ preventScroll: true })} />
     </div>
@@ -171,7 +179,7 @@ function TileComposer({ source, conv, computerId, t, onTyping, onStop, toLog }: 
   if (clearing === 'wait') notes.push({ key: 'clear', text: t('conv.clear.wait'), warn: true, status: true });
   if (clearing === 'files') notes.push({ key: 'clear', text: t('conv.clear.files'), warn: true, status: true });
   const sa = a.send, st = a.stop;
-  if (sa?.k === 'notSent') notes.push({ key: 'send', text: sa.why ?? t('conv.send.notSent'), warn: true, status: true, ...(sa.pick ? { pick: computerId } : {}), sends: { label: t('conv.send.again'), onPress: send } });
+  if (sa?.k === 'notSent') notes.push({ key: 'send', text: sa.why ?? t('conv.send.notSent'), warn: true, status: true, ...(sa.pick ? { pick: computerId } : {}), ...(c.notSentInBox ? { sends: { label: t('conv.send.again'), onPress: send } } : {}) });
   if (sa?.k === 'unresolved') notes.push({ key: 'send', text: t('conv.send.unresolved'), warn: true, status: true });
   if (sa?.k === 'unknown') notes.push({ key: 'send', text: t('conv.send.unknown'), warn: true, status: true, end: <TextButton onPress={c.dismiss}>{t('conv.send.dismiss')}</TextButton> });
   if (sa?.k === 'dismissed') notes.push({ key: 'send', text: t('conv.send.dismissed'), status: true });

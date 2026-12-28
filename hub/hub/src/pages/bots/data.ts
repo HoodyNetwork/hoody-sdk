@@ -10,15 +10,17 @@ import { agentLoginOf, agentSignInRoutes, type AgentLogin, computerPresentation,
 import { agentSignedOut, countryFlag, ipDetailsFrom, type BotHome, type IpDetails, type OutcomeKind } from '@kit';
 import { attach, botMessageByKey, classifyBotMessage, listedRun, type RunView } from '@ask/io';
 import { FILE_COUNT, FILE_MAX, filePolicyKept, filePolicyOf, fileRefOf, fileRefsOf, fileUsageOf, leadFilesOf, manifestOf, receiptMatches, type BotFileRef, type FileManifest, type FilePolicy, type FileUsage, type InlineFile, type LeadFiles } from './files.logic';
+import { listedOf, sessionFolderOf, type ListedFiles } from './made.logic';
+import type { FileCap } from './add/whyOff';
 import { gateReadOf, gateWholeOf, lineBegins, lineCut, lineText, type GateRead, type GateWhole, type GateWholeParam } from './gateWhole';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { botSettingsBody, channelSettingsBody, chatSettingsBody, type SettingsView } from './chatSettings';
 import { zoneOfApiHost } from './botZone';
 import { channelFailure, type ChannelRowSay } from './channelLog';
 import { beginIssue, clearCode, offerCode } from './codes';
-import { ADDRESS_FAST_FOR_MS, ADDRESS_FRESH_GRACE_MS, ADDRESS_POLL_MS, DEFAULT_MODEL, JUST_LIVE_MS, MINT_LOCKED, SERVED_AFTER_MS, type AnswerClock, addressFault, addressPollMs, botIdFromName, botKey, clockAnswer, helperFieldsOf, justLive, parallelMaxOk, parseBotKey, shownAddress, zoneOfLinks, zoneOfUrl } from './logic';
+import { ADDRESS_FAST_FOR_MS, ADDRESS_FRESH_GRACE_MS, ADDRESS_POLL_MS, DEFAULT_MODEL, JUST_LIVE_MS, MINT_LOCKED, SERVED_AFTER_MS, type AnswerClock, addressFault, addressPollMs, botIdFromName, botKey, clockAnswer, helperFieldsOf, isCombined, justLive, parallelMaxOk, parseBotKey, shownAddress, zoneOfLinks, zoneOfUrl } from './logic';
 import { LABEL_WORDS, botModelLabel, resolveBotModel, specLabel } from './models.logic';
-import { botFeedsOf, feedsKnown, type BotFeed } from './inFeed';
+import { botFeedsOf, feedsKnown, feedsRefused, type BotFeed } from './inFeed';
 import { startLogWaker } from './logstream';
 import { peerMarkOf, type PeerMark } from './peers.logic';
 import { rowGateOf, type RowGate } from './parts/gateRow.pure';
@@ -161,6 +163,8 @@ export interface BotView {
   model: string;
   modelLabel: string;
   provider: { id: string; label: string; ready: 'ready' | 'needs_key' | 'unknown' };
+  /** How hard the Bot itself thinks ('' = the model's own setting); absent: the read does not say. */
+  effort?: WorkerEffort;
   yolo: boolean;
   /** The read did not say whether Allow everything is on (`yolo` is then false, and is never shown as Off). */
   yoloUnknown?: true;
@@ -320,6 +324,13 @@ export interface Workers {
 
 /** Whether the helpers follow the Bot's own model: the ONE place that knows the field's name (read only, never sent). */
 export const followsBot = (b: Raw): boolean | undefined => (typeof b?.workers_follow_bot === 'boolean' ? b.workers_follow_bot : undefined);
+/** What to send for the helpers of a Bot that was just made on the model `spec`, so that they run on it too: an agent older than
+ *  "helpers follow the Bot" says nothing of it and runs them on the computer's default model. Undefined: there is nothing to send. */
+export const helpersOnBot = (made: Raw, spec: string): ReturnType<typeof helperFieldsOf> | undefined =>
+  (spec === '' || isCombined(spec) || followsBot(made) !== undefined ? undefined : helperFieldsOf(spec));
+/** Whether the helpers of that Bot may still run on another model than `spec`: what the agent last said of it does not hold it. */
+export const helpersElsewhere = (read: Raw, spec: string): boolean =>
+  Object.entries(helpersOnBot(read, spec) ?? {}).some(([k, v]) => JSON.stringify(read?.[k]) !== JSON.stringify(v));
 
 /**
  * The Bot's parallel-helpers setting: whether the helpers (spawn_agent) inside each worker session the Bot dispatches run at the same
@@ -725,6 +736,8 @@ export interface ModelRow {
   computerDefault: boolean;
   /** The catalogue marks it as taking a thinking level: Routing offers Thinking for it. */
   reasoning?: boolean;
+  /** The thinking levels it takes, lowest first, as the catalogue lists them (none: it takes no level); absent: the list does not say. */
+  efforts?: readonly agent.Effort[];
   /** Listed only because some field holds it (not ready, or unread): only the field that holds it offers it. */
   heldOnly?: boolean;
 }
@@ -733,6 +746,8 @@ export interface NewBotResult {
   /** `runsignored`: the Bot is made, but the agent's answer does not hold the Claude Code choice sent (an agent that ignores the field). */
   state: 'done' | 'botunknown' | 'linkmaybe' | 'nolink' | 'keylost' | 'nokey' | 'keylocked' | 'keyunknown' | 'nametaken' | 'exists' | 'stale' | 'runsignored';
   botKey: string | null;
+  /** The Bot's name as the agent saved it (the one sent, where the answer names none). */
+  name: string;
   link: BotLink | null;
   /** Shown once through SecretField, then dropped. */
   secret: string | null;
@@ -741,6 +756,8 @@ export interface NewBotResult {
   /** The agent saved the Bot and said its conversation cannot start yet (its advisory): never dropped; the page shows what is
    *  missing, in its own words, with the way to it. */
   advice?: true;
+  /** An older agent did not take the Bot's model for its helpers (helpersOnBot): they may run on another one. */
+  helpersUnset?: true;
 }
 
 export interface MintResult {
@@ -776,6 +793,7 @@ export const ROUTES = {
   list: botsListRoute,
   resume: defineRoute({ method: 'POST', path: '/bots/resume', scope: 'agent', realm: 'list' }),
   get: botGetRoute, // core's: the Board reads one Bot's waiting state with it too
+  files: defineRoute({ method: 'GET', path: '/bots/:id/files', scope: 'agent', realm: 'bot', query: ['limit'] }),
   file: defineRoute({ method: 'GET', path: '/bots/:id/files/:file', scope: 'agent', realm: 'bot' }),
   fileContent: defineRoute({ method: 'GET', path: '/bots/:id/files/:file/content', scope: 'agent', realm: 'bot', query: ['variant'], maxBytes: FILE_MAX }),
   // keepDetails: a 503 may have applied only with details.reason outcome_unknown (useFileDelete).
@@ -796,7 +814,7 @@ export const ROUTES = {
     path: '/bots',
     scope: 'agent',
     realm: 'bot',
-    body: ['id', 'name', 'role', 'instructions', 'model', 'guardrails', 'allowed_computers', 'allowed_agents', 'yolo', 'guardrail_check', 'backend', 'delegated_model', 'delegated_agent', 'worker_backend', 'allowed_worker_backends', 'worker_delegated_agent', 'worker_delegated_model', 'worker_model'],
+    body: ['id', 'name', 'role', 'instructions', 'model', 'guardrails', 'allowed_computers', 'allowed_agents', 'yolo', 'guardrail_check', 'backend', 'delegated_model', 'delegated_agent', 'worker_backend', 'allowed_worker_backends', 'worker_delegated_agent', 'worker_delegated_model', 'worker_model', 'worker_thinking', 'worker_delegated_effort', 'effort'],
   }),
   patch: defineRoute({
     method: 'PATCH',
@@ -804,7 +822,7 @@ export const ROUTES = {
     scope: 'agent',
     realm: 'bot',
     query: EXPR,
-    body: ['name', 'role', 'instructions', 'model', 'allowed_computers', 'allowed_agents', 'yolo', 'guardrail_check', 'async', 'wait_seconds', 'mcp_hints', 'routing', 'realtime_max_items', 'speech', 'worker_backend', 'allowed_worker_backends', 'worker_delegated_agent', 'worker_delegated_model', 'worker_model', 'worker_thinking', 'worker_delegated_effort', 'parallel_helpers', 'max_parallel_helpers', 'backend', 'delegated_model', 'delegated_agent', 'files'],
+    body: ['name', 'role', 'instructions', 'model', 'allowed_computers', 'allowed_agents', 'yolo', 'guardrail_check', 'async', 'wait_seconds', 'mcp_hints', 'routing', 'realtime_max_items', 'speech', 'worker_backend', 'allowed_worker_backends', 'worker_delegated_agent', 'worker_delegated_model', 'worker_model', 'worker_thinking', 'worker_delegated_effort', 'parallel_helpers', 'max_parallel_helpers', 'backend', 'delegated_model', 'delegated_agent', 'effort', 'files'],
   }),
   remove: defineRoute({ method: 'DELETE', path: '/bots/:id', scope: 'agent', realm: 'bot', query: EXP }),
   guardrails: defineRoute({ method: 'PUT', path: '/bots/:id/guardrails', scope: 'agent', realm: 'bot', query: EXPR, body: ['guardrails'] }),
@@ -1125,10 +1143,11 @@ export const VOICE_CAPS_UNKNOWN: VoiceCaps = Object.freeze({ check: undefined, l
 /**
  * A GET /acp/agents answer as the Bots page reads Claude Code on a computer (Runs on, Helpers): an envelope that is not the
  * agent's success shape (core acpRows: status ok, one `report.agents` list of named rows) is unknown, never "not installed" nor
- * "installed"; a claude row the agent marks `installed: false` (and not ready) is absent, not "on the computer but not set up".
+ * "installed"; a claude row the agent marks `installed: false` (and not ready) is absent, not "on the computer but not set up". A
+ * Claude Code too old for a Bot is not ready here (core claudeForBot).
  */
 export function claudeHereOf(raw: unknown): agent.ClaudeSet {
-  const set = agent.claudeSetOf({ ok: true, body: raw });
+  const set = agent.claudeForBot(agent.claudeSetOf({ ok: true, body: raw }));
   const rows = agent.acpRows(raw);
   // The models the agent's routes take (its `claude_code`) stay offered; only what the rows say about Claude Code is not known.
   if (!rows) return { ...set, state: 'unknown' };
@@ -1143,7 +1162,9 @@ export function claudeHereOf(raw: unknown): agent.ClaudeSet {
  *  (`logged_in: logged_out`). Such a row can still read startable (a launch may be tried), so `ready` alone never means
  *  signed in: Helpers say it needs a sign-in. */
 export type HereAgy = agent.AgySet & { signedOut: boolean };
-export type DelegatedHere = agent.ClaudeSet & { agy?: HereAgy };
+/** `from`: when its read was sent (epoch ms): of a sign-in that was done after that it may not know. */
+export type DelegatedHere = agent.ClaudeSet & { agy?: HereAgy; from?: number };
+const readFrom = (data: unknown, at: number): DelegatedHere => ({ ...(data as DelegatedHere), from: at });
 export function withAgy(raw: unknown): DelegatedHere {
   const agy = agent.agyHereOf(raw);
   const rows = agent.acpRows(raw)?.filter((r) => r.name === agent.AGY) ?? [];
@@ -1175,6 +1196,11 @@ export function leadCapOf(raw: unknown): boolean {
 export const keyAccessCapOf = (raw: unknown): boolean => keyCapOf(raw, 'bot_key_access');
 /** The same answer → whether its agent takes files from a key (capability bot_key_files). An agent without it refuses them. */
 export const keyFilesCapOf = (raw: unknown): boolean => keyCapOf(raw, 'bot_key_files');
+/** The same answer → whether helpers that follow their Bot take a thinking level and go on following it (capability
+ *  bot_worker_thinking_alone). An agent without it refuses the level, or counts it as a choice of helpers. */
+export const helperLevelCapOf = (raw: unknown): boolean => keyCapOf(raw, 'bot_worker_thinking_alone');
+/** The same answer → whether a Bot there has a thinking level of its own (capability bot_effort). An agent without it refuses the field. */
+export const botEffortCapOf = (raw: unknown): boolean => keyCapOf(raw, 'bot_effort');
 /** The same answer → whether its agent has Feeds (capability feeds). */
 export const feedsCapOf = (raw: unknown): boolean => keyCapOf(raw, 'feeds');
 
@@ -1299,6 +1325,7 @@ export function viewOf(b: Raw, key: string): BotView {
     model,
     modelLabel: heldLabel(model),
     provider: { id: model.split('/')[0] ?? '', label: model.split('/')[0] ?? '', ready: 'unknown' },
+    ...((WORKER_EFFORTS as readonly unknown[]).includes(b?.effort) ? { effort: b?.effort as WorkerEffort } : {}),
     yolo: b?.yolo === true,
     ...(typeof b?.yolo === 'boolean' ? {} : { yoloUnknown: true as const }),
     ...(Array.isArray(b?.yolo_unapplied) ? { yoloUnapplied: yoloUnappliedOf(arr(b?.yolo_unapplied).map(obj)) } : {}),
@@ -1793,6 +1820,15 @@ export function restartTarget(computerId: string): Target | null {
   return t.project.id === '' ? null : t;
 }
 
+/** What tells the computers a Bot can reach: its realm, and its own computer (add/reach.ts). The fixtures' Chief lives
+ *  in "Acme client" under an id of its own: there that is the shared fixture world's realm of the name, as its atlas is that world's. */
+export function botReach(key: string): { realm: string; own: string } {
+  const k = parseBotKey(key);
+  const own = restartTarget(k?.computerId ?? '')?.container.id ?? k?.computerId ?? '';
+  const world = __HUB_FIXTURES__ && fixtureModeActive() && k?.computerId === 'c-atlas' && !targets.has('c-atlas') ? fixtureComputer('c0a7150000000000000000b2') : undefined;
+  return { realm: world?.realm_ids[0] ?? k?.realm ?? '', own };
+}
+
 /** Remembers each computer's address from a containers answer (the computers read calls it). */
 export function registerTargets(rows: ReadonlyArray<Record<string, unknown> | undefined>): void {
   targets.clear();
@@ -1926,6 +1962,11 @@ export function botFilesCapOf(raw: unknown): boolean {
   if (rows.length > 1 || rows.some((r) => typeof r?.supported !== 'boolean' || typeof r.available !== 'boolean')) throw new Error('unreadable capability');
   return rows[0]?.supported === true && rows[0]?.available === true;
 }
+/** The same read, telling an agent that has no Bot files (false: too old) from one that has them and can't take any now ('away'). */
+export function fileCapOf(raw: unknown): boolean | 'away' {
+  if (botFilesCapOf(raw)) return true;
+  return arr(obj(raw)?.capabilities).map(obj).some((r) => r?.name === 'bot_files' && r.supported === true) ? 'away' : false;
+}
 
 // The Bots fixtures' selected computer has a short key. Its wire fixtures run on the shared fixture world's atlas.
 function fileBotCall(key: string) {
@@ -1981,8 +2022,8 @@ const FILE_DELETE_LOCK = 'bots.fileDelete';
 // These routes use the same wire parser in fixtures as they do on a live Bot.
 const filesSource = coreSource('bots', {
   reads: {
-    fileCap: { route: versionRoute, input: (key: string) => ({ target: fileBotCall(key).target }), select: botFilesCapOf, refetchMs: 300000 },
-    // The Bot's own session: whether its lead has file tools (started.bot_file_tools). Core's one session route.
+    fileCap: { route: versionRoute, input: (key: string) => ({ target: fileBotCall(key).target }), select: fileCapOf, refetchMs: 300000 },
+    // The Bot's own session: whether its lead has file tools (started.bot_file_tools), and the folder it works in. Core's one session route.
     leadFiles: {
       route: agent.agentRoutes.session,
       input: (v: LeadFilesParam) => {
@@ -1991,7 +2032,7 @@ const filesSource = coreSource('bots', {
       },
       select: (raw: unknown, v: LeadFilesParam) => {
         const p = parseBotKey(v.key);
-        return leadFilesOf(raw, { sessionId: v.sid, botId: p?.id ?? '', uid: v.uid, ...(p ? { realm: p.realm } : {}) });
+        return { files: leadFilesOf(raw, { sessionId: v.sid, botId: p?.id ?? '', uid: v.uid, ...(p ? { realm: p.realm } : {}) }), folder: str(obj(obj(raw)?.session)?.cwd) };
       },
       refetchMs: 300000,
     },
@@ -2046,6 +2087,8 @@ const source = coreSource(
           items(raw).map((m): ModelRow => {
             const spec = str(m?.spec) || str(m?.id);
             const provider = str(m?.provider) || (spec.split('/')[0] ?? '');
+            const listed = arr(m?.efforts);
+            const efforts = agent.EFFORTS.filter((e) => listed.includes(e));
             return {
               spec,
               label: modelRowLabel(m, spec),
@@ -2055,6 +2098,7 @@ const source = coreSource(
               ready: 'unknown',
               computerDefault: false,
               reasoning: m?.reasoning === true,
+              ...(Array.isArray(m?.efforts) ? { efforts } : {}),
             };
           }),
       },
@@ -2125,7 +2169,7 @@ const source = coreSource(
       },
       // Settings > Helpers: the realm's agents (the AI helper's model, and the agents a task may name) and Claude Code's models.
       helperAgents: { route: ROUTES.agents, input: (key: string) => botScope(key), select: helperAgentsOf, refetchMs: 300000 },
-      claudeSet: { route: ROUTES.acp, input: (key: string) => botScope(key), select: withAgy, refetchMs: 300000 },
+      claudeSet: { route: ROUTES.acp, input: (key: string) => botScope(key), select: withAgy, sent: readFrom, refetchMs: 300000 },
       // The speech models the Bot's agent offers for one capability, and the voices of one model.
       audioTts: { route: ROUTES.audioModels, input: (key: string) => ({ ...botScope(key), query: { capability: 'tts' } }), select: audioModelsOf, refetchMs: 300000 },
       audioStt: { route: ROUTES.audioModels, input: (key: string) => ({ ...botScope(key), query: { capability: 'stt' } }), select: audioModelsOf, refetchMs: 300000 },
@@ -2145,6 +2189,10 @@ const source = coreSource(
       keyAccessCap: { route: versionRoute, input: (computerId: string) => ({ target: computerTarget(computerId) }), select: keyAccessCapOf, refetchMs: 300000 },
       // Whether that agent takes files from a key (capability bot_key_files). A failed read stays unknown.
       keyFilesCap: { route: versionRoute, input: (computerId: string) => ({ target: computerTarget(computerId) }), select: keyFilesCapOf, refetchMs: 300000 },
+      // Whether that agent takes a level for helpers that follow their Bot (capability bot_worker_thinking_alone).
+      helperLevelCap: { route: versionRoute, input: (computerId: string) => ({ target: computerTarget(computerId) }), select: helperLevelCapOf, refetchMs: 300000 },
+      // Whether a Bot there has a thinking level of its own (capability bot_effort).
+      botEffortCap: { route: versionRoute, input: (computerId: string) => ({ target: computerTarget(computerId) }), select: botEffortCapOf, refetchMs: 300000 },
       // Whether that agent has Feeds (capability feeds), and the Feeds of a Bot's realm there.
       feedsCap: { route: versionRoute, input: (computerId: string) => ({ target: computerTarget(computerId) }), select: feedsCapOf, refetchMs: 300000 },
       feeds: {
@@ -2152,6 +2200,20 @@ const source = coreSource(
         input: (p: { computerId: string; realm: string }) => ({ target: computerTarget(p.computerId), realm: p.realm }),
         select: botFeedsOf,
         refetchMs: 20000,
+      },
+      // The Files tab: whether the computer's agent keeps files for a Bot (capability bot_files), the Bot's files (the newest page, as
+      // long as the agent gives one: 500), and the folder one of its sessions works in.
+      filesCap: { route: versionRoute, input: (computerId: string) => ({ target: computerTarget(computerId) }), select: botFilesCapOf, refetchMs: 300000 },
+      fileList: {
+        route: ROUTES.files,
+        input: (p: FileListParam) => ({ ...botCall(p.key), query: { limit: 500 } }),
+        select: (raw, p: FileListParam) => ({ [p.key]: listedOf(raw) }),
+      },
+      sessionFolder: {
+        route: agent.agentRoutes.session,
+        input: (p: LeadFilesParam) => ({ target: botCall(p.key).target, realm: botCall(p.key).realm, params: { id: p.sid } }),
+        select: (raw, p: LeadFilesParam) => ({ [p.sid]: sessionFolderOf(raw, { sessionId: p.sid, botId: parseBotKey(p.key)?.id ?? '', uid: p.uid }) }),
+        refetchMs: 300000,
       },
       // Claude Code on a computer, in the realm a new Bot goes in (New Bot's Runs on; a Bot's own settings read claudeSet).
       claudeOn: {
@@ -2520,7 +2582,7 @@ function renewLinkOffer(): void {
 /** The link offer with its zone: the suggestion's own address, else a link that exists, else the platform's Bot zone
  *  (botZone.ts: the SDK's botZoneFor on the page's realm API domain). '' when none of them gives one. */
 export function useLinkOffer() {
-  const q = source.useQuery<LinkOffer>('linkOffer');
+  const q = source.useQuery<LinkOffer>('linkOffer', undefined, { quiet: true });
   const links = source.useQuery<Record<string, BotLink | null>>('link');
   const fill = useMemo((): Pick<LinkOffer, 'zone' | 'zoneFrom'> => {
     const fromLink = zoneOfLinks(Object.values(links.data ?? {}));
@@ -2533,7 +2595,7 @@ export function useLinkOffer() {
 const on = (key: string | undefined) => ({ enabled: key !== undefined && (fixtureModeActive() || targets.has(parseBotKey(key)?.computerId ?? '')) });
 
 export function useBotView(key: string | undefined) {
-  const q = source.useQuery<Record<string, BotView>, string>('view', key ?? '', on(key));
+  const q = source.useQuery<Record<string, BotView>, string>('view', key ?? '', { ...on(key), quiet: true });
   return { ...q, bot: key && q.data ? q.data[key] : undefined };
 }
 
@@ -2573,13 +2635,13 @@ export function useTileBotView(key: string, healthOn = false) {
 }
 
 export function useBotLink(key: string | undefined) {
-  const q = source.useQuery<Record<string, BotLink | null>>('link');
+  const q = source.useQuery<Record<string, BotLink | null>>('link', undefined, { quiet: true });
   const k = key ?? '';
   const computerId = parseBotKey(k)?.computerId ?? '';
   const first = q.data;
   // Not on the account's page while more pages follow: its link (or none) is read on its computer's own list.
   const more = k !== '' && computerId !== '' && first !== undefined && !(k in first) && LINKS_MORE in first;
-  const here = source.useQuery<Record<string, BotLink | null>, string>('linkHere', computerId, { enabled: more });
+  const here = source.useQuery<Record<string, BotLink | null>, string>('linkHere', computerId, { enabled: more, quiet: true });
   // Read again each time the account's links are (their refresh, a change's read-back): a change to this link shows here too.
   const refetchHere = useRef(here.refetch);
   refetchHere.current = here.refetch;
@@ -2911,7 +2973,7 @@ export function useAddressLine(given: BotLink, bot = '', botUid = given.botUid, 
 
 /** Every Bot's link by row key (the list's Copy link reads the address from here). */
 export function useLinkUrls() {
-  const q = source.useQuery<Record<string, BotLink | null>>('link');
+  const q = source.useQuery<Record<string, BotLink | null>>('link', undefined, { quiet: true });
   return {
     ...q,
     urlOf: (key: string): string | null => q.data?.[key]?.url || null,
@@ -2960,10 +3022,12 @@ export interface FinishedList {
 /**
  * The Bot's finished tasks. The count is read whenever this is mounted (the Work tab); the tasks themselves only once `open`:
  * the newest pages first (the agent lists oldest first), and More reads the next older page, so every finished task is reachable.
- * With `uid` (the Bot's identity), every read is that Bot's own (useDelegates).
+ * With `uid` (the Bot's identity), every read is that Bot's own (useDelegates). With `runs` false (its computer does not run)
+ * nothing is asked and what was read stays.
  */
-export function useFinishedDelegates(key: string | undefined, open: boolean, uid?: string): FinishedList {
-  const enabled = key !== undefined && on(key).enabled;
+export function useFinishedDelegates(key: string | undefined, open: boolean, uid?: string, runs = true): FinishedList {
+  const there = key !== undefined && on(key).enabled;
+  const enabled = there && runs;
   const countQ = source.useQuery<Record<string, number>, TaskParam>('delegatesClosedCount', taskParam(key ?? '', uid), { enabled });
   const count = key && countQ.data ? countQ.data[key] : undefined;
   // How many older pages the person asked for; another Bot (another address or identity), or closing the list, starts again.
@@ -2974,9 +3038,9 @@ export function useFinishedDelegates(key: string | undefined, open: boolean, uid
     if (!open) setAsked({ bot, extra: 0 });
   }, [open, bot]);
   const last = count ? Math.ceil(count / FINISHED_PAGE) : 0;
-  const wanted = open && enabled && key !== undefined ? Math.min(last, FINISHED_FIRST_PAGES + extra) : 0;
+  const wanted = open && there ? Math.min(last, FINISHED_FIRST_PAGES + extra) : 0;
   const pages = Array.from({ length: wanted }, (_, i): FinishedPageParam => ({ key: key ?? '', page: last - i, ...(uid ? { uid } : {}) }));
-  const qs = source.useQueries<Record<string, FinishedPage>, FinishedPageParam>('delegatesFinished', pages);
+  const qs = source.useQueries<Record<string, FinishedPage>, FinishedPageParam>('delegatesFinished', pages, { enabled: runs });
   const seen = new Set<string>();
   const rows = open && key
     ? qs.flatMap((q) => [...(q.data?.[key]?.rows ?? [])].reverse()).filter((d) => !seen.has(d.sessionId) && !!seen.add(d.sessionId))
@@ -3020,7 +3084,7 @@ export function useLog(key: string | undefined, o: { stream?: boolean; poll?: bo
   const [liveOf, setLiveOf] = useState<{ key: string | undefined; on: boolean }>({ key, on: false });
   const live = liveOf.key === key && liveOf.on;
   const setLive = useCallback((on: boolean) => setLiveOf({ key, on }), [key]);
-  const q = source.useQuery<Record<string, LogPage>, string>('log', key ?? '', { ...on(key), refetchInterval: o.poll === false ? false : live ? LOG_POLL_LIVE_MS : LOG_POLL_MS });
+  const q = source.useQuery<Record<string, LogPage>, string>('log', key ?? '', { ...on(key), quiet: true, refetchInterval: o.poll === false ? false : live ? LOG_POLL_LIVE_MS : LOG_POLL_MS });
   const page = key && q.data ? q.data[key] : undefined;
   const view = source.useQuery<Record<string, BotView>, string>('view', key ?? '', { enabled: false });
   useLogStream(o.stream ? key : undefined, page, q.refetch, view.refetch, setLive);
@@ -3111,8 +3175,8 @@ export function useChannelSetup(key: string | undefined, kind: ChannelKind, enab
 }
 
 export function useChannels(key: string | undefined) {
-  const q = source.useQuery<Record<string, { channels: Channel[] }>, string>('channels', key ?? '', on(key));
-  const sq = source.useQuery<Record<string, ChannelSettings>, string>('channelSettings', key ?? '', on(key));
+  const q = source.useQuery<Record<string, { channels: Channel[] }>, string>('channels', key ?? '', { ...on(key), quiet: true });
+  const sq = source.useQuery<Record<string, ChannelSettings>, string>('channelSettings', key ?? '', { ...on(key), quiet: true });
   // `settings` stays undefined until the Bot's own setting was read: "not paused" is never assumed.
   return { ...q, chat: key && q.data ? { channels: q.data[key]?.channels ?? [], settings: sq.data?.[key] } : undefined };
 }
@@ -3140,7 +3204,7 @@ export function heldAttempt(c: { held?: () => ReadonlyArray<HeldSend> | undefine
 
 export interface Change<T, V> {
   /** `cancelled`: the person cancelled the 2FA code prompt (outcome not_sent): nothing to say, the form stays as it was. */
-  run: (vars: V) => Promise<{ outcome: OutcomeKind; data?: T; code?: string; cancelled?: true }>;
+  run: (vars: V) => Promise<{ outcome: OutcomeKind; data?: T; code?: string; details?: Readonly<Record<string, unknown>>; cancelled?: true }>;
   outcome: RunOutcome;
   data: T | undefined;
   code: string | undefined;
@@ -3203,6 +3267,17 @@ const isAutoSave = (identity: unknown): boolean => {
   const o = obj(identity);
   return o?.fields === 'yolo' && o.rules === false;
 };
+/** The save of a thinking level alone, as the message box sends it (slot "think"). Settings can send the same, and shows it too. */
+const LEVEL_FIELDS: readonly unknown[] = ['effort', 'worker_thinking', 'worker_delegated_effort'];
+const isLevelSave = (identity: unknown): boolean => {
+  const o = obj(identity);
+  return LEVEL_FIELDS.includes(o?.fields) && o?.rules === false;
+};
+/** The save of the Files settings alone, as "+" sends it to turn them on (slot "files"). Settings can send the same, and shows it too. */
+const isFilesSave = (identity: unknown): boolean => {
+  const o = obj(identity);
+  return o?.fields === 'files' && o.rules === false;
+};
 
 /**
  * Operations of one change shown on their own (ctx.slot): the Auto-approve pill's save beside Settings', a link's delete
@@ -3214,7 +3289,7 @@ const isAutoSave = (identity: unknown): boolean => {
  */
 export function holdView(key: string, ctx: Record<string, unknown>): { shows: (identity: unknown) => boolean; none?: true } | undefined {
   const slot = typeof ctx.slot === 'string' ? ctx.slot : '';
-  if (key === 'saveSettings') return slot === 'auto' ? { shows: isAutoSave } : { shows: (i) => !isAutoSave(i) };
+  if (key === 'saveSettings') return slot === 'auto' ? { shows: isAutoSave } : slot === 'think' ? { shows: isLevelSave } : slot === 'files' ? { shows: isFilesSave } : { shows: (i) => !isAutoSave(i) };
   if (key === 'botAction') {
     // Every link delete of the Bot (useHeldLinkDeletes): read only.
     if (slot === 'links') return { shows: isLinkDelete, none: true };
@@ -3276,6 +3351,9 @@ export const LOCK_KEYS: Readonly<Record<string, (v: Record<string, unknown>) => 
 
 /** What a held change records as its identity for `proves` when that is more than its lock key (ids and wanted states, never typed text or a secret). */
 export const IDENTITIES: Readonly<Record<string, (v: Record<string, unknown>) => unknown>> = {
+  // Which Bot the create made if it went through, and whether a link was asked for with it. Only for a press that knew the computer
+  // did not list that Bot yet: else a Bot of that name in a later read is no proof (PROVES.createBot).
+  createBot: (v) => ({ computerId: v.computerId, ...(v.unlisted === true && str(v.realm) !== '' ? { botKey: botKey(str(v.computerId), str(v.realm), botIdFromName(str(v.name))), link: v.withLink === true } : {}) }),
   channelsPause: (v) => ({ botKey: v.botKey, uid: v.uid, paused: v.paused }),
   // What the stop wanted: the proof needs to know whether it closes the task.
   stopDelegate: (v) => ({ botKey: v.botKey, sessionId: v.sessionId, close: v.close === true }),
@@ -3296,7 +3374,7 @@ function runsOnlyProof(identity: unknown): Record<string, unknown> | null {
   const p = obj(obj(identity)?.proof);
   if (!p || (p.leadBackend === null && p.leadModel === null && (p.leadAgent ?? null) === null)) return null;
   const others = ['name', 'role', 'instructions', 'yolo', 'guardrailCheck', 'allowedComputers', 'allowedAgents', 'rules', 'workerBackend', 'workerAllowed', 'workerAgent', 'workerModel'];
-  return others.every((k) => p[k] === null) && (p.parallelMode ?? null) === null && (p.parallelMax ?? null) === null && (p.workerFollow ?? null) === null ? p : null;
+  return others.every((k) => p[k] === null) && (p.parallelMode ?? null) === null && (p.parallelMax ?? null) === null && (p.workerFollow ?? null) === null && (p.options ?? null) === null ? p : null;
 }
 
 /** Whether a held save is the switch to Hoody Free (the plan card's press, or the same pick in Settings). `model`: the Bot's ordinary model
@@ -3311,7 +3389,7 @@ function parallelOnlyProof(identity: unknown): Record<string, unknown> | null {
   const p = obj(obj(identity)?.proof);
   if (!p || ((p.parallelMode ?? null) === null && (p.parallelMax ?? null) === null)) return null;
   const others = ['name', 'role', 'instructions', 'model', 'yolo', 'guardrailCheck', 'allowedComputers', 'allowedAgents', 'rules', 'workerBackend', 'workerAllowed', 'workerAgent', 'workerModel', 'leadBackend', 'leadModel'];
-  return others.every((k) => p[k] === null) && (p.leadAgent ?? null) === null && (p.workerFollow ?? null) === null ? p : null;
+  return others.every((k) => p[k] === null) && (p.leadAgent ?? null) === null && (p.workerFollow ?? null) === null && (p.options ?? null) === null ? p : null;
 }
 
 /** The 'link' read-back answers ({ [botKey]: BotLink | null }) as the link index the key proofs read (parts/proofs.ts
@@ -3378,6 +3456,14 @@ export function stopProofAnswers(botKey: string, answers: readonly unknown[]): r
 
 /** What a fresh read proves about a change nobody got an answer to (no proof: only a dismiss frees it). */
 export const PROVES: Readonly<Record<string, (identity: unknown, answers: readonly (readonly unknown[])[]) => 'applied' | undefined>> = {
+  // A create stuck as unknown is applied once that computer's own list shows the Bot, which it did not at the press (IDENTITIES.createBot).
+  // A list without it proves nothing: the create may still arrive.
+  createBot: (identity, answers) => {
+    const id = identity as { computerId?: unknown; botKey?: unknown } | null;
+    if (typeof id?.botKey !== 'string') return undefined;
+    const lists = listProofAnswers(answers[0] ?? []) as ReadonlyArray<{ ok: boolean; computerId: string; rows: ReadonlyArray<{ key: string }> }>;
+    return lists.some((l) => l.ok && l.computerId === id.computerId && l.rows.some((r) => r.key === id.botKey)) ? 'applied' : undefined;
+  },
   // Revoke-all stuck as unknown is applied once the link is listed whole (its keys known) with no key left. A key minted since
   // shows as a key: that stays unknown, never a false "applied". The link is looked for in every list the read-back fetched
   // (KEY_REVOKE_ALL_READS: the account's page, and a computer's own list for a link past that page).
@@ -3457,10 +3543,10 @@ export const PROVES: Readonly<Record<string, (identity: unknown, answers: readon
  *  answer by the call's vars as the live change would, so a fixture page never shows what the live one cannot. */
 const FIXTURE_SHAPE: Partial<Record<string, (data: unknown, vars: Record<string, unknown>) => unknown>> = {
   // createBotFlow stops after the Bot when the link switch is off: no link, no key (the drawer once said Link and
-  // Key were skipped while it showed a key and an address).
+  // Key were skipped while it showed a key and an address). The Bot has the name that was sent.
   createBot: (data, vars) => {
     const d = data as NewBotResult | undefined;
-    return d && vars.withLink === false && d.state === 'done' ? { ...d, link: null, secret: null } : data;
+    return d && { ...d, name: str(vars.name) || d.name, ...(vars.withLink === false && d.state === 'done' ? { link: null, secret: null } : {}) };
   },
 };
 
@@ -3563,7 +3649,7 @@ function useChange<T, V = void>(key: string, send: Send, reads: readonly string[
         await refreshLinkPeers(key, all, press);
         setState((s) => (s.outcome === 'pending' ? { outcome: 'idle', proved: true, ...(s.ctx ? { ctx: s.ctx } : {}) } : s));
       });
-      return { outcome: held ? 'not_sent' : (r.outcome as OutcomeKind), data: r.data as T | undefined, code: r.code };
+      return { outcome: held ? 'not_sent' : (r.outcome as OutcomeKind), data: r.data as T | undefined, code: r.code, details: r.details };
     }
     try {
       const got = await m.mutateAsync(all);
@@ -3734,6 +3820,8 @@ export interface SettingsPatch {
   delegated_model?: string;
   /** The delegated agent of the Bot's own conversation on backend acp ('claude' or 'antigravity'). */
   delegated_agent?: 'claude' | 'antigravity';
+  /** How hard the Bot itself thinks, from its next message ('' = the model's own setting); only to an agent with bot_effort. */
+  effort?: WorkerEffort;
 }
 
 export interface NewBotVars {
@@ -3753,6 +3841,20 @@ export interface NewBotVars {
   agy?: true;
   /** A model of the helpers' own (its spec, a plan's too). Absent: nothing is sent for them, so they follow the Bot. */
   helpers?: string;
+  /** How hard the Bot itself thinks; absent: the model's own setting, and nothing is sent. */
+  effort?: agent.Effort;
+  /** With `helpers`: how hard that model thinks; absent: nothing is sent. */
+  helpersLevel?: agent.Effort;
+  /** Never sent, for the proof of a lost answer (IDENTITIES.createBot): the realm the Bot is made in, and that the press had the
+   *  computer's whole list with no Bot of this name in it. */
+  realm?: string;
+  unlisted?: true;
+}
+
+/** The Bot a held create made if it went through, as its hold records it; null when the press recorded none. */
+export function createdBotOf(identity: unknown): { key: string; link: boolean } | null {
+  const i = obj(identity);
+  return typeof i?.botKey === 'string' && parseBotKey(i.botKey) ? { key: i.botKey, link: i.link === true } : null;
 }
 
 /** What a step's failure means for the flow: it may have been applied (never sent again) or it was not. */
@@ -3782,7 +3884,7 @@ export async function createBotFlow(v: NewBotVars): Promise<NewBotResult> {
   const ctx = capture();
   const id = botIdFromName(v.name);
   const into = newBotRealm(ctx.realm);
-  const make = (model: string) => api(ROUTES.create, { ctx, target: computerTarget(v.computerId), ...(into ? { realm: into } : {}), body: { id, name: v.name, instructions: v.instructions, model, yolo: v.yolo, ...(v.claude ? { backend: 'acp', ...(v.agy ? { delegated_agent: 'antigravity' } : {}), ...(v.claude.model.trim() !== '' ? { delegated_model: v.claude.model.trim() } : {}) } : {}), ...(v.helpers !== undefined ? helperFieldsOf(v.helpers) : {}) } });
+  const make = (model: string) => api(ROUTES.create, { ctx, target: computerTarget(v.computerId), ...(into ? { realm: into } : {}), body: { id, name: v.name, instructions: v.instructions, model, yolo: v.yolo, ...(v.claude ? { backend: 'acp', ...(v.agy ? { delegated_agent: 'antigravity' } : {}), ...(v.claude.model.trim() !== '' ? { delegated_model: v.claude.model.trim() } : {}) } : {}), ...(v.effort !== undefined ? { effort: v.effort } : {}), ...(v.helpers !== undefined ? helperFieldsOf(v.helpers, v.helpersLevel) : {}) } });
   // Beside a plan's model `model` only writes titles and does small checks, so it never stands in the way: refused here
   // (a definite answer: nothing was made), the Bot is made with the agent's own choice for them.
   const raw = await make(v.model).catch((e: unknown) => {
@@ -3795,15 +3897,17 @@ export async function createBotFlow(v: NewBotVars): Promise<NewBotResult> {
   const realm = str(bot?.realm);
   const key = botKey(v.computerId, realm, id);
   const advice = adviceOf(obj(raw)) || adviceOf(bot);
-  const done = (state: NewBotResult['state'], link: BotLink | null = null, secret: string | null = null): NewBotResult => ({ state, botKey: key, link, secret, ...(advice ? { advice: true as const } : {}) });
+  let helpersUnset = false;
+  const done = (state: NewBotResult['state'], link: BotLink | null = null, secret: string | null = null): NewBotResult => ({ state, botKey: key, name: str(bot?.name) || v.name, link, secret, ...(advice ? { advice: true as const } : {}), ...(helpersUnset ? { helpersUnset: true as const } : {}) });
   // A Bot asked for on Claude Code is that only when the answer says so: an agent that dropped the field (older than the capability
   // read said) made a Bot on Hoody AI models. The flow stops there (no link, no key for a Bot the owner did not ask for) and says it.
   if (v.claude && !leadKept(bot, { backend: 'acp', delegated_model: v.claude.model.trim(), ...(v.agy ? { delegated_agent: 'antigravity' as const } : {}) })) return done('runsignored');
-  // An agent older than "helpers follow the Bot" says nothing of it and runs them on a model of its own: theirs is set to the
-  // Bot's plan then. Refused or unanswered, the Bot stays as that agent made it.
-  if (v.claude && v.helpers === undefined && str(bot?.uid) !== '' && followsBot(bot) === undefined) {
-    const spec = plan.specOfLead({ backend: 'acp', model: v.claude.model.trim(), ...(v.agy ? { agent: 'antigravity' as const } : {}) }, '');
-    await api(ROUTES.patch, { ...botCall(key), ctx, query: botQuery({ uid: str(bot?.uid) }), body: helperFieldsOf(spec) }).catch(() => undefined);
+  // The helpers of an older agent (helpersOnBot). Refused or unanswered, the Bot stays as that agent made it, and that is said.
+  const runsOn = v.claude ? plan.specOfLead({ backend: 'acp', model: v.claude.model.trim(), ...(v.agy ? { agent: 'antigravity' as const } : {}) }, '') : v.model;
+  const theirs = v.helpers === undefined && str(bot?.uid) !== '' ? helpersOnBot(bot, runsOn) : undefined;
+  if (theirs) {
+    const now = await api(ROUTES.patch, { ...botCall(key), ctx, query: botQuery({ uid: str(bot?.uid) }), body: theirs }).then(asObj, () => undefined);
+    helpersUnset = helpersElsewhere(now ?? bot, runsOn);
   }
   if (!v.withLink) return done('done');
   let link: BotLink;
@@ -4085,9 +4189,23 @@ export function useKeyFilesCap(computerId: string | undefined, wanted = true): K
   return !enabled ? undefined : q.isError ? null : q.data;
 }
 
+/** Whether helpers that follow their Bot take a thinking level there, read while `wanted` (the Bot's helpers follow it). */
+export function useHelperLevelCap(computerId: string | undefined, wanted = true): boolean {
+  const enabled = wanted && onComputer(computerId).enabled;
+  const q = source.useQuery<boolean, string>('helperLevelCap', computerId ?? '', { enabled });
+  return enabled && !q.isError && q.data === true;
+}
+
+/** Whether a Bot on that computer has a thinking level of its own; false while it is not read. */
+export function useBotEffortCap(computerId: string | undefined): boolean {
+  const { enabled } = onComputer(computerId);
+  const q = source.useQuery<boolean, string>('botEffortCap', computerId ?? '', { enabled });
+  return enabled && !q.isError && q.data === true;
+}
+
 /** The Feeds beside a Bot: all of its realm on its computer. null while nothing can be said: not read yet, an agent without
- *  Feeds, or Feeds switched off there (it refuses the list then). An answer that was only lost takes nothing away: the panel
- *  beside the conversation stands on this, and somebody may be writing in it. */
+ *  Feeds, or Feeds switched off there (it refuses the list then). An answer that was only lost takes nothing away: the cards of
+ *  the tab "Feed" stand on it too (useFeedsThere), and somebody may be writing in one. */
 export function useBotFeeds(key: string): readonly BotFeed[] | null {
   const at = parseBotKey(key);
   const here = onComputer(at?.computerId).enabled;
@@ -4097,7 +4215,27 @@ export function useBotFeeds(key: string): readonly BotFeed[] | null {
   return enabled ? feedsKnown(q) : null;
 }
 
-/** Reads the Feeds beside the Bots anew: the panel was closed, and what was answered in it is not in the last list yet. */
+/** What the Feed tab knows of the Feeds on a Bot's computer. `old`: its agent has none yet. `off`: it refuses them, as it does where
+ *  Feeds are switched off. */
+export type FeedsThere = { k: 'reading' } | { k: 'failed'; error: unknown } | { k: 'old' } | { k: 'off' } | { k: 'known'; feeds: readonly BotFeed[] };
+
+export function useFeedsThere(key: string): { now: FeedsThere; retry: () => void } {
+  const at = parseBotKey(key);
+  const here = onComputer(at?.computerId).enabled;
+  const cap = source.useQuery<boolean, string>('feedsCap', at?.computerId ?? '', { enabled: here });
+  const enabled = here && cap.data === true;
+  const q = source.useQuery<BotFeed[], { computerId: string; realm: string }>('feeds', { computerId: at?.computerId ?? '', realm: at?.realm ?? '' }, { enabled });
+  const known = enabled ? feedsKnown(q) : null;
+  const now: FeedsThere = known ? { k: 'known', feeds: known }
+    : cap.data === undefined ? (cap.isError ? { k: 'failed', error: cap.error } : { k: 'reading' })
+    : !cap.data ? { k: 'old' }
+    : !q.isError ? { k: 'reading' }
+    : feedsRefused(q) ? { k: 'off' }
+    : { k: 'failed', error: q.error };
+  return { now, retry: () => { void cap.refetch(); if (enabled) void q.refetch(); } };
+}
+
+/** Reads the Feeds of the Bots anew: what was answered in the tab "Feed" is not in the last list yet. */
 export function rereadBotFeeds(): void {
   void source.invalidate(['feeds']);
 }
@@ -4258,10 +4396,20 @@ export type SayCheck = { t: 'found'; answer: SayAnswer } | { t: 'missing' } | { 
    *  tracking only) when its delivery is unknown (droppedUnknown). */
   | { t: 'dropped'; dropped: SayDropped; held: boolean };
 
-export function useFileCap(botKey: string, enabled: boolean): boolean {
-  const q = filesSource.useQuery<boolean, string>('fileCap', botKey, { enabled: enabled && on(botKey).enabled });
-  return enabled && !q.isError && q.data === true;
+/** How soon a read that failed is asked again while nothing is known yet. */
+const CAP_AGAIN_MS = 5000;
+/** What was read once stands through a refresh that fails: a network that is gone for a moment takes nothing away. */
+export function useFileCap(botKey: string, enabled: boolean): FileCap {
+  const asks = enabled && on(botKey).enabled;
+  const [soon, setSoon] = useState(false);
+  const q = filesSource.useQuery<boolean | 'away', string>('fileCap', botKey, { enabled: asks, ...(soon ? { refetchInterval: CAP_AGAIN_MS } : {}) });
+  const blind = asks && q.isError && q.data === undefined;
+  useEffect(() => setSoon(blind), [blind]);
+  if (!asks) return null;
+  return q.data ?? (q.errorUpdateCount >= 2 ? 'failed' : null);
 }
+/** Asks again now ("Check again"). */
+export const rereadFileCap = (): void => void filesSource.invalidate(['fileCap']);
 
 /** How often the session is asked again while it waits on something else than the Bot's read names. */
 const GATE_OTHER_MS = 8000;
@@ -4304,16 +4452,72 @@ interface LeadFilesParam {
   sid: string;
   uid: string;
 }
+
+/** The Bot and its identity: a Bot made again under the same address never shows the files read for the one before it. */
+interface FileListParam { key: string; uid: string }
+/** How often the Files tab asks again while it is open; the Bot's log asks sooner (made.data.ts). */
+export const FILES_POLL_MS = 15000;
+
+export interface FileListRead {
+  /** The last answer; undefined before the first. It stays while a later read fails. */
+  listed: ListedFiles | undefined;
+  /** The computer's agent said that it keeps no files for a Bot. */
+  tooOld: boolean;
+  /** The last read's error; null after a good one. */
+  error: unknown;
+  refetch: () => void;
+}
+
+/** The files the Bot shared and was sent. Asked only of an agent that lists bot_files; `open` (the Files tab is shown) asks again
+ *  on a timer. While the computer does not run (`runs`) nothing is asked and what was read stays. */
+export function useFileList(botKey: string, uid: string | undefined, o: { runs: boolean; open: boolean }): FileListRead {
+  const computerId = parseBotKey(botKey)?.computerId;
+  const here = uid !== undefined && o.runs && onComputer(computerId).enabled;
+  const cap = source.useQuery<boolean, string>('filesCap', computerId ?? '', { enabled: here });
+  const q = source.useQuery<Record<string, ListedFiles>, FileListParam>('fileList', { key: botKey, uid: uid ?? '' }, { enabled: here && cap.data === true, refetchInterval: o.open ? FILES_POLL_MS : false });
+  const { refetch: readCap } = cap;
+  const { refetch: readList } = q;
+  const known = cap.data === true;
+  const refetch = useCallback(() => { if (here) void (known ? readList() : readCap()); }, [here, known, readList, readCap]);
+  return {
+    // The sample answers for every Bot at once, and names only those that have files.
+    listed: q.data ? (q.data[botKey] ?? { files: [], unread: 0, more: false }) : undefined,
+    tooOld: cap.data === false,
+    error: known ? q.error : cap.data === undefined ? cap.error : null,
+    refetch,
+  };
+}
+
+/** The folders that sessions of the Bot work in, by session; one that is not read, or cannot say, is not among them. While the
+ *  computer does not run (`runs`) nothing is asked and what was read stays. */
+export function useSessionFolders(botKey: string, uid: string | undefined, sessions: readonly string[], runs: boolean): ReadonlyMap<string, string> {
+  const params = uid === undefined || !on(botKey).enabled ? [] : sessions.map((sid): LeadFilesParam => ({ key: botKey, sid, uid }));
+  const qs = source.useQueries<Record<string, string | null>, LeadFilesParam>('sessionFolder', params, { enabled: runs });
+  return new Map(params.flatMap(({ sid }, i) => {
+    const path = qs[i]?.data?.[sid];
+    return path ? [[sid, path] as const] : [];
+  }));
+}
+
 /**
  * Whether the Bot's current conversation can take files ('off': it started before its lead had file tools; a restart turns
  * them on). null while not known: no session yet (a reset that has not opened the next one), a read not answered or failed,
  * or an answer that cannot say. Read only while `enabled` (the composer would offer files).
  */
 export function useLeadFiles(botKey: string, sessionId: string | null | undefined, uid: string, enabled: boolean): LeadFiles | null {
+  const { live, q } = useLeadRead(botKey, sessionId, uid, enabled);
+  return live && !q.isError ? (q.data?.files ?? null) : null;
+}
+/** The folder the Bot's current conversation works in, from the same read (never one of its own); '' while not known. */
+export function useBotFolder(botKey: string, sessionId: string | null | undefined, uid: string, enabled: boolean): string {
+  const { live, q } = useLeadRead(botKey, sessionId, uid, enabled);
+  return live ? (q.data?.folder ?? '') : '';
+}
+function useLeadRead(botKey: string, sessionId: string | null | undefined, uid: string, enabled: boolean) {
   const sid = sessionId ?? '';
   const live = enabled && sid !== '' && uid !== '' && on(botKey).enabled;
-  const q = filesSource.useQuery<LeadFiles | null, LeadFilesParam>('leadFiles', { key: botKey, sid, uid }, { enabled: live });
-  return live && !q.isError ? (q.data ?? null) : null;
+  const q = filesSource.useQuery<{ files: LeadFiles | null; folder: string }, LeadFilesParam>('leadFiles', { key: botKey, sid, uid }, { enabled: live });
+  return { live, q };
 }
 
 export async function readFilePreview(botKey: string, id: string, signal: AbortSignal): Promise<Blob | null> {
@@ -4323,7 +4527,7 @@ export async function readFilePreview(botKey: string, id: string, signal: AbortS
   return type === 'image/png' || type === 'image/jpeg' || type === 'image/gif' ? new Blob([bytes], { type }) : null;
 }
 
-export async function saveBotFile(botKey: string, file: BotFileRef, signal: AbortSignal): Promise<void> {
+export async function saveBotFile(botKey: string, file: Pick<BotFileRef, 'id' | 'name'>, signal: AbortSignal): Promise<void> {
   const got = await download(ROUTES.fileContent, { ...fileInput({ botKey, id: file.id }), query: { variant: 'original' }, maxBytes: FILE_MAX, signal });
   if (signal.aborted) return;
   const result = save(file.name, got.parts, { maxBytes: FILE_MAX, type: 'application/octet-stream' });
@@ -4337,7 +4541,7 @@ export function useFileDelete(v: FileTarget) {
     const id = obj(row.identity);
     return id?.botKey === v.botKey && id.uid === v.uid && id.id === v.id && id.ref === v.ref && filesSource.heldBy('fileDelete', row) === 'self';
   });
-  const refresh = () => void source.invalidate(['log', 'archive', 'view']);
+  const refresh = () => void source.invalidate(['log', 'archive', 'view', 'fileList']);
   const check = async () => {
     if (!h?.hold) return false;
     // This is the metadata read for the held file, including the file id and ref checked in its answer.

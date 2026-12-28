@@ -40,9 +40,9 @@ export function useStatus(id: string, target: Target | null, enabled = true) {
 }
 
 /** A status read sent now (Check, after a save): null when no fresh answer came; {status: null} for a malformed
- *  answer. */
-export async function readStatusFresh(id: string, target: Target | null): Promise<{ status: SandboxStatus | null } | null> {
-  const got = await statusQ.readFresh({ id, target });
+ *  answer. `own`: the check of a send, which never waits for a connection. */
+export async function readStatusFresh(id: string, target: Target | null, o?: { own?: boolean }): Promise<{ status: SandboxStatus | null } | null> {
+  const got = await statusQ.readFresh({ id, target }, o);
   return got ? { status: got.data } : null;
 }
 

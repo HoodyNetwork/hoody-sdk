@@ -233,7 +233,7 @@
   "peers.log.answerInNamed": "Yanıtlanan: {{name}}",
   "peers.log.askedOutNamed": "Sorulan: {{name}}",
   "peers.log.mark": "Bir Bot'tan, bir kişiden değil",
-  "peers.private": "Özel: bağlantısında ziyaretçiler kapalı olduğu için bu Bot'a yalnızca izin verdiğiniz diğer Bot'larınız soru sorabilir. Ziyaretçileri \"Bağlantı ve anahtarlar\" sekmesinden açabilirsiniz.",
+  "peers.private": "Bu Bot'un bağlantısında ziyaretçiler kapalı: oradan yalnızca izin verdiğiniz diğer Bot'larınız soru sorabilir. Ziyaretçileri \"Bağlantı ve anahtarlar\" sekmesinden açabilirsiniz.",
   "peers.end.answererPrivate": "{{answerer}} özel: ona yalnızca izin verdiğiniz kendi Bot'larınız soru sorabilir. Ziyaretçilerin de girebilmesi için onun Bağlantı ve anahtarlar sekmesinde ziyaretçileri açın.",
   "peers.end.linkOffDone": "Eşleştirme tamamlandı.",
   "peers.end.linkOffRestart": "Mesajlaşmayı başlatmak için {{name}} adlı Bot'un konuşmasını yeniden başlatın (o Bot'un sayfasında Şimdi yeniden başlat).",

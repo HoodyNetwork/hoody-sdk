@@ -262,7 +262,7 @@
   "faq.metadata.q": "¿Qué son los metadatos?",
   "faq.metadata.a": "Tus propias notas en JSON, como {\"source\": \"ci\"}. **No se cifran**, y un cambio las reemplaza todas.",
   "faq.export.q": "¿Qué hace Exportar bóveda?",
-  "faq.export.a": "Guarda este reino o Global en un archivo.\n\n- **Cifrado**: una contraseña protege los valores, y los ya cifrados conservan la suya; los nombres y los metadatos siguen siendo legibles.\n- **Legible**: quien tenga el archivo puede leer los valores que no estén cifrados.",
+  "faq.export.a": "Guarda este reino o Global en un archivo.\n\n- **Cifrado**: una contraseña protege los valores sin cifrar, y los ya cifrados conservan la suya; los nombres y los metadatos siguen siendo legibles.\n- **Legible**: quien tenga el archivo puede leer los valores que no estén cifrados.",
   "faq.export.a.terminal": "Solo en el **Hub web**: guarda un reino o Global en un archivo.",
   "action.import": "Importar entradas…",
   "import.title": "Importar a {{partition}}",

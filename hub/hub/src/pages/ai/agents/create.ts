@@ -5,6 +5,8 @@ export interface AgentDraft {
   description: string;
   instructions: string;
   model: string;
+  /** How hard that model thinks; '' is its own setting. */
+  effort: string;
   tools: string;
 }
 
@@ -19,6 +21,7 @@ export function agentCreateBody(draft: AgentDraft) {
     frontmatter: {
       ...(description ? { description } : {}),
       ...(model ? { model } : {}),
+      ...(model && draft.effort ? { effort: draft.effort } : {}),
       ...(tools.length ? { tools } : {}),
     },
     system_prompt: draft.instructions.trim(),

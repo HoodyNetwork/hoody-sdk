@@ -139,6 +139,7 @@ export const Dialog: typeof Web.Dialog = ({
   hideCancel,
   isDismissable = true,
   dirty = false,
+  guardParams,
   busy = false,
   outcome,
   toastOnLeave = true,
@@ -237,7 +238,7 @@ export const Dialog: typeof Web.Dialog = ({
   return (
     <>
       {(isOpen || watching) && <LeaveWatch outcome={toastOnLeave ? watched : undefined} onCheck={watchedCheck} />}
-      {unsaved.guarded && <NavGuard onBlock={unsaved.onNavBlock} />}
+      {unsaved.guarded && <NavGuard onBlock={unsaved.onNavBlock} {...(guardParams ? { params: guardParams } : {})} />}
       <Layer
         open={isOpen}
         kind="modal"

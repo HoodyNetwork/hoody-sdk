@@ -124,7 +124,7 @@ describe('the Plans view as drawn: Compare and the Bare metal band', () => {
     expect(b.cores).not.toBeNull();
     expect(rows.map((r) => r[0] ?? '').filter((l) => /CPU/.test(l))).toEqual([]);
     const [lo, hi] = b.cores as readonly [number, number];
-    expect(row('Cores')).toEqual(['Cores', '3 vCPU', '6 vCPU', lo === hi ? `From ${lo} dedicated cores` : `${lo}–${hi} dedicated cores`]);
+    expect(row('Cores')).toEqual(['Cores', '3\u00a0vCPU', '6\u00a0vCPU', lo === hi ? `From ${lo}\u00a0dedicated cores` : `${lo}–${hi}\u00a0dedicated cores`]);
     expect(row(strings['buy.resRam']).at(-1)).toBe(spanOf(b.ramGb, formatStorage));
     expect(row(strings['buy.resDisk']).at(-1)).toBe(spanOf(b.diskGb, formatStorage));
   });

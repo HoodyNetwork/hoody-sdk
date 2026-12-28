@@ -8,6 +8,7 @@
   "discardAsk": "Abandonner les modifications ?",
   "keepEditing": "Continuer à modifier",
   "discard": "Abandonner",
+  "unsavedLoss": "Vos modifications non enregistrées sur cette page ne sont pas conservées.",
   "busyHint": "Attendez la réponse avant de fermer",
   "typeToConfirm": "Saisissez {{text}} pour confirmer",
   "copied": "Copié",

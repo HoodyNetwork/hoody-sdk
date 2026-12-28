@@ -95,6 +95,7 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = Object.freeze([
   { area: 'local', key: 'hub_ai_mig_v1', purge: false, forget: true },
   { area: 'local', key: 'hub_ai_lease_v1', purge: false, forget: true },
   { area: 'local', key: 'hub_ai_journal_v1', purge: false, forget: true },
+  { area: 'local', key: 'hub_ai_stopped_v1', purge: false, forget: true },
   { area: 'local', key: 'hub_qcmd_v1', purge: true },
   { area: 'local', key: 'hub_home_v1', purge: true },
   // Home web widgets: per account and realm (addresses may carry ids that grant access); purged at sign-out.
@@ -115,6 +116,9 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = Object.freeze([
   { area: 'local', key: 'hub_ask_v1', purge: true },
   { area: 'local', prefix: 'hub.v3.table.', purge: true },
   { area: 'local', prefix: 'hub.v3.pane.', purge: true },
+  { area: 'session', prefix: 'hub.v3.pane.', purge: true },
+  // Settings still being saved when a tab was left (core/cryptStore.ts), encrypted; gone at sign-out.
+  { area: 'local', prefix: 'hub.v3.left.', purge: true },
   { area: 'local', key: 'hub.v3.shell', purge: false },
   { area: 'local', key: 'hub.v3.ask', purge: false },
   // The open chat's Details panel: which tab was last shown (a tab name only, never chat content). Equal to shared.js.
@@ -154,6 +158,11 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = Object.freeze([
   { area: 'local', key: 'hub_buy_intent', purge: false },
   { area: 'session', key: 'hub_buy_intent', purge: false },
   { area: 'session', key: 'hub_topup_return', purge: false },
+  // The Hub route a sign-in interrupted (shell/hubUrl.ts): read once by the next Hub start. Equal to shared.js.
+  { area: 'session', key: 'hub_return_v1', purge: false, forget: true },
+  { area: 'local', key: 'hub_return_v1', purge: false, forget: true },
+  // The account this tab showed last (its id): a route kept after its sign-out waits for that account only.
+  { area: 'session', key: 'hub_tab_account_v1', purge: false, forget: true },
   { area: 'session', key: 'hub_market_resume', purge: false },
   { area: 'session', key: 'hoody_signup_invite', purge: false },
   { area: 'session', key: 'hoody_hub_invite_prefill', purge: false },

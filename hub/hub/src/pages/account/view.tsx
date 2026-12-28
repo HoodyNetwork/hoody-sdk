@@ -176,7 +176,8 @@ function AccountSettings() {
     } else setDaysOutcome({ kind: 'failed', message: t('ag.notSaved') });
   };
 
-  const close = () => setSheet(undefined);
+  // A sheet closes itself, saved or discarded: its own question (`guardParams`) is not asked again.
+  const close = () => setSheet(undefined, { gone: true });
   // Back / Forward / a link changed ?end: the pressed row and any doubt about it belong to the old dialog.
   useEffect(() => {
     if (!endParam) {

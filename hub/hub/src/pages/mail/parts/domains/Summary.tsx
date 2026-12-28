@@ -1,6 +1,6 @@
 // The top of a domain's page: one plate that says whether the domain works and what is next, with one bar segment per
-// setup step and the same count in words (colour is never the only signal); then when it was checked and when Hoody
-// checks it again by itself. Its sentences are the states the API names (docs: Domain states and DNS checks).
+// setup step and the same count in words (colour is never the only signal); then how many addresses are on it, when it
+// was checked and when Hoody checks it again by itself. Its sentences are the states the API names (docs: Domain states and DNS checks).
 // A lost or paused domain has its own danger band and no plate; a realm-limited view (no records) none either.
 import { Verdict, formatRelative, useStrings } from '@kit';
 import type { Domain } from '../../logic';
@@ -13,8 +13,9 @@ const STEP_NAME: Record<StepId, 'domain.step.prove' | 'domain.step.sign' | 'doma
   prove: 'domain.step.prove', sign: 'domain.step.sign', receive: 'domain.step.receive', send: 'domain.step.send',
 };
 
-/** `manage`: this view may press Check now (the last step's words name it only then). */
-export function DomainSummary({ d, manage }: { d: Domain; manage: boolean }) {
+/** `manage`: this view may press Check now (the last step's words name it only then). `addresses`: how many are on the
+ *  domain; undefined says nothing about them (not read yet, the read failed, or it is too long to be read whole). */
+export function DomainSummary({ d, manage, addresses }: { d: Domain; manage: boolean; addresses: number | undefined }) {
   const t = useStrings(strings);
   const tm = useStrings(mailStrings);
   if (d.reduced || d.state === 'lost' || d.state === 'suspended' || d.state === 'other') return null;
@@ -32,9 +33,12 @@ export function DomainSummary({ d, manage }: { d: Domain; manage: boolean }) {
     : d.dkimState !== 'ok' ? tm('domain.verifiedSignBand')
     : tm(manage ? 'domain.verifiedAllFound' : 'domain.verifiedAllFoundWait');
   const nextLine = next < 0 ? undefined : t(failing ? 'verdict.nextFix' : 'verdict.next', { n: next + 1, step: tm(STEP_NAME[rows[next]!.id]) });
-  const lastBit = !failing ? ` · ${t('checks.last')}: ${d.lastCheckAt ? formatRelative(d.lastCheckAt) : t('checks.never')}` : '';
-  const nextBit = d.nextCheckAt && d.nextCheckAt > Date.now() ? ` · ${t('checks.next')}: ${formatRelative(d.nextCheckAt)}` : '';
-  const checkMeta = `${t('verdict.count', { done, total: rows.length })}${lastBit}${nextBit}`;
+  const checkMeta = [
+    t('verdict.count', { done, total: rows.length }),
+    addresses === undefined ? '' : t('addr.count', { count: addresses }),
+    !failing ? `${t('checks.last')}: ${d.lastCheckAt ? formatRelative(d.lastCheckAt) : t('checks.never')}` : '',
+    d.nextCheckAt && d.nextCheckAt > Date.now() ? `${t('checks.next')}: ${formatRelative(d.nextCheckAt)}` : '',
+  ].filter((part) => part !== '');
   return (
     <Verdict
       tone="state"

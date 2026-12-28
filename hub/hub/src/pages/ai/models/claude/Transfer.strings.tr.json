@@ -6,7 +6,7 @@
   "login.subtitle": "Dosya olduğu gibi kopyalanır ve yalnızca sahibi tarafından okunabilir. Herhangi bir şey yazılmadan önce nelerin değişeceğini görürsünüz.",
   "login.subject": "{{to}} bilgisayarına oturum kopyalama işlemi",
   "files.row": "Diğer bilgisayarlardaki ayarlar",
-  "files.help": "Claude ayarlarını, ajanlarını, komutlarını ve becerilerini bu gruptaki başka bir bilgisayara kopyalayın. Oturumlar ve sohbetler hiçbir zaman kopyalanmaz.",
+  "files.help": "Claude ayarlarını, ajanlarını, komutlarını ve becerilerini bu gruptaki başka bir bilgisayara kopyalayın. Oturum açma dosyası ve sohbetler kopyalanmaz. Bir ayar dosyasına, hook'a veya beceriye yazılmış anahtar da kopyalanır.",
   "files.open": "Ayarları kopyala…",
   "files.title": "Claude ayarlarını kopyalayın",
   "files.subtitle": "En fazla 200 dosya ve 8 MiB. Değiştirilecek mevcut dosyaları siz seçersiniz.",

@@ -7,6 +7,8 @@
 import { Fragment, useEffect, useId, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import s from './SlashMenu.module.css';
 import { hostEnv } from '@core';
+import { cx } from '../controls/Button';
+import { Icon, type IconName } from '../icons';
 
 /** One row: its label as shown, an optional mark beside it ("Not trusted") and an optional line under it. */
 export interface ComposerMenuRow {
@@ -21,6 +23,17 @@ export interface ComposerMenuRow {
   opens?: string;
   /** The header the row is listed under; consecutive rows of one group share it. */
   group?: string;
+  /** What the mark means and what the pick does, under the description. */
+  why?: string;
+}
+
+/** An entry of the menu's last line: always drawn, under the rows and outside what scrolls. */
+export interface ComposerMenuEnd {
+  key: string;
+  label: string;
+  icon?: IconName;
+  /** Quieter, at the line's end. */
+  quiet?: boolean;
 }
 
 export interface ComposerMenuProps {
@@ -34,6 +47,8 @@ export interface ComposerMenuProps {
   active: number;
   /** A line under the rows (reading, could not be read, nothing matches); null for none. */
   note: string | null;
+  /** The last line's entries; their indexes go on after the rows'. Absent or empty: none. */
+  end?: readonly ComposerMenuEnd[];
   /** Accept the selected entry. */
   onPick: (i: number) => void;
   /** Report the active entry. */
@@ -76,19 +91,26 @@ export function SlashMenu(p: ComposerMenuProps) {
     if (activeKey === null || hostEnv().browserPage !== true) return;
     document.getElementById(slashRowId(p.id, p.active))?.scrollIntoView?.({ block: 'nearest' });
   }, [p.id, p.active, activeKey]);
-  const row = (r: ComposerMenuRow, i: number) => (
+  const option = (key: string, i: number) => ({
+    key,
+    id: slashRowId(p.id, i),
+    role: 'option',
+    'aria-selected': i === p.active,
+    'data-focused': i === p.active ? '' : undefined,
+    tabIndex: -1,
+    onMouseDown: keep,
+    onClick: () => p.onPick(i),
+    onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); p.onPick(i); } },
+    onPointerMove: () => { if (i !== p.active) p.onActive(i); },
+  } as const);
+  const end = p.end ?? [];
+  const row = (r: ComposerMenuRow, i: number) => {
+    const { key, ...o } = option(r.key, i);
+    return (
     <li
-      key={r.key}
-      id={slashRowId(p.id, i)}
-      role="option"
-      aria-selected={i === p.active}
+      key={key}
+      {...o}
       className={s.item}
-      data-focused={i === p.active ? '' : undefined}
-      tabIndex={-1}
-      onMouseDown={keep}
-      onClick={() => p.onPick(i)}
-      onKeyDown={(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); p.onPick(i); } }}
-      onPointerMove={() => { if (i !== p.active) p.onActive(i); }}
     >
       <span className={s.head}>
         <span className={s.name}>{r.label}</span>
@@ -97,18 +119,42 @@ export function SlashMenu(p: ComposerMenuProps) {
         {r.opens && <span className={s.opens}>{r.opens}</span>}
       </span>
       {r.description && <span className={s.desc}>{r.description}</span>}
+      {r.why && <span className={s.why}>{r.why}</span>}
     </li>
-  );
+    );
+  };
+  const groups = runsOf(p.rows).map((run) => (run.group === undefined
+    ? <Fragment key={'r' + run.from}>{run.rows.map((r, j) => row(r, run.from + j))}</Fragment>
+    : <MenuGroup key={'g' + run.from} label={run.group}>{run.rows.map((r, j) => row(r, run.from + j))}</MenuGroup>));
+  const note = p.note && <p className={s.note} role="status">{p.note}</p>;
+  if (end.length === 0) {
+    return (
+      <div className={s.menu} data-slash-menu="">
+        {p.rows.length > 0 && <ul id={p.id} role="listbox" aria-label={p.label} className={s.list}>{groups}</ul>}
+        {note}
+      </div>
+    );
+  }
+  // One listbox holds the rows, which scroll, and the last line, which does not: it is seen however long the list is.
   return (
     <div className={s.menu} data-slash-menu="">
-      {p.rows.length > 0 && (
-        <ul id={p.id} role="listbox" aria-label={p.label} className={s.list}>
-          {runsOf(p.rows).map((run) => (run.group === undefined
-            ? <Fragment key={'r' + run.from}>{run.rows.map((r, j) => row(r, run.from + j))}</Fragment>
-            : <MenuGroup key={'g' + run.from} label={run.group}>{run.rows.map((r, j) => row(r, run.from + j))}</MenuGroup>))}
+      {note}
+      <div id={p.id} role="listbox" aria-label={p.label} className={s.box}>
+        {p.rows.length > 0 && <ul role="none" className={s.list}>{groups}</ul>}
+        <ul role="none" className={s.end}>
+          {end.map((e, j) => {
+            const { key, ...o } = option(e.key, p.rows.length + j);
+            return (
+              <li key={key} {...o} className={cx(s.item, s.endItem, e.quiet && s.endQuiet)}>
+                <span className={s.endHead}>
+                  {e.icon && <Icon name={e.icon} size="sm" />}
+                  <span className={s.name}>{e.label}</span>
+                </span>
+              </li>
+            );
+          })}
         </ul>
-      )}
-      {p.note && <p className={s.note} role="status">{p.note}</p>}
+      </div>
     </div>
   );
 }

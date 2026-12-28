@@ -84,7 +84,10 @@ describe('New Bot with no server', () => {
     const d = await openRead(setupFixtures(kind, { full: true, servers: true, rental: true }));
     keepsForm(d);
     await userEvent.click(within(d).getByRole('button', { name: strings['list.noComputer.action'] }));
-    await waitFor(() => expect(where()).toBe('/computers'), { timeout: 20000 });
+    // Get a computer opens over the Bot's form, which stays where it is.
+    expect(await screen.findByRole('dialog', { name: 'Get a computer' }, { timeout: 30000 })).toBeInTheDocument();
+    expect(where()).toBe('/bots');
+    expect(d).toBeInTheDocument();
   }, 60000);
 
   it('a server somebody shares with it: the same', async () => {

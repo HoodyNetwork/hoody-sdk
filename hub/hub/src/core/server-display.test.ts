@@ -23,15 +23,15 @@ describe('server display and routing', () => {
     expect(computerPlace(named)).toBe('Denver · Bright Lynx');
     expect(computerPlace({ ...design, server: { ...design.server, display_name: 'Bright Lynx' } })).toBe('Denver · Bright Lynx');
     for (const server of [{ ...design.server, display_name: 'Other' }, { ...design.server, id: 'other' }]) {
-      expect(computerPlace({ ...named, server })).toBe('Paid · Denver · 6 vCPU · 16 GB');
+      expect(computerPlace({ ...named, server })).toBe('Paid · Denver · 6\u00a0vCPU · 16\u00a0GB');
     }
     expect(routingNode(named)).toBe('node-den-1');
   });
 
   it('uses known old-API facts once, without turning a routing or subscription reference into a name', () => {
     const sub = { server_id: id, server_name: host, plan: { title: 'Large', resources: { cpu_cores: 6, ram_gb: 16 } }, region: { city: 'Denver' } };
-    expect(serverDisplay(subscriptionPresentation(sub))).toMatchObject({ label: 'Large · Denver · 6 vCPU · 16 GB', includesCity: true, includesSize: true, includesPlan: true });
-    expect(serverDisplay(computerPresentation(design)).label).toBe('Paid · Denver · 6 vCPU · 16 GB');
+    expect(serverDisplay(subscriptionPresentation(sub))).toMatchObject({ label: 'Large · Denver · 6\u00a0vCPU · 16\u00a0GB', includesCity: true, includesSize: true, includesPlan: true });
+    expect(serverDisplay(computerPresentation(design)).label).toBe('Paid · Denver · 6\u00a0vCPU · 16\u00a0GB');
     expect(serverDisplay(rentalPresentation({ id: 'rent', server: { id, name: host, city: 'Falkenstein', is_vm: false } })).label).toBe('Dedicated · Falkenstein');
     expect(serverDisplay({ plan: host, city: '#ffaa22', cpu: 0, ram: -1 }).label).toBe('Server');
   });
@@ -57,7 +57,7 @@ describe('server display and routing', () => {
     ])).toEqual([
       { name: 'Bright Lynx', saved: true, host: 'node-den-1', city: 'Denver' },
       { name: 'Bright Lynx', saved: true, host: 'node-den-1' },
-      { name: 'Paid · Denver · 6 vCPU · 16 GB', host: 'node-den-1' },
+      { name: 'Paid · Denver · 6\u00a0vCPU · 16\u00a0GB', host: 'node-den-1' },
       { name: 'Bright Lynx', saved: true, city: 'Denver' },
       { name: 'crisp-wren-dee-us' },
       null,
@@ -69,7 +69,7 @@ describe('server display and routing', () => {
   it('takes the exact name from the routing field alone, only when it is a host name, and never puts it into a label', () => {
     for (const server_name of ['', ' ', 'a b', 'node\u202E', '<b>', host, 7, {}]) expect(computerServers([{ server_id: id, server_name }])).toEqual([null]);
     // The nested name is the subserver's own, a host nothing serves.
-    expect(computerServers([{ ...design, server_name: undefined }])).toEqual([{ name: 'Paid · Denver · 6 vCPU · 16 GB' }]);
+    expect(computerServers([{ ...design, server_name: undefined }])).toEqual([{ name: 'Paid · Denver · 6\u00a0vCPU · 16\u00a0GB' }]);
     expect(computerPlace({ server_id: id, server_name: 'crisp-wren-dee-us' })).toBe('Server');
   });
 });

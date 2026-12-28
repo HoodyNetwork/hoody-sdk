@@ -204,7 +204,7 @@
   "faq.email.q": "Riceverò avvisi quando l'Hub è chiuso?",
   "faq.email.a": "Solo via email, al tuo **indirizzo verificato**. “Ricevi notifiche” mostra quali avvisi arrivano via email; alcuni hanno un interruttore nella pagina “Account”.",
   "faq.iphone.q": "Come ricevo gli avvisi su iPhone o iPad?",
-  "faq.iphone.a": "Prova l'Hub come app web (**iOS 16.4 o successivo**):\n\n1. In Safari tocca “Condividi”, poi “Aggiungi alla schermata Home”.\n2. Se compare “Apri come app web”, attiva l'opzione. Tocca “Aggiungi”.\n3. Apri l'Hub dalla nuova icona.\n4. Premi “Attiva avvisi del browser”.",
+  "faq.iphone.a": "Prova l'Hub come app web (**iOS 16.4 o successivo**):\n\n1. In Safari tocca “Condividi” (se non lo vedi, apri prima il menu accanto all'indirizzo), poi “Aggiungi alla schermata Home” (se non lo vedi, tocca prima “Visualizza altro”).\n2. Se compare “Apri come app web”, attiva l'opzione. Tocca “Aggiungi”.\n3. Apri l'Hub dalla nuova icona.\n4. Premi “Attiva avvisi del browser”.",
   "faq.android.q": "Come ricevo gli avvisi su Android?",
   "faq.android.a": "Chrome su Android **non può mostrare gli avvisi** dell'Hub, installato o no.",
   "an.lead": "Avvisi di Hoody che riguardano uno dei tuoi server. Leggili e rispondi qui.",

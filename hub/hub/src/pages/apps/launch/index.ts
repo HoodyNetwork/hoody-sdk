@@ -10,7 +10,8 @@
 // Loaded on demand, so the run code stays out of the Board's and Programs' first chunk. links.ts re-exports the
 // Placement type.
 export { AppsSection, type AppsSectionProps } from './AppsSection';
-export { AppLauncher, type AppLauncherProps } from './AppLauncher';
+export { AppHint, type AppHintProps } from './AppHint';
+export { AppLauncher,type AppLauncherProps } from './AppLauncher';
 export { LaunchHold, type LaunchHoldProps } from './LaunchHold';
 export { TileHold, type TileHoldProps } from './TileHold';
 export { placeOfTile, useLaunchHeld, type AnyTile, type HoldComputer, type HoldTile } from './match';

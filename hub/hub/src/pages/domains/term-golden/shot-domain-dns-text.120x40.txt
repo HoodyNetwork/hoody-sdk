@@ -20,7 +20,7 @@ On atlas ▾             │   api AAAA 2001:db8::10
  VMs                   │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │ To delete               0 records                Stay as they are        7 records
                        │ To add                  0 records                Locked (Point at a      1 record, unchanged
-                       │ New cache time          0 records                computer, Email)
+                       │ New cache time          0 records                computer)
                        │
                        │
                        │

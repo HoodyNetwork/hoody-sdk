@@ -6,7 +6,7 @@ import { renderPage, screen, within } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
 
-const at = (p: string) => `/files?a=atlas.00a1&ap=${encodeURIComponent(p)}`;
+const at = (p: string) => `/files?files=old&a=atlas.00a1&ap=${encodeURIComponent(p)}`;
 const crumbs = async () => within(await screen.findByRole('region', { name: strings['pane.a'] })).findByRole('list', { name: 'Breadcrumbs' });
 const labels = (nav: HTMLElement) => within(nav).getAllByRole('listitem').map((li) => li.textContent);
 
@@ -57,7 +57,7 @@ describe('Files breadcrumbs', () => {
   });
 
   it('with no folder to show (a computer no longer there) the picker stays in its own head', async () => {
-    await renderPage(page, { path: '/files?a=ghost.00ff' });
+    await renderPage(page, { path: '/files?files=old&a=ghost.00ff' });
     const pane = await screen.findByRole('region', { name: strings['pane.a'] });
     expect(await within(pane).findByRole('button', { name: /: computer$/ })).toBeInTheDocument();
     expect(within(pane).queryByRole('list', { name: 'Breadcrumbs' })).toBeNull();

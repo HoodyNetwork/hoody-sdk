@@ -19,23 +19,25 @@
 // says so at the Model row, with Try again (which waits the same way) and Use it anyway.
 // A trip to the AI page carries the typed draft; its return seeds the fields and reopens the chooser, which takes the trip.
 import { capture, computersPage, handoff, hostEnv, onBump, plan, providers, realmLabel, suggestName, useCore } from '@core';
-import { FreePlanAvailability, Band, ComputerPicker, ConfirmDialog, Drawer, FormSection, IconButton, ModelPickPanel, ModelRows, NavGuard, OutcomeBanner, PanelHint, PickerField, PlanSignIn, PropagatingNote, Row, RowNote, RowSetup, SecretField, SettingGroup, SettingSwitch, Spinner, Stack, TextButton, TextField, Track, TrackStep, followPageLink, formRows, modelName as nameOfModel, planPick, planSettled, startPlan, useComputerChoice, useDrawer, useGo, usePageLink, usePlanJob, usePlanNaming, usePlanView, useServerStep, useShellData, useStrings, type TrackState } from '@kit';
+import { FreePlanAvailability, Band, Beside, ComputerPicker, ConfirmDialog, Drawer, FormSection, IconButton, ModelPickPanel, ModelRows, NavGuard, OutcomeBanner, PanelHint, PickerField, PlanSignIn, PropagatingNote, Row, RowNote, RowSetup, SecretField, SettingGroup, SettingSwitch, Spinner, Stack, TextButton, TextField, Track, TrackStep, followPageLink, formRows, levelRefusal, modelLevels, modelName as nameOfModel, planPick, planSettled, startPlan, useComputerChoice, useDrawer, useGo, usePageLink, usePlanJob, usePlanNaming, usePlanSeen, usePlanStep, usePlanView, usePlanWait, useServerStep, useShellData, useStrings, type ThinkingLevel, type TrackState } from '@kit';
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { links as aiLinks } from '../../ai/links';
+import { useNewComputer } from '../../computers/links';
 import { PlanScreen } from '../../board/links';
-import { heldAttempt, newBotRealm, useCreateBot, useKeyAccessCap, useLeadCap, type BotRow, type Computer, type LinkOffer, type ModelRow, type NewBotResult, type RealmInfo } from '../data';
+import { createdBotOf, heldAttempt, newBotRealm, useBotEffortCap, useCreateBot, useKeyAccessCap, useLeadCap, type BotRow, type Computer, type LinkOffer, type ModelRow, type NewBotResult, type RealmInfo } from '../data';
 import { links } from '../links';
 import { DEFAULT_MODEL, botIdFromName, canHostBot, isCombined, leadRefusalKey, nameProblem, previewUrl, startComputer, workersRefusalKey } from '../logic';
 import { labelOf, specOf, useBotChooser, useReturnTrip, whyText } from '../model-adapters';
 import { OrPickReady } from '../ready/Ways';
 import { instructionsProblem } from '../textRules';
 import strings from '../strings.en.json';
+import { useAnotherName, type RenewOffer } from './anotherName';
 import { allowConfirmLines } from './AutoApprove';
 import { DrawerFooter } from './Bits';
 import { botComputerChoice } from './computerRow';
 import { KeyShare, issueKey } from './KeyShare';
 import { MadeAccess } from './link/KeyAccess';
-import { HelperFollow } from './HelperFollow';
+import { HelperFollow, HelpersUnset } from './HelperFollow';
 import { LinkReady } from './LinkReady';
 import { ModelSettings, type PlanPick } from './ModelSettings';
 import { RunsOnCapFailed } from './RunsOn';
@@ -62,6 +64,8 @@ interface Props {
   bots: readonly BotRow[];
   models: readonly ModelRow[];
   offer: LinkOffer | undefined;
+  /** Reads the offer again, for another address; without it the link's switch has no button for one. */
+  renewOffer?: RenewOffer;
   initialComputer?: string;
   /** The computer the top bar shows: the drawer starts on it when it can host a Bot, and says why when it cannot. */
   currentComputer?: string;
@@ -147,8 +151,9 @@ function ChooserBox({ boxRef, onBack, children }: { boxRef: RefObject<HTMLDivEle
   );
 }
 
-export function NewBotDrawer({ open, onClose, computers, computersLoading = false, realms = [], bots, models, offer, initialComputer, currentComputer, onOpenBot }: Props) {
+export function NewBotDrawer({ open, onClose, computers, computersLoading = false, realms = [], bots, models, offer, renewOffer, initialComputer, currentComputer, onOpenBot }: Props) {
   const t = useStrings(strings);
+  const another = useAnotherName(offer, renewOffer);
   const running = useMemo(() => computers.filter(canHostBot), [computers]);
   const coreRealm = useCore().realm;
   const allRealms = coreRealm === 'all';
@@ -212,6 +217,8 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
   const [link, setLink] = useState(false);
   // The link choice the create was sent with: the steps and the result read it, never the switch as it is now.
   const [sentLink, setSentLink] = useState(false);
+  // A Bot whose Create got no answer and that a later read found, asked for with a link: its link and key may be missing.
+  const [found, setFound] = useState<NewBotResult | null>(null);
   // The computer and the link's name the create was sent with.
   const [sentTo, setSentTo] = useState<{ computer: string; label: string } | null>(null);
   // A new Bot starts with Auto-approve On; it is part of the create, so the choice is made before anything exists.
@@ -222,10 +229,21 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
   // for them. A combined model cannot run helpers, so theirs is always picked then.
   const [follow, setFollow] = useState(true);
   const [helperModel, setHelperModel] = useState(DEFAULT_MODEL);
+  // How hard each of the two thinks, as chosen; what counts is that level where the model has it (`level`, `helperLevel`).
+  const [wantLevel, setWantLevel] = useState<ThinkingLevel>('');
+  const [wantHelperLevel, setWantHelperLevel] = useState<ThinkingLevel>('');
   const [helperWaits, setHelperWaits] = useState(false);
   // The helpers' row pressed is a plain name: a model of it is picked once it is connected.
   const [helperPlan, setHelperPlan] = useState<PlanPick | null>(null);
   const helpersRef = useRef<HTMLDivElement>(null);
+  // Allow everything is on from the start and mostly out of sight at the form's end, while Create Bot always shows: the footer says so. In
+  // a browser its line leads to the switch, the first one of the form's access group.
+  const toAllowSwitch = () => nextFrame(() => {
+    const group = [...(modelRef.current?.closest('[role="dialog"]')?.querySelectorAll('[role="group"]') ?? [])].find((g) => g.getAttribute('aria-label') === t('newBot.g.access'));
+    const input = group?.querySelector<HTMLElement>('[role="switch"]');
+    input?.focus({ preventScroll: true });
+    group?.scrollIntoView?.({ block: 'nearest' });
+  });
   const combined = isCombined(model);
   const ownHelpers = !follow || combined;
   const [instructions, setInstructions] = useState('');
@@ -245,20 +263,32 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
   const into = newBotRealm(coreRealm) ?? coreRealm;
   const mc = useBotChooser(open ? computer : undefined, computers, models, planMember ? DEFAULT_MODEL : model, modelNames, null, into);
   const { cap: leadCap, retry: leadCapRetry } = useLeadCap(open ? computer : undefined);
-  // The plan's one sign-in on this computer, and whether the plan can answer: the newest read says so, or the sign-in itself
-  // finished after that read was made.
+  // The plan's one sign-in on this computer, and whether the plan can answer: the newest read says so, or the sign-in was done
+  // here (a read that does not know of it yet takes nothing back).
   const job = usePlanJob(planMember ?? 'claude', planMember ? mc.target : null, into);
   const evNow = mc.catalogue.evidence;
-  const jobView = usePlanView(job, evNow !== null && providers.readinessOf(evNow, model) === 'needs_key' ? evNow.at : null);
-  const planReady = planMember !== null && evNow !== null && ((jobView?.at === 'done' && evNow.at <= (jobView.doneAt ?? 0)) || providers.readinessOf(evNow, model) === 'ready');
+  // The Bot's own level only where the computer's agent has that setting (capability bot_effort).
+  const levelOwn = useBotEffortCap(open ? computer : undefined);
+  const levels = levelOwn ? modelLevels(evNow, model) : [];
+  const level = levels.find((l) => l === wantLevel);
+  const helperLevels = modelLevels(evNow, helperModel);
+  const helperLevel = helperLevels.find((l) => l === wantHelperLevel);
+  const planSays = planMember !== null && evNow !== null ? providers.readinessOf(evNow, model) : null;
+  // Claude Code there is too old for a Bot: the same press updates it, and nothing is made before that.
+  const claudeOld = planMember === 'claude' && evNow?.claude?.state === 'ok' && evNow.claude.value.old === true;
+  const jobView = usePlanView(job, evNow !== null && planSays !== null ? { from: evNow.from ?? evNow.at, can: planSays === 'ready' ? true : planSays === 'needs_key' ? false : null, old: claudeOld } : null);
+  const signedHere = planMember !== null && jobView?.at === 'done' && !jobView.old;
+  const planReady = planMember !== null && evNow !== null && (signedHere || planSays === 'ready');
   // Said by the computer, or by a sign-in that is on: the plan cannot answer yet.
-  const planWaits = planMember !== null && !planReady && ((evNow !== null && providers.readinessOf(evNow, model) === 'needs_key') || jobView?.at === 'link' || (jobView?.at === 'working' && jobView.doing !== 'check'));
+  const planWaits = planMember !== null && !planReady && !signedHere && (planSays === 'needs_key' || jobView?.at === 'link' || (jobView?.at === 'working' && jobView.doing !== 'check'));
   // The computer's agent cannot run a Bot on a plan at all: said under the row, nothing is started.
   const planTooOld = planMember !== null && leadCap === false;
   // The list: the models of the person's plans beside Hoody Free, from the same read the picker shows. A read that is out keeps
   // placeholders; one that failed keeps the rows it can still offer.
   // An agent too old to run a Bot on a plan offers none of its models (one chosen before stays, and says what is wrong).
-  const rowsFor = (chosen: string) => formRows(evNow, { chosen, word: t('model.anyName'), free: modelNames.free, plans: leadCap !== false, saved: held !== null || named });
+  // A plan that was signed in to here a moment ago never reads "Sign in" beside another model either (usePlanSeen).
+  const seen = usePlanSeen(evNow, mc.target, into, { bot: true });
+  const rowsFor = (chosen: string) => formRows(seen.ev, { chosen, word: t('model.anyName'), free: modelNames.free, plans: leadCap !== false, saved: held !== null || named });
   const listed = rowsFor(model);
   // The chosen row is a provider's that is not connected yet: what connects it, under it.
   const connect = planMember ? undefined : listed.find((r) => r.spec === model)?.connect;
@@ -284,19 +314,25 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
     ...(model === '' ? [{ spec: '', label: t('newBot.model.inherit'), icon: 'ai' as const, mark: 'none' as const, state: 'ready' as const }] : []),
   ];
   // Chosen under a plain name while the agent named no model yet. Not where the person picked the plan's own choice in
-  // "More models" (`held`). A family's name ("opus") becomes the model it names now; the plan alone ("Claude", `alone`) becomes
-  // none: once it is signed in its models stand in the list, and Create waits for the person's pick (`toPick`).
+  // "More models" (`held`). A family's name ("opus") becomes the model it names now; the plan alone ("Claude", `alone`) becomes the
+  // plan's first choice (core planStart) as soon as its models are named (`toPick`), so that Create is free: the others stand beside it.
   const plain = held === null && plan.planStandIn(model);
   const alone = plain && plan.planModelOf(model)?.model === '';
-  const planBest = planReady && plain && !alone ? planSettled(evNow, model) : null;
   // A plan that names no model is read again for a while (usePlanNaming); pressed again after that, it is the plan's own choice.
   const [ownChoice, setOwnChoice] = useState<string | null>(null);
-  // One read that could not tell the plan does not end it: the sign-in done here still counts.
-  const planUntold = jobView?.at === 'done' && evNow !== null && providers.readinessOf(evNow, model) === 'unknown';
-  const planNaming = usePlanNaming(mc.catalogue, alone && ownChoice !== model ? model : null, planReady || planUntold);
+  const planNaming = usePlanNaming(mc.catalogue, alone && ownChoice !== model ? model : null, planSays === 'ready');
   const toPick = planNaming === 'named';
-  // Nobody has picked a model of the plan: nothing is made, whatever the computer says of the plan, or could not say.
+  const planBest = (alone ? toPick : planReady && plain) ? planSettled(evNow, model) : null;
+  // No model of the plan stands selected yet: nothing is made, whatever the computer says of the plan, or could not say.
   const unpicked = alone && ownChoice !== model;
+  // From the code sent until the models stand there: said once, by the sign-in under the row.
+  const planStep = usePlanStep({
+    member: open ? planMember : null, view: jobView, known: planSays === 'ready',
+    models: unpicked ? !toPick && planNaming !== 'none' : plain && !alone && planSays !== 'ready', read: mc.catalogue.retry,
+  });
+  const planGoes = planStep?.at === 'updating' || planStep?.at === 'signing' || planStep?.at === 'models' || planStep?.at === 'slow';
+  // What the grey button waits for.
+  const planWait = usePlanWait(planGoes ? planStep : null);
   const planWord = planMember ? plan.planModelName(plan.planSpec(planMember, '')) : '';
   const modelRef = useRef<HTMLDivElement>(null);
   const chooserRef = useRef<HTMLDivElement>(null);
@@ -376,6 +412,8 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
     setYolo(d?.yolo !== false);
     setFollow(d?.follow ?? d?.helpers === undefined);
     setHelperModel(d?.helpers ?? DEFAULT_MODEL);
+    setWantLevel(d?.level ?? '');
+    setWantHelperLevel(d?.helpersLevel ?? '');
     setAskYolo(false);
     setInstructions(d ? d.instructions : '');
     setSignFor(null);
@@ -383,6 +421,8 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
     setProvider(null);
     setOwnChoice(null);
     setNamed(false);
+    another.drop();
+    setFound(null);
     create.reset();
     // Re-initialise only when the drawer opens, or when a trip back arrives for it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -415,6 +455,8 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
     // The plan's own choice was this computer's; a model picked by its name stays picked.
     if (plan.planModelOf(model)?.model === '') setNamed(false);
   };
+  // A new computer over this form: picked once it runs, unless the person picks another first.
+  const adding = useNewComputer(pickComputer, true, (id) => running.some((c) => c.id === id));
   // Into the picker and back: the body is replaced each way, so focus follows it (the picker; then the list of models).
   const openChooser = () => {
     // Changing the model is not the Create that was pressed: a press waiting on the read ends here.
@@ -454,7 +496,7 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
     setPressedRow(spec);
     setModel(spec);
     setHeld(!member && ev && providers.readinessOf(ev, spec) === 'ready' ? { kind: 'model', spec, readiness: 'ready', consent: false, scope: ev.scope, seq: ev.seq } : null);
-    if (member && mc.target && leadCap !== false && !(ev && providers.readinessOf(ev, spec) === 'ready')) startPlan(plan.planJob({ target: mc.target, realm: into }, member));
+    if (member && mc.target && leadCap !== false && !(ev && providers.readinessOf(ev, spec) === 'ready')) startPlan(plan.planJob({ target: mc.target, realm: into }, member), false, ev?.from ?? ev?.at ?? 0, 'bot');
   };
   /** Use it anyway: consent for the held model on this computer, against the evidence shown now. */
   const consent = () => {
@@ -469,7 +511,10 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
     else modelRef.current?.focus();
   };
 
-  const taken = takenOn(computer);
+  const sending = create.running || pressed;
+  const busy = sending || create.outcome === 'pending';
+  // From the press on, a Bot of this name in the list is the one just made, so its name is neither taken nor changed.
+  const taken = busy || create.outcome === 'done' ? [] : takenOn(computer);
   // The form's own suggestion, still untouched, that the computer and realm shown now already hold: another one is offered.
   const takenKey = taken.join('\n');
   useEffect(() => {
@@ -477,7 +522,11 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, name, takenKey, computer]);
   const problem = nameProblem(name, taken);
-  const result = create.data;
+  // What the held create made if it went through (its own record, so a reload keeps it), noted while its warning shows.
+  const heldBot = useRef<ReturnType<typeof createdBotOf>>(null);
+  if (!open) heldBot.current = null;
+  else if (create.outcome === 'pending') heldBot.current = createdBotOf(create.held?.()?.[0]?.identity);
+  const result = found ?? create.data;
   // Asked only once a first key that can only chat is there to be said (an older agent refuses such a key).
   const accessCap = useKeyAccessCap(computer, open && result?.keyAccess === 'chat');
   const ready = offer?.door === 'ready';
@@ -488,21 +537,28 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
   // not know yet, or instructions it will not take (a <system-reminder> tag): the banner names the field.
   const refusedField = create.outcome === 'failed' && create.code === 'bad_request' ? create.details?.field : undefined;
   const leadField = create.outcome === 'failed' ? create.details?.field : undefined;
+  // Claude Code there turned out too old for a Bot, which the read before did not know: read again, and the row offers its update.
+  const refusedOld = create.outcome === 'failed' && create.code === 'delegated_version_unsupported';
+  const lookAgain = useRef(mc.catalogue.retry);
+  lookAgain.current = mc.catalogue.retry;
+  useEffect(() => { if (refusedOld) lookAgain.current(); }, [refusedOld]);
+  // Its update was pressed: from here on the sign-in's own line says what goes on, and the refusal is over.
+  const seenTo = refusedOld && jobView?.at === 'working';
+  useEffect(() => { if (seenTo) create.reset(); }, [seenTo]); // eslint-disable-line react-hooks/exhaustive-deps -- once per press
   // The model picked for the helpers was refused: Settings > Helpers has the words.
   const helpersRefused = create.outcome === 'failed' ? workersRefusalKey(create.code, create.details, plan.leadOfSpec(helperModel).agent === 'antigravity' ? 'antigravity' : 'claude') : undefined;
+  const levelRefusedWhy = create.outcome === 'failed' ? levelRefusal(create.code, create.details) : undefined;
   const failedWhy =
-    helpersRefused ? t(helpersRefused as 'workers.refused.generic') : create.code === 'bot_exists' ? t('newBot.name.taken') : leadField === 'delegated_model' || leadField === 'backend' || leadField === 'delegated_agent' ? t(leadRefusalKey(create.code, create.details)) : create.code === 'model_unavailable' && !planMember ? t('newBot.model.refused') : refusedField === 'id' ? t('newBot.name.reserved') : refusedField === 'instructions' ? t('newBot.refusedInstructions') : undefined;
-  const done = create.outcome === 'done' && result;
+    levelRefusedWhy ? levelRefusedWhy : helpersRefused ? t(helpersRefused as 'workers.refused.generic') : create.code === 'bot_exists' ? t('newBot.name.taken') : refusedOld || leadField === 'delegated_model' || leadField === 'backend' || leadField === 'delegated_agent' ? t(leadRefusalKey(create.code, create.details)) : create.code === 'model_unavailable' && !planMember ? t('newBot.model.refused') : refusedField === 'id' ? t('newBot.name.reserved') : refusedField === 'instructions' ? t('newBot.refusedInstructions') : undefined;
+  const done = (found !== null || create.outcome === 'done') && result;
   const stop = done && result.state !== 'done' ? result.state : null;
   const states = done ? stepStates(result.state, sentLink) : create.outcome === 'pending' ? stepStates('botunknown', sentLink) : (['todo', 'todo', 'todo'] as const);
-  const sending = create.running || pressed;
   const aloneOn = open ? computers.find((c) => c.id === computer) : undefined;
   const aloneLogin = useAloneLogin(aloneOn);
-  const busy = sending || create.outcome === 'pending';
   // What a waiting press goes on with: any change to these after the press ends the wait (nothing is sent; Create again).
   // The computer's address and the read's scope are part of it, and so is the link offer's label (it is sent too).
   const sc = mc.catalogue.scope;
-  const formWith = (spec: string, consent: boolean, helpers: string | null = ownHelpers ? helperModel : null) => JSON.stringify([computer ?? '', sc ? [sc.account, sc.realm, sc.computer, sc.gen, sc.boot] : null, spec, consent, name, instructions, link, yolo, link ? (offer?.suggestedLabel ?? null) : null, helpers]);
+  const formWith = (spec: string, consent: boolean, helpers: string | null = ownHelpers ? helperModel : null) => JSON.stringify([computer ?? '', sc ? [sc.account, sc.realm, sc.computer, sc.gen, sc.boot] : null, spec, consent, name, instructions, link, yolo, link && offer ? another.suggested : null, helpers]);
   const consented = held?.kind === 'model' && held.consent;
   const form = formWith(model, consented);
   /** The helpers' own model is picked (connected first, where it needs that): a Create that waited for it goes on with it, but
@@ -565,9 +621,11 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
    *  row that is not connected yet; "not known" and "still being read" stop nobody. */
   const submit = (settled = false) => {
     if (!computer || pressed) return;
-    // The plan alone: it is signed in first, then a model of it is picked. Nothing is made for a model nobody chose.
+    // The address shown at this press is the one that goes, also when the press waits first or its create fails.
+    if (link) another.hold();
+    // The plan alone: it is signed in first, and then one of its models stands selected. Nothing is made for a model nobody saw.
     if (unpicked || (alone && planWaits)) {
-      if (planWaits && jobView?.at !== 'link' && jobView?.at !== 'working') startPlan(job);
+      if (planWaits && jobView?.at !== 'link' && jobView?.at !== 'working') startPlan(job, false, undefined, 'bot');
       if (toPick) focusModel();
       else focusPlan();
       return;
@@ -584,7 +642,7 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
     if (planWaits || connect) {
       setSignFor(form);
       if (connect) setPressedRow(model);
-      else if (jobView?.at !== 'link' && jobView?.at !== 'working') startPlan(job);
+      else if (jobView?.at !== 'link' && jobView?.at !== 'working') startPlan(job, false, undefined, 'bot');
       focusPlan();
       return;
     }
@@ -609,15 +667,26 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
     setWaitFor(null);
     setSignFor(null);
     setSentLink(link);
-    setSentTo({ computer, label: offer?.suggestedLabel ?? '' });
+    setSentTo({ computer, label: another.suggested });
     setPressed(true);
+    // Whether this computer's whole list is in and has no Bot of this name: then a later read that shows one proves this Create.
+    const on = computers.find((c) => c.id === computer);
+    const unlisted = on?.state === 'running' && on.listState === 'ok' && !on.reading && !on.hasMore && on.suspended === 0 && !takenOn(computer).includes(botIdFromName(name));
     // Beside a plan's model the Bot's own `model` only writes titles and does small checks: Hoody Free, always.
-    void create.run({ name, computerId: computer, model: planMember ? DEFAULT_MODEL : model, instructions, withLink: link, label: offer?.suggestedLabel ?? '', yolo, ...(lead.backend === 'acp' ? { claude: { model: lead.model.trim() }, ...(lead.agent === 'antigravity' ? { agy: true as const } : {}) } : {}), ...(ownHelpers ? { helpers: helperModel } : {}) }).finally(() => setPressed(false));
+    void create.run({ name, computerId: computer, ...(unlisted ? { realm: into, unlisted: true as const } : {}), model: planMember ? DEFAULT_MODEL : model, instructions, withLink: link, label: another.suggested, yolo, ...(lead.backend === 'acp' ? { claude: { model: lead.model.trim() }, ...(lead.agent === 'antigravity' ? { agy: true as const } : {}) } : {}), ...(level ? { effort: level } : {}), ...(ownHelpers ? { helpers: helperModel, ...(helperLevel ? { helpersLevel: helperLevel } : {}) } : {}) }).then((r) => {
+      // Made with this address, or it may have been: the next form gets the next one.
+      if (r.outcome === 'done' || r.outcome === 'pending') another.drop();
+      // A level the model does not have goes back to the model's own setting, so Create goes through: the helpers' where the refusal names
+      // theirs or the Bot was sent none, else the Bot's.
+      if (r.outcome !== 'failed' || levelRefusal(r.code, r.details) === undefined) return;
+      if (!level || String(r.details?.field).startsWith('worker_')) setWantHelperLevel('');
+      else setWantLevel('');
+    }).finally(() => setPressed(false));
   };
   // Under a plain name no model is chosen, so none is named.
   const modelName = planMember ? nameOfModel(evNow, model, t('model.anyName')) : labelOf(model, models, modelNames, settingUp ?? providerIn?.name);
   const computerName = mc.name;
-  const draftNow = () => ({ kind: 'newBot' as const, name, instructions, link, computer: computer ?? '', model: { spec: model, consent: held?.kind === 'model' && held.consent }, yolo, ...(ownHelpers ? { helpers: helperModel, follow } : {}) });
+  const draftNow = () => ({ kind: 'newBot' as const, name, instructions, link, computer: computer ?? '', model: { spec: model, consent: held?.kind === 'model' && held.consent }, yolo, ...(wantLevel ? { level: wantLevel } : {}), ...(ownHelpers ? { helpers: helperModel, follow, ...(wantHelperLevel ? { helpersLevel: wantHelperLevel } : {}) } : {}) });
   // While a sign-in is on, the person is at Claude's page, and a phone may drop this one: the form is kept as a trip that never
   // left (KEPT), so opened again it stands there as it was, a new link one press away. Its address names the computer, which
   // is what finds it. It goes once the sign-in is done, the Bot is made or the form is closed. No code, link or key is in it.
@@ -656,6 +725,7 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
   const close = () => {
     setWaitFor(null);
     setSignFor(null);
+    setFound(null);
     create.reset();
     onClose();
   };
@@ -705,7 +775,7 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
   // it was pressed (any change since ends it: Create, pressed again, is what sends). Under the plain name ("Claude") it waits
   // for the read that names the model.
   const rowReady = planMember ? !planWaits && planReady : !connect && evNow !== null && model !== '' && providers.readinessOf(evNow, model) === 'ready';
-  const naming = planBest !== null || (alone ? planNaming !== null && !toPick : planReady && plain && mc.catalogue.reading);
+  const naming = planBest !== null || (alone ? planNaming !== null && !toPick : planReady && plain && (mc.catalogue.reading || planGoes));
   const cannotUse = !planMember && !connect && !rowReady && evNow?.catalogue.state === 'ok';
   useEffect(() => {
     if (signFor === null) return;
@@ -718,6 +788,8 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
   /** What Create says: what comes first (a sign-in, a model of the plan, also the helpers'), else that it makes the Bot. */
   const submitWord = (): string => {
     if (early !== null) return t('newbot.pickModel', { name: early });
+    // What goes on is said once, under the row: the button keeps its own word and waits.
+    if (planGoes) return t('newBot.create');
     if (alone && needsSign) return t('newbot.signFirst');
     if (unpicked) return t('newbot.pickModel', { name: planWord });
     if (providerIn) return t('newbot.pickModel', { name: providerIn.name });
@@ -735,6 +807,21 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
     onOpenBot(openMade, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per Bot made
   }, [open, openMade]);
+  // A Create whose answer was lost, proved by a read (core's own right after it, or Check again): the form never comes back, as a
+  // second press would make a second Bot. Its chat opens; one asked for with a link says first that the link may be missing.
+  useEffect(() => {
+    const made = heldBot.current;
+    if (!open || !create.proved || made === null) return;
+    heldBot.current = null;
+    if (made.link) {
+      setSentLink(true);
+      setFound({ state: 'linkmaybe', botKey: made.key, name, link: null, secret: null });
+      return;
+    }
+    close();
+    onOpenBot(made.key, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per proof
+  }, [open, create.proved]);
   // "Not ready" lasts only while the computer has no address: once it has one, the next press reads.
   useEffect(() => {
     if (why === 'unread' && mc.computer) setWhy(null);
@@ -760,16 +847,16 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
       : undefined;
   const footerFailedWhy = nameFieldError && create.outcome === 'failed' && (create.code === 'bot_exists' || refusedField === 'id') ? undefined : failedWhy;
   const reading = computer !== undefined && (mc.computer === null ? computersLoading : !ev || ev.catalogue.state === 'loading');
+  const signedIn = ev?.claude?.state === 'ok' && ev.claude.value.login === 'in';
   // The plan's sign-in stands under its row until the plan can answer; "Signed in" stays there once it was done here. A
   // provider's own row: its sign-in or its key, until it is connected.
   const signIn = planMember && computer !== undefined && (!planReady || jobView?.at === 'done') ? (
-    <PlanSignIn member={planMember} target={mc.target} realm={into} computer={mc.name} screen={PlanScreen} tooOld={planTooOld} needs="bot_backend" onReady={() => mc.catalogue.retry()} />
+    <PlanSignIn member={planMember} target={mc.target} realm={into} computer={mc.name} screen={PlanScreen} tooOld={planTooOld} needs="bot_backend" use="bot" step={planStep} onReady={() => mc.catalogue.retry()} {...(claudeOld && signedIn ? { signedIn: 'old' as const } : {})} />
   ) : connect && mc.target ? (
     <RowSetup key={`${computer ?? ''}|${connect.provider}`} connect={connect} spec={model} catalogue={mc.catalogue} target={mc.target} computer={computerName} started={pressedRow === model} onReady={connect.any ? () => undefined : connectedAs} onLock={setKeyLocked} />
   ) : undefined;
   // The button says that a sign-in comes first only where one does: a plan that is signed in and merely not switched on is
   // the Hub's own business (Create sees to it), and nobody reads a word of it.
-  const signedIn = ev?.claude?.state === 'ok' && ev.claude.value.login === 'in';
   const needsSign = connect !== undefined || (planWaits && !planTooOld && !(planMember === 'claude' ? signedIn : ev?.claude?.state === 'ok' && ev.claude.value.google?.login === 'in'));
   const hostWhy = computer === undefined ? start.why : null;
   // No computer anywhere in the account and no server to make one on: the way to a server stands in for a form that has
@@ -789,7 +876,7 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
   const noneYet = computers.length === 0 && shell.computers.length === 0 && !shell.computersRead && toComputers !== null;
   // The address the link gets: the label Create sends (the offer's suggestion), so the preview is the address made. While
   // that create runs or may have gone through it stays the one that was sent: the suggestion is the next link's by then.
-  const previewSlug = busy ? (sentTo && sentTo.computer === computer ? sentTo.label : '') : offer?.suggestedLabel ?? '';
+  const previewSlug = busy ? (sentTo && sentTo.computer === computer ? sentTo.label : '') : another.suggested;
   const address = offer ? previewUrl('', offer.zone, previewSlug) : '';
   const doorShut = link && offer !== undefined && offer.door !== 'ready';
   // The link switch is on and the offer is not read (still loading, or its read failed): Create waits on it, so the line
@@ -815,11 +902,15 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
     <SettingGroup variant="field" label={t('newBot.g.access')}>
       {/* On for a Bot made here (Allow everything): what it allows, then how to turn it off later. Off says what still asks. */}
       <SettingSwitch label={t('newBot.auto')} help={`${yolo ? t('allow.newOn') : t('allow.newOff')} ${yolo ? t('allow.laterOn') : t('allow.laterOff')}`} isSelected={yolo} onChange={(on) => (on ? setAskYolo(true) : setYolo(false))} isDisabled={busy} />
-      <SettingSwitch label={t('newBot.link')} help={tokenAll ? t('newBot.linkTokenAll') : link ? (linkReadyNote ? <><span>{linkReadyNote}</span><br /><span>{t('newbot.shared')}</span></> : t('newbot.shared')) : linkOffNote} isSelected={link} onChange={setLink} isDisabled={busy || tokenAll} />
+      <SettingSwitch label={t('newBot.link')} help={tokenAll ? t('newBot.linkTokenAll') : link ? (linkReadyNote ? <><span>{linkReadyNote}</span>{another.none && <><br /><span role="status" /* reason: a one-line hint in the switch's help, read out after a press that brought no other address */>{t('newBot.noOtherLink')}</span></>}<br /><span>{t('newbot.shared')}</span></> : t('newbot.shared')) : linkOffNote} isSelected={link} onChange={setLink} isDisabled={busy || tokenAll}
+        // Another address with one press, as the name above has; in words, because no field stands beside it.
+        actions={link && !tokenAll && ready && renewOffer ? <TextButton icon="reload" busy={another.asking} isDisabled={busy} onPress={() => another.ask(another.suggested)}>{t('newBot.rerollLink')}</TextButton> : undefined}
+      />
     </SettingGroup>
   );
 
   return (
+    <>
     <Drawer overlayId="bots-new-bot-drawer" resizeKey="bots-new-bot"
       isOpen={open}
       onOpenChange={(o) => {
@@ -832,6 +923,7 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
       subtitle={!picking && !done ? t('newbot.intro') : undefined}
       {...(picking ? { onBack: closeChooser, backLabel: t('newBot.model.back') } : {})}
       dirty={Boolean(result?.secret) || (!done && !picking && !choose && typed)}
+      {...(sending ? {} : { guardParams: ['drawer'] })}
       discardText={result?.secret ? t('secret.closeAsk') : undefined}
       discardLabel={result?.secret ? t('secret.closeNow') : undefined}
       footer={
@@ -852,22 +944,26 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
           <DrawerFooter
             cancelLabel={t('ui.cancel')}
             submitLabel={submitWord()}
-            quiet={needsSign || helperWaits || providerIn !== null || early !== null || unpicked}
+            quiet={planGoes || needsSign || helperWaits || providerIn !== null || early !== null || unpicked}
             busy={sending}
             waiting={waiting || signFor !== null}
             pending={create.outcome === 'pending'}
-            isDisabled={!canSubmit}
+            isDisabled={!canSubmit || planGoes}
+            {...(planWait !== undefined ? { disabledReason: planWait } : {})}
             onSubmit={() => submit()}
             note={
               <>
                 {!computer && hostWhy?.kind === 'none' && <FreePlanAvailability compact />}
                 {unsure && <FreePlanAvailability compact onRefresh={unsure.refresh} mode={unsure.mode} />}
                 {!computer && !hostWhy && !unsure && (noneYet
-                  ? <Row gap={4} wrap><PanelHint icon="computer">{t('list.noComputer.title')}</PanelHint><TextButton onPress={() => followPageLink(toComputers, go)}>{t('list.noComputer.action')}</TextButton></Row>
+                  ? <Row gap={4} wrap><PanelHint icon="computer">{t('list.noComputer.title')}</PanelHint><TextButton onPress={adding.add?.onPress ?? (() => followPageLink(toComputers, go))}>{t('list.noComputer.action')}</TextButton></Row>
                   : <PanelHint icon="computer">{t('newbot.chooseHost')}</PanelHint>)}
                 {create.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('newBot.maybe')} body={t('newBot.maybeBody')} attempt={heldAttempt(create)} onCheck={() => create.readBack()} onDismiss={dismiss} />}
                 {create.outcome === 'not_sent' && <OutcomeBanner kind="failed" title={t('newBot.notSent')} body={t('newBot.notSentBody')} />}
                 {create.outcome === 'failed' && (footerFailedWhy !== undefined || !nameFieldError) && <OutcomeBanner kind="failed" title={t('newBot.failed')} body={footerFailedWhy} />}
+                {yolo && !busy && (hostEnv().browserPage === true
+                  ? <TextButton icon="warn" aria-label={t('newBot.allIsOnGo')} onPress={toAllowSwitch}>{t('newBot.allIsOn')}</TextButton>
+                  : <PanelHint icon="warn">{t('newBot.allIsOn')}</PanelHint>)}
               </>
             }
           />
@@ -886,11 +982,12 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
                 body={stop === 'runsignored' ? t(lead.agent === 'antigravity' ? 'model.agyIgnored' : 'model.claudeIgnored') : t(`newBot.stop.${stop}.body`)}
               />
             ) : (
-              <OutcomeBanner kind="done" title={t(planMember && (result.advice || !planReady) && jobView?.at !== 'done' ? 'newbot.doneNotYet' : 'newBot.done')} body={t('widget.nameOn', { name, computer: computerName })} />
+              <OutcomeBanner kind="done" title={t(planMember && (result.advice || !planReady) && jobView?.at !== 'done' ? 'newbot.doneNotYet' : 'newBot.done')} body={t('widget.nameOn', { name: result.name, computer: computerName })} />
             )}
+            {result.helpersUnset && <HelpersUnset />}
             {/* The agent saved the Bot and said it cannot answer yet: the sign-in, right here. */}
             {!stop && planMember && (result.advice || !planReady || jobView?.at === 'done') && (
-              <PlanSignIn member={planMember} target={mc.target} realm={into} computer={mc.name} screen={PlanScreen} titled onReady={() => mc.catalogue.retry()} />
+              <PlanSignIn member={planMember} target={mc.target} realm={into} computer={mc.name} screen={PlanScreen} titled use="bot" onReady={() => mc.catalogue.retry()} />
             )}
             {/* A link just made usually takes 3 to 5 minutes to start working: the API's check says when it does; when it cannot say, the kit's note. */}
             {!stop && result.link ? <LinkReady link={result.link} botKey={result.botKey ?? ''} fallback={<PropagatingNote variant="created" />} /> : null}
@@ -922,7 +1019,7 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
               defaultSpec={DEFAULT_MODEL}
               fallback={mc.fallback}
               offer={{ endpoint: true }}
-              planSignIn={{ realm: into, screen: PlanScreen, tooOld: leadCap === false, needs: 'bot_backend' }}
+              planSignIn={{ realm: into, screen: PlanScreen, tooOld: leadCap === false, needs: 'bot_backend', use: 'bot' }}
               onBackKey={closeChooser}
               leave={leave}
               restore={trip}
@@ -937,8 +1034,8 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
               <OrPickReady />
               {hostEnv().browserPage === true && <Preview name={name} computer={computer ? computerName : undefined} replies={model0 ? t('newbot.inherited') : modelName} link={link} />}
               <div className={styles.identity}>
-                <PickerField label={t('picker.computer.label')} description={hostWhy ? (hostWhy.kind === 'none' ? t('newBot.host.none') : t(`newBot.host.${hostWhy.kind}`, { name: hostWhy.name })) : realmLine}>
-                  <ComputerPicker label={t('picker.computer.label')} computers={pickRows} more={onePage.data?.complete === false ? { state: 'missing' } : undefined} value={computer} onChange={pickComputer} placeholder={t('picker.computer.placeholder')} isDisabled={sending || keyLocked} />
+                <PickerField label={t('picker.computer.label')} description={adding.waits ? adding.waits : hostWhy ? (hostWhy.kind === 'none' ? t('newBot.host.none') : t(`newBot.host.${hostWhy.kind}`, { name: hostWhy.name })) : realmLine}>
+                  <ComputerPicker label={t('picker.computer.label')} computers={pickRows} more={onePage.data?.complete === false ? { state: 'missing' } : undefined} value={computer} onChange={(id) => { adding.drop(); pickComputer(id); }} placeholder={t('picker.computer.placeholder')} isDisabled={sending || keyLocked} add={adding.add} />
                 </PickerField>
                 <TextField
                   label={t('newBot.name')}
@@ -965,7 +1062,7 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
                   {computer === undefined
                     ? <RowNote>{t('newBot.model.needComputer')}</RowNote>
                     // Its own list for each computer: a press that waits for one computer's read never counts on another.
-                    : <ModelRows key={`${computer}|${into}`} label={t('newbot.which')} rows={rows} loading={reading} value={providerIn ? '' : model} onPick={pickRow} onEarly={onEarly} status={providerIn ?? planPick(planWord, planNaming)} under={signIn} onMore={openChooser} onLook={mc.catalogue.retry} looking={mc.catalogue.reading} isDisabled={busy || keyLocked} />}
+                    : <ModelRows key={`${computer}|${into}`} label={t('newbot.which')} rows={rows} loading={reading} value={providerIn ? '' : model} onPick={pickRow} onEarly={onEarly} status={providerIn ?? (planStep || toPick ? undefined : planPick(planWord, planNaming))} step={planStep?.member} under={signIn} think={(planMember !== null && !planReady) || connect ? null : { of: 'model', levels, value: level ?? '', onPick: setWantLevel }} onMore={openChooser} onLook={mc.catalogue.retry} looking={mc.catalogue.reading} isDisabled={busy || keyLocked} />}
                   {waiting ? (
                     <Row gap={2} align="center">
                       <Spinner />
@@ -1002,7 +1099,7 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
               {computer !== undefined && <HelperFollow model={model0 || providerIn ? '' : rows.find((r) => r.spec === model)?.label ?? modelName} combined={combined} follow={follow} onFollow={setFollow} isDisabled={busy} />}
               {computer !== undefined && ownHelpers && (
                 <div ref={helpersRef} tabIndex={-1} className={s.field}>
-                  <ModelSettings key={computer} chooser={mc} value={helperModel} names={modelNames} realm={into} cap={leadCap} onPick={pickHelpers} isDisabled={busy} leave={null} restore={null} helpers={{ onConnecting: (on, of) => { setHelperWaits(on); setHelperPlan(of); } }} />
+                  <ModelSettings key={computer} chooser={mc} value={helperModel} names={modelNames} realm={into} cap={leadCap} onPick={pickHelpers} isDisabled={busy} leave={null} restore={null} think={{ helpersOn: nameOfModel(evNow, helperModel, modelNames.any), levels: helperLevels, value: helperLevel ?? '', onPick: setWantHelperLevel, unset: plan.planModelOf(helperModel) ? 'own' : 'least' }} helpers={{ onConnecting: (on, of) => { setHelperWaits(on); setHelperPlan(of); } }} />
                 </div>
               )}
               <TextField label={t('newbot.instructions')} description={t('newBot.moreGuard')} placeholder={t('newBot.instructionsHelp')} multiline rows={2} value={instructions} onChange={setInstructions} isDisabled={sending} errorMessage={textProblem ? t(`newBot.instr.${textProblem}`) : undefined} />
@@ -1030,8 +1127,11 @@ export function NewBotDrawer({ open, onClose, computers, computersLoading = fals
           setAskYolo(false);
         }}
       />
-      {/* Back in the browser or on a phone is the list's own Back while the form has typed text; the AI page trip passes. */}
-      {backToForm && <NavGuard onBlock={(_go, stay) => { stay(); closeChooser(); }} />}
+      {/* Back in the browser or on a phone, and an address of this page without the form, is the list's own Back while the
+          form has typed text; the AI page trip passes. */}
+      {backToForm && <NavGuard params={['drawer']} onBlock={(_go, stay) => { stay(); closeChooser(); }} />}
     </Drawer>
+    {open && <Beside panel={adding.panel} />}
+    </>
   );
 }

@@ -2,6 +2,7 @@
 // the transcript and the host's composer show together; Details asks the host to open; nothing is decided by itself.
 import { createElement as h } from 'react';
 import { scenarios } from '../scenario-types';
+import { Button } from '../controls/Button';
 import { ConversationView, type ConversationViewProps } from './ConversationView';
 import { DEMO_SCRIPT, scriptedSource } from './scriptedSource.fixture';
 import { GATE_ARM } from './gateArm';
@@ -46,6 +47,14 @@ export default scenarios('ConversationView', ConversationView, {
       mount,
       steps: [{ press: { role: 'button', name: /^Model: openai\/gpt-5\./ } }],
       expect: { calls: { onModel: 1, onDetails: 0, decide: 0 } },
+    },
+    {
+      name: 'whose chat it is stands in the header, with the way to it',
+      covers: ['owner'],
+      props: (s) => demo(s, { owner: h(Button, { variant: 'ghost', size: 'xs', onPress: s.fn('onOwner') }, 'Task of Chief') }),
+      mount,
+      steps: [{ press: { role: 'button', name: 'Task of Chief' } }],
+      expect: { calls: { onOwner: 1, onDetails: 0, decide: 0 } },
     },
     {
       name: 'with Details open, picking a section tells the host',

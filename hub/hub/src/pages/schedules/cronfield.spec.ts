@@ -22,9 +22,10 @@ for (const width of [1440, 390]) {
       await field.fill('*/15 * * * *');
       await expect(dialog.getByText('Every 15 minutes', { exact: true })).toBeVisible();
       await field.fill('0 8 * * *');
-      await expect(dialog.getByText('Every day at 08:00', { exact: true })).toBeVisible();
+      // The computer's clock is named after the hour when the browser's shows another one.
+      await expect(dialog.getByText(/^Every day at 08:00( UTC\+8)?$/)).toBeVisible();
       await field.fill('0 9-17 * * *');
-      await expect(dialog.getByText('Every day at 08:00', { exact: true })).toHaveCount(0);
+      await expect(dialog.getByText(/^Every day at 08:00/)).toHaveCount(0);
       await field.fill('* * * * *');
       await expect(dialog.getByText('Every minute', { exact: true })).toBeVisible();
       await page.screenshot({ path: test.info().outputPath(`cronfield-${width}.png`) });

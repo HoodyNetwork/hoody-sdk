@@ -467,7 +467,7 @@ describe('Free badge with a retained purchase', () => {
     localStorage.removeItem('hub_money_pending');
     const before = calls.length;
     await act(async () => {
-      window.dispatchEvent(new Event('storage'));
+      window.dispatchEvent(new StorageEvent('storage', { key: 'hub_money_pending' }));
       await flush();
     });
     expect(calls.length).toBeGreaterThan(before);

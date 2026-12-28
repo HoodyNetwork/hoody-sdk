@@ -11,6 +11,7 @@ import stylelint from 'stylelint';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { EXCEPTIONS } from './conformance/exceptions';
 import { lintMs } from './conformance/budget';
+import { realConfig } from './conformance/stylelintConfig';
 
 const HUB = path.resolve(__dirname, '..', '..');
 const SRC = path.join(HUB, 'src');
@@ -52,8 +53,7 @@ async function lintRule(ruleId: string, code: string, file = PAGE_VIEW, linter: 
   return (r?.messages ?? []).filter((m) => m.ruleId === ruleId);
 }
 async function cssRule(rule: string, code: string, file = PAGE_CSS, config?: object) {
-  const base = config ?? (await import(path.join(HUB, 'stylelint.config.mjs'))).default;
-  const { results } = await stylelint.lint({ code, codeFilename: file, config: base });
+  const { results } = await stylelint.lint({ code, codeFilename: file, config: config ?? (await realConfig()) });
   return (results[0]?.warnings ?? []).filter((w) => w.rule === rule);
 }
 
@@ -230,7 +230,7 @@ describe('the real configs honour an entry for its own file only', () => {
     expect(await lintRule('hub/no-raw-color', code, path.join(SRC, 'kit', 'forms', 'hexColor.ts'))).toHaveLength(1);
   });
   it('a stylelint entry switches off its own file and leaves its sibling on', async () => {
-    const base = (await import(path.join(HUB, 'stylelint.config.mjs'))).default as { overrides: object[] };
+    const base = await realConfig();
     const config = { ...base, overrides: [...base.overrides, ...X.forStylelint(X.check([{ path: 'kit/forms/OtpField.module.css', rules: ['hub/no-dashed'], why: 'w', by: 'b' }]))] };
     const code = '.x { border: 1px dashed var(--hx-line); }\n';
     expect(await cssRule('hub/no-dashed', code, path.join(SRC, 'kit', 'forms', 'OtpField.module.css'), config)).toHaveLength(0);

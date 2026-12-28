@@ -13,13 +13,13 @@
 //     VM is asked): it stays held until the person stops tracking it. An eject is proved by the slot reading empty.
 //   - Each change carries the computer it was pressed on, so a switch of computer while it is out never moves it.
 import { defineMutation, heldChanges, useChangesVersion, type HeldChange, type HeldFrom, type HubError, type MutationResult, type Target } from '@core';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { vmQ } from './data';
 import type { Vm } from './logic';
 import { routes } from './routes';
 import { VM_LOCK, vmLockKey } from './changes';
 import { isVmUnsure } from './parts/unsure';
-import { ejectProof, proofOf, type UpdateBody } from './update-logic';
+import { discsWith, editBlock, ejectProof, proofOf, type UpdateBody } from './update-logic';
 
 /** The page that sends these changes. */
 const PAGE = 'vms';
@@ -105,6 +105,13 @@ export function useVmChanges(target: Target | null, vm: Pick<Vm, 'name' | 'vmId'
   /** The code in the pending answer (a 5xx the program uses for "not enough free disk"), for the held note. */
   const [heldError, setHeldError] = useState<HubError | undefined>(undefined);
   const out = useRef(false);
+  /** The computer and VM shown now, as a disc change that has just read the VM asks for them; '' once the tab is left. */
+  const shownNow = useRef('');
+  const shownKey = `${computer}|${vm?.vmId ?? ''}`;
+  useEffect(() => {
+    shownNow.current = shownKey;
+    return () => { shownNow.current = ''; };
+  }, [shownKey]);
 
   const held = useMemo((): VmHeld | null => {
     if (!vm || !vm.vmId || !computer) return null;
@@ -151,6 +158,30 @@ export function useVmChanges(target: Target | null, vm: Pick<Vm, 'name' | 'vmId'
       setSending(op);
       setResult(null);
       void vmUpdate.run({ ...v, op, body }).then((r) => finish(op, v, r));
+      return true;
+    },
+    /** One drive of a stopped VM: `source` goes in, or null: its disc comes out. The program takes the list of all drives
+     *  as a whole, so the VM is read again first and the list is built from that answer: a change made to another drive
+     *  meanwhile stays. Nothing is sent when the drive no longer holds `was` (the disc the person saw), when the VM cannot
+     *  take the change any more ('stale'), when it cannot be read ('not_sent'), or when this VM is no longer shown.
+     *  False when nothing could be started (a change is out or held). */
+    disc(slot: number, was: string | null, source: string | null): boolean {
+      const v = base();
+      if (!v) return false;
+      out.current = true;
+      setSending('discs');
+      setResult(null);
+      void vmQ.readFresh({ name: v.name, target: v.target }, { own: true }).catch(() => null).then((got) => {
+        if (shownNow.current !== `${v.computer}|${v.vm}`) {
+          out.current = false;
+          setSending(null);
+          return;
+        }
+        const now = got?.data;
+        if (!now) return finish('discs', v, { outcome: 'not_sent' });
+        if (now.vmId !== v.vm || isVmUnsure(v.name) || !now.spec || editBlock(now) !== null || (now.spec.cdroms[slot] || null) !== was) return finish('discs', v, { outcome: 'stale' });
+        void vmUpdate.run({ ...v, op: 'discs', body: { cdroms: discsWith(now.spec.cdroms, slot, source) } }).then((r) => finish('discs', v, r));
+      });
       return true;
     },
     swap(slot: number, source: string): boolean {

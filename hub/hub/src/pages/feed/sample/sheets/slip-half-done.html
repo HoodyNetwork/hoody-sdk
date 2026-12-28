@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" data-sheet>
+<head>
+<meta charset="utf-8">
+<title>Bicycle workshop</title>
+<style>
+  html { margin: 0; padding: 0; background: #888; }
+  body {
+    margin: 0;
+    width: 794px;
+    height: 1123px;
+    box-sizing: border-box;
+    padding: 48px 52px;
+    overflow: hidden;
+    background: #f6ecd6;
+    color: #1d2a44;
+    font-family: Arial, Helvetica, sans-serif;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .head {
+    flex: none;
+    background: #d8402a;
+    color: #f6ecd6;
+    margin: -48px -52px 0;
+    padding: 40px 52px 136px;
+    box-sizing: border-box;
+    position: relative;
+  }
+  .top { font-size: 24px; font-weight: bold; margin: 0 0 14px 0; line-height: 1.15; }
+  h1 {
+    margin: 0;
+    font-size: 112px;
+    line-height: 0.88;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -2px;
+    width: 690px;
+  }
+  .sub {
+    margin: 22px 0 0;
+    font-size: 24px;
+    font-weight: bold;
+    width: 310px;
+    line-height: 1.15;
+  }
+  svg.art { position: absolute; right: 20px; bottom: 10px; width: 360px; height: 225px; }
+  .prices { margin-top: 26px; flex: none; }
+  .row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 5px solid #1d2a44;
+    padding: 8px 0 4px;
+  }
+  .row .n { font-size: 38px; font-weight: bold; white-space: nowrap; }
+  .row .n small { display: block; font-size: 22px; font-weight: bold; }
+  .row .p { font-size: 74px; font-weight: 900; color: #d8402a; line-height: 1; white-space: nowrap; }
+  .row .p small { font-size: 28px; font-weight: bold; }
+  .foot {
+    margin-top: auto;
+    background: #1d2a44;
+    color: #f6ecd6;
+    margin-left: -52px;
+    margin-right: -52px;
+    margin-bottom: -48px;
+    padding: 24px 52px 28px;
+    flex: none;
+  }
+  .foot .hours { font-size: 28px; font-weight: bold; line-height: 1.2; }
+  .foot .addr { font-size: 24px; margin-top: 8px; line-height: 1.25; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <div class="top">Know someone with an old bike?</div>
+    <h1>Bicycle <span>workshop</span></h1>
+    <p class="sub">I repair old bikes, mostly steel. No e-bikes.</p>
+    <svg class="art" viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="80" cy="170" r="65" fill="none" stroke="#f6ecd6" stroke-width="14"/>
+      <circle cx="320" cy="170" r="65" fill="none" stroke="#f6ecd6" stroke-width="14"/>
+      <circle cx="80" cy="170" r="10" fill="#f2b632"/>
+      <circle cx="320" cy="170" r="10" fill="#f2b632"/>
+      <path d="M80 170 L160 170 L130 90 Z M160 170 L250 90 L130 90 M250 90 L320 170 M160 170 L250 90" fill="none" stroke="#1d2a44" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M250 90 L240 55 M215 50 L265 50 M130 90 L122 65 M105 62 L145 62" fill="none" stroke="#1d2a44" stroke-width="14" stroke-linecap="round"/>
+      <circle cx="160" cy="170" r="20" fill="#f2b632" stroke="#1d2a44" stroke-width="8"/>
+    </svg>
+  </div>
+
+  </body>
+</html>

@@ -50,6 +50,8 @@ export interface HooksList {
   error: unknown;
   /** The settings chat could not be had (not a read failure). */
   sessionError: SessionError | null;
+  /** Opens the settings chat again after it could not be had (a press). */
+  openAgain: () => void;
   reload: () => void;
   /** Reads the list again now and hands back that read: null when it failed or cannot be read as a whole. It changes nothing. */
   fresh: () => Promise<HooksBlock | null>;
@@ -70,6 +72,7 @@ export function useHooksList(at: SettingsAt | null, hold: Hold | null): HooksLis
   const [lost, setLost] = useState<string | null>(null);
   const [kept, setKept] = useState<HooksRead | null>(null);
   const placeKey = at ? `${at.target.container.id}\u0000${at.realm}\u0000${at.cwd ?? ''}` : '';
+  const [tries, setTries] = useState(0);
   // A hold is one place: a new place starts over.
   useEffect(() => { setSid(null); setSessionError(null); setLost(null); setKept(null); }, [placeKey, hold]);
   useEffect(() => {
@@ -80,7 +83,8 @@ export function useHooksList(at: SettingsAt | null, hold: Hold | null): HooksLis
       (e: unknown) => { if (live && e instanceof SessionError && e.kind !== 'superseded') setSessionError(e); },
     );
     return () => { live = false; };
-  }, [hold]);
+  }, [hold, tries]);
+  const openAgain = useCallback(() => { setSid(null); setSessionError(null); setLost(null); setTries((n) => n + 1); }, []);
   const q = source.useQuery<HooksRead | null, ListIn>('hooks', { at: at ?? ({} as SettingsAt), sid: sid ?? '' }, { enabled: at !== null && sid !== null });
   const err = q.error;
   const good = q.data;
@@ -115,6 +119,7 @@ export function useHooksList(at: SettingsAt | null, hold: Hold | null): HooksLis
     loading: (hold !== null && sid === null && sessionError === null) || (have && q.isLoading && last === null),
     error: have && last === null ? q.error : null,
     sessionError,
+    openAgain,
     reload,
     fresh,
     unreadable: have && q.isSuccess && q.data === null,

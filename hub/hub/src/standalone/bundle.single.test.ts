@@ -351,7 +351,7 @@ describe('language blocks', () => {
     expect(assemble({ ...input(), languages: '' }).html).toBe(plain.html);
   });
 
-  it('the size limit of the file is 20 MiB (11 languages, keys once, as gzip blocks, with the Feed and the ready-made Bots: about 18.9 MiB)', () => {
-    expect(SIZE_BUDGET).toBe(20 * 1024 * 1024);
+  it('the size limit of the file is 21 MiB (11 languages, keys once, as gzip blocks, with the Feed and the ready-made Bots: about 20.1 MiB)', () => {
+    expect(SIZE_BUDGET).toBe(21 * 1024 * 1024);
   });
 });

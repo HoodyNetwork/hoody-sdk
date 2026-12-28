@@ -4,10 +4,11 @@
 
  ── Start here ───────────────────────────────────────────────── 0 of 3 done ─█
  1 Claim your server                                                          █
-   In progress                                                                █
+   In progress. Don’t want to wait?                                           █
+    Get a shared plan                                                         █
  2 Open your computer  After your server is there                             █
  3 Make your first Bot  The last step                                         █
- ── Your request is under review ─────────────────────────────────────────────█
+ ── Your request is under review ─────────────────────────────────────────────
  The Hoody team is reviewing your request for a free server. You’ll see
  the decision here.
 
@@ -19,6 +20,5 @@
 
  Linux desktop · Terminal · Files · Bots · AI · Web addresses
 
- ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌─────────────────────────────────┐
- ┃ Shared plan              · Plus ┃  │ Bare metal   · Instant delivery │
+ ┌─────────────────────────────────┐  ┌─────────────────────────────────┐
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

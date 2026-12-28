@@ -1,12 +1,13 @@
 // Messages and task events share the thread. Web Details has its own scroll and never changes the log's contents.
 import { BackgroundWork, type BackgroundWorkProps } from './BackgroundWork';
 import { BotMark } from './BotMark';
+import { BotNameCard, MessageTimeCard } from './MessageCards';
 import { hostEnv, plan } from '@core';
-import { ActivityLine, Band, Button, CardScope, CHAT_SLOTS, ChatNames, Drawer, IconButton, Row, StatusLine, SrOnly, Checkbox, Disclosure, EmptyState, ErrorState, Facts, focusCard, Icon, ItemList, JumpToNewest, Link, MessageCopy, NeedsBar, PanelFrame, Prose, Skeleton, Spinner, StatusPill, SubSection, TextButton, Tooltip, When, hideSecrets, useRouteRendered, useSearchParam, useSteadyPhase, useStrings, StatusSlot, useNow, usePageShortcuts, type GateEntry, type NeedsBarProps } from '@kit';
+import { ActivityLine, Band, Button, CardScope, CHAT_SLOTS, ChatNames, Drawer, IconButton, Row, StatusLine, SrOnly, Checkbox, Disclosure, EmptyState, ErrorState, Facts, focusCard, Icon, ItemList, JumpToNewest, Link, MessageCopy, NeedsBar, PanelFrame, Prose, Skeleton, Spinner, StatusPill, SubSection, TextButton, Tooltip, When, hideSecrets, useIsPhone, useKeptPlace, useRouteRendered, useSearchParam, useSteadyPhase, useStrings, StatusSlot, useNow, usePageShortcuts, type GateEntry, type NeedsBarProps } from '@kit';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type MutableRefObject, type ReactNode } from 'react';
 import { ordinaryNow, specLabel } from '../models.logic';
 import { useBotModelLabel, useBotModelSpec, type BotRow, type BotView, type BotLink, type Delegate, type LogPage, type LogRow } from '../data';
-import { activityBotName, agyFailKeys, claudeFailOf, claudeSessionOf, isCombined, isTaskUpdate, knownCauseOf, leadAgentOf, leadAgentWaiting, leadModelNow, leadModelWaiting, leadNow, leadWaiting, messageText, plainLine, scrubSecrets, senderLine, voiceMarkParts, type RowPlace, type SettingsSection } from '../logic';
+import { activityBotName, agyFailKeys, claudeFailOf, claudeNeverRan, claudeSessionOf, isCombined, isTaskUpdate, knownCauseOf, leadAgentOf, leadAgentWaiting, leadModelNow, leadModelWaiting, leadNow, leadWaiting, messageText, plainLine, scrubSecrets, senderLine, updatedSince, voiceMarkParts, withoutWentAgain, type RowPlace, type SettingsSection } from '../logic';
 import strings from '../strings.en.json';
 import { ownChoice, stripChannelTag } from '../channelLog';
 import { atEnd, barRoomOf, bringTopIntoView, cardSeen, cardStartIn, fitThread, headOver, hearReaderInput, isScrollOf, keepRowInPlace, lowPaneOf, moveHead, noteHeard, noteSeen, observeLogResize, onAnyScroll, onEnd, onScreenOf, ownFocus, readerMovedRecently, readingAt, rowTopIn, scrollerOf, SHOW_GAP, toEnd, visibleOf, waitingIn } from './activityScroll';
@@ -21,7 +22,8 @@ import type { PeerMark } from '../peers.logic';
 import { PeerLine, usePeerLabel } from './PeerRow';
 import { notesInDock } from './paneLayout';
 import { FileCards } from './FileCards';
-import { FeedPanel, InFeedLine, InFeedRow } from './InFeed';
+import { FeedSide, InFeedLine, InFeedRow } from './InFeed';
+import { PanelEdge, PanelOpener, usePanelWidth } from './PanelEdge';
 import { lastAuthor, spaceOf, type RowSpace } from './activityRhythm';
 import { backgroundWordsOf } from '../task.logic';
 import { backgroundWords, taskTitle } from './taskWords';
@@ -30,6 +32,7 @@ import { ReportEnding, TaskReport } from './TaskReport';
 import { toldLater, withoutCard } from './gateRow.pure';
 import gateStrings from './GateRow.strings.en.json';
 import { ReportPlace, type KeepPlace } from './taskReport.open';
+import { MadeLine } from './MadeOf';
 import { rawOf, reportOf, rowWords } from './taskReport.pure';
 import { holdPlace } from './reportPlace';
 import s from './pane.module.css';
@@ -100,21 +103,22 @@ const ROW_MAX = 300;
  *  small and muted) and the title's link is underlined. Elsewhere (the Board tile, the archive, the terminal) the head is one
  *  strong line, as before. A task's report stands under its head as readable text (TaskReport); `botId` keeps an opened one
  *  apart from another Bot's. */
-function RuntimeRow({ row, place, facts, claudeSession, agyLead = false, grouped = false, space, reading = false, botId = '', told = false }: { /** A later row says how this row's request ended. */ told?: boolean; row: LogRow; place?: RowPlaceView | null; facts?: TaskFacts; claudeSession?: string | null; agyLead?: boolean; grouped?: boolean; space?: RowSpace; reading?: boolean; botId?: string }) {
+function RuntimeRow({ row, place, facts, claudeSession, agyLead = false, grouped = false, space, reading = false, botId = '', told = false }: { /** A later row says how this row's request ended, or that Claude Code was updated since this one asked for it (updatedSince). */ told?: boolean; row: LogRow; place?: RowPlaceView | null; facts?: TaskFacts; claudeSession?: string | null; agyLead?: boolean; grouped?: boolean; space?: RowSpace; reading?: boolean; botId?: string }) {
   const t = useStrings(strings);
   const g = useStrings(gateStrings);
   const peerLabel = usePeerLabel();
   const fail = row.kind === 'error' ? claudeFailOf(row.errorCode, Boolean(claudeSession) && row.sessionId === claudeSession) : null;
   // A row of the Bot's current conversation while it runs on Antigravity: Antigravity's words, never Claude Code's.
   const agy = agyLead && Boolean(claudeSession) && row.sessionId === claudeSession;
-  const tone = fail?.next === 'login' || (row.kind === 'channel' && ownChoice(row.say)) ? '' : RUNTIME_TONE[row.kind];
+  // The plan it runs on was not ready (signed out, missing, not on here, or too old and updated since): one calm line. The way on is
+  // the thread's card (PlanCard), and a failed turn is said in the page's words: what the agent wrote stands whole under Advanced,
+  // never cut here.
+  const missed = fail?.next === 'login' || (told && fail !== null);
+  const tone = missed || (row.kind === 'channel' && ownChoice(row.say)) ? '' : RUNTIME_TONE[row.kind];
   const named = row.delegateTitle || place?.title;
   const report = useMemo(() => (row.kind === 'report' ? reportOf(row.text, { title: named }) : null), [row, named]);
   const title = plainLine(scrubSecrets(named || report?.title || ''), 80) || null;
   const href = place?.href;
-  // The plan it runs on was not ready (signed out, missing, not on here): one calm line. The way on is the thread's card
-  // (PlanCard), and a failed turn is said in the page's words: what the agent wrote stands whole under Advanced, never cut here.
-  const missed = fail?.next === 'login';
   const known = knownCauseOf(row.errorCode);
   const own = missed
     ? t('log.plan.missed', { name: t(agy ? 'plan.google' : 'plan.claude') })
@@ -123,8 +127,9 @@ function RuntimeRow({ row, place, facts, claudeSession, agyLead = false, grouped
     : fail
     ? // A lost process or connection: its next step already says to check what the prompt did (log.claude.next.checkFirst).
       agy
-      ? [t(agyFailKeys(fail).cause), t(agyFailKeys(fail).next), ...(fail.next === 'checkFirst' ? [] : [t('log.claude.done')])].join(' ')
-      : [t(`log.claude.cause.${fail.code}`), t(`log.claude.next.${fail.next}`), ...(fail.next === 'checkFirst' ? [] : [t('log.claude.done')])].join(' ')
+      // A turn that was refused before it began did nothing: there is nothing to check.
+      ? [t(agyFailKeys(fail).cause), t(agyFailKeys(fail).next), ...(fail.next === 'checkFirst' || claudeNeverRan(fail.code) ? [] : [t('log.claude.done')])].join(' ')
+      : [t(`log.claude.cause.${fail.code}`), t(`log.claude.next.${fail.next}`), ...(fail.next === 'checkFirst' || claudeNeverRan(fail.code) ? [] : [t('log.claude.done')])].join(' ')
     : row.kind === 'compaction'
       ? t('log.compaction')
       : row.kind === 'fileUnknown'
@@ -171,6 +176,7 @@ function RuntimeRow({ row, place, facts, claudeSession, agyLead = false, grouped
       {report ? (
         <div className={s.runtimeReport}>
           <TaskReport report={report} id={`${botId}:${row.seq}:${row.at}`} at={row.seq} title={title} href={href ?? null} reading={reading} />
+          <MadeLine taskId={row.sessionId} seq={row.seq} title={title} />
         </div>
       ) : (
         <span className={s.runtimeText}>{own ?? (row.say ? said : <bdi>{said}</bdi>)}</span>
@@ -242,14 +248,14 @@ interface RailProps {
   tasks?: readonly Delegate[];
   /** Opens the message form for a task; without it the tasks are only listed. */
   onMessageTask?: (task: Delegate) => void;
-  /** Shows the Feed that was pressed in the place of Details; without it the row leads to the Feed's page. */
-  onOpenFeed?: ((feed?: string) => void) | undefined;
+  /** Opens the tab "Feed" at the Feed that was pressed; without it there is no such row. */
+  onFeed?: ((feed: string) => void) | undefined;
 }
 
 /** The Details rail: four groups under the kit's quiet group heading (SubSection `eyebrow`), one rule and one gap between
  *  each: Bot information (last active, the masked id with its Copy), Open tasks, Access (the link, the chat apps) and
  *  Settings, one openable row per section (its name, its current value under it, a chevron) that opens that section. */
-function Rail({ bot, row, link, onOpenSettings, onGiveLink, onOpenLink, onOpenApps, appsPaused, tasks, onMessageTask, onOpenFeed }: RailProps) {
+function Rail({ bot, row, link, onOpenSettings, onGiveLink, onOpenLink, onOpenApps, appsPaused, tasks, onMessageTask, onFeed }: RailProps) {
   // A working link with its visitors off answers only the owner's other Bots: said instead of "Active".
   const linkPrivate = link?.status === 'active' && link.visitors === false;
   const t = useStrings(strings);
@@ -315,7 +321,7 @@ function Rail({ bot, row, link, onOpenSettings, onGiveLink, onOpenLink, onOpenAp
               </TextButton>
             </Row>
           )}
-          <InFeedRow botKey={bot.key} visitors={link?.visitors === true} onBeside={onOpenFeed} />
+          {onFeed && <InFeedRow botKey={bot.key} visitors={link?.visitors === true} onOpen={onFeed} />}
         </div>
       </SubSection>
       <SubSection title={t('rail.settings')} headingStyle="eyebrow" state={{ kind: 'ready' }}>
@@ -343,7 +349,7 @@ function voiceMarkText(t: T, voice: NonNullable<LogRow['voice']>): string {
 /** One row of a log: a message bubble, or a runtime line (the Activity log and the archive draw rows the same way). */
 type FileBot = { key: string; uid: string; editable: boolean };
 
-/** `clock`: the render time in WHEN_STEP_MS steps (ActivityLog). A row's "5 seconds ago" is worked out as it draws, so a row
+/** `clock`: the step the row's relative time stands in (whenStep). A row's "5 seconds ago" is worked out as it draws, so a row
  *  is drawn again when the step moves on, never frozen at the time it was first drawn. */
 /** `reading`: the web Activity tab's reading presentation (ActivityLog `reading`): the message's prose in the kit's reading
  *  presentation, the person's on its quiet plate; `space`: the row's relation to the row shown before it (activityRhythm.ts),
@@ -352,6 +358,14 @@ type FileBot = { key: string; uid: string; editable: boolean };
  *  object while nothing in it changed. */
 type LogItemProps = { waits?: boolean; botName?: string; fileBot?: FileBot; row: LogRow; place?: RowPlaceView | null; facts?: TaskFacts; claudeSession?: string | null; agyLead?: boolean; grouped?: boolean; clock?: number; reading?: boolean; space?: RowSpace; /** A later row says how this row's request ended (gateRow.pure.ts toldLater). */ told?: boolean };
 const WHEN_STEP_MS = 5000;
+/** The step a row's relative time stands in at `now` (kit formatRelative: seconds, here in fives, then minutes, hours, days). It
+ *  moves on only when the words do, so the old rows of a long thread are not drawn again every few seconds. */
+const whenStep = (at: string, now: number): number => {
+  const diff = Date.parse(at) - now;
+  const age = Math.abs(diff);
+  const step = age < 45_000 ? WHEN_STEP_MS : age < 2_700_000 ? 60_000 : age < 79_200_000 ? 3_600_000 : 86_400_000;
+  return Number.isFinite(diff) ? step + Math.round(diff / step) : 0;
+};
 
 /** Flat objects (a row's place, the file Bot) made anew on each render of the log: equal when every field is. */
 const sameFlat = <O extends object>(a: O | null | undefined, b: O | null | undefined): boolean =>
@@ -380,8 +394,8 @@ export const LogItem = memo(function LogItem({ row: r, place, facts, claudeSessi
       <div className={s.byline}>
         {r.peer ? <SenderLine peer={{ ...r, peer: r.peer }} /> : r.kind === 'user'
           ? <SenderLine line={senderLine((k, p) => t(k as never, p), r.sender)} />
-          : <bdi className={s.author}>{botName ? <BotMark name={botName} size="reply" /> : <Icon name="hoody-bots" size="sm" />}{botName || t('activity.bot')}</bdi>}
-        <span className={s.time}>{r.kind === 'user' && r.voice && !r.peer ? `${voiceMarkText(t, r.voice)} · ` : ''}<When at={r.at} /></span>
+          : <bdi className={s.author}><BotNameCard name={botName || t('activity.bot')}>{botName ? <BotMark name={botName} size="reply" /> : <Icon name="hoody-bots" size="sm" />}{botName || t('activity.bot')}</BotNameCard></bdi>}
+        <span className={s.time}>{r.kind === 'user' && r.voice && !r.peer ? `${voiceMarkText(t, r.voice)} · ` : ''}<MessageTimeCard at={r.at} /></span>
         {!reading && <MessageCopy text={copied} at="line" />}
       </div>
       {/* A message of files only has no text line. */}
@@ -452,6 +466,16 @@ function useSteppedReply(text: string, done: boolean): string {
   return long && stepped && text.startsWith(step) ? step : text;
 }
 
+/** A stretch of the log's rows, handed to React as one: a render of a long log compares the rows' props here, without an element for
+ *  each row. Only a part with something new in it goes on to its rows, and of those only the new ones are drawn (LogItem). */
+const LogPart = memo(function LogPart({ rows }: { rows: readonly LogItemProps[] }) {
+  return <>{rows.map((props) => <LogItem key={props.row.seq} {...props} />)}</>;
+}, (a, b) => a.rows.length === b.rows.length && a.rows.every((x, i) => sameItem(x, b.rows[i]!)));
+/** The part a row stands in comes from its own number, so it never changes: a row that moved to another part would be another
+ *  element, with its opened report and the keyboard gone. */
+const PART_ROWS = 25;
+const partOf = (seq: number): number => Math.floor(seq / PART_ROWS);
+
 /** The Bot's reply as its session writes it: read-only, from the Bot's current session only; the log row replaces it. A
  *  reply that ended (`done`, its row on its way) says no more that it is being written: the Bot's plain name, no caret. Nor
  *  does it say so where the conversation's line does (`lined`): there its head is the saved message's from the start. */
@@ -485,6 +509,8 @@ export interface LineSaid {
   more: string;
   since: number | null;
   task?: Delegate;
+  /** The tasks that wait on the person, alone ("1 task needs approval"): what a line too narrow for the words says, whole. */
+  asks?: string;
 }
 
 /** The line's words, from what activityState says. One task at work is named, and the time is its own; more are counted beside
@@ -493,6 +519,10 @@ export function lineWords(t: T, l: LineTarget, work: LineWork = {}): LineSaid {
   const bg = backgroundWordsOf(work.tasks, work.busyCount);
   const all = bg ? backgroundWords(bg, t) : '';
   const say = (words: string, more = ''): LineSaid => ({ words, name: null, meta: null, more, since: null });
+  const waiting = bg?.kind === 'tasks' ? bg.bg.waiting : 0;
+  // Beside words that say the Bot works only what waits is said of the tasks, not a second "working".
+  const waits = waiting > 0 && bg?.kind === 'tasks' ? backgroundWords({ kind: 'tasks', bg: { ...bg.bg, working: 0 } }, t) : '';
+  const asks = waits ? { asks: waits } : {};
   switch (l.k) {
     case 'offline':
       return say(t(l.work ? 'line.offlineWork' : 'line.offline'));
@@ -504,15 +534,12 @@ export function lineWords(t: T, l: LineTarget, work: LineWork = {}): LineSaid {
     case 'queued':
       return say(t('line.queued', { count: l.count ?? 1 }));
     case 'waiting':
-      return say(t('status.waiting'), all);
+      return { ...say(t('status.waiting'), all), ...asks };
     default:
       break;
   }
   const meta = l.queued ? [t('line.metaQueued', { count: l.queued })] : null;
   if (l.k === 'stopping') return { ...say(t('line.stopping'), all), meta };
-  const waiting = bg?.kind === 'tasks' ? bg.bg.waiting : 0;
-  // Beside words that say the Bot works only what waits is said of the tasks, not a second "working".
-  const waits = waiting > 0 && bg?.kind === 'tasks' ? backgroundWords({ kind: 'tasks', bg: { ...bg.bg, working: 0 } }, t) : '';
   // The Bot is idle itself: a task that waits on the person comes first, and with it nothing is timed; so does a count alone.
   if (l.k === 'tasks' && bg && (waiting > 0 || bg.kind === 'active')) return { ...say(all), meta };
   const atWork = work.tasks?.filter((d) => d.state === 'working') ?? [];
@@ -521,9 +548,10 @@ export function lineWords(t: T, l: LineTarget, work: LineWork = {}): LineSaid {
   const one = l.k !== 'writing' && atWork.length === 1 ? atWork[0] : undefined;
   if (one) {
     const name = taskTitle(one, t);
-    return { words: t('line.workingOn', { task: name }), name, meta, since: first, task: one, more: waits };
+    return { words: t('line.workingOn', { task: name }), name, meta, since: first, task: one, more: waits, ...asks };
   }
   return {
+    ...asks,
     words: t(l.k === 'writing' ? 'line.writing' : 'line.working'),
     name: null,
     meta,
@@ -569,14 +597,11 @@ interface Props extends RailProps, LogProps {
   detailsSheet?: boolean;
   /** Closes the Details panel (its Close button; the keyboard goes back to the header's Details button). */
   onDetails?: (open: boolean) => void;
-  /** The Bot's Feed stands beside the conversation (links.ts feedSide), as a drawer where there is no room for both (`feedSheet`). */
-  feed?: boolean;
-  feedSheet?: boolean;
-  /** Opens it, at the Feed that was pressed, and closes it; not given where it cannot stand here (InFeed.tsx useFeedBeside). */
-  onFeed?: ((open: boolean, feed?: string) => void) | undefined;
-  /** Which Feed the panel shows ('': none was named), and the word that another one was chosen in it. */
-  feedShown?: string;
-  onShowFeed?: (feed: string) => void;
+  /** Opens the tab "Feed" at the Feed that was pressed; without it nothing is said of Feeds here. */
+  onFeed?: (feed: string) => void;
+  /** The Feed stands beside the conversation, in the place of Details: the one it shows ('': none was named), the word that another
+   *  one was chosen in it, and its Close. */
+  side?: { feed: string; onFeed: (feed: string) => void; onClose: () => void } | undefined;
   /** Filled with the log's reveal (FollowProps.revealRef): the host brings the panel it opened on screen. */
   revealRef?: MutableRefObject<((el: HTMLElement | null) => void) | null>;
   /** The composer (Say): the Bot's own conversation, docked at the bottom of the tab under the log and the rail, held at the
@@ -629,7 +654,7 @@ interface Props extends RailProps, LogProps {
 let threadMounts = 0;
 const threadDoc = Math.random().toString(36).slice(2, 10);
 
-export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, onOpenArchive, composer, tail, tailDone, placeOf, taskFacts, card, onAskCard, decided, notes, waiting, waitingFor, working, line, turnAt = null, work, onStop, onStopTask, waits = null, saidAt = null, details = false, detailsSheet = false, onDetails, feed = false, feedSheet = false, onFeed, feedShown = '', onShowFeed, revealRef, computerName, onUseFree, bot, ...rail }: Props) {
+export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, onOpenArchive, composer, tail, tailDone, placeOf, taskFacts, card, onAskCard, decided, notes, waiting, waitingFor, working, line, turnAt = null, work, onStop, onStopTask, waits = null, saidAt = null, details = false, detailsSheet = false, onDetails, onFeed, side, revealRef, computerName, onUseFree, bot, ...rail }: Props) {
   const t = useStrings(strings);
   const [tasks, setTasks] = useSearchParam('tasks');
   const log = { page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, onOpenArchive };
@@ -659,6 +684,7 @@ export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoad
   // The named task's card stands on the line for as long as the line names that task.
   const lineFacts = said?.task ? taskFacts?.get(said.task.sessionId) : undefined;
   const web = hostEnv().browserPage === true;
+  const phone = useIsPhone() && web;
   const name = activityBotName(bot);
   // The Bot's own picture, as beside its messages, alive while it works; a lost connection is not the Bot's doing (the loader),
   // and a queue is the messages' (the clock).
@@ -668,7 +694,7 @@ export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoad
   const stopTask = !onStop && onStopTask && line?.k === 'tasks' ? said?.task : undefined;
   const stop = onStop ?? (stopTask && onStopTask ? () => onStopTask(stopTask.sessionId) : undefined);
   const inspector = details && web && !detailsSheet;
-  const facts = details && <Rail bot={bot} {...rail} onOpenFeed={onFeed && ((one) => onFeed(true, one))} />;
+  const facts = details && <Rail bot={bot} {...rail} onFeed={onFeed} />;
   const needsShown = !!card && !!waiting && !cardSeen;
   const awayWords = said ? [said.words, said.more].filter((w) => w !== '').join(' · ') : '';
   const away = said && !lineSeen && line?.k !== 'waiting' ? { mark: picture, words: awayWords, name: t('line.jump', { line: awayWords }) } : null;
@@ -718,8 +744,12 @@ export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoad
     if (now && now !== document.body) return;
     chatBox.current?.focus();
   }, [web, stopHere]);
+  // What stands beside the conversation, its width, and the line one reads kept in its place as it comes and goes.
+  const beside = inspector ? 'details' : side && web ? 'feed' : null;
+  const panel = usePanelWidth(root, beside);
+  useKeptPlace(root, beside ?? 'alone');
   return (
-    <div ref={root} className={s.activity} data-activity="" data-inspecting={inspector || (feed && !feedSheet) || undefined} data-feeding={(feed && !feedSheet) || undefined}>
+    <div ref={root} className={s.activity} data-activity="" data-inspecting={beside !== null || undefined} data-feeding={beside === 'feed' || undefined} style={beside ? panel.style : undefined}>
       <div className={s.thread} data-scroll-restoration-id={restoreId}>
         {details && !web && (
           <aside className={s.details} data-details-panel="" aria-label={t('rail.details')} tabIndex={-1}>
@@ -754,15 +784,12 @@ export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoad
                 since={said?.since}
                 left={left}
                 meta={said?.meta}
+                moreFirst={!!said?.asks}
                 // Always there on the web (its status region says the end of the work); a terminal draws its label or nothing.
-                more={work && (web || !!said?.more) ? <BackgroundWork {...work} label={said?.more ?? ''} lineSays={said !== null} /> : null}
+                more={work && (web || !!said?.more) ? <BackgroundWork {...work} label={(phone && said?.asks) || (said?.more ?? '')} lineSays={said !== null} /> : null}
                 // The named task's card (web), then Stop.
-                end={(web && lineFacts) || stop ? (
-                  <>
-                    {web && lineFacts ? <TaskAbout facts={lineFacts} /> : null}
-                    {stop ? <Button size="sm" variant="ghost" onPress={stop} aria-label={t('line.stopName', { name: stopTask ? taskTitle(stopTask, t) : name })} data-line-end="" data-bare-words="">{t('bot.stop')}</Button> : null}
-                  </>
-                ) : undefined}
+                about={web && lineFacts ? <TaskAbout facts={lineFacts} /> : null}
+                end={stop ? <Button size="sm" variant="ghost" onPress={stop} aria-label={t('line.stopName', { name: stopTask ? taskTitle(stopTask, t) : name })} data-line-end="" data-bare-words="">{t('bot.stop')}</Button> : undefined}
               />
             </div>
           ) : undefined}
@@ -788,6 +815,7 @@ export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoad
       </div>
       {inspector && (
         <aside className={s.inspector} data-details-panel="" aria-label={t('rail.details')} tabIndex={-1}>
+          <PanelEdge width={panel} of="details" onClose={() => onDetails?.(false)} />
           <PanelFrame
             title={t('rail.details')}
             actions={<IconButton icon="x" label={t('details.close')} onPress={() => onDetails?.(false)} />}
@@ -802,12 +830,13 @@ export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoad
           <div data-details-panel="">{facts}</div>
         </Drawer>
       )}
-      {feed && <FeedPanel botKey={bot.key} name={bot.name} feed={feedShown} sheet={feedSheet} onFeed={(one) => onShowFeed?.(one)} onClose={() => onFeed?.(false)} />}
+      {side && beside === 'feed' && <FeedSide key={bot.key} botKey={bot.key} feed={side.feed} width={panel} onFeed={side.onFeed} onTab={() => onFeed?.(side.feed)} onClose={side.onClose} />}
+      {web && !details && beside === null && !detailsSheet && onDetails && <PanelOpener onOpen={() => onDetails(true)} />}
       {/* Keep the composer last in the tab order, aligned with the thread beside the inspector. */}
       {composer && (
         <div className={s.sayDock} data-say-dock="">
           {/* Beside the conversation the Feed says all of this itself. */}
-          {!(feed && !feedSheet) && <InFeedLine botKey={bot.key} onBeside={onFeed && ((one) => onFeed(true, one))} />}
+          {onFeed && beside !== 'feed' && <InFeedLine botKey={bot.key} onOpen={onFeed} />}
           {notes}
           {lagDocked && <LagBand page={page} error={error} onRetry={onRetry} />}
           {/* On the web the dock sets the gaps between its rows: its bars sit flush in the column, and Jump to newest draws
@@ -880,16 +909,18 @@ interface FollowProps {
 
 export function ActivityLog({ botName, fileBot, page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, hideTasks, onHideTasks, onOpenArchive, composer, tail, tailDone = false, placeOf, taskFacts, working, line, lineSays = false, onLineSeen, waits = null, waitingRow, card, decided, lagBand = true, lined = false, onBehind, onCardSeen, jumpRef, chatBox, showCardRef, revealRef, followRef, saidAt = null, claudeSession = null, agyLead = false, reading = false, standsFor = null, cardFor = null }: LogProps & FollowProps & { /** The id of the request whose card is `card`: its open row is not said twice. */ cardFor?: string | null; /** The row the card stands in place of (PlanCard): not said twice. */ standsFor?: number | null; agyLead?: boolean; fileBot?: FileBot; hideTasks: boolean; onHideTasks: (hide: boolean) => void; composer?: ReactNode; tail?: string | null; tailDone?: boolean; placeOf?: (row: LogRow) => RowPlaceView | null; taskFacts?: ReadonlyMap<string, TaskFacts>; /** The Bot's current Claude Code conversation (logic.ts claudeSessionOf), for the words of its rows. */ claudeSession?: string | null }) {
   const t = useStrings(strings);
-  // No timer of its own: the time at this render, in steps (a row's relative time moves on with the log's renders, as before).
-  const clock = Math.floor(useNow(false) / WHEN_STEP_MS);
+  // No timer of its own: the time at this render (a row's relative time moves on with the log's renders, whenStep).
+  const now = useNow(false);
   const colRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
-  const kept = hideTasks && page ? page.rows.filter((r) => !isTaskUpdate(r.kind)) : page?.rows;
+  const pageRows = page?.rows;
+  const rows = useMemo(() => pageRows && withoutWentAgain(pageRows), [pageRows]);
+  const kept = hideTasks && rows ? rows.filter((r) => !isTaskUpdate(r.kind)) : rows;
   // The failed row the card at the end stands in place of (PlanCard) is not said twice.
   const unsaid = standsFor !== null ? kept?.filter((r) => r.seq !== standsFor) : kept;
   const shown = useMemo(() => unsaid && withoutCard(unsaid, cardFor), [unsaid, cardFor]);
-  const told = useMemo(() => toldLater(shown ?? []), [shown]);
-  const hidden = (page?.rows.length ?? 0) - (kept?.length ?? 0);
+  const told = useMemo(() => new Set([...toldLater(shown ?? []), ...updatedSince(shown ?? [])]), [shown]);
+  const hidden = (rows?.length ?? 0) - (kept?.length ?? 0);
   const firstSeq = shown?.[0]?.seq ?? null;
   const lastSeq = shown?.[shown.length - 1]?.seq ?? null;
   const tailLen = tail?.length ?? 0;
@@ -1039,8 +1070,12 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
     // The reader's place is kept, and so is whether they were followed.
     wasEnd.current = onEnd(sc) || (wasEnd.current && (atEnd(sc) || atCard(sc)));
   }, [firstSeq]);
+  // The box that scrolls the log, as its last scroll or resize found it (below): looking for it reads the style of every element
+  // above the log, which a new row or a token of a reply need not wait for.
+  const scRef = useRef<HTMLElement | null>(null);
+  const scroller = useCallback(() => (scRef.current?.isConnected ? scRef.current : scrollerOf(colRef.current)), []);
   useLayoutEffect(() => {
-    const sc = scrollerOf(colRef.current);
+    const sc = scroller();
     if (!sc) return;
     // Followed while the reader is at the end, and again once the log ends where they stand (its content got shorter).
     if (wasEnd.current || onEnd(sc)) {
@@ -1054,7 +1089,7 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
       moveHead(colRef.current, sc, null);
     }
     measureCard();
-  }, [lastSeq, tailLen, workingShown.phase, hasCard, setBehind, measureCard, toLatest]);
+  }, [lastSeq, tailLen, workingShown.phase, hasCard, setBehind, measureCard, toLatest, scroller]);
   useEffect(() => hearReaderInput(), []);
   // How far the reader has moved down since they last moved up: the head goes after a few px, not on a finger's tremble.
   const downBy = useRef(0);
@@ -1062,7 +1097,6 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
   // scrolling and an ancestor takes over (ListDetailPage.module.css). So the scroll is heard at the document (scroll events
   // do not bubble; the capture phase sees every one) and the scroller is asked again at each event. A new scroller starts
   // from where it stands (`last` is its own).
-  const scRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     scRef.current = scrollerOf(colRef.current);
     const onScroll = (e: Event) => {
@@ -1138,7 +1172,7 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
     });
   }, [setBehind, measureCard]);
   const toNewest = useCallback((): boolean => {
-    const sc = scrollerOf(colRef.current);
+    const sc = scroller();
     if (!sc) return false;
     placed.current = null;
     toLatest(sc);
@@ -1148,7 +1182,7 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
     measureCard();
     moveHead(colRef.current, sc, 'down');
     return true;
-  }, [setBehind, measureCard, toLatest]);
+  }, [setBehind, measureCard, toLatest, scroller]);
   // Somebody who sends a message wants to see it and its answer, also from the middle of an old one. The keyboard stays put.
   const saidSeen = useRef(saidAt);
   useLayoutEffect(() => {
@@ -1259,6 +1293,17 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
   // The waiting message's own row: the person's newest since it was sent; null until the thread has it.
   const waitsAt = waits ? (shown?.findLast((r) => r.kind === 'user' && !r.peer && r.seq > waits.after)?.seq ?? null) : null;
 
+  const parts: { id: number; rows: LogItemProps[] }[] = [];
+  shown?.forEach((r, i) => {
+    const before = shown[i - 1];
+    let part = parts.at(-1);
+    if (!part || partOf(r.seq) > part.id) parts.push(part = { id: partOf(r.seq), rows: [] });
+    part.rows.push({
+      row: r, clock: whenStep(r.at, now), botName, fileBot, place: placeOf?.(r), facts: r.sessionId ? taskFacts?.get(r.sessionId) : undefined, claudeSession, agyLead,
+      told: told.has(r.seq), grouped: r.kind === 'channel' && before?.kind === 'channel', waits: r.seq === waitsAt, ...(reading ? { reading, space: spaceOf(before, r) } : {}),
+    });
+  });
+
   return (
     <ReportPlace.Provider value={keepPlace}>
       <div ref={colRef} className={s.logCol} data-reading={reading ? '' : undefined} data-last={after ?? undefined}>
@@ -1308,23 +1353,7 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
               </div>
             )}
             <ol className={s.log} aria-label={t('activity.title')} onFocus={(e) => revealControl(e.target)} data-reading={reading ? '' : undefined}>
-              {(shown ?? []).map((r, i) => (
-                <LogItem
-                  key={r.seq}
-                  clock={clock}
-                  botName={botName}
-                  fileBot={fileBot}
-                  row={r}
-                  place={placeOf?.(r)}
-                  facts={r.sessionId ? taskFacts?.get(r.sessionId) : undefined}
-                  claudeSession={claudeSession}
-                  agyLead={agyLead}
-                  told={told.has(r.seq)}
-                  grouped={i > 0 && r.kind === 'channel' && shown?.[i - 1]?.kind === 'channel'}
-                  waits={r.seq === waitsAt}
-                  {...(reading ? { reading, space: spaceOf(shown?.[i - 1], r) } : {})}
-                />
-              ))}
+              {parts.map(({ id, rows }) => <LogPart key={id} rows={rows} />)}
             </ol>
           </>
         )}

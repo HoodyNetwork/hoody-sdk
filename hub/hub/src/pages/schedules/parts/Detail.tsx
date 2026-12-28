@@ -15,7 +15,7 @@ import { OpNote } from './OpNote';
 import { headerParts } from './RowActions';
 import { FACT_LINES, SWITCH_SAYS_STATE } from './detailLook';
 import { type Op, isHeld, onOffUnknown } from './ops';
-import { type Zone, exprText, kindText, labelText, lastText, lastTone, nextText, runFact, scheduleText, tookText, whenText, type T } from './words';
+import { type Zone, exprText, kindText, labelText, lastText, lastTone, nextText, ruleZone, runFact, scheduleText, tookText, whenText, type T } from './words';
 
 export interface DetailProps {
   row: SchedRow;
@@ -30,8 +30,9 @@ export interface DetailProps {
   onCheck: (row: SchedRow) => void;
   onDismiss: (row: SchedRow) => void;
   onScripts?: (row: SchedRow) => void;
-  /** Absent where this load hides Bots. */
-  onChat?: (row: SchedRow) => void;
+  /** The chat a loop runs in, else its computer's Bots (RowActions Handlers): one of the two, or neither. */
+  onChat?: () => void;
+  onBots?: () => void;
   /** The page's Refresh count: a new value reads the history again. */
   historyTick?: number;
 }
@@ -148,7 +149,8 @@ function History({ row, now, zone, history, open, onOpened }: { row: SchedRow; n
   );
 }
 
-function Advanced({ row }: { row: SchedRow }) {
+/** `on`: the clock the rule's hour is kept on, when that is not the reader's (words.ts ruleZone). */
+function Advanced({ row, on }: { row: SchedRow; on: string }) {
   // One reveal belongs to one row: the parent keys this component by the row, and an answer that lands
   // after the row changed is dropped.
   const live = useRef(row.key);
@@ -177,7 +179,7 @@ function Advanced({ row }: { row: SchedRow }) {
   };
   const what = row.src === 'loop' ? t('a.showPrompt') : row.src === 'curl' ? t('a.showRequest') : t('a.show');
   const kit = row.src === 'curl' ? 'curl' : 'cron';
-  const exprMeaning = row.sched.expr ? exprText(t, kit, row.sched.expr) : null;
+  const exprMeaning = row.sched.expr ? exprText(t, kit, row.sched.expr, on) : null;
   return (
     <Stack gap={2}>
       <Facts
@@ -234,11 +236,11 @@ function Advanced({ row }: { row: SchedRow }) {
 }
 
 /** Inspector for a single schedule: facts, upcoming runs, history, and masked command/prompt reveal. */
-export function Detail({ row, now, zone, op, onPause, onDelete, onCheck, onDismiss, onScripts, onChat, historyTick = 0 }: DetailProps) {
+export function Detail({ row, now, zone, op, onPause, onDelete, onCheck, onDismiss, onScripts, onChat, onBots, historyTick = 0 }: DetailProps) {
   const t = useStrings(strings);
   const held = isHeld(op);
   const name = labelText(t, row.label);
-  const head = headerParts(t, row, held, { onDelete: () => onDelete(row), ...(onScripts ? { onScripts: () => onScripts(row) } : {}), ...(onChat ? { onChat: () => onChat(row) } : {}) });
+  const head = headerParts(t, row, held, { onDelete: () => onDelete(row), ...(onScripts ? { onScripts: () => onScripts(row) } : {}), ...(onChat ? { onChat } : {}), ...(onBots ? { onBots } : {}) });
   // Where a schedule comes from is part of the header meta, above the facts.
   const metaParts: string[] = [kindText(t, row)];
   if (row.src === 'raw') metaParts.push(t('detail.readOnly').toLowerCase());
@@ -293,8 +295,9 @@ export function Detail({ row, now, zone, op, onPause, onDelete, onCheck, onDismi
   // Whose clock the times are on is said once: over the next runs where they have a part of their own, else over History.
   const historyHelp = [...(saysRan ? [t('last.chat')] : []), ...(row.can.history && row.upcoming.length <= 1 ? [zoneWords] : [])].join(' ');
   const advancedHelp = row.src === 'loop' ? t('d.advancedHelp.loop') : row.src === 'curl' ? t('d.advancedHelp.curl') : row.src === 'exec' ? undefined : t('d.advancedHelp');
+  const on = ruleZone(zone, row, now);
   const facts = [
-    { label: t('fact.schedule'), value: scheduleText(t, row) },
+    { label: t('fact.schedule'), value: scheduleText(t, row, on) },
     ...(row.target && row.label.k !== 'web' ? [{ label: kindText(t, row), value: t('label.webHost', row.target) }] : []),
     // Several known runs have a part of their own below; one is a line here. Whose clock it is written on is said beside it
     // where History, which says it otherwise, has no runs to show.
@@ -362,7 +365,7 @@ export function Detail({ row, now, zone, op, onPause, onDelete, onCheck, onDismi
             </SubSection>
           )}
           <SubSection title={t('detail.advanced')} {...(advancedHelp ? { description: advancedHelp } : {})}>
-            <Advanced key={row.key} row={row} />
+            <Advanced key={row.key} row={row} on={on} />
           </SubSection>
         </Stack>
       </DetailBody>

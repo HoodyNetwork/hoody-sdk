@@ -129,7 +129,7 @@
   "q.ai_access.v1.o.chatgpt_sub": "Una suscripción a ChatGPT",
   "q.ai_access.v1.o.gemini": "Gemini",
   "q.ai_access.v1.o.copilot": "GitHub Copilot",
-  "q.ai_access.v1.o.cursor": "Cursor",
+  "q.ai_access.v1.o.cursor": "Grok Build (Cursor)",
   "q.ai_access.v1.o.api_key": "Una clave de API de un proveedor de IA",
   "q.ai_access.v1.o.none": "Ninguna aún",
   "q.ai_access.v1.o.other": "Otra cosa",

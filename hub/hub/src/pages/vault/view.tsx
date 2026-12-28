@@ -27,6 +27,7 @@ import {
   statusPillMetrics,
   createColumnHelper,
   formatBinaryBytes,
+  keepUnits,
   lazyPanel,
   useDataView,
   useDrawerParam,
@@ -310,7 +311,7 @@ function AccountVault() {
           partition: partitionName,
           entries: t('count', { count: s.totalKeys }),
           size: formatBinaryBytes(s.totalBytes),
-          used: t('stats.usedValue', { percent: Math.round(s.usedPercent), detail: t('stats.usedDetail', { limit: s.limitMb }) }),
+          used: t('stats.usedValue', { percent: Math.round(s.usedPercent), detail: keepUnits(t('stats.usedDetail', { limit: s.limitMb })) }),
         })}
       </RowNote>
       <InfoTip text={partitionHelp} subject={partitionName} />

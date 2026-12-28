@@ -8,6 +8,7 @@ import { opsStore } from './parts/ops';
 import page from './page';
 import type * as Data from './data';
 import strings from './strings.en.json';
+import { box, createIn, fillCommand, newWindow, pickKind } from './testNew';
 import { pickRuns } from './testRuns';
 
 const raw = (defaultFixtures.states.many.schedules as { data: RawSchedules }).data;
@@ -104,24 +105,22 @@ describe('schedules: a save is shown only by its own editor', () => {
 
   it("a create whose baseline read ends after a computer switch shows nothing in the next computer's editor", async () => {
     const r = await renderPage(page, { path: '/schedules?edit=new' });
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp(strings['new.cmd']) }));
-    await userEvent.type(screen.getByLabelText(strings['e.name']), 'cleanup');
-    await userEvent.type(screen.getByLabelText(strings['e.cmd']), '/usr/local/bin/cleanup.sh');
+    const a = await fillCommand('/usr/local/bin/cleanup.sh');
     let release!: () => void;
     w.readGate = new Promise((res) => { release = res; });
-    await userEvent.click(screen.getByRole('button', { name: strings['ed.create'] }));
+    await userEvent.click(createIn(a));
 
     // Another computer, and its own new schedule, while A's baseline read is out.
     w.computer = 'c-b';
     await act(async () => { r.router.history.push('/schedules?edit=new&x=1'); });
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp(strings['new.cmd']) }));
-    const nameB = screen.getByLabelText(strings['e.name']);
-    await userEvent.type(nameB, 'other');
+    const b = await newWindow();
+    await pickKind(b, 'command');
+    await userEvent.type(box(b, 'command'), 'other');
 
     await act(async () => { release(); await w.readGate; });
     expect(w.saves).toEqual([]);
     expect(document.querySelector('[data-outcome="not_sent"]')).toBeNull();
     expect(document.querySelector('form [data-busy], [data-busy]')).toBeNull();
-    expect(screen.getByLabelText(strings['e.name'])).toHaveValue('other');
+    expect(box(await newWindow(), 'command')).toHaveValue('other');
   });
 });

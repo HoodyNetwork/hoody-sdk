@@ -1,7 +1,11 @@
-/* PopoverBody: the part of a popover's content that scrolls; PopoverFooter stays pinned under it, under a hairline. */
+/* PopoverBody: the part of a popover's content that scrolls; PopoverFooter stays pinned under it, under a hairline. The bar
+   stands in the popover's own padding (as with [data-bar-beside] in kit/base.css), so the content ends where the footer
+   does, with a bar and without one. */
 .body {
   flex: 1 1 auto;
   min-block-size: 0;
+  margin-inline-end: calc(-1 * var(--pad-surface));
+  padding-inline-end: max(var(--sp-2), calc(var(--pad-surface) - var(--bar-room)));
 }
 
 .footer {

@@ -193,6 +193,7 @@ const subs: Subscription[] = W.billing.subscriptions.map((x) => {
     auto_renew: x.autoRenew,
   };
 });
+const hoursFromNow = (h: number): string => new Date(Date.now() + h * 3_600_000).toISOString();
 /** A made-up subscription on a server of its own (not one of the world's), at place i of a long list. */
 const padSub = (i: number): Subscription => ({ ...subs[0]!, id: `sub_pad${i}`, server_id: (0x5e2000 + i).toString(16).padStart(24, '0'), server_name: `pad-${i}`, server_display_name: null });
 // A full page of subscriptions (one read): the world's two, then made-up ones on other servers.
@@ -548,12 +549,30 @@ export const listReads = { n: 0 };
 /** The paged subscriptions reads (subs.paged): each read's offset, how many reads of the subs.failAt page fail before one
  *  answers, and whether the subs.grow list has grown. A test sets them back before it renders. */
 export const subsReads = { offsets: [] as number[], fail: 0, grown: false };
-interface Opts { domainCheck?: 'started' | 'idle' | 'soon' | 'wait' | 'lost' | 'fail'; rebootLost?: boolean; desktopEnvs?: unknown; desktopSessions?: unknown; projectsLater?: { keep: readonly number[] }; listLater?: { drop: number }; projectReadLater?: { place: number; name: string; color: string }; subs?: { later?: boolean; readyLater?: boolean; rows?: readonly Subscription[]; total?: number | 'none' | 'text'; malformed?: boolean; paged?: boolean; slow?: boolean; failAt?: number; grow?: boolean; lateTotal?: number; shortFirst?: boolean }; listAddsCreated?: boolean; createdListHeld?: boolean; madeTwin?: boolean; createdReadFails?: boolean; createHeld?: boolean; createDelayMs?: number; memberWrite?: 'lost' | 'lostApplied' | 'lostLate' | 'exists' | 'notFound' | 'refused' | 'gone'; members?: 'people' | 'peopleFull' | 'peopleLab' | 'peopleLab7' | 'peopleLabCut' | 'peopleMember' | 'labAsread' | 'labAsedit' | 'labAsdelete' | 'peopleOdd' | 'peopleUnknownOnly' | 'peopleNoTotal' | 'people250' | 'people1200' | 'fail'; memberPageFails?: number; projectRules?: keyof typeof PROJECT_DOCS | 'fail' | 'level' | 'hold'; computers?: readonly Computer[]; apiCount?: readonly Computer[]; countDown?: boolean; projectRead?: 'gone' | 'goneSlow' | 'there' | 'thereSlow' | 'down'; listDropsDeleted?: boolean; countLateZero?: boolean; countZeroFor?: number; countSlowAt?: number; servers?: readonly Server[]; zero?: Parameters<typeof setupFixtures>[0]; zeroHold?: { denied?: boolean; claim?: boolean; ahead?: boolean; ready?: boolean; refusedMessage?: string }; failedSetup?: boolean; myIp?: string; accessGroup?: string; freshScope?: string; accessOnce?: boolean; realmProjects?: readonly number[]; projectReadHangs?: boolean; projectReadMoves?: boolean; projectsSlowLater?: boolean; accessShut?: boolean; accessPut?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther'; scopeLateAfterWrite?: boolean; accessStepLost?: { at: number; applied: boolean }; accessStepStale?: number; accessStepSlow?: number; accessWildOld?: boolean; accessReadFails?: { after: number; reads: number }; accessStepVersioned?: boolean; accessStepLostLate?: number; accessStepForeignAfter?: number; accessStepStaleOther?: number; own?: OwnState; accessClear?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther' | 'lostRecreate' | 'doneRecreate' | 'doneThenFail'; projectPut?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther'; projectOwn?: readonly string[]; projectListFails?: boolean; projectListTotal?: number; projectListRefused?: boolean; projectListMalformed?: 'row' | 'status' | 'total'; listMalformed?: boolean | 'afterEmpty'; projectRows?: readonly ProjectRow[]; computerRead?: 'gone' | 'there' | 'down'; }
+interface Opts { domainCheck?: 'started' | 'idle' | 'soon' | 'wait' | 'lost' | 'fail'; rebootLost?: boolean; desktopEnvs?: unknown; desktopSessions?: unknown; projectsLater?: { keep: readonly number[] }; listLater?: { drop: number }; projectReadLater?: { place: number; name: string; color: string }; subs?: { later?: boolean; readyLater?: boolean; rows?: readonly Subscription[]; total?: number | 'none' | 'text'; malformed?: boolean; paged?: boolean; slow?: boolean; failAt?: number; grow?: boolean; lateTotal?: number; shortFirst?: boolean }; listAddsCreated?: boolean; createdListHeld?: boolean; madeTwin?: boolean; createdReadFails?: boolean; createHeld?: boolean; createDelayMs?: number; memberWrite?: 'lost' | 'lostApplied' | 'lostLate' | 'exists' | 'notFound' | 'refused' | 'gone'; members?: 'people' | 'peopleFull' | 'peopleLab' | 'peopleLab7' | 'peopleLabCut' | 'peopleMember' | 'labAsread' | 'labAsedit' | 'labAsdelete' | 'peopleOdd' | 'peopleUnknownOnly' | 'peopleNoTotal' | 'people250' | 'people1200' | 'fail'; memberPageFails?: number; projectRules?: keyof typeof PROJECT_DOCS | 'fail' | 'level' | 'hold'; computers?: readonly Computer[]; apiCount?: readonly Computer[]; countDown?: boolean; projectRead?: 'gone' | 'goneSlow' | 'there' | 'thereSlow' | 'down'; listDropsDeleted?: boolean; countLateZero?: boolean; countZeroFor?: number; countSlowAt?: number; servers?: readonly Server[]; zero?: Parameters<typeof setupFixtures>[0]; zeroHold?: { denied?: boolean; claim?: boolean; ahead?: boolean; ready?: boolean; refusedMessage?: string }; failedSetup?: boolean; myIp?: string; accessGroup?: string; freshScope?: string; accessOnce?: boolean; realmProjects?: readonly number[]; projectReadHangs?: boolean; projectReadMoves?: boolean; projectsSlowLater?: boolean; accessShut?: boolean; accessSeed?: keyof typeof ACCESS_DOCS; accessPut?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther'; scopeLateAfterWrite?: boolean; accessStepLost?: { at: number; applied: boolean }; accessStepStale?: number; accessStepSlow?: number; accessWildOld?: boolean; accessReadFails?: { after: number; reads: number }; accessStepVersioned?: boolean; accessStepLostLate?: number; accessStepForeignAfter?: number; accessStepStaleOther?: number; own?: OwnState; accessClear?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther' | 'lostRecreate' | 'doneRecreate' | 'doneThenFail'; projectPut?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther'; projectOwn?: readonly string[]; projectListFails?: boolean; projectListTotal?: number; projectListRefused?: boolean; projectListMalformed?: 'row' | 'status' | 'total'; listMalformed?: boolean | 'afterEmpty'; projectRows?: readonly ProjectRow[]; computerRead?: 'gone' | 'there' | 'down'; }
 // Each computer's access rules, by its place in the list (as its proxy_permissions_scope): 0 the drawer's own
 // "only my IP" document, 1 rules set elsewhere (a password group and a hook; its project has rules too), 2 none
 // yet (the open default, version 0). The password is in the answer, as the API gives it: the page must drop it.
 // accessOnce: the first read answers, every later one fails (a re-read on reopening that does not come back).
 // accessShut: place 2 is the shut document instead (default deny, nothing else: Private).
+// accessSeed: place 0 holds one of these instead, written under names the Hub doesn't use. agent: only one address, and
+// port 8080 open to every address. foreign: a password group beside it and a hook, which no choice of the page holds.
+// people: a key link the page made, and one open website.
+const EVERY_ADDRESS = { type: 'ip', range: '0.0.0.0/0' };
+const MY_ADDRESS = { type: 'ip', range: '203.0.113.7/32' };
+const ACCESS_DOCS = {
+  agent: { groups: { everyone: EVERY_ADDRESS, 'my-ip': MY_ADDRESS }, permissions: { everyone: { http: [8080] }, 'my-ip': { '*': true, logs: true } }, default: 'deny', enable_proxy: true },
+  foreign: {
+    groups: { everyone: EVERY_ADDRESS, 'my-ip': MY_ADDRESS, partners: { type: 'password', username: 'partners', password: 'fixture-partners-password-not-shown', salt: 'fixture-salt-not-shown' } },
+    permissions: { everyone: { http: [8080] }, 'my-ip': { '*': true, logs: true }, partners: { files: true, http: [3000, 9000] } },
+    default: 'deny', enable_proxy: true, hooks: { files: [{ id: 'hook-1', url: 'https://hooks.example/files' }] },
+  },
+  people: {
+    groups: { 'hub-key-ops': { type: 'token', param: 'hub_key', value: 'fixture-key-not-shown' }, everyone: EVERY_ADDRESS },
+    permissions: { 'hub-key-ops': { '*': true, logs: true }, everyone: { http: [8080] } },
+    default: 'deny', enable_proxy: true,
+  },
+};
 const accessReads = (o: Opts) => {
   let n = 0;
   const read = (r: FixtureRequest): FixtureAnswer => {
@@ -563,6 +582,7 @@ const accessReads = (o: Opts) => {
     const id = cidOf(r);
     // A missing document answers `default: inherit` (the project's applies), as the API does.
     if ((o.own === 'missing' || o.own === 'default') && !accessStore.has(id)) accessStore.set(id, { doc: { groups: {}, permissions: {}, default: o.own === 'missing' ? 'inherit' : 'allow' }, version: o.own === 'missing' ? 0 : 3 });
+    if (o.accessSeed && id === computers[0]?.id && !accessStore.has(id)) accessStore.set(id, { doc: ACCESS_DOCS[o.accessSeed], version: 3 });
     if (accessReadFailLeft.n > 0) {
       accessReadFailLeft.n--;
       return answers.refused(500, 'SERVER_ERROR');
@@ -579,11 +599,13 @@ export const accessSends: { id: string; ifMatch: string | undefined; body: unkno
 const accessStore = new Map<string, { doc: Record<string, unknown>; version: number }>();
 // A write the API has taken but not stored yet (lostLate): it lands once `reads` more reads have answered.
 const accessLate = new Map<string, { doc: Record<string, unknown>; version: number; reads: number }>();
+/** Tests: how many of the next access writes the API refuses (400) without storing anything. */
+export const accessPutRefused = { n: 0 };
 export function resetAccess(): void {
   accessSends.length = 0;
+  accessPutRefused.n = 0;
   accessStepSends.length = 0;
   accessReadFailLeft.n = 0;
-  accessReadFailLeft.gen++;
   accessReadCount.n = 0;
   accessOnWay.reads = 0;
   accessReadHold.on = false;
@@ -741,6 +763,10 @@ const accessClears = (o: Opts) => (r: FixtureRequest): FixtureAnswer => {
 const accessWrites = (o: Opts) => (r: FixtureRequest): FixtureAnswer => {
   const id = cidOf(r);
   accessSends.push({ id, ifMatch: r.ifMatch, body: r.body });
+  if (accessPutRefused.n > 0) {
+    accessPutRefused.n--;
+    return answers.refused(400, 'VALIDATION_ERROR');
+  }
   if (o.accessPut === 'lost') return answers.lost();
   const now = accessVersion(id, o.accessShut);
   if (o.accessPut === 'stale' || r.ifMatch !== `file:v${now}`) return answers.refused(412, 'PRECONDITION_FAILED');
@@ -796,11 +822,11 @@ const accessData = (id: string, group = 'team', shut = false): Record<string, un
 // written (`applied`) or not. accessStepStale: that send answers 412 (changed elsewhere). accessStepSlow: that send
 // is written at once and answers 1.5 s later. The answers carry no file_version, as the API's step answers do (their
 // answer schema leaves it out); accessStepVersioned: they carry it. accessReadFails: after that send (from 1), the
-// next `reads` reads of the rules fail. accessStepLostLate: that send loses its answer and is written 600 ms later
-// (the automatic read-back still sees the version it was sent against). accessStepForeignAfter: right after that
+// next `reads` reads of the rules fail. accessStepLostLate: that send loses its answer and is written after two
+// more reads (the automatic read-back still sees the version it was sent against, however slow the machine is). accessStepForeignAfter: right after that
 // send is stored, another writer adds a hook (one version more), so the rules read as Advanced.
 // accessStepStaleOther: that send answers 412 because another tab just made a key group of the same name.
-export const accessReadFailLeft = { n: 0, gen: 0 };
+export const accessReadFailLeft = { n: 0 };
 /** How many reads of the access rules were answered since `resetAccess()`, for tests. */
 export const accessReadCount = { n: 0 };
 /** Tests: while `on`, reads of the access rules wait until their release is called (`resetAccess()` releases them). */
@@ -852,8 +878,7 @@ const accessSteps = (o: Opts) => (r: FixtureRequest): FixtureAnswer => {
     doc = { ...now, groups, permissions };
   }
   if (o.accessStepLostLate === accessStepSends.length) {
-    const gen = accessReadFailLeft.gen;
-    setTimeout(() => { if (accessReadFailLeft.gen === gen) accessStore.set(id, { doc, version: version + 1 }); }, 600);
+    accessLate.set(id, { doc, version: version + 1, reads: 2 });
     return answers.lost();
   }
   accessStore.set(id, { doc, version: version + 1 });
@@ -1305,6 +1330,7 @@ export const stateOpens: Readonly<Record<string, StateOpen>> = {
   paidBoughtLater: { path: '?get=1' },
   paidLaterOverFree: { path: '?get=1' },
   serversError: { path: '/servers' },
+  paidStopSoon: { path: '/servers' },
   emptyNoServer: { path: '/servers' },
   emptyNoProject: { path: '/projects' },
   projectExpired: { path: '/projects' },
@@ -1314,6 +1340,10 @@ export const stateOpens: Readonly<Record<string, StateOpen>> = {
   projectPendingSlowGone: { path: '/projects' },
   detailExpired: { path: '?sel=atlas.00a1' },
   unsizedDisk: { path: '?sel=atlas.00a1&tab=storage' },
+  accessAgent: { path: '?sel=atlas.00a1&tab=permissions' },
+  accessForeign: { path: '?sel=atlas.00a1&tab=permissions' },
+  accessPeopleSite: { path: '?sel=atlas.00a1&tab=permissions' },
+  accessTimers: { path: '?sel=atlas.00a1&tab=permissions' },
   accessOnWay: { path: '?sel=atlas.00a1&tab=permissions' },
   netSettingBlocks: { path: '?sel=atlas.00a1&tab=network' },
   // A paid server and its subscriptions are seen on Servers; a paid server's panel opens from ?server= (fra-7 by name,
@@ -1550,6 +1580,8 @@ export default defineFixtures({
      *  nothing owed: delete_at null, which the API sets only when the period is paid, so paid_through is ahead). Starting
      *  it again is free, in Billing. */
     paidHeld: [reply(serverDetailRoutes.runtime, ok({ data: { scope: 'subserver', cpu: { usage_pct: 12 }, mem: { pct: 41 }, disk: { pct: 23 } } })), ...base({ servers: listedOnly, subs: { rows: subs.map((x) => (x.id === FRA7_SUB.id ? { ...x, state: 'held', delete_at: null, active_operation_id: null, paid_through: paidAhead(x.paid_through, 'active') ?? x.paid_through } : x)) } })],
+    /** As paidSlice, with fra-7's renewal not paid six hours ago: active, its computers stop in eighteen hours. */
+    paidStopSoon: [reply(serverDetailRoutes.runtime, ok({ data: { scope: 'subserver', cpu: { usage_pct: 12 }, mem: { pct: 41 }, disk: { pct: 23 } } })), ...base({ servers: listedOnly, subs: { rows: subs.map((x) => (x.id === FRA7_SUB.id ? { ...x, state: 'active', auto_renew: true, active_operation_id: null, paid_through: hoursFromNow(-6), hold_stop_at: hoursFromNow(18), delete_at: hoursFromNow(18 + 29 * 24) } : x)) } })],
     /** 63 subscriptions read 50 at a time, and fra-7 (overdue, not in the servers list) is the 56th: on the second page. */
     subsPaged: base({ servers: listedOnly, subs: { rows: subsLong, paged: true } }),
     /** As subsPaged, with the second page failing while subsReads.fail is above 0 (each failed read takes one). */
@@ -1990,6 +2022,14 @@ export default defineFixtures({
     accessScopeMoved: base({ freshScope: 'project' }),
     /** The third computer's rules shut every address (Private). */
     accessShut: base({ accessShut: true }),
+    /** The first computer's rules as another author wrote them: only one address, and one website open to everyone. */
+    accessAgent: base({ accessSeed: 'agent' }),
+    /** The same with a password group and a hook: a form the page's choices can't hold. */
+    accessForeign: base({ accessSeed: 'foreign' }),
+    /** A key link the page made, and one website open to everyone. */
+    accessPeopleSite: base({ accessSeed: 'people' }),
+    /** The first computer lets in one address, and has a schedule of its own. */
+    accessTimers: [reply(routes.cronEntries, ok({ entries: [{ id: 'nightly' }], total: 1 })), ...base()],
     /** The rules are saved and not in force at the computer's addresses yet, for as long as the page asks. */
     accessOnWay: [reply(routes.accessRules, (r) => ok({ data: accessData(cidOf(r)), propagation: propagationOf(true) })), ...base()],
     /** Access writes: refused as changed elsewhere (412); answer lost, nothing written; written, answer lost. */

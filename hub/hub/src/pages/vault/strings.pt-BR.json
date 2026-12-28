@@ -262,7 +262,7 @@
   "faq.metadata.q": "O que são metadados?",
   "faq.metadata.a": "Suas próprias anotações em JSON, como {\"source\": \"ci\"}. Elas **não são criptografadas**, e uma alteração substitui todas.",
   "faq.export.q": "O que faz Exportar cofre?",
-  "faq.export.a": "Salva este realm ou Global em um só arquivo.\n\n- **Criptografado**: uma senha protege os valores, e os já criptografados mantêm a própria; nomes e metadados continuam legíveis.\n- **Legível**: quem tiver o arquivo pode ler os valores que não estão criptografados.",
+  "faq.export.a": "Salva este realm ou Global em um só arquivo.\n\n- **Criptografado**: uma senha protege os valores sem criptografia, e os já criptografados mantêm a própria; nomes e metadados continuam legíveis.\n- **Legível**: quem tiver o arquivo pode ler os valores que não estão criptografados.",
   "faq.export.a.terminal": "Só no **Hub web**: salva um realm ou Global em um só arquivo.",
   "action.import": "Importar entradas…",
   "import.title": "Importar para {{partition}}",

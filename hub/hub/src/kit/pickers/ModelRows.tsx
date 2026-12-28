@@ -12,8 +12,10 @@
 //   - A press on Claude, Gemini or ChatGPT before the computer was read is not lost: it is remembered by that name, for this list
 //     only, and counts as a press once the read says what the name stands for (planRows RowOf). Where that is several models, they
 //     stand there to pick from. Another press, or a read that fails, ends it. `onEarly` tells the caller that a press waits.
+//   - How hard the chosen model thinks (`think`) stands in its own row, under what that row needs, and in no other row.
 import { hostEnv } from '@core';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { hasLevelLine, ThinkLevelLine, type ThinkLevelLineProps } from '../agent/ThinkLevel';
 import { TextButton } from '../controls/Link';
 import { SrOnly } from '../data/Display';
 import { ChoiceCards } from '../forms/ChoiceCards';
@@ -24,6 +26,7 @@ import type { FormRow, RowOf } from './planRows';
 import { radiosMoveOnly } from './radioKeys';
 import type { PlanNaming } from './usePlanNaming';
 import strings from './ModelPick.strings.en.json';
+import s from './ModelRows.module.css';
 
 /** What is said above the rows while a plan or a provider pressed by its plain name is connected and no model of it is picked: its
  *  models stand there (`pick` after a sign-in, `pickKey` after a key), are being read, or were not named (`noneNamed`: its own
@@ -56,6 +59,11 @@ export interface ModelRowsProps {
   status?: RowPick;
   /** What the chosen row still needs, drawn inside it. */
   under?: ReactNode;
+  /** The plan whose sign-in goes on, or is done, in the row in use (usePlanStep): the row says whose plan it is, never "Sign in". What
+   *  goes on is said once, in `under`. */
+  step?: 'claude' | 'antigravity';
+  /** How hard the model in use thinks: a line in its row. Absent, null, without levels, or while a `step` goes on there: no line. */
+  think?: ThinkLevelLineProps | null | undefined;
   /** The provider that is being connected in `under` (RowSetup): until the caller takes it away the row stays the same element, also when
    *  the read that says "connected" gives it a model's own name, for what stands in it still has to say that the model is ready. */
   setupOf?: string;
@@ -74,7 +82,7 @@ export interface ModelRowsProps {
   isDisabled?: boolean;
 }
 
-export function ModelRows({ label, rows, loading = false, value: inUse, onPick, status, under, setupOf, onMore, onLook, looking = false, onEarly, pressFor = '', isDisabled }: ModelRowsProps) {
+export function ModelRows({ label, rows, loading = false, value: inUse, onPick, status, under, step, think, setupOf, onMore, onLook, looking = false, onEarly, pressFor = '', isDisabled }: ModelRowsProps) {
   const t = useStrings(strings);
   /** The row whose reason was asked for by a press. */
   const [asked, setAsked] = useState<string | null>(null);
@@ -145,8 +153,10 @@ export function ModelRows({ label, rows, loading = false, value: inUse, onPick, 
     if (!r.why || r.spec !== asked) return undefined;
     return r.why === 'reading' || outNow(r) ? t('fld.checking') : t(`row.why.${r.why}`, { name: r.label });
   };
-  const lineOf = (r: FormRow): string | undefined => reasonOf(r) ?? (r.mark === 'none' ? undefined : t(`row.${r.mark}`));
+  const lineOf = (r: FormRow): string | undefined => reasonOf(r) ?? (step !== undefined && r.spec === value ? t(`row.${step}`) : r.mark === 'none' ? undefined : t(`row.${r.mark}`));
   const told = rows.map(reasonOf).find((x) => x !== undefined);
+  const level = step === undefined && hasLevelLine(think) ? <div className={s.level}><ThinkLevelLine {...think} isDisabled={think.isDisabled || isDisabled} /></div> : null;
+  const inRow = under != null && level ? <Stack gap={2}>{under}{level}</Stack> : under ?? level;
   return (
     <Stack gap={2}>
       {pick !== undefined && !loading && <StatusLine>{pick.say === 'reading' ? t('row.reading') : t(`row.${pick.say}`, { name: pick.name, missing: pick.missing ?? '' })}</StatusLine>}
@@ -167,7 +177,7 @@ export function ModelRows({ label, rows, loading = false, value: inUse, onPick, 
             name: r.label,
             icon: r.icon,
             line: lineOf(r),
-            ...(r.spec === value && !waits && under != null ? { detail: under, detailWide: true } : {}),
+            ...(r.spec === value && !waits && inRow != null ? { detail: inRow, detailWide: true } : {}),
           }))}
         />
       </div>

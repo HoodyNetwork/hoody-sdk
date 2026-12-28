@@ -1,0 +1,48 @@
+/* A row's tile: the kind's sign, or the photo itself. As large as a finger needs on a touch screen, smaller beside a mouse. Its
+   corners and its fill are the table's (kit/data/DataTable.module.css). */
+.tile,
+.small {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: var(--sp-8);
+  block-size: var(--sp-8);
+  overflow: hidden;
+}
+
+.small {
+  inline-size: calc(var(--sp-6) + var(--sp-1));
+  block-size: calc(var(--sp-6) + var(--sp-1));
+}
+
+@media (pointer: coarse) {
+  .tile {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+}
+
+/* An Icons tile's picture fills the room the kit gives it there; a photo has the tile's corners. */
+.art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+}
+
+/* The tile keeps its size, so the picture fills it and what does not fit is cut at its edges. */
+.photo {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* A list row has the large tile beside its two lines: the one in the name's line is for a table's row. */
+tr:has(.tile) .small {
+  display: none;
+}

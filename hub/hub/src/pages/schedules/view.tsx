@@ -8,22 +8,24 @@ import {
 import { AgentSignIn, useAgentSignIn, type SignInComp } from '@app/AgentSignIn';
 import { capture, chooseComputer, computerDisplayState, computerSel, useAgentScopeFacts } from '@core';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { type ActArgs, type SaveArgs, dismissAct, dismissSave, holdAct, holdSave, realmNow, settleAct, settleSave, useAct, useComputer, useComputerKey, useSave, useSchedules, useStartWebRequests } from './data';
+import { type ActArgs, type ActResult, type SaveArgs, dismissAct, dismissSave, holdAct, holdSave, realmNow, settleAct, settleSave, useAct, useComputer, useComputerKey, useSave, useSchedules, useStartWebRequests } from './data';
 import { useScheduleFailAlert } from './failAlert';
-import { KIND_FILTERS, type SchedRow, type SourceKey, SHOW_FILTERS, SOURCE_KEYS, actFor, attentionRank, commandOf, confirmStands, countCreated, createBaseline, createProven, editProven, model, nextAt, proofOf, searchWords, statusOf } from './logic';
+import { KIND_FILTERS, type SchedRow, type SourceKey, SHOW_FILTERS, SOURCE_KEYS, actFor, attentionRank, chatIn, commandOf, confirmStands, countCreated, createBaseline, createProven, editProven, model, nextAt, proofOf, searchWords, statusOf } from './logic';
 import { links as botsLinks } from '../bots/links';
 import { links as scriptsLinks } from '../scripts/links';
 import { Detail } from './parts/Detail';
 import { Editor } from './parts/Editor';
 import { LastPill } from './parts/LastPill';
 import { NameCell, NextCell, NextLine, ScheduleCell, termNameCell } from './parts/NameCell';
+import { New } from './parts/New';
+import type { AiChoice, Made } from './parts/NewParts';
 import { SummaryLine } from './parts/SummaryLine';
 import { OpNote } from './parts/OpNote';
 import { useListRetry } from './parts/listRetry';
 import { isHeld, onOffUnknown, opsStore, savedArgs, useOps } from './parts/ops';
 import { ScheduleFooter, hasFooter, rowEntries } from './parts/RowActions';
 import { EMPTY_ACTION_FOCUSED } from './parts/stateFocus';
-import { type Zone, agoText, labelText, lastShort, lastTone, nextShort, scheduleText, sourceNote, whenText, zoneOf } from './parts/words';
+import { type Zone, agoText, labelText, lastShort, lastTone, nextShort, ruleZone, scheduleText, sourceNote, whenText, zoneOf } from './parts/words';
 import s from './parts/SummaryLine.module.css';
 import strings from './strings.en.json';
 
@@ -107,7 +109,7 @@ const RUN_ACTS: ReadonlySet<string> = new Set(['run', 'exec.run', 'loop.run']);
 export default function SchedulesPage() {
   const t = useStrings(strings);
   const link = useLinkedComputer();
-  return link ? <LinkedComputerPage link={link} header={{ title: t('title') }} /> : <Schedules />;
+  return link ? <LinkedComputerPage link={link} header={{ title: t('title'), subtitle: t('subtitle') }} /> : <Schedules />;
 }
 
 function Schedules() {
@@ -132,6 +134,8 @@ function Schedules() {
   computerNow.current = computerKey;
   const ok = useCallback((k: string) => `${computerKey}\u0001${k}`, [computerKey]);
   const [edit, setEdit] = useSearchParam('edit');
+  // The editor closes: it has asked by then (its `guardParams`), or the schedule is saved.
+  const closeEdit = useCallback(() => setEdit(undefined, { gone: true }), [setEdit]);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   // The person's Refresh of the list also reads the open schedule's history again.
   const [historyTick, setHistoryTick] = useState(0);
@@ -139,7 +143,10 @@ function Schedules() {
   // show yet still has its history row). Counted per row, so another row's open history is not read for it.
   const [runTicks, setRunTicks] = useState<Record<string, number>>({});
   // A save's busy state and outcome belong to the editor that sent it (its save key): another editor never shows them.
-  const [saving, setSaving] = useState<{ key: string; busy: boolean; outcome?: 'pending' | 'failed' | 'not_sent'; code?: string; checking?: boolean }>({ key: '', busy: false });
+  // `saved`: a new schedule sent from exactly that opening of the window is saved, so the window says so instead of the form;
+  // `made` is its row's key when the answer named one. A Check again pressed there proves an earlier opening's save too: `words` is
+  // what that one sent.
+  const [saving, setSaving] = useState<{ key: string; busy: boolean; outcome?: 'pending' | 'failed' | 'not_sent'; code?: string; checking?: boolean; saved?: { opening: string; made?: string; words?: Made } }>({ key: '', busy: false });
 
   // Your own zone: the day "failed today" counts in and the history's dates use when the computer's offset is unknown.
   const mine = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, []);
@@ -216,22 +223,24 @@ function Schedules() {
   const botsLink = usePageLink('bots');
   const computersLink = usePageLink('computers');
   const guideLink = usePageLink('guide');
-  // A loop's chat is its agent's: the Bots page opens on this computer's Bots (it takes no session id).
+  const aiLink = usePageLink('ai');
   const dock = useAskDock();
-  // With Ask on, the agent choice is the drawer's own step: Send starts a NEW Agent conversation with the words on the
-  // computer shown (the panel opens beside the list with it); the other puts them in the panel's composer, not sent, and closes the
-  // drawer. With Ask off, Bots (onChat) is the only way to the agent. The drawer may close while a start waits for the panel: a
+  // With Ask on, an AI task of the New window starts a NEW Agent conversation on the computer shown, with the AI chosen in the
+  // window (the panel opens beside the list with it); onAskPanel closes the window and shows that panel. With Ask off, Bots
+  // (onBots) is the only way to the agent. The window may close while a start waits for the panel: a
   // start that then did not leave has lost its place, so a toast names its computer, and its one way puts the words in that
   // computer's panel composer (not sent), showing that computer first when another one is shown by then, as a start for another
   // computer does. One that may have gone through is the panel's (its conversation, its Check).
   const onAskSend = askOn()
-    ? (text: string, onStart: (o: AskStartOutcome) => boolean) => {
+    ? (text: string, ai: AiChoice, onStart: (o: AskStartOutcome) => boolean) => {
         // The start goes to the computer shown now (kit startAgentConversation binds it there): its words go back to that one.
         const was = capture().target;
         const name = computer.data?.name ?? '';
         void startAgentConversation({
           text,
           source: t('title'),
+          model: ai.model,
+          level: ai.level,
           onStart: (o) => {
             if (onStart(o) || o !== 'notSent') return;
             showToast({
@@ -253,10 +262,20 @@ function Schedules() {
         });
       }
     : undefined;
-  const onAskPanel = askOn() ? (text: string) => { setEdit(undefined); dock.open({ text, source: t('title') }); } : undefined;
-  const onChat = useCallback(
-    (_row?: SchedRow) => botsLink && (botsLink.kind === 'hub' ? go(computerKey ? botsLinks.byComputer(computerKey) : botsLink.href) : followPageLink(botsLink, go)),
+  const onAskPanel = askOn() ? () => { closeEdit(); dock.open({ text: '', source: t('title') }); } : undefined;
+  const onBots = useCallback(
+    () => botsLink && (botsLink.kind === 'hub' ? go(computerKey ? botsLinks.byComputer(computerKey) : botsLink.href) : followPageLink(botsLink, go)),
     [go, botsLink, computerKey],
+  );
+  // A loop runs in a chat, and its action opens that chat on the AI page. Where the row does not name it for certain, or this load
+  // has no AI page, the action is "Open Bots" and opens this computer's Bots (parts/RowActions.tsx has the one or the other).
+  const computerName = computer.data?.name ?? '';
+  const agentOf = useCallback(
+    (row: SchedRow): { onChat?: () => void; onBots?: () => void } => {
+      const chat = aiLink ? chatIn(row, computerKey && computerName ? { id: computerKey, name: computerName } : null) : '';
+      return chat ? { onChat: () => go(chat) } : botsLink ? { onBots } : {};
+    },
+    [aiLink, botsLink, computerKey, computerName, go, onBots],
   );
 
   // A signed-out agent (its loops not read): the shared sign-in, its own button, here. Its proof is this page's own
@@ -334,16 +353,18 @@ function Schedules() {
 
   const saveKey = (target: 'new' | SchedRow | undefined): string => ok(`save:${target === 'new' || !target ? 'new' : target.key}`);
   const onSave = useCallback(
-    async (d: { name: string; command: string; runAs: 'user' | 'root' }, expr: string, row: SchedRow | null) => {
+    async (d: Omit<SaveArgs, 'computer'>, words?: Made) => {
+      const row = d.row;
+      const expr = d.schedule;
       const key = ok(`save:${row ? row.key : 'new'}`);
       if (isHeld(opsStore.get(key))) return;
-      const args: SaveArgs = { row, name: d.name, command: d.command, schedule: expr, runAs: d.runAs, computer: computerKey };
+      const args: SaveArgs = { ...d, computer: computerKey };
       setSaving({ key, busy: true });
       // The editor opening that sent this save (the one shown at the press).
       const mine = editShown.current;
       // The end of this save: its own editor, if still shown, takes the outcome; otherwise its busy state goes, and another
       // editor's state is never touched.
-      const end = (next: { busy: false; outcome?: 'failed' | 'not_sent'; code?: string }) =>
+      const end = (next: { busy: false; outcome?: 'failed' | 'not_sent'; code?: string; saved?: { opening: string; made?: string } }) =>
         setSaving((p) => (editShown.current === mine ? { key, ...next } : p.key === key ? { key: '', busy: false } : p));
       opsStore.set(key, { act: 'save', status: 'working', expr });
       // What a fresh read shows of this create just before it is sent: the proof is a rise above it. Not the cached
@@ -351,7 +372,7 @@ function Schedules() {
       let before: number | null = null;
       if (!row) {
         const base = await data.refetch();
-        before = createBaseline(base.data, { user: d.runAs, schedule: expr, command: d.command, name: d.name });
+        before = createBaseline(base.data, { user: d.runAs, schedule: expr, command: d.command, name: d.name, ...(d.web ? { web: d.web } : {}) });
       }
       if (computerNow.current !== computerKey) {
         // The context changed during the read: nothing was sent, and the held key is for the old computer.
@@ -359,19 +380,22 @@ function Schedules() {
         end({ busy: false, outcome: 'not_sent' });
         return;
       }
-      savedArgs.set(key, { args, before });
-      const res = await save(args);
+      savedArgs.set(key, { args, before, words });
+      const res: ActResult = await save(args);
       const shows = editShown.current === mine;
       if (res.outcome === 'done' || res.outcome === 'stale') {
         opsStore.clear(key);
-        end({ busy: false });
-        if (shows) setEdit(undefined);
+        // A new one stays open and says what was saved and when it runs next; an edit closes, and so does an answer that came
+        // after the context changed (it proves nothing to say).
+        const says = !row && res.outcome === 'done';
+        end({ busy: false, ...(says ? { saved: { opening: mine, ...(res.made ? { made: res.made } : {}) } } : {}) });
+        if (shows && !says) closeEdit();
         void data.refetch();
       } else if (res.outcome === 'pending' || (res.outcome === 'not_sent' && res.code === 'READ_BACK_FIRST')) {
         // An earlier try may have gone through: held until a read proves it (the send named by the answer's hold).
         // READ_BACK_FIRST: an earlier send of the lock is held, maybe with other values: only allowing another try frees it.
         const earlier = res.outcome === 'not_sent';
-        if (res.hold || earlier) savedArgs.set(key, { args, before, ...(res.hold ? { hold: res.hold } : {}), ...(earlier ? { earlier } : {}) });
+        if (res.hold || earlier) savedArgs.set(key, { args, before, words, ...(res.hold ? { hold: res.hold } : {}), ...(earlier ? { earlier } : {}) });
         opsStore.patch(key, { status: 'unknown', ...(earlier ? { earlier } : {}) });
         end({ busy: false });
       } else {
@@ -379,7 +403,7 @@ function Schedules() {
         end({ busy: false, outcome: res.outcome === 'not_sent' ? 'not_sent' : 'failed', ...(res.code ? { code: res.code } : {}) });
       }
     },
-    [save, data, setEdit, computerKey, ok],
+    [save, data, closeEdit, computerKey, ok],
   );
   // Check again for a save reads the list fresh. An edit is proven by every field sent reading back (editProven); a create by
   // a matching command (same user, schedule and command) that was not in the list before. Only an ok, complete
@@ -408,7 +432,7 @@ function Schedules() {
         const after = readable ? next.rows.find((r) => r.key === sent.row?.key) : undefined;
         proven = editProven({ row: sent.row, name: sent.name, command: sent.command, schedule: sent.schedule }, after, readable && fresh.data ? commandOf(fresh.data, sent.row) : null);
       } else if (fresh.data) {
-        const now = countCreated(fresh.data, { user: sent.runAs, schedule: sent.schedule, command: sent.command, name: sent.name });
+        const now = countCreated(fresh.data, { user: sent.runAs, schedule: sent.schedule, command: sent.command, name: sent.name, ...(sent.web ? { web: sent.web } : {}) });
         proven = createProven(held.before, now);
       }
       if (proven) {
@@ -416,12 +440,12 @@ function Schedules() {
         opsStore.clear(key);
         // Only the editor this check was for: another one opened meanwhile (the same row's too) keeps its edits.
         if (editShown.current === mine && mine.startsWith(`${key}#`)) {
-          setSaving({ key, busy: false });
-          setEdit(undefined);
+          setSaving({ key, busy: false, ...(sent.row ? {} : { saved: { opening: mine, ...(held.words ? { words: held.words as Made } : {}) } }) });
+          if (sent.row) closeEdit();
         }
       } else opsStore.patch(key, { checking: false, stuck: true });
     },
-    [data, setEdit],
+    [data, closeEdit],
   );
   // Allowing another try is the person's explicit call, made after the Check again found nothing. It lets go only the held save
   // the question was opened for (`asked`, its savedArgs record): when another send's record took its place, nothing.
@@ -484,10 +508,10 @@ function Schedules() {
           return op ? <OpNote op={op} compact narrow={!timeline} onCheck={() => void onCheck(r)} onDismiss={() => void onDismiss(r)} /> : null;
         },
       }),
-      col.accessor((r) => scheduleText(t, r), {
+      col.accessor((r) => scheduleText(t, r, ruleZone(zone, r, now)), {
         id: 'schedule',
         header: t('col.schedule'),
-        meta: { width: '190px', priority: 3, list: 'meta' },
+        meta: { width: '190px', priority: 3, list: 'meta', wraps: true },
         cell: (c) => {
           return <ScheduleCell row={c.row.original} inset={timeline} withKind={timeline}>{c.getValue()}</ScheduleCell>;
         },
@@ -608,6 +632,7 @@ function Schedules() {
   ];
   const header = (summary?: React.ReactNode) => ({
     title: t('title'),
+    subtitle: t('subtitle'),
     ...(summary ? { context: summary } : {}),
     actions: <AgentHint page="schedules" facts={agentFacts} />,
     ...(headerMenu.length > 0 ? { menu: <ActionMenu label={t('action.more')} items={headerMenu} /> } : {}),
@@ -616,7 +641,7 @@ function Schedules() {
   });
 
   // A page without a running computer draws the shared state as Programs, Tunnels and Logs do: the centred card under the header.
-  const stateHeader = { title: t('title') };
+  const stateHeader = { title: t('title'), subtitle: t('subtitle') };
 
   // No computer chosen: "none" only on a known list. A list still loading reads as loading; one not loaded says
   // so, with Try again, never "No computer selected".
@@ -638,7 +663,7 @@ function Schedules() {
     return (
       <ListDetailPage
         emptyAsFrame
-        header={{ title: t('title') }}
+        header={stateHeader}
         state={{ kind: 'loading', rows: 4 }}
         list={null}
         detail={null}
@@ -663,7 +688,7 @@ function Schedules() {
     return (
       <ListDetailPage
         emptyAsFrame
-        header={{ title: t('title') }}
+        header={stateHeader}
         state={{
           kind: 'readFailed',
           failures: [{
@@ -696,7 +721,7 @@ function Schedules() {
   }) : [];
   // Every missing schedule is a saved web request that does not run, which its line says: nothing "couldn't be read" then.
   const onlySaved = !!m && m.unchecked.length > 0 && m.unchecked.every((k) => m.sources[k].saved);
-  // Facts-only header subtitle; omit while loading or on a clean empty list, and don't repeat "At least N schedules"
+  // The header's facts, in its context row under the sentence that says what the page is for; omit while loading or on a clean empty list, and don't repeat "At least N schedules"
   // when the toolbar count already carries it.
   const summary = m && (m.total > 0 || m.atLeast) ? (
     <SummaryLine
@@ -751,6 +776,27 @@ function Schedules() {
       : undefined;
 
   const currentOp = current ? ops.get(ok(current.key)) : undefined;
+  // What the New and the Edit window share: this save's state and its ways on.
+  const windowProps = {
+    now,
+    zone,
+    busy: editSaving.busy,
+    ...(editLost ? { lost: editLost } : {}),
+    outcome: editOp?.status === 'unknown' ? { kind: 'pending' as const } : editSaving.outcome ? { kind: editSaving.outcome, ...(editSaving.code ? { code: editSaving.code } : {}) } : undefined,
+    ...(editOp?.earlier ? {} : { onCheck: () => void onCheckSave(editKey) }),
+    checking: !!editOp?.checking,
+    stuck: !!editOp?.stuck,
+    earlier: !!editOp?.earlier,
+    onForget: (asked: unknown) => void onAllowAgain(editKey, asked),
+    held: savedArgs.get(editKey),
+    onClose: () => {
+      setSaving({ key: '', busy: false });
+      closeEdit();
+    },
+  };
+  const sentNew = editOp?.status === 'unknown' ? (savedArgs.get(editKey)?.words as Made | undefined) : undefined;
+  const savedNew = editing === 'new' && editSaving.saved?.opening === editShown.current ? editSaving.saved : undefined;
+  const savedRow = savedNew?.made ? m?.rows.find((r) => r.key === savedNew.made) : undefined;
 
   return (
     <>
@@ -800,7 +846,7 @@ function Schedules() {
             countLabel={(n) => (m?.atLeast && n > 0 ? t('sum.atLeast', { count: n }) : t('count', { count: n }))}
             actions={(r) => {
               const toScript = onScriptsFor(r);
-              return rowEntries(t, r, isHeld(ops.get(ok(r.key))), { onRun: () => onRun(r), onPause: () => onPause(r, r.paused), onEdit: () => onEdit(r), onDelete: () => onDelete(r), ...(toScript ? { onScripts: toScript } : {}), ...(botsLink ? { onChat: () => onChat(r) } : {}) });
+              return rowEntries(t, r, isHeld(ops.get(ok(r.key))), { onRun: () => onRun(r), onPause: () => onPause(r, r.paused), onEdit: () => onEdit(r), onDelete: () => onDelete(r), ...(toScript ? { onScripts: toScript } : {}), ...agentOf(r) });
             }}
           />
         }
@@ -820,7 +866,7 @@ function Schedules() {
               onDismiss={(r) => void onDismiss(r)}
               historyTick={historyTick + (runTicks[ok(current.key)] ?? 0)}
               {...(currentToScript ? { onScripts: currentToScript } : {})}
-              {...(botsLink ? { onChat } : {})}
+              {...agentOf(current)}
             />
           ) : m ? (
             <EmptyState icon="not-found" title={t('detail.notFound')} size="sm" />
@@ -839,30 +885,29 @@ function Schedules() {
           />
         ) : undefined}
       />
-      {editing && (
+      {editing && editing !== 'new' && (
         <Editor
-          target={editing}
-          now={now}
-          zone={zone}
-          busy={editSaving.busy}
-          {...(editLost ? { lost: editLost } : {})}
           key={editKey}
-          outcome={editOp?.status === 'unknown' ? { kind: 'pending' } : editSaving.outcome ? { kind: editSaving.outcome, ...(editSaving.code ? { code: editSaving.code } : {}) } : undefined}
-          {...(editOp?.earlier ? {} : { onCheck: () => void onCheckSave(editKey) })}
-          checking={!!editOp?.checking}
-          stuck={!!editOp?.stuck}
-          earlier={!!editOp?.earlier}
-          onForget={(asked) => void onAllowAgain(editKey, asked)}
-          held={savedArgs.get(editKey)}
-          onSave={(d, expr, row) => void onSave(d, expr, row)}
-          onClose={() => {
-            setSaving({ key: '', busy: false });
-            setEdit(undefined);
+          target={editing}
+          {...windowProps}
+          onSave={(d, expr, row) => void onSave({ row, name: d.name, command: d.command, schedule: expr, runAs: d.runAs })}
+        />
+      )}
+      {editing === 'new' && (
+        <New
+          key={editKey}
+          name={name}
+          {...windowProps}
+          {...(sentNew ? { sent: sentNew } : {})}
+          {...(savedNew ? { saved: { ...(savedRow ? { row: savedRow } : {}), ...(savedNew.words ? { words: savedNew.words } : {}) } } : {})}
+          onSave={(a, words) => void onSave({ row: null, ...a }, words)}
+          onShow={(row) => {
+            windowProps.onClose();
+            view.open(row.key);
           }}
           {...(scriptsLink ? { onScripts: () => followPageLink(scriptsLink, go) } : {})}
           {...(onAskSend && onAskPanel ? { onAskSend, onAskPanel } : {})}
-          {...(botsLink ? { onChat } : {})}
-          {...(programsLink ? { onPrograms: () => followPageLink(programsLink, go) } : {})}
+          {...(botsLink ? { onBots } : {})}
         />
       )}
       <ConfirmDialog overlayId="schedules-confirm" confirmIcon={confirm?.kind === 'loop' ? 'play' : 'trash'}

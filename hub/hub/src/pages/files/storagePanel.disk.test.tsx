@@ -37,7 +37,7 @@ describe("Files' Storage tab: the computer's own disk", () => {
     const f = await fact();
     const words = strings['glance.disk.n'].replace('{{used}}', '2 GB').replace('{{total}}', '10 GB');
     expect(await within(f).findAllByText(words)).not.toHaveLength(0);
-    expect(within(f).getByRole('meter', { name: words })).toBeInTheDocument();
+    expect(within(f).getByRole('meter', { name: words.replaceAll(' GB', '\u00a0GB') })).toBeInTheDocument();
   });
 
   it('a failed read says Can\'t tell, never 0', async () => {

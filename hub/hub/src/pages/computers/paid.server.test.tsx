@@ -86,8 +86,8 @@ describe('Your computer on Home', () => {
     const computer = onPaid({ server_display_name: undefined, server, status: 'stopped' });
     await mount(<YourComputer />, [reply(containersRoute, answers.ok({ data: { computers: [computer] } }))]);
     expect(await screen.findByText(expected)).toBeVisible();
-    expect(document.body.textContent?.match(/6 vCPU/g)).toHaveLength(1);
-    expect(document.body.textContent?.match(/16 GB/g)).toHaveLength(1);
+    expect(document.body.textContent?.match(/6\svCPU/g)).toHaveLength(1);
+    expect(document.body.textContent?.match(/16\sGB/g)).toHaveLength(1);
   });
 });
 

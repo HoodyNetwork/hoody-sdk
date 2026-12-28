@@ -1,6 +1,6 @@
 // Fake-API states of the home page for hub:dev, hub:shots, tests and specs, in core's format: the
 // answers of the routes the page reads, built from the one fixture world (Ada, her realms, atlas).
-import { answers, botsListRoute, claimCheckFixtures, defineFixtures, defineRoute, fixtureWorld, freeTierRoute, redeemRoute, reply, retrySetupRoute, serversRoute, setupFixtures, subsListRoute, type FixtureRule } from '@core';
+import { aliasRoutes, answers, botsListRoute, claimCheckFixtures, defineFixtures, defineRoute, fixtureWorld, freeTierRoute, hostEnv, programRoutes, redeemRoute, reply, retrySetupRoute, serversRoute, setupFixtures, subsListRoute, type FixtureRule } from '@core';
 import { containersRoute, socialStatsRoute } from './data';
 import { optionRules, plansRule } from '../onboarding/fixtures.links';
 
@@ -38,7 +38,20 @@ const noBots = reply(botsListRoute, answers.ok({ items: [] }));
 let firstReadAt = 0;
 const firstReads = () => Date.now() - (firstReadAt ||= Date.now());
 
-const many: FixtureRule[] = [list(here.map((c) => raw(c))), keys(2)];
+// The page's `?crowd=1` (page.spec.ts): twelve computers with names from four letters to forty, one website of each kind, and no
+// computer that answers. By the address, not a state of its own: only a web page has this row, so the terminal draws no screen of it.
+const crowded = { when: () => new URLSearchParams(hostEnv().pageAddress?.search ?? '').get('crowd') === '1' };
+const CROWD = ['atlas', 'production-build-runner-singapore-01', 'cedar', 'preview-of-the-new-checkout-for-the-team', 'fjord-staging', 'birch', 'nightly-reports-frankfurt', 'lark', 'media-encoder-canada-east-02', 'dune', 'customer-demo-environment', 'maple'] as const;
+const crowdSite = (n: number, name: string, computer: number, enabled = true) => ({ id: n.toString(16).padStart(24, 'e'), alias: name, url: `https://${name}.example.com`, port: 3000 + n, program: 'http', computer_id: computer.toString(16).padStart(24, 'd'), enabled, created_at: '2026-06-01T10:00:00.000Z' });
+const crowdSites = [crowdSite(1, 'menus', 1), crowdSite(2, 'notes-of-the-team', 2), crowdSite(3, 'status', 3, false)];
+const crowd: FixtureRule[] = [
+  reply(containersRoute, answers.ok({ data: { computers: CROWD.map((name, i) => ({ ...raw(here[0]!), id: (i + 1).toString(16).padStart(24, 'd'), name, status: i % 4 === 1 ? 'stopped' : 'running' })) } }), crowded),
+  reply(aliasRoutes.list, answers.ok({ data: { aliases: crowdSites, count: crowdSites.length } }), crowded),
+  reply(botsListRoute, answers.refused(500, 'SERVER_ERROR'), crowded),
+  reply(programRoutes.overview, answers.refused(500, 'SERVER_ERROR'), crowded),
+];
+
+const many: FixtureRule[] = [...crowd, list(here.map((c) => raw(c))), keys(2)];
 // A setup state is an account with no paid plan, said outright: where another page's rules answer the subscriptions
 // read with a live plan, that plan would win over every free-server state (core/setup.ts).
 const noPlan = reply(subsListRoute, answers.ok({ data: [], total: 0, limit: 200, offset: 0 }));

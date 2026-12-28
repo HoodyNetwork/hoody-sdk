@@ -100,8 +100,8 @@ describe('computers zero state: a reinstalled server', () => {
     it('Refresh reads the reservation again: once it is refunded, the way to rent a server is back', async () => {
       let state = 'pending';
       await renderPage(page, { state: 'emptyReinstalled', realm: 'all', rules: [reply(reservationsRoute, () => answers.ok({ data: [{ id: 'b'.repeat(24), state }], total: 1, limit: 200, offset: 0 })), ...setupFixtures('reinstalled', { full: true })] });
-      await screen.findByRole('button', { name: availability['availability.refresh'] }, { timeout: 8000 });
-      // The page draws the block again while its first reads arrive: the press goes to the button that stands there after them.
+      // The list has a Refresh of its own while it loads: the press is meant for the block's, which comes with the reservation.
+      await screen.findByText(availability['availability.paidReserved'], undefined, { timeout: 8000 });
       await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 8000 });
       expect(button(strings['zero.capacity.rent'])).toBeNull();
       state = 'refunded';

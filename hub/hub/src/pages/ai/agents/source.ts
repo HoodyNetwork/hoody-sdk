@@ -65,7 +65,7 @@ export interface SourceView {
   tooBig: boolean;
   save: SavePhase;
   /** The agent's refusal of a save (save 'refused'): nothing was written. */
-  refusal: { code: string; status: number; unsent: boolean } | null;
+  refusal: { code: string; status: number; unsent: boolean; level?: Refusal['level'] } | null;
   /** After a check of a lost save: what the read found. */
   checked: 'same' | 'changed' | 'failed' | 'gone' | null;
   /** The file as the last check saw it (an unsure save), the base abandon() takes. */
@@ -179,7 +179,7 @@ export function createSourceStore(deps: { api: Pick<SourceApi, 'get' | 'put'>; b
     if (e.kind === 'stale') { put({ save: 'idle' }); return; }
     if (e.kind === 'pending') { sentRev = atRev; put({ save: 'unsure', sent: text }); return; }
     if (e.code === 'revision_conflict' && e.notApplied) { put({ save: 'conflict', theirs: null }); return; }
-    put({ save: 'refused', refusal: { code: e.code, status: e.status, unsent: e.kind === 'not_sent' } });
+    put({ save: 'refused', refusal: { code: e.code, status: e.status, unsent: e.kind === 'not_sent', ...(e.level ? { level: e.level } : {}) } });
   }
 
   async function check(): Promise<void> {

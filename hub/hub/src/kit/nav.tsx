@@ -14,6 +14,9 @@ export interface SetSearchOptions {
   /** Keep every scroller where it is: the router's scroll restore otherwise re-applies the position from before the change
    * and cancels a scroll the caller just started (the settings rail's jump). */
   keepScroll?: boolean;
+  /** No question about unsaved changes holds this step: what the page showed is gone (it was just deleted here), or a form
+   *  closes itself, saved or discarded, by taking the value out that keeps it open (a Drawer's `guardParams`). */
+  gone?: boolean;
 }
 
 // The page hold (PageNavHold, its context and useHiddenNow) lives in navhold.ts, which imports no router hooks, so the
@@ -43,6 +46,7 @@ export function useSearchParam(name: string): [SearchValue, (value: SearchValue,
         }) as never,
         replace: opts?.replace ?? false,
         resetScroll: opts?.keepScroll ? false : undefined,
+        ...(opts?.gone ? { ignoreBlocker: true } : {}),
       });
     },
     [name, navigate, hold],
@@ -106,10 +110,7 @@ export function useFaqPush(): (id: string) => void {
   );
 }
 
-export interface GoOptions extends SetSearchOptions {
-  /** What the page showed is gone (it was just deleted here): no question about unsaved changes holds this trip. */
-  gone?: boolean;
-}
+export type GoOptions = SetSearchOptions;
 
 /** Navigate to a hash path ('/bots?sel=x'). */
 export function useGo(): (to: string, opts?: GoOptions) => void {

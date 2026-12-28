@@ -1,19 +1,19 @@
-// Launch an app, shared by Programs' drawer (variant 'table'), the Board's Add a program panel
-// (variant 'list') and Files' Launch an app here (the Board panel with `cwd`). The subtitle names the computer.
+// Open an app, shared by Programs' drawer (variant 'table'), the Board's Add a tile panel
+// (variant 'list') and Files' Open an app here (the Board panel with `cwd`). The subtitle names the computer.
 // The embedded launcher switches between Find an app and From GitHub (GitHubPane). Find an app has one
 // search and one Category menu. Below FIND_MIN letters it shows sections: what was opened recently on
 // this computer, the coding agents, the ready-to-install apps by category, Install from GitHub, and where else a typed name is
 // looked for. From FIND_MIN letters every source is searched and the results are grouped by where they come from.
 // Each row has Open as its one inline action and Options in its ⋯ menu (std row actions); Open goes
 // through the launcher's one send (useApps). As Programs' picker (`pick`, the drawer) the mode leaves the body for the
-// drawer (From GitHub is a step with the drawer's Back): a press on a row picks it (one
-// pick across the lists), the drawer's one primary opens it, and Enter or a double click on a row opens it at once; no
+// drawer (From GitHub is a step with the drawer's Back): a press on a row or Enter opens it at once; Space only picks it
+// (one pick across the lists), and the drawer's one primary opens the pick; no
 // row draws Open, Options stays in its ⋯ menu. Category sits beside search. The results have Search sources and
 // Refresh results above the list, Show hidden and From GitHub below it. The words typed are this pane's
 // own (not the URL): the pane lives in places whose URLs it must not touch. The search (its pause after typing, the
 // catalogue, the sources and their warming retries) is mounted only in Find an app; the words stay here, so the way
 // back from From GitHub finds them.
-// A host that draws the parts as section cards (`cards`, the Board's Add a program) chooses the mode itself and is
+// A host that draws the parts as section cards (`cards`, the Board's Add a tile) chooses the mode itself and is
 // search-first: with nothing typed it shows the coding agents and Install from GitHub only; the catalogue's entries
 // show for typed words alone, and the sources' chips stand in a card after the results.
 import { hostEnv, maskAddress, reachOf, type Target } from '@core';
@@ -261,7 +261,7 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
     }
     // An app opened recently opens its place only; its other next step is in its row menu (RecentSection).
     const r = a.rows.find((x) => x.key === p.app);
-    const act = r ? cellActionOf(r, launchOf(r, a.rows)) : null;
+    const act = r ? cellActionOf(r, launchOf(r, a.rows), a.seeOpen) : null;
     const href = r && act && LINK_ACTIONS.has(act) ? hrefFor(r, act) : undefined;
     // A program's address holds its computer's ids: a terminal that cannot open it shows the mask, never the address.
     if (href) openOutside(href, { shownAs: maskAddress(href) });
@@ -599,7 +599,7 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
                 // While the catalogue is read the section's own loading state shows; a failure keeps its worded state below.
                 state={catalog.isPending && !catalog.error ? { kind: 'loading', rows: 4 } : { kind: 'ready' }}
               >
-                {hoodyApps}
+                <div className={l.grouped}>{hoodyApps}</div>
               </AnatomySection>
             </div>
           ) : null}

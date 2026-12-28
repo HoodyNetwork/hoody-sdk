@@ -62,6 +62,51 @@ describe('Composer add menu', () => {
   });
 });
 
+describe('a host whose add button never goes away (addOff)', () => {
+  const computer = { id: 'computer', label: 'From a computer…', onAction: vi.fn() };
+  const rows = () => { fireEvent.click(screen.getByRole('button', { name: strings['agent.add'] })); return within(screen.getByRole('menu')).getAllByRole('menuitem'); };
+
+  it('while no file can be added the menu says why, with the cure first and the host\'s words for the first item', () => {
+    const cure = vi.fn();
+    mount({ addOff: { why: 'Files are off', cure: { id: 'cure', label: 'Turn them on', onAction: cure } }, uploadLabel: 'From this device…' });
+    const items = rows();
+    expect(items[0]).toHaveTextContent('Turn them on');
+    expect(items[1]).toHaveTextContent('From this device…');
+    expect(items[1]).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('menu')).toHaveTextContent('Files are off');
+    fireEvent.click(items[0]!);
+    expect(cure).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays while Talk is on, after Talk\'s own controls; another host\'s goes then, as it does today', () => {
+    const talk = <button type="button">Hold to talk</button>;
+    const r = mount({ talk, addOff: null, addMenu: [computer] });
+    expect(screen.getByText('Hold to talk').compareDocumentPosition(screen.getByRole('button', { name: strings['agent.add'] })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(rows()).toHaveLength(2);
+    r.unmount();
+    mount({ talk, addMenu: [computer] });
+    expect(screen.queryByRole('button', { name: strings['agent.add'] })).toBeNull();
+  });
+
+  it('the picture stands after the item it names, on one line, and only where the browser can show a screen', () => {
+    const notes = { id: 'notes', label: 'Notes…', onAction: vi.fn() };
+    const url = { id: 'url', label: 'From a URL…', onAction: vi.fn() };
+    const place = { chat: 'c', room: 1, after: 'notes' };
+    const r = mount({ show: place, addMenu: [computer, notes, url] });
+    expect(rows().map((x) => x.textContent)).toEqual([expect.stringContaining('Upload'), 'From a computer…', 'Notes…', 'From a URL…']);
+    r.unmount();
+    vi.stubGlobal('isSecureContext', true);
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getDisplayMedia: vi.fn() } });
+    try {
+      mount({ show: place, addMenu: [computer, notes, url] });
+      expect(rows().map((x) => x.textContent)).toEqual([expect.stringContaining('Upload'), 'From a computer…', 'Notes…', 'Show my screen', 'From a URL…']);
+    } finally {
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(navigator, 'mediaDevices');
+    }
+  });
+});
+
 describe('Composer plate', () => {
   it('absent: the box keeps its own look', () => {
     mount();

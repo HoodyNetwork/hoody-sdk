@@ -31,7 +31,7 @@ export default function KeysPage() {
 function SshOfLink(p: ComponentProps<typeof SshTab>) {
   const t = useStrings(strings);
   const link = useLinkedComputer();
-  return link ? <LinkedComputerPage link={link} header={{ title: t("title") }} /> : <SshTab {...p} />;
+  return link ? <LinkedComputerPage link={link} header={{ title: t("title"), subtitle: t("ssh.what") }} /> : <SshTab {...p} />;
 }
 
 /** Account sessions only: the counts read the key list, which a token session never asks for. Every tab shows both

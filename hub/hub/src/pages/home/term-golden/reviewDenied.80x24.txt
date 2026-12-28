@@ -5,9 +5,10 @@
  ── Start here ───────────────────────────────────────────────── 0 of 3 done ─█
  1 Claim your server                                                          █
    Choose below how to get it.                                                █
+    Get a shared plan                                                         █
  2 Open your computer  After your server is there                             █
- 3 Make your first Bot  The last step                                         █
- ── Your request wasn’t approved ─────────────────────────────────────────────▀
+ 3 Make your first Bot  The last step                                         ▀
+ ── Your request wasn’t approved ─────────────────────────────────────────────
  You can still use an invite code or rent a server.
 
  The team gave this reason. We could not confirm this account. An invite
@@ -15,10 +16,9 @@
 
  Linux desktop · Terminal · Files · Bots · AI · Web addresses
 
- ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌─────────────────────────────────┐
- ┃ Shared plan              · Plus ┃  │ Bare metal   · Instant delivery │
- ┃ Your own Computers+Bots on a    ┃  │ A whole machine for you alone.  │
- ┃ shared machine.                 ┃  │ From $29.90 / month             │
- ┃ From $10 / month                ┃  │ For 30 days, paid from your     │
- ┃ Paid monthly from your wallet   ┃  │ wallet                          │
+ ┌─────────────────────────────────┐  ┌─────────────────────────────────┐
+ │ Shared plan              · Plus │  │ Bare metal   · Instant delivery │
+ │ Your own Computers+Bots on a    │  │ A whole machine for you alone.  │
+ │ shared machine.                 │  │ From $29.90 / month             │
+ │ From $10 / month                │  │ For 30 days, paid from your     │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

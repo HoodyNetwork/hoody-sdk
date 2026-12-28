@@ -15,8 +15,9 @@ import { AskEngine, type Slot, type StoreIO } from './engine';
 import { FakeAgent, manualClock } from './fake';
 import { dismissal } from './journal';
 import { recsLockName } from './journal/locks';
+import { STOPPED_KEY, updateStore } from './journal/storage';
 import * as L from './logic';
-import { pickModel } from './modelPick';
+import { pickedLevel, pickLevel, pickModel } from './modelPick';
 import strings from './strings.en.json';
 import { ACCOUNT, HANDLE, OTHER, REALM, settleReal, showAccount, slot, storedEntries, storedKeys, users, world, type World } from './accept/env';
 
@@ -614,6 +615,24 @@ describe('the dock\'s own create (never follow_realm_backend)', () => {
     expect(posts('create')).toHaveLength(1);
     expect(lastUser(r.eng)).toMatchObject({ state: 'sent' });
   });
+  it('signed in here a moment ago, and the computer\'s answer does not know of it yet: the message goes, asked with the time of that read', async () => {
+    const r = await rig({ ...ON_CLAUDE, plans: { claude: { signedIn: false, on: true } } });
+    const asked: unknown[][] = [];
+    let stands = true;
+    (w!.agent as any).planDone = (...a: unknown[]) => { asked.push(a); return stands; };
+    r.eng.send('Hello');
+    await settle(2500);
+    expect(asked[0]).toEqual(['claude', REALM, expect.any(Number)]);
+    expect(posts('create').length).toBeGreaterThan(0);
+    // Over by that read (planDone says so): nothing is sent, and the row says who must sign in.
+    stands = false;
+    const r2 = await rig({ ...ON_CLAUDE, plans: { claude: { signedIn: false, on: true } } });
+    (w!.agent as any).planDone = () => stands;
+    r2.eng.send('Hello');
+    await settle(2500);
+    expect(posts('create')).toEqual([]);
+    expect(lastUser(r2.eng)).toMatchObject({ state: 'notSent', reason: 'ask.planOut.claude' });
+  });
   it('a first message that waits for the sign-in can be taken back to the box, and the changed one starts the chat', async () => {
     const r = await rig({ ...ON_CLAUDE, plans: { claude: { signedIn: false, on: true } } });
     r.eng.send('Helo');
@@ -672,6 +691,49 @@ describe('the dock\'s own create (never follow_realm_backend)', () => {
     pickModel(ACCOUNT, null);
     expect(posts('acpDefault')).toEqual([]);
     expect(bodies()).toEqual([dockBody(',"backend":"acp","delegated_agent":"claude","model":"claude-code/claude-opus-5-6"')]);
+  });
+  it('the level picked beside that model goes with it, only to an agent that takes one, and never with another model', async () => {
+    const OPUS = 'claude-code/claude-opus-5-6';
+    // After the rig: its sign-in empties what was picked before it.
+    const pick = () => { pickModel(ACCOUNT, OPUS); pickLevel(ACCOUNT, OPUS, 'high'); };
+    try {
+      const old = await rig(ON_CLAUDE);
+      pick();
+      old.eng.send('Hello');
+      await settle(1500);
+      expect(bodies()).toEqual([dockBody(',"backend":"acp","delegated_agent":"claude","model":"claude-code/claude-opus-5-6"')]);
+      const takes = await rig({ ...ON_CLAUDE, caps: [...ON_CLAUDE.caps, 'session_effort'] });
+      pick();
+      takes.eng.send('Hello');
+      await settle(1500);
+      expect(JSON.parse(bodies().at(-1)!)).toMatchObject({ model: OPUS, effort: 'high' });
+      expect(pickedLevel(ACCOUNT, 'claude-code/claude-sonnet-5-6')).toBe('');
+    } finally { pickModel(ACCOUNT, null); pickLevel(ACCOUNT, OPUS, ''); }
+  });
+  const NO_LEVEL = { status: 400, code: 'unsupported_setting', details: { field: 'effort', efforts: ['low', 'medium'] } };
+  it('a level the model does not have: the row says which it has, the pick is back on Default, and Send again goes without it', async () => {
+    const OPUS = 'claude-code/claude-opus-5-6';
+    try {
+      const r = await rig({ ...ON_CLAUDE, caps: [...ON_CLAUDE.caps, 'session_effort'], createRefuse: NO_LEVEL });
+      pickModel(ACCOUNT, OPUS);
+      pickLevel(ACCOUNT, OPUS, 'high');
+      r.eng.send('Hello');
+      await settle(1500);
+      expect(lastUser(r.eng)).toMatchObject({ state: 'notSent', level: { efforts: ['low', 'medium'] } });
+      expect(pickedLevel(ACCOUNT, OPUS)).toBe('');
+      r.eng.resend(lastUser(r.eng)!.id);
+      await settle(1500);
+      expect(bodies().map((b) => (JSON.parse(b) as { effort?: string }).effort)).toEqual(['high', undefined]);
+      expect(lastUser(r.eng)).toMatchObject({ state: 'sent' });
+      expect(lastUser(r.eng)!.level).toBeUndefined();
+    } finally { pickModel(ACCOUNT, null); pickLevel(ACCOUNT, OPUS, ''); }
+  });
+  it('the same for a start from New chat: the page is told that the level was refused, with the levels the model has', async () => {
+    const r = await rig({ ...ON_CLAUDE, caps: [...ON_CLAUDE.caps, 'session_effort'], createRefuse: NO_LEVEL });
+    const s = starterOf(ACCOUNT, AT, r.deps)!;
+    expect(s.start('Tidy the folder', { ...HOODY, effort: 'high' })).toBe(true);
+    await settle(1500);
+    expect(s.state().phase).toEqual({ k: 'notSent', level: true, why: "This model doesn't have that level. It has Low and Medium." });
   });
   it('acp_default says none: Hoody\'s agent', async () => {
     const r = await rig({ caps: ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'approval_policy', 'acp_default'], acpDefault: { delegated_agent: '' } });
@@ -832,7 +894,7 @@ describe('a reloaded page takes up the slot\'s unproven create', () => {
     } finally { showAccount(ACCOUNT); }
   });
 
-  it('Stop tracking is not undone on the same page; a later reload takes the key up once more', async () => {
+  it('Stop tracking is not undone, on the same page or by a later reload: nothing is shown and a new chat goes out', async () => {
     const r = await storedRig({ createLost: true });
     const s = open(r);
     expect(s.start('Build me a dashboard', HOODY)).toBe(true);
@@ -849,9 +911,41 @@ describe('a reloaded page takes up the slot\'s unproven create', () => {
     const s3 = open(r);
     expect(s3.state()).toMatchObject({ door: { ok: true }, phase: { k: 'none' } });
     s3.release();
+    const k1 = r.eng.record!.k1;
+    // Twice: the second page load has only what the browser keeps.
+    for (let i = 0; i < 2; i++) {
+      await reload(r);
+      const s4 = open(r);
+      expect(s4.state()).toMatchObject({ door: { ok: true }, phase: { k: 'none' } });
+      expect(r.eng.record, 'the stopped start is not the open chat').toBeNull();
+      expect(r.eng.holdsUnknownCreate()).toBe(false);
+      expect(r.eng.keyHeld(k1), 'the journal still holds the key').toBe(true);
+      s4.release();
+    }
+    const creates = posts('create').length;
+    (w!.agent as any).o.createLost = false;
+    const s5 = open(r);
+    expect(s5.start('Another one', HOODY)).toBe(true);
+    await settle(600);
+    expect(posts('create')).toHaveLength(creates + 1);
+  });
+
+  it('stopped in one window, it goes from another window that still shows it', async () => {
+    const r = await storedRig({ createLost: true });
+    const s = open(r);
+    expect(s.start('Build me a dashboard', HOODY)).toBe(true);
+    await settle(600);
+    const k1 = r.eng.record!.k1;
     await reload(r);
-    const s4 = open(r);
-    expect(s4.state().phase.k, 'a new page shows the unproven key again').toBe('unknown');
+    const s2 = open(r);
+    expect(s2.state().phase.k).toBe('unknown');
+    (r.eng as any).jr.j.stopCreate(k1);   // the other window's press, in the store both read
+    r.engines();
+    // `stopped`: the page there says so and gives back the words the start took.
+    expect(s2.state()).toMatchObject({ door: { ok: true }, phase: { k: 'none', stopped: true } });
+    // Nobody looks at it any more: a page that comes later starts clean.
+    s2.release();
+    expect(open(r).state().phase).toEqual({ k: 'none' });
   });
 });
 
@@ -928,7 +1022,7 @@ describe('the record is read again before any start; Stop tracking fences a Chec
     expect(s.state().phase.k).toBe('notSent');
   });
 
-  it('a Check still out when Stop tracking ends the start retires nothing and leaves the journal entry; a reload takes it up again', async () => {
+  it('a Check still out when Stop tracking ends the start retires nothing and leaves the journal entry; a reload does not show it again', async () => {
     const r = await storedRig({ createLostBefore: true });
     const s = open(r);
     expect(s.start('first', HOODY)).toBe(true);
@@ -949,7 +1043,8 @@ describe('the record is read again before any start; Stop tracking fences a Chec
     expect(s.state()).toMatchObject({ door: { ok: true }, phase: { k: 'none' } });
     await reload(r);
     const s2 = open(r);
-    expect(s2.state().phase).toEqual({ k: 'unknown', taken: true });
+    expect(s2.state()).toMatchObject({ door: { ok: true }, phase: { k: 'none' } });
+    expect(r.eng.keyHeld(k1), 'and the entry is still there').toBe(true);
   });
 
   it('Check on this page’s own lost create proves the session through the engine, which hands its first message back', async () => {
@@ -1172,7 +1267,9 @@ describe('an older unproven create behind a stopped key; Stop tracking fences th
     await settle(600);
     const kB = r.eng.record!.k1;
     expect(kB).not.toBe(kA);
-    // A new page: both creates are unproven; the newest is taken up and the person stops tracking it.
+    // A new page: both creates are unproven; the newest is taken up and the person stops tracking it. The first one was stopped by a Hub
+    // that did not remember that over a page load.
+    updateStore(STOPPED_KEY, () => ({ set: {} }));
     await reload(r);
     const s = open(r);
     const ph = s.state().phase;
@@ -1189,6 +1286,11 @@ describe('an older unproven create behind a stopped key; Stop tracking fences th
     expect(s.settle(s.state().phase)).toBe(true);
     r.engines();
     expect(s.state()).toMatchObject({ door: { ok: true }, phase: { k: 'none' } });
+    // Both are stopped now, and neither comes back with the next page load.
+    s.release();
+    await reload(r);
+    expect(open(r).state()).toMatchObject({ door: { ok: true }, phase: { k: 'none' } });
+    expect([r.eng.keyHeld(kA), r.eng.keyHeld(kB)], 'the journal still holds both').toEqual([true, true]);
   });
 
   it('Stop tracking while a Check\'s settlement waits for the record lock: the record does not move, the entry is kept, nothing is owed', async () => {
@@ -1306,7 +1408,7 @@ describe('an older unproven create behind a stopped key; Stop tracking fences th
     expect(s.state()).toMatchObject({ door: { ok: true }, phase: { k: 'none' } });
   });
 
-  it('a retire already dispatched when Stop tracking comes is not acted on: the entry stays, and a reload\'s Check proves the fenced key notSent', async () => {
+  it('a retire already dispatched when Stop tracking comes is not acted on: the entry stays, and the stopped start does not come back with a page load', async () => {
     const r = await storedRig({ createLostBefore: true });
     const s0 = open(r);
     expect(s0.start('first', HOODY)).toBe(true);
@@ -1331,10 +1433,17 @@ describe('an older unproven create behind a stopped key; Stop tracking fences th
     (w!.agent as any).createKeyRetire = real;
     await reload(r);
     const s2 = open(r);
-    expect(s2.state().phase).toEqual({ k: 'unknown', taken: true });
-    s2.check();
+    expect(s2.state()).toMatchObject({ door: { ok: true }, phase: { k: 'none' } });
+    expect(r.eng.keyHeld(k1), 'the entry is still there').toBe(true);
+    s2.release();
+    // Only what this browser remembers keeps it away: without that the entry is looked at again, and its Check proves the fenced key notSent.
+    updateStore(STOPPED_KEY, () => ({ set: {} }));
+    await reload(r);
+    const s3 = open(r);
+    expect(s3.state().phase).toEqual({ k: 'unknown', taken: true });
+    s3.check();
     await settle(800);
-    expect(s2.state().phase.k).toBe('notSent');
+    expect(s3.state().phase.k).toBe('notSent');
   });
 
   it('the run ends after the journal\'s last look but before the engine acts on its answer: the engine does nothing', async () => {

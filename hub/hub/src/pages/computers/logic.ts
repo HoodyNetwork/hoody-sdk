@@ -1,8 +1,8 @@
 // Pure rules of the computers page: states and
 // their allowed actions, the access padlock, id masking, handles for the URL, listeners and
 // server rows. No React, no I/O.
-import { computerPresentation, serverDisplay, serverDisplays, serverFragment, subscriptionPresentation, type ServerPresentation, commerceRules, computerDisplayState, computersByHandle, computerSel, isoTime, namesOneComputer, paidPlaceable, type ComputerDisplayState } from '@core';
-import { hubLocale, formatMemory, formatPercent } from '@kit';
+import { computerPresentation, serverDisplay, serverDisplays, serverFragment, subscriptionPresentation, type ServerPresentation, commerceRules, computerDisplayState, computerNeedsLook, computersByHandle, computerSel, isoTime, namesOneComputer, paidPlaceable, type ComputerDisplayState } from '@core';
+import { hubLocale, formatDateTimeUtc, formatMemory, formatPercent, keepUnits } from '@kit';
 import type { Computer, Project, Server, Subscription, Usage } from './types';
 
 /** The state words of the API folded into the few the page draws: core's display states, which Home's cards share. */
@@ -147,14 +147,12 @@ export function pickByHandle(all: readonly Computer[], handle: string | undefine
 // ── list: search, filters, counts ──────────────────────────────────────────────────────
 
 /** `expired`: the row's server_expired. Such a computer reads "Expired" whatever its status says, so it is a problem,
- *  never one of the stopped (nothing here can start it). */
+ *  never one of the stopped (nothing here can start it). What is a problem is core's one rule (computerNeedsLook), which
+ *  Home counts by too. */
 export function stateGroup(status: string | undefined, expired = false): 'running' | 'stopped' | 'problems' | 'starting' {
-  if (expired) return 'problems';
+  if (computerNeedsLook({ status, server_expired: expired })) return 'problems';
   const b = bucket(status);
-  if (b === 'running') return 'running';
-  if (b === 'stopped' || b === 'paused') return 'stopped';
-  if (b === 'starting') return 'starting';
-  return 'problems';
+  return b === 'running' || b === 'starting' ? b : 'stopped';
 }
 
 /** Without an id a slice may only be identified by its own technical name, never its parent. */
@@ -229,15 +227,13 @@ export function serverCpuKind(x: Pick<Server, 'free' | 'kind'>): CpuKind {
 /** A count of cores in words: "4 vCPU" on shared hardware, "8 dedicated cores" on a whole machine, "8 cores" when the
  *  kind is not known. */
 export function coresText(n: number, kind: CpuKind, t: (k: 'size.cores' | 'size.vcpu' | 'size.dedicated', v: Record<string, string | number>) => string): string {
-  if (kind === 'shared') return t('size.vcpu', { n });
-  return t(kind === 'dedicated' ? 'size.dedicated' : 'size.cores', { count: n });
+  return keepUnits(kind === 'shared' ? t('size.vcpu', { n }) : t(kind === 'dedicated' ? 'size.dedicated' : 'size.cores', { count: n }));
 }
 
 /** A server's cores and memory in one phrase (the new-computer picker and summary): "8 vCPU, 32 GB RAM", "8 dedicated
  *  cores, 32 GB RAM", or "8 cores, 32 GB RAM" when the kind is not known; `ram` is already formatted. */
 export function specsText(cpu: number, ram: string, kind: CpuKind, t: (k: 'server.specs' | 'server.specsVcpu' | 'server.specsDedicated', v: Record<string, string | number>) => string): string {
-  if (kind === 'shared') return t('server.specsVcpu', { cpu, ram });
-  return t(kind === 'dedicated' ? 'server.specsDedicated' : 'server.specs', { count: cpu, ram });
+  return keepUnits(kind === 'shared' ? t('server.specsVcpu', { cpu, ram }) : t(kind === 'dedicated' ? 'server.specsDedicated' : 'server.specs', { count: cpu, ram }));
 }
 
 /** "4 vCPU · 16 GB RAM" (or "8 dedicated cores" on a whole machine, "8 cores" when the kind is not known), either part
@@ -482,9 +478,21 @@ export type SubTone = 'ok' | 'warn' | 'danger' | 'neutral';
  *  rate); a scheduled switch or a fall back to monthly says so. Auto-renew off: when it ends. A row that owes a payment:
  *  since when it is unpaid, as Billing says it (unpaidSince). A row whose term cannot be read keeps the plain date, no
  *  price on a guess. Each is one whole sentence per count (term names never slotted). */
-export type RenewsKey = 'sub.renews' | 'sub.stops' | 'sub.renewsPrice' | 'sub.renewsSwitch' | 'sub.renewsFallback' | 'sub.unpaidSince' | 'sub.unpaidSincePrice';
-type RenewsSub = Pick<Subscription, 'auto_renew' | 'terms'> & Partial<Pick<Subscription, 'state' | 'delete_at' | 'plan'>>;
+export type RenewsKey = 'sub.renews' | 'sub.stops' | 'sub.renewsPrice' | 'sub.renewsSwitch' | 'sub.renewsFallback' | 'sub.unpaidSince' | 'sub.unpaidSincePrice' | StopSoonKey;
+type StopSoonKey = 'sub.stopSoon' | 'sub.stopSoonOff' | 'sub.stopSoonDelete';
+type RenewsSub = Pick<Subscription, 'auto_renew' | 'terms'> & Partial<Pick<Subscription, 'state' | 'delete_at' | 'hold_stop_at' | 'plan'>>;
+
+/** An active row whose renewal was not paid: the exact time its computers stop (in UTC with the zone said, as Billing
+ *  and the mail say it) and what to do before it. null: no such day runs (commerceRules.stopAhead). */
+export function stopSoon(sub: Partial<Pick<Subscription, 'state' | 'auto_renew' | 'delete_at' | 'hold_stop_at'>>): { k: StopSoonKey; v: { date: string } } | null {
+  const stop = commerceRules.stopAhead(sub);
+  if (!stop) return null;
+  return { k: stop.deletes ? 'sub.stopSoonDelete' : sub.auto_renew === false ? 'sub.stopSoonOff' : 'sub.stopSoon', v: { date: formatDateTimeUtc(stop.at) } };
+}
+
 export function renewsLine(sub: RenewsSub, date: string): { k: RenewsKey; v: { date: string; price?: string; count?: number } } {
+  const soon = stopSoon(sub);
+  if (soon) return soon;
   const unpaid = unpaidSince(sub, date);
   if (unpaid) return unpaid.price === null ? { k: 'sub.unpaidSince', v: { date } } : { k: 'sub.unpaidSincePrice', v: { date, price: unpaid.price } };
   if (sub.auto_renew === false) return { k: 'sub.stops', v: { date } };
@@ -520,23 +528,25 @@ export function unpaidSince(sub: Pick<Subscription, 'plan'> & { state?: unknown;
  *  back to monthly. null: the Renews words instead. */
 export function nextRenewalFact(sub: RenewsSub, date: string): { k: 'sub.fact.nextRenewalValue' | 'sub.fact.nextRenewalFallback'; v: { date: string; price: string } } | null {
   const r = sub.terms?.renewal;
-  if (!r || sub.auto_renew === false || commerceRules.owesPayment(sub)) return null;
+  if (!r || sub.auto_renew === false || commerceRules.owesPayment(sub) || commerceRules.stopAhead(sub)) return null;
   return { k: r.fallsBackToMonthly ? 'sub.fact.nextRenewalFallback' : 'sub.fact.nextRenewalValue', v: { date, price: commerceRules.centsText(r.chargeCents) } };
 }
 
 /** The term a switch scheduled for the next renewal will bill, while it will happen: auto-renew on, the term still
  *  sold (a scheduled term no longer sold renews monthly, which the renewal words say) and no payment owed (Pay now
  *  bills one month and clears the schedule). null: nothing to say. */
-export function scheduledTerm(sub: Pick<Subscription, 'auto_renew' | 'terms'> & { state?: unknown; delete_at?: unknown }): number | null {
+export function scheduledTerm(sub: Pick<Subscription, 'auto_renew' | 'terms'> & { state?: unknown; delete_at?: unknown; hold_stop_at?: unknown }): number | null {
   const tm = sub.terms;
   if (!tm || tm.nextTermMonths === null || sub.auto_renew === false || tm.renewal?.fallsBackToMonthly) return null;
-  if (commerceRules.owesPayment(sub)) return null;
+  if (commerceRules.owesPayment(sub) || commerceRules.stopAhead(sub)) return null;
   return tm.nextTermMonths;
 }
 
 /** A subscription's state key, tone and whether Pay now is due. */
-export function subView(sub: { state: string; auto_renew?: boolean; delete_at?: string | null; active_operation_id?: string | null }): { key: SubKey; tone: SubTone; pay: boolean } {
+export function subView(sub: { state: string; auto_renew?: boolean; delete_at?: string | null; hold_stop_at?: string | null; active_operation_id?: string | null }): { key: SubKey; tone: SubTone; pay: boolean } {
   const op = !!sub.active_operation_id;
+  // Not renewed, its computers still run: it renews from the wallet by itself, so there is nothing to press here.
+  if (commerceRules.stopAhead(sub)) return { key: 'stPastDue', tone: 'warn', pay: false };
   if (sub.state === 'past_due') return { key: op ? (sub.auto_renew === false ? 'stStoppingOff' : 'stStopping') : 'stPastDue', tone: 'warn', pay: !op };
   if (sub.state === 'held') {
     // Paid (no deletion date): nothing is owed and starting it again is free, so it is a caution, never an alarm (as Billing).

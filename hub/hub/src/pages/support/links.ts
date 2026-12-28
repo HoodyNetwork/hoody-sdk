@@ -36,7 +36,9 @@ function watch(): void {
   });
 }
 
-const cut = (s: string | undefined, max: number): string | undefined => (s === undefined ? undefined : Array.from(s).slice(0, max).join(''));
+/** Bounded, and with plain spaces: a page's no-break space (kit/format.ts, "256 GB") is for its lines, and whoever searches the tickets
+ *  types a plain one. */
+const cut = (s: string | undefined, max: number): string | undefined => (s === undefined ? undefined : Array.from(s.replace(/\u00a0/g, ' ')).slice(0, max).join(''));
 
 /** Keep a prefill for the next New ticket drawer of this account (a newer one replaces it). Nothing is kept without an
  *  account shown. */

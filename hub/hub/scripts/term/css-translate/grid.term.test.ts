@@ -14,7 +14,7 @@ describe('planGrid', () => {
     expect(g).toMatchObject({ ok: true, plan: { pattern: 'column', tracks: 2, childStyles: [{ flexGrow: 1, flexBasis: 0 }, { flexGrow: 0, flexShrink: 0 }] } });
   });
   test('N equal columns', () => {
-    for (const c of ['repeat(2, minmax(0, 1fr))', '1fr 1fr']) {
+    for (const c of ['repeat(2, minmax(0, 1fr))', '1fr 1fr', 'repeat(2, auto)', 'auto auto']) {
       const g = planGrid({ columns: c });
       expect(g).toMatchObject({ ok: true, plan: { pattern: 'equal-n', tracks: 2, axis: 'row', fallback: 'chunk', aligned: true } });
       if (g.ok) expect(g.plan.childStyles).toEqual([

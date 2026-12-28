@@ -8,6 +8,7 @@ import { bump, setIdentity } from '@core/ctx';
 import { runAuthPurge } from '@core/realm';
 import { resetFiles } from '../fixtures';
 import page from '../page';
+import ps from '../places/strings.en.json';
 import strings from '../strings.en.json';
 import xs from '../transfers/transfers.strings.en.json';
 import us from '../Upload.strings.en.json';
@@ -44,7 +45,7 @@ async function rowOf(timeout = 8000): Promise<HTMLElement> {
   return row;
 }
 const rowSays = (state: string): Promise<void> => waitFor(async () => { expect(within(await rowOf(1000)).getByText(state)).toBeInTheDocument(); }, { timeout: 12_000 });
-const toTransfers = (): Promise<void> => userEvent.click(screen.getByRole('tab', { name: xs['tab.transfers'] }));
+const toTransfers = async (): Promise<void> => userEvent.click(within(await screen.findByRole('navigation', { name: ps.list })).getByRole('link', { name: new RegExp(`^${xs['tab.transfers']}`) }));
 async function clearRow(): Promise<void> {
   await userEvent.click(within(await rowOf()).getByRole('button', { name: /More actions|Row actions/ }));
   await userEvent.click(await screen.findByRole('menuitem', { name: fill(xs['act.clear'], p) }));

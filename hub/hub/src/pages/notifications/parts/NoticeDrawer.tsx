@@ -79,6 +79,7 @@ export function NoticeDrawer({ id, title, onClose }: { id: string | undefined; t
       subtitle={d?.serverLabel ? t('an.about', { server: isolate(d.serverLabel) }) : undefined}
       cancel={t('an.close')}
       dirty={reply.dirty}
+      {...(reply.sending ? {} : { guardParams: ['sel'] })}
       busy={reply.sending}
       primary={
         showSend ? (

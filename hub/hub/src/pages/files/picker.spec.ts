@@ -56,7 +56,7 @@ function expectInside(m: Awaited<ReturnType<typeof measure>>) {
 
 test('a long realm name stays inside the picker at phone width', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  await gotoHub(page, '/files?a=atlas.00a1&ap=%2Fsrv');
+  await gotoHub(page, '/files?files=old&a=atlas.00a1&ap=%2Fsrv');
   await expect(page.getByRole('button', { name: pickerName(strings['pane.a']), exact: true })).toContainText('atlas');
   expectInside(await measure(page, paneLabel(strings['pane.a'])));
 });
@@ -66,7 +66,7 @@ test('a long realm name stays inside the picker of a narrow split pane', async (
   // Under All realms (the fixtures' fxrealm=all): with one realm chosen the top bar names it from this width on, and the
   // trigger draws no chip.
   await page.setViewportSize({ width: 1024, height: 800 });
-  await page.goto(hubUrl('/files?a=atlas.00a1&ap=%2Fsrv&b=atlas.00a1&bp=%2Fsrv').replace('/?', '/?fxrealm=all&'));
+  await page.goto(hubUrl('/files?files=old&a=atlas.00a1&ap=%2Fsrv&b=atlas.00a1&bp=%2Fsrv').replace('/?', '/?fxrealm=all&'));
   await page.locator('#hub-main').waitFor();
   const b = page.getByRole('button', { name: pickerName(strings['pane.b']), exact: true });
   await expect(b).toContainText('atlas');
@@ -76,7 +76,7 @@ test('a long realm name stays inside the picker of a narrow split pane', async (
 test('a long realm name leaves the computer name readable in a narrow field', async ({ page }) => {
   // The gallery's narrow sample: a 16rem field, where the realm must not take the name's room.
   await page.setViewportSize({ width: 390, height: 800 });
-  await gotoHub(page, '/files?a=atlas.00a1&ap=%2Fsrv');
+  await gotoHub(page, '/files?files=old&a=atlas.00a1&ap=%2Fsrv');
   await expect(page.getByRole('button', { name: pickerName(strings['pane.a']), exact: true })).toContainText('atlas');
   expectInside(await measure(page, paneLabel(strings['pane.a']), '16rem'));
 });

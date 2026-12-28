@@ -34,6 +34,9 @@ export interface ShowPlace {
   readonly busy?: boolean;
   /** The chat's model reads no pictures, as far as the host knows: said on every way, which stays open (the model can be changed). */
   readonly blind?: boolean;
+  /** The host's own item (its id in the add menu) that these items follow; absent: they come first. With it the menu is kept short too:
+   *  no line under an item, and none where the browser can take no picture (elsewhere it tells how to paste a screenshot). */
+  readonly after?: string;
 }
 /** A host that says neither: it refuses what it cannot take when it comes, as it does with a pasted picture. */
 const ANY: ShowPlace = { chat: '', room: 1 };
@@ -53,7 +56,7 @@ export function useShow(place: ShowPlace | false | null | undefined, onAddFiles:
     back: () => inputRef.current?.focus({ preventScroll: true }),
   }));
   const { step, said } = useSyncExternalStore(showing.subscribe, showing.read, showing.read);
-  const { chat, room, refused, busy = false, blind = false } = place || ANY;
+  const { chat, room, refused, busy = false, blind = false, after } = place || ANY;
   useEffect(() => () => showing.end(), [chat, showing]);
   const camera = useRef<HTMLInputElement>(null), photos = useRef<HTMLInputElement>(null);
   /** The box that stands on the picture and is not used yet (PictureEditor.tsx writes it). */
@@ -72,8 +75,9 @@ export function useShow(place: ShowPlace | false | null | undefined, onAddFiles:
     else if (ability === 'screen') void showing.picture();
     else showing.paste();
   };
-  const items = waysFor(ability).map((w): MenuAction => ({
-    id: `show-${w.id}`, label: t(w.label), icon: w.icon, ...(blind ? { description: t('blind') } : w.desc ? { description: t(w.desc) } : {}),
+  const short = after !== undefined;
+  const items = (short && ability === 'paste' ? [] : waysFor(ability)).map((w): MenuAction => ({
+    id: `show-${w.id}`, label: t(w.label), icon: w.icon, ...(blind ? { description: t('blind') } : w.desc && !short ? { description: t(w.desc) } : {}),
     ...(off ? { isDisabled: true, disabledReason: off } : busy ? { isDisabled: true } : {}),
     onAction: () => { if (!off && !busy) begin(w.id); },
   }));

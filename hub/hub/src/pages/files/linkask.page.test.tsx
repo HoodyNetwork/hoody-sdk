@@ -253,7 +253,7 @@ describe("a chat path link's ask", () => {
     await userEvent.click(twins[1]!);
     await waitFor(() => expect(router.state.location.search).toMatchObject({ a: 'atlas.00a1', acid: TWIN }));
     await table();
-    expect(within(pane).queryByText(fill(strings['pick.twins'], { name: 'atlas' }))).toBeNull();
+    expect(screen.queryByText(fill(strings['pick.twins'], { name: 'atlas' }))).toBeNull();
   });
 
   it('the Storage tab of a handle two computers share shows neither computer', async () => {

@@ -1,12 +1,12 @@
 // The launcher's "Opened recently on {computer}" section: the newest RECENT_MAX rows of the
 // launcher's own list (useApps rows: this computer only), each with its state and its main action (RowPrimary, through
 // useApps' act). Hidden when there is none. "See all" goes to Programs > Apps, where every row has its whole menu.
-// In the picker (`pick`, Programs' drawer) a row draws no action: a press picks it, and the drawer's primary (or Enter
-// or a double click on the row) opens its place; any other next step (Check again, Try again…) is in its row menu.
+// In the picker (`pick`, Programs' drawer) a row draws no action: a press or Enter opens its place, and so does the
+// drawer's primary for the row picked with Space; any other next step (Check again, Try again…) is in its row menu.
 import { AnatomySection, CardGrid, DataTable, Link, PickCard, StatusPill, createColumnHelper, matchesSearch, openOutside, useGo, usePageLink, useStrings } from '@kit';
 import { maskAddress } from '@core';
 import type { LauncherCards } from './AppLauncher';
-import { LINK_ACTIONS, cellActionOf, hrefFor } from './RowPrimary';
+import { LINK_ACTIONS, actionKey, cellActionOf, hrefFor } from './RowPrimary';
 import { useCallback, useMemo } from 'react';
 import { links } from '../links';
 import type { OpenApp } from '../logic';
@@ -34,7 +34,7 @@ export function RecentSection({ a, computer, cards, q = '', pick, onRun }: { a: 
   // The picker's rows are the RECENT_MAX drawn: one pushed out by a newer launch is no longer pickable (pick.ts).
   useDrawn(pick, 'recent', useMemo(() => (picker ? recent.map((r) => recentKey(r.key)) : []), [picker, recent]));
   const actions = useCallback((r: OpenApp) => {
-    const act = cellActionOf(r, launchOf(r, rows));
+    const act = cellActionOf(r, launchOf(r, rows), a.seeOpen);
     return [
       ...(act && !LINK_ACTIONS.has(act) ? [{
         id: act,
@@ -43,7 +43,7 @@ export function RecentSection({ a, computer, cards, q = '', pick, onRun }: { a: 
       }] : []),
       { id: 'details', label: t('act.details'), icon: 'info' as const, onAction: () => go(links.app(r.key)) },
     ];
-  }, [a.latest, go, rows, t]);
+  }, [a.latest, a.seeOpen, go, rows, t]);
   const columns = useMemo(
     () => [
       col.display({
@@ -91,7 +91,7 @@ export function RecentSection({ a, computer, cards, q = '', pick, onRun }: { a: 
     const press = (k: string) => {
       const r = items.find((x) => x.key === k);
       if (!r) return;
-      const act = cellActionOf(r, launchOf(r, rows));
+      const act = cellActionOf(r, launchOf(r, rows), a.seeOpen);
       if (!act) return;
       const href = LINK_ACTIONS.has(act) ? hrefFor(r, act) : undefined;
       if (href) openOutside(href, { shownAs: maskAddress(href) });
@@ -108,13 +108,13 @@ export function RecentSection({ a, computer, cards, q = '', pick, onRun }: { a: 
           onPick={press}
           renderCard={(r) => {
             const v = launchOf(r, rows);
-            const act = cellActionOf(r, v);
+            const act = cellActionOf(r, v, a.seeOpen);
             return (
               <PickCard
                 title={r.name}
                 mark={cardMark(cards, r.name, r.catalogId, r.agent)}
                 end={<StatusPill tone={TONE[v.tone]} dot><bdi className={s.appState}>{shortState(t, v.key)}</bdi></StatusPill>}
-                note={act ? t('cards.recent.next', { opens: opensWord(t, r.opensIn), action: a.t(ACTION_KEY[act] as 'act.open') }) : opensWord(t, r.opensIn)}
+                note={act ? t('cards.recent.next', { opens: opensWord(t, r.opensIn), action: t(actionKey(a, act)) }) : opensWord(t, r.opensIn)}
               />
             );
           }}

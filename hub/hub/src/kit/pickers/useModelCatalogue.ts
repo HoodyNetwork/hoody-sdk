@@ -44,6 +44,8 @@ export interface CatalogueOptions {
   /** The realm the Claude part is read in ('global' or a realm id: where the Bot or chat lives). Absent: the context's, which
    *  that read refuses unsent while All realms is selected. */
   realm?: string;
+  /** The models are for a Bot: Claude Code too old for one is not ready (core agent.claudeForBot), and the plan's sign-in updates it. */
+  bot?: boolean;
   /** Specs an older agent probes first: the current, the default and the remembered spec. */
   wanted?: readonly string[];
   /** The reads for a computer, bound to the read's captured context (default: providersApi + agentApi). */
@@ -164,13 +166,14 @@ const defaultReads = (target: Target, ctx: Ctx, realm?: string): CatalogueReads 
 };
 
 /** The Claude Code part: a 404 is an agent without Claude Code (absent); any other failure is a failed part. */
-async function readClaudePart(acp: NonNullable<CatalogueReads['acp']>): Promise<Part<agent.ClaudeSet>> {
+async function readClaudePart(acp: NonNullable<CatalogueReads['acp']>, bot: boolean): Promise<Part<agent.ClaudeSet>> {
   const r = await acp();
   if (!r.ok && r.err.status !== 404) return { state: 'failed', err: r.err };
   // Google's plan stands in the same answer: read with it, only where the agent names it. A 404 that does not say "no such agent"
   // (a realm its login does not serve) tells nothing of either plan.
   const google: agent.GoogleSet | null = r.ok ? agent.googleSetOf(r.body) : agent.noClaudeCode(r.err) ? null : { state: 'unknown', models: [] };
-  return { state: 'ok', value: { ...agent.claudeSetOf(r), ...(google && (google.state !== 'absent' || google.missing) ? { google } : {}) } };
+  const set = agent.claudeSetOf(r);
+  return { state: 'ok', value: { ...(bot ? agent.claudeForBot(set) : set), ...(google && (google.state !== 'absent' || google.missing) ? { google } : {}) } };
 }
 
 /** One visit of a scope: from the commit that shows it to the commit that shows another (or unmount). */
@@ -276,6 +279,7 @@ export function useModelCatalogue(target: Target | null, o: CatalogueOptions = {
     }
     const ctx = capture(t);
     const s = ++seq.current;
+    const from = clock();
     const sc = providers.scopeOf(ctx);
     running.current = { seq: s, gen: v.gen };
     again.current = false;
@@ -292,9 +296,9 @@ export function useModelCatalogue(target: Target | null, o: CatalogueOptions = {
     // later comes back to the same value.
     const owns = () => mounted.current && visit.current.gen === v.gen && s > accepted.current && alive(ctx) && providers.sameScope(sc, scopeRef.current);
     const claudeRead = offerClaude
-      ? readClaudePart(r.acp!).then((cl) => {
+      ? readClaudePart(r.acp!, opts.current.bot === true).then((cl) => {
         // The first look at this computer: the plans are known, the list of the other models is still out.
-        if (cl.state === 'ok' && shown.current === null && owns()) setEvidence({ seq: s, scope: sc, at: clock(), catalogue: { state: 'loading' }, claude: cl });
+        if (cl.state === 'ok' && shown.current === null && owns()) setEvidence({ seq: s, scope: sc, at: clock(), from, catalogue: { state: 'loading' }, claude: cl });
         return cl;
       })
       : Promise.resolve(null);
@@ -316,7 +320,7 @@ export function useModelCatalogue(target: Target | null, o: CatalogueOptions = {
             setFailedAt(clock());
             settle(s, { ...prev, catalogue: cat, seq: s });
           } else {
-            const ev: Evidence = { seq: s, scope: sc, at: clock(), catalogue: cat, claude: got ? got.cl : null };
+            const ev: Evidence = { seq: s, scope: sc, at: clock(), from, catalogue: cat, claude: got ? got.cl : null };
             shown.current = ev;
             setEvidence(ev);
             setFailedAt(null);

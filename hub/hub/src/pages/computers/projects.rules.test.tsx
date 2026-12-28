@@ -76,9 +76,9 @@ describe('Projects: access rules', () => {
     const d = await rulesTab(await openPerms(first.name));
     expect(within(d).getByText(strings['pp.rules.title'].replace('{{name}}', first.name))).toBeInTheDocument();
     expect(await within(d).findByText(/Only members of team, bots can open the programs/, {}, { timeout: 8000 })).toBeInTheDocument();
-    expect(within(d).getByText(accStrings['acc.adv.kind.password'])).toBeInTheDocument();
-    expect(within(d).getByText(accStrings['acc.adv.kind.token'])).toBeInTheDocument();
-    expect(within(d).getByText(accStrings['acc.adv.default.deny'])).toBeInTheDocument();
+    expect(within(d).getByText(accStrings['acc.who.password'].replace('{{name}}', 'team'))).toBeInTheDocument();
+    expect(within(d).getByText(accStrings['acc.who.token'].replace('{{name}}', 'bots'))).toBeInTheDocument();
+    expect(within(d).getByText(accStrings['acc.who.restDeny'])).toBeInTheDocument();
     // The project's hook is named as not used, never as running.
     expect(within(d).getByText(strings['pp.rules.hooksIgnored'])).toBeInTheDocument();
     expect(within(d).queryByText(/hook is set up/)).toBeNull();

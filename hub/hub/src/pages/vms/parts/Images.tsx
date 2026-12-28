@@ -15,20 +15,21 @@
 //   - In a Hub shown inside another page every change is off, with the reason.
 import { isFramed, refusal, useRunner, type HeldChange, type RunnerOutcome, type Target } from '@core';
 import {
-  AnatomySection, Band, Combobox, ConfirmDialog, Drawer, Form, FormFooter, formatBytes, formatDate, HeldBand, ItemList,
-  Outcome, TextField, usePageLink, useStrings, type AnyAction, type ItemProps, type MenuList, type SectionState, type Tone,
+  AnatomySection, Band, Beside, ConfirmDialog, formatBytes, formatDate, HeldBand, ItemList,
+  Outcome, usePageLink, useStrings, type AnyAction, type ItemProps, type MenuList, type SectionState, type Tone,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Host } from '../data';
 import {
-  IMAGES_LOCK, imagesHeldBy, useAddDownload, useCatalogue, useDownloads, useImages, useRemoveImage, useStopDownload,
-  type AddVars, type RemoveVars, type StopVars,
+  IMAGES_LOCK, imagesHeldBy, useDownloads, useImages, useRemoveImage, useStopDownload,
+  type RemoveVars, type StopVars,
 } from '../images';
 import {
-  downloadAction, imageErrKey, imageReasonKey, linkCheck, shaCheck, shortSha,
-  type Download, type DownloadState, type Image, type ImageChange, type ImageReasonKey,
+  downloadAction, imageErrKey, shortSha,
+  type Download, type DownloadState, type Image, type ImageChange,
 } from '../images-logic';
 import strings from '../strings.en.json';
+import { useAddImage } from './AddImage';
 
 const NO_IMAGES: readonly Image[] = [];
 const NO_DOWNLOADS: readonly Download[] = [];
@@ -37,7 +38,6 @@ const DOWNLOAD_TONE: Record<DownloadState, Tone> = { running: 'info', verifying:
 
 const heldByRemove = (h: HeldChange) => imagesHeldBy('remove', h);
 const heldByStop = (h: HeldChange) => imagesHeldBy('stop', h);
-const heldByAdd = (h: HeldChange) => imagesHeldBy('add', h);
 
 /** Capitalise the first letter of a short daemon sentence without rewriting its words. */
 const sentence = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
@@ -62,7 +62,6 @@ export function Images({ host }: { host: Host }) {
   // Each change's holds are those of this computer that name its own subject (an image, a job, a link's site).
   const pickRemove = useCallback((i: Record<string, unknown>) => computer !== '' && i.computer === computer && typeof i.image === 'string', [computer]);
   const pickStop = useCallback((i: Record<string, unknown>) => computer !== '' && i.computer === computer && typeof i.job === 'string', [computer]);
-  const pickAdd = useCallback((i: Record<string, unknown>) => computer !== '' && i.computer === computer && typeof i.site === 'string', [computer]);
   const remove = useRunner<RemoveVars>(useRemoveImage(), {
     lock: IMAGES_LOCK, pick: pickRemove, heldBy: heldByRemove,
     vars: (i) => ({ computer: String(i.computer ?? ''), target: target as Target, sha256: String(i.image ?? '') }),
@@ -71,11 +70,8 @@ export function Images({ host }: { host: Host }) {
     lock: IMAGES_LOCK, pick: pickStop, heldBy: heldByStop,
     vars: (i) => ({ computer: String(i.computer ?? ''), target: target as Target, id: String(i.job ?? ''), how: i.how === 'clear' ? 'clear' : 'cancel' }),
   });
-  // A held add is named again by its site alone: the link itself is never kept.
-  const add = useRunner<AddVars>(useAddDownload(), {
-    lock: IMAGES_LOCK, pick: pickAdd, heldBy: heldByAdd,
-    vars: (i) => ({ computer: String(i.computer ?? ''), target: target as Target, url: `https://${String(i.site ?? '')}/`, sha256: null }),
-  });
+  const adder = useAddImage(host, () => void downloads.refetch());
+  const { add, adding } = adder;
 
   // The image the delete question names, and the download the cancel question names: confirming acts on exactly it.
   const [askRemove, setAskRemove] = useState<{ computer: string; sha256: string; title: string } | null>(null);
@@ -85,13 +81,6 @@ export function Images({ host }: { host: Host }) {
   // The kind of the stop this page sent: a cancelled download stays listed (as cancelled), a cleared one leaves the list.
   // Unknown (a stop found held after a reload): the general words.
   const [stopHow, setStopHow] = useState<'cancel' | 'clear' | null>(null);
-  const [adding, setAdding] = useState(false);
-  const [url, setUrl] = useState('');
-  const [sha, setSha] = useState('');
-  const [system, setSystem] = useState<string | undefined>(undefined);
-  // What the computer reported with a held add's 5xx, for the held note.
-  const [addReason, setAddReason] = useState<ImageReasonKey | null>(null);
-  const catalogue = useCatalogue(ready && adding);
 
   const titleOf = useCallback((im: Pick<Image, 'system' | 'volumeId'>) => im.system ?? im.volumeId ?? t('images.unnamed'), [t]);
   // A download is named by its site and image file ("releases.ubuntu.com/…/ubuntu.iso"), so two from one site differ.
@@ -105,22 +94,13 @@ export function Images({ host }: { host: Host }) {
     if (askStop && (askStop.computer !== computer || (downloads.data !== undefined && downloads.data.find((x) => x.id === askStop.id)?.state !== 'running'))) setAskStop(null);
   }, [askStop, computer, downloads.data]);
   // Nothing kept from another computer.
-  const resetRemove = remove.reset, resetStop = stop.reset, resetAdd = add.reset;
+  const resetRemove = remove.reset, resetStop = stop.reset;
   useEffect(() => {
-    setAdding(false);
-    setUrl('');
-    setSha('');
-    setSystem(undefined);
     setStale(null);
-    setAddReason(null);
     setStopHow(null);
     resetRemove();
     resetStop();
-    resetAdd();
-  }, [computer, resetRemove, resetStop, resetAdd]);
-  useEffect(() => {
-    if (!add.held) setAddReason(null);
-  }, [add.held]);
+  }, [computer, resetRemove, resetStop]);
 
   const whyOff = (r: { busy: boolean; held: unknown }): string | undefined =>
     framed ? t('images.why.framed') : r.busy ? t('images.why.busy') : r.held ? t('images.why.held') : undefined;
@@ -141,27 +121,6 @@ export function Images({ host }: { host: Host }) {
     setStale(null);
     setStopHow(expect);
     void stop.run({ computer, target, id: ask.id, how: expect }).then((r) => { if (r.outcome === 'done') void downloads.refetch(); });
-  };
-
-  const link = linkCheck(url);
-  const digest = shaCheck(sha);
-  const addValid = link === 'ok' && digest !== undefined && !framed && target !== null;
-  const addNow = () => {
-    if (!addValid || !target || digest === undefined || add.busy || add.held) return;
-    void add.run({ computer, target, url: url.trim(), sha256: digest }).then((r) => {
-      if (r.outcome === 'done') {
-        setAdding(false);
-        setUrl('');
-        setSha('');
-        setSystem(undefined);
-        void downloads.refetch();
-      } else if (r.outcome === 'pending') {
-        // Held: the drawer closes and the section shows it, with the list to look at.
-        setAddReason(imageReasonKey(r.code));
-        setAdding(false);
-        void downloads.refetch();
-      }
-    });
   };
 
   // A refusal's own sentence where the view has one; the kit's words for the rest. Details ride on `error`.
@@ -262,8 +221,7 @@ export function Images({ host }: { host: Host }) {
     return q.isError ? { kind: 'failed', error: q.error, onRetry: retry, busy: q.isFetching } : { kind: 'loading', rows: 3, variant: 'rows' };
   };
 
-  const addOff = whyOff(add);
-  const addAction: AnyAction = { id: 'add', label: t('images.add.open'), icon: 'plus', opens: 'dialog', onPress: () => setAdding(true), ...(addOff ? { disabledReason: addOff } : {}) };
+  const addAction: AnyAction = { id: 'add', label: t('images.add.open'), icon: 'plus', opens: 'dialog', onPress: adder.open, ...(adder.off ? { disabledReason: adder.off } : {}) };
   const filesLink: AnyAction | null = files ? { id: 'files', label: t('images.files'), href: files.href } : null;
 
   const heldImage = remove.held ? imageRows.find((x) => x.sha256 === remove.held?.image) : undefined;
@@ -274,22 +232,13 @@ export function Images({ host }: { host: Host }) {
       overlayId="vms-images-held-add"
       elsewhere={null}
       text={t('images.held.add', { site: String(add.held.site ?? '') || t('images.dl.site.unknown') })}
-      note={addReason ? t(addReason) : undefined}
+      note={adder.reason ? t(adder.reason) : undefined}
       readOnly={add.elsewhere !== null}
       onCheck={async () => { await add.check(); await downloads.refetch(); }}
       attempt={add.hold}
       onDismiss={add.dismiss}
     />
   ) : null;
-
-  const options = useMemo(
-    () => (catalogue.data?.choices ?? []).map((c) => {
-      const full = c.variant ? t('images.add.system.variant', { name: c.name, variant: c.variant }) : c.name;
-      return { value: c.url, label: c.live ? t('images.add.system.live', { name: full }) : full };
-    }),
-    [catalogue.data, t],
-  );
-  const systemHelp = catalogue.isError ? t('images.add.system.unread') : catalogue.data && options.length === 0 ? t('images.add.system.none') : t('images.add.system.help');
 
   const dlNotices = Boolean(add.held || stop.held || stale === 'stop' || (!adding && !add.held && add.outcome?.kind === 'done') || (!stop.held && stop.outcome));
   const imgNotices = Boolean(remove.held || stale === 'remove' || (!remove.held && remove.outcome));
@@ -385,59 +334,7 @@ export function Images({ host }: { host: Host }) {
         tone="danger"
         onConfirm={() => { if (askStop) stopNow(askStop, 'cancel'); }}
       />
-      <Drawer
-        overlayId="vms-images-add"
-        resizeKey="vms-images-add"
-        isOpen={adding && ready && !add.held}
-        onOpenChange={(o) => !o && !add.busy && setAdding(false)}
-        title={t('images.add.title')}
-        size="sm" height="fit"
-        dirty={(url.trim() !== '' || sha.trim() !== '') && !add.held && !add.busy}
-        footer={
-          <FormFooter
-            dirty={url.trim() !== ''}
-            requireDirty={false}
-            submitDisabled={!addValid}
-            /* The link is the one required field and an empty one has no error: the footer says what Add image waits for. */
-            {...(link === 'empty' && !add.busy ? { reason: t('images.add.need') } : {})}
-            busy={add.busy}
-            busyLabel={t('images.add.busy')}
-            outcome={add.outcome}
-            pendingDetail={undefined}
-            error={imageErrKey('add', add.outcome?.code) ? undefined : refusal(add.outcome)}
-            /* noDetails: a refusal the view has its own sentence for shows that sentence (its code names it); every other refusal passes error= */
-            submitLabel={t('images.add.go')}
-            onSubmit={addNow}
-          />
-        }
-      >
-        <Form onSubmit={addNow} busy={add.busy}>
-          <Combobox
-            label={t('images.add.system')}
-            options={options}
-            value={system}
-            onChange={(v) => { setSystem(v); setUrl(v); }}
-            description={systemHelp}
-            isDisabled={options.length === 0}
-          />
-          <TextField
-            label={t('images.add.url')}
-            value={url}
-            onChange={(v) => { setUrl(v); if (v !== system) setSystem(undefined); }}
-            description={t('images.add.url.help')}
-            errorMessage={link === 'invalid' ? t('images.add.url.invalid') : undefined}
-            inputMode="url"
-          />
-          <TextField
-            label={t('images.add.sha')}
-            value={sha}
-            onChange={setSha}
-            description={t('images.add.sha.help')}
-            errorMessage={digest === undefined ? t('images.add.sha.invalid') : undefined}
-          />
-          {detailOf('add', add.outcome) ? <Band tone="danger" size="table" /* noDetails: the view's own sentence for this refusal's code; the footer names the outcome */>{detailOf('add', add.outcome)}</Band> : null}
-        </Form>
-      </Drawer>
+      <Beside panel={adder.panel} />
     </>
   );
 }

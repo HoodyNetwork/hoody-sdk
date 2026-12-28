@@ -60,7 +60,7 @@ async function clickCrumb(page: Page, pane: string, i: number, key: 'ap' | 'bp')
 
 test('phone width: long crumbs stay on one line, all in view; the parent crumb opens the parent', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  await gotoHub(page, `/files?a=atlas.00a1&ap=${DEEP}`);
+  await gotoHub(page, `/files?files=old&a=atlas.00a1&ap=${DEEP}`);
   await expect(page.getByRole('region', { name: strings['pane.a'] }).getByRole('list', { name: 'Breadcrumbs' })).toBeVisible();
   expectAllInView(await measure(page, strings['pane.a']));
   expect(await clickCrumb(page, strings['pane.a'], 2, 'ap')).toBe('/srv/a/b/c/d/e/f');
@@ -68,7 +68,7 @@ test('phone width: long crumbs stay on one line, all in view; the parent crumb o
 
 test('phone width: with long names the "/" crumb (the top folder) still opens the top folder', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  await gotoHub(page, `/files?a=atlas.00a1&ap=${DEEP}`);
+  await gotoHub(page, `/files?files=old&a=atlas.00a1&ap=${DEEP}`);
   await expect(page.getByRole('region', { name: strings['pane.a'] }).getByRole('list', { name: 'Breadcrumbs' })).toBeVisible();
   await measure(page, strings['pane.a']);
   expect(await clickCrumb(page, strings['pane.a'], 0, 'ap')).toBe('/');
@@ -76,7 +76,7 @@ test('phone width: with long names the "/" crumb (the top folder) still opens th
 
 test('narrow split pane: long crumbs stay on one line, all in view; the folded crumb opens the deepest folder it hides', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 800 });
-  await gotoHub(page, `/files?a=atlas.00a1&ap=%2Fsrv&b=atlas.00a1&bp=${DEEP}`);
+  await gotoHub(page, `/files?files=old&a=atlas.00a1&ap=%2Fsrv&b=atlas.00a1&bp=${DEEP}`);
   await expect(page.getByRole('region', { name: strings['pane.b'] }).getByRole('list', { name: 'Breadcrumbs' })).toBeVisible();
   expectAllInView(await measure(page, strings['pane.b']));
   expect(await clickCrumb(page, strings['pane.b'], 1, 'bp')).toBe('/srv/a/b/c/d/e');
@@ -84,7 +84,7 @@ test('narrow split pane: long crumbs stay on one line, all in view; the folded c
 
 test('keyboard: every crumb link, focused, is inside the crumbs box', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  await gotoHub(page, `/files?a=atlas.00a1&ap=${DEEP}`);
+  await gotoHub(page, `/files?files=old&a=atlas.00a1&ap=${DEEP}`);
   await expect(page.getByRole('region', { name: strings['pane.a'] }).getByRole('list', { name: 'Breadcrumbs' })).toBeVisible();
   const m = await measure(page, strings['pane.a']);
   const links = page.getByRole('region', { name: strings['pane.a'] }).getByRole('list', { name: 'Breadcrumbs' }).getByRole('link');
@@ -103,7 +103,7 @@ test('keyboard: every crumb link, focused, is inside the crumbs box', async ({ p
 test('a narrow bar shows New folder and Find as icons with their names on a second line; a wide bar shows their labels beside the crumbs', async ({ page }) => {
   for (const [width, labels] of [[390, false], [1440, true]] as const) {
     await page.setViewportSize({ width, height: 800 });
-    await gotoHub(page, `/files?a=atlas.00a1&ap=${DEEP}`);
+    await gotoHub(page, `/files?files=old&a=atlas.00a1&ap=${DEEP}`);
     const pane = page.getByRole('region', { name: strings['pane.a'] });
     for (const name of [strings['action.newFolder'], strings['action.find']]) {
       const button = pane.getByRole('button', { name, exact: true });
@@ -127,7 +127,7 @@ test('a narrow bar shows New folder and Find as icons with their names on a seco
 // long names and the compact icon actions all stay on one bar line, in order: Find, then New folder, inside the bar.
 test('a 1440 split pane: a long deep trail and compact actions share one bar line, Find before New folder', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 800 });
-  await gotoHub(page, `/files?a=atlas.00a1&ap=%2Fsrv&b=atlas.00a1&bp=${DEEP}`);
+  await gotoHub(page, `/files?files=old&a=atlas.00a1&ap=%2Fsrv&b=atlas.00a1&bp=${DEEP}`);
   const pane = page.getByRole('region', { name: strings['pane.b'] });
   await expect(pane.getByRole('list', { name: 'Breadcrumbs' })).toBeVisible();
   expectAllInView(await measure(page, strings['pane.b']));
@@ -181,7 +181,7 @@ test.describe('a split pane', () => {
 
   test('a split pane with its bar near 520px: a long deep trail stays in view, More last and inside the bar', async ({ page }) => {
     await page.setViewportSize({ width: 1350, height: 800 });
-    await gotoHub(page, `/files?a=atlas.00a1&ap=%2Fsrv&b=atlas.00a1&bp=${DEEP}`);
+    await gotoHub(page, `/files?files=old&a=atlas.00a1&ap=%2Fsrv&b=atlas.00a1&bp=${DEEP}`);
     const pane = page.getByRole('region', { name: strings['pane.b'] });
     await expect(pane.getByRole('list', { name: 'Breadcrumbs' })).toBeVisible();
     const m = await barActions(page, strings['pane.b']);
@@ -196,7 +196,7 @@ test.describe('a split pane', () => {
   // kept) on the same bar line as the crumbs, in view and in order.
   test('a 1440 split pane: Find, New folder and More are icons with their names, on one line, in view and in order', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 800 });
-    await gotoHub(page, `/files?a=atlas.00a1&ap=%2Fsrv&b=atlas.00a1&bp=${DEEP}`);
+    await gotoHub(page, `/files?files=old&a=atlas.00a1&ap=%2Fsrv&b=atlas.00a1&bp=${DEEP}`);
     const pane = page.getByRole('region', { name: strings['pane.b'] });
     await expect(pane.getByRole('list', { name: 'Breadcrumbs' })).toBeVisible();
     for (const k of ['action.find', 'action.newFolder', 'action.more'] as const) await expect(pane.getByRole('button', { name: strings[k], exact: true })).not.toContainText(strings[k]);
@@ -209,7 +209,7 @@ test.describe('a split pane', () => {
 
 test('phone width, fine pointer: the actions take a second line, each at its full size', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  await gotoHub(page, `/files?a=atlas.00a1&ap=${DEEP}`);
+  await gotoHub(page, `/files?files=old&a=atlas.00a1&ap=${DEEP}`);
   await expect(page.getByRole('region', { name: strings['pane.a'] }).getByRole('list', { name: 'Breadcrumbs' })).toBeVisible();
   expectAllInView(await measure(page, strings['pane.a']));
   expectActionsInOrder(await barActions(page, strings['pane.a']), 28, true);
@@ -217,7 +217,7 @@ test('phone width, fine pointer: the actions take a second line, each at its ful
 
 /** Every width from a small phone to a wide pane, one pane: the trail stays in view and no action is squeezed. */
 async function sweep(page: Page, hit: number) {
-  await gotoHub(page, `/files?a=atlas.00a1&ap=${DEEP}`);
+  await gotoHub(page, `/files?files=old&a=atlas.00a1&ap=${DEEP}`);
   const pane = page.getByRole('region', { name: strings['pane.a'] });
   await expect(pane.getByRole('list', { name: 'Breadcrumbs' })).toBeVisible();
   for (let w = 340; w <= 1100; w += 4) { // 4px steps: the narrowest bad window seen was 9px wide
@@ -265,7 +265,7 @@ async function tierOf(page: Page) {
     narrow for the bar's buttons fails here. */
 async function thresholds(page: Page, pointer: 'fine' | 'coarse', hit: number) {
   const w = BAR_WIDTHS[pointer];
-  await gotoHub(page, `/files?a=atlas.00a1&ap=${DEEP}`);
+  await gotoHub(page, `/files?files=old&a=atlas.00a1&ap=${DEEP}`);
   await expect(page.getByRole('region', { name: strings['pane.a'] }).getByRole('list', { name: 'Breadcrumbs' })).toBeVisible();
   for (const edge of Object.values(w)) {
     for (const px of [edge - 1, edge]) {
@@ -305,7 +305,7 @@ test.describe('coarse pointer at phone width', () => {
   });
 
   test('a long deep trail stays in view beside the icon actions, the last one (More) inside the bar', async ({ page }) => {
-    await gotoHub(page, `/files?a=atlas.00a1&ap=${DEEP}`);
+    await gotoHub(page, `/files?files=old&a=atlas.00a1&ap=${DEEP}`);
     await expect(page.getByRole('region', { name: strings['pane.a'] }).getByRole('list', { name: 'Breadcrumbs' })).toBeVisible();
     expectAllInView(await measure(page, strings['pane.a']));
     expectActionsInOrder(await barActions(page, strings['pane.a']), 44, true);
@@ -326,7 +326,7 @@ const mid = (r: { y: number; height: number }) => r.y + r.height / 2;
 
 test('a wide pane: Up, the picker and the crumbs on one line in that order, no head above the bar', async ({ page }) => {
   await page.setViewportSize({ width: 1350, height: 800 });
-  await gotoHub(page, '/files?a=atlas.00a1&ap=%2Fhome%2Fada');
+  await gotoHub(page, '/files?files=old&a=atlas.00a1&ap=%2Fhome%2Fada');
   await expect(page.getByRole('region', { name: strings['pane.a'] }).getByRole('list', { name: 'Breadcrumbs' })).toBeVisible();
   const r = await rowOf(page, strings['pane.a']);
   expect(r.heads).toBe(0);
@@ -340,7 +340,7 @@ test('a wide pane: Up, the picker and the crumbs on one line in that order, no h
 
 test('phone width: Up and the picker share the first line, the crumbs stay in view under or beside it, nothing overlaps', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  await gotoHub(page, `/files?a=atlas.00a1&ap=${DEEP}`);
+  await gotoHub(page, `/files?files=old&a=atlas.00a1&ap=${DEEP}`);
   await expect(page.getByRole('region', { name: strings['pane.a'] }).getByRole('list', { name: 'Breadcrumbs' })).toBeVisible();
   const r = await rowOf(page, strings['pane.a']);
   expect(Math.abs(mid(r.pick) - mid(r.up))).toBeLessThanOrEqual(2);

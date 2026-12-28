@@ -22,7 +22,7 @@ export function ServerRequest({ ctx, country, onClose }: { ctx: Ctx; country: st
       send={t('server.send')}
       sentTitle={t('server.sent')}
       sent={t('server.reply')}
-      leaveFreely
+      onMetal
       onClose={onClose}
     />
   );

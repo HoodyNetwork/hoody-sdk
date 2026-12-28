@@ -1,0 +1,11 @@
+{
+  "gone": "{{computer}} nennt {{home}} als Home-Ordner, aber diesen Ordner gibt es nicht. Stattdessen angezeigt: {{folder}}.",
+  "refused": "{{computer}} nennt {{home}} als Home-Ordner, aber dieser Ordner lässt sich nicht lesen. Stattdessen angezeigt: {{folder}}.",
+  "last.gone": "{{last}}, wo du zuletzt warst, gibt es nicht mehr. Stattdessen angezeigt: {{folder}}.",
+  "last.refused": "{{last}}, wo du zuletzt warst, lässt sich gerade nicht lesen. Stattdessen angezeigt: {{folder}}.",
+  "silent": "{{computer}} hat noch nicht gesagt, welcher Ordner der Home-Ordner ist. Solange angezeigt: {{folder}}.",
+  "said": "Der Home-Ordner von {{computer}} ist {{home}}.",
+  "open": "Home-Ordner öffnen",
+  "top": "der oberste Ordner",
+  "waits": "{{folder}} wird noch geöffnet."
+}

@@ -10,6 +10,30 @@
   color: var(--hx-ink);
 }
 
+/* A list whose things have pictures: every row keeps the picture's box, and an icon stands in its middle. */
+.row[data-pictured] {
+  grid-template-columns: var(--sp-9) minmax(0, 1fr);
+}
+
+.picture {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: var(--sp-9);
+  aspect-ratio: 4 / 3;
+  overflow: clip;
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-1);
+  background: var(--hx-fill);
+  color: var(--hx-muted);
+}
+
+.picture > img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
 /* The name, and everything else under it. */
 .words {
   display: grid;
@@ -34,6 +58,12 @@
 
 .row[data-still] {
   color: var(--hx-muted);
+}
+
+/* A name that is a press breaks as any other name: a text button by itself keeps its words on one line. */
+.name [data-text-button] {
+  text-align: start;
+  white-space: normal;
 }
 
 .line {

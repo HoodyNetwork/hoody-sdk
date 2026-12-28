@@ -6,7 +6,7 @@
  Email               3 │
  Domains               │
  Board                 │ Your request
- Demo                  │ Explain who can open atlas
+ Demo                  │ Explain who can open this computer
  Vault                 │ The Agent explains who can open this computer's programs and from where, what is blocked, and
                        │ anything risky. It changes nothing.
 On atlas ▾             │ ▸ Exact instructions sent with it                                                       [copy]

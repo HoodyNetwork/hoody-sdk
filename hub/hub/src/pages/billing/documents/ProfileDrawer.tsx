@@ -149,6 +149,7 @@ export function ProfileDrawer({ view, onClose, onReload, off }: ProfileDrawerPro
       title={t(view.profile ? 'doc.edit.title' : 'doc.edit.titleNew')}
       subtitle={t('doc.edit.sub')}
       dirty={dirty}
+      {...(save.running ? {} : { guardParams: ['details'] })}
       busy={save.running}
       reason={reason}
       primary={

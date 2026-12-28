@@ -4,7 +4,7 @@
  Files                 │   @ Addresses           │
  Bots                  │  ▌  Domains             │
 ▌Email               3 │     Forwarding          │ ┌──────────────────────────────────────────────────────────────────┐
- Domains               │     Webhooks            │ │ SETUP                      3 OF 3 DONE · LAST CHECK: 19 DAYS AGO │
+ Domains               │     Webhooks            │ │ SETUP        3 OF 3 DONE · 0 ADDRESSES · LAST CHECK: 19 DAYS AGO │
  Board                 │     Senders             │ │ Working: every record is in place.                               │
  Demo                  │     Usage               │ │ ━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━ │
  Vault                 │                         │ └──────────────────────────────────────────────────────────────────┘

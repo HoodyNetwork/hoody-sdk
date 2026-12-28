@@ -9,6 +9,8 @@
 // own close stepping Back over its entry) passes, except a change of one of `params`: the search values that take the form
 // away on the same page (its tab, the list's open item), as the Drawer's `guardParams`. Unlike the Drawer's guard it never
 // reads the deliberate-close token (allowNextNavigation): that token is single use and belongs to the Drawer's guard.
+// A realm switch, a sign-out and the terminal's `q` are no navigation. They ask by themselves, and the kit names the unsaved
+// changes to them (unsavedLoss.ts): always without `onBlock`, with it when the page says `unsaved`.
 // Without a router (unit tests of a part) it renders nothing.
 import { useEffect, useRef, useState } from 'react';
 import { useBlocker, useRouter } from '@tanstack/react-router';
@@ -17,6 +19,7 @@ import { useStrings } from '../strings';
 import { ConfirmDialog } from './Dialog';
 import { paramsMoved } from './Drawer.shared';
 import strings from './strings.en.json';
+import { useUnsavedLoss } from './unsavedLoss';
 
 export interface LeaveGuardProps {
   /** Intercept navigation while edits are at risk. Two guards that leave the question to the kit ask it once; a guard with
@@ -24,6 +27,10 @@ export interface LeaveGuardProps {
   active: boolean;
   /** The page's own handling of a held way out. Without it the kit asks "Discard changes?". */
   onBlock?: (proceed: () => void, reset: () => void) => void;
+  /** With `onBlock`: what would be lost is typed text, so a realm switch, a sign-out and the terminal's `q` ask about it as
+   *  well. Not for something that runs, nor on a page that names its loss itself (registerSwitchGuard): that would say it
+   *  twice. */
+  unsaved?: boolean;
   /** Without `onBlock`: the changes are being saved. A way out waits for the answer: saved (`active` ends), it goes on;
    *  refused, the question comes. */
   saving?: boolean;
@@ -41,11 +48,16 @@ interface Edges {
 }
 
 /** Confirm navigation when the current draft has unsaved changes. */
-export function LeaveGuard({ active, onBlock, saving = false, params, within }: LeaveGuardProps) {
+export function LeaveGuard({ active, onBlock, unsaved = false, saving = false, params, within }: LeaveGuardProps) {
   const hasRouter = Boolean(useRouter({ warn: false }));
   if (!hasRouter) return null;
   if (!onBlock) return <AskDiscard active={active} saving={saving} params={params} within={within} />;
-  return active ? <Blocker onBlock={onBlock} params={params} within={within} /> : null;
+  return active ? <>{unsaved && <NamesLoss />}<Blocker onBlock={onBlock} params={params} within={within} /></> : null;
+}
+
+function NamesLoss() {
+  useUnsavedLoss(true);
+  return null;
 }
 
 // "Discard" answers for everything on the page: another guard with the kit's question that the same step meets lets it
@@ -59,6 +71,8 @@ const agree = () => {
 /** The kit's own question over a held way out. */
 function AskDiscard({ active, saving, params, within }: { active: boolean; saving: boolean } & Edges) {
   const t = useStrings(strings);
+  // Not while they are being saved: a sent change goes on without the page, so "not kept" could be wrong.
+  useUnsavedLoss(active && !saving);
   const [held, setHeld] = useState<{ go: () => void; stay: () => void } | null>(null);
   const answer = (go: boolean) => {
     if (go) {

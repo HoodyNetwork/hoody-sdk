@@ -1,6 +1,8 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  │ Addresses ▾
  Addresses                        [+ New alias] [+ New throwaway]  New mailbox
+ Every address you receive email at. Aliases and throwaways deliver to
+ one of your mailboxes.
  │ ! You've reached your limit of mailboxes (10). Remove one you no longer
  │   use, or change your plan in your Hoody account.
  ✗ Mailboxes    Aliases    Throwaways    Storage limit
@@ -19,6 +21,4 @@
    agile-sparrow-4117@ada.hoody.email          Throwaway     ● Active         ⋯
    amber-crane-4133@ada.hoody.email            Throwaway     ● Active         ⋯
  Showing 8 of 66  Show more
-
-
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

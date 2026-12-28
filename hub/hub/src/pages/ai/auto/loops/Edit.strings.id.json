@@ -12,6 +12,8 @@
   "pause.title": "Jeda loop ini?",
   "pause.effect": "Loop berhenti berjalan hingga Anda melanjutkannya.",
   "pause.note": "Jika tidak ada yang membuka chat, chat itu mungkin ditutup dan loop ikut berakhir.",
+  "run.title": "Jalankan loop ini sekarang?",
+  "run.effect": "Loop juga akan aktif kembali.",
   "delete.title": "Hapus loop ini?",
   "delete.effect": "Loop berhenti dan dihapus. Chat tetap ada.",
   "extend.title": "Ubah waktu berakhirnya loop",

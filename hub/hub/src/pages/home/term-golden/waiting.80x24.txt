@@ -4,10 +4,11 @@
 
  ── Start here ───────────────────────────────────────────────── 0 of 3 done ─█
  1 Claim your server                                                          █
-   On the waiting list                                                        █
+   On the waiting list. Don’t want to wait?                                   █
+    Get a shared plan                                                         █
  2 Open your computer  After your server is there                             █
- 3 Make your first Bot  The last step                                         █
- ── You're on the list for a free server ─────────────────────────────────────▀
+ 3 Make your first Bot  The last step                                         ▀
+ ── You're on the list for a free server ─────────────────────────────────────
  ● On the list
 
  We'll add it to your account as soon as one is available. You can quit
@@ -20,5 +21,4 @@
  [Read the Guide]
 
  Skip the queue
- A paid plan adds a separate server. You keep your place on the free
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

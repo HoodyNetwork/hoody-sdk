@@ -62,16 +62,18 @@ export function wrongIn(a: About, t: (key: 'start.noName' | 'start.noGoal') => s
   return null;
 }
 
-/** A refusal that is about one Bot: which one, and what it says. null: it is about something else. */
-export function botRefusal(error: unknown): { bot: string; name: string; key: 'bots.visitors' | 'bots.unknown' } | null {
-  const { code, bot, name } = refusedOf(error);
-  return code === 'bot_has_visitors' ? { bot, name, key: 'bots.visitors' } : code === 'bot_visitors_unknown' ? { bot, name, key: 'bots.unknown' } : null;
+/** A refusal that is about one Bot: which one, and what it says. `signIn`: it is not known only because the agent is not signed in
+ *  to Hoody, and BotWaits.tsx has the words and the press for that. null: it is about something else. */
+export function botRefusal(error: unknown): { bot: string; name: string; key: 'bots.visitors' | 'bots.unknown'; signIn: boolean } | null {
+  const { code, bot, name, signIn } = refusedOf(error);
+  return code === 'bot_has_visitors' ? { bot, name, key: 'bots.visitors', signIn: false } : code === 'bot_visitors_unknown' ? { bot, name, key: 'bots.unknown', signIn } : null;
 }
 
 /** A refusal this page can say better than the agent's general sentence: about one Bot, the folder, whose Feeds these are, or
- *  that there are as many as there can be. undefined: the agent's own words say it. */
+ *  that there are as many as there can be. undefined: the agent's own words say it, or BotWaits.tsx does. */
 export function refusalWords(error: unknown, t: Translate<typeof strings>): string | undefined {
   const barred = botRefusal(error);
+  if (barred?.signIn) return undefined;
   if (barred) return t(barred.key, { bot: barred.name || barred.bot });
   const { code, field } = refusedOf(error);
   if (field === 'folder') return t('start.folderRefused');
@@ -100,7 +102,7 @@ export function BotsField({ at, named = false, value, error, onChange }: { at: A
       {bots.list.map((b) => {
         // One that is chosen already can still be taken out.
         const chosen = value.includes(b.id);
-        const says = refused?.bot === b.id ? t(refused.key, { bot: b.name }) : open(b.id) ? t('bots.visitors', { bot: b.name }) : undefined;
+        const says = refused?.bot === b.id && !refused.signIn ? t(refused.key, { bot: b.name }) : open(b.id) ? t('bots.visitors', { bot: b.name }) : undefined;
         const barred = open(b.id) && !chosen;
         return <Checkbox key={b.id} value={b.id} label={b.name} isDisabled={barred} {...(says ? (barred ? { disabledReason: says } : { description: says }) : {})} />;
       })}

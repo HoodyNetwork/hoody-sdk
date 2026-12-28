@@ -4,9 +4,9 @@
 import crypto from 'node:crypto';
 import { FILE_MEMORY_SCRIPT } from '../src/standalone/fileMemory';
 
-/** The file with every language is about 18.9 MiB (19,852,108 bytes measured 2026-12-25, with the Feed, the ready-made Bots'
- *  packed texts and a computer's own sign-in; 18,042,762 bytes on 2026-12-20); the limit is the next whole MiB. */
-export const SIZE_BUDGET = 20 * 1024 * 1024;
+/** The file with every language is about 20.1 MiB (21,126,940 bytes measured 2026-12-27, with Files in Bots, Open an app and
+ *  the new page heads; 19,852,108 bytes on 2026-12-25; 18,042,762 bytes on 2026-12-20); the limit is the next whole MiB. */
+export const SIZE_BUDGET = 21 * 1024 * 1024;
 /** How a language block holds its tables: gzip + base64 (smaller file, decoded on use) or the JSON as it is. */
 export type LanguageEncoding = 'gzip' | 'json';
 

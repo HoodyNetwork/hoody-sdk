@@ -196,7 +196,7 @@
   "faq.riskyPorts.q": "Para quais portas o Hub exibe avisos?",
   "faq.riskyPorts.a": "Portas muito usadas por bancos de dados ou telas de administração, como 5432 ou 22. **A falta de aviso não significa segurança**: quem puder abrir o endereço pode usar o serviço.",
   "faq.fails.q": "Por que meu túnel não abriu?",
-  "faq.fails.a": "- Porta do computador em uso, reservada por outro dispositivo ou recusada: **deixe em branco** ou escolha outra.\n- Portas demais em uma sessão: pare algumas antes.",
+  "faq.fails.a": "- Porta do computador em uso, reservada por outro dispositivo ou recusada: **deixe em branco** ou escolha outra.\n- Portas demais em uma sessão: encerre algumas antes.",
   "faq.notLoading.q": "Por que um endereço web não carrega?",
   "faq.notLoading.a": "Verifique nesta ordem:\n\n1. O app está em execução no seu dispositivo.\n2. As **Configurações de acesso** deixam você entrar.\n3. Depois de **Atualizar**, o túnel mostra “Conectado”.",
   "faq.reconnecting.q": "O que significa “Reconectando ou encerrando”?",

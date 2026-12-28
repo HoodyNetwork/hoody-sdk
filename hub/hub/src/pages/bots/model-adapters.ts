@@ -112,7 +112,7 @@ export function useBotChooser(computerId: string | undefined, computers: readonl
   // chooser's visit is its scope (account, realm, computer id), so a read sent before the address would stay failed.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `where` is the target's identity
   const target = useMemo(() => (computerId && computer ? botTarget(computerId, computers) : null), [where]);
-  const catalogue = useModelCatalogue(target, planRealm !== null ? { claude: true, realm: planRealm } : {});
+  const catalogue = useModelCatalogue(target, planRealm !== null ? { claude: true, realm: planRealm, bot: true } : {});
   const claudePlan = useClaudePlan(target, realm);
   const { free, any } = names;
   const fb = useMemo(() => fallbackOf(models, value, { free, any }), [models, value, free, any]);

@@ -208,6 +208,7 @@ export function OldKeys({ keys: listed, cap, change }: { keys: readonly LinkKey[
         title={ts('choose.title')}
         subtitle={ts('choose.desc')}
         dirty={picked.length > 0}
+        {...(sending ? {} : { guardParams: ['sel', 'tab'] })}
         footer={
           <DrawerFooter
             cancelLabel={t('ui.cancel')}

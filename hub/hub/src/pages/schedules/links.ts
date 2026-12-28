@@ -8,4 +8,6 @@ export const links = {
   item: (key: string, sel?: string) => `/schedules?${sel ? `computer=${encodeURIComponent(sel)}&` : ''}sel=${encodeURIComponent(key)}`,
   /** The New schedule drawer. */
   create: '/schedules?edit=new',
+  /** The same on one computer (core computerSel), whatever the top bar shows. */
+  createOn: (sel: string) => `/schedules?computer=${encodeURIComponent(sel)}&edit=new`,
 } as const;

@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { answers, reply, type FixtureAnswer, type FixtureRequest } from '@core';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { GATE_ARM } from '@kit/agent/gateArm';
 import { invalidate } from './data';
 import { resetFixtureServer } from './fixtures';
 import page from './page';
@@ -42,6 +43,9 @@ async function pickTerm(dialog: HTMLElement, label: string) {
   await waitFor(() => expect(within(dialog).getByRole('button', { name: TERM }).textContent).toContain(label));
 }
 
+/** The price of another term takes no press for a moment after it is drawn (useGateArm): waits that moment out. */
+const armed = () => new Promise((res) => setTimeout(res, GATE_ARM.ms + 100));
+
 describe('a held send shows its own term, and sending it again repeats exactly that term', () => {
   it('buy: held at 2 years, then the longest order is 1: the Term and the held facts say 2 years, and 2 is sent again', async () => {
     const perOrder = { max: 3 };
@@ -52,7 +56,9 @@ describe('a held send shows its own term, and sending it again repeats exactly t
     await pickTerm(dialog, '2 years');
     const user = userEvent.setup();
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
-    await user.click(await within(dialog).findByRole('button', { name: /^Buy ada-studio\.com for / }, WAIT));
+    const buy = await within(dialog).findByRole('button', { name: /^Buy ada-studio\.com for / }, WAIT);
+    await armed();
+    await user.click(buy);
     await within(dialog).findByText(strings['held.buy'], undefined, WAIT);
     expect(s.bodies[0]!.years).toBe(2);
     perOrder.max = 1;
@@ -75,7 +81,9 @@ describe('a held send shows its own term, and sending it again repeats exactly t
     await within(dialog).findByRole('button', { name: /^Renew for / }, WAIT);
     await pickTerm(dialog, '2 years');
     const user = userEvent.setup();
-    await user.click(await within(dialog).findByRole('button', { name: /^Renew for / }, WAIT));
+    const renew = await within(dialog).findByRole('button', { name: /^Renew for / }, WAIT);
+    await armed();
+    await user.click(renew);
     await within(dialog).findByText(say('held.renew', { name: 'ada.dev' }), undefined, WAIT);
     expect(s.bodies[0]!.years).toBe(2);
     perOrder.max = 1;

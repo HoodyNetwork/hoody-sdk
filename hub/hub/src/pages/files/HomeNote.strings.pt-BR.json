@@ -1,0 +1,11 @@
+{
+  "gone": "{{computer}} indica {{home}} como pasta pessoal, mas ela não existe. No lugar dela: {{folder}}.",
+  "refused": "{{computer}} indica {{home}} como pasta pessoal, mas ela não pode ser lida. No lugar dela: {{folder}}.",
+  "last.gone": "{{last}}, onde você estava da última vez, já não existe. No lugar dela: {{folder}}.",
+  "last.refused": "{{last}}, onde você estava da última vez, não pode ser lida agora. No lugar dela: {{folder}}.",
+  "silent": "{{computer}} ainda não disse qual é a sua pasta pessoal. Enquanto isso: {{folder}}.",
+  "said": "A pasta pessoal de {{computer}} é {{home}}.",
+  "open": "Abrir a pasta pessoal",
+  "top": "a pasta raiz",
+  "waits": "{{folder}} ainda está abrindo."
+}

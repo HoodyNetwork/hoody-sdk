@@ -8,8 +8,8 @@
 // mailbox deletes them and says so beside Attach files (attach them again), and closing without sending deletes them.
 import { hostEnv, uploadApi } from '@core';
 import {
-  AddressListField, Band, Button, Disclosure, Drawer, Facts, FileButton, FormSection, InfoTip, ItemList, Outcome, PageLinkTo, Row, Select, Stack, SettingSwitch, TextField, formatBytes,
-  formatDateTime, isMailAddress, showToast, useContainerNarrow, useDrawerParam, useSearchParam, useStrings, type ItemProps, type Translate,
+  AddressListField, Band, Beside, Button, Disclosure, Drawer, Facts, FileButton, FormSection, InfoTip, ItemList, Outcome, PageLinkTo, Row, Select, Stack, SettingSwitch, TextField, formatBytes,
+  formatDateTime, isMailAddress, keepUnits, showToast, useContainerNarrow, useDrawerParam, useSearchParam, useStrings, type ItemProps, type Translate,
 } from '@kit';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { SEND_FAILED, source, useAllPages, useWrite, type ForwardVars, type ReplyVars, type SendVars, type WriteResult } from '../data';
@@ -21,6 +21,7 @@ import {
 import { routes } from '../routes';
 import strings from '../strings.en.json';
 import { links as supportLinks } from '../../support/links';
+import { useNewMailbox } from './beside';
 import { manageOff, sendOff } from './access.pure';
 import { FreeServerButton, HeldWrites, NEW_PARAM, pauseWords, receiveOnlyText, refusalText, roleAllows, sharedToSendFrom, tell, useFreeServerWay, useMailCtx, when } from './common';
 import s from './Compose.module.css';
@@ -583,6 +584,8 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
     setGone(null);
     setGoneId(null);
   };
+  // A mailbox made over the letter: the letter stays as it is and goes from the new one as soon as it is listed.
+  const adding = useNewMailbox(pickMailbox, mode === 'new' && ctx.canManage);
   // One From field: every mailbox's own address with its active aliases, and under the sending mailbox its any-name
   // choices too (a reply or forward lists only the mailbox the email is in). Picking another mailbox's address or alias
   // moves the draft there.
@@ -615,7 +618,7 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
           continue;
         }
         if (ownPlan && encodedSize(0, [...sizes, f.size]) > maxBytes) {
-          setFileNote(t('compose.tooBig', { max: String(maxMb) }));
+          setFileNote(keepUnits(t('compose.tooBig', { max: String(maxMb) })));
           continue;
         }
         const r = await uploadApi<unknown>(routes.upload, { params: { id: on }, query: { filename: f.name, ...(f.type && !f.type.includes(';') ? { content_type: f.type.toLowerCase() } : {}) }, body: f });
@@ -985,6 +988,7 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
   const sendMax = sends?.effectiveMax ?? sends?.max;
   const sendUsed = sends?.used === undefined ? undefined : capAccount && capMine && sendMax !== undefined ? Math.max(sends.used, sendMax) : sends.used;
   return (
+    <>
     <Drawer
       resizeKey="mail-compose"
       overlayId="mail-compose"
@@ -1043,8 +1047,9 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
           </Band>
         ) : (
           <>
-            {senderOptions.length > 1 ? (
-              <Select label={t('compose.from')} value={from === 'mailbox' ? `mb:${mb ?? ''}` : from} onChange={pickSender} isDisabled={uploading || fromLocked} options={senderOptions} description={ownerLimitsNote} />
+            {/* One address is no choice, unless another can be made here. */}
+            {senderOptions.length > (adding.add ? 0 : 1) ? (
+              <Select label={t('compose.from')} value={from === 'mailbox' ? `mb:${mb ?? ''}` : from} onChange={pickSender} isDisabled={uploading || fromLocked} options={senderOptions} description={ownerLimitsNote} add={adding.add} />
             ) : (
               <TextField label={t('compose.from')} value={senderOptions[0]?.label ?? ''} isReadOnly description={ownerLimitsNote} />
             )}
@@ -1142,7 +1147,7 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
             { label: t('compose.sumRcpt'), value: actorLimits ? t('usage.of', { used: String(nRcpt), max: String(maxRcpt) }) : String(nRcpt) },
             {
               label: t('compose.sumSize'),
-              value: ownPlan ? t('usage.of', { used: formatBytes(text.length === 0 && files.length === 0 && original === 0 ? 0 : size), max: t('usage.mb', { max: String(maxMb) }) })
+              value: ownPlan ? t('usage.of', { used: formatBytes(text.length === 0 && files.length === 0 && original === 0 ? 0 : size), max: keepUnits(t('usage.mb', { max: String(maxMb) })) })
                 : formatBytes(text.length === 0 && files.length === 0 && original === 0 ? 0 : size),
             },
           ]}
@@ -1150,6 +1155,8 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
       </FormSection>
       </Stack>
     </Drawer>
+    <Beside panel={adding.panel} />
+    </>
   );
 }
 

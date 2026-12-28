@@ -6,7 +6,7 @@
   "new.mode.write": "自分で書く",
   "new.mode.ask": "エージェントに頼む",
   "f.title": "タイトル",
-  "f.titleEx": "例：年末年始のバナーを更新する",
+  "f.titleEx": "例：依存パッケージを更新する",
   "f.title.empty": "タイトルを入力してください。",
   "f.title.long": "{{max}}文字以内にしてください（現在{{n}}文字）。",
   "f.details": "詳細",

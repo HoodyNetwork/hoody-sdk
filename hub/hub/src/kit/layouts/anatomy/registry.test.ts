@@ -176,6 +176,7 @@ describe('kit/layouts/anatomy registries', () => {
     expect(loaded.slots.CellLines).toEqual({ children: 'cell' });
     expect(loaded.slots.MarkCell).toEqual({ mark: 'cell', children: 'cell', after: 'cell' });
     expect(loaded.slots.StateRow).toEqual({ name: 'cell', state: 'inline-text', facts: 'text', children: 'cell' });
+    expect(loaded.slots.PictureTile).toEqual({ name: 'cell' });
     expect(loaded.slotTypes['conv-usage']).toEqual(['UsageTab']);
     expect(loaded.slotTypes['conv-reviews']).toEqual(['ReviewReports']);
     expect(loaded.slotTypes['conv-session']).toEqual(['SessionView', 'SessionTab']);
@@ -199,6 +200,10 @@ describe('kit/layouts/anatomy registries', () => {
     expect(loaded.slotTypes['card-tag']).toEqual(['StatusPill', 'ComputerStatePill']);
     expect(loaded.slotTypes['card-text']).toEqual(['StatusPill', 'Monogram', 'ComputerMark', 'Icon', 'Kbd', 'Spinner']);
     expect(loaded.slotTypes['pick-card']).toEqual(['PickCard']);
+    // A hover card: its one body, and in it a state. It holds nothing pressable.
+    expect(loaded.slots.HoverCard).toEqual({ card: 'hover-card' });
+    expect(loaded.slots.HoverCardBody).toEqual({ status: 'card-tag' });
+    expect(loaded.slotTypes['hover-card']).toEqual(['HoverCardBody']);
     // A TextField's prefix and suffix sit inside the field's border: words, a small mark, or one compact control.
     expect(loaded.slots.TextField).toEqual({ prefix: 'field-affix', suffix: 'field-affix' });
     expect(loaded.slotTypes['field-affix']).toEqual(['IconButton', 'ActionMenu', 'StatusPill', 'Tag', 'Icon', 'Spinner', 'Kbd']);
@@ -250,6 +255,7 @@ describe('kit/layouts/anatomy registries', () => {
     delete rest.slots.CellLines;
     delete rest.slots.MarkCell;
     delete rest.slots.StateRow;
+    delete rest.slots.PictureTile;
     delete rest.slots.FeaturePlate;
     delete rest.slots.SessionTab;
     delete rest.slotTypes['plate-identity'];
@@ -259,7 +265,9 @@ describe('kit/layouts/anatomy registries', () => {
     delete rest.slots.CardGrid;
     delete rest.slots.TextField;
     delete rest.slotTypes['field-affix'];
-    for (const k of ['card-mark', 'card-tag', 'card-text', 'pick-card']) delete rest.slotTypes[k];
+    for (const k of ['card-mark', 'card-tag', 'card-text', 'pick-card', 'hover-card']) delete rest.slotTypes[k];
+    delete rest.slots.HoverCard;
+    delete rest.slots.HoverCardBody;
     delete rest.slotTypes['menu-trigger'];
     delete rest.slotTypes['detail-footer'];
     delete rest.slotTypes['detail-footer-body'];

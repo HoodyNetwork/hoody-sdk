@@ -6,7 +6,7 @@ import { can, continueOnHoodyItems, forkGate, forkItems, turnMenuOf, type CapFac
 import type { TurnMenu } from '@kit/agent/SessionView';
 import { forkOutcome } from './active';
 import type { AskEngine, Snapshot } from './engine';
-import { forkViews, useForkFaq } from './forkBand';
+import { forkViews, useForkFaq, useShown } from './forkBand';
 import * as C from './conv';
 import { useOpenChat, useShowForks } from './links';
 import { ON_HOODY_CAP } from './fork';
@@ -26,18 +26,34 @@ function useForkHost(eng: AskEngine, snap: Snapshot): ForkHost {
   const faq = useForkFaq();
   const live = useRef({ snap, open, showForks, faq });
   live.current = { snap, open, showForks, faq };
-  return useMemo(() => ({
-    source: () => ({
-      can: (a) => can(a, factsFor(eng, live.current.snap)),
-      fork: async (o): Promise<ForkOutcome> => forkGate(factsFor(eng, live.current.snap)) ?? forkOutcome(await eng.fork(o ? { turn: o.turn, ...(o.pin !== undefined ? { pin: o.pin } : {}) } : null)),
-      continueOnHoody: async (): Promise<ForkOutcome> => forkGate(factsFor(eng, live.current.snap)) ?? forkOutcome(await eng.fork(null, 'llm')),
-      checkFork: async (k1): Promise<ForkOutcome> => forkOutcome(await eng.checkFork(k1)),
-      forks: () => forkViews(eng),
-    }),
-    open: (sid) => { const ref = eng.chatRefOf(sid); return ref ? live.current.open({ ...ref, id: eng.slot.computer }) : false; },
-    showForks: () => { live.current.showForks(); },
-    get faq() { return live.current.faq; },
-  }), [eng]);
+  const shown = useShown();
+  return useMemo(() => {
+    // The chat each new one was forked from. It opens only while the panel still shows that chat: a fork takes seconds, and
+    // the person may have closed the panel or gone on to another chat.
+    const madeIn = new Map<string, string | null>();
+    const chat = () => eng.record?.s ?? null;
+    const from = async (ask: () => ReturnType<AskEngine['fork']>): Promise<ForkOutcome> => {
+      const pressedIn = chat();
+      const o = forkOutcome(await ask());
+      if (o.k === 'opened') madeIn.set(o.sid, pressedIn);
+      return o;
+    };
+    return {
+      source: () => ({
+        can: (a) => can(a, factsFor(eng, live.current.snap)),
+        fork: async (o): Promise<ForkOutcome> => forkGate(factsFor(eng, live.current.snap)) ?? from(() => eng.fork(o ? { turn: o.turn, ...(o.pin !== undefined ? { pin: o.pin } : {}) } : null)),
+        continueOnHoody: async (): Promise<ForkOutcome> => forkGate(factsFor(eng, live.current.snap)) ?? from(() => eng.fork(null, 'llm')),
+        checkFork: (k1): Promise<ForkOutcome> => from(() => eng.checkFork(k1)),
+        forks: () => forkViews(eng),
+      }),
+      open: (sid) => {
+        const ref = eng.chatRefOf(sid);
+        return ref !== null && shown.current && madeIn.get(sid) === chat() && live.current.open({ ...ref, id: eng.slot.computer });
+      },
+      showForks: () => { live.current.showForks(); },
+      get faq() { return live.current.faq; },
+    };
+  }, [eng, shown]);
 }
 
 /** Provides the actions available on a finished Ask turn. */
@@ -46,14 +62,17 @@ export function useAskTurnMenu(eng: AskEngine, snap: Snapshot): TurnMenu {
   return useMemo(() => turnMenuOf(forkItems(host)), [host]);
 }
 
-/** The newest turn met its model's limit: nothing was sent after the failure that says so (as the kit's limitKeyOf). */
+/** Failures another model gets past: the model's own limit, and a step limit its program cannot keep to. */
+const ELSEWHERE: ReadonlySet<string> = new Set(['ask.rateLimited', 'ask.stepLimit']);
+/** The newest turn stopped on one of them: nothing was sent after the failure that says so (as the kit's limitKeyOf). */
 function metLimit(snap: Snapshot): boolean {
   const last = C.blocks(snap.conv, 0).findLast((b) => b.k === 'user' || b.k === 'error' || (b.k === 'outcome' && b.state === 'failed'));
-  return !!last && (last.k === 'error' || last.k === 'outcome') && failureKey(last.code) === 'ask.rateLimited';
+  return !!last && (last.k === 'error' || last.k === 'outcome') && ELSEWHERE.has(failureKey(last.code));
 }
 
-/** Continue on Hoody for a conversation whose newest turn met its model's limit; undefined while it did not, on an agent that does not name
- *  the feature, and for a conversation that already runs on a Hoody model (asked of the agent once such a line shows). */
+/** Continue on Hoody for a conversation whose newest turn stopped on a limit another model gets past; undefined while it did not, on an
+ *  agent that does not name the feature, and for a conversation that already runs on a Hoody model (asked of the agent once such a line
+ *  shows). */
 export function useAskContinue(eng: AskEngine, snap: Snapshot): (() => TurnItems) | undefined {
   const limited = capOn(snap.version, ON_HOODY_CAP) && metLimit(snap);
   const host = useForkHost(eng, snap);

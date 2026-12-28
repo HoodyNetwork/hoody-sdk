@@ -39,6 +39,16 @@ describe('useSessionAgents (real query)', () => {
     await waitFor(() => expect(h.result.current.names).toBeNull());
   });
 
+  it('after a refused read, retry reads again and the names come', async () => {
+    let down = true;
+    boot(() => (down ? answers.refused(500, 'internal_error') : list('general')));
+    const h = mount(A, R1);
+    await waitFor(() => expect(h.result.current.names).toBeNull());
+    down = false;
+    h.result.current.retry();
+    await waitFor(() => expect(h.result.current.names).toEqual(['general']));
+  });
+
   it('a malformed list (a bad row, a missing items) is null, never a shorter list', async () => {
     boot(() => answers.ok({ items: [{ name: 'general' }, { name: 'Bad Name' }] }));
     const h = mount(A, R1);

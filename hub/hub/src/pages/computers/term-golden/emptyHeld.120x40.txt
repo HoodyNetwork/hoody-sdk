@@ -10,24 +10,24 @@
  Vault                 │
                        │  The hold ends on Jan 2, 2030, 3:04 PM.
 On this computer       │
- Programs              │  [Go to Home] [↻ Check again]
+ Programs              │   Get a shared plan  [Go to Home] [↻ Check again]
  Schedules             │
  Scripts               │  Prefer a paid server?
  Logs                  │
  Tunnels               │  Linux desktop · Terminal · Files · Bots · AI · Web addresses
  Notes                 │
- AI                    │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────────────┐
- VMs                   │  ┃ Shared plan                         · Plus ┃  │ Bare metal             · Instant delivery │
-                       │  ┃ Your own Computers+Bots on a shared        ┃  │ A whole machine for you alone.            │
-                       │  ┃ machine.                                   ┃  │ From $29.90 / month                       │
-                       │  ┃ From $10 / month                           ┃  │ For 30 days, paid from your wallet        │
-                       │  ┃ Paid monthly from your wallet              ┃  │ [Rent a whole machine]                    │
-                       │  ┃  Get a shared plan                         ┃  │ Cores                                   4 │
-                       │  ┃ vCPU cores                               3 ┃  │ Memory                              32 GB │
-Account                │  ┃ Memory                                6 GB ┃  │ Disk                        2x 480 GB SSD │
- Plans & Billing       │  ┃ Disk                                 75 GB ┃  │ Location                   CA Beauharnois │
- Referrals             │  ┃ Computers                         Up to 12 ┃  │                                           │
- Keys and tokens       │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └───────────────────────────────────────────┘
+ AI                    │  ┌────────────────────────────────────────────┐  ┌───────────────────────────────────────────┐
+ VMs                   │  │ Shared plan                         · Plus │  │ Bare metal             · Instant delivery │
+                       │  │ Your own Computers+Bots on a shared        │  │ A whole machine for you alone.            │
+                       │  │ machine.                                   │  │ From $29.90 / month                       │
+                       │  │ From $10 / month                           │  │ For 30 days, paid from your wallet        │
+                       │  │ Paid monthly from your wallet              │  │ [Rent a whole machine]                    │
+                       │  │ [Get a shared plan]                        │  │ Cores                                   4 │
+                       │  │ vCPU cores                               3 │  │ Memory                              32 GB │
+Account                │  │ Memory                                6 GB │  │ Disk                        2x 480 GB SSD │
+ Plans & Billing       │  │ Disk                                 75 GB │  │ Location                   CA Beauharnois │
+ Referrals             │  │ Computers                         Up to 12 │  │                                           │
+ Keys and tokens       │  └────────────────────────────────────────────┘  └───────────────────────────────────────────┘
  API                   │
  Notifications      26 │
  Account               │

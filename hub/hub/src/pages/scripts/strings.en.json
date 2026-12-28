@@ -56,6 +56,7 @@
   "notice.old": "This computer runs an older Scripts program. You can read and test this script. To change it, update the computer.",
   "overview.last24": "Last 24 hours",
   "overview.openLogs": "Open failures in Logs",
+  "overview.openSettings": "Open Settings",
   "overview.noUsage": "No numbers on this computer",
   "overview.noUsageBody": "Call counts need a newer Exec. Update the computer to see them.",
   "overview.noCalls": "Nobody has called it",

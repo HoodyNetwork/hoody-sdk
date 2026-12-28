@@ -1,27 +1,28 @@
 // Playwright: the open chat on /ai/c in the whole Hub (fixtures). At 1024, 1350, 1700 and
 // 2500, with the sidebar open and as a rail: the conversation frame fills the AI region with no sideways scroll; the header,
-// the Details button and Send are inside the viewport and topmost at their centre; Send says why it cannot send (here
-// the source is the active one; the fixture agent does not have this chat, so the reason is "not on this computer"); the pane sits beside the chat with Details closed; opening Details puts it in the pane's place at m and l and
+// the Details button and Send are inside the viewport and topmost at their centre; Send waits while nothing is written;
+// the pane sits beside the chat with Details closed; opening Details puts it in the pane's place at m and l and
 // beside the pane at xl and wider, never over the conversation. On a phone the chat is alone with Back to chats.
 // The header's chat menu (⋯) sits in the header beside the title and Details at 1440 and on a phone, overlapping
 // neither, and its menu opens inside the viewport.
 import { type Locator, type Page, expect, test } from '@playwright/test';
 import { gotoHub, noSideScroll } from '@app/e2e';
 import head from '@kit/agent/ConvHeader.strings.en.json';
-import sv from '@kit/agent/SessionView.strings.en.json';
 import conv from '@kit/agent/Conversation.strings.en.json';
 import { chatLink } from './links';
 import paneStrings from './parts/Pane.strings.en.json';
 import menu from './parts/ConvMenu.strings.en.json';
+import words from './parts/Conversation.strings.en.json';
 // eslint-disable-next-line no-restricted-imports -- the shell's own button label, read by a whole-Hub test
 import shell from '@shell/strings.en.json';
 
-const CHAT = chatLink({ computer: 'atlas.00a1', realm: 'f1f1f1f1f1f1f1f1f1f1f1f1', sid: 's-geo-1' });
+const CHAT = chatLink({ computer: 'atlas.00a1', realm: 'f1f1f1f1f1f1f1f1f1f1f1f1', sid: 's-old' });
+const GONE = chatLink({ computer: 'atlas.00a1', realm: 'f1f1f1f1f1f1f1f1f1f1f1f1', sid: 's-geo-1' });
 const pane = (page: Page) => page.getByRole('navigation', { name: paneStrings['pane.label'], exact: true });
 
-async function open(page: Page, width: number, rail: boolean): Promise<void> {
+async function open(page: Page, width: number, rail: boolean, chat = CHAT): Promise<void> {
   await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
-  await gotoHub(page, CHAT);
+  await gotoHub(page, chat);
   await expect(page.locator('[data-details]')).toBeVisible();
   // The rail: the person collapses the sidebar with its own button (shell/strings.en.json nav.collapse). Where the shell
   // already draws a rail at this width the button is not there, and the page is the same as without.
@@ -57,11 +58,9 @@ for (const width of [1024, 1350, 1700, 2500]) {
       const size = (await frame.getAttribute('data-size')) as string;
       await noSideScroll(page);
       await topmost(page, page.getByRole('button', { name: head['head.details'], exact: true }), 'Details');
-      // The reason is Send's description, never its name (kit/agent/Composer.tsx).
       const send = page.getByRole('button', { name: conv['agent.send'], exact: true });
       await topmost(page, send, 'Send');
       await expect(send).toBeDisabled();
-      await expect(send).toHaveAccessibleDescription(sv['sv.why.missing']);
       await expect(pane(page)).toBeVisible();
       // The frame fills the AI region's height: the composer sits at its foot, not after a page-long scroll.
       const fb = (await frame.boundingBox())!;
@@ -87,11 +86,20 @@ test('/ai/c on a phone: the chat alone, Back to chats leads to the list', async 
   await topmost(page, back, 'Back to chats');
   const send = page.getByRole('button', { name: conv['agent.send'], exact: true });
   await topmost(page, send, 'Send');
-  await expect(send).toHaveAccessibleDescription(sv['sv.why.missing']);
+  await expect(send).toBeDisabled();
   await back.click();
   await expect(page).toHaveURL(/#\/ai$/);
   await expect(pane(page)).toBeVisible();
 });
+
+for (const width of [1350, 390]) {
+  test(`/ai/c at ${width}, a chat that is not on this computer: it says so in the title, and has no box to write in`, async ({ page }) => {
+    await open(page, width, false, GONE);
+    await expect(page.locator('[data-details] header').first().getByRole('heading', { level: 2, name: words['conv.title.missing'], exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: conv['agent.send'], exact: true })).toHaveCount(0);
+    await noSideScroll(page);
+  });
+}
 
 const overlaps = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;

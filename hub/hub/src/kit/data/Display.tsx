@@ -1,9 +1,9 @@
 // Small display components: StatusPill, Tag, RowNote, Monogram, Facts (key/value), StatStrip, StatTile, ContextLine.
-import { type CSSProperties, type ReactNode, isValidElement, useContext, useEffect } from 'react';
+import { type CSSProperties, type ReactNode, isValidElement, useContext, useEffect, useState } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { IconButton, cx } from '../controls/Button';
 import { useDisabledPressRef } from '../controls/disabledPress';
-import { ExtLink, Link, autolink } from '../controls/Link';
+import { ExtLink, Link, TextButton, autolink } from '../controls/Link';
 import { SR_ONLY } from '../controls/SrOnly';
 import { CountryFlag } from '../controls/CountryFlag';
 import { Icon, type IconName } from '../icons';
@@ -269,6 +269,16 @@ export interface FactsProps {
 const codeOrder = (f: Fact, value: ReactNode): ReactNode =>
   f.mono ? <OwnDirection text={typeof f.value === 'string' ? f.value : ''}>{value}</OwnDirection> : value;
 
+/** A value shown short (Fact `short`), and whole while it is pressed open. */
+function ShortValue({ value, short }: { value: string; short: string }) {
+  const [whole, setWhole] = useState(false);
+  return (
+    <TextButton literal className={s.factShort} aria-label={value} aria-expanded={whole} onPress={() => setWhole((was) => !was)}>
+      {softBreaks(whole ? value : short, 'ltr')}
+    </TextButton>
+  );
+}
+
 function FactValue({ f }: { f: Fact }) {
   const t = useStrings(idStrings);
   if (f.id !== undefined) return <IdChip id={f.id} />;
@@ -279,6 +289,8 @@ function FactValue({ f }: { f: Fact }) {
     </Link>
   ) : f.url !== undefined ? (
     <ExtLink url={f.url} look="nav" {...(f.secretUrl !== undefined ? { secret: f.secretUrl } : {})} />
+  ) : typeof f.value === 'string' && f.short !== undefined && f.short !== f.value ? (
+    <ShortValue value={f.value} short={f.short} />
   ) : typeof f.value === 'string' ? (
     // A long host name, email or path breaks only after '.', '-', '/' or '@' (softBreaks); a value with a link in it
     // keeps the link's own text.
@@ -467,7 +479,7 @@ export interface StatStripProps {
 export function StatStrip({ items, label, narrow = 'pairs', appearance, className, action }: StatStripProps) {
   const balance = appearance === 'balance';
   const dl = (
-    <dl className={cx(s.ss, balance && s.balance, appearance === 'quiet-ledger' && s.quietLedger, appearance === 'points' && s.points)} aria-label={label} data-narrow={balance ? undefined : narrow}>
+    <dl className={cx(s.ss, balance && s.balance, appearance === 'quiet-ledger' && s.quietLedger, appearance === 'points' && s.points)} style={{ '--stats': Math.min(items.length, 5) } as CSSProperties} aria-label={label} data-narrow={balance ? undefined : narrow}>
       {items.slice(0, 5).map((x) => (
         <div key={x.label} className={s.ssItem}>
           <dt className={s.ssLabel}>

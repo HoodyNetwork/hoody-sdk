@@ -8,7 +8,7 @@ import strings from './strings.en.json';
 import ts from './Transfer.strings.en.json';
 import { firstPaneOf, panesHref, panesMode } from './viewmode';
 
-const A = '/files?a=atlas.00a1';
+const A = '/files?files=old&a=atlas.00a1';
 const region = (k: 'a' | 'b') => screen.queryByRole('region', { name: strings[k === 'a' ? 'pane.a' : 'pane.b'] });
 
 // The page's first render waits up to 30 s: on a busy machine it can take longer than the 5 s default, and that is load,
@@ -107,10 +107,10 @@ describe('Files panes toggle', LIMIT, () => {
     await firstPane('a');
     await choose(strings['view.two']);
     expect(await screen.findByRole('region', { name: strings['pane.b'] })).toBeInTheDocument();
-    act(() => router.history.push('/files?a=atlas.00a1&ap=%2Fsrv'));
+    act(() => router.history.push('/files?files=old&a=atlas.00a1&ap=%2Fsrv'));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ ap: '/srv' }));
     expect(await screen.findByRole('region', { name: strings['pane.b'] })).toBeInTheDocument();
-    act(() => router.history.push('/files?a=atlas.00a1&panes=one'));
+    act(() => router.history.push('/files?files=old&a=atlas.00a1&panes=one'));
     await waitFor(() => expect(region('b')).toBeNull());
     expect(region('a')).not.toBeNull();
   });
@@ -136,7 +136,7 @@ describe('switching keeps the rest of the address', LIMIT, () => {
   it('a switch replaces the address: Back goes to the folder before it, Forward returns to the switched view', async () => {
     const { router } = await renderPage(page, { path: `${A}&ap=%2Fsrv` });
     await firstPane('a');
-    act(() => router.history.push('/files?a=atlas.00a1&ap=%2Fsrv%2Fapp'));
+    act(() => router.history.push('/files?files=old&a=atlas.00a1&ap=%2Fsrv%2Fapp'));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ ap: '/srv/app' }));
     await choose(strings['view.two']);
     expect(await screen.findByRole('region', { name: strings['pane.b'] })).toBeInTheDocument();

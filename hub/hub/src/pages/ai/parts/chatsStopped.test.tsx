@@ -3,7 +3,7 @@
 // load" or "The server had a problem". Real core on the fixture transport (fixtures.chats.ts `off`). Pinned: one press is one
 // start, a lost answer is never sent again, the chats appear by themselves once the computer answers, and the top bar never
 // keeps saying "running" above a list that says "stopped".
-import { bootFixtureCore, chooseComputer, fixtureWorld, queryClient, type FixtureAnswer } from '@core';
+import { answers, bootFixtureCore, chooseComputer, containersRoute, fixtureWorld, queryClient, reply, type FixtureAnswer, type FixtureRule } from '@core';
 import { useShellData } from '@kit';
 import kitStrings from '@kit/strings.en.json';
 import stateStrings from '@kit/states/strings.en.json';
@@ -44,8 +44,8 @@ afterEach(() => {
   delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
 });
 
-/** `path`: the whole AI tab at that address, instead of the chat list alone. */
-async function show(off: NonNullable<ChatRuleOpts['off']>, o: { realm?: string; path?: string } = {}) {
+/** `path`: the whole AI tab at that address, instead of the chat list alone. `first`: rules asked before the sample's own. */
+async function show(off: NonNullable<ChatRuleOpts['off']>, o: { realm?: string; path?: string; first?: FixtureRule[] } = {}) {
   function List({ at }: { at: ChatsAt }) {
     return <ChatList at={at} chats={useChats(at)} handle={`atlas.${atlas.id.slice(-4)}`} computerName="atlas" />;
   }
@@ -53,7 +53,7 @@ async function show(off: NonNullable<ChatRuleOpts['off']>, o: { realm?: string; 
     const at = useChatsAt();
     return at ? <List at={at} /> : null;
   }
-  bootFixtureCore({ rules: chatRules({ off }), ...(o.realm ? { realm: o.realm } : {}) });
+  bootFixtureCore({ rules: [...(o.first ?? []), ...chatRules({ off })],...(o.realm ? { realm: o.realm } : {}) });
   act(() => chooseComputer(atlas));
   const router = createRouter({ routeTree: createRootRoute({ component: o.path ? AiTab : Harness }), history: createMemoryHistory({ initialEntries: [o.path ?? '/ai'] }) });
   await act(async () => {
@@ -74,6 +74,15 @@ it("a stopped computer: the list says so and offers Start, never \"This didn't l
   expect(screen.getByRole('button', { name: start })).toBeInTheDocument();
   expect(screen.queryByText(kitStrings['state.errorTitle'])).toBeNull();
   expect(document.body).not.toHaveTextContent(stateStrings['err.server']);
+});
+
+it('a computer whose server ended: the list says why, and offers no Start', async () => {
+  const ended = fixtureWorld.computers.map((c) => (c.id === atlas.id ? { ...c, status: 'stopped', server_expired: true } : c));
+  await show({ code: 'COMPUTER_STOPPED' }, { first: [reply(containersRoute, () => answers.ok({ data: { computers: ended } }))] });
+  expect(await screen.findByText(fill(conv['conv.at.expired']))).toBeInTheDocument();
+  expect(screen.queryByText(stopped)).toBeNull();
+  expect(screen.queryByRole('button', { name: start })).toBeNull();
+  expect(screen.getByRole('button', { name: conv['conv.at.open'] })).toBeInTheDocument();
 });
 
 it('stopped from somewhere else while the page was open: the top bar stops saying "running" by itself', async () => {

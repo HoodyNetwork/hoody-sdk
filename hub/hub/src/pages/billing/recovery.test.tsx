@@ -744,13 +744,12 @@ describe('reserve completed on its first send: the page follows it', () => {
   }, T);
 });
 
-// The two upgrade refusals with a way on of their own, driven through the live checkout from Wallet & usage: the
-// POST refused, the drawer's failed view says the upgrade's words and offers only its way on. Pay now opens the
-// subscription's payment over the same view, and closing that drawer returns there.
+// The two upgrade refusals that only a fresh read can settle, driven through the live checkout from Wallet & usage: the
+// POST refused, the drawer's failed view says the upgrade's words and offers neither Try again nor Pay now.
 describe('upgrade refused in the live checkout', () => {
   const UP = `/billing?checkout=upgrade&sub=${SUBID}&plan=v2&view=wallet`;
-  async function refuseWith(code: string): Promise<{ d: HTMLElement; router: Awaited<ReturnType<typeof open>> }> {
-    const router = await open(UP);
+  async function refuseWith(code: string): Promise<{ d: HTMLElement }> {
+    await open(UP);
     const d = await dialog();
     await userEvent.click(await within(d).findByRole('checkbox', { name: /^I understand/ }, WAIT));
     const confirm = await waitFor(() => {
@@ -763,22 +762,16 @@ describe('upgrade refused in the live checkout', () => {
     await waitFor(() => expect(phase()).toBe('failed'), WAIT);
     await act(flush);
     expect(writesIn(calls)).toEqual([expect.objectContaining({ method: 'POST', route: `/subserver-subscriptions/${SUBID}/upgrade` })]);
-    return { d, router };
+    return { d };
   }
 
-  it('SUBSCRIPTION_PERIOD_ENDED: the ended-period words, Pay now (no Try again); Pay now keeps Wallet & usage and closes back to it', async () => {
-    const { d, router } = await refuseWith('SUBSCRIPTION_PERIOD_ENDED');
+  it('SUBSCRIPTION_PERIOD_ENDED: the ended-period words, no Try again nor Pay now (the API takes no payment for it), the subscriptions read again', async () => {
+    const { d } = await refuseWith('SUBSCRIPTION_PERIOD_ENDED');
     expect(d.textContent).toContain(strings['up.ended']);
     expect(within(d).queryByRole('button', { name: strings['action.tryAgain'] })).toBeNull();
-    await userEvent.click(within(d).getByRole('button', { name: strings['subs.payNow'] }));
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'pay', sub: SUBID, view: 'wallet' }), WAIT);
-    // Nothing more was sent: the payment opens on its own review.
-    expect(writesIn(calls)).toHaveLength(1);
-    const pay = await dialog();
-    await within(pay).findByRole('button', { name: strings['subs.payConfirm'] }, WAIT);
-    await userEvent.click(within(pay).getAllByRole('button', { name: strings['action.cancel'] })[0] as HTMLElement);
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), WAIT);
-    expect(router.state.location.search).toEqual({ view: 'wallet' });
+    expect(within(d).queryByRole('button', { name: strings['subs.payNow'] })).toBeNull();
+    const post = calls.findIndex((c) => c.method === 'POST');
+    await waitFor(() => expect(getsIn(calls.slice(post + 1))).toContain('/subserver-subscriptions'), WAIT);
     expect(writesIn(calls)).toHaveLength(1);
   }, T);
 
@@ -796,8 +789,9 @@ describe('upgrade refused in the live checkout', () => {
 });
 
 // A 409 on the resend of a kept request can be the state its first send made (the plan already
-// changed, the period already paid): the hold, its key and its words stay; nothing reads it as gone.
-const RESEND_409: Record<'buy' | 'pay' | 'upgrade', string> = { buy: 'PLAN_NOT_AVAILABLE', pay: 'SUBSCRIPTION_NOT_PAYABLE', upgrade: 'PLAN_CHANGE_NOT_UPGRADE' };
+// changed, the period already paid): the hold, its key and its words stay; nothing reads it as gone. (PLAN_NOT_AVAILABLE
+// is not one: the API keeps that refusal under the key, so it settles the request. sale-code.live.test.tsx.)
+const RESEND_409: Record<'buy' | 'pay' | 'upgrade', string> = { buy: 'PAID_SUBSERVER_LIMIT_REACHED', pay: 'SUBSCRIPTION_NOT_PAYABLE', upgrade: 'PLAN_CHANGE_NOT_UPGRADE' };
 describe.each(['buy', 'pay', 'upgrade'] as const)('%s resend answered 409: still unknown, the hold kept', (kind) => {
   it('from the held view: one write under the kept key, then the kept record stays', async () => {
     const lost = await keep(kind);

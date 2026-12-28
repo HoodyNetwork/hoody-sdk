@@ -1,10 +1,11 @@
 // What a Drawer shares with the code inside it and with the terminal build's Drawer (Drawer.term.tsx): its context
 // (useDrawer, the footer reports), the URL-kept drawer hook and the small rules both drawers draw by. Nothing here
 // touches a document; Drawer.tsx re-exports the public names.
-import { createContext, Fragment, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, createElement, Fragment, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { useBlocker, useRouter } from '@tanstack/react-router';
 import { onLifecycle } from '@core/shell';
-import { useSearchParam } from '../nav';
+import { usePathname, useSearchParam } from '../nav';
+import { openingsOf } from './openings';
 import { allowNextNavigation, takeAllowedNavigation } from './shared';
 
 export interface DrawerApi {
@@ -31,6 +32,54 @@ export interface DrawerReportState {
 }
 
 export const DrawerContext = createContext<DrawerApi | null>(null);
+
+// ── A panel over a panel (Beside) ────────────────────────────────────────────────────
+
+const OverContext = createContext(false);
+
+/**
+ * The one way a drawer opens over another: a person picks something in a form, it does not exist yet, and the real form for it
+ * opens over the one being filled in ("New computer" in a picker, PickerAdd). The form under it stays mounted with every word.
+ * Put it beside the form's Drawer, never inside its Form. Escape, ×, the page around it and the browser's Back go one step back:
+ * they close the panel on top and leave the one below. A link that leaves the page asks for both, the top one first.
+ * `panel`: the form a page's own hook made (useAdding), nothing while it is closed.
+ */
+export function Beside({ panel, children }: { panel?: ReactNode; children?: ReactNode }) {
+  return createElement(OverContext.Provider, { value: true }, panel, children);
+}
+
+/** Tries to close a panel as the person would: true when it goes at once, false when it asks first or is busy. */
+export type PanelLeave = () => boolean;
+
+/** The panels open over another one, the last on top. */
+const overs: RefObject<PanelLeave>[] = [];
+
+/** For a Drawer: whether it stands over another one, and `topFirst`, which answers a blocked step of the browser while a panel
+ *  over this one is open (true: it is answered, this drawer does nothing). */
+export function useOverDrawer(isOpen: boolean, leave: RefObject<PanelLeave>): { over: boolean; topFirst: (back: boolean, reset: () => void) => boolean } {
+  const over = useContext(OverContext);
+  useEffect(() => {
+    if (!over || !isOpen) return;
+    overs.push(leave);
+    return () => { overs.splice(overs.indexOf(leave), 1); };
+  }, [over, isOpen, leave]);
+  const topFirst = useCallback((back: boolean, reset: () => void) => {
+    const top = overs.at(-1);
+    if (!top) return false;
+    // This one is on top: Back closes it and nothing else. A link asks for its words as in any drawer.
+    if (top === leave) {
+      if (!back) return false;
+      reset();
+      leave.current();
+      return true;
+    }
+    // Back is used up by the panel on top. A link goes on to this drawer's own question once the one on top is gone.
+    if (top.current() && !back) return false;
+    reset();
+    return true;
+  }, [leave]);
+  return { over, topFirst };
+}
 
 /** Inside a Drawer: its guarded close (for a footer's own Cancel). `null` outside a drawer. */
 export function useDrawer(): DrawerApi | null {
@@ -92,8 +141,9 @@ export function paramsMoved(params: readonly string[] | undefined, current: unkn
  * suspension, a logout still waiting for its work or stopped on a retry panel) keeps the question for a drawer still open.
  * Drawer and Dialog mount it themselves (`dirty`). A page mounts it for a step inside its drawer that is not `dirty` (a list
  * to pick from, over a form with typed text): `onBlock` lets the step go (`reset`) and goes back to the form. It needs a router.
+ * `onBlock`'s third word: the step was the browser's Back or Forward, no link. `quiet`: nothing would be lost, so a reload asks nothing.
  */
-export function NavGuard({ onBlock, params }: { onBlock: (proceed: () => void, reset: () => void) => void; params?: readonly string[] }) {
+export function NavGuard({ onBlock, params, quiet = false }: { onBlock: (proceed: () => void, reset: () => void, back: boolean) => void; params?: readonly string[]; quiet?: boolean }) {
   const leaving = useRef(false);
   useEffect(() => onLifecycle((e) => { if (e.kind === 'leaving') leaving.current = true; }), []);
   const paramsRef = useRef(params);
@@ -109,14 +159,15 @@ export function NavGuard({ onBlock, params }: { onBlock: (proceed: () => void, r
       if (!would) return false;
       return !takeAllowedNavigation();
     },
-    enableBeforeUnload: () => !leaving.current,
+    enableBeforeUnload: () => !leaving.current && !quiet,
     withResolver: true,
   });
   const onBlockRef = useRef(onBlock);
   onBlockRef.current = onBlock;
+  const back = blocker.status === 'blocked' && blocker.action !== 'PUSH' && blocker.action !== 'REPLACE';
   useEffect(() => {
-    if (blocker.status === 'blocked') onBlockRef.current(blocker.proceed, blocker.reset);
-  }, [blocker.status, blocker.proceed, blocker.reset]);
+    if (blocker.status === 'blocked') onBlockRef.current(blocker.proceed, blocker.reset, back);
+  }, [blocker.status, blocker.proceed, blocker.reset, back]);
   return null;
 }
 
@@ -124,6 +175,7 @@ export function NavGuard({ onBlock, params }: { onBlock: (proceed: () => void, r
 
 /** Per parameter, the history index its opener pushed from, so `close` can step back instead of piling up. */
 const pushedFrom = new Map<string, number>();
+const hearsNothing = () => () => undefined;
 
 function entryIndex(state: unknown): number | undefined {
   const i = (state as { __TSR_index?: unknown } | undefined)?.__TSR_index;
@@ -135,10 +187,18 @@ function entryIndex(state: unknown): number | undefined {
  * it. Returns the value (e.g. the id being edited), an opener (pushes a history entry) and a closer:
  * it steps back over the entry its opener pushed (so Back afterwards does not reopen the drawer) and
  * otherwise removes the parameter in place. A close never trips the dirty guard; ask first.
+ *
+ * A close belongs to the opening it was drawn with (openings.ts). A form's late answer (a create still running when the
+ * person went to another form or page) calls the close it was given: by then the address may open something else, with words
+ * in it, so that close does nothing and returns false. What the page does beside it (another tab, a row to show) asks that first.
  */
-export function useDrawerParam(param: string): [string | undefined, (value: string) => void, () => void] {
+export function useDrawerParam(param: string): [string | undefined, (value: string) => void, () => boolean] {
   const [value, set] = useSearchParam(param);
   const router = useRouter({ warn: false });
+  const here = usePathname();
+  const openings = router ? openingsOf(router) : undefined;
+  // The opening this draws: the same value opened again is another one, the same opening drawn anew is not.
+  const mine = useSyncExternalStore(openings?.subscribe ?? hearsNothing, () => openings?.numberOf(param, here, value) ?? 0);
   const open = useCallback(
     (v: string) => {
       const from = router ? entryIndex(router.history.location.state) : undefined;
@@ -149,12 +209,15 @@ export function useDrawerParam(param: string): [string | undefined, (value: stri
     [set, param, router],
   );
   const close = useCallback(() => {
+    // Before the token below: a close that does nothing must not let the next way out pass a form's question.
+    if (openings && !openings.isNow(param, mine)) return false;
     allowNextNavigation();
     const from = pushedFrom.get(param);
     pushedFrom.delete(param);
     const now = router ? entryIndex(router.history.location.state) : undefined;
     if (router && from !== undefined && now === from + 1) router.history.back();
     else set(undefined, { replace: true });
-  }, [set, param, router]);
+    return true;
+  }, [set, param, router, openings, mine]);
   return [value, open, close];
 }

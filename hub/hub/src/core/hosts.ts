@@ -6,8 +6,10 @@
 //     web: the page's data-proxy-domain attribute; terminal: none), an unrendered {{placeholder}} counting as none.
 //     The standalone Hub has no rendered page, so there it is the domain its chosen Hoody named (origin.ts), and ''
 //     until one is chosen. hosts.ts reads no browser global itself (the terminal allows none).
-//   - A host label holds 63 characters (RFC 1035). A terminal label that would not fit is named `t-<N>`, the
-//     proxy's short alias for the terminal kit (the SDK's terminalHostLabel rule).
+//   - A host label holds 63 characters (RFC 1035), and two ids of 24 characters take 50 of them. The proxy serves two
+//     programs under a short name too (SHORT_NAMES): the terminal as `t-<N>`, Notifications as `n-<N>`. A label that
+//     would not fit takes the short name (the SDK's terminalHostLabel rule). Pages, access rules and stored values always
+//     say the program's own name: only this file shortens it, and what reads an address back here gives the own name.
 //   - The computer's agent is its named URL <project>-<computer>-agent-1, the only one that starts an idle
 //     agent. Every Hub call to the agent uses it.
 //   - portAddress is the address a page shows for a port (http unless named). In fixture mode with no proxy
@@ -45,11 +47,27 @@ export function setProxyDomain(d: string | null): void {
   override = d;
 }
 
-/** The protocol part of a port's host label: 't' for a terminal whose long label would pass 63 characters (the SDK's terminalHostLabel rule), else the protocol.
- *  The label measured is `<pid>-<cid>-terminal-<port>` (no server or proxy domain), from the parts as they appear in
- *  it: pass them URI-encoded, as buildPortUrl does. */
+/** The programs the proxy serves under a short name too. */
+const SHORT_NAMES: ReadonlyMap<string, string> = new Map([['terminal', 't'], ['notifications', 'n']]);
+const OWN_NAMES: ReadonlyMap<string, string> = new Map([...SHORT_NAMES].map(([own, short]) => [short, own]));
+
+/** The protocol part of a port's host label: the program's short name (SHORT_NAMES) when its long label would pass 63
+ *  characters, else the protocol. The label measured is `<pid>-<cid>-<protocol>-<port>` (no server or proxy domain), from
+ *  the parts as they appear in it: pass them URI-encoded, as buildPortUrl does. */
 export function hostSegment(pid: string, cid: string, protocol: string, port: string): string {
-  return protocol === 'terminal' && (pid + '-' + cid + '-terminal-' + port).length > MAX_HOST_LABEL ? 't' : protocol;
+  return (pid + '-' + cid + '-' + protocol + '-' + port).length > MAX_HOST_LABEL ? SHORT_NAMES.get(protocol) ?? protocol : protocol;
+}
+
+/** The own name of the program a host label names: `n` is `notifications`, `t` is `terminal`, any other name is its own. */
+export function programName(segment: string): string {
+  return OWN_NAMES.get(segment) ?? segment;
+}
+
+/** A stored `<program>-<n>` of a computer by the program's own name (`n-3` is `notifications-3`), where the long name does
+ *  not fit beside an id as long as this one: there the short label is the one the Hub builds. */
+export function programLabel(label: string, id: string): string {
+  const at = label.lastIndexOf('-'), short = label.slice(0, at), n = label.slice(at + 1), own = programName(short);
+  return own !== short && hostSegment(id, id, own, n) === short ? `${own}-${n}` : label;
 }
 
 /**
@@ -82,20 +100,20 @@ export function computerOfPortUrl(url: string): string | null {
   return programOfPortUrl(url)?.computer ?? null;
 }
 
-/** The same reader with the program's label too (`terminal`, `desktop`, `http`, …): what the address opens. */
+/** The same reader with the program's own name too (`terminal`, `desktop`, `http`, …): what the address opens. A short name
+ *  (`n`, `t`) and the long one read the same, also in an address too long to open. */
 export function programOfPortUrl(url: string): { computer: string; program: string } | null {
   let u: URL;
   try { u = new URL(url); } catch { return null; }
   if (u.protocol !== 'https:' || u.port !== '' || u.username !== '' || u.password !== '') return null;
   const m = /^[0-9a-f]{24}-([0-9a-f]{24})-([a-z][a-z0-9]*)-(\d{1,5})\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.(.+)$/.exec(u.hostname);
   if (!m) return null;
-  const port = Number(m[3]);
+  const port = Number(m[3]), program = programName(m[2]!);
   // Port 0 is only a terminal's: `terminal-0` (or its short `t-0` label) is a new temporary terminal
   // (pages/computers/urls.ts temporaryTerminalUrl).
-  const terminal = m[2] === 'terminal' || m[2] === 't';
-  if (port < (terminal ? 0 : 1) || port > 65535 || String(port) !== m[3]) return null;
+  if (port < (program === 'terminal' ? 0 : 1) || port > 65535 || String(port) !== m[3]) return null;
   const domains = [proxyDomain(), ...(__HUB_FIXTURES__ ? ['cloud.example'] : [])].filter((d) => d !== '').map((d) => d.toLowerCase());
-  return domains.includes(m[4]!) ? { computer: m[1]!, program: m[2]! } : null;
+  return domains.includes(m[4]!) ? { computer: m[1]!, program } : null;
 }
 
 /** The target a program's address was made for (the ids and the server in it), or null for any other address. */
@@ -104,14 +122,32 @@ export function targetOfPortUrl(url: string): Target | null {
   return m ? { project: { id: m[1]! }, container: { id: m[2]!, server_name: m[3]! } } : null;
 }
 
-/** The program label (`agent-1`, `files-1`) of a request address, or null unless its origin is exactly the one buildPortUrl
- *  makes for this target: what a login for this computer may be sent to (computer-login.ts). */
+/** An address as a browser can open it: a program's address written before with a label over 63 characters gets the short
+ *  name buildPortUrl gives it today (`…-notifications-1` is `…-n-1`); every other text comes back as it is. */
+export function openableAddress(url: string): string {
+  const t = targetOfPortUrl(url);
+  if (!t) return url;
+  const u = new URL(url), dot = u.hostname.indexOf('.');
+  if (dot <= MAX_HOST_LABEL) return url;
+  const [, program = '', n = ''] = /-([a-z0-9]+)-(\d+)$/.exec(u.hostname.slice(0, dot)) ?? [];
+  const pid = t.project.id, cid = t.container.id;
+  u.hostname = `${pid}-${cid}-${hostSegment(pid, cid, program, n)}-${n}${u.hostname.slice(dot)}`;
+  return u.href;
+}
+
+/** The program label (`agent-1`, `notifications-3`) of a request address, by the program's own name, or null unless its
+ *  origin is exactly the one buildPortUrl makes for this target: what a login for this computer may be sent to
+ *  (computer-login.ts). */
 export function programOf(url: string, t: Target): string | null {
   let origin: string;
   try { origin = new URL(url).origin; } catch { return null; }
   const e = encodeURIComponent, head = `https://${e(t.project.id)}-${e(t.container.id)}-`.toLowerCase();
   const m = origin.startsWith(head) ? /^([a-z][a-z0-9]*)-(\d{1,5})\./.exec(origin.slice(head.length)) : null;
-  return m && buildPortUrl(t.project, t.container, m[1]!, m[2]!).toLowerCase() === origin ? `${m[1]!}-${m[2]!}` : null;
+  if (!m) return null;
+  // The own name when the Hub builds this very origin from it, else the label as it is (`t-1` where `terminal-1` fits is an
+  // origin of its own).
+  const name = [programName(m[1]!), m[1]!].find((p) => buildPortUrl(t.project, t.container, p, m[2]!).toLowerCase() === origin);
+  return name === undefined ? null : `${name}-${m[2]!}`;
 }
 
 /** Resolves the agent base address for a target. */

@@ -1959,13 +1959,16 @@ export function catalogue(ctx: Ctx): Promise<unknown[]> {
 // its buy and pay entries only (commerce-pure holds those rules verbatim), which would lose an upgrade's key.
 // The same lock (withPendingLock) and the same read-back before anything is sent.
 const UPGRADE_KEY = 'hub_money_upgrade';
-export interface UpgradeEntry { kind: 'upgrade'; user_id: string; key: string; max_charge_cents: number; at: number; sub_id: string; plan_id: string; title?: string | null; phase?: SendPhase }
+/** `plan_id`: the version sent, the one the quote answered with. `asked_plan_id`: the version the dialog was opened for,
+ *  only when the quote answered with another one of that plan. */
+export interface UpgradeEntry { kind: 'upgrade'; user_id: string; key: string; max_charge_cents: number; at: number; sub_id: string; plan_id: string; asked_plan_id?: string; title?: string | null; phase?: SendPhase }
 type Entry = PendingEntry | UpgradeEntry;
 const shortText = (v: unknown, max: number): v is string => typeof v === 'string' && v.length > 0 && v.length <= max;
 function validUpgrade(eIn: unknown): eIn is UpgradeEntry {
   const e = eIn as Rec | null | undefined;
   return !!e && e.kind === 'upgrade' && shortText(e.user_id, 128) && shortText(e.key, 128) && isCount(e.max_charge_cents)
     && typeof e.sub_id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(e.sub_id) && shortText(e.plan_id, 64)
+    && (e.asked_plan_id === undefined || shortText(e.asked_plan_id, 64))
     && typeof e.at === 'number' && isFinite(e.at) && (e.title == null || typeof e.title === 'string');
 }
 function upgradeAll(): UpgradeEntry[] {
@@ -1978,6 +1981,8 @@ function upgradeFind(q: { user_id: string; sub_id: string }): UpgradeEntry | nul
   for (const e of upgradeAll()) if (e.user_id === q.user_id && e.sub_id === q.sub_id) return e;
   return null;
 }
+/** Whether a retained upgrade is to this plan: the version it sends, or the one its dialog was opened for. */
+const upgradeIsTo = (e: UpgradeEntry, planId: string): boolean => e.plan_id === planId || e.asked_plan_id === planId;
 /** The displayed user's retained upgrade of one subscription, or null (Billing reopens the dialog on its plan). */
 export function pendingUpgrade(owner: string | null | undefined, subId: string | null | undefined): UpgradeEntry | null {
   return owner && subId ? upgradeFind({ user_id: owner, sub_id: subId }) : null;
@@ -1996,7 +2001,7 @@ function claimUpgrade(mine: UpgradeEntry, live: () => boolean, kept = false): Pr
     // Another stored upgrade of this subscription is adopted only when it targets the same plan: one of another plan is
     // never taken over (a resend would buy that plan from this one's dialog); nothing is sent, the dialog adopts nothing,
     // and it says an earlier upgrade of this server is still unresolved ('heldUpgrade', a definite nothing-sent).
-    if (cur && cur.key !== mine.key) throw cur.plan_id === mine.plan_id ? { preflight: 'adopted', entry: cur } : { preflight: 'heldUpgrade' };
+    if (cur && cur.key !== mine.key) throw upgradeIsTo(cur, mine.asked_plan_id ?? mine.plan_id) || cur.plan_id === mine.plan_id ? { preflight: 'adopted', entry: cur } : { preflight: 'heldUpgrade' };
     if (!cur && kept) throw { preflight: 'gone' };
     // A kept entry rewritten under the same key (another plan, ceiling or owner) is not the request confirmed: never sent.
     if (cur && kept && heldRequestSig(cur) !== heldRequestSig(mine)) throw { preflight: 'gone' };
@@ -2208,7 +2213,8 @@ ctxSubscribe(() => { const id = shownId(); if (id !== holdOwner) { holdOwner = i
 // their replay check found nothing under the key, in the same transaction and before any debit.
 // A billing term no longer sold is one too: the purchase checks the term after its replay check, in that transaction,
 // before any debit (the refusal is recorded under the key and replayed on every resend).
-const KEY_SETTLING = ['CHARGE_EXCEEDS_MAX', 'INSUFFICIENT_BALANCE', 'CHARGE_CONFIRMATION_REQUIRED', 'NO_PAID_CAPACITY', 'NO_PAID_CAPACITY_IN_REGION', 'BILLING_TERM_NOT_AVAILABLE'];
+// A plan version no longer sold to this account (a discount code used or over, a version retired) is one the same way.
+const KEY_SETTLING = ['PLAN_NOT_AVAILABLE', 'CHARGE_EXCEEDS_MAX', 'INSUFFICIENT_BALANCE', 'CHARGE_CONFIRMATION_REQUIRED', 'NO_PAID_CAPACITY', 'NO_PAID_CAPACITY_IN_REGION', 'BILLING_TERM_NOT_AVAILABLE'];
 const UPGRADE_DEFINITIVE = ['PLAN_NOT_AVAILABLE', 'PLAN_CHANGE_NOT_UPGRADE', 'SUBSERVER_DORMANT', 'SUBSCRIPTION_PERIOD_ENDED',
   'HOST_UNAVAILABLE', 'NO_PAID_CAPACITY', 'CHARGE_CONFIRMATION_REQUIRED', 'CHARGE_EXCEEDS_MAX', 'INSUFFICIENT_BALANCE'];
 function upgradeDefinitive(err: unknown): boolean {
@@ -2271,6 +2277,9 @@ export function createAttempt(kind: AttemptKind, target: AttemptTarget, o: Attem
     phase: (own ? 'review' : 'account') as AttemptSnapshot['phase'], pending: null as Entry | null, entry: null as Entry | null,
     result: null as AttemptResultData | null, error: null as AttemptSnapshot['error'], notice: (own ? null : 'accountChanged') as string | null,
     gen: 0, ceiling: undefined as number | undefined, key: undefined as string | null | undefined,
+    // upgrade: the plan version the last quote priced. The API may answer with another version of the plan asked for (a
+    // server bought in a sale keeps its rate), and the upgrade must name that one. A quote that names none: the one asked.
+    upTo: target.plan ? target.plan.id : '',
   };
   let disposed = false;
   function changed(): void {
@@ -2313,7 +2322,9 @@ export function createAttempt(kind: AttemptKind, target: AttemptTarget, o: Attem
       if (o.resumed) clearBuyResume();
       // A new charge is a new intent (new ceiling, new key), except while a retained attempt is being resent:
       // that one goes out exactly as it was first sent.
-      if (!st.pending && st.ceiling !== qd.charge_cents) { st.ceiling = qd.charge_cents; st.key = B.newIdemKey(); }
+      // So is another plan version (upgrade).
+      const upTo = kind === 'upgrade' && shortText(qd.plan_id, 64) ? qd.plan_id : planId;
+      if (!st.pending && (st.ceiling !== qd.charge_cents || st.upTo !== upTo)) { st.ceiling = qd.charge_cents; st.upTo = upTo; st.key = B.newIdemKey(); }
       return qd as AttemptQuote;
     });
   }
@@ -2328,7 +2339,7 @@ export function createAttempt(kind: AttemptKind, target: AttemptTarget, o: Attem
         ...(region ? { region } : {}), ...(term > 1 ? { term_months: term } : {}),
       };
     }
-    if (kind === 'upgrade') return { kind: 'upgrade', user_id: owner, key, max_charge_cents: ceiling, at: Date.now(), sub_id: subId, plan_id: planId, title };
+    if (kind === 'upgrade') return { kind: 'upgrade', user_id: owner, key, max_charge_cents: ceiling, at: Date.now(), sub_id: subId, plan_id: st.upTo, ...(st.upTo !== planId ? { asked_plan_id: planId } : {}), title };
     return { kind: 'pay', user_id: owner, key, max_charge_cents: ceiling, at: Date.now(), sub_id: subId };
   }
   function identityCheck(own1: ShownOwner, att: Att): Promise<void> {
@@ -2477,7 +2488,7 @@ export function createAttempt(kind: AttemptKind, target: AttemptTarget, o: Attem
     const all: Entry[] = kind === 'upgrade' ? upgradeAll() : B.readPendingAll();
     const keep = all.filter((e) => e.kind === kind && e.user_id === own.owner
       && (kind === 'buy' ? (e as PendingEntry).family_id === (target.plan && target.plan.family_id) : (e as { sub_id?: string }).sub_id === (target.sub && target.sub.id))
-      && (kind !== 'upgrade' || (e as UpgradeEntry).plan_id === planId))[0];
+      && (kind !== 'upgrade' || upgradeIsTo(e as UpgradeEntry, planId)))[0];
     if (keep) { st.pending = keep; st.key = keep.key; st.ceiling = keep.max_charge_cents; }
   }
   // Every settled quote or Confirm tells the view (the snapshot is the state).
@@ -2503,7 +2514,7 @@ export interface HeldPlanTarget { kind: AttemptKind; subId?: string | null; plan
 function heldEntryFor(own: ShownOwner, t: HeldPlanTarget): Entry | null {
   if (t.kind === 'upgrade') {
     const e = t.subId ? upgradeFind({ user_id: own.owner, sub_id: t.subId }) : null;
-    return e && (t.planId == null || e.plan_id === t.planId) ? e : null;
+    return e && (t.planId == null || upgradeIsTo(e, t.planId)) ? e : null;
   }
   return B.readPendingAll().filter((e) => e.kind === t.kind && e.user_id === own.owner
     && (t.kind === 'buy' ? e.family_id === (t.familyId ?? undefined) : e.sub_id === (t.subId ?? undefined)))[0] ?? null;

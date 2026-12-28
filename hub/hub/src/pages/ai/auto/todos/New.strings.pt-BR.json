@@ -6,7 +6,7 @@
   "new.mode.write": "Escrever por conta própria",
   "new.mode.ask": "Pedir a um agente",
   "f.title": "Título",
-  "f.titleEx": "Por exemplo: atualizar o banner de fim de ano",
+  "f.titleEx": "Por exemplo: atualizar as dependências",
   "f.title.empty": "Dê um título à tarefa.",
   "f.title.long": "Use até {{max}} caracteres (agora são {{n}}).",
   "f.details": "Detalhes",

@@ -16,6 +16,8 @@ import { CHECK_WORDS, StopLink, folderName, setNote, useNote } from '../link/Lin
 import { unsentWords } from '../link/LinkDialog';
 import type { LinkRecord } from '../link/logic';
 import linkStrings from '../link/link.strings.en.json';
+import { useBrowse } from '../reach/reach';
+import reachStrings from '../reach/strings.en.json';
 import strings from './transfers.strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
@@ -115,15 +117,23 @@ export function sendingRow(t: T, c: FilesComputer, id: Record<string, unknown>, 
   return { key, order, computer: c.name, what, item: leafOf(c, text(id.path)), to, progress: null, state: 'sending', detail: '', actions: [] };
 }
 
-/** One of this tab's link downloads (LinkBand's entryLine as a row). 'unknown' has no row: its hold's row says it. */
-export function LinkEntryRow({ c, e, rec, retry, put, order }: { c: FilesComputer; e: LinkEntry; rec: LinkRecord | undefined; retry: (() => void) | null; put: RowStore['put']; order: string }) {
+/** One of this tab's link downloads (LinkBand's entryLine as a row). 'unknown' has no row: its hold's row says it. `away`: why
+ *  the computer's files can't be looked at now (reach.pure.ts computerWhy), or null. */
+export function LinkEntryRow({ c, e, rec, retry, away, put, order }: { c: FilesComputer; e: LinkEntry; rec: LinkRecord | undefined; retry: (() => void) | null; away: 'elsewhere' | 'notRunning' | null; put: RowStore['put']; order: string }) {
   const t = useStrings(strings);
   const lt = useStrings(linkStrings);
+  const tr = useStrings(reachStrings);
+  const browse = useBrowse();
   const [stopping, setStopping] = useState(false);
   const canChange = useCanChange();
   const name = displayName(e.state === 'done' || e.state === 'missing' || e.state === 'unchecked' ? (e.savedAs ?? e.filename) : e.filename);
   const base = { key: `link:${e.id}`, order, computer: c.name, what: 'download' as const, item: name, to: folderName(c, e.folder), progress: null, detail: '' };
   const clear: RowActionEntry = { id: 'clear', label: t('act.clear', { name }), onAction: () => forget(e.id) };
+  // A download that ended leads to the folder it went into, its file marked where it is known to be there; or says why not.
+  const ended = (state: RowState, detail: string, select?: string): TransferRow => ({
+    ...base, state, detail: [detail, away ? tr(`why.${away}`, { name: c.name }) : ''].filter(Boolean).join(' '),
+    actions: [...(away ? [] : [{ id: 'browse', label: tr('browse.name', { name }), short: tr('browse'), inline: true, onAction: () => browse(c, e.folder, select) }]), clear],
+  });
   let row: TransferRow | null;
   switch (e.state) {
     case 'sending': row = { ...base, state: 'sending', actions: [] }; break;
@@ -144,10 +154,10 @@ export function LinkEntryRow({ c, e, rec, retry, put, order }: { c: FilesCompute
       };
       break;
     }
-    case 'done': row = { ...base, state: 'done', actions: [clear] }; break;
-    case 'missing': row = { ...base, state: 'missing', detail: t('detail.missing'), actions: [clear] }; break;
-    case 'unchecked': row = { ...base, state: 'unchecked', detail: t('detail.unchecked'), actions: [clear] }; break;
-    case 'gone': row = { ...base, state: 'unknown', detail: t('detail.gone', { computer: c.name, folder: base.to }), actions: [clear] }; break;
+    case 'done': row = ended('done', '', e.savedAs ?? e.filename); break;
+    case 'missing': row = ended('missing', t('detail.missing')); break;
+    case 'unchecked': row = ended('unchecked', t('detail.unchecked')); break;
+    case 'gone': row = ended('unknown', t('detail.gone', { computer: c.name, folder: base.to })); break;
     case 'failed': row = { ...base, state: 'failed', actions: [clear] }; break;
     case 'cancelled': row = { ...base, state: 'cancelled', actions: [clear] }; break;
     case 'refused': case 'busy': case 'notSent':

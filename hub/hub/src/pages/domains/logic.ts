@@ -981,6 +981,40 @@ export function recordName(raw: string): string {
   return raw.trim().toLowerCase() || '@';
 }
 
+/** `recordName` for a name that may be written in full, as Email and other services show it: `domain` at its end is cut
+ *  off, with or without a last dot ("www.ada.dev" and "www.ada.dev." are www), and the domain itself is '@'. The API
+ *  takes the short name only. Cut at a dot only: "myada.dev" and "ada.dev.example.net" are not names of ada.dev and
+ *  stay as written. */
+export function shortName(raw: string, domain?: string): string {
+  const name = recordName(raw);
+  if (!domain) return name;
+  const zone = domain.toLowerCase();
+  let rest = name.replace(/\.$/, '');
+  if (rest !== zone && !rest.endsWith(`.${zone}`)) return name;
+  while (rest.endsWith(`.${zone}`)) rest = rest.slice(0, -zone.length - 1);
+  // Nothing before the dot (".ada.dev") is no name: left as written, for `nameProblem` to say so.
+  return rest === '' ? name : rest === zone ? '@' : rest;
+}
+
+/** A name with a dot at its end is written in full: outside `domain`, it is no name of this domain. */
+export const isFullNameElsewhere = (raw: string, domain?: string): boolean => /^[^.]+(\.[^.]+)+\.$/.test(shortName(raw, domain));
+
+/** Endings that say a name was written in full; the domain's own ending is one too. */
+const FULL_NAME_ENDINGS: readonly string[] = ['com', 'net', 'org'];
+/** A name that reads as one of another domain ("www.example.net", "myada.dev" or "ada.dev.example.net" typed for
+ *  ada.dev). Saved, it would only answer under this domain ("www.example.net.ada.dev"). Who means that types it in full,
+ *  which is never ambiguous. */
+export function looksElsewhere(raw: string, domain: string): boolean {
+  const name = recordName(raw);
+  if (shortName(name, domain) !== name) return false;
+  if (isFullNameElsewhere(name, domain)) return true;
+  const zone = domain.toLowerCase();
+  const labels = name.split('.');
+  if (labels.length < 2) return false;
+  const last = labels[labels.length - 1]!;
+  return name.endsWith(zone) || `.${name}.`.includes(`.${zone}.`) || last === zone.split('.').pop() || FULL_NAME_ENDINGS.includes(last);
+}
+
 /** A record as the API stores it: the name trimmed and in lower case, an empty one as '@' (`recordName`); an IPv6 address
  *  in its canonical text; a host name in lower case without a trailing dot; an IPv4 address and a TXT value as written.
  *  Sent in this form, a record reads back the same. */
@@ -1085,8 +1119,8 @@ export const PRIORITY_ANY: PriorityRange = { min: 0, max: 65535 };
 export const priorityRange = (d: Pick<Domain, 'dns'>): PriorityRange => ({ min: d.dns?.priorityMin ?? PRIORITY_ANY.min, max: d.dns?.priorityMax ?? PRIORITY_ANY.max });
 
 /** The first thing to fix before a record is sent, or null. The API checks again and has the last word. With `domain`, a
- *  name that repeats the domain ("www.ada.dev" in ada.dev) is refused, as the API refuses it. A problem's sentence may
- *  name the domain ({{domain}}). */
+ *  name written in full ("www.ada.dev" in ada.dev) is read as its short name (`shortName`), which is what a caller sends:
+ *  the API refuses the full one. A problem's sentence may name the domain ({{domain}}). */
 export function recordProblem(r: RecordInput, domain?: string, priority: PriorityRange = PRIORITY_ANY, ttl: TtlRule | null = null): RecordProblem | null {
   const problem = recordProblemOf(r, domain, priority);
   if (problem) return problem;
@@ -1095,9 +1129,8 @@ export function recordProblem(r: RecordInput, domain?: string, priority: Priorit
   return null;
 }
 function recordProblemOf(r: RecordInput, domain?: string, priority: PriorityRange = PRIORITY_ANY): RecordProblem | null {
-  if (nameProblem(r.name)) return { field: 'name', key: 'dns.problem.name' };
-  const name = recordName(r.name);
-  if (domain && (name === domain.toLowerCase() || name.endsWith(`.${domain.toLowerCase()}`))) return { field: 'name', key: 'dns.problem.nameZone' };
+  const name = shortName(r.name, domain);
+  if (nameProblem(name)) return { field: 'name', key: 'dns.problem.name' };
   const v = r.value.trim();
   if (v === '') return { field: 'value', key: 'dns.problem.valueEmpty' };
   if (r.type === 'A' && !IPV4.test(v)) return { field: 'value', key: 'dns.problem.ipv4' };
@@ -1271,13 +1304,16 @@ export function parseRecordLines(text: string, domain?: string, types: readonly 
     if (written !== undefined && isIn()) k++;
     // A name is read as the form and the API read it: trimmed, in lower case ("WWW A ..." is www), and an empty one
     // (written "" or " ") is the domain itself, '@'.
-    const name = first ? recordName(first.text) : undefined;
+    // A name written in full is read as its short one, as in the form.
+    const name = first ? shortName(first.text, domain) : undefined;
     const typeRaw = after[k]?.text;
     const rest = after.slice(k + 1);
     const type = (typeRaw ?? '').toUpperCase();
     if (name === undefined || !(RECORD_TYPES as readonly string[]).includes(type)) return void problems.push({ line: n, key: typeRaw ? 'text.problem.type' : 'text.problem.short' });
     const t = type as RecordType;
     if (!types.includes(t)) return void problems.push({ line: n, key: 'text.problem.typeNotHere' });
+    // Without a dot at its end a name belongs to this domain, as in every zone file (so a stored "a.net" stays one).
+    if (domain && isFullNameElsewhere(name, domain)) return void problems.push({ line: n, key: 'text.problem.nameOther' });
     const txt = rest.map((x) => x.text);
     let rec: RecordInput | null = null;
     if (t === 'MX') {

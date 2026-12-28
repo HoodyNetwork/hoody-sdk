@@ -21,6 +21,8 @@ type Bot = Record<string, unknown>;
 let home = '';
 let bots: Map<string, Bot>;
 let messages: { text: string; key: string | undefined }[];
+/** What the agent says of the helpers of a new Bot; an older one says nothing. */
+let follows: Bot;
 /** Answers in place of the computer for one call; undefined: the computer answers. */
 let instead: (c: Call) => Reply | undefined;
 let input: AddInput;
@@ -36,7 +38,7 @@ const agent = (c: Call): Reply => {
   const [, id = '', sub] = path(c).replace('/api/v1/agent/bots', '').split('/');
   if (id === '' && c.method === 'POST') {
     if (bots.has(c.body.id)) return { status: 409, body: { code: 'bot_exists' } };
-    const bot: Bot = { ...c.body, uid: `uid-${bots.size + 1}`, realm: new URL(c.url).searchParams.get('realm') ?? 'global', files: { any_type_owner: false } };
+    const bot: Bot = { ...c.body, uid: `uid-${bots.size + 1}`, realm: new URL(c.url).searchParams.get('realm') ?? 'global', files: { any_type_owner: false }, ...follows };
     bots.set(c.body.id, bot);
     return { status: 200, body: bot };
   }
@@ -83,6 +85,7 @@ beforeEach(async () => {
   home = mkdtempSync(join(tmpdir(), 'ready-bots-'));
   bots = new Map();
   messages = [];
+  follows = { workers_follow_bot: true };
   instead = () => undefined;
   input = { ...INPUT, version: (await loadTemplate(INPUT.template)).version };
   start();
@@ -421,5 +424,49 @@ describe('the model a Bot is added with', () => {
     expect(bots.get('site-guard')).not.toHaveProperty('delegated_model');
     await add({ botId: 'second', name: 'Second', model: plan.planSpec('antigravity', 'gemini-3-pro') });
     expect(bots.get('second')).toMatchObject({ backend: 'acp', delegated_agent: 'antigravity', delegated_model: 'gemini-3-pro' });
+  });
+  /** What was sent for the helpers, one entry per call. */
+  const forHelpers = (): unknown[] => calls.filter((c) => c.method === 'PATCH' && 'worker_backend' in c.body).map((c) => c.body);
+  it('an agent whose helpers follow the Bot: nothing is sent for them', async () => {
+    await add({ model: plan.planSpec('claude', 'claude-haiku-5-5') });
+    await add({ botId: 'second', name: 'Second' });
+    expect(forHelpers()).toEqual([]);
+  });
+  it.each([
+    ['a Hoody model', 'hoody-ai/hoody-free', { worker_backend: 'llm', allowed_worker_backends: ['llm'], worker_model: 'hoody-ai/hoody-free' }],
+    ['Claude’s sign-in', plan.planSpec('claude', 'claude-haiku-5-5'), { worker_backend: 'acp', allowed_worker_backends: ['acp'], worker_delegated_agent: 'claude', worker_delegated_model: 'claude-haiku-5-5' }],
+    ['Google’s plan', plan.planSpec('antigravity', 'gemini-3-pro'), { worker_backend: 'acp', allowed_worker_backends: ['acp'], worker_delegated_agent: 'antigravity', worker_delegated_model: 'gemini-3-pro' }],
+  ])('an older agent, which would run them on a model of its own, %s: they get the Bot’s before the first message', async (_n, model, sent) => {
+    follows = {};
+    start(R1);
+    const { result } = await add({ model });
+    expect(result).toEqual({ state: 'ready', botKey: `c1~${R1}~site-guard`, programsMissing: [] });
+    expect(forHelpers()).toEqual([sent]);
+    const at = (method: string, rest: string): number => calls.findIndex((c) => isAgent(c, method, rest));
+    const patch = calls[at('PATCH', '/bots/site-guard')]!;
+    expect(Object.fromEntries(new URL(patch.url).searchParams)).toEqual({ expect_uid: 'uid-1', realm: R1 });
+    expect(at('PATCH', '/bots/site-guard')).toBeLessThan(at('POST', '/bots/site-guard/messages'));
+  });
+  const refused = (c: Call): Reply | undefined => (c.method === 'PATCH' && 'worker_backend' in c.body ? { status: 422, body: { code: 'validation_error' } } : undefined);
+  it('an older agent that refuses it: the Bot is added all the same, and it is said that its helpers have another model', async () => {
+    follows = {};
+    instead = refused;
+    expect((await add()).result).toMatchObject({ state: 'ready', helpersUnset: true });
+    expect(forHelpers()).toHaveLength(1);
+  });
+  it('a Bot whose model is left to the agent: nothing is sent and nothing is said', async () => {
+    follows = {};
+    expect((await add({ model: '' })).result).not.toHaveProperty('helpersUnset');
+    expect(forHelpers()).toEqual([]);
+  });
+  it('an older agent, broken off after the Bot was made: said there and after Go on, for the Bot as it is read then', async () => {
+    follows = {};
+    const noMessage = (c: Call): Reply | undefined => (isAgent(c, 'POST', '/bots/site-guard/messages') ? { status: 422, body: { code: 'validation_error' } } : undefined);
+    instead = (c) => refused(c) ?? noMessage(c);
+    expect((await add()).result).toMatchObject({ state: 'unfinished', botKey: 'c1~global~site-guard', helpersUnset: true });
+    instead = () => undefined;
+    expect((await goOn()).result).toMatchObject({ state: 'ready', helpersUnset: true });
+    Object.assign(bots.get('site-guard')!, forHelpers()[0]);
+    expect((await goOn()).result).not.toHaveProperty('helpersUnset');
   });
 });

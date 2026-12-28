@@ -1,6 +1,6 @@
 {
   "title": "Contas do GitHub",
-  "subtitle": "Os agentes clonam repositórios, criam commits e enviam alterações com a conta em uso. Os tokens ficam neste computador e nunca são exibidos.",
+  "subtitle": "Os agentes clonam repositórios, criam commits e enviam alterações com a conta em uso. O Hub nunca mostra o token dela, mas os agentes podem ler uma cópia guardada em um checkout.",
   "place": "Quais contas",
   "place.realm": "Este realm",
   "place.global": "Global",

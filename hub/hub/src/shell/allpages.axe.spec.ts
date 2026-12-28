@@ -45,6 +45,16 @@ const fromPages = fs
   .map((d) => ({ id: d.name, path: pathOf(path.join(SRC, 'pages', d.name, 'page.ts')) }));
 const gallery = { id: 'kit-gallery', path: pathOf(path.join(SRC, 'kit', 'gallery', 'page.ts')) };
 const pages = [...fromPages, gallery].filter((p) => !(p.id in EXCLUDED)).sort((a, b) => a.id.localeCompare(b.id));
+/** Pages held back from people (status 'hidden' in the manifest, as Dashboards while the theme designer is off). */
+const HIDDEN = new Set(fromPages.filter((p) => /status:\s*'hidden'/.test(fs.readFileSync(path.join(SRC, 'pages', p.id, 'page.ts'), 'utf8'))).map((p) => p.id));
+
+/** A hidden page's address answers as one the Hub does not have. Once the page is released this fails, and its entry in the
+ *  manifest goes. */
+async function unreached(page: Page, p: { id: string; path: string }) {
+  await gotoHub(page, p.path);
+  await expect(page.getByText(kit['page.notFound.title']), `${p.path} is no route for people`).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(`[data-hub-page="${p.id}"]`)).toHaveCount(0);
+}
 
 /** The page the route shows (its own, or a listed redirect's) is drawn, settled, with no page error, at the hash path
  *  expected. */
@@ -60,6 +70,27 @@ async function rendered(page: Page, p: { id: string; path: string }) {
   expect(at(), `${p.path} stays on ${lands.path}`).toBe(lands.path);
 }
 
+/** Whether somebody who speaks what they see presses the control, although the rule (experimental) fails it. Two kinds:
+ *  its name is its own first drawn words and the other drawn words are its description (the kit's choice card, PickCard);
+ *  or its label begins with all its drawn words, drawings aside (a mark's letter hidden from readers, as beside a mailbox).
+ *  The rule wants every drawn word in the name, a description and a hidden drawing too. */
+async function saysItsWords(page: Page, target: string): Promise<boolean> {
+  return page.locator(target).first().evaluate((el) => {
+    const parts = (attribute: string) => (el.getAttribute(attribute) ?? '').split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)).filter((x) => x !== null && el.contains(x));
+    const name = parts('aria-labelledby');
+    const said = [...name, ...parts('aria-describedby')];
+    const drawn: Element[] = [];
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const at = walk.currentNode.parentElement!;
+      if ((walk.currentNode.textContent ?? '').trim() !== '' && !at.closest('[aria-hidden="true"]')) drawn.push(at);
+    }
+    const label = el.getAttribute('aria-label');
+    if (name.length === 0 && label !== null) return drawn.length > 0 && label.startsWith(drawn.map((d) => (d.textContent ?? '').trim()).join(' '));
+    return name.length > 0 && !!drawn[0] && !!name[0]?.contains(drawn[0]) && drawn.every((d) => said.some((x) => x!.contains(d)));
+  });
+}
+
 async function violations(page: Page) {
   // One axe run: the tags, plus the named rules switched on beside them (label-content-name-mismatch is experimental, so its
   // tag alone does not run it). options() replaces the builder's options, so it comes before withTags().
@@ -69,6 +100,7 @@ async function violations(page: Page) {
   const html = new Map<string, string[]>();
   for (const v of found)
     for (const n of v.nodes) {
+      if (v.id === 'label-content-name-mismatch' && (await saysItsWords(page, n.target.map(String).join(' ')))) continue;
       // Generated ids (react-aria's change on every load) and hashed class names make axe's selectors unstable, so a node
       // is known by its tag and words, then by its place: from the outside in, the page slot it is drawn in ('shell'
       // outside every slot), each ancestor's name (aria-label, or the text aria-labelledby points at) and each data
@@ -140,7 +172,7 @@ test.describe('every page passes the Hub axe rules', () => {
     expect(served.filter((p) => p.id in EXCLUDED).map((p) => p.id)).toEqual(Object.keys(EXCLUDED));
   });
 
-  for (const p of pages) test(`${p.id} (${p.path})`, async ({ page }) => judge(page, p, '1440', KNOWN[p.id] ?? {}));
+  for (const p of pages) test(`${p.id} (${p.path})`, async ({ page }) => (HIDDEN.has(p.id) ? unreached(page, p) : judge(page, p, '1440', KNOWN[p.id] ?? {})));
 });
 
 test.describe('every page passes the Hub axe rules at 390 on a coarse pointer', () => {
@@ -149,5 +181,5 @@ test.describe('every page passes the Hub axe rules at 390 on a coarse pointer', 
   test.use({ viewport: { width: 390, height: 845 }, hasTouch: true, isMobile: true });
   test.describe.configure({ mode: 'default', timeout: 240_000 });
 
-  for (const p of pages) test(`${p.id} (${p.path}) coarse`, async ({ page }) => judge(page, p, '390c', KNOWN_COARSE[p.id] ?? {}));
+  for (const p of pages) test(`${p.id} (${p.path}) coarse`, async ({ page }) => (HIDDEN.has(p.id) ? unreached(page, p) : judge(page, p, '390c', KNOWN_COARSE[p.id] ?? {})));
 });

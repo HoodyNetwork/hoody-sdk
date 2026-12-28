@@ -20,9 +20,9 @@ const table = async () => within(await pane()).findByRole('table', { name: fill(
 const dialog = () => screen.findByRole('dialog');
 const txt = (name: string, body = 'abc') => new File([body], name, { type: 'text/plain' });
 async function pick(files: File[]) {
-  const p = await pane();
-  await waitFor(() => expect(within(p).getByRole('button', { name: us['action.upload'] })).not.toHaveAttribute('aria-disabled', 'true'));
-  const input = within(await pane()).getByLabelText(us['pick.label']) as HTMLInputElement;
+  await pane();
+  await waitFor(() => expect(screen.getByRole('button', { name: us['action.upload'] })).not.toHaveAttribute('aria-disabled', 'true'));
+  const input = screen.getByLabelText(us['pick.label']) as HTMLInputElement;
   await userEvent.upload(input, files);
   return dialog();
 }
@@ -269,7 +269,7 @@ describe('Upload: an unknown outcome', () => {
     await userEvent.click(within(d).getByRole('button', { name: (n, el) => n === us.close && !el.hasAttribute('data-dialog-close') }));
     // The band says what may have gone through; New folder on this computer is held back (nothing sent).
     expect(await screen.findByText(plural('held.unknown', 1, { folder: '/tmp', names: 'a.txt' }), { exact: false })).toBeInTheDocument();
-    await userEvent.click(within(await pane()).getByRole('button', { name: strings['action.newFolder'] }));
+    await userEvent.click(screen.getByRole('button', { name: strings['action.newFolder'] }));
     const nd = await dialog();
     await userEvent.type(within(nd).getByRole('textbox', { name: strings['name.label'] }), 'fresh');
     await userEvent.click(within(nd).getByRole('button', { name: strings['action.create'] }));
@@ -445,7 +445,7 @@ describe('Upload: an unknown outcome', () => {
 describe('Upload and other Files changes refuse each other (HELD_OVERLAP)', () => {
   it('a Files change whose outcome is unknown holds uploads back: nothing is sent, no hold is left', async () => {
     await renderPage(page, at('/tmp'));
-    await userEvent.click(await within(await pane()).findByRole('button', { name: strings['action.newFolder'] }, { timeout: 8000 }));
+    await userEvent.click(await screen.findByRole('button', { name: strings['action.newFolder'] }, { timeout: 8000 }));
     const nd = await dialog();
     await userEvent.type(within(nd).getByRole('textbox', { name: strings['name.label'] }), 'lost');
     // Its answer is lost and the read-back of /tmp fails: it stays held, its outcome unknown.

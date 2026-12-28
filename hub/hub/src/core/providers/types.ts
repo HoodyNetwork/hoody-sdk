@@ -102,5 +102,6 @@ export interface Outcome {
   code: string;
   status: number;
   retryAfter: number | null;
-  details: { field?: string; reason?: string; definition?: string; api_key?: string; job_id?: string };
+  /** `efforts`: with a refused thinking level, those the model takes (agent refusedLevel). */
+  details: { field?: string; reason?: string; definition?: string; api_key?: string; job_id?: string; efforts?: readonly string[] };
 }

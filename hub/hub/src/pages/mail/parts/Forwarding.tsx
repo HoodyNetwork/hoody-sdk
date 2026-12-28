@@ -2,7 +2,7 @@
 // complaint) and rules (a source, confirmed destinations, keep a copy or forward only, and filters). Shown only once
 // forwarding is released and included, and only on a key that may read account settings.
 import {
-  AnatomySection, artForward, Band, Button, Checkbox, CheckboxGroup, ConfirmDialog, DataTable, Drawer, Drawing, EmptyState, FormSection, NoAccessState, Notice, RadioGroup, Select, StatusPill, SettingGroup, SettingSwitch, TablePage, TextField,
+  AnatomySection, artForward, Band, Beside, Button, Checkbox, CheckboxGroup, ConfirmDialog, DataTable, Drawer, Drawing, EmptyState, FormSection, NoAccessState, Notice, RadioGroup, Select, StatusPill, SettingGroup, SettingSwitch, TablePage, TextField,
   createColumnHelper, formatDate, formatNumber, isMailAddress, maskId, showToast, statusPillMetrics, useDataView, useDrawerParam, useGo, useSearchParam, useStrings, type RowActionEntry,
 } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
@@ -10,7 +10,8 @@ import { source, useAllPages, useWrite, type RuleVars } from '../data';
 import { DEST_STATES, FWD_MODES, ROUTING_DOMAIN_STATES, allows, destPaused, destRestart, destSuppressed, receiveOnly, ruleEditWidens, type Address, type Destination, type Domain, type FwdMode, type FwdRule, type Paged } from '../logic';
 import strings from '../strings.en.json';
 import { manageOff, sendOff } from './access.pure';
-import { HeldWrites, LimitBand, NEW_PARAM, NotIncluded, ReceiveOnlyBand, STATE_ROOM, StoppedBand, limitReason, receiveOnlyText, sameSet, tell, useFreeServerWay, useMailCtx, when } from './common';
+import { useNewMailbox } from './beside';
+import { HeldWrites, LimitBand, NEW_PARAM, NotIncluded, ReceiveOnlyBand, STATE_ROOM, StoppedBand, limitReason, receiveOnlyText, sameSet, tell, useFreeServerWay, useMailCtx, usePurpose, when } from './common';
 
 const dcol = createColumnHelper<Destination>();
 const rcol = createColumnHelper<FwdRule>();
@@ -20,6 +21,7 @@ const ruleStateKey = (r: FwdRule) => (byAddress(r) ? 'fwd.rule.waiting' : `fwd.r
 
 export function Forwarding() {
   const t = useStrings(strings);
+  const purpose = usePurpose(t('fwd.subtitle'));
   const go = useGo();
   const ctx = useMailCtx();
   const [tabP, setTab] = useSearchParam('tab');
@@ -163,6 +165,7 @@ export function Forwarding() {
       <TablePage
         header={{
           title: t('tab.forwarding'),
+          ...purpose,
           // The creates stay in the header (a phone's floating button would cover the rows' ⋯ menus).
           primaryAsFab: false,
           // An empty list offers its first step in its own empty state: the header has no second accent then.
@@ -207,7 +210,7 @@ export function Forwarding() {
           </AnatomySection>
         )}
       </TablePage>
-      {adding === 'destination' && <AddDestination onClose={closeAdd} onAdded={() => { setToDests(true); closeAdd(); }} off={sendWhy} />}
+      {adding === 'destination' && <AddDestination onClose={closeAdd} onAdded={() => { if (closeAdd()) setToDests(true); }} off={sendWhy} />}
       {adding === 'rule' && <AddRule destinations={(dests.data?.items ?? []).filter((d) => d.state === 'confirmed')} onClose={closeAdd} off={sendWhy} />}
       {editing && <EditRule rule={editing} destinations={dests.data?.items ?? []} widenOff={sendWhy} onClose={() => setEditing(null)} />}
       <ConfirmDialog overlayId="mail-forwarding-confirm-1"
@@ -298,6 +301,7 @@ function AddRule({ destinations, onClose, off }: { destinations: readonly Destin
     setKindRaw(k);
     setSrc(k === 'mailbox' || k === 'tag' ? owned[0]?.id : undefined);
   };
+  const adding = useNewMailbox(setSrc, ctx.canManage);
   // No verified custom domain yet: the empty list says so, so the empty pick is not a riddle.
   const noDomains = kind === 'domain' && doms.data !== undefined && sources.length === 0;
   const capped = (kind === 'address' && addrs.capped) || (kind === 'domain' && doms.capped);
@@ -319,6 +323,7 @@ function AddRule({ destinations, onClose, off }: { destinations: readonly Destin
     if (tell(t, t('fwd.failed'), r, () => add.check())) onClose();
   };
   return (
+    <>
     <Drawer resizeKey="mail-fwd-rule" overlayId="mail-fwd-rule" size="md" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t('fwd.newRule')} dirty={!sameSet(to, onlyTo) || kind !== 'mailbox' || picked !== owned[0]?.id || tag !== '' || mode !== 'keep_copy' || allowOnly} busy={add.running}
       {...(add.running ? {} : { guardParams: NEW_PARAM })}
       subtitle={t('fwd.today', { used: fpd?.used === undefined ? '-' : formatNumber(fpd.used), max: formatNumber(fpd?.max ?? 0) })}
@@ -328,7 +333,7 @@ function AddRule({ destinations, onClose, off }: { destinations: readonly Destin
       <HeldWrites write={add} text={t('held.create')} overlay="mail-fwdnew-held" />
       <FormSection>
         <RadioGroup label={t('fwd.source')} value={kind} onChange={setKind} orientation="horizontal" options={(['mailbox', 'tag', 'address', 'domain'] as const).map((k) => ({ value: k, label: t(`fwd.sources.${k}`) }))} />
-        <Select label={t(kind === 'address' ? 'fwd.sources.address' : kind === 'domain' ? 'fwd.sources.domain' : 'filter.mailbox')} value={src} onChange={(v: string) => setSrc(v)} options={sources}
+        <Select label={t(kind === 'address' ? 'fwd.sources.address' : kind === 'domain' ? 'fwd.sources.domain' : 'filter.mailbox')} value={src} onChange={(v: string) => setSrc(v)} options={sources} add={kind === 'mailbox' || kind === 'tag' ? adding.add : undefined}
           description={capped ? t('list.cappedPick', { count: sources.length }) : noDomains ? t('fwd.noDomains') : undefined} />
         {kind === 'tag' && <TextField label={t('filter.tag')} value={tag} onChange={(v) => setTag(v.replace(/^\+/, '').trim())} prefix="+" />}
         <CheckboxGroup label={t('fwd.to')} value={to} onChange={setTo}>
@@ -344,6 +349,8 @@ function AddRule({ destinations, onClose, off }: { destinations: readonly Destin
         <Notice level="calm">{t('fwd.cantForward')}</Notice>
       </FormSection>
     </Drawer>
+    <Beside panel={adding.panel} />
+    </>
   );
 }
 

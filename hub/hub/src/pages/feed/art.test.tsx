@@ -5,7 +5,7 @@ import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { answers, computerLifecycleRoute, fixtureWorld, reply, resetRestarts, versionRoute } from '@core';
-import { Drawing, artComputerStarting, artDrafts, artFeed, artLostPage, artNotebook, artTodo, type ShellData } from '@kit';
+import { Drawing, artComputerStarting, artDrafts, artFeed, artLostPage, artNotebook, type ShellData } from '@kit';
 import { dropDecks } from './data';
 import { resetFixtureServer } from './fixtures';
 import page from './page';
@@ -21,7 +21,8 @@ const looks = (art: Art): string => {
   unmount();
   return innerHTML;
 };
-const shown = (): Element[] => [...document.querySelectorAll('[data-drawing]')];
+/** The drawings of what lies in front: an open view, else the card on the screen, else the page. The cards behind keep theirs. */
+const shown = (): Element[] => [...(document.querySelector('[role="dialog"]') ?? document.querySelector('[data-now]') ?? document).querySelectorAll('[data-drawing]')];
 const words = (text: string | RegExp) => screen.findByText(text, undefined, { timeout: 5000 });
 
 describe('the drawings of the Feed', () => {
@@ -31,8 +32,7 @@ describe('the drawings of the Feed', () => {
     ['a Feed that is gone', 'running', '/feed?feed=nothing', 'This Feed is not here any more.', artLostPage],
     ['nothing finished yet', 'running', '/feed?sheet=made', 'Nothing is finished yet. The first draft comes after a few answers.', artDrafts],
     ['nothing learned yet', 'running', '/feed?sheet=learned', 'Nothing yet. Press Improve to say what should be different.', artNotebook],
-    ['nothing new to ask', 'nothingNew', '/feed', 'The whole picture', artTodo],
-  ] as const)('%s: one drawing, its own, and hidden from a screen reader', async (_, state, path, says, art) => {
+    ['nothing new to ask', 'nothingNew', '/feed', 'Nothing new right now.', artFeed],  ] as const)('%s: one drawing, its own, and hidden from a screen reader', async (_, state, path, says, art) => {
     const look = looks(art);
     await renderPage(page, { state, path });
     await words(says);
@@ -57,7 +57,7 @@ describe('the drawings of the Feed', () => {
 
   it('a question that is being answered has none beside it', async () => {
     await renderPage(page, { state: 'running', path: '/feed' });
-    await words('January is empty. Shall we start with refills?');
+    await words('Installs are flat. Start with a landing page?');
     expect(shown()).toEqual([]);
   });
 });

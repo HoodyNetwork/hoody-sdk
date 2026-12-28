@@ -23,6 +23,9 @@
 //     that does the job say so ('switch').
 //   - Every change it sends is read back by the job itself, and its view says what came of it: a lost answer is never also
 //     told as a change that may have gone through (`recovers`).
+//   - A Claude Code too old for a Bot (read.ts `old`) is updated first, by the same press, when the plan is wanted for a Bot
+//     (start's `use`); the sign-in stays. For an ordinary chat it is left as it is, and 'done' says so (`old`). Whether the update
+//     took is only ever the computer's own word (GET /acp/agents): an older copy can stand in front of the new one ('inWay').
 //   - The job ends when the account does (sign-out, another account); a realm switch leaves it, its calls name their realm.
 import { capture, onBump, type Target } from '../ctx';
 import { hostEnv } from '../host-env';
@@ -31,7 +34,7 @@ import { call } from '../providers/call';
 import type { Settled } from '../providers/types';
 import { agyCodeOf, agyCommandsOf } from './agyLink';
 import { CODE_PROMPT, printedLines, signInLinkIn, sinceCommand } from './claudeLink';
-import { AGY, COMMANDS, planOf, type ClaudeCode, type PlanMember } from './read';
+import { AGY, claudeLoginOf, COMMANDS, planOf, UPDATE, type ClaudeCode, type PlanMember } from './read';
 import { checkSetupCreate, closeSetup, looksLikeKey, planRoutes, readAgyLogin, sendAgyCode, sendCode, setupDone, signInCodeOf, termApi, typeSetup, waitAttached, type SetupStep, type TermApi, type TermOwned } from './terminal';
 
 /** What stands in the way, one word per sentence a page says. */
@@ -50,6 +53,10 @@ export type PlanWhy =
   /** The computer asks for its own password. */
   | 'installPassword'
   | 'installSlow'
+  /** Too old for a Bot, and the computer runs a program of its own choice: the Hub has no command that updates that one. */
+  | 'ownCopy'
+  /** The update is through, and the computer still runs an older one (`version`): another copy stands in front of it. */
+  | 'inWay'
   | 'noLink'
   /** The sign-in waited too long, or the code did. */
   | 'expired'
@@ -63,9 +70,13 @@ export type PlanWhy =
   /** Signed in and on, but it does not start. */
   | 'cantStart';
 
+/** What the plan is wanted for. 'chat': any version will do. 'bot': one too old for a Bot is updated first. 'stuck': a turn of a Bot
+ *  was refused as too old, so one whose version cannot be read is updated too. */
+export type PlanUse = 'chat' | 'bot' | 'stuck';
+
 export interface PlanView {
   readonly at: 'idle' | 'working' | 'link' | 'done' | 'problem';
-  readonly doing: 'check' | 'install' | 'link' | 'finish' | null;
+  readonly doing: 'check' | 'install' | 'update' | 'link' | 'finish' | null;
   /** The sign-in page's address, whole. */
   readonly url: string | null;
   /** 'checking': the code is in, its answer is awaited. 'maybe': it may be in (see the contract). */
@@ -77,6 +88,14 @@ export interface PlanView {
   readonly term: number | null;
   /** When it was done, or could not be told ('unsure') (epoch ms). */
   readonly doneAt: number | null;
+  /** With 'done': when the newest read that says so too began (epoch ms); absent while none has (heard()). */
+  readonly seenAt?: number;
+  /** With 'done': it was made ready for a chat, and is too old for a Bot. */
+  readonly old?: true;
+  /** With 'inWay': the version the computer still runs. */
+  readonly version?: string;
+  /** With 'inWay' and 'ownCopy': where the program in use is, when the agent says it. */
+  readonly path?: string;
 }
 
 export interface PlanJob {
@@ -84,8 +103,9 @@ export interface PlanJob {
   view(): PlanView;
   subscribe(fn: () => void): () => void;
   /** The person's press. Does nothing while the job runs. `anew`: sign in again though the computer still reads signed in (the
-   *  sign-in ended at Claude, and only a turn that failed on it says so). */
-  start(anew?: boolean): void;
+   *  sign-in ended at Claude, and only a turn that failed on it says so). `use`: what it is for; left out, as the press before. Pressed
+   *  for a Bot while it runs for a chat, it runs for the Bot from then on. */
+  start(anew?: boolean, use?: PlanUse): void;
   /** Types the pasted code. 'shape': it is not a code's shape, 'key': it is an API key; nothing was sent. 'kept': the field keeps it
    *  (nothing was typed). */
   send(text: string): Promise<'shape' | 'key' | 'kept' | 'taken'>;
@@ -97,6 +117,8 @@ export interface PlanJob {
   watch(): () => void;
   /** How a view draws terminal `n`: a frame of it is on the page, or none can be. */
   drawn(n: number, how: 'frame' | 'none'): void;
+  /** A read of a page that began at `from` says that the plan can answer. */
+  heard(from: number): void;
   /** Forget that it was done, or could not be told: a newer read or a later message says how it is. */
   reset(): void;
 }
@@ -123,16 +145,35 @@ export const CODE_READS = 30;
 /** The install watch: every INSTALL_MS, at most INSTALL_READS times (10 min). */
 export const INSTALL_MS = 2_000;
 export const INSTALL_READS = 300;
+/** Looks at the computer that find the new version before an update counts as over whose end the terminal does not show, and looks
+ *  after its end that still find the old one before that is said. */
+export const UPDATE_LOOKS = 4;
 /** How long a mounted view may be away before the job counts as shown by nobody. */
 export const AWAY_MS = 400;
 /** The most switch presses of one run: the one, and its one repeat after a failure. */
 export const SWITCH_TRIES = 2;
+/** A read that says "needs a sign-in" ends a finished sign-in only when it began this long after the newest read that knew of it: the
+ *  computer's answers may come late, or in another order. */
+export const OUT_AFTER_MS = 10_000;
+/** The same where no read ever knew of the sign-in: this long after it was done. */
+export const OUT_UNSEEN_MS = 10 * 60_000;
+
+/** Whether a sign-in that was done (or could not be told) is over, by a read that began at `from` and says that the plan needs one. A
+ *  read that began before it was done says nothing of it, and one just after may still lag. One that was made ready for a chat and is
+ *  too old for a Bot was never done for a Bot: `old`, the read is a Bot's and says that it is too old. */
+export function planOver(v: Pick<PlanView, 'at' | 'why' | 'doneAt' | 'seenAt' | 'old'>, from: number, old = false): boolean {
+  if (v.why === 'unsure') return from > (v.doneAt ?? 0);
+  if (v.at !== 'done') return false;
+  if (v.old && old) return true;
+  return v.seenAt === undefined ? from > (v.doneAt ?? 0) + OUT_UNSEEN_MS : from > v.seenAt + OUT_AFTER_MS;
+}
 
 const START: PlanView = { at: 'idle', doing: null, url: null, code: 'open', note: null, why: null, term: null, doneAt: null };
 
-/** What an install's output says went wrong, or null while nothing did. Only npm's, sudo's and the shell's own words. */
-export function installTrouble(output: string): 'installFailed' | 'installPassword' | null {
-  const lines = printedLines(sinceCommand(output, COMMANDS.install));
+/** What an install's or an update's output says went wrong, or null while nothing did. Only npm's, sudo's and the shell's own words;
+ *  npm's warnings (about install scripts, say) are none. */
+export function installTrouble(output: string, command: string = COMMANDS.install): 'installFailed' | 'installPassword' | null {
+  const lines = printedLines(sinceCommand(output, command));
   const last = lines[lines.length - 1] ?? '';
   if (/^\[sudo\] password for .*:?$/i.test(last) || /^password:?$/i.test(last)) return 'installPassword';
   return lines.some((l) => /^npm (ERR!|error\b)/.test(l) || /^sudo: (?!.*unable to resolve host)/.test(l) || /\bnpm: (command )?not found/.test(l)) ? 'installFailed' : null;
@@ -198,6 +239,10 @@ export function createPlanJob(member: PlanMember, deps: PlanDeps, onDone: () => 
   let sending = false;
   // The sign-in's command as it was typed (Google's is the computer's own; the code is read against it).
   let typedLogin = '';
+  // What it is wanted for (start); whether this run updated the program (once at most), and whether the terminal showed its end.
+  let use: PlanUse = 'chat';
+  let renewed = false;
+  let updated = false;
   // This run's switch presses, and whether one was answered (it is then never sent again).
   let presses = 0;
   let pressed = false;
@@ -206,11 +251,16 @@ export function createPlanJob(member: PlanMember, deps: PlanDeps, onDone: () => 
     pressed = (await deps.switchOn()).ok;
   };
 
-  const set = (p: Partial<PlanView>): void => {
-    v = { ...v, ...p };
+  const set = (p: Partial<PlanView>, from: PlanView = v): void => {
+    v = { ...from, ...p };
     for (const f of [...subs]) f();
   };
-  const problem = (why: PlanWhy): void => set({ at: 'problem', why, doing: null, doneAt: why === 'unsure' ? deps.now() : null });
+  /** The same from the start: nothing of the view before stays. */
+  const setNew = (p: Partial<PlanView>): void => set(p, START);
+  const problem = (why: PlanWhy, of: ClaudeCode | null = null): void => set({
+    at: 'problem', why, doing: null, doneAt: why === 'unsure' ? deps.now() : null,
+    ...(of?.version ? { version: of.version } : {}), ...(of?.path ? { path: of.path } : {}),
+  });
 
   const read = async (): Promise<{ cc: ClaudeCode } | 'offline' | null> => {
     const r = await deps.read();
@@ -282,29 +332,56 @@ export function createPlanJob(member: PlanMember, deps: PlanDeps, onDone: () => 
     } else if (r.state === 'stale') {
       // Nobody shows it, or the page moved on: nothing was typed, and the terminal is closed.
       paused = true;
-      set({ ...START });
+      setNew({});
     } else problem('noTerminal');
     return false;
   };
 
-  /** Installs the program and waits for it. Its state once it is there, or null (the view says why). */
+  /** Whether the program has to be updated for what the plan is wanted for. */
+  const tooOld = (cc: ClaudeCode): boolean => !agy && (cc.state === 'outdated' || (use !== 'chat' && cc.old) || (use === 'stuck' && !updated && cc.version === null));
+
+  /** Installs the program, or updates the one that is there, and waits for it. Its state once it is there, or null (the view says
+   *  why). */
   const install = async (cc: ClaudeCode, left: () => boolean): Promise<ClaudeCode | null> => {
-    if (agy || cc.installHint !== COMMANDS.install) {
-      problem('byHand');
+    const update = cc.state !== 'not_installed';
+    // The agent names the install, or (a newer one) the same with @latest; none where npm would renew another copy than the one in use.
+    if (agy || (cc.installHint !== COMMANDS.install && cc.installHint !== UPDATE)) {
+      problem(update ? 'ownCopy' : 'byHand', update ? cc : null);
       return null;
     }
-    set({ at: 'working', doing: 'install' });
-    if (!(await type('install', cc, COMMANDS.install, false, left))) return null;
+    const doing = update ? 'update' as const : 'install' as const;
+    const command = update ? UPDATE : COMMANDS.install;
+    set({ at: 'working', doing, url: null, code: 'open', note: null, why: null });
+    if (!(await type('install', cc, command, false, left))) return null;
+    // Looks that found the new version while the terminal still works, and looks after its end that found the old one.
+    let fresh = 0;
+    let stale = 0;
     for (let i = 0; i < INSTALL_READS; i += 1) {
       await deps.sleep(INSTALL_MS);
       if (left()) return null;
       const raw = await deps.term.termRaw(owned as TermOwned);
       if (left()) return null;
-      const bad = raw.ok ? installTrouble(raw.body) : null;
-      if (bad !== null || i % 2 === 1) {
+      const bad = raw.ok ? installTrouble(raw.body, command) : null;
+      const over = update && raw.ok && promptBack(raw.body, command);
+      if (bad !== null || over || i % 2 === 1) {
         const now = await state();
         if (left()) return null;
-        if (now && setupDone('install', now)) return now;
+        if (now && setupDone('install', now)) {
+          if (!update) return now;
+          if (over) updated = true;
+          if (!tooOld(now)) {
+            // Its terminal is closed after this: not in the middle of the program's own last steps.
+            fresh += 1;
+            if (over || bad !== null || fresh >= UPDATE_LOOKS) {
+              renewed = true;
+              return now;
+            }
+          }
+        }
+        if (over && bad === null && now?.old && (stale += 1) >= UPDATE_LOOKS) {
+          problem('inWay', now);
+          return null;
+        }
       }
       if (bad === 'installFailed') {
         problem('installFailed');
@@ -312,7 +389,7 @@ export function createPlanJob(member: PlanMember, deps: PlanDeps, onDone: () => 
       }
       // The computer's own password is typed in its terminal by the person; the watch goes on.
       if (bad === 'installPassword') problem('installPassword');
-      else if (v.why === 'installPassword') set({ at: 'working', doing: 'install', why: null });
+      else if (v.why === 'installPassword') set({ at: 'working', doing, why: null });
     }
     problem('installSlow');
     return null;
@@ -322,8 +399,14 @@ export function createPlanJob(member: PlanMember, deps: PlanDeps, onDone: () => 
   const finish = async (from: ClaudeCode, left: () => boolean): Promise<void> => {
     // Proven: what is still missing (the switch) is tried again without another sign-in.
     anew = false;
-    set({ at: 'working', doing: 'finish', url: null, code: 'open', note: null, why: null });
     let cc = from;
+    // Wanted for a Bot since the job began, or signed in with a program that is too old for one: updated now, the sign-in stays.
+    if (!renewed && tooOld(cc)) {
+      const now = await install(cc, left);
+      if (now === null || left()) return;
+      cc = now;
+    }
+    set({ at: 'working', doing: 'finish', url: null, code: 'open', note: null, why: null });
     // The press may have held since `from` was read, also one whose answer was lost: read before anything is sent again.
     if (!cc.enabled && presses > 0) cc = (await state()) ?? cc;
     if (left()) return;
@@ -346,12 +429,14 @@ export function createPlanJob(member: PlanMember, deps: PlanDeps, onDone: () => 
     if (!cc.startable) return problem('cantStart');
     close(owned);
     owned = null;
-    set({ ...START, at: 'done', doneAt: deps.now() });
+    // Pressed for a Bot at the very end of a chat's run: once more, for the Bot.
+    if (!renewed && tooOld(cc)) return void (await finish(cc, left));
+    setNew({ at: 'done', doneAt: deps.now(), ...(cc.old && !renewed ? { old: true as const } : {}) });
     onDone();
   };
 
   const signIn = async (cc: ClaudeCode, reuse: boolean, left: () => boolean): Promise<void> => {
-    const command = agy ? (agyCommandsOf(cc.loginHint)?.login ?? null) : cc.loginHint === COMMANDS.login ? COMMANDS.login : null;
+    const command = agy ? (agyCommandsOf(cc.loginHint)?.login ?? null) : claudeLoginOf(cc.loginHint);
     if (command === null) return problem('byHand');
     typedLogin = command;
     sent = null;
@@ -441,7 +526,9 @@ export function createPlanJob(member: PlanMember, deps: PlanDeps, onDone: () => 
     sent = null;
     presses = 0;
     pressed = false;
-    set({ ...START, at: 'working', doing: 'check', term: v.term });
+    updated = false;
+    renewed = false;
+    setNew({ at: 'working', doing: 'check', term: v.term });
     let got = await read();
     for (let i = 0; i < 2 && (got === 'offline' || got === null); i += 1) {
       if (left()) return;
@@ -461,7 +548,8 @@ export function createPlanJob(member: PlanMember, deps: PlanDeps, onDone: () => 
       if (left()) return;
     }
     let installed = false;
-    if (cc.state === 'not_installed' || cc.state === 'outdated') {
+    // Before the sign-in, so that the person's own steps come last and nothing waits after them.
+    if (cc.state === 'not_installed' || tooOld(cc)) {
       const now = await install(cc, left);
       if (now === null || left()) return;
       cc = now;
@@ -478,8 +566,11 @@ export function createPlanJob(member: PlanMember, deps: PlanDeps, onDone: () => 
     member,
     view: () => v,
     subscribe: (fn) => { subs.add(fn); return () => { subs.delete(fn); }; },
-    start: (again = false) => {
-      if (ended || busy() || v.why === 'maybeOpen') return;
+    start: (again = false, to) => {
+      if (ended) return;
+      // A Bot's need holds for a run that is on for a chat; a chat's never takes it back.
+      if (to !== undefined && !(to === 'chat' && busy())) use = to;
+      if (busy() || v.why === 'maybeOpen') return;
       // One made anew that ended in a problem stays one, whatever the press says: the old sign-in is never taken for it.
       anew = again || (v.at === 'problem' && anew);
       void run();
@@ -564,6 +655,9 @@ export function createPlanJob(member: PlanMember, deps: PlanDeps, onDone: () => 
     drawn: (n, how) => {
       if (wanted && wanted.n === n) wanted.tell(how);
     },
+    heard: (from) => {
+      if (v.at === 'done' && from >= (v.doneAt ?? 0) && from > (v.seenAt ?? 0)) set({ seenAt: from });
+    },
     reset: () => {
       if (v.why === 'unsure') {
         // Its watch may still go on, and its terminal is open for a look: both end here.
@@ -571,7 +665,7 @@ export function createPlanJob(member: PlanMember, deps: PlanDeps, onDone: () => 
         close(owned);
         owned = null;
       } else if (v.at !== 'done') return;
-      set({ ...START });
+      setNew({});
     },
     end: () => {
       ended = true;

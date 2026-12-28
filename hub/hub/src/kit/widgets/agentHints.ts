@@ -158,10 +158,14 @@ export interface AgentHintTarget {
   readonly stop: string | null;
   readonly note: string | null;
   readonly why: string;
+  /** The target is still to be chosen: the prompt asks the person for it first. */
+  readonly open?: boolean;
 }
 
-/** The target of a scope, in words (t: AgentHint's strings). Every scope names its realm, or says all realms. */
-export function agentHintTarget(t: Translate<typeof hintStrings>, scope: AgentHintScope): AgentHintTarget {
+/** The target of a scope, in words (t: AgentHint's strings). Every scope names its realm, or says all realms. `here`: the
+ *  prompt goes to the Hoody Agent of the very computer it is about. Then it is "this computer", without a name, an id or a
+ *  realm: an agent that is not signed in to Hoody cannot look them up, and one that is would look first. */
+export function agentHintTarget(t: Translate<typeof hintStrings>, scope: AgentHintScope, here = false): AgentHintTarget {
   const thing = (x: { id: string; name: string | null }) => (x.name && x.name.trim() ? t('hint.thing.named', { name: x.name, id: x.id }) : t('hint.thing.unnamed', { id: x.id }));
   const realm = (r: AgentHintRealm): TargetPart => ({ k: 'realm', v: thing(r) });
   const allRealms: TargetPart = { k: 'realm', v: t('hint.tgt.allRealms'), inline: t('hint.tgt.inAllRealms') };
@@ -187,13 +191,14 @@ export function agentHintTarget(t: Translate<typeof hintStrings>, scope: AgentHi
     case 'realmComputers':
       return { parts: [realm(scope.realm), { k: 'computers', v: t('hint.tgt.realmComputers') }], stop: t('hint.stop.realm'), note: null, why: t('hint.why.realm') };
     case 'computer':
+      if (here) return { parts: [{ k: 'computer', v: t('hint.tgt.thisComputer'), inline: t('hint.tgt.thisComputer') }], stop: null, note: null, why: t('hint.why.here') };
       return scope.realm
         ? { parts: [{ k: 'computer', v: thing(scope.computer) }, realm(scope.realm)], stop: t('hint.stop.computer'), note: null, why: t('hint.why.computer') }
         : { parts: [{ k: 'computer', v: thing(scope.computer) }, { k: 'realm', v: t('hint.tgt.anyRealm'), inline: t('hint.tgt.inAnyRealm') }], stop: t('hint.stop.computerOnly'), note: null, why: t('hint.why.computerOnly') };
     case 'pick':
       return scope.realm
-        ? { parts: [{ k: 'computer', v: t('hint.tgt.noComputer') }, realm(scope.realm)], stop: t('hint.stop.realm'), note: null, why: t('hint.why.pick') }
-        : { parts: [{ k: 'computer', v: t('hint.tgt.noComputer') }, allRealms], stop: null, note: null, why: t('hint.why.pick') };
+        ? { parts: [{ k: 'computer', v: t('hint.tgt.noComputer') }, realm(scope.realm)], stop: t('hint.stop.realm'), note: null, why: t('hint.why.pick'), open: true }
+        : { parts: [{ k: 'computer', v: t('hint.tgt.noComputer') }, allRealms], stop: null, note: null, why: t('hint.why.pick'), open: true };
   }
 }
 
@@ -236,6 +241,20 @@ export const AGENT_HINT_STARTERS: Readonly<Record<AgentHintPage, readonly string
   files: ['find', 'changed'],
   domains: ['buy', 'connect', 'ending'],
   mail: ['own', 'unread', 'answer'],
+};
+
+/** The starters that only read, from the account or from a program that always runs: they are done at once. A plan and an
+ *  OK before such a list would cost the person a whole answer for nothing. Every other starter waits for the OK, a list too
+ *  when asking for it may change something: scripts, virtual machines, tunnels and files are programs their first request
+ *  starts, the schedules include the scripts' own, and a realm's list of Bots makes its first Bot. */
+export const AGENT_HINT_READS: Readonly<Partial<Record<AgentHintPage, readonly string[]>>> = {
+  computers: ['usage'],
+  vault: ['names'],
+  keys: ['expiring', 'noExpiry'],
+  logs: ['errors'],
+  programs: ['failed', 'usage'],
+  domains: ['ending'],
+  mail: ['unread'],
 };
 
 /** The picture of each task: `main` is the page's own, then its starters. */
@@ -298,7 +317,9 @@ export function mainPrompt(t: T, page: AgentHintPage, target: AgentHintTarget, t
 export function starterPrompt(t: T, page: AgentHintPage, id: string, target: AgentHintTarget, to: PromptFor, buying = false): string {
   const parts = target.parts.map((p) => p.inline ?? t('hint.p.inline', { label: t(key(`hint.tgt.word.${p.k}`)), value: p.v })).join(', ');
   const where = [t('hint.p.targetLine', { parts }), target.note, target.stop].filter(Boolean).join(' ');
-  const lines = [where, t('hint.p.task', { task: t(wordsKey(`hint.${page}.task.${id}`, { to, buying })) }), t('hint.p.firstLine'), t('hint.p.rulesLine')];
+  // With no computer chosen the target itself asks which one: then nothing is done before the answer.
+  const now = !target.open && AGENT_HINT_READS[page]?.includes(id);
+  const lines = [where, t('hint.p.task', { task: t(wordsKey(`hint.${page}.task.${id}`, { to, buying })) }), t(now ? 'hint.p.readLine' : 'hint.p.firstLine'), t('hint.p.rulesLine')];
   if (to === 'remote') lines.unshift(t('hint.p.skill'));
   return lines.join('\n');
 }

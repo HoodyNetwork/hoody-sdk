@@ -413,6 +413,7 @@ const SAME_IN_BOTH: Record<string, string> = {
   '--hx-acc-text-on': 'dark text on the highlight accent fill (the selected nav row and accent chips)',
   '--hx-acc-hover': 'the primary plate under the pointer, one step darker than the highlight accent, which is the same fill in both themes',
   '--hx-acc-press': 'the pressed primary plate, one step darker than its hover, on the highlight accent fill that is the same in both themes',
+  '--hx-brand-yellow': 'the Hoody yellow under the dark Hoody H, a mark plate that is the same in both themes and under every highlight',
   '--hx-tag-mark-edge': "the 'mark' Tag sits on the highlight accent in both themes, so its frame stays ink-dark",
   '--hx-verdict-good': 'Verdict state plate tint (the highlight accent); the plate is dark in both themes',
   '--hx-verdict-seg': "the Bot's case in a drawing: the Bot is one dark machine in both themes, as on its own page",

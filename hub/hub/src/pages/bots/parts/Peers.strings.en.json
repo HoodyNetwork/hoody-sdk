@@ -233,7 +233,7 @@
   "peers.log.answerInNamed": "Answer to {{name}}",
   "peers.log.askedOutNamed": "Asked {{name}}",
   "peers.log.mark": "From a Bot, not a person",
-  "peers.private": "Private: only your other Bots you allowed can ask this Bot, because visitors are off on its link. You can turn them on in its Link and keys tab.",
+  "peers.private": "Visitors are off on this Bot's link: only your other Bots you allowed can ask it there. You can turn them on in its Link and keys tab.",
   "peers.end.answererPrivate": "{{answerer}} is private: only your own Bots you allowed can ask it. To let visitors in too, turn visitors on in its Link and keys tab.",
   "peers.end.linkOffDone": "Pairing complete.",
   "peers.end.linkOffRestart": "Restart {{name}}'s conversation to start messaging (Restart now, on that Bot's page).",

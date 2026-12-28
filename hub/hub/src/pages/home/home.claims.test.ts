@@ -34,20 +34,21 @@ afterEach(() => {
   links.botsWaiting = undefined;
 });
 
-const pc = (name: string, state: 'running' | 'stopped' | 'starting' | 'attention') => ({ name, handle: `${name}.abcd`, state });
+/** A computer that needs a look (Overview.needLook holds no other). */
+const pc = (name: string) => ({ name, handle: `${name}.abcd` });
 
 describe('needs you', () => {
   it('lists only positive observations and has no all-clear item', () => {
-    expect(needsItems({ botsWaiting: 0, computers: [pc('a', 'running')], held: [], sending: 0 })).toEqual([]);
-    expect(needsItems({ botsWaiting: undefined, computers: [], held: [], sending: 0 })).toEqual([]);
-    const items = needsItems({ botsWaiting: 2, computers: [pc('a', 'attention'), pc('b', 'stopped')], held: [], sending: 1 });
+    expect(needsItems({ botsWaiting: 0, computers: [], held: [], sending: 0 })).toEqual([]);
+    expect(needsItems({ botsWaiting: undefined, computers: undefined, held: [], sending: 0 })).toEqual([]);
+    const items = needsItems({ botsWaiting: 2, computers: [pc('a')], held: [], sending: 1 });
     expect(items.map((i) => i.key)).toEqual(['computers', 'bots', 'changes']);
     expect(items[0]).toMatchObject({ count: 1, name: 'a', handle: 'a.abcd', scope: 'realm', tone: 'warn' });
     expect(items[2]).toMatchObject({ scope: 'account' });
   });
 
   it('names no single computer when several need a look', () => {
-    const [item] = needsItems({ botsWaiting: undefined, computers: [pc('a', 'attention'), pc('b', 'attention')], held: [], sending: 0 });
+    const [item] = needsItems({ botsWaiting: undefined, computers: [pc('a'), pc('b')], held: [], sending: 0 });
     expect(item).toMatchObject({ key: 'computers', count: 2 });
     expect(item?.name).toBeUndefined();
   });

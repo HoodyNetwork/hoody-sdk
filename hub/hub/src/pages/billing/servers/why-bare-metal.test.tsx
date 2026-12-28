@@ -145,7 +145,8 @@ describe('why bare metal', () => {
       expect(name.closest('div')!.querySelectorAll('svg[aria-hidden="true"]'), title).toHaveLength(1);
       await userEvent.click(name);
       const tip = await screen.findByRole('dialog', {}, WAIT);
-      for (const line of lines) expect(tip, title).toHaveTextContent(line);
+      // The check reads every space of the page as a plain one, also the unbreakable one between a number and its unit.
+      for (const line of lines) expect(tip, title).toHaveTextContent(line.replaceAll('\u00a0', ' '));
       await userEvent.keyboard('{Escape}');
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     }

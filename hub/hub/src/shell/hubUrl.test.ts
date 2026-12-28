@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PageManifest } from '@kit/page';
 import { visiblePages } from '../app/pages';
 import { commerce } from '@core';
-import { adoptViewParam, billingStashFor, billingStashWaiting, herePath, hubLifecycle, keepHubState } from './hubUrl';
+import { adoptViewParam, billingStashFor, billingStashWaiting, herePath, hubLifecycle, keepHubState, returnRouteOf } from './hubUrl';
 
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 const SERVED = [pg('home'), pg('programs'), pg('notifications')];
@@ -126,6 +126,128 @@ describe('adoptViewParam: a waiting buy link or payment return opens Billing', (
   });
 });
 
+// The tab and the open window of a page survive a sign-in too: the route waits in this browser's storage, never in an address.
+describe('the route a sign-in interrupted', () => {
+  const KEY = 'hub_return_v1';
+  const FILES = '/files/c1?path=%2Fhome&open=a.txt#top';
+  const PAGES = [...SERVED, pg('files'), pg('billing')];
+  const wait = (record: Record<string, unknown>, store: Storage = sessionStorage) => store.setItem(KEY, JSON.stringify({ at: Date.now(), ...record }));
+  afterEach(() => {
+    sessionStorage.removeItem(KEY);
+    localStorage.removeItem(KEY);
+  });
+
+  it('opens whole after the sign-in, once', () => {
+    wait({ route: FILES });
+    at('/auth/home?hub=v3&view=files');
+    adoptViewParam(PAGES);
+    expect(here()).toBe(`/auth/home?hub=v3#${FILES}`);
+    expect(sessionStorage.getItem(KEY)).toBeNull();
+    at('/auth/home?hub=v3&view=files');
+    adoptViewParam(PAGES);
+    expect(here()).toBe('/auth/home?hub=v3#/files');
+  });
+  it('opens without a view as well (a provider sign-in, a mail link in another tab), and both copies go', () => {
+    wait({ route: FILES }, localStorage);
+    at('/auth/home');
+    adoptViewParam(PAGES);
+    expect(here()).toBe(`/auth/home#${FILES}`);
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+  it('gives way to an address that names a page itself', () => {
+    wait({ route: FILES });
+    at('/auth/home?view=programs');
+    adoptViewParam(PAGES);
+    expect(here()).toBe('/auth/home#/programs');
+    wait({ route: FILES });
+    at('/auth/home#/notifications');
+    adoptViewParam(PAGES);
+    expect(here()).toBe('/auth/home#/notifications');
+    expect(sessionStorage.getItem(KEY)).toBeNull();
+  });
+  it('gives way to a buy link or a payment return stored after it, in either storage, never to an older or a dead one', () => {
+    const now = Date.now();
+    const land = (stash: [Storage, string, number], waits = true, url = '/auth/home') => {
+      const [store, key, stored] = stash;
+      wait({ route: FILES, at: now - 30_000 });
+      store.setItem(key, JSON.stringify({ at: stored }));
+      at(url);
+      try {
+        adoptViewParam(PAGES, () => waits);
+      } finally {
+        store.removeItem(key);
+      }
+      expect(sessionStorage.getItem(KEY)).toBeNull();
+      return here();
+    };
+    for (const key of ['hub_buy_intent', 'hub_topup_return']) for (const store of [sessionStorage, localStorage]) {
+      expect(land([store, key, now - 10_000])).toBe('/auth/home#/billing');
+      expect(land([store, key, now - 60_000])).toBe(`/auth/home#${FILES}`);
+    }
+    // Not an account session, or a stash Billing would not act on.
+    expect(land([sessionStorage, 'hub_buy_intent', now - 10_000], false)).toBe(`/auth/home#${FILES}`);
+    // An address that names the page asks for that page.
+    expect(land([sessionStorage, 'hub_buy_intent', now - 10_000], true, '/auth/home?view=files')).toBe(`/auth/home#${FILES}`);
+  });
+  it('takes only a fresh route of a served page, for the account it was kept for', () => {
+    const now = 10_000_000;
+    const rec = (r: Record<string, unknown>) => JSON.stringify({ route: '/files/c1', at: now, ...r });
+    expect(returnRouteOf(rec({}), PAGES, 'u1', now)).toBe('/files/c1');
+    expect(returnRouteOf(rec({ uid: 'u1' }), PAGES, 'u1', now)).toBe('/files/c1');
+    expect(returnRouteOf(rec({ route: '/files/c1?hub-theme=default&open=a' }), PAGES, null, now)).toBe('/files/c1?open=a');
+    for (const bad of [
+      { uid: 'u2' }, { at: now - 60 * 60 * 1000 - 1 }, { at: now + 1 }, { at: 'x' },
+      { route: '/nope' }, { route: '//evil.example/files' }, { route: 'https://evil.example/files' }, { route: 'files' }, { route: '/\\evil.example' },
+      { route: '/files/\n' }, { route: `/files/${'a'.repeat(1024)}` }, { route: 7 },
+    ]) expect(returnRouteOf(rec(bad), PAGES, 'u1', now), JSON.stringify(bad)).toBeNull();
+    for (const raw of [null, '', '{bad', 'null', '[]']) expect(returnRouteOf(raw, PAGES, 'u1', now)).toBeNull();
+  });
+  it('a route shared with the tab a mail opens is used once: this tab drops its own copy unread after that', () => {
+    wait({ route: FILES, shared: true });
+    wait({ route: FILES, shared: true }, localStorage);
+    at('/auth/home');
+    adoptViewParam(PAGES);
+    expect(here()).toBe(`/auth/home#${FILES}`);
+    // The other tab took the shared copy.
+    wait({ route: FILES, shared: true });
+    at('/auth/home');
+    adoptViewParam(PAGES);
+    expect(here()).toBe('/auth/home');
+    expect(sessionStorage.getItem(KEY)).toBeNull();
+  });
+  it('waits on while the boot gate takes this page to sign-in', () => {
+    wait({ route: FILES });
+    at(`/auth/home#${FILES}`);
+    document.documentElement.classList.add('hub-boot-away');
+    try {
+      adoptViewParam(PAGES);
+    } finally {
+      document.documentElement.classList.remove('hub-boot-away');
+    }
+    expect(JSON.parse(sessionStorage.getItem(KEY) ?? 'null')).toMatchObject({ route: FILES });
+  });
+  it('is kept when a session expired, never on a sign-out', () => {
+    at(`/auth/home?hub=v3#${FILES}`);
+    const { origin, hash, pathname, search } = window.location;
+    const replace = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ origin, hash, pathname, search, replace } as unknown as Location);
+    try {
+      hubLifecycle.navigate('/auth/login');
+      expect(sessionStorage.getItem(KEY)).toBeNull();
+      // The person's own sign-out needs no reason.
+      expect(replace).toHaveBeenLastCalledWith('/auth/login?hub=v3&view=files');
+      hubLifecycle.navigate('/auth/login?error=shared_ended', 'u1');
+      expect(replace).toHaveBeenLastCalledWith('/auth/login?error=shared_ended&hub=v3&view=files');
+      hubLifecycle.navigate('/auth/login', 'u1');
+    } finally {
+      vi.restoreAllMocks();
+    }
+    expect(JSON.parse(sessionStorage.getItem(KEY) ?? 'null')).toMatchObject({ route: FILES, uid: 'u1' });
+    // The address of the sign-in page names the page and the reason only.
+    expect(replace).toHaveBeenLastCalledWith('/auth/login?error=session_ended&hub=v3&view=files');
+  });
+});
+
 describe('leaving the page', () => {
   it('sign-in keeps hub=v3 and the current page as a view', () => {
     at('/auth/home?hub=v3#/programs/abc');
@@ -170,6 +292,19 @@ describe('leaving the page', () => {
     }
     expect(reload).toHaveBeenCalledTimes(1);
     expect(replace).not.toHaveBeenCalled();
+  });
+  it('another account keeps the page, never what was open on it', () => {
+    for (const [from, to] of [
+      ['/auth/home?hub=v3#/files/c1?path=%2Fhome&open=a.txt#top', '/auth/home?hub=v3#/files'],
+      ['/auth/home#/vault?open=v1', '/auth/home#/vault'],
+      ['/auth/home#/', '/auth/home'],
+      ['/auth/home', '/auth/home'],
+    ] as const) {
+      at(from);
+      hubLifecycle.otherAccount?.();
+      expect(here()).toBe(to);
+      expect(herePath()).toBe(to);
+    }
   });
   it('a preview page survives the whole sign-in round trip', () => {
     // Leaving: the preview page goes out with preview=1 and its view.

@@ -137,6 +137,8 @@ export const SLOTS = {
   /** A row that reads from the top (kit/data/StateRow): its name, its state and its facts are words, and its own lines are
    *  cell content, checked as the cell it stands in. */
   StateRow: { name: 'cell', state: 'inline-text', facts: 'text', children: 'cell' },
+  /** A tile known by its picture (kit/data/PictureTiles): its name is cell content (words, a link or a press). */
+  PictureTile: { name: 'cell' },
   // Track's step and Verdict: a step's tags, result and why sentence are inline text; the plate's
   // next line is inline text, its slot (the thing itself) and facts are body parts.
   TrackStep: { tags: 'inline-text', result: 'inline-text', why: 'inline-text' },
@@ -146,6 +148,9 @@ export const SLOTS = {
   Widget: { actions: 'actions' },
   PickCard: { mark: 'card-mark', end: 'card-tag', line: 'card-text', note: 'card-text', meta: 'card-text' },
   CardGrid: { renderCard: 'pick-card', empty: 'empty' },
+  /** A HoverCard's card, and in it the thing's state (kit/overlays/HoverCard.tsx). */
+  HoverCard: { card: 'hover-card' },
+  HoverCardBody: { status: 'card-tag' },
   /** What sits inside a TextField's border, before and after the typed text. */
   TextField: { prefix: 'field-affix', suffix: 'field-affix' },
 };
@@ -346,6 +351,7 @@ export const SLOT_TYPES = {
     'SecretField',
     'SecretInput',
     'SegmentedControl',
+    'ThinkLevelSelect',
     'IdChip',
     'Ids',
     'Code',
@@ -380,6 +386,7 @@ export const SLOT_TYPES = {
     'SecretField',
     'SecretInput',
     'SegmentedControl',
+    'ThinkLevelSelect',
     'IdChip',
     'Ids',
     'Code',
@@ -608,6 +615,8 @@ export const SLOT_TYPES = {
   'card-text': ['StatusPill', 'Monogram', 'ComputerMark', 'Icon', 'Kbd', 'Spinner'] as const,
   /** A CardGrid's card: one PickCard. */
   'pick-card': ['PickCard'] as const,
+  /** What a HoverCard opens: its one body. */
+  'hover-card': ['HoverCardBody'] as const,
   /** Inside a field's border: words ("https://", a unit; plain text is allowed, anatomy.cjs TEXT_SLOT_TYPES), a small mark
    *  or status, or a compact control (an IconButton such as "Suggest another", a History menu). A button with words is the
    *  field's `action`, drawn after the box, never an affix. */

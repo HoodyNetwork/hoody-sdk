@@ -8,6 +8,7 @@
   "discardAsk": "Discard changes?",
   "keepEditing": "Keep editing",
   "discard": "Discard",
+  "unsavedLoss": "Your unsaved changes on this page are not kept.",
   "busyHint": "Wait for the answer before closing",
   "typeToConfirm": "Type {{text}} to confirm",
   "copied": "Copied",

@@ -26,6 +26,8 @@ export function OptionsDrawer({ item, onClose, onOpen, onBack }: OptionsDrawerPr
       size="md"
       height="fit"
       dirty={f.dirty}
+      // On the Board it can stand over a port's view, which another `page` in the address draws anew.
+      guardParams={['page']}
       // The back button names the drawer it returns to, Launch an app.
       {...(onBack ? { onBack, backLabel: t('opt.back') } : {})}
       footer={<FormFooter dirty={f.dirty} submitLabel={t('opt.open')} requireDirty={false} onSubmit={f.submit} onCancel={onBack ?? onClose} />}

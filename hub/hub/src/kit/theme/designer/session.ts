@@ -1,6 +1,10 @@
 // The designer session: the one seam between the Settings → Theme panel (UI) and what makes the design (agentSession.ts).
 // The panel renders only what this interface returns; it never calls a route itself.
+import type { agent } from '@core';
 import type { EndWhy } from './loop';
+
+/** How hard a chat's model thinks; '' is the model's own setting. */
+export type Level = agent.Effort | '';
 
 /** A string key of the designer's strings table, with its values. */
 export interface Line { key: string; vars?: Readonly<Record<string, string>> }
@@ -12,6 +16,8 @@ export interface ModelChoice {
   usual?: true;
   /** USD per million tokens, or null when the row lists no price. */
   price: { in: number; out: number } | null;
+  /** The thinking levels it takes, lowest first; absent or empty: none can be set. */
+  levels?: readonly agent.Effort[];
 }
 
 /** The computer the calls run on (the one Ask would send to now). */
@@ -56,8 +62,9 @@ export interface ChatPlace { readonly computer: string; readonly realm: string; 
 /** The agent's chat beside the panel. `waits`: it needs the person there, or cannot be reached. The same object until
  *  something of it changes. */
 export interface ChatState { readonly place: ChatPlace; readonly running: boolean; readonly waits: 'question' | 'approval' | 'reach' | null }
-/** The last chat of this computer, found again when the panel opens. `spec`: its model, null when it is not known. */
-export interface Resumed { wish: string; spec: string | null; running: boolean; outcome: Promise<MessageOutcome> }
+/** The last chat of this computer, found again when the panel opens. `spec` and `level`: its model and how hard that
+ *  thinks, null when it is not known. */
+export interface Resumed { wish: string; spec: string | null; level: Level | null; running: boolean; outcome: Promise<MessageOutcome> }
 
 /** What a Start press did: sent (core holds the change; the computer line follows its state), refused because another
  *  change to that computer is out, or failed. */
@@ -70,8 +77,9 @@ export interface DesignerSession {
   computer(): ComputerChoice | null;
   /** "Estimate: about $X" (labelled an estimate), or "Price not listed". */
   estimate(spec: string, wish: string): Line;
-  /** One person message: at most 2 admitted completions. Never rejects. */
-  send(wish: string, spec: string): Promise<MessageOutcome>;
+  /** One person message: at most 2 admitted completions. Never rejects. `level`: how hard the model thinks from this message
+   *  on; absent: as the chat has it. */
+  send(wish: string, spec: string, level?: Level): Promise<MessageOutcome>;
   /** Cancels the message in flight (its late answer is dropped). */
   cancel(): void;
   /** The panel calls this on a model or computer change: the message in flight is aborted and its late answer is

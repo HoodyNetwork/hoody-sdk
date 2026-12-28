@@ -41,6 +41,9 @@ export interface Choices {
   /** Antigravity: how hard it thinks, one of the efforts the computer's agent lists for it; '' or absent: its own default
    *  (nothing is sent). Ignored for the other backends. */
   effort?: agent.AgyEffort | '';
+  /** A Hoody model or Claude: how hard it thinks in this chat, one of the levels that model takes; '' or absent: its own setting
+   *  (nothing is sent). Ignored for Antigravity. */
+  level?: agent.Effort | '';
   /** Automatic review on for this chat (Options); absent or false: the chat agent's own setting applies. Not remembered. */
   autoReview?: boolean;
 }
@@ -233,14 +236,9 @@ export function claudeReady(c: ClaudeCode | null): boolean {
 /** Which plan answers a choice; null: a Hoody model or one paid with a key. */
 export const memberOf = (r: RunsWith): plan.PlanMember | null => (r === 'hoody' ? null : r);
 
-/** The Claude model a chat starts on while the person has picked none, from the computer's own list: the newest of the
- *  strongest family it has (the order below), else the first one it names; '' (Claude's own choice) while it names none. */
-export function claudeStart(models: readonly { id: string; label: string }[] | null): string {
-  if (!models || models.length === 0) return '';
-  const { short, all } = plan.planRows('claude', models, '');
-  const family = (rows: readonly plan.PlanRow[], f: string) => rows.find((r) => new RegExp(`[/-]${f}(?:-|$)`).test(r.spec));
-  return (family(short, 'opus') ?? family(all, 'opus') ?? family(short, 'sonnet') ?? family(all, 'sonnet') ?? short[0])?.spec ?? '';
-}
+/** The Claude model a chat starts on while the person has picked none, from the computer's own list (core planStart, New Bot's too);
+ *  '' (Claude's own choice) while it names none. */
+export const claudeStart = (models: readonly { id: string; label: string }[] | null): string => plan.planStart('claude', models);
 
 /** The Claude model a start names: the person's pick while the computer lists it (or has not listed any yet), else claudeStart. */
 export function claudeModelFor(pick: string, models: readonly { id: string; label: string }[] | null): string {
@@ -328,11 +326,6 @@ export function noModelReady(ev: providers.Evidence | null): boolean {
   return providers.readyTrusted(cat) && !!cat.readySpecs && Object.keys(cat.readySpecs).length === 0;
 }
 
-/** The chip's model name, by the one rule (providers.modelNameOf); `word` when a Hoody model's whole name is hidden. */
-export function modelName(ev: providers.Evidence | null, spec: string, word: string): string {
-  return providers.modelNameOf(spec, ev && ev.catalogue.state === 'ok' ? ev.catalogue.value.cat : null, word);
-}
-
 /** What the start is handed: the agent, Hoody's model or Claude Code with its model, the folder (absent: home) and
  *  Strict. Null while nothing can start: a typed folder that is not a folder yet, or Hoody models without a model. */
 export function startOptsOf(c: Choices): StartOpts | null {
@@ -341,6 +334,7 @@ export function startOptsOf(c: Choices): StartOpts | null {
   return {
     agent: agentName(c.agent),
     ...(c.runsWith === 'claude' ? { claude: { model: c.model } } : c.runsWith === 'antigravity' ? { antigravity: { model: c.model, ...(c.effort ? { effort: c.effort } : {}) } } : { model: c.model }),
+    ...(c.level && c.runsWith !== 'antigravity' ? { effort: c.level } : {}),
     ...(c.folder ? { cwd: c.folder } : {}),
     strict: c.approvals === 'strict',
     ...(c.autoReview === true ? { autoReview: true as const } : {}),

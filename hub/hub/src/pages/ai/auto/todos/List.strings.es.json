@@ -37,7 +37,7 @@
   "count_other": "{{count}} pendientes",
   "noMatch": "Ningún pendiente coincide.",
   "empty.title": "Aún no hay pendientes",
-  "empty.body": "Útil para después, por ejemplo: actualizar el banner de las fiestas. Anótalo o pídeselo a un agente. Cuando toque, pulsa Ejecutar: un agente lo hace.",
+  "empty.body": "Útil para después, por ejemplo: actualizar las dependencias. Anótalo o pídeselo a un agente. Cuando toque, pulsa Ejecutar: un agente lo hace.",
   "empty.open": "No queda nada por hacer",
   "empty.waiting": "Ningún pendiente requiere tu atención",
   "empty.running": "Ahora ningún agente trabaja en un pendiente",

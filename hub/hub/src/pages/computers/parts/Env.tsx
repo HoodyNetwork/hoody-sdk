@@ -136,6 +136,7 @@ function EnvDrawer({ c, open, onClose }: { c: Computer; open: boolean; onClose: 
       // An added row left empty holds nothing to lose.
       dirty={plan.steps.length > 0 || rows.some((r) => r.key !== '' || r.value !== '') || Object.keys(edits).length > 0}
       busy={running}
+      {...(running ? {} : { guardParams: ['sel', 'tab'] })}
       footer={
         <FormFooter
           dirty={plan.steps.length > 0 && !waiting}

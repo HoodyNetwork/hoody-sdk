@@ -27,6 +27,9 @@ const ctl = vi.hoisted(() => {
     priceOut: false,
     // The price was read once, and its refresh fails.
     priceFails: false,
+    // The API's refusal of the price (its code), or of the change itself.
+    priceRefused: null as null | string,
+    sendRefused: null as null | string,
     held: false,
     runs: 0,
     asked: [] as string[],
@@ -126,6 +129,7 @@ vi.mock('./data', async (orig) => {
       const q = real.useSwitchQuote(ask);
       useSyncExternalStore(ctl.subscribe, () => ctl.c.version);
       if (!q.data) return q;
+      if (ctl.c.priceRefused) return { ...q, data: undefined, isError: true, error: Object.assign(new Error('refused'), { code: ctl.c.priceRefused, status: 409 }) } as unknown as typeof q;
       if (ctl.c.priceFails) return { ...q, isError: true, error: new Error('price not read') } as unknown as typeof q;
       // The changed row has another price, once it is read; under the old schedule the old one stands.
       if (!ask || ask.schedule === ctl.c.asked[0]!.split(' at ')[1]) return q;
@@ -137,7 +141,7 @@ vi.mock('./data', async (orig) => {
       return useMemo(
         () => ({
           ...b,
-          run: (...a: Parameters<typeof b.run>) => (ctl.c.runs++, b.run(...a)),
+          run: (...a: Parameters<typeof b.run>) => (ctl.c.runs++, ctl.c.sendRefused ? Promise.resolve({ outcome: 'failed', code: ctl.c.sendRefused } as unknown as Awaited<ReturnType<typeof b.run>>) : b.run(...a)),
           ...(ctl.c.held ? { rowHeld: () => true, holds: async () => [{ vars: { id: N12, term_months: 1 }, hold: 'h-term' }] } : {}),
         }),
         [b],
@@ -154,6 +158,8 @@ afterEach(() => {
   ctl.c.moved = false;
   ctl.c.priceOut = false;
   ctl.c.priceFails = false;
+  ctl.c.priceRefused = null;
+  ctl.c.sendRefused = null;
   ctl.c.held = false;
   ctl.c.runs = 0;
   ctl.c.asked = [];
@@ -262,6 +268,27 @@ describe('Change billing term', () => {
     expect(send).toHaveAccessibleDescription(strings['switch.quoteErr']);
     await userEvent.click(send);
     expect(ctl.c.runs).toBe(0);
+  });
+  it('an upgrade of the server is under way, seen at the price: one plain sentence, nothing to confirm, and a read again', async () => {
+    ctl.c.priceRefused = 'SUBSERVER_DORMANT';
+    const dialog = await open();
+    expect(await within(dialog).findAllByText(strings['switch.changing'], {}, { timeout: 20000 })).toHaveLength(1);
+    expect(dialog).not.toHaveTextContent(strings['switch.quoteErr']);
+    expect(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] })).toBeEnabled();
+    expect(within(dialog).queryByRole('button', { name: strings['switch.confirm'] })).toBeNull();
+    expect(ctl.c.runs).toBe(0);
+  });
+  it('the upgrade started after the price was read: the change is refused with the same sentence', async () => {
+    ctl.c.sendRefused = 'SUBSERVER_DORMANT';
+    const dialog = await open();
+    await waitFor(() => expect(radio(dialog, 'Yearly').checked).toBe(true), { timeout: 20000 });
+    await userEvent.click(radio(dialog, 'Monthly'));
+    const send = within(dialog).getByRole('button', { name: strings['switch.confirm'] });
+    await waitFor(() => expect(send).not.toHaveAttribute('aria-disabled', 'true'));
+    await userEvent.click(send);
+    expect(await within(dialog).findByText(strings['switch.changing'])).toBeInTheDocument();
+    expect(within(dialog).queryByText(strings['switch.failed'])).toBeNull();
+    expect(ctl.c.runs).toBe(1);
   });
   it('an unread change of a server no longer in the list still offers Check again and Stop tracking', async () => {
     ctl.c.held = true;

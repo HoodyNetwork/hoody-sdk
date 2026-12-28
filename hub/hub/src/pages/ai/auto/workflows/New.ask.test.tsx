@@ -485,6 +485,23 @@ describe('the start\'s phases', () => {
     expect(askBox()).toHaveValue('run my tests');
     expect(isOff(write())).toBe(false);
   });
+  it('stopped in another window: the same line and the words kept, and a chat another drawer started waits behind Open it', async () => {
+    const f = fakeStarter();
+    const router = await mount();
+    await userEvent.type(askBox(), 'run my tests');
+    await userEvent.click(write());
+    f.phase({ k: 'unknown' });
+    f.phase({ k: 'none', stopped: true });
+    expect(f.log.settles).toBe(0);
+    expect(screen.getByText(words('new.start.untracked'))).toBeInTheDocument();
+    expect(askBox()).toHaveValue('run my tests');
+    expect(isOff(write())).toBe(false);
+    // The start of this drawer ended there: the next chat that opens is not where its press goes.
+    f.phase({ k: 'opened', ref: REF, from: 'workflow' });
+    expect(closed).toBe(0);
+    expect(router.state.location.pathname).toBe(START);
+    expect(askBox()).toHaveValue('run my tests');
+  });
 });
 
 describe('when it can\'t start', () => {

@@ -7,6 +7,7 @@ import { CopyButton, Icon, QrButton, TextButton, openOutside, qrReachOf, useStri
 import { Box, widestCells } from '@term/prim';
 import { BoardAddButton } from '../../board/links';
 import { subjectOf } from '../data';
+import { boardSession } from '../links';
 import { PROGRAMS, SLUG } from '../logic';
 import strings from '../strings.en.json';
 import { programUrl } from '../urls';
@@ -33,7 +34,7 @@ export const ProgramStrip: typeof Web.ProgramStrip = ({ computer: c, running }) 
               <Box dir="row" gap={1} shrink={0} sem={{ role: 'group', name: t('use.actions', { what: name }) }}>
                 <CopyButton text={url} size="md" label={t('copy.what', { what: name })} />
                 <QrButton url={url} name={name} size="md" reach={qrReachOf(SLUG[p])} resetKey={c.id} />
-                <BoardAddButton computer={subjectOf(c)} program={p} what={name} size="md" />
+                <BoardAddButton computer={subjectOf(c)} program={p} session={boardSession(p)} what={name} size="md" />
               </Box>
             ) : null}
           </Box>

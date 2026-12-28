@@ -2,6 +2,7 @@
 // fields choose a sentence; the agent's own message is never read, so nothing it says (a key prefix, an
 // internal host) can reach the screen. An unknown outcome on a write is "Not confirmed" (never "not saved"):
 // the flow then reads back.
+import { levelRefusal } from '@kit';
 import { str, t, tk } from './logic';
 import type { Outcome, Words } from './types';
 
@@ -70,6 +71,9 @@ export function errorText(e: Outcome, o: ErrorOpts = {}): ErrorWords {
     provider: str(o.provider) ? o.provider : t('name.provider'),
     computer: pub(o.computer),
   };
+  // A thinking level the model does not have: the levels it does.
+  const level = e.kind === 'failed' ? levelRefusal(e.code, e.details) : undefined;
+  if (level !== undefined) return { key: 'use.level', text: level };
   let key: string;
   // READ_BACK_FIRST: an earlier send of this change is still unread, so it may have gone through (never "not sent").
   if (e.kind === 'not_sent' && e.code === 'READ_BACK_FIRST') key = 'err.notConfirmed';

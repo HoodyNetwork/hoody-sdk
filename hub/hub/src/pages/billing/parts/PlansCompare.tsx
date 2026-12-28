@@ -7,10 +7,10 @@
 // While every column fits it is a table, its label column as wide as the first tile above it; in less room the kit draws
 // one list, each plan's value on its own named line and the price as its first row, so no plan is ever dropped and nothing
 // scrolls sideways.
-import { CellLines, RowNote, createColumnHelper, DataTable, Icon, flagged, formatNumber, hubDir, useContainerNarrow } from '@kit';
+import { CellLines, RowNote, createColumnHelper, DataTable, Icon, flagged, formatNumber, hubDir, keepUnits, useContainerNarrow } from '@kit';
 import { useMemo } from 'react';
 import { useMailPlans, usePlans } from '../data';
-import { comparison, refusedHere } from '../logic';
+import { atListPrice, comparison, refusedHere } from '../logic';
 import { type MailPlanLimits, emailTip, emailValue, ownDomainsIncluded } from '../mail-plans';
 import { aiMultiple, CMP_BARE_MIN, CMP_COLUMN_MIN, CMP_GROUPS, CMP_LABEL_MIN, compareMinWidth, compareTable, groupOfRow, sharedSpan, type CmpCell, type CmpColumn, type CmpRow, type CmpTip } from '../plans-compare-logic';
 import type { BareFacts } from '../plans-next';
@@ -28,6 +28,8 @@ export interface PlansCompareProps {
   regions: Readonly<Record<string, PlanRegions>>;
   /** The billing term the cards above show (months); null: each plan's shortest. */
   term?: number | null;
+  /** The plans at their normal price, without the account's discount code (the cards speak of an upgrade). */
+  listPrices?: boolean;
   /** What each plan's card above offers, by column id (`plan:<plan id>`, `bare`): the same action, words and
    *  recommendation. */
   choices?: Readonly<Record<string, CompareChoice>>;
@@ -79,7 +81,7 @@ const HINT: Partial<Record<CmpRow['id'], Key>> = {
   aliases: 'plans.hint.aliases',
 };
 
-export function PlansCompare({ t, bare, regions, term = null, choices = NO_CHOICES }: PlansCompareProps) {
+export function PlansCompare({ t, bare, regions, term = null, listPrices = false, choices = NO_CHOICES }: PlansCompareProps) {
   const plans = usePlans();
   // The email read as the cards above read it: its answer when there is one, "Not listed" in each cell while it is on its
   // way or when it failed (it raises nothing: the table is drawn as ever).
@@ -87,8 +89,8 @@ export function PlansCompare({ t, bare, regions, term = null, choices = NO_CHOIC
   // A failed read shows no plan, even one an earlier read had (as the cards above).
   const failed = plans.isError || (!plans.isPending && !plans.data);
   const table = useMemo(
-    () => compareTable({ cmp: plans.data && !failed ? comparison(plans.data) : null, bare, regions, term, mail }),
-    [plans.data, failed, bare, regions, term, mail],
+    () => compareTable({ cmp: plans.data && !failed ? comparison(listPrices ? plans.data.map(atListPrice) : plans.data) : null, bare, regions, term, mail }),
+    [plans.data, failed, listPrices, bare, regions, term, mail],
   );
   const narrow = useContainerNarrow(compareMinWidth(table.columns.length, HEAD_LEADS));
   const leads = HEAD_LEADS && !narrow;
@@ -115,7 +117,7 @@ export function PlansCompare({ t, bare, regions, term = null, choices = NO_CHOIC
         if (c.word.k === 'plans.cmp.shared') {
           return <CellLines tip={{ subject, text: t('plans.sharedTipPaid') }}>{say(t, c.word)}</CellLines>;
         }
-        return tipped(say(t, c.word), c.tip, subject);
+        return tipped(keepUnits(say(t, c.word)), c.tip, subject);
       case 'priced':
         // The value, then each of its lines.
         return (

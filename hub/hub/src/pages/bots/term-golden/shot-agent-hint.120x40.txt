@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │                                                                                              █
 On atlas ▾             │ (•) Hoody Agent                                                                              █
- Programs              │     Works in the chat of this Hub.                                                           █
+ Programs              │     Works in the chat of this Hub. For this it has to be signed in to Hoody.                 █
  Schedules             │ ( ) Your own agent                                                                           █
  Scripts               │     Claude Code, Codex or any other.                                                         █
  Logs                  │                                                                                              █

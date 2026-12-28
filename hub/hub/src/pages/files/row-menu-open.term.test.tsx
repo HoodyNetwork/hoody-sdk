@@ -5,7 +5,7 @@
 // | # | Press | Expected |
 // |---|---|---|
 // | 1 | ⋯ → Open with… | its drawer opens on the folder |
-// | 2 | ⋯ → Launch an app here… | the launcher opens, list and all |
+// | 2 | ⋯ → Open an app here… | the launcher opens, list and all |
 // | 3 | ⋯ → Open terminal here… | leaves for the Board with the terminal to add |
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
@@ -50,11 +50,11 @@ test('Open with… opens its drawer on the folder', async () => {
   expect(frame).toContain('Open terminal here');
 }, 240_000);
 
-test('Launch an app here… opens the launcher, list and all', async () => {
+test('Open an app here… opens the launcher, list and all', async () => {
   s = await files();
-  const frame = await pick(s, 'Launch an app here…', 'Find an app');
+  const frame = await pick(s, 'Open an app here…', 'Find an app');
   clean(s);
-  expect(frame).toContain('Launch an app in “bin”');
+  expect(frame).toContain('Open an app in “bin”');
   expect(frame).toContain('Find an app');
 }, 240_000);
 

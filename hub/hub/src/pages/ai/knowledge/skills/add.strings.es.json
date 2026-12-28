@@ -1,5 +1,9 @@
 {
   "add": "Agregar una habilidad",
+  "way.own": "Escribirla tú",
+  "way.own.line": "Un nombre, para qué sirve y las instrucciones.",
+  "way.link": "Pegar un enlace",
+  "way.link.line": "A una habilidad en GitHub, skills.sh o un sitio web. La lees antes de agregarla.",
   "way.hub": "Buscar una en el Hub de habilidades",
   "way.hub.line": "Habilidades que publicaron otras personas. Lees una antes de instalarla.",
   "way.import": "Traer de Claude o Codex",

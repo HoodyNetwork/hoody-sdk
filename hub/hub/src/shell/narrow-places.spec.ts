@@ -138,12 +138,21 @@ test('AI accounts, Hoody AI alone: how many Bots use it is never cut', async ({ 
   expect(await count.evaluate((el) => Math.max(...[el, ...el.querySelectorAll('*')].map((x) => x.scrollWidth - x.clientWidth)))).toBeLessThanOrEqual(1);
 });
 
-test('Email addresses: a mailbox\'s storage is never cut', async ({ hubPage: page }) => {
+test('Email domains: how many addresses use a domain stands in the table beside the menu, and no cell is cut', async ({ hubPage: page }) => {
+  await open(page, 1440, '/mail/domains');
+  await page.locator('#hub-main th').filter({ hasText: /^Addresses$/ }).first().waitFor();
+  const cut = await page.locator('#hub-main td').evaluateAll((all) =>
+    all.filter((el) => Math.max(...[el, ...el.querySelectorAll('*')].map((x) => x.scrollWidth - x.clientWidth)) > 1).map((el) => el.textContent));
+  expect(cut).toEqual([]);
+});
+
+test('Email addresses: a mailbox\'s storage stands in the table beside the menu, and no cell is cut', async ({ hubPage: page }) => {
   await open(page, 1440, '/mail/addresses');
-  const cells = page.locator('#hub-main td').filter({ hasText: /^[\d.,]+ [KMG]?i?B of [\d.,]+ [KMG]?i?B$/ });
-  await cells.first().waitFor();
-  const over = await cells.evaluateAll((all) => all.map((el) => Math.max(...[el, ...el.querySelectorAll('*')].map((x) => x.scrollWidth - x.clientWidth))));
-  expect(over.every((n) => n <= 1), over.join(', ')).toBe(true);
+  // Under "Delivers to": a mailbox delivers to its own storage, with how full it is below.
+  await page.locator('#hub-main td').filter({ hasText: /^Its own storage\s*[\d.,]+\s[KMG]?i?B of [\d.,]+\s[KMG]?i?B$/ }).first().waitFor();
+  const cut = await page.locator('#hub-main td').evaluateAll((all) =>
+    all.filter((el) => Math.max(...[el, ...el.querySelectorAll('*')].map((x) => x.scrollWidth - x.clientWidth)) > 1).map((el) => el.textContent));
+  expect(cut).toEqual([]);
 });
 
 test('Scripts beside an open one: a last word that wraps stands close under the line above it', async ({ hubPage: page }) => {

@@ -57,6 +57,6 @@ describe('words', () => {
     const used = meta.textContent ?? '';
     expect(used).toMatch(/\d+\s*%/);
     expect(used.match(/\d+\s*%/g) ?? []).toHaveLength(1);
-    expect(used).toMatch(/of \d+ MB/);
+    expect(used).toMatch(/of \d+\sMB/);
   });
 });

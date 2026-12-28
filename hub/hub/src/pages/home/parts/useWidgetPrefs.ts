@@ -8,9 +8,16 @@
 // change stores only the order and the hidden list, never a show.
 import { usePrefUpdate } from '@core';
 import { useCallback } from 'react';
-import { arrange, cardVisible, DEFAULT_PREFS, moveKey, parsePrefs, resetArrangement, setHidden, storedOrder, type Arrangeable, type PrefFlag, type ThemeDefault } from '../logic';
+import { arrange, cardVisible, DEFAULT_PREFS, moveKey, parsePrefs, resetArrangement, setHidden, storedOrder, type Arrangeable, type HomeTool, type PrefFlag, type ThemeDefault } from '../logic';
 import { moveKeyTo } from '../widgets';
 import { withStartHidden } from './start';
+
+/** The program Home's middle shows, kept for the next visit. */
+export function useHomeTool(): [HomeTool | undefined, (tool: HomeTool) => void] {
+  const { value, update } = usePrefUpdate('hub_home_v1', parsePrefs);
+  const keep = useCallback((tool: HomeTool) => update((p) => (p.tool === tool ? p : { ...p, tool })), [update]);
+  return [value.tool, keep];
+}
 
 export function useWidgetPrefs() {
   const { value: prefs, update, status } = usePrefUpdate('hub_home_v1', parsePrefs);

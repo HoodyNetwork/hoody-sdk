@@ -8,8 +8,8 @@
  Board                 │  ‹ 1   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
  Demo                  │  ────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────
  Vault                 │  ── Your own plans ───────────────────────────────────────────────────────────────────────
-                       │  Sign in with your own Claude, Google or ChatGPT account. Its models then
-On atlas ▾             │  answer on your own plan, not on Hoody AI credit.
+                       │  Sign in with your own Claude, Google or ChatGPT account. Its models can
+On atlas ▾             │  then answer on your own plan, not on Hoody AI credit.
  Programs              │  ─────────────────────────────────────────────────────────────────────────────────────────
  Schedules             │
  Scripts               │  Claude on this computer                                                                  ▄

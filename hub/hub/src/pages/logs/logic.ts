@@ -158,11 +158,33 @@ export interface DataItem {
   /** Arrived live a moment ago. */
   fresh?: boolean;
 }
-/** `cap`: the list's last line when a source stopped at the list's row cap. */
-export interface DividerItem { kind: 'div'; k: string; div: 'gap' | 'reset' | 'overflow' | 'day' | 'cap'; t?: number }
+/** `cap`: the list's last line when a source stopped at the list's row cap. `seen`: under the lines Show newer brought. */
+export interface DividerItem { kind: 'div'; k: string; div: 'gap' | 'reset' | 'overflow' | 'day' | 'cap' | 'seen'; t?: number }
 export type ListItem = DataItem | DividerItem;
 
 export const isData = (i: ListItem | null | undefined): i is DataItem => !!i && i.kind !== 'div';
+
+/** The key of the mark withSeen puts in. */
+export const SEEN = 'seen';
+/** The list with a mark above row `first`, the one that was the newest when Show newer was pressed; none until a newer row
+ *  stands above it. */
+export function withSeen(items: ListItem[], first: string | undefined): ListItem[] {
+  const i = first === undefined ? -1 : items.findIndex((it) => it.k === first);
+  return items.slice(0, Math.max(0, i)).some(isData) ? [...items.slice(0, i), { kind: 'div', k: SEEN, div: 'seen' }, ...items.slice(i)] : items;
+}
+
+/** The presses on Show newer: the newest row at the last one, and the row the mark stood above before it. */
+export interface Presses { now?: string; was?: string }
+/** The row the mark stands above: the last press's once a newer row came, until then (or when none came) the one before. */
+export function seenRow(items: ListItem[], p: Presses): string | undefined {
+  return p.now !== undefined && items.find(isData)?.k !== p.now ? p.now : p.was;
+}
+/** What the last press brought: its mark's place (-1: nothing yet), or `none` when the log had no newer line than those
+ *  already in the list, whose newest may stand far above what the person was reading. */
+export function broughtBy(items: readonly ListItem[], p: Presses, more: { newerBusy?: boolean; moreNewer: boolean }): { mark: number; none: boolean } {
+  const mark = items.findIndex((it, i) => it.k === SEEN && items[i + 1]?.k === p.now);
+  return { mark, none: mark < 0 && !more.newerBusy && !more.moreNewer && items.find(isData)?.k === p.now };
+}
 
 export type Outcome = 'failed' | 'problem' | 'ok' | 'neutral' | 'notFound' | 'refused' | 'tooMany' | 'turned';
 

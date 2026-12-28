@@ -1,0 +1,22 @@
+{
+  "title": "Skill dari tautan",
+  "way": "Atau tempel tautan ke skill (GitHub, skills.sh, atau situs web)",
+  "get": "Ambil skill dari tautan ini",
+  "field": "Tautan",
+  "show": "Tampilkan skill",
+  "need": "Tempel tautan dulu.",
+  "bad.none": "Ini bukan tautan ke skill. Tempel tautan dari GitHub, skills.sh, atau situs web.",
+  "bad.host": "Skill tidak bisa diambil dari {{host}}. Buka SKILL.md-nya, salin teksnya, lalu buat skill baru dengan teks itu.",
+  "bad.file": "Tautan ini menuju file lain. Tempel tautan ke folder skill atau ke SKILL.md-nya.",
+  "bad.page": "Halaman ini bukan skill. Buka repositori atau halaman skill itu, lalu tempel tautannya.",
+  "missing": "Skill Hub tidak bisa mengambil {{name}} dari {{source}}",
+  "missing.why": "Mungkin skill itu privat, baru, terlalu besar, berupa arsip, atau bernama lain di sana.",
+  "none": "Skill Hub tidak mengenal skill dari {{source}}. Buka SKILL.md-nya, salin teksnya, lalu buat skill baru dengan teks itu.",
+  "pick": "Skill dari {{source}}",
+  "offline": "Anda sedang offline. Tautan dibaca segera setelah koneksi kembali.",
+  "branch": "Branch {{branch}}: Skill Hub mungkin punya salinan lain.",
+  "folder": "Dibaca dari folder yang berbeda dengan tautan Anda: {{folder}}.",
+  "add": "Tambahkan skill",
+  "help": "Langsung aktif. Agen hanya melihat namanya sampai Anda memercayainya.",
+  "replaceBody": "Skill yang ada di {{folder}} dihapus dan skill ini menggantikannya, belum tepercaya. Ini tidak bisa dibatalkan."
+}

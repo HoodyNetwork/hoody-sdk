@@ -159,10 +159,10 @@ describe('every listing field', () => {
     expect(labels).not.toContain(strings['row.ramSpeed']);
     for (const k of ['fact.machine', 'fact.category', 'fact.bandwidth', 'fact.traffic', 'fact.ipv4'] as const) expect(labels, k).not.toContain(W[k]);
     expect(rowsOf(l).some((f) => f.value === NOT_LISTED)).toBe(false);
-    expect(rowValue(l, strings['row.ram'])).toBe('256 GB');
+    expect(rowValue(l, strings['row.ram'])).toBe('256\u00a0GB');
     // The total is the summary's Storage box; the Disks row does not say it again.
-    expect(rowValue(l, strings['row.disks'])).toBe('2 × 3.84 TB SSD');
-    expect(summaryStats(t, l).find((x) => x.label === strings['stat.storage'])).toMatchObject({ value: '7.68 TB', detail: '2 × 3.84 TB SSD' });
+    expect(rowValue(l, strings['row.disks'])).toBe('2 × 3.84\u00a0TB SSD');
+    expect(summaryStats(t, l).find((x) => x.label === strings['stat.storage'])).toMatchObject({ value: '7.68\u00a0TB', detail: '2 × 3.84\u00a0TB SSD' });
     // The Machine group stays for what every whole machine adds (computers, virtual machines), without the kind rows.
     expect(specGroups(t, l).map((g) => g.id)).toEqual(['memory', 'storage', 'machine']);
     expect(specGroups(t, l).find((g) => g.id === 'machine')?.items.map((r) => r.label)).toEqual([strings['row.computers'], strings['why.vms']]);
@@ -174,11 +174,11 @@ describe('every listing field', () => {
     const fromSummary = listingOf('stock', { id: 's', name: 'S', specs: { disks: { config: [{ count: 1, capacity_gb: 480 }], total_gb: 480, summary: '1 x 480 GB SAS' } } }, 0);
     // One drive that is the whole total: the size once (the summary's Storage box), its kind as the caption, no Disks row.
     expect(rowValue(fromSummary, strings['row.disks'])).toBeUndefined();
-    expect(summaryStats(t, fromSummary).find((x) => x.label === strings['stat.storage'])).toMatchObject({ value: '480 GB', detail: 'SAS' });
+    expect(summaryStats(t, fromSummary).find((x) => x.label === strings['stat.storage'])).toMatchObject({ value: '480\u00a0GB', detail: 'SAS' });
     const noGroups = listingOf('stock', { id: 's', name: 'S', specs: { disks: { total_gb: 2000, summary: '2 x 1 TB NVMe' } } }, 0);
     // No groups: the API's own summary, drive count kept, under the total in the summary and as the Disks row.
-    expect(rowValue(noGroups, strings['row.disks'])).toBe('2 x 1 TB NVMe');
-    expect(summaryStats(t, noGroups).find((x) => x.label === strings['stat.storage'])).toMatchObject({ value: '2 TB', detail: '2 x 1 TB NVMe' });
+    expect(rowValue(noGroups, strings['row.disks'])).toBe('2\u00a0x 1\u00a0TB NVMe');
+    expect(summaryStats(t, noGroups).find((x) => x.label === strings['stat.storage'])).toMatchObject({ value: '2\u00a0TB', detail: '2\u00a0x 1\u00a0TB NVMe' });
   });
 
   it('a virtual machine says so in words; IPv6, yes or no, is never a fact', () => {
@@ -231,25 +231,25 @@ describe('the summary and the detail say each thing once, in full', () => {
 
   it('storage: a total alone is said once, in the summary, with no detail line and no Disks row', () => {
     const l = stock({ disks: { total_gb: 1000 } });
-    expect(stat(l, strings['stat.storage'])).toEqual({ label: strings['stat.storage'], value: '1 TB', detail: undefined });
+    expect(stat(l, strings['stat.storage'])).toEqual({ label: strings['stat.storage'], value: '1\u00a0TB', detail: undefined });
     expect(rowValue(l, strings['row.disks'])).toBeUndefined();
   });
 
   it('storage: a single drive of the total\'s size is said once; a summary equal to the total adds nothing', () => {
     const one = stock({ disks: { config: [{ count: 1, capacity_gb: 80, type: 'ssd' }], total_gb: 80 } });
-    expect(stat(one, strings['stat.storage'])).toEqual({ label: strings['stat.storage'], value: '80 GB', detail: 'SSD' });
+    expect(stat(one, strings['stat.storage'])).toEqual({ label: strings['stat.storage'], value: '80\u00a0GB', detail: 'SSD' });
     expect(rowValue(one, strings['row.disks'])).toBeUndefined();
     const same = stock({ disks: { total_gb: 512, summary: '512 GB' } });
-    expect(stat(same, strings['stat.storage'])).toEqual({ label: strings['stat.storage'], value: '512 GB', detail: undefined });
+    expect(stat(same, strings['stat.storage'])).toEqual({ label: strings['stat.storage'], value: '512\u00a0GB', detail: undefined });
     expect(rowValue(same, strings['row.disks'])).toBeUndefined();
     // A summary-only listing that counts its one drive ("1 x 480 GB SAS") says the size once too.
     const counted = stock({ disks: { total_gb: 480, summary: '1 x 480 GB SAS' } });
-    expect(stat(counted, strings['stat.storage'])).toEqual({ label: strings['stat.storage'], value: '480 GB', detail: 'SAS' });
+    expect(stat(counted, strings['stat.storage'])).toEqual({ label: strings['stat.storage'], value: '480\u00a0GB', detail: 'SAS' });
     expect(rowValue(counted, strings['row.disks'])).toBeUndefined();
     // Two drives keep their count in the Disks row, from groups or from a summary.
-    expect(rowValue(stock({ disks: { total_gb: 960, summary: '2 x 480 GB SAS' } }), strings['row.disks'])).toBe('2 x 480 GB SAS');
+    expect(rowValue(stock({ disks: { total_gb: 960, summary: '2 x 480 GB SAS' } }), strings['row.disks'])).toBe('2\u00a0x 480\u00a0GB SAS');
     const two = stock({ disks: { config: [{ count: 2, capacity_gb: 40, type: 'ssd' }], total_gb: 80 } });
-    expect(rowValue(two, strings['row.disks'])).toBe('2 × 40 GB SSD');
+    expect(rowValue(two, strings['row.disks'])).toBe('2 × 40\u00a0GB SSD');
   });
 
   it('a listing whose every fact is in the summary has no empty detail block between the summary and the order', async () => {
@@ -264,13 +264,13 @@ describe('the summary and the detail say each thing once, in full', () => {
 
   it('storage: one disk group is the Disks row without the total, which only the summary says', () => {
     const l = stock({ disks: { config: [{ count: 2, capacity_gb: 500, type: 'nvme', interface: 'PCIe' }], total_gb: 1000 } });
-    expect(rowValue(l, strings['row.disks'])).toBe('2 × 500 GB NVMe');
-    expect(stat(l, strings['stat.storage'])).toMatchObject({ value: '1 TB', detail: '2 × 500 GB NVMe' });
+    expect(rowValue(l, strings['row.disks'])).toBe('2 × 500\u00a0GB NVMe');
+    expect(stat(l, strings['stat.storage'])).toMatchObject({ value: '1\u00a0TB', detail: '2 × 500\u00a0GB NVMe' });
   });
 
   it('traffic: the detail row is "Monthly traffic"; the summary groups a large number', () => {
-    expect(rowsOf(stock({ network: { traffic_tb: 20 } })).find((r) => r.value === '20 TB')?.label).toBe(W['fact.traffic']);
-    expect(stat(stock({ network: { bandwidth_mbps: 1000, traffic_tb: 1000 } }), strings['stat.bandwidth'])?.detail).toBe('1,000 TB traffic a month');
+    expect(rowsOf(stock({ network: { traffic_tb: 20 } })).find((r) => r.value === '20\u00a0TB')?.label).toBe(W['fact.traffic']);
+    expect(stat(stock({ network: { bandwidth_mbps: 1000, traffic_tb: 1000 } }), strings['stat.bandwidth'])?.detail).toBe('1,000\u00a0TB traffic a month');
   });
 
   it('search finds a stock listing by its top-level model when the hardware model is the one shown', () => {

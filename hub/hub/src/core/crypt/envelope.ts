@@ -64,13 +64,22 @@ export async function newBaseKey(): Promise<CryptoKey> {
 }
 
 const info = (s: Slot): Uint8Array<ArrayBuffer> => utf8.encode(JSON.stringify([LABEL, s.account, s.part, s.key]));
-const aad = (s: Slot, keyId: string): Uint8Array<ArrayBuffer> => utf8.encode(JSON.stringify([LABEL, FORMAT, s.account, s.part, s.key, keyId]));
+/** What an envelope is bound to besides its key. */
+export const aad = (s: Slot, keyId: string): Uint8Array<ArrayBuffer> => utf8.encode(JSON.stringify([LABEL, FORMAT, s.account, s.part, s.key, keyId]));
 
 /** The slot's AES-GCM key under a base key: non-extractable. */
 export function deriveSlotKey(base: CryptoKey, s: Slot): Promise<CryptoKey> {
   return subtle().deriveKey(
     { name: 'HKDF', hash: 'SHA-256', salt: utf8.encode(LABEL), info: info(s) },
     base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'],
+  );
+}
+
+/** The same key for counter mode, the half of AES-GCM that ahead.ts runs before the text is known: non-extractable. */
+export function deriveCounterKey(base: CryptoKey, s: Slot): Promise<CryptoKey> {
+  return subtle().deriveKey(
+    { name: 'HKDF', hash: 'SHA-256', salt: utf8.encode(LABEL), info: info(s) },
+    base, { name: 'AES-CTR', length: 256 }, false, ['encrypt'],
   );
 }
 

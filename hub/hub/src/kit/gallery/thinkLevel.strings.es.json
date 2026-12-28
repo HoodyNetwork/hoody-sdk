@@ -1,0 +1,5 @@
+{
+  "title": "Nivel de razonamiento",
+  "desc": "Cuánto razona el modelo, junto al cuadro de mensaje de un chat: uno que se puede cambiar, uno fijado, uno bloqueado, uno sin leer, los ayudantes de un Bot y el icono de un cuadro estrecho. Son datos de ejemplo. No se envía nada.",
+  "waits": "Responde primero a la solicitud pendiente. Un cambio hecho ahora se perdería."
+}

@@ -30,18 +30,19 @@ it('another account\'s agent: Send again sends nothing until the status says thi
   expect(row()).toMatchObject({ state: 'notSent', reason: 'ask.agentOut' });
   const turns = posts(w.agent, 'turn').length;
   agent.o.auth = 'other';
-  for (const n of [1, 2]) {
+  // One sign-in is tried and told whose agent it is. After that the status alone answers: each sign-in could ask for a code.
+  for (let n = 0; n < 3; n++) {
     e.resend(row().id);
     await wait();
     expect(row()).toMatchObject({ state: 'notSent', reason: 'ask.otherAccount' });
-    expect(asked).toBe(n);
+    expect(asked).toBe(1);
   }
   expect(posts(w.agent, 'turn')).toHaveLength(turns);
   agent.o.auth = 'ready';
   e.resend(row().id);
   await wait();
   expect(row()).toMatchObject({ state: 'sent' });
-  expect(asked).toBe(2);
+  expect(asked).toBe(1);
 });
 
 it('another account once, then "not from the Hub": what the status said before stays forgotten, and nothing goes unchecked', async () => {
@@ -64,7 +65,8 @@ it('another account once, then "not from the Hub": what the status said before s
   expect(row()).toMatchObject({ state: 'notSent', reason: 'ask.otherAccount' });
   // The box does not promise that sending signs this agent in: it can't.
   expect(e.getSnapshot().needLogin).toBe(false);
-  // The next tries are refused with another answer, which alone does not say whose agent it is.
+  // The status can't be read at the next tries, and the sign-in is refused with another answer, which does not say whose agent it is.
+  agent.authStatus = () => Promise.reject({ status: 500 });
   answer = { kind: 'refused', reason: 'disabled' };
   for (let n = 0; n < 2; n++) {
     e.resend(row().id);

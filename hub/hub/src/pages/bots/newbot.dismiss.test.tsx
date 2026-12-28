@@ -6,9 +6,11 @@
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen, userEvent, within } from '@app/testing';
-import { CoreQueryProvider, queryClient } from '@core';
+import { CoreQueryProvider, queryClient, useComputerBots } from '@core';
 import { boot, calls, onFetch, settle } from '@core/test/env';
 import kitStates from '@kit/states/strings.en.json';
+import kit from '@kit/strings.en.json';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { registerTargets, useCreateBot, type Change, type Computer, type NewBotResult, type NewBotVars } from './data';
 import { NewBotDrawer } from './parts/NewBotDrawer';
@@ -28,8 +30,8 @@ function Page() {
   borealis = useCreateBot('c2');
   return <NewBotDrawer open onClose={() => undefined} computers={computers} realms={[]} bots={[]} models={[]} offer={undefined} initialComputer="c1" onOpenBot={() => undefined} />;
 }
-async function show(): Promise<void> {
-  const router = createRouter({ routeTree: createRootRoute({ component: () => <Page /> }), history: createMemoryHistory({ initialEntries: ['/bots'] }) });
+async function show(page = <Page />): Promise<void> {
+  const router = createRouter({ routeTree: createRootRoute({ component: () => page }), history: createMemoryHistory({ initialEntries: ['/bots'] }) });
   await act(async () => {
     render(
       <CoreQueryProvider>
@@ -118,5 +120,82 @@ describe("New Bot: the warning is the drawer's computer's own", () => {
     expect(stopButton()).toBeNull();
     expect((await press('c2')).outcome).toBe('pending');
     expect(creates()).toBe(2);
+  });
+});
+
+// Check again reads the computer's own list. A Bot of the sent name that was not there at the press proves the create: the
+// drawer ends as after a Create that answered. It never goes back to the form, where a second press would make a second Bot.
+describe('New Bot: Check again after a lost answer', () => {
+  /** What Atlas's GET /bots lists. */
+  let listed: Array<Record<string, unknown>>;
+  let opened: string[];
+  let closed: number;
+  beforeEach(() => {
+    listed = [];
+    opened = [];
+    closed = 0;
+    onFetch((c) => {
+      if (c.method === 'POST') return { status: 502, body: {} };
+      return new URL(c.url).pathname.endsWith('/bots') ? { status: 200, body: { items: listed, meta: { total: listed.length }, suspended_count: 0 } } : { status: 200, body: { data: {} } };
+    });
+  });
+  function Live({ on }: { on: Computer }) {
+    const [open, setOpen] = useState(true);
+    atlas = useCreateBot('c1');
+    useComputerBots({ project: { id: 'p1' }, container: { id: 'c1', server_name: 'srv-c1' } });
+    return <NewBotDrawer open={open} onClose={() => { closed += 1; setOpen(false); }} computers={[on]} realms={[]} bots={[]} models={[]} offer={undefined} initialComputer="c1" onOpenBot={(key) => opened.push(key)} />;
+  }
+  /** The drawer on Atlas with a create whose answer was lost, sent as the form sends it. */
+  async function lost(o: Partial<NewBotVars> = {}, on: Computer = computers[0]!) {
+    await show(<Live on={on} />);
+    await act(async () => {
+      await atlas.run({ ...vars('c1'), realm: R1, unlisted: true, ...o });
+      await settle();
+    });
+    expect(warned()).toBe(true);
+    expect(createButton()).toBeDisabled();
+  }
+  async function checkAgain() {
+    await userEvent.click(screen.getByRole('button', { name: kit['outcome.pending.check'] }));
+    await act(async () => {
+      for (let i = 0; i < 20; i++) await settle();
+    });
+  }
+  const support = { id: 'support', realm: R1, uid: 'u1', name: 'Support' };
+
+  it('while the list does not show the Bot the warning stays; once it does, the drawer closes and the Bot opens', async () => {
+    await lost();
+    await checkAgain();
+    expect(warned()).toBe(true);
+    expect(createButton()).toBeDisabled();
+    expect(opened).toEqual([]);
+    listed = [support];
+    await checkAgain();
+    expect(opened).toEqual([`c1~${R1}~support`]);
+    expect(closed).toBe(1);
+    expect(creates()).toBe(1);
+  });
+
+  it('with a public link asked for, it says the Bot is made and the link may not be, with no Create left', async () => {
+    await lost({ withLink: true });
+    listed = [support];
+    await checkAgain();
+    expect(screen.getByText(strings['newBot.stop.linkmaybe.title'])).toBeInTheDocument();
+    expect(warned()).toBe(false);
+    expect(screen.queryByRole('button', { name: strings['newBot.create'] })).toBeNull();
+    expect(opened).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: strings['newBot.open'] }));
+    expect(opened).toEqual([`c1~${R1}~support`]);
+  });
+
+  it.each([
+    ['the press did not know what the computer listed', { unlisted: undefined }, support],
+    ['the Bot listed is of another realm', {}, { ...support, realm: 'bbbbbbbbbbbbbbbbbbbbbbb2' }],
+  ])('proves nothing when %s', async (_why, sent, row) => {
+    await lost(sent);
+    listed = [row];
+    await checkAgain();
+    expect(warned()).toBe(true);
+    expect(opened).toEqual([]);
   });
 });

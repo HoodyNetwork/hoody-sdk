@@ -14,10 +14,11 @@
 //
 // A panel mounted only while open cannot keep state while closed (a held change, a draft): draw it closed, or import it
 // statically. Call lazyPanel at module level, never in a render (each call is a new component).
-import { Component, type ComponentType, lazy, type LazyExoticComponent, type ReactNode, Suspense, useState } from 'react';
+import { Component, type ComponentType, createElement, type ReactNode, Suspense, useEffect, useReducer, useState } from 'react';
 import { Button } from './controls/Button';
 import { canReload, reloadPage } from './lazyPanel.reload';
 import ownStrings from './lazyPanel.strings.en.json';
+import { PanelWaits } from './lazyPanel.waits';
 import { Drawer } from './overlays/Drawer';
 import { ErrorState } from './states/States';
 import { useStrings } from './strings';
@@ -27,7 +28,8 @@ import strings from './strings.en.json';
 type PanelModule<K extends string> = { readonly [P in K]: ComponentType<never> };
 
 export interface LazyPanelOptions {
-  /** Drawn while the code loads (default nothing: the panel's own frame appears with its content). */
+  /** Drawn while the code loads. Default: a panel the person can close (`onClose`, `onOpenChange`) says "Loading…" under the
+   *  top bar when that takes noticeably long (lazyPanel.waits), and any other part draws nothing. */
   fallback?: ReactNode;
   /** For a panel drawn while closed whose own word for it is neither `open` nor `isOpen`. */
   closed?: (props: Readonly<Record<string, unknown>>) => boolean;
@@ -38,13 +40,13 @@ export interface LazyPanelOptions {
 /** What `load()` rejected with, so that an error the panel's own code throws is told from code that did not arrive. */
 const notArrived = new WeakSet<object>();
 
-type Part = LazyExoticComponent<ComponentType<object>>;
+type Part = ComponentType<object>;
 interface BoundaryProps { closed: boolean; newest: () => Part; draw: (part: Part) => ReactNode; failed: (again: (fault?: object) => void, error: unknown) => ReactNode }
 interface BoundaryState { closed: boolean; error: unknown; part: Part }
 
 class PanelBoundary extends Component<BoundaryProps, BoundaryState> {
-  // `part`: the one lazy component of this try. React draws a failed part once more by itself; a newer lazy component
-  // taken there would load again without end while the browser is offline.
+  // `part`: the component of this one try. React draws a failed part once more by itself; a newer one taken there would load
+  // again without end while the browser is offline.
   override state: BoundaryState = { closed: this.props.closed, error: undefined, part: this.props.newest() };
   static getDerivedStateFromError(error: unknown): Partial<BoundaryState> {
     return { error };
@@ -115,36 +117,55 @@ function NotArrived({ props, error, load, again }: { props: Readonly<Record<stri
 
 /** A component that renders `module[name]` once `load()` resolves, typed exactly as that export. */
 export function lazyPanel<M extends PanelModule<K>, K extends string>(load: () => Promise<M>, name: K, options: LazyPanelOptions = {}): M[K] & { preload: () => Promise<void> } {
+  const closedIn = (props: Readonly<Record<string, unknown>>): boolean => (options.closed ? options.closed(props) : props.open === false || props.isOpen === false);
+  /** Whether this panel says "Loading…": open, one the person can close, and without a placeholder of its own. */
+  const says = (props: Readonly<Record<string, unknown>>): boolean =>
+    options.fallback === undefined && options.failed !== 'nothing' && !closedIn(props) && (typeof props.onClose === 'function' || typeof props.onOpenChange === 'function');
   let loading: Promise<M> | null = null;
+  let arrived: M | null = null;
   const fetchModule = () =>
-    (loading ??= load().catch((e: unknown) => {
+    (loading ??= load().then((m) => (arrived = m), (e: unknown) => {
       if (!styleLost(e)) loading = null; // a failed load (a stale chunk after a deploy) may be tried again
       const error = typeof e === 'object' && e !== null ? e : new Error(String(e));
       if (!ownFault(error)) notArrived.add(error);
       throw error;
     }));
-  // React keeps a lazy component's rejection for good: after a failed load the next open would throw it again without
-  // calling `load()`. So a failed load also makes a new lazy component, and the next mount (or a preload) tries again.
-  const make = (): Part =>
-    lazy(() =>
-      fetchModule().then(
-        (m) => ({ default: m[name] as ComponentType<object> }),
-        (e: unknown) => {
-          Lazy = make();
-          throw e;
-        },
-      ),
-    );
-  let Lazy = make();
-  const fallback = options.fallback ?? null;
-  const newest = () => Lazy;
+  // One try. Not React.lazy: that shows itself 300 ms after its placeholder at the earliest, however fast the code comes.
+  // A try keeps its failure for good, so a failed load also makes a new one, and the next mount (or a preload) tries again.
+  const make = (): Part => {
+    let failure: object | null = null;
+    let trying: Promise<void> | null = null;
+    const start = () =>
+      (trying ??= fetchModule().then(() => undefined, (e: object) => {
+        failure = e;
+        Try = make();
+      }));
+    return function Arriving(props) {
+      const [, drawAgain] = useReducer((n: number) => n + 1, 0);
+      const waits = arrived === null && failure === null;
+      if (waits) void start();
+      useEffect(() => {
+        if (!waits) return undefined;
+        let there = true;
+        void start().then(() => { if (there) drawAgain(); });
+        return () => { there = false; };
+      }, [waits]);
+      // Code that was there from the first drawing has nothing to say. Otherwise both keep their places from now on: the panel its
+      // state, and the words the time they stay.
+      const [hadToWait] = useState(arrived === null);
+      const part = arrived === null ? null : createElement(arrived[name] as ComponentType<object>, props);
+      if (part === null && failure !== null) throw failure;
+      return hadToWait ? <>{part ?? options.fallback}{says(props as Readonly<Record<string, unknown>>) && <PanelWaits waiting={part === null} />}</> : part;
+    };
+  };
+  let Try = make();
+  const newest = () => Try;
   function LazyPanel(props: Record<string, unknown>) {
-    const closed = options.closed ? options.closed(props) : props.open === false || props.isOpen === false;
     return (
       <PanelBoundary
-        closed={closed}
+        closed={closedIn(props)}
         newest={newest}
-        draw={(Part) => <Suspense fallback={fallback}><Part {...props} /></Suspense>}
+        draw={(Part) => <Suspense fallback={options.fallback ?? null}><Part {...props} /></Suspense>}
         failed={(again, error) => (options.failed === 'nothing' ? null : <NotArrived props={props} error={error} load={fetchModule} again={again} />)}
       />
     );

@@ -161,6 +161,7 @@ export function MessageTaskDrawer({ task, onClose, send, declines = false, quest
       title={t('task.msgTitle', { title })}
       subtitle={t('task.msgDesc')}
       dirty={clean !== '' && !sent}
+      {...(send.running ? {} : { guardParams: ['msg'] })}
       footer={
         <DrawerFooter
           cancelLabel={sent ? t('ui.close') : t('ui.cancel')}

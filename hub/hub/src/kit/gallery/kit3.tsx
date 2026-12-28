@@ -3,12 +3,15 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { BrandMark } from '../data/BrandMark';
 import { Picture } from '../data/Picture';
+import { PictureTile, PictureTiles } from '../data/PictureTiles';
+import { PictureDialog } from '../agent/AttachChips';
 import { ComputerMark } from '../data/ComputerMark';
 import { ComputerLetter, ComputerRow, ComputerRows, ComputerStatePill, type ComputerRowItem } from '../data/ComputerRow';
 import { Facts, StatusToggle, Tag } from '../data/Display';
 import { ProblemList } from '../data/ProblemList';
 import { StateRow } from '../data/StateRow';
 import { ApprovalModePieces } from './approvalMode';
+import { ThinkLevelPieces } from './thinkLevel';
 import { AskAgentPieces } from './askAgent';
 import { GlancePieces } from './glance';
 import { WorkCellsPieces } from './workCells';
@@ -32,6 +35,7 @@ import { Meter, ScaleBar } from '../widgets/Widgets';
 import { NodeLink, type NodeLinkEdge, type NodeLinkNode } from '../widgets/NodeLink';
 import { PlanCard, PlanGrid } from '../widgets/PlanCard';
 import { Button } from '../controls/Button';
+import { TextButton } from '../controls/Link';
 import { Shortcut } from '../controls/Kbd';
 import strings from './kit3.strings.en.json';
 
@@ -150,12 +154,15 @@ export function Kit3Pieces() {
   const [when, setWhen] = useState<number | null>(SAMPLE_WHEN);
   const [bad, setBad] = useState<number | null>(null);
   const [, setRetries] = useState(0);
+  const [large, setLarge] = useState(false);
   // ?part=ledgers shows the ledger pieces alone (StaticTable, ActionCards), so a shot frames them without the skeletons.
   // ?part=approval shows the approval-mode chip and its confirm alone (approvalMode.tsx).
+  // ?part=think shows the thinking level of a message box alone (thinkLevel.tsx).
   // ?part=purchase shows the shared purchase parts alone (purchase.tsx).
   const [part] = useSearchParam('part');
   if (part === 'ledgers') return <LedgerPieces />;
   if (part === 'approval') return <ApprovalModePieces />;
+  if (part === 'think') return <ThinkLevelPieces />;
   if (part === 'purchase') return <PurchasePieces />;
   return (
     <Stack gap={5}>
@@ -266,6 +273,14 @@ export function Kit3Pieces() {
             <Picture href={PICTURE_SAMPLE} alt={t('picture.alt')} width={1500} height={500} caption={t('picture.caption', { alt: t('picture.alt') })} />
             <Picture href={null} alt={t('picture.alt')} width={1500} height={500} caption={t('picture.caption', { alt: t('picture.alt') })} />
             <Picture href={PICTURE_BROKEN} alt={t('picture.alt')} width={1500} height={500} caption={t('picture.caption', { alt: t('picture.alt') })} />
+            {/* PictureTiles: a picture, one that does not load, a thing without one. The line under them opens the first large (PictureDialog). */}
+            <PictureTiles label={t('picture.title')}>
+              <PictureTile icon="file-image" picture={PICTURE_SAMPLE} name={t('picture.title')} />
+              <PictureTile icon="file-image" picture={PICTURE_BROKEN} name={t('picture.title')} />
+              <PictureTile icon="files" picture={null} name={t('path.title')} />
+            </PictureTiles>
+            <TextButton onPress={() => setLarge(true)}>{t('picture.title')}</TextButton>
+            <PictureDialog isOpen={large} onClose={() => setLarge(false)} name={t('picture.title')} url={PICTURE_SAMPLE} />
           </Stack>
         </div>
       </AnatomySection>
@@ -278,11 +293,12 @@ export function Kit3Pieces() {
         <div data-gallery="problem-list"><ProblemListSpecimen /></div>
       </AnatomySection>
       <AnatomySection id="state-row" title={t('stateRow.title')}>
-        {/* StateRow: with a state, a fact and its action; waiting on the person; standing still. */}
+        {/* StateRow: with a state, a fact and its action; waiting on the person; standing still; with a picture in place of the icon. */}
         <Stack gap={4} data-gallery="state-row">
           <StateRow icon="key" name={t('plan.pro')} state={t('plan.yours')} tone="ok" facts={[t('plan.shared')]} action={{ id: 'open', label: t('plan.open'), onPress: () => undefined }} />
           <StateRow icon="key" name={t('plan.pro')} state={t('plan.next')} tone="warn" waits why={[t('problems.unused')]} />
           <StateRow icon="key" name={t('plan.free')} state={t('plan.shared')} still />
+          <StateRow icon="file-image" picture={PICTURE_SAMPLE} name={t('picture.title')} still />
         </Stack>
       </AnatomySection>
       <AnatomySection id="plan-cards" title={t('plan.title')}>
@@ -357,6 +373,7 @@ export function Kit3Pieces() {
       <ProjectProgramPickerPieces />
       <AskAgentPieces />
       <ApprovalModePieces />
+      <ThinkLevelPieces />
       <GlancePieces />
       <WorkCellsPieces />
       <LedgerPieces />

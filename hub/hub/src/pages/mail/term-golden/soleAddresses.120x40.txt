@@ -1,38 +1,38 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ Addresses                                         + New mailbox  [⋯]
- Computers             │     Mail                │
- Files                 │  ▌@ Addresses           │ Mailboxes    Aliases    Throwaways    Storage limit
- Bots                  │     Domains             │ 3 of 10      4          61 of 300     10 GB
-▌Email               3 │     Forwarding          │              of 100                   Total in All realms
- Domains               │     Webhooks            │
- Board                 │     Senders             │ ── Your subdomain ────────────────────────── [Show all realms] [⋯] ─
- Demo                  │     Usage               │ Change your subdomain from the All realms view: its mailboxes can be
- Vault                 │                         │ in any realm.
-                       │   Inboxes               │ Subdomain
-On atlas ▾             │   A ada@hoody.email  2  │ ada.hoody.email                                               [copy]
- Programs              │   A work@ada.hoody.… 1  │ ────────────────────────────────────────────────────────────────────
- Schedules             │   O orders@hoodymail.…  │
- Scripts               │                         │ Accept any name (catch-all)                                 [□ off]
- Logs                  │                         │ Only addresses you create on this subdomain receive email.
- Tunnels               │                         │ Turn this on to receive every name.
- Notes                 │                         │
- AI    Waiting for you │                         │ Default mailbox                 │ ada@hoody.email ▾
+ Computers             │     Email               │ Every address you receive email at. Aliases and throwaways deliver
+ Files                 │  ▌@ Addresses           │ to one of your mailboxes.
+ Bots                  │     Domains             │
+▌Email               3 │     Forwarding          │ Mailboxes    Aliases    Throwaways    Storage limit
+ Domains               │     Webhooks            │ 3 of 10      4          61 of 300     10 GB
+ Board                 │     Senders             │              of 100                   Total in All realms
+ Demo                  │     Usage               │
+ Vault                 │                         │ ── Your subdomain ────────────────────────── [Show all realms] [⋯] ─
+                       │   Inboxes               │ Change your subdomain from the All realms view: its mailboxes can be
+On atlas ▾             │   A ada@hoody.email  2  │ in any realm.
+ Programs & apps       │   A work@ada.hoody.… 1  │ Subdomain
+ Schedules             │   O orders@hoodymail.…  │ ada.hoody.email                                               [copy]
+ Scripts               │                         │ ────────────────────────────────────────────────────────────────────
+ Logs                  │                         │
+ Tunnels               │                         │ Accept any name (catch-all)                                 [□ off]
+ Notes                 │                         │ Only addresses you create on this subdomain receive email.
+ AI    Waiting for you │                         │ Turn this on to receive every name.
  VMs                   │                         │
+                       │                         │ Default mailbox                 │ ada@hoody.email ▾
+                       │                         │
                        │                         │
                        │                         │ ── Mailboxes, aliases and throwaways ───────────────────────────────
                        │                         │ / Search             Filters ▾
                        │                         │ 3 addresses  [↻ Refresh]  View options ▾
-                       │                         │
-                       │                         │ ▌ ada@hoody.email                                         ● Active ⋯
-Account                │                         │    Mailbox  · Ada
- Plans & Billing       │                         │
- Referrals             │                         │   orders@hoodymail.test                                   ● Active ⋯
- Keys and tokens       │                         │    Mailbox  · Orders
- API                   │                         │
- Notifications      26 │                         │   work@ada.hoody.email                                    ● Active ⋯
- Account               │                         │    Mailbox  · Ada at work
-                       │                         │
- + Rent servers        │                         │
+Account                │                         │
+ Plans & Billing       │                         │ ▌ ada@hoody.email                                         ● Active ⋯
+ Referrals             │                         │    Mailbox  · Ada
+ Keys and tokens       │                         │
+ API                   │                         │   orders@hoodymail.test                                   ● Active ⋯
+ Notifications      26 │                         │    Mailbox  · Orders
+ Account               │                         │
+                       │                         │   work@ada.hoody.email                                    ● Active ⋯
+ + Rent servers        │                         │    Mailbox  · Ada at work
  Guide                 │                         │
  Support             2 │                         │
                        │                         │

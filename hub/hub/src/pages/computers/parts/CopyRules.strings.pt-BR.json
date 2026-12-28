@@ -1,0 +1,16 @@
+{
+  "group": "Copiar também",
+  "group.now": "Copiar também (como estão agora, não como no snapshot)",
+  "firewall": "Regras do firewall",
+  "firewall.on": "O acesso à internet bloqueado continua bloqueado na cópia; senão, a cópia falha.",
+  "firewall.off": "O que o firewall bloqueia fica aberto na cópia, inclusive o acesso à internet.",
+  "firewall.cannot": "Com este login, você não pode copiar as regras do firewall: o que elas bloqueiam fica aberto na cópia.",
+  "network": "Configuração de rede (proxy ou bloqueio)",
+  "network.on": "O início automático fica desativado até você ativá-lo. Se a configuração falhar, a cópia não inicia.",
+  "network.off": "A cópia acessa a internet diretamente.",
+  "network.cannot": "Com este login, você não pode copiar um proxy nem um bloqueio: a cópia fica sem eles.",
+  "failed.again": "Se falhar de novo",
+  "failed.why": "O motivo podem ser as regras do firewall: você pode copiar sem elas, mas então nada fica bloqueado na cópia até você configurar isso lá.",
+  "reading": "Carregando a configuração de rede…",
+  "leave": "O que você alterou aqui não será salvo. Depois que você criar o projeto, este formulário abre de novo para copiar {{name}}."
+}

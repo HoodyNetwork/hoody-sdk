@@ -11,8 +11,8 @@ import kit from '@kit/strings.en.json';
 import strings from './strings.en.json';
 import mountStrings from './Mount.strings.en.json';
 
-const AT = '/files?a=atlas.00a1&ap=%2Fsrv%2Fapp';
-const TOP = '/files?a=atlas.00a1&ap=%2F';
+const AT = '/files?files=old&a=atlas.00a1&ap=%2Fsrv%2Fapp';
+const TOP = '/files?files=old&a=atlas.00a1&ap=%2F';
 const pane = (page: Page) => page.getByRole('region', { name: strings['pane.a'] });
 const named = (page: Page, name: string | RegExp) => pane(page).getByRole('button', { name, exact: typeof name === 'string' });
 

@@ -7,7 +7,7 @@
 // fallback specs), the price line as facts, no endpoint and no trip to the AI page; setup happens inline. The
 // evidence goes to the flow on every change; Ask carries the snapshot this render shows and is judged on exactly that,
 // so the final action never judges an older snapshot than the one the chooser shows (Use it anyway syncs it first too).
-import { Button, Disclosure, Drawer, ModelChooser, OutcomeBanner, Prose, RestartLine, SettingGroup, SettingRow, Spinner, TextButton, PanelSummary, PanelNote, Stack, useClaudePlan, useFocusInto, useModelCatalogue, useStrings, type CatalogueReads, type ModelChooserProps, type PlanRead } from '@kit';
+import { Button, Disclosure, Drawer, ModelChooser, OutcomeBanner, Prose, RestartLine, SettingGroup, SettingRow, Spinner, TextButton, PanelSummary, PanelNote, Stack, ThinkLevelRow, levelRefused, useClaudePlan, useFocusInto, useModelCatalogue, useStrings, type CatalogueReads, type ModelChooserProps, type PlanRead } from '@kit';
 import type { ComputerRow, Ctx, Target } from '@core';
 import { modelOptions } from '../pickers';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
@@ -111,6 +111,7 @@ export function ExplainDrawer({ flow, onClose, target = null, computer = null, r
               {v.pick && v.ready && v.ready !== 'ready' ? <><span className={s.muted} aria-hidden="true">{' · '}</span><span className={s.muted}>{t((READY_KEY[v.ready] || 'explain.model.unknown') as never)}</span></> : null}
             </span>
           </SettingRow>
+          <ThinkLevelRow levels={v.levels} value={v.level} onPick={(to) => { const level = v.levels.find((l) => l === to); if (level || to === '') flow.setLevel(level ?? ''); }} isDisabled={v.busy} />
         </SettingGroup>
         <div>
           <ChooserFocus box={pickerRef} refusal={refusal} open={v.picker} changed={changed} />
@@ -192,7 +193,7 @@ function Result({ t, out, model, where, onConsent }: { t: T; out: ExplainOut | n
   if (out.kind === 'asking') return <Spinner label={t('explain.asking')} />;
   // The answer is the drawer's verdict, drawn at the top (AnswerVerdict).
   if (out.kind === 'answer') return null;
-  if (out.kind === 'choose') return <OutcomeBanner kind="failed" body={t('explain.choose')} />;
+  if (out.kind === 'choose') return <OutcomeBanner kind="failed" body={out.level ? levelRefused(out.level) : t('explain.choose')} />;
   const text = t((OUT_KEY[out.kind] || 'explain.out.lost') as never);
   return <OutcomeBanner kind={out.kind === 'lost' ? 'pending' : out.kind === 'notSent' ? 'not_sent' : 'failed'} title={out.kind === 'lost' ? text : undefined} body={out.kind === 'lost' ? null : out.kind === 'old' ? <OldHelper>{text}</OldHelper> : text} />;
 }

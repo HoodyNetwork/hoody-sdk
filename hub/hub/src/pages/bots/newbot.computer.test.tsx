@@ -63,6 +63,24 @@ describe('New Bot: Auto-approve', () => {
     await waitFor(() => expect(runs.map((v) => v.yolo)).toEqual([true, false]));
   });
 
+  it('says beside Create Bot that it is on, for as long as it is, and the line leads to the switch', async () => {
+    await mount([comp('c1', 'Atlas')], 'c1');
+    const sw = screen.getByRole('switch', { name: strings['newBot.auto'] });
+    const line = () => screen.queryByRole('button', { name: strings['newBot.allIsOnGo'] });
+    expect(line()).toHaveTextContent(strings['newBot.allIsOn']);
+    // In the footer that always shows, right before its buttons.
+    const create = screen.getByRole('button', { name: strings['newBot.create'] });
+    expect(line()!.parentElement!.parentElement!.contains(create)).toBe(true);
+    expect(line()!.compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.click(line()!);
+    await waitFor(() => expect(sw).toHaveFocus());
+    // It only leads there: the switch stays as it was.
+    expect(sw).toBeChecked();
+    await userEvent.click(sw);
+    expect(sw).not.toBeChecked();
+    expect(line()).toBeNull();
+  });
+
   it('turning it back On after Off names the effect first; Cancel leaves it Off', async () => {
     await mount([comp('c1', 'Atlas')], 'c1');
     const sw = () => screen.getByRole('switch', { name: strings['newBot.auto'] });

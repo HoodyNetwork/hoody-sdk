@@ -8,7 +8,7 @@
  ━━━━━━━━━────────────────────────────────────────────────────────────────────█
                                                                               █
  (•) Hoody Agent                                                              █
-     Works in the chat of this Hub.                                           █
+     Works in the chat of this Hub. For this it has to be signed in to Hoody. █
  ( ) Your own agent                                                           █
      Claude Code, Codex or any other.                                         █
                                                                               █

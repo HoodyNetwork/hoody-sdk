@@ -7,7 +7,7 @@
    api A 1│ ──────────────────────────────────────────────────────── │        █
           │ These records of yours are deleted and stop answering    │        █
           │ once the change is published, usually within a minute.   │        █
-          │ Point and Email records don't change.                    │        █
+          │ Point records don't change.                              │        █
           │                                                          │        █
           │ • @ TXT "v=spf1 include:example.net -all"                │        █
           │ • _dmarc 86400 TXT "v=DMARC1; p=quarantine"              │        █

@@ -1,0 +1,123 @@
+/* A folded list: its rows' pictures in one column, a line between the groups. */
+.group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  padding: var(--sp-1) 0;
+  list-style: none;
+}
+
+.group + .group {
+  border-block-start: var(--bw) solid var(--hx-line-strong);
+}
+
+.row {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: var(--pane-strip-row);
+  block-size: var(--pane-strip-row);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-1);
+  background: transparent;
+  color: var(--hx-ink);
+  cursor: pointer;
+  outline: none;
+}
+
+.row[data-hovered]:where(:not([aria-disabled=true])) {
+  background: var(--hx-hover);
+}
+
+.row[aria-disabled=true] {
+  opacity: var(--ctl-off-opacity);
+  cursor: not-allowed;
+}
+
+.row[aria-current] {
+  background: var(--hx-selected);
+  box-shadow: inset calc(3 * var(--bw)) 0 0 var(--hx-selected-bar);
+}
+
+.row[aria-current]:dir(rtl) {
+  box-shadow: inset calc(-3 * var(--bw)) 0 0 var(--hx-selected-bar);
+}
+
+.row[data-focus-visible],
+.row[aria-current][data-focus-visible]:dir(rtl) {
+  box-shadow: var(--focus-ring-inset);
+}
+
+@media (forced-colors: active) {
+  .row[data-focus-visible] {
+    outline: var(--bw-2) solid Highlight;
+    outline-offset: calc(-1 * var(--bw-2));
+  }
+}
+
+/* Needs you: a filled round sign with "!". */
+.needs {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
+  display: grid;
+  place-items: center;
+  inline-size: 16px;
+  block-size: 16px;
+  border: var(--bw) solid var(--hx-card);
+  border-radius: var(--r-round);
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
+  font: var(--fw-bold) var(--fs-xs)/1 var(--font-text);
+}
+
+.needs::before {
+  content: "!";
+}
+
+/* Working: three dots on a small bar under the picture. They pass one after another; with reduced motion they stand still. */
+.works {
+  position: absolute;
+  inset-block-end: 2px;
+  display: flex;
+  gap: var(--sp-half);
+  padding: var(--sp-half) calc(3 * var(--bw));
+  border: var(--bw) solid var(--hx-line-strong);
+  border-radius: var(--r-1);
+  background: var(--hx-card);
+}
+
+.works i {
+  inline-size: 3px;
+  block-size: 3px;
+  background: var(--hx-ink);
+  animation: strip-works calc(1.5 * var(--dur-loop)) linear infinite;
+}
+
+.works i:nth-child(2) {
+  animation-delay: calc(0.25 * var(--dur-loop));
+}
+
+.works i:nth-child(3) {
+  animation-delay: calc(0.5 * var(--dur-loop));
+}
+
+@keyframes strip-works {
+  0%,
+  60%,
+  100% {
+    opacity: 1;
+  }
+
+  30% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .works i {
+    animation: none;
+  }
+}

@@ -5,7 +5,7 @@ import { type Page, expect, test } from '@playwright/test';
 import { gotoHub } from '@app/e2e';
 import strings from './strings.en.json';
 
-const APP = '/files?a=atlas.00a1&ap=%2Fsrv%2Fapp';
+const APP = '/files?files=old&a=atlas.00a1&ap=%2Fsrv%2Fapp';
 const paneA = (page: Page) => page.getByRole('region', { name: strings['pane.a'] });
 const paneB = (page: Page) => page.getByRole('region', { name: strings['pane.b'] });
 const rows = (page: Page) => paneA(page).locator('tbody tr');

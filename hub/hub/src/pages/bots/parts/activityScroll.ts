@@ -213,12 +213,19 @@ export function fitThread(root: HTMLElement | null, afterRoute?: (on: () => void
     if (Math.abs(s.scrollTop - mine.top) > 1) opening = false;
   };
   const INPUT = ['pointerdown', 'touchstart', 'wheel', 'keydown'] as const;
+  // The scrolled page's outermost box around the tab (watch, below).
+  let content: HTMLElement | null = null;
   const measure = () => {
     const sc = scrollerOf(body);
     if (!sc) return;
     const top = sc === document.scrollingElement ? 0 : sc.getBoundingClientRect().top;
     // What follows the tab to the scroll's end (the body's and page's end padding, the room kept for the bottom bar).
-    const trailing = top - sc.scrollTop + sc.scrollHeight - root.getBoundingClientRect().bottom;
+    // A page lower than the screen (Focus mode's, whose slim line leaves nothing to scroll away) ends before the scroll box
+    // does: the empty screen under it is the tab's to take.
+    const pageEnd = sc.scrollHeight <= sc.clientHeight && content
+      ? content.getBoundingClientRect().bottom + (Number.parseFloat(getComputedStyle(sc).paddingBottom) || 0)
+      : top - sc.scrollTop + sc.scrollHeight;
+    const trailing = pageEnd - root.getBoundingClientRect().bottom;
     let stuck = 0;
     const take = (el: Element) => {
       const cs = getComputedStyle(el);
@@ -318,7 +325,7 @@ export function fitThread(root: HTMLElement | null, afterRoute?: (on: () => void
     ro?.disconnect();
     grown?.disconnect();
     if (!sc) return;
-    let content: HTMLElement = body;
+    content = body;
     for (let el = body.parentElement; el && el !== sc; el = el.parentElement) {
       if (getComputedStyle(el).display !== 'contents') content = el;
     }

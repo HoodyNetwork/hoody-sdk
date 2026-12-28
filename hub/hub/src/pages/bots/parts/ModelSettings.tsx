@@ -16,7 +16,7 @@
 //   - `helpers`: the same list for a model of the Bot's helpers' own (New Bot and Settings > Helpers, their checkbox off). A
 //     combined model is not offered there: the agent never runs a helper on one.
 import { hostEnv, plan, providers, type Handoff } from '@core';
-import { Disclosure, ModelPickPanel, ModelRows, PlanSignIn, Row, RowSetup, Select, SettingGroup, SettingRow, Stack, TextButton, formRows, planPick, planSettled, startPlan, usePlanJob, usePlanNaming, usePlanView, useStrings, type ModelChooserProps } from '@kit';
+import { Disclosure, ModelPickPanel, ModelRows, PlanSignIn, Row, RowSetup, Select, SettingGroup, SettingRow, Stack, TextButton, formRows, planPick, planSettled, startPlan, usePlanJob, usePlanNaming, usePlanSeen, usePlanStep, usePlanView, useStrings, type ModelChooserProps, type ThinkLevelLineProps } from '@kit';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { PlanScreen } from '../../board/links';
 import type { LeadCap, ModelRow } from '../data';
@@ -45,13 +45,18 @@ export interface ModelSettingsProps {
   fixed?: boolean;
   /** Saves the pick at once. */
   onPick: (c: Choice) => void;
+  /** The pick whose save the agent just refused because Claude Code there is too old for a Bot (a new object per refusal): the
+   *  computer is read again, and the row offers the update; the pick is saved after it. */
+  refusedOld?: { readonly spec: string } | null;
   isDisabled: boolean;
   leave: ModelChooserProps['leave'];
   /** A trip back from the AI page: the picker opens and takes it. */
   restore: Handoff | null;
   /** The model for titles and quick checks, beside a plan's model. */
   small?: { value: string; options: readonly ModelRow[]; onPick: (spec: string) => void };
-  /** One line right under the list (what the Bot's helpers use). */
+  /** How hard that model thinks: a line in its own row (kit ModelRows `think`). */
+  think?: ThinkLevelLineProps | null | undefined;
+  /** One line under those (what the Bot's helpers use). */
   follow?: ReactNode;
   /** The list is for the helpers' own model. `onConnecting`: a pressed row is being connected, so it is not picked yet; `plan`: that
    *  row is a plain name, so a model of it is picked once it is connected (`pick`: now). `unset`: what they use while `value` is ''
@@ -64,7 +69,7 @@ function useOffered({ fallback }: Pick<BotChooser, 'fallback'>, forHelpers: bool
   return useMemo(() => ({ fallback: forHelpers ? fallback.filter((r) => !isCombined(r.spec)) : fallback }), [fallback, forHelpers]);
 }
 
-export function ModelSettings({ chooser: mc, value, names, realm, cap, fixed = false, onPick, isDisabled, leave, restore, small, follow, helpers }: ModelSettingsProps) {
+export function ModelSettings({ chooser: mc, value, names, realm, cap, fixed = false, onPick, refusedOld = null, isDisabled, leave, restore, small, think, follow, helpers }: ModelSettingsProps) {
   const t = useStrings(strings);
   const label = t(helpers ? 'helpers.which' : 'model.title');
   const base = cap === false ? mc.rules : mc.planRules;
@@ -84,15 +89,30 @@ export function ModelSettings({ chooser: mc, value, names, realm, cap, fixed = f
   const member = plan.planModelOf(shown)?.member ?? null;
   const job = usePlanJob(member ?? 'claude', member !== null ? mc.target : null, realm);
   const said = ev !== null && member !== null ? providers.readinessOf(ev, shown) : null;
-  const view = usePlanView(job, said === 'needs_key' ? ev?.at : null);
-  // The sign-in finished here, and the newest read is older than that: the job's word counts until the next read.
-  const doneHere = member !== null && view?.at === 'done';
-  const newer = ev !== null && ev.at > (view?.doneAt ?? 0);
-  const ready = said === 'ready' || (doneHere && (!newer || said !== 'needs_key'));
+  // Claude Code there is too old for a Bot: the same press updates it.
+  const saysOld = ev?.claude?.state === 'ok' && ev.claude.value.old === true;
+  const claudeOld = member === 'claude' && saysOld;
+  const lookAgain = useRef(mc.catalogue.retry);
+  lookAgain.current = mc.catalogue.retry;
+  useEffect(() => { if (refusedOld) lookAgain.current(); }, [refusedOld]);
+  // Only once the computer says so itself: a pick that reads ready would be saved, and refused, again and again.
+  useEffect(() => { if (refusedOld && saysOld) setAsked(refusedOld.spec); }, [refusedOld, saysOld]);
+  const view = usePlanView(job, ev !== null && said !== null ? { from: ev.from ?? ev.at, can: said === 'ready' ? true : said === 'needs_key' ? false : null, old: claudeOld } : null);
+  // Signed in here: that stands, whatever a read says that does not know of it yet.
+  const doneHere = member !== null && view?.at === 'done' && !view.old;
+  const ready = said === 'ready' || doneHere;
   // The plan alone was pressed: the person picks one of its models once they stand in the list.
   const alone = asked !== null && plan.planModelOf(asked)?.model === '';
-  const naming = usePlanNaming(mc.catalogue, alone ? asked : null, ready);
-  const listed = formRows(ev, { chosen: shown, word: names.any, free: names.free, plans: cap !== false, saved: asked === null });
+  const naming = usePlanNaming(mc.catalogue, alone ? asked : null, said === 'ready');
+  // Pressed under a family's plain name: the good model it names now. Until that read is in, nothing is saved.
+  const standIn = !alone && plan.planStandIn(shown);
+  const best = standIn ? planSettled(ev, shown) : null;
+  const settling = standIn && best === null && doneHere && said !== 'ready';
+  // From the code sent until the models stand there: said once, by the sign-in under the row, and read again until then.
+  const step = usePlanStep({ member, view: view?.old ? null : view, known: said === 'ready', models: alone ? naming !== 'named' && naming !== 'none' : settling, read: mc.catalogue.retry });
+  // A plan that was signed in to here a moment ago never reads "Sign in" beside another model either (usePlanSeen).
+  const seen = usePlanSeen(ev, mc.target, realm, { bot: true });
+  const listed = formRows(seen.ev, { chosen: shown, word: names.any, free: names.free, plans: cap !== false, saved: asked === null });
   const connect = member === null ? listed.find((r) => r.spec === shown)?.connect : undefined;
   // The same for a provider pressed by its plain name, connected since by its sign-in or its key.
   const [provider, setProvider] = useState<{ name: string; say: 'pick' | 'pickKey' } | null>(null);
@@ -102,7 +122,7 @@ export function ModelSettings({ chooser: mc, value, names, realm, cap, fixed = f
   const providerIn = asked !== null && member === null && provider !== null && connect === undefined && ev?.catalogue.state === 'ok' ? provider : null;
   const choosing = naming === 'named' || providerIn !== null;
   const plainName = alone && asked !== null ? plan.planModelName(asked) : asked !== null && member === null ? settingUp ?? provider?.name ?? null : null;
-  const plainPick = naming !== null || providerIn !== null;
+  const plainPick = naming !== null || (alone && doneHere) || providerIn !== null;
   const plainKey = member === null && (provider ? provider.say === 'pickKey' : byKey);
   // A row pressed before the computer was read (ModelRows `onEarly`): for the helpers' form it is to be picked, as one being connected.
   const [early, setEarly] = useState<string | null>(null);
@@ -111,10 +131,6 @@ export function ModelSettings({ chooser: mc, value, names, realm, cap, fixed = f
     else connecting.current?.(asked !== null, plainName === null ? null : { name: plainName, pick: plainPick, key: plainKey });
     return () => connecting.current?.(false, null);
   }, [asked, early, plainName, plainPick, plainKey]);
-  // Pressed under a family's plain name: the good model it names now. Until that read is in, nothing is saved.
-  const standIn = !alone && plan.planStandIn(shown);
-  const best = standIn ? planSettled(ev, shown) : null;
-  const settling = standIn && best === null && doneHere && !newer;
   const save = useRef(onPick);
   save.current = onPick;
   useEffect(() => {
@@ -137,7 +153,7 @@ export function ModelSettings({ chooser: mc, value, names, realm, cap, fixed = f
     const r = ev ? providers.readinessOf(ev, spec) : 'unknown';
     const of = plan.planModelOf(spec)?.member ?? null;
     if (of !== null ? !itsOwn && (r !== 'ready' || plan.planModelOf(spec)?.model === '') : rows.some((x) => x.spec === spec && x.connect)) {
-      if (of !== null && r !== 'ready' && mc.target && cap !== false) startPlan(plan.planJob({ target: mc.target, realm }, of));
+      if (of !== null && r !== 'ready' && mc.target && cap !== false) startPlan(plan.planJob({ target: mc.target, realm }, of), false, ev ? ev.from ?? ev.at : undefined, 'bot');
       return setAsked(spec);
     }
     setAsked(null);
@@ -183,7 +199,7 @@ export function ModelSettings({ chooser: mc, value, names, realm, cap, fixed = f
             purpose="bot"
             fallback={fallback}
             offer={{ endpoint: true }}
-            planSignIn={{ realm, screen: PlanScreen, tooOld: cap === false, needs: 'bot_backend' }}
+            planSignIn={{ realm, screen: PlanScreen, tooOld: cap === false, needs: 'bot_backend', use: 'bot' }}
             leave={leave}
             restore={trip}
             isDisabled={isDisabled}
@@ -196,7 +212,7 @@ export function ModelSettings({ chooser: mc, value, names, realm, cap, fixed = f
   const waits = asked !== null ? !ready : said === 'needs_key' && !ready;
   const under =
     choosing ? undefined : member !== null && !fixed && (waits || doneHere) ? (
-      <PlanSignIn member={member} target={mc.target} realm={realm} computer={mc.name} screen={PlanScreen} tooOld={cap === false} needs="bot_backend" onReady={() => mc.catalogue.retry()} {...(asked === null && login === 'in' ? { signedIn: 'off' as const } : {})} />
+      <PlanSignIn member={member} target={mc.target} realm={realm} computer={mc.name} screen={PlanScreen} tooOld={cap === false} needs="bot_backend" use="bot" step={step} onReady={() => mc.catalogue.retry()} {...(login === 'in' && claudeOld ? { signedIn: 'old' as const } : asked === null && login === 'in' ? { signedIn: 'off' as const } : {})} />
     ) : connect && mc.target ? (
       <RowSetup key={connect.provider} connect={connect} spec={shown} catalogue={mc.catalogue} target={mc.target} computer={mc.name} started={asked === shown} onLock={setLocked}
         onReady={(spec) => {
@@ -213,7 +229,7 @@ export function ModelSettings({ chooser: mc, value, names, realm, cap, fixed = f
   return (
     <Stack gap={4}>
       <div ref={box} tabIndex={-1} className={s.field}>
-        <ModelRows label={label} rows={rows} loading={!ev || ev.catalogue.state === 'loading'} value={inUse} onPick={pickRow} onEarly={setEarly} status={providerIn ?? planPick(plainName ?? '', naming)} under={under} onMore={() => turn(true)} onLook={mc.catalogue.retry} looking={mc.catalogue.reading} isDisabled={isDisabled || locked} />
+        <ModelRows label={label} rows={rows} loading={!ev || ev.catalogue.state === 'loading'} value={inUse} onPick={pickRow} onEarly={setEarly} status={providerIn ?? (step ? undefined : planPick(plainName ?? '', naming))} step={step?.member} under={under} think={asked === null && !waits && !connect ? think : null} onMore={() => turn(true)} onLook={mc.catalogue.retry} looking={mc.catalogue.reading} isDisabled={isDisabled || locked} />
       </div>
       {follow}
       {small && plan.planModelOf(value) !== null && (

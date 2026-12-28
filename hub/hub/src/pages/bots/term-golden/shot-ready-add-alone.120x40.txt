@@ -14,7 +14,7 @@ On atlas ▾             │ On which computer is the folder?
  Schedules             │
  Scripts               │ Which folder should it copy? * (required)
  Logs                  │ │ ____________________________________________________________________________________________
- Tunnels               │ For example: /home/user/my-shop
+ Tunnels               │ For example: /home/user/my-cli
  Notes                 │
  AI    Waiting for you │ The Bot asks in its chat which time zone counts.
  VMs                   │

@@ -1,8 +1,8 @@
 {
-  "bots_other": "Bot Anda {{bots}} bertanya, Anda mengetuk jawaban, dan draf muncul. Tidak ada yang keluar tanpa persetujuan Anda.",
-  "nobody": "Pertanyaan kecil datang, Anda mengetuk jawaban, dan draf muncul. Tidak ada yang keluar tanpa persetujuan Anda.",
-  "short_other": "Bot Anda {{bots}} bertanya, Anda menjawab, draf muncul. Tidak ada yang keluar tanpa persetujuan Anda.",
-  "many_other": "{{count}} Bot Anda bertanya, Anda menjawab, draf muncul. Tidak ada yang keluar tanpa persetujuan Anda.",
-  "shortNobody": "Anda mengetuk jawaban, draf muncul. Tidak ada yang keluar tanpa persetujuan Anda.",
+  "bots_other": "Bot Anda {{bots}} bertanya, Anda mengetuk jawaban, dan draf muncul.",
+  "nobody": "Pertanyaan kecil datang, Anda mengetuk jawaban, dan draf muncul.",
+  "short_other": "Bot Anda {{bots}} bertanya, Anda menjawab, draf muncul.",
+  "many_other": "{{count}} Bot Anda bertanya, Anda menjawab, draf muncul.",
+  "shortNobody": "Anda mengetuk jawaban, draf muncul.",
   "more_other": "{{count}} lainnya"
 }

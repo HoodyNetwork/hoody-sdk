@@ -5,7 +5,7 @@
 // with delete access may change the display name and signature.
 // Every section's own read draws in that section's state; Save appears in a section footer once a change is made.
 import {
-  AccountModelSelect, Band, Button, ConfirmDialog, DateTimeField, Drawer, Facts, FileButton, FormFooter, FormSection, ItemList, LeaveGuard, Notice, NumberField, Select, SettingGroup, SettingsPage, SubSection, SettingSwitch, TextField, formatBinaryBytes, formatBytes,
+  AccountModelSelect, Band, Button, ConfirmDialog, DateTimeField, Drawer, Facts, FileButton, FormFooter, FormSection, ItemList, LeaveGuard, Notice, NumberField, Row, Select, SettingGroup, SettingsPage, Stack, SubSection, SettingSwitch, TextField, formatBinaryBytes, formatBytes,
   TextButton, showErrorToast, showToast, useGo, useLiveRoute, usePathname, useShellData, useStrings, type ActionSpec, type SectionActions, type SectionState,
 } from '@kit';
 import { downloadApi, hostEnv, realmLabel, useRealms, type HeldRow } from '@core';
@@ -17,6 +17,7 @@ import strings from '../strings.en.json';
 import { manageOff, sendOff } from './access.pure';
 import { HeldWrites, StoppedBand, receiveOnlyText, roleAllows, tell, useFreeServerWay, useMailCtx, useRestoreMailbox, when } from './common';
 import { SharingBody, SharingHeld, useSharing } from './Sharing';
+import { UpgradeButton } from './upgrade';
 
 /** The largest public key file the page reads. */
 const KEY_FILE_MAX = 256 * 1024;
@@ -110,6 +111,7 @@ function useEdits<F extends object>(read: F | undefined, readAt: number | undefi
    *  differ from what is saved. With no save left to check only that read is missing, and the footer's Check again sends it. */
   const dirty = unsettled ? keys.length > 0 || !open : Object.keys(changed).length > 0;
   if (moved && !dirty && !sending) setMoved(false);
+  const out: Partial<F> = going ?? sent.current;
   return {
     saved,
     /** What the fields show: the saved values with the edits over them. */
@@ -128,9 +130,9 @@ function useEdits<F extends object>(read: F | undefined, readAt: number | undefi
       for (const x of unanswered) await x.check(x.row);
     },
     sending,
-    /** While a save is out: whether an edit is not on its way with it (typed since, the old value typed back included, or
-     *  left out of that save). Leaving the page would lose it. */
-    late: going !== null && keys.some((k) => held[k]!.to !== (k in going ? going[k] : saved?.[k])),
+    /** While a save is out, or its answer was lost: whether an edit is not on its way with it (typed since, the old value
+     *  typed back included, or left out of that save). Leaving the page would lose it. */
+    late: (sending || unsettled) && keys.some((k) => held[k]!.to !== (k in out ? out[k] : saved?.[k])),
     set: (p: Partial<F>) => {
       if (saved) setHeld((h) => ({ ...h, ...Object.fromEntries((Object.keys(p) as (keyof F)[]).map((k) => [k, { from: h[k] ? h[k].from : saved[k], to: p[k] }])) }) as Held);
     },
@@ -234,12 +236,13 @@ function Loaded({ read, readAgain, crumbs }: { read: Mailbox; readAgain: () => v
   const uses = useMailboxRules(m, owner, pgp.list);
   // Typed text not saved yet, in any section: one question for the whole page before a way out drops it. Text on its way is
   // not asked about: its save goes on when the page is left and says how it ended, or keeps its band (unsettled). What was
-  // typed since that save went out is not on its way, so it is (`late`). A mailbox being deleted takes no text any more,
-  // so there is none to lose.
-  const unsaved = !deleting && [identity, filter, reply].some((s) => !s.unsettled && (s.sending ? s.late : s.dirty));
+  // typed since that save went out is not on its way, so it is (`late`), also once the save's answer was lost. A mailbox
+  // being deleted takes no text any more, so there is none to lose. While an auto-reply is read again before its save, a way
+  // out waits: it goes on once the save is out, and is asked about when there is none.
+  const unsaved = !deleting && [identity, filter, reply].some((s) => (s.sending || s.unsettled ? s.late : s.dirty));
   return (
     <>
-    <LeaveGuard active={unsaved} />
+    <LeaveGuard active={unsaved} saving={reply.reading} />
     <SettingsPage
       // The section strip closes the header: one line under it, not the header's own as well.
       header={{ title: m.address ?? t('box.untitled'), subtitle: owner ? undefined : t(`role.${m.role}`), breadcrumbs: crumbs, tabsFollow: true }}
@@ -453,7 +456,7 @@ function FilterBody({ v, owner, disabled }: { v: ReturnType<typeof useFilter>; o
   const noModel = f.model === null;
   return (
     <>
-      {v.unavailable ? <Notice level="calm">{t('aifilter.unavailable')}</Notice> : v.planOff ? <Notice level="calm">{t('ent.ai_filter_allowed.off')}</Notice> : null}
+      {v.unavailable ? <Notice level="calm">{t('aifilter.unavailable')}</Notice> : v.planOff ? <Stack gap={1}><Notice level="calm">{t('ent.ai_filter_allowed.off')}</Notice><Row><UpgradeButton /></Row></Stack> : null}
       <AccountModelSelect label={t('aifilter.model')} value={f.model} onChange={(m) => v.set({ model: m })} isDisabled={disabled} description={noModel && !disabled ? t('aifilter.pickFirst') : undefined} />
       {/* Without a model nothing below can be used: it opens with the model (and stays while something is set). */}
       {noModel && !f.enabledIn && !f.enabledOut && !f.strict && f.rulesIn === '' ? null : (
@@ -492,6 +495,8 @@ function useAutoReply(t: T, mb: string, owner: boolean, off: string | undefined)
     live.current = true;
     return () => { live.current = false; };
   }, []);
+  // The read right before a save is out: nothing is on its way yet.
+  const [reading, setReading] = useState(false);
   // Turning it on (or saving it on) needs the plan's auto-reply, a key that may send, sending anywhere, and words.
   const fullSending = ctx.usage?.sending.mode === 'full';
   // A paused account says so before the key's words (the shared sendOff).
@@ -539,7 +544,9 @@ function useAutoReply(t: T, mb: string, owner: boolean, off: string | undefined)
     // Any other save replaces the whole auto-reply, and the API takes it whatever was saved meanwhile: it is read again
     // right before, and one changed elsewhere since is shown first, with the edits kept over it, never overwritten unseen.
     // Without that answer (the read failed, or this screen was left while it was out) nothing is sent.
+    setReading(true);
     const now = await freshRead<AutoReply>('autoReply', mb);
+    setReading(false);
     if (!now || !live.current) {
       tell(t, t('box.saveFailed'), { outcome: 'not_sent' });
       return null;
@@ -562,7 +569,8 @@ function useAutoReply(t: T, mb: string, owner: boolean, off: string | undefined)
     moved: form.moved,
     busy: form.sending,
     sending: form.sending,
-    late: form.late,
+    late: reading || form.late,
+    reading,
     why,
     submit: () => void saveIt(),
     discard: form.discard,
@@ -583,7 +591,7 @@ function AutoReplyBody({ v, owner, disabled }: { v: ReturnType<typeof useAutoRep
   if (!owner) return <Notice level="calm">{t('role.owner')}</Notice>;
   if (!a) return null;
   // Off on a plan without auto-reply: nothing to set up. On already: it can still be turned off.
-  if (!v.allowed && !v.savedOn) return <Notice level="calm">{t('ent.auto_reply_allowed.off')}</Notice>;
+  if (!v.allowed && !v.savedOn) return <Stack gap={1}><Notice level="calm">{t('ent.auto_reply_allowed.off')}</Notice><Row><UpgradeButton /></Row></Stack>;
   const badRange = a.startsAt !== null && a.endsAt !== null && a.endsAt <= a.startsAt;
   // The same reason the save gives (the plan, a paused account or key, receive only, sending not full).
   const onWhy = v.onWhy;

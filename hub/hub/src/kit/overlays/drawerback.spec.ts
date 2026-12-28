@@ -6,8 +6,9 @@
 // - the leading control's centre is the title line's centre (within 1 px), and so is the × (when drawn);
 // - the title and the subtitle start at one edge (within 1 px), the subtitle right under the title's line on every
 //   pointer (the 44 px touch controls overhang the title row, they do not stretch it);
-// - the head's inline padding is the body's; what is DRAWN first in the head (the leading arrow's stroke, else the
-//   title) starts at the body's padding edge, and the ×'s stroke ends at the body's other padding edge (within 1 px);
+// - what the head, the body and the foot hold starts and ends on one line as a person sees it (never padding against padding:
+//   the body keeps a scroll bar's room beside its own), and stays there when the body starts to scroll. What is DRAWN first
+//   in the head (the leading arrow's stroke, else the title) and the ×'s stroke stand on those lines (within 1 px);
 // - every child of the head stays inside the head (the icon boxes may hang into its padding, their strokes never), and
 //   no two overlap.
 // Values come from the page (no length pinned here).
@@ -17,6 +18,7 @@ import gallery from '../gallery/overlays.strings.en.json';
 import bots from '../../pages/bots/strings.en.json';
 import keys from '../../pages/keys/strings.en.json';
 import schedules from '../../pages/schedules/strings.en.json';
+import pick from '../pickers/ModelPick.strings.en.json';
 import strings from './strings.en.json';
 
 interface Panel {
@@ -34,21 +36,12 @@ const newSchedule = (page: Page) => page.getByRole('button', { name: schedules['
 
 const PANELS: Panel[] = [
   ...GALLERY.map((open) => ({ name: `gallery ${open}`, path: `/_kit?tab=overlays&open=${open}`, ...(open === 'drawer-sub' ? { back: gallery['drawer.sub.back'] } : {}) })),
-  { name: 'New schedule chooser', path: '/schedules', open: newSchedule },
-  {
-    name: 'New command schedule',
-    path: '/schedules',
-    open: async (page) => {
-      await newSchedule(page);
-      await page.getByRole('button', { name: new RegExp(schedules['new.cmd']) }).click();
-    },
-    back: schedules['new.back'],
-  },
+  { name: 'New schedule', path: '/schedules', open: newSchedule },
   { name: 'New Bot', path: '/bots?drawer=new&initial=c-atlas' },
   {
     name: 'New Bot model chooser',
     path: '/bots?drawer=new&initial=c-atlas',
-    open: (page) => page.getByRole('dialog').getByRole('button', { name: bots['newBot.model.changeName'] }).click(),
+    open: (page) => page.getByRole('dialog').getByRole('button', { name: pick['row.more'] }).click(),
     back: bots['newBot.model.back'],
   },
   { name: 'New key', path: '/keys', open: (page) => page.getByRole('button', { name: keys['action.new'], exact: true }).click() },
@@ -76,8 +69,8 @@ interface Read {
   closeGlyph: Box | null;
   head: { top: number; bottom: number };
   content: { left: number; right: number; top: number; bottom: number };
-  headPad: number[];
-  bodyPad: number[];
+  /** The body holds sections (PanelSections). */
+  sections: boolean;
   bodyContentLeft: number;
   bodyContentRight: number;
 }
@@ -122,8 +115,8 @@ async function read(page: Page): Promise<Read> {
         subtitle: sub ? box(sub) : null,
         kids: [...head.children].filter((k) => k.getBoundingClientRect().width > 0).map((k) => box(k)),
         content: { left: r.left + px(cs.paddingLeft), right: r.right - px(cs.paddingRight), top: r.top + px(cs.paddingTop), bottom: r.bottom - px(cs.paddingBottom) },
-        headPad: [px(cs.paddingLeft), px(cs.paddingRight)],
-        bodyPad: [px(bcs.paddingLeft), px(bcs.paddingRight)],
+        // A body of sections has no edge of its own (its content column has it), so there is nothing to compare.
+        sections: body.querySelector(':scope > [data-panel-sections]') !== null,
         bodyContentLeft: body.getBoundingClientRect().left + body.clientLeft + px(bcs.paddingLeft),
         bodyContentRight: body.getBoundingClientRect().left + body.clientLeft + body.clientWidth - px(bcs.paddingRight),
       };
@@ -147,10 +140,13 @@ function check(r: Read, p: Panel): void {
     expect(Math.abs(r.subtitle.left - r.title.left), 'the subtitle starts where the title starts').toBeLessThanOrEqual(1);
     expect(Math.abs(r.subtitle.top - r.title.bottom), "the subtitle sits right under the title's line").toBeLessThanOrEqual(1);
   }
-  expect(r.headPad, "the head's inline padding is the body's").toEqual(r.bodyPad);
-  const firstDrawn = r.leadGlyph ? r.leadGlyph.left : r.title.left;
-  expect(Math.abs(firstDrawn - r.bodyContentLeft), "the head's first drawn edge is the body's padding edge").toBeLessThanOrEqual(1);
-  if (r.closeGlyph) expect(Math.abs(r.closeGlyph.right - r.bodyContentRight), "the ×'s stroke ends at the body's padding edge").toBeLessThanOrEqual(1);
+  if (!r.sections) {
+    expect(Math.abs(r.content.left - r.bodyContentLeft), 'the head and the body start on one line').toBeLessThanOrEqual(1);
+    expect(Math.abs(r.content.right - r.bodyContentRight), 'the head and the body end on one line').toBeLessThanOrEqual(1);
+    const firstDrawn = r.leadGlyph ? r.leadGlyph.left : r.title.left;
+    expect(Math.abs(firstDrawn - r.bodyContentLeft), "the head's first drawn edge is the body's").toBeLessThanOrEqual(1);
+    if (r.closeGlyph) expect(Math.abs(r.closeGlyph.right - r.bodyContentRight), "the ×'s stroke ends where the body does").toBeLessThanOrEqual(1);
+  }
   const hangs = new Set([r.lead?.name, r.close?.name].filter(Boolean));
   for (const k of r.kids) {
     expect(k.top, `${k.name} stays inside the head`).toBeGreaterThanOrEqual(r.head.top - 0.5);
@@ -186,3 +182,44 @@ for (const p of PANELS) {
     check(await read(page), p);
   });
 }
+
+// The same drawer in a tall window (nothing to scroll) and in a low one (the body scrolls): the edges measured from the
+// drawer's own end, as drawn: the ×'s stroke, the widest thing in the body, the last button of the foot.
+async function edges(page: Page) {
+  const head = page.getByRole('dialog').last().locator('header').first(); // as in read(): the top dialog's own head
+  await expect(head).toBeVisible();
+  await expect(page.locator('[data-entering]'), 'the drawer has finished sliding in').toHaveCount(0);
+  return head.evaluate((h, closeName) => {
+    const card = h.parentElement!;
+    const body = card.querySelector('[data-drawer-body]')!;
+    const foot = card.querySelector('footer')!;
+    const end = card.getBoundingClientRect().right;
+    const from = (x: number) => Math.round((end - x) * 100) / 100;
+    const close = [...h.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === closeName)!;
+    const drawn = [...body.querySelectorAll('*')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 1 && r.height > 1);
+    const buttons = [...foot.querySelectorAll('button')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0);
+    // On a phone the whole drawer scrolls, not its body.
+    const scrollers = [body, card, ...(card.parentElement ? [card.parentElement] : [])];
+    return {
+      scrolls: scrollers.some((e) => e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)),
+      head: from(close.querySelector('svg path')!.getBoundingClientRect().right),
+      body: from(Math.max(...drawn.map((r) => r.right))),
+      foot: from(Math.max(...buttons.map((r) => r.right))),
+    };
+  }, strings.close);
+}
+for (const width of [1440, 390])
+  test(`head, body and foot end on one line at ${width}, with a scroll bar and without one`, async ({ hubPage: page }) => {
+    const seen: Awaited<ReturnType<typeof edges>>[] = [];
+    for (const height of [1000, width === 390 ? 300 : 420]) {
+      await page.setViewportSize({ width, height });
+      await gotoHub(page, '/_kit?tab=overlays&open=drawer-md');
+      seen.push(await edges(page));
+    }
+    test.info().annotations.push({ type: `edges at ${width}, px from the drawer's end`, description: JSON.stringify(seen) });
+    expect(seen.map((x) => x.scrolls), 'nothing to scroll in the tall window, something in the low one').toEqual([false, true]);
+    // A phone has the way out at the start of the head, so there the body and the foot make the line.
+    const places = width === 390 ? (['body', 'foot'] as const) : (['head', 'body', 'foot'] as const);
+    const line = seen[0]![places[0]];
+    for (const x of seen) for (const place of places) expect(Math.abs(x[place] - line), `${place}, scrolls: ${x.scrolls}`).toBeLessThanOrEqual(1);
+  });

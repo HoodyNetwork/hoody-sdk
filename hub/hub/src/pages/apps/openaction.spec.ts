@@ -25,8 +25,8 @@ async function openTable(page: Page, width: number) {
 }
 
 /** Each fixture row's own action, from the fixture itself (pages/apps/fixtures.ts 'many', the dev server's default) and
- *  the page's own rules (launchOf picks the action, RowPrimary draws nothing for 'wait' or a link without its address):
- *  its words, or '' for a row with no action. Read in the page through the dev server's modules, never from what is drawn,
+ *  the page's own rules (launchOf names the actions, cellActionOf the one a cell draws: none for 'wait', and the next one that
+ *  can be drawn for a link without its address): its words, or '' for a row with no action. Read in the page through the dev server's modules, never from what is drawn,
  *  so a row that lost its action in every layout still fails. */
 async function fixtureActions(page: Page): Promise<Record<string, string>> {
   // A module script on the dev server (as launchcard.spec seeds its store): it reads the fixture and the page's rules and
@@ -36,12 +36,12 @@ async function fixtureActions(page: Page): Promise<Record<string, string>> {
     content: `
 import fx from '/src/pages/apps/fixtures.ts';
 import { launchOf, ACTION_KEY } from '/src/pages/apps/parts/words.ts';
-import { LINK_ACTIONS, hrefFor } from '/src/pages/apps/launch/RowPrimary.tsx';
+import { cellActionOf } from '/src/pages/apps/launch/RowPrimary.tsx';
 const rows = fx.states.many.opened.data;
 const out = {};
 for (const r of rows) {
-  const act = launchOf(r, rows).primary;
-  out[r.key] = act && act !== 'wait' && (!LINK_ACTIONS.has(act) || hrefFor(r, act)) ? ACTION_KEY[act] : '';
+  const act = cellActionOf(r, launchOf(r, rows));
+  out[r.key] = act ? ACTION_KEY[act] : '';
 }
 window.__oaFixtureActions = out;
 `,
@@ -164,7 +164,9 @@ async function settled(page: Page, width: number, want: Record<string, string>) 
         page.evaluate((name) => {
           const box = document.querySelector(`[aria-label="${name}"]`)?.parentElement;
           const plan = Number(box?.getAttribute('data-plan-width'));
-          return !!box && Number.isFinite(plan) && Math.abs(plan - box.clientWidth) <= 1;
+          // With nothing to scroll (data-rest) the rows run to the frame, and the plan is without the bar's room (--keep-room).
+          const room = box?.hasAttribute('data-rest') ? Number.parseFloat(getComputedStyle(box).getPropertyValue('--keep-room')) || 0 : 0;
+          return !!box && Number.isFinite(plan) && Math.abs(plan - (box.clientWidth - room)) <= 1;
         }, strings['tab.open']),
       { message: `the plan drawn at ${width} is for the box's width` },
     )
@@ -229,7 +231,10 @@ test('the Open list at 390: a row shows its own action inside the row, beside it
     expect(await label.evaluate((node) => {
       const range = document.createRange();
       range.selectNodeContents(node);
-      return range.getClientRects().length === 1 && node.scrollWidth <= node.clientWidth + 1;
+      // One line: every piece of it (the place, the dot, the time) stands beside the first, none under it.
+      const pieces = [...range.getClientRects()];
+      const first = pieces[0]!;
+      return pieces.every((r) => r.top < first.bottom && r.bottom > first.top) && node.scrollWidth <= node.clientWidth + 1;
     }), word).toBe(true);
   }
   const open = row.getByRole('link', { name: new RegExp(strings['act.screen']) });

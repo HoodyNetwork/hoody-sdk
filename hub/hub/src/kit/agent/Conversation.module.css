@@ -882,6 +882,7 @@
     padding-block-start: calc(var(--draft-top) + var(--sp-1));
   }
 
+  .plate > .noteAttached,
   .plate .attList { grid-column: 1 / -1; }
   .plate .actionFit > :last-child { grid-column: 1 / 3; }
   .plate .actionFit > :last-child > button { padding-inline: var(--sp-1); }
@@ -946,6 +947,11 @@
 
 @container draft (width < 480px) {
   .composer .actionFit button[data-approval-mode] { padding-inline: var(--sp-1); }
+
+  /* With a thinking level the parts of the row wrap one by one: the level beside add and "/", Send beside the modes. */
+  .composer:not(.plate, .inline) > .actionRow:has([data-think-level]) { justify-content: flex-start; }
+  .composer:not(.plate, .inline) > .actionRow:has([data-think-level]) > .actionStart { display: contents; }
+  .composer:not(.plate, .inline) > .actionRow:has([data-think-level]) > .actionEnd { margin-inline-start: auto; }
 }
 
 /* Images and text files with a message: in the composer, and on the sent message. */

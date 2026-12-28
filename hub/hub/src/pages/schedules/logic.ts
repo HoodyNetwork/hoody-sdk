@@ -1,10 +1,11 @@
 // Pure rules of the schedules page: presets, labels, masking, the per-source row adapters, the merged
 // list and the summary. No DOM, no network. Words leave as keys ({k, ...}); words.ts turns them into text.
 // Listed next runs are the kit's; the editor's preview of a cron expression is computed here (nextRuns).
-import { stringOrEmpty as str } from '@core';
+import { computerHandle, stringOrEmpty as str } from '@core';
 import { hash53 } from '@core/pure';
 import { cleanAgentText, shownText } from '@kit';
 import { cronNextRuns, cronRecognise as recognise, cronToExpr as toExpr, hubLocale, onceTimer, type CronKit as Kit, type CronPreset as Preset, type OnceState } from '@kit/pure';
+import { chatLink } from '../ai/links';
 import { routeName, toHandoff } from '../scripts/links';
 
 // ── Raw shapes (what the kits answer; only the fields read here) ─────────────────────────────
@@ -68,6 +69,8 @@ export interface RawCurl {
 export interface RawLoop {
   id: string;
   session_id: string;
+  /** The realm of its chat: its changes are sent there. */
+  realm?: string;
   session_title?: string;
   interval_ms: number;
   state: string;
@@ -239,7 +242,12 @@ export interface SchedRow {
   key: string;
   label: Label;
   /** Expression kept for the tooltip and Advanced; words come from preset. */
-  sched: { expr?: string; human?: string; zone?: 'system' | 'utc' | 'mine'; preset?: Preset; every?: number; once?: number };
+  sched: {
+    expr?: string; human?: string; preset?: Preset; every?: number; once?: number;
+    zone?: 'system' | 'utc' | 'mine';
+    /** A line above the entry may give its hour another time zone. The computer does not say which. */
+    own?: true;
+  };
   next: Next;
   /** The kit's next runs (up to five); empty when it gives none. */
   upcoming: number[];
@@ -308,7 +316,7 @@ function cronRow(e: RawCronEntry, c: CronCtx, now: number): SchedRow {
   const runs = e.last_run && !c.runs.some((x) => x.run_id === e.last_run?.run_id) ? [...c.runs, e.last_run] : c.runs;
   const caps = c.caps;
   const r = base(timer ? 'timer' : 'cron', timer ? 'loops' : 'commands', `${e.user}/${e.id}`, label(e.name, e.command), {
-    sched: { expr: str(e.schedule), human: str(e.schedule_human), zone: 'system', preset: recognise('cron', e.schedule) },
+    sched: { expr: str(e.schedule), human: str(e.schedule_human), zone: 'system', preset: recognise('cron', e.schedule), ...(e.tz_override ? { own: true as const } : {}) },
     // `cmd`: a fingerprint of the stored command (never its text): an editor opened without a revision sees a command
     // changed elsewhere as a change, as it does the schedule and the name.
     // `hoody`: 1 when the command runs `hoody` itself, so its exit code can be read as that command's own (needsSignIn).
@@ -454,7 +462,7 @@ export function loopRow(l: RawLoop, c: { caps: Caps; now: number }): SchedRow {
     last,
     next: s.k !== 'scheduled' ? ({ k: s.k } as Next) : na !== null ? { at: na } : { k: 'none' },
     sched: { every: l.interval_ms },
-    ref: { sid: str(l.session_id), loop: str(l.id) },
+    ref: { sid: str(l.session_id), loop: str(l.id), ...(str(l.realm) ? { realm: str(l.realm) } : {}) },
   });
   const ended = ['ended', 'expired', 'stopped'].includes(st);
   const ok = /^loop_[0-9a-f]{8}$/.test(str(l.id));
@@ -465,6 +473,14 @@ export function loopRow(l: RawLoop, c: { caps: Caps; now: number }): SchedRow {
   if (ended) r.runWhy = st;
   r.confirm = st === 'error' ? 'resume' : st === 'paused' ? 'once' : undefined;
   return r;
+}
+
+/** The chat a loop runs in, as an address on the AI page: its own session, in the realm its row names, on the computer `at` the row
+ *  was read from. '' when any of them is not known for certain (an older agent's row names no realm): nothing is guessed. */
+export function chatIn(row: Pick<SchedRow, 'src' | 'ref'>, at: { id: string; name: string } | null): string {
+  const { sid, realm, computer } = row.ref;
+  if (row.src !== 'loop' || !at || (computer !== undefined && computer !== at.id)) return '';
+  return typeof sid === 'string' && typeof realm === 'string' ? chatLink({ computer: computerHandle(at), realm, sid, id: at.id }) : '';
 }
 
 // ── List and summary ────────────────────────────────────────────────────────────────────
@@ -705,6 +721,19 @@ export function problem(kit: Kit, d: Draft, creating: boolean): DraftProblem | n
   return null;
 }
 
+/** A new web address: GET, or POST with its data. */
+export interface NewWeb { url: string; post: boolean; body: string }
+/** A create as its proof looks for it in the list. */
+export interface Created { user: string; schedule: string; command: string; name: string; web?: NewWeb }
+
+/** The saved web requests with this time, address and method. A program that stands still with nothing saved in it holds none;
+ *  any other list that is not complete proves nothing. */
+function countWeb(raw: RawSchedules, schedule: string, w: NewWeb): number | null {
+  if (!raw.curl.complete || (raw.curl.state !== 'ok' && raw.curl.state !== 'stopped')) return null;
+  const method = w.post ? 'POST' : 'GET';
+  return raw.curl.items.filter((j) => j.cron === schedule && j.request?.url === w.url && (str(j.request?.method).toUpperCase() || 'GET') === method).length;
+}
+
 /** What a fresh read of the list says about a change whose answer was lost. */
 export type Proof = 'proven' | 'unproven' | 'unreadable';
 
@@ -762,7 +791,7 @@ export function commandOf(raw: RawSchedules, row: SchedRow): string | null {
  * The baseline of a create: how many matching entries a FRESH read (taken just before the send) shows. null when that
  * read could not be taken or cannot prove anything; then no later read can prove the create.
  */
-export function createBaseline(fresh: RawSchedules | null | undefined, a: { user: string; schedule: string; command: string; name: string }): number | null {
+export function createBaseline(fresh: RawSchedules | null | undefined, a: Created): number | null {
   return fresh ? countCreated(fresh, a) : null;
 }
 
@@ -774,7 +803,8 @@ export const createProven = (before: number | null, now: number | null): boolean
  * when one was given). null when the list cannot prove anything (the source did not answer completely, or an
  * entry hides its command). A create is proven by this count rising above the count before it was sent.
  */
-export function countCreated(raw: RawSchedules, a: { user: string; schedule: string; command: string; name: string }): number | null {
+export function countCreated(raw: RawSchedules, a: Created): number | null {
+  if (a.web) return countWeb(raw, a.schedule, a.web);
   if (raw.cron.state !== 'ok' || !raw.cron.complete) return null;
   let n = 0;
   for (const e of raw.cron.items) {

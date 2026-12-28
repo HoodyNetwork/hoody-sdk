@@ -76,6 +76,8 @@ describe('Give it a link', () => {
     const calls: { label: string; cors: boolean }[] = [];
     await give(calls);
     const dlg = await screen.findByRole('dialog', { name: S['giveLink.title'] });
+    // The suggested name stands in the field: typed over.
+    await userEvent.clear(within(dlg).getByLabelText(S['giveLink.labelField'] as string));
     await userEvent.type(within(dlg).getByLabelText(S['giveLink.labelField'] as string), 'my-bot-link');
     await userEvent.click(within(dlg).getByRole('switch', { name: S['giveLink.cors'] }));
     await userEvent.click(within(dlg).getByRole('button', { name: S['giveLink.create'] }));

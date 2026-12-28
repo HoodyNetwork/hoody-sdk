@@ -1,8 +1,8 @@
 // Playwright: on a coarse pointer every kit tab is a 44 px target, 44 px tall and at
-// least 44 px wide; on a fine pointer the strip stays 34 px (folder tabs; desktop tabs never
-// grow), except below 600 px where it is 44 too. Checked on the real strips of Scripts, Programs and Board. One named
-// exception: Board's strip is a Tabs toolbarRow, drawn at max(--tb-ctl-h, --touch-min) +
-// --sp-2 = 40 with a mouse (Tabs.toolbarrow.test.tsx, board/oneline.spec.ts). Boxes need a real browser, not jsdom.
+// least 44 px wide; on a fine pointer the strip is as high as the look's other controls (--ctl-h: 40, 44 in Studio and
+// Paper), except below 600 px where it is 44 too. Checked on the real strips of Scripts, Programs and Board. One named
+// exception: Board's strip is a Tabs toolbarRow, drawn at max(--tb-ctl-h, --touch-min) = 32
+// with a mouse, as the buttons beside it (Tabs.toolbarrow.test.tsx, board/oneline.spec.ts). Boxes need a real browser, not jsdom.
 import { expect, test, type Page } from '@playwright/test';
 import { gotoHub } from '@app/e2e';
 
@@ -43,9 +43,10 @@ async function shortOfTouch(page: Page) {
 test.describe('fine pointer at 1440', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  for (const [name, url, tall] of [['Scripts', SCRIPTS, 34], ['Programs', '/programs', 34], ['Board', '/board', 40]] as const) {
-    test(`${name}: the strip and its tabs stay ${tall} px tall`, async ({ page }) => {
+  for (const [name, url, own] of [['Scripts', SCRIPTS, null], ['Programs', '/programs', null], ['Board', '/board', 32]] as const) {
+    test(`${name}: the strip and its tabs are ${own === null ? 'as high as a control' : `${own} px tall`}`, async ({ page }) => {
       await gotoHub(page, url);
+      const tall = own ?? (await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ctl-h'))));
       const all = await strips(page);
       expect(all.length).toBeGreaterThan(0);
       for (const s of all) {

@@ -233,7 +233,7 @@
   "peers.log.answerInNamed": "Respuesta a {{name}}",
   "peers.log.askedOutNamed": "Pregunta a {{name}}",
   "peers.log.mark": "De un Bot, no de una persona",
-  "peers.private": "Privado: solo tus otros Bots que permitiste pueden hacerle preguntas a este Bot, porque los visitantes están desactivados en su enlace. Puedes activarlos en su pestaña «Enlace y claves».",
+  "peers.private": "Los visitantes están desactivados en el enlace de este Bot: solo tus otros Bots que permitiste pueden preguntarle por ahí. Puedes activarlos en su pestaña «Enlace y claves».",
   "peers.end.answererPrivate": "{{answerer}} es privado: solo tus propios Bots que permitiste pueden hacerle preguntas. Para que también entren visitantes, activa los visitantes en su pestaña Enlace y claves.",
   "peers.end.linkOffDone": "Emparejamiento completo.",
   "peers.end.linkOffRestart": "Reinicia la conversación de {{name}} para activar la mensajería (Reiniciar ahora, en la página de ese Bot).",

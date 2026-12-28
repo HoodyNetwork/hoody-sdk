@@ -12,6 +12,8 @@
 // way to its chat. Opened again, the panel takes up the last chat of the computer. A preview goes on when the person
 // leaves the page to look at it, and is the panel's again when it is back (PreviewBar.tsx).
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { ThinkLevelField } from '../../agent/ThinkLevel';
+import { levelFor } from '../../agent/useChatThinking';
 import { Button } from '../../controls/Button';
 import { Link, TextButton } from '../../controls/Link';
 import { Select } from '../../forms/Select';
@@ -24,7 +26,7 @@ import { ServedSync } from './ServedSync';
 import type { KeepResult } from './apply';
 import { refOf } from './layoutSummary';
 import { afterKeep, holdPreview, PreviewBar, takeHeldPreview, type Previewing } from './PreviewBar';
-import { NO_NEEDS_YOU, type CardView as DesignView, type ChatPlace, type ConformNote, type DesignerSession, type Line, type MessageOutcome, type ModelChoice, type StartOutcome } from './session';
+import { NO_NEEDS_YOU, type CardView as DesignView, type ChatPlace, type ConformNote, type DesignerSession, type Level, type Line, type MessageOutcome, type ModelChoice, type StartOutcome } from './session';
 import s from './Panel.module.css';
 import panelStrings from './panel.strings.en.json';
 import lineStrings from './strings.en.json';
@@ -92,6 +94,8 @@ export function DesignerPanel({ session, preview, keep, onAiSettings, chatHref, 
 
   const [models, setModels] = useState<Models>({ k: 'loading' });
   const [spec, setSpec] = useState<string | undefined>(undefined);
+  /** How hard the model thinks; null: the chat taken up again does not say, so it keeps its own until one is picked. */
+  const [level, setLevel] = useState<Level | null>('');
   const [wish, setWish] = useState('');
   const [busySince, setBusySince] = useState<number | null>(null);
   const [shown, setShown] = useState<Shown>({ k: 'none' });
@@ -121,6 +125,8 @@ export function DesignerPanel({ session, preview, keep, onAiSettings, chatHref, 
     (el ?? root.current)?.focus({ preventScroll: true });
   });
 
+  /** How often the person picked a model or a level. */
+  const touched = useRef(0);
   // One number per send: a result that arrives after Cancel, a newer send or close is dropped.
   const attempt = useRef(0);
   const closed = useRef(false);
@@ -150,6 +156,7 @@ export function DesignerPanel({ session, preview, keep, onAiSettings, chatHref, 
       setShown({ k: 'none' });
       setNoPreview(false);
       setSpec(undefined);
+      setLevel('');
       setStartShown(null);
       setTalk('none');
       setSaid(null);
@@ -216,7 +223,9 @@ export function DesignerPanel({ session, preview, keep, onAiSettings, chatHref, 
 
   const list = models.k === 'ready' ? models.list : [];
   // Until the person picks one (or their last chat had one) it is the model a new chat takes here.
-  const picked = list.find((m) => (spec === undefined ? m.usual === true : m.spec === spec))?.spec;
+  const model = list.find((m) => (spec === undefined ? m.usual === true : m.spec === spec));
+  const picked = model?.spec;
+  const levels = model?.levels ?? [];
   const busy = busySince !== null;
   const hasCard = shown.k === 'outcome' && shown.out.k === 'card';
   const canSend = running && picked !== undefined && wish.trim() !== '' && !busy && !keeping;
@@ -235,6 +244,7 @@ export function DesignerPanel({ session, preview, keep, onAiSettings, chatHref, 
       }
       if (out.k === 'end' && MODEL_GONE.has(out.why)) {
         setSpec(undefined);
+        setLevel('');
         readModels();
       }
     },
@@ -254,7 +264,7 @@ export function DesignerPanel({ session, preview, keep, onAiSettings, chatHref, 
     setTalk((was) => (was === 'none' ? 'begun' : was));
     setNoPreview(false);
     setBusySince(Date.now());
-    void settle(mine, asked, session.send(wish, picked), true);
+    void settle(mine, asked, session.send(wish, picked, levels.length > 0 ? level ?? undefined : undefined), true);
   };
 
   // The last chat of this computer, taken up again: a design made before a reload, or an agent still at work. Read once
@@ -263,11 +273,16 @@ export function DesignerPanel({ session, preview, keep, onAiSettings, chatHref, 
     if (!running || !session.resume) return undefined;
     let on = true;
     const mine = attempt.current;
+    const before = touched.current;
     session.resume().then((r) => {
       if (!on || r === null || mine !== attempt.current) return;
       setTalk('begun');
       const its = r.spec;
-      if (its !== null) setSpec((was) => was ?? its);
+      // What the person picked meanwhile stays, the model and its level.
+      if (its !== null && touched.current === before) {
+        setSpec(its);
+        setLevel(r.level);
+      }
       if (r.running) setBusySince(Date.now());
       void settle(mine, r.wish, r.outcome, false);
     }, () => undefined);
@@ -294,6 +309,7 @@ export function DesignerPanel({ session, preview, keep, onAiSettings, chatHref, 
     setShown({ k: 'none' });
     setNoPreview(false);
     setWish('');
+    setLevel((was) => was ?? '');
   };
 
   // The documents whose keep had an uncertain outcome: Keep stays off for them in every later preview too (it may have
@@ -362,7 +378,9 @@ export function DesignerPanel({ session, preview, keep, onAiSettings, chatHref, 
 
   // A model change moves the session's attempt on: a message still in flight for the old model is dropped.
   const pick = (next: string) => {
+    touched.current += 1;
     if (next !== spec) session.changed();
+    if (next !== picked) setLevel((was) => levelFor(was ?? '', list.find((m) => m.spec === next)?.levels ?? []));
     setSpec(next);
   };
 
@@ -418,15 +436,25 @@ export function DesignerPanel({ session, preview, keep, onAiSettings, chatHref, 
           </div>
         </>
       ) : (
-        <Select
-          label={t('model.label')}
-          placeholder={t('model.placeholder')}
-          options={list.map((m) => ({ value: m.spec, label: m.label }))}
-          value={picked}
-          onChange={pick}
-          isDisabled={busy}
-          width="lg"
-        />
+        <>
+          <Select
+            label={t('model.label')}
+            placeholder={t('model.placeholder')}
+            options={list.map((m) => ({ value: m.spec, label: m.label }))}
+            value={picked}
+            onChange={pick}
+            isDisabled={busy}
+            width="lg"
+          />
+          {levels.length > 0 && (
+            <ThinkLevelField
+              levels={levels}
+              value={level}
+              onPick={(to) => { touched.current += 1; setLevel(levelFor(to, levels) as Level); }}
+              isDisabled={busy}
+            />
+          )}
+        </>
       )}
 
       <TextField

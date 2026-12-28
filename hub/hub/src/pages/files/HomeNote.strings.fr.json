@@ -1,0 +1,11 @@
+{
+  "gone": "{{computer}} indique {{home}} comme dossier personnel, mais ce dossier n’existe pas. Affiché à la place : {{folder}}.",
+  "refused": "{{computer}} indique {{home}} comme dossier personnel, mais ce dossier ne peut pas être lu. Affiché à la place : {{folder}}.",
+  "last.gone": "{{last}}, où vous étiez la dernière fois, n’existe plus. Affiché à la place : {{folder}}.",
+  "last.refused": "{{last}}, où vous étiez la dernière fois, ne peut pas être lu pour le moment. Affiché à la place : {{folder}}.",
+  "silent": "{{computer}} n’a pas encore indiqué son dossier personnel. Affiché en attendant : {{folder}}.",
+  "said": "Le dossier personnel de {{computer}} est {{home}}.",
+  "open": "Ouvrir le dossier personnel",
+  "top": "la racine",
+  "waits": "Ouverture de {{folder}} toujours en cours."
+}

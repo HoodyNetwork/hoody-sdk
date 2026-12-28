@@ -151,15 +151,17 @@ describe('computers: who can open (Permissions tab)', () => {
     expect(d).toHaveTextContent(strings['sum.projectToo']);
     // The plain summary, read from the rules: only the password group gets in, everyone else is kept out.
     expect(d).toHaveTextContent(strings['sum.only_one'].replace('{{groups}}', 'team'));
-    expect(d).toHaveTextContent(strings['acc.adv.kind.password']);
+    // The group reads as who it is, and what it can open names every port.
+    expect(d).toHaveTextContent(strings['acc.who.password'].replace('{{name}}', 'team'));
     expect(d).toHaveTextContent(strings['sum.hooks_one'].replace('{{count}}', '1'));
     expect(document.body.textContent).not.toContain('fixture-password-not-shown');
     expect(document.body.textContent).not.toContain('hooks.example');
-    expect(d).toHaveTextContent(strings['acc.adv.some'].replace('{{program}}', 'http'));
-    expect(d).not.toHaveTextContent(strings['acc.adv.none'].replace('{{program}}', 'http'));
-    // A Hoody program is named in its words, as the people list names it; a port name stays as written.
-    expect(d).toHaveTextContent(strings['acc.adv.some'].replace('{{program}}', strings['acc.p.prog.terminal']));
-    expect(d.textContent).not.toMatch(/terminal \(some\)/);
+    // A Hoody program is named in its words, as the people list names it.
+    expect(d).toHaveTextContent(strings['acc.who.opens'].replace('{{what}}', 'Terminal (1), Files, port 8080'));
+    expect(d.textContent).not.toMatch(/\(some\)/);
+    // The project's rules decide too: nothing here says what holds for the rest, and there is nothing to replace.
+    expect(d).not.toHaveTextContent(strings['acc.who.restDeny']);
+    expect(within(d).queryByRole('button', { name: strings['acc.rep.go'] })).toBeNull();
   });
 
   it('a group named after an id shows masked, never whole', async () => {
@@ -177,7 +179,7 @@ describe('computers: who can open (Permissions tab)', () => {
     expect(d).toHaveTextContent(strings['sum.projectToo']);
     // Its own IP rule stays shown, as what its own rules say.
     expect(d).toHaveTextContent(strings['sum.ownLead']);
-    expect(d).toHaveTextContent('203.0.113.7/32');
+    await waitFor(() => expect(d).toHaveTextContent(strings['acc.who.you'].replace('{{ip}}', '203.0.113.7')));
   });
 
   it('reopening: a re-read that fails shows the error, never the earlier answer as current', async () => {

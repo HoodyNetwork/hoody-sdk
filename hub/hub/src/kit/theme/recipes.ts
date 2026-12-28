@@ -190,6 +190,6 @@ export const DEPTH_NAMES = ['--sh-2', '--sh-control', '--sh-surface', '--sh-tog'
 /** The type sizes and shorthands the scale multiplies (Hoody's px values, scaled and rounded to 0.01 px). */
 export const TYPE_SIZES = ['--fs-2xl', '--fs-bubble', '--fs-lg', '--fs-md', '--fs-sm', '--fs-tag', '--fs-xl', '--fs-xs'] as const;
 export const TYPE_SHORTHANDS = [
-  '--t-body', '--t-body-strong', '--t-display', '--t-group', '--t-heading', '--t-label', '--t-mono', '--t-price', '--t-readout', '--t-section', '--t-small',
-  '--t-stat', '--t-title',
+  '--t-body', '--t-body-strong', '--t-display', '--t-group', '--t-heading', '--t-hour', '--t-label', '--t-mono', '--t-price', '--t-readout', '--t-section',
+  '--t-small', '--t-stat', '--t-title',
 ] as const;

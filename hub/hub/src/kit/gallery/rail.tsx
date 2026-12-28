@@ -7,6 +7,8 @@
 // The main region is a kit ContentRegion, the `content` container its rules read, as the AI tab's: its section's
 // ActionBar folds its secondaries into ⋯ exactly when that region's `@container content (width < 600px)` rules apply
 // (rail.spec.ts checks the two agree at 1440, 900 and 390).
+// `&focus=1` puts Focus mode's slim line (FocusLine) in the page header's place and a PaneGrip at the page's start, on the
+// line between the two: its press takes the rail to its least width and back.
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createColumnHelper } from '@tanstack/react-table';
 import { LinkButton } from '../controls/Button';
@@ -14,7 +16,9 @@ import { DataTable } from '../data/DataTable';
 import { InlineActions, SuggestionActions } from '../layouts/anatomy/ActionBar';
 import { AnatomySection } from '../layouts/anatomy/Section';
 import { ContentRegion } from '../layouts/ContentRegion';
+import { FocusLine } from '../layouts/FocusLine';
 import { PageHeader } from '../layouts/PageHeader';
+import { PaneGrip } from '../layouts/PaneGrip';
 import { PaneSeparator, useElementWidth, usePaneWidth, type PaneRange } from '../layouts/PaneSeparator';
 import { RailFoot, RailFrame, RailNav, RailPane, RailSubnav } from '../layouts/RailPane';
 import { useContainerNarrow } from '../media';
@@ -63,6 +67,8 @@ export function GalleryRail() {
   // `&select=1`: the rail's list selects: on a coarse pointer its lead column takes the 44
   // check, clear of the row text.
   const [selectParam] = useSearchParam('select');
+  const [focusParam, setFocusParam] = useSearchParam('focus');
+  const focus = focusParam === '1';
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
   const narrow = useContainerNarrow(NARROW);
   // `&strip=1` asks for the whole-screen rail at any width; below NARROW it is the only way the rail fits.
@@ -79,6 +85,7 @@ export function GalleryRail() {
     return { min: RANGE.min, max, def: Math.min(RANGE.def, max) };
   }, [room]);
   const shown = Math.min(railW, range.max);
+  const least = shown === range.min;
   // The rail's list is a kit DataTable in list presentation: inside a RailPane it takes the rail grid and scrolls itself.
   const columns = useMemo(() => [col.accessor('n', { header: t('list.label'), cell: (c) => t('list.item', { n: String(c.getValue()) }) })], [t]);
   const sub = (
@@ -139,8 +146,23 @@ export function GalleryRail() {
       )}
       {(!strip || mainOnly) && (
         <ContentRegion>
+          {focus && !strip && (
+            <div className={g.railGrip}>
+              <PaneGrip
+                label={t(least ? 'foot.reset' : 'grip.least')}
+                folded={least}
+                onToggle={() => setRailW(least ? RANGE.def : range.min)}
+                dir={1}
+                value={shown}
+                range={range}
+                onChange={setRailW}
+              />
+            </div>
+          )}
           <div className={g.railMain}>
-            <PageHeader title={t('main.title')} subtitle={t('main.subtitle', { rail: String(shown), room: String(room ?? 0) })} />
+            {focus
+              ? <FocusLine title={t('foot.where')} waitingLabel={t('foot.note')} waitingName={t('foot.note')} onWaiting={() => undefined} leaveLabel={t('focus.leave')} onLeave={() => setFocusParam(undefined)} />
+              : <PageHeader title={t('main.title')} subtitle={t('main.subtitle', { rail: String(shown), room: String(room ?? 0) })} />}
             <AnatomySection
               id="fold"
               title={t('fold.title')}

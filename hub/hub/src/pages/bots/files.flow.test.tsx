@@ -60,7 +60,7 @@ describe('sending Bot files', () => {
     expect(calls.filter((c) => c.method === 'GET')).toHaveLength(2);
   });
 
-  it('adds a file in Say, shows a named refusal, and enables Send without text', async () => {
+  it('adds a file in Say, shows a named refusal, and sends without text once the person goes on without the refused one', async () => {
     onFetch(() => ({ status: 202, body: { message_id: 'msg-1', state: 'posted', turn_id: 'turn-1', files: [logFile] } }));
     const bot = viewOf({ id: 'chief', uid: 'bot-1', name: 'Chief', files: policy, turn_running: false, queued: 0 }, key);
     const { container } = render(<Say bot={bot} botKey={key} fileCap />, { wrapper: CoreQueryProvider });
@@ -68,6 +68,9 @@ describe('sending Bot files', () => {
     fireEvent.change(picker, { target: { files: [new File(['hi'], 'notes.txt'), new File(['%PDF-1.7'], 'scan.pdf')] } });
     expect(await screen.findByText('notes.txt')).toBeInTheDocument();
     expect(screen.getByText(strings['files.refuse.type'].replace('{{name}}', 'scan.pdf'))).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: strings['say.send'] }));
+    expect(calls.filter((c) => c.method === 'POST')).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Go on without scan.pdf' }));
     await userEvent.click(screen.getByRole('button', { name: strings['say.send'] }));
     // Taken: the box is empty again, and says nothing more (the conversation shows the message).
     await waitFor(() => expect(screen.queryByText('notes.txt')).toBeNull());

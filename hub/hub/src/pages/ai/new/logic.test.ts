@@ -12,9 +12,8 @@ import {
   FIRST, agentLine, agentName, approvalsStart, claudeReady, defaultAgent, defaultModel, folderChoices, folderName, folderOk, foldersOf, homeOf, linkedAgent, noModelReady, otherAgents, parseRemembered,
   pickFilterValues, pickRows, reconcileAgent, rememberedOf,
   claudeModelFor, claudeView, memberOf, startOptsOf, withPicks, type Choices,
-  modelName,
 } from './logic';
-import { planStands } from '@kit';
+import { modelName, planStands } from '@kit';
 
 const row = (name: string, o: Partial<AgentRow> = {}): AgentRow => ({
   name, description: '', path: '', provenance: 'shipped default (embedded)', provenanceRaw: 'shipped default (embedded)', productOwned: false, yours: false,
@@ -343,7 +342,10 @@ describe('startOptsOf: what a start is handed', () => {
   });
 });
 
-describe('modelName, the chip', () => {
+describe('the chip\'s model name: the kit\'s one function, before the computer\'s models are read', () => {
+  it('Hoody Free has its name from the first moment, never its id', () => {
+    expect(modelName(null, providers.FREE, 'A model')).toBe(providers.FREE_NAME);
+  });
   it('a Hoody AI spec with no name to show reads the word, never the spec', () => {
     expect(modelName(null, 'hoody-ai/upstream', 'A model')).toBe('A model');
     expect(modelName(null, 'hoody-ai/hoody-fast', 'A model')).toBe('hoody-fast');

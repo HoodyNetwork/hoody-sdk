@@ -84,6 +84,13 @@ const listeners = new Set<() => void>();
 const notify = () => {
   for (const f of [...listeners]) f();
 };
+const endings = new Set<(key: string) => void>();
+/** Calls `f` with the chat (account|computer|realm|conversation, the key useAgentSettings has too) whenever a change of its model or
+ *  agent ended, proven or refused: what stands on the chat's model reads it again. Returns the end of it. */
+export function onLiveEnded(f: (key: string) => void): () => void {
+  endings.add(f);
+  return () => { endings.delete(f); };
+}
 /** Put `a` at `key`, replacing `prev` only while `prev` is still the attempt there (null: only when there is none). */
 function settle(key: string, prev: Attempt | null, next: Attempt | null) {
   if ((attempts.get(key) ?? null) !== prev) return;
@@ -91,6 +98,7 @@ function settle(key: string, prev: Attempt | null, next: Attempt | null) {
   else attempts.delete(key);
   epochs.set(key, epochOf(key) + 1);
   notify();
+  if (!next) for (const f of [...endings]) f(key);
 }
 /** Tests only: forget every attempt. */
 export function forgetLiveAttempts() {

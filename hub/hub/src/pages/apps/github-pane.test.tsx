@@ -481,7 +481,8 @@ describe('gates the card cannot decide, and batches', () => {
     // The button came where Take over stood: a press in its first moment counts for nothing.
     fireEvent.click(allow);
     expect(io.of('confirm')).toHaveLength(0);
-    await new Promise((r) => setTimeout(r, GATE_ARM.ms + 50));
+    // Some room: a frame that takes long starts the moment again (kit useGateArm).
+    await new Promise((r) => setTimeout(r, GATE_ARM.ms + 400));
     fireEvent.click(allow);
     await waitFor(() => expect(io.of('confirm')).toHaveLength(1));
     expect(io.of('confirm')[0]!.args[1]).toMatchObject({ gate_id: 'gate-5', approved: true, lease_generation: 7 });

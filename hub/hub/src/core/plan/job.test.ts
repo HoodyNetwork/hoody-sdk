@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Settled } from '../providers/types';
 import { CALLBACK, MARK_FAILED, MARK_OK, MARK_PASTE, MARK_URL } from './agyLink';
 import { CODE_PAGES } from './claudeLink';
-import { CODE_READS, createPlanJob, installTrouble, codeTurn, INSTALL_MS, LINK_MS, LINK_READS, promptBack, type PlanDeps } from './job';
-import { COMMANDS } from './read';
+import { CODE_READS, createPlanJob, installTrouble, codeTurn, INSTALL_MS, LINK_MS, LINK_READS, OUT_AFTER_MS, OUT_UNSEEN_MS, planOver, promptBack, UPDATE_LOOKS, type PlanDeps } from './job';
+import { COMMANDS, UPDATE } from './read';
 
 // Put together here, so no line of this file looks like a real address, code or key.
 const link = (name: string) => `https://claude.com/cai/oauth/authorize?${new URLSearchParams({ client_id: 'made-up', response_type: 'code', redirect_uri: CODE_PAGES[0]!, state: name }).toString()}`;
@@ -19,6 +19,9 @@ const PROMPT = 'Paste code here if prompted > ';
 const AGY_LOGIN = "'/hoody/plugins/agent/hoody-claude-acp' agy login";
 const GOOGLE = `https://accounts.google.com/o/oauth2/v2/auth?client_id=1234-abc.apps.googleusercontent.com&redirect_uri=${encodeURIComponent(CALLBACK)}&response_type=code&scope=openid&state=s123&code_challenge=c&code_challenge_method=S256`;
 const GOOGLE_CODE = ['4', '0AeanS0madeup'].join('/');
+
+/** The sign-in command of a Claude Code that its maker's installer put into the user's home. */
+const HOME_CLAUDE = '/home/ada/.local/bin/claude auth login';
 
 /** A computer: its Claude Code (or Google's program), its terminal, and what a person's terminal would show. */
 function world(row: Partial<Record<string, unknown>> = {}, member: 'claude' | 'antigravity' = 'claude') {
@@ -52,8 +55,8 @@ function world(row: Partial<Record<string, unknown>> = {}, member: 'claude' | 'a
       termWait: async () => ok(),
       termWrite: async (_o, input) => {
         w.typed.push(input);
-        if (input === COMMANDS.install) w.out += `${input}\r\n`;
-        else if (input === COMMANDS.login) w.out += `${input}\r\nIf the browser didn't open, visit: ${w.link}\r\n${PROMPT}`;
+        if (input === COMMANDS.install || input === UPDATE) w.out += `${input}\r\n`;
+        else if (input === COMMANDS.login || input === HOME_CLAUDE) w.out += `${input}\r\nIf the browser didn't open, visit: ${w.link}\r\n${PROMPT}`;
         else if (input === AGY_LOGIN) w.out += `${input}\r\n${MARK_URL} ${GOOGLE}\r\n${MARK_PASTE}\r\n`;
         return ok();
       },
@@ -164,6 +167,28 @@ describe('from the press to the link, and the code', () => {
     expect(job.view().at).toBe('done');
     // Its terminal is closed with it.
     expect(w.closed).toEqual(w.made);
+  });
+
+  it('installed in the home folder: the command with its full path is typed, and the link and the code work as ever', async () => {
+    const { w, job } = world({ login_hint: HOME_CLAUDE });
+    job.start();
+    await wait(LINK_MS);
+    expect(job.view()).toMatchObject({ at: 'link', url: LINK, code: 'open' });
+    const sent = job.send(CODE);
+    await wait(300);
+    expect(await sent).toBe('taken');
+    expect(w.typed).toEqual([HOME_CLAUDE, CODE, '\r']);
+  });
+
+  it('any other command the agent names is never typed', async () => {
+    for (const hint of ['claude login', '/tmp/claude auth login', '/home/ada/.local/bin/claude auth login; ls', '/home/$(id)/.local/bin/claude auth login',
+      '/home/../.local/bin/claude auth login', '.local/bin/claude auth login', "'/home/ada/.local/bin/claude' auth login", `${HOME_CLAUDE}\n`]) {
+      const { w, job } = world({ login_hint: hint });
+      job.start();
+      await wait(LINK_MS);
+      expect(w.typed, hint).toEqual([]);
+      expect(job.view().at, hint).toBe('problem');
+    }
   });
 
   it('the program is missing: it is installed first, in the same press, and the sign-in goes on in that terminal', async () => {
@@ -710,6 +735,218 @@ describe('nobody shows it', () => {
     job.watch();
     expect(job.view()).toMatchObject({ at: 'link', url: LINK });
     expect(w.made).toHaveLength(1);
+  });
+});
+
+describe('a Claude Code too old for a Bot: updated by the same press', () => {
+  const OLD = { version: '2.1.220', logged_in: 'logged_in' };
+  const NEW = '2.1.355';
+  /** npm is through, and the terminal is at its prompt again. */
+  const ends = (w: ReturnType<typeof world>['w'], version: string | undefined = NEW) => {
+    w.out += 'npm warn allow-scripts 1 package has install scripts\r\nchanged 3 packages in 15s\r\nada@atlas:~$ ';
+    w.row.version = version;
+  };
+
+  it('wanted for a Bot, signed in: updated, no new sign-in, then done', async () => {
+    const { w, job, done } = world(OLD);
+    job.start(false, 'bot');
+    await wait(INSTALL_MS);
+    expect(job.view()).toMatchObject({ at: 'working', doing: 'update' });
+    expect(w.typed).toEqual([UPDATE]);
+    ends(w);
+    await wait(2 * INSTALL_MS);
+    expect(job.view().at).toBe('done');
+    expect(job.view().old).toBeUndefined();
+    expect(w.typed).toEqual([UPDATE]);
+    expect(w.closed).toEqual(w.made);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it('signed out too: updated first, and the sign-in goes on in that terminal', async () => {
+    const { w, job } = world({ version: '2.1.305' });
+    job.start(false, 'bot');
+    await wait(INSTALL_MS);
+    ends(w);
+    await wait(2 * INSTALL_MS + LINK_MS);
+    expect(w.typed).toEqual([UPDATE, COMMANDS.login]);
+    expect(job.view()).toMatchObject({ at: 'link', url: LINK });
+    expect(w.made).toHaveLength(1);
+  });
+
+  it.each([['new enough', '2.1.306'], ['newer', '2.2.0'], ['a next major', '3.0.0'], ['not named', undefined], ['not readable', 'Claude Code (custom)']])('%s (%s): nothing is typed', async (_n, version) => {
+    const { w, job } = world({ ...OLD, version });
+    job.start(false, 'bot');
+    await wait(INSTALL_MS);
+    expect(job.view().at).toBe('done');
+    expect(w.made).toEqual([]);
+  });
+
+  it('for an ordinary chat it is left alone, and done says so; a Bot then has it updated', async () => {
+    const { w, job } = world(OLD);
+    job.start();
+    await wait(1);
+    expect(job.view()).toMatchObject({ at: 'done', old: true });
+    expect(w.made).toEqual([]);
+    // A chat's own late read ends nothing; a Bot's does.
+    expect(planOver(job.view(), 2)).toBe(false);
+    expect(planOver(job.view(), 2, true)).toBe(true);
+    job.reset();
+    expect(job.view().old).toBeUndefined();
+    job.start(false, 'bot');
+    await wait(INSTALL_MS);
+    expect(w.typed).toEqual([UPDATE]);
+  });
+
+  it('pressed for a Bot while the sign-in for a chat is on: one sign-in, then the update, then done', async () => {
+    const { w, job } = world({ version: '2.1.220' });
+    job.start(false, 'chat');
+    await wait(LINK_MS);
+    job.start(false, 'bot');
+    expect(w.typed).toEqual([COMMANDS.login]);
+    w.row.logged_in = 'logged_in';
+    await wait(5 * LINK_MS);
+    expect(w.typed).toEqual([COMMANDS.login, UPDATE]);
+    ends(w);
+    await wait(2 * INSTALL_MS);
+    expect(job.view()).toMatchObject({ at: 'done' });
+    expect(job.view().old).toBeUndefined();
+  });
+
+  it('the end of the terminal is not to be seen: the new version, found a few times in a row, is enough', async () => {
+    const { w, job } = world(OLD);
+    job.start(false, 'bot');
+    await wait(INSTALL_MS);
+    w.out += 'changed 3 packages\r\nanother prompt> ';
+    w.row.version = NEW;
+    await wait(2 * INSTALL_MS);
+    expect(job.view()).toMatchObject({ at: 'working', doing: 'update' });
+    await wait(2 * UPDATE_LOOKS * INSTALL_MS);
+    expect(job.view().at).toBe('done');
+  });
+
+  it('through, and the computer still runs the old one: said with its version, and never typed again by itself', async () => {
+    const { w, job } = world(OLD);
+    job.start(false, 'bot');
+    await wait(INSTALL_MS);
+    ends(w, '2.1.220');
+    await wait((UPDATE_LOOKS + 1) * INSTALL_MS);
+    expect(job.view()).toMatchObject({ at: 'problem', why: 'inWay', version: '2.1.220' });
+    await wait(60_000);
+    expect(w.typed).toEqual([UPDATE]);
+    // Removed by hand: the same press goes on.
+    w.row.version = NEW;
+    job.start(false, 'bot');
+    await wait(1);
+    expect(job.view().at).toBe('done');
+    expect(job.view().version).toBeUndefined();
+  });
+
+  it('a program the person chose (no install command of the agent): nothing is typed, and it is said', async () => {
+    const { w, job } = world({ ...OLD, install_hint: '' });
+    job.start(false, 'bot');
+    await wait(INSTALL_MS);
+    expect(job.view()).toMatchObject({ at: 'problem', why: 'ownCopy' });
+    expect(job.view().path).toBeUndefined();
+    expect(w.made).toEqual([]);
+  });
+
+  it.each([['today\'s agent', 'sudo npm install -g @anthropic-ai/claude-code'], ['the next one', 'sudo npm install -g @anthropic-ai/claude-code@latest']])('the command as %s names it: updated', async (_who, hint) => {
+    const { w, job } = world({ ...OLD, install_hint: hint });
+    job.start(false, 'bot');
+    await wait(INSTALL_MS);
+    expect(w.typed).toEqual(['sudo npm install -g @anthropic-ai/claude-code@latest']);
+  });
+
+  it.each(['sudo npm install -g @anthropic-ai/claude-code@2.1.306', 'npm install -g @anthropic-ai/claude-code@latest', ' sudo npm install -g @anthropic-ai/claude-code@latest', 'sudo npm install -g @anthropic-ai/claude-code@latest && true'])('any other command (%s): nothing is typed', async (hint) => {
+    const { w, job } = world({ ...OLD, install_hint: hint });
+    job.start(false, 'bot');
+    await wait(INSTALL_MS);
+    expect(job.view()).toMatchObject({ at: 'problem', why: 'ownCopy' });
+    expect(w.made).toEqual([]);
+  });
+
+  describe('an agent that says itself what does not run on it', () => {
+    const SAYS = { ...OLD, install_state: 'unsupported_version', min_version: '2.1.306', min_version_for: ['bots', 'step_limit'], cli_path: '/home/ada/.local/bin/claude' };
+
+    it('an ordinary chat goes on, nothing is typed; a Bot\'s press updates it, by the command the agent names', async () => {
+      const { w, job } = world({ ...SAYS, install_hint: UPDATE });
+      job.start(false, 'chat');
+      await wait(1);
+      expect(job.view()).toMatchObject({ at: 'done', old: true });
+      expect(w.typed).toEqual([]);
+      job.start(false, 'bot');
+      await wait(INSTALL_MS);
+      expect(w.typed).toEqual([UPDATE]);
+      w.row.install_state = 'ok';
+      delete w.row.min_version_for;
+      ends(w, NEW);
+      await wait(2 * INSTALL_MS);
+      expect(job.view().at).toBe('done');
+      expect(job.view().old).toBeUndefined();
+    });
+
+    it('no command (npm would renew another copy): nothing is typed, and it is said where the one in use is', async () => {
+      const { w, job } = world({ ...SAYS, install_hint: undefined });
+      job.start(false, 'bot');
+      await wait(INSTALL_MS);
+      expect(job.view()).toMatchObject({ at: 'problem', why: 'ownCopy', path: '/home/ada/.local/bin/claude' });
+      expect(w.made).toEqual([]);
+    });
+  });
+
+  it('npm fails: said, and nothing is done', async () => {
+    const { w, job, done } = world(OLD);
+    job.start(false, 'bot');
+    await wait(INSTALL_MS / 2);
+    w.out += 'npm error code ENOSPC\r\nada@atlas:~$ ';
+    await wait(INSTALL_MS);
+    expect(job.view()).toMatchObject({ at: 'problem', why: 'installFailed' });
+    expect(done).not.toHaveBeenCalled();
+  });
+
+  it('a Bot\'s turn was refused as too old and no version can be read: updated all the same, once', async () => {
+    const { w, job } = world({ logged_in: 'logged_in' });
+    job.start(false, 'stuck');
+    await wait(INSTALL_MS);
+    expect(w.typed).toEqual([UPDATE]);
+    ends(w, undefined);
+    await wait(2 * INSTALL_MS);
+    expect(job.view().at).toBe('done');
+    expect(w.typed).toEqual([UPDATE]);
+  });
+});
+
+describe('planOver: which read ends a sign-in that was done here', () => {
+  const done = { at: 'done', why: null, doneAt: 1_000_000 } as const;
+  it('never one that began before it was done, nor one that only lags behind it', () => {
+    expect(planOver(done, 999_000)).toBe(false);
+    expect(planOver(done, 1_000_001)).toBe(false);
+    expect(planOver({ ...done, seenAt: 1_002_000 }, 1_000_500)).toBe(false);
+    expect(planOver({ ...done, seenAt: 1_002_000 }, 1_002_000 + OUT_AFTER_MS)).toBe(false);
+  });
+  it('one well after the newest that knew of it, or long after a sign-in no read ever knew of', () => {
+    expect(planOver({ ...done, seenAt: 1_002_000 }, 1_002_001 + OUT_AFTER_MS)).toBe(true);
+    expect(planOver(done, 1_000_001 + OUT_UNSEEN_MS)).toBe(true);
+  });
+  it('a sign-in that could not be told is over by any later one; one under way by none', () => {
+    expect(planOver({ at: 'problem', why: 'unsure', doneAt: 1_000_000 }, 1_000_001)).toBe(true);
+    expect(planOver({ at: 'link', why: null, doneAt: null }, 9_000_000)).toBe(false);
+  });
+  it('the job keeps the newest read that knew of it, never one from before, and forgets it with the sign-in', async () => {
+    const { job } = world({ logged_in: 'logged_in' });
+    job.heard(5);
+    expect(job.view().seenAt).toBeUndefined();
+    job.start();
+    await wait(1);
+    expect(job.view().at).toBe('done');
+    job.heard(0);
+    expect(job.view().seenAt).toBeUndefined();
+    job.heard(7);
+    job.heard(5);
+    expect(job.view().seenAt).toBe(7);
+    job.reset();
+    expect(job.view()).toMatchObject({ at: 'idle', doneAt: null });
+    expect(job.view().seenAt).toBeUndefined();
   });
 });
 

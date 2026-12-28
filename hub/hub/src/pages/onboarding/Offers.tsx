@@ -37,6 +37,17 @@ export function useOnSale(show: boolean): boolean {
   return !show || (shared && reads.shared.state !== 'none') || (metal && reads.metal.state !== 'none');
 }
 
+/** The offer the page's accent stands on: the first one there is something to buy from. The button of a step above the
+ *  offers that leads to the same place (Home's Start here), or null with nothing to buy. `show`: as useOnSale's. */
+export function useFirstOffer(show: boolean): { label: string; href: string } | null {
+  const t = useStrings(strings);
+  const { shared, metal } = useOfferWays();
+  const reads = useOffers(show && shared, show && metal);
+  if (!show) return null;
+  if (shared && reads.shared.state !== 'none') return { label: t('offer.shared.go'), href: billing.view('plans') };
+  return metal && reads.metal.state !== 'none' ? { label: t('offer.metal.go'), href: billing.servers() } : null;
+}
+
 /** The setup card's title and line where the offers are what it is about (an account asked for an invite code), what a
  *  code gives, and the words of the press that leads to its field. */
 export function useOfferWords(): { title: string; body: string; code: string; haveCode: string } {

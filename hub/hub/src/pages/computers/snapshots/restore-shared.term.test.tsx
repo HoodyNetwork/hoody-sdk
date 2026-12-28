@@ -22,6 +22,12 @@ async function find(role: Role, name: string | RegExp): Promise<SemNode> {
 const ROW = new RegExp(`^${strings['snap.row.restore']}(?! computer$)`);
 /** The page's own column as one line: the menu beside it, borders and wrapping dropped, so the sentence reads whole. */
 const words = (frame: string): string => frame.split('\n').map((l) => l.slice(l.indexOf('│') + 1)).join(' ').replace(/[│┃┌┐└┘─█▀▄]/g, ' ').replace(/\s+/g, ' ');
+/** The words inside the question's own box as one line, without the page that shows beside it. */
+const question = (frame: string): string => {
+  const lines = frame.split('\n');
+  const top = lines.find((l) => /┌─+┐/.test(l)) ?? '';
+  return lines.map((l) => l.slice(top.indexOf('┌') + 1, top.indexOf('┐'))).join(' ').replace(/\s+/g, ' ');
+};
 
 for (const [cols, rows] of [[120, 60], [80, 60]] as const) {
   test(`${cols}x${rows}: a restore refused for a shared folder shows the whole sentence and holds nothing`, async () => {
@@ -39,7 +45,10 @@ for (const [cols, rows] of [[120, 60], [80, 60]] as const) {
     });
     await s.settle();
     act(await find('button', ROW), 'press');
-    await s.settle();
+    const asked = await s.settle();
+    await find('button', strings['restore.go']);
+    // The question about a running computer says what the restore stops, whole at both widths.
+    expect(question(asked), asked).toContain(strings['restore.restarts']);
     act(await find('button', strings['restore.go']), 'press');
     let frame = await s.settle();
     for (let i = 0; i < 8 && !frame.includes('Nothing was restored'); i++) frame = await s.settle();

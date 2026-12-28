@@ -19,7 +19,7 @@
 // row no PUT of which went out reads "Not sent". A row is "saved" only when the read-back list shows this import's
 // write id ("Confirmed saved"); before that it is "sent". The result shows in the dialog only (rows and the summary, no
 // toast); a dialog closed before it shows reports through the page band. Both use these words.
-import { Band, Button, Checkbox, Dialog, Facts, FileButton, ItemList, OutcomeBanner, Row, SecretInput, Stack, SubSection, TextButton, Track, TrackStep, Verdict, useStrings, type ActionSpec, type Fact, type ItemProps, type Tone } from '@kit';
+import { Band, Button, Checkbox, Dialog, Facts, FileButton, ItemList, OutcomeBanner, Row, SecretInput, Stack, SubSection, TextButton, Track, TrackStep, Verdict, keepUnits, useStrings, type ActionSpec, type Fact, type ItemProps, type Tone } from '@kit';
 import { capture, type HubError } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { canEncrypt } from '../crypto';
@@ -492,7 +492,7 @@ export function ImportDialog({ isOpen, onOpenChange, partition, partitionName, s
   const minutes = expectedMinutes(plan.length);
   const problemText = (p: InputProblem): string =>
     p.why === 'size'
-      ? t('import.size', { kb: Math.ceil(p.bytes / 1024) })
+      ? keepUnits(t('import.size', { kb: Math.ceil(p.bytes / 1024) }))
       : p.why === 'quote'
         ? t('import.quote', { line: p.line })
         : p.why === 'rows'

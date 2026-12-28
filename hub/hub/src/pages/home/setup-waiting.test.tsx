@@ -46,8 +46,18 @@ afterEach(() => {
 
 const link = (name: string | RegExp) => screen.queryByRole('link', { name });
 const button = (name: string) => screen.queryByRole('button', { name });
-const plansLink = () => link(onboardingStrings['offer.shared.go']);
-const metalLink = () => link(onboardingStrings['offer.metal.go']);
+// The offers of the panel; the first of them is the page's one accent.
+const offer = (name: string) => within(document.querySelector('[data-setup="waiting"]') as HTMLElement).queryByRole('link', { name });
+const plansLink = () => offer(onboardingStrings['offer.shared.go']);
+const metalLink = () => offer(onboardingStrings['offer.metal.go']);
+const accents = () => [...document.querySelectorAll('a[data-variant="primary"], button[data-variant="primary"]')];
+const stepButtons = () => [...document.querySelectorAll('[data-step="server"] a, [data-step="server"] button')];
+/** The one accent stands at the first offer and leads to `href`; the first step has no button. */
+function offerLeadsTo(href: string): void {
+  expect(accents().map((x) => x.getAttribute('href'))).toEqual([href]);
+  expect(accents()[0]!.closest('[data-offers]')).not.toBeNull();
+  expect(stepButtons()).toEqual([]);
+}
 
 describe('home: on the list for a free server', () => {
   it('says it once: title, body, the email line; the Guide, and under them the paid servers with the one accent', async () => {
@@ -68,7 +78,7 @@ describe('home: on the list for a free server', () => {
     // Who buys keeps the place in line, and the card says so.
     expect(screen.getByText(onboardingStrings['plans.notice'])).toBeInTheDocument();
     // One accent on the screen, and one way to the Guide (the fits-together card's link stays out).
-    expect(document.querySelectorAll('a[data-variant="primary"], button[data-variant="primary"]')).toHaveLength(1);
+    offerLeadsTo('#/billing?view=plans');
     // Both are worded "Read the Guide", so it is counted: the panel's own and no second.
     expect(screen.getAllByText(strings['intro.guide'])).toHaveLength(1);
   });
@@ -149,6 +159,7 @@ describe('home: on the list for a free server', () => {
     expect(link(strings['setup.waiting.guide'])).not.toBeNull();
     expect(plansLink()).toBeNull();
     expect(metalLink()).not.toBeNull();
+    offerLeadsTo('#/billing?view=servers');
   });
 
   it('a framed page sees no paid servers', async () => {
@@ -157,6 +168,27 @@ describe('home: on the list for a free server', () => {
     await screen.findByText(strings['setup.waiting.title']);
     expect(plansLink()).toBeNull();
     expect(metalLink()).toBeNull();
+    expect(stepButtons()).toEqual([]);
+  });
+
+  it('with the Start here card hidden the accent stays at the first offer', async () => {
+    gate.startHidden = true;
+    await renderPage(page, { state: 'waiting', realm: 'all', rules: counting });
+    await screen.findByText(strings['setup.waiting.title']);
+    expect(accents()).toEqual([plansLink()]);
+  });
+
+  // Every state whose way on is a paid server: the button stands at the offers alone.
+  it.each(['invite', 'inviteFailed', 'capacity', 'held', 'heldEnded', 'review', 'reviewDenied', 'emailChange', 'checkWaiting', 'checkPassed'])('%s: the first offer holds the one accent, to the shared plans, and the first step has no button', async (state) => {
+    await renderPage(page, { state, realm: 'all', rules: counting });
+    await waitFor(() => expect(document.querySelector('[data-step="server"]')).not.toBeNull());
+    await waitFor(() => offerLeadsTo('#/billing?view=plans'));
+  });
+
+  it.each([['heldClaim', 'setup.heldClaim.claim'], ['checkRequired', 'setup.check.start']] as const)('%s: the state\'s own next step keeps the one accent', async (state, words) => {
+    await renderPage(page, { state, realm: 'all', rules: counting });
+    await screen.findByRole('button', { name: strings[words] });
+    expect(accents().map((x) => x.textContent)).toEqual([strings[words]]);
   });
 
   it('a return to the page reads again; once the free server is owned the panel goes (no polling meanwhile)', async () => {

@@ -45,13 +45,12 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 780 }])
         }
       });
 
-test('the keyboard alone lands on the section: type, Down to the first result, Enter', async ({ page }) => {
+test('the keyboard alone lands on the section: type, Enter (the first result is chosen already)', async ({ page }) => {
   test.setTimeout(120_000);
   await gotoHub(page, '/home');
   const palette = await openPalette(page);
   await palette.getByRole('searchbox').fill('pascode'); // one typo
   await expect(palette.getByRole('menuitem').first()).toHaveText(/^Passcode lock/, { timeout: 15_000 }); // Enter below opens the top row, so check that one
-  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(palette).toBeHidden();
   await expect.poll(() => page.evaluate(() => location.hash), { timeout: 15_000 }).toBe('#/account?section=passcode');

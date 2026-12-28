@@ -25,9 +25,13 @@ export interface ReadActions {
   onFile(e: Entry): void;
   /** The pane bar's Find button; `compact`: its icon only, the label kept as its name and tooltip (a narrow bar). */
   findButton(compact: boolean): ReactNode;
+  /** Opens Find below the folder shown with these words, already looking (the page with one search field). */
+  findBelow(words: string): void;
   /** The pane bar's Run here items for the folder shown (Open terminal here, Launch an app here…), in the bar's More
    *  menu; none where nothing runs there. */
   runHereItems(): RowActionEntry[];
+  /** Opens a terminal in the folder shown, as Open terminal here does; null where nothing runs there. */
+  terminalHere: (() => void) | null;
   /** The open drawer, if any. */
   overlay: ReactNode;
 }
@@ -50,7 +54,7 @@ export function useReadActions({ c, path, canChange, onMove, taken = [], ask }: 
   const t = useStrings(strings);
   const ta = useStrings(archiveStrings);
   // A drawer belongs to the computer it opened on: another computer in this pane (a pick, a realm switch) shows none.
-  type Open = { kind: 'preview'; file: PreviewFile; entry?: Pick<Entry, 'type' | 'exec'> } | { kind: 'find'; base: string } | { kind: 'archive' | 'extract'; file: PreviewFile };
+  type Open = { kind: 'preview'; file: PreviewFile; entry?: Pick<Entry, 'type' | 'exec'> } | { kind: 'find'; base: string; words?: string } | { kind: 'archive' | 'extract'; file: PreviewFile };
   const [held, setHeld] = useState<(Open & { on: string }) | null>(null);
   const open = held && held.on === c.id ? held : null;
   const setOpen = (o: Open | null) => setHeld(o ? { ...o, on: c.id } : null);
@@ -153,6 +157,8 @@ export function useReadActions({ c, path, canChange, onMove, taken = [], ask }: 
       : <Button size="toolbar" icon="search" onPress={find}>{t('action.find')}</Button>;
   };
 
+  const findBelow = (words: string) => setOpen({ kind: 'find', base: path, words });
+
   // The current folder as Open with takes it (the pane bar's Run here ▾).
   const here = (): OwFile => owFile(path, partsOf(path).at(-1) ?? c.name, { dir: true, type: 'dir' });
   const runHereItems = (): RowActionEntry[] => {
@@ -162,6 +168,8 @@ export function useReadActions({ c, path, canChange, onMove, taken = [], ask }: 
       { id: 'ow-apphere', label: t('ow.appHere'), icon: 'apps' as const, opens: true, isDisabled: !ow.can, ...(owOff ? { disabledReason: owOff } : {}), onAction: () => owOpen({ kind: 'apphere', dir: here() }) },
     ];
   };
+
+  const terminalHere = ow.running && ow.can && !blockedPath(path) ? () => owOpen({ kind: 'here', dir: here() }) : null;
 
   // A link's ask (a chat's path link, startHref), run by PaneAskRun beside the overlay. Both act only on a folder that
   // was listed (`entries`): a folder that failed, is not readable or not running drops the ask unacted. Preview opens only
@@ -200,6 +208,7 @@ export function useReadActions({ c, path, canChange, onMove, taken = [], ask }: 
         <Find
           c={c}
           base={open.base}
+          {...(open.words ? { words: open.words } : {})}
           onOpen={(folder) => { setOpen(null); onMove(folder); }}
           onPreview={(f) => setOpen({ kind: 'preview', file: { path: f.path, name: f.path.slice(f.path.lastIndexOf('/') + 1), size: f.size } })}
           onClose={() => setOpen(null)}
@@ -208,11 +217,11 @@ export function useReadActions({ c, path, canChange, onMove, taken = [], ask }: 
       : open?.kind === 'archive'
         ? <Archive c={c} path={open.file.path} name={open.file.name} extractOff={extractOffIn(parentOf(open.file.path))} onExtract={() => setOpen({ kind: 'extract', file: open.file })} onClose={() => setOpen(null)} />
         : open?.kind === 'extract'
-          ? <ExtractDialog c={c} path={open.file.path} taken={taken} onClose={() => setOpen(null)} />
+          ? <ExtractDialog c={c} path={open.file.path} taken={taken} onOpenFolder={onMove} onClose={() => setOpen(null)} />
           : null);
 
   // The ask's runner keeps the first place, so the overlay changing (the preview it opened) never remounts it.
-  return { rowActions, onFile, findButton, runHereItems, overlay: ask ? <><PaneAskRun key="ask" at={`${c.id}|${path}`} ask={ask} act={act} />{overlay}</> : overlay };
+  return { rowActions, onFile, findButton, findBelow, runHereItems, terminalHere, overlay: ask ? <><PaneAskRun key="ask" at={`${c.id}|${path}`} ask={ask} act={act} />{overlay}</> : overlay };
 }
 
 /** Acts on a link's ask once its pane has answered, then drops it from the address with a replace, so a reload, Back

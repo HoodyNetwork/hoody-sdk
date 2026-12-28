@@ -1,5 +1,5 @@
  Bright Lynx                                                          [× Close]
- Frankfurt · Shared hardware · Payment overdue
+ Frankfurt · Shared hardware · Unpaid
  ──────────────────────────────────────────────────────────────────────────────
  ── Computers on this server ─────────────────────────────────────────────────█
  ██████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 2 of 8█
@@ -8,7 +8,7 @@
  ── About this server ────────────────────────────────────────────────────────█
  Plan                Paid                                                     █
  Place               DE Frankfurt                                             █
- Status              ✗ Payment overdue                                        █
+ Status              ✗ Unpaid                                                 █
  Kind                Shared hardware
  Allowed to run VMs  No
  Technical name                                                   fra-7 [copy]

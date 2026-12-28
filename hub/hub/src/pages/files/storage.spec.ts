@@ -7,7 +7,7 @@ import { gotoHub, noSideScroll } from '@app/e2e';
 import ss from './storage/strings.en.json';
 import ts from './transfers/transfers.strings.en.json';
 
-const STORAGE = '/files?a=atlas.00a1&tab=storage';
+const STORAGE = '/files?files=old&a=atlas.00a1&tab=storage';
 async function axeClean(page: Page) {
   const r = await new AxeBuilder({ page }).include('#hub-main').analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} ${n.html.slice(0, 160)}`).join(' | ')}`)).toEqual([]);
@@ -35,6 +35,8 @@ test('files storage tab at phone width: no sideways scroll, Add storage reachabl
   await gotoHub(page, STORAGE);
   const add = page.getByRole('button', { name: ss.add });
   await expect(add).toBeVisible({ timeout: 30_000 });
+  // The button is drawn anew once the lists have answered.
+  await expect(page.getByText(ss['backends.empty'])).toBeVisible({ timeout: 30_000 });
   await add.scrollIntoViewIfNeeded();
   await expect(add).toBeInViewport();
   await noSideScroll(page);

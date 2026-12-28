@@ -12,9 +12,8 @@
   "with": "Com {{bots}}",
   "visitors": "{{bot}} não pode estar em um Feed",
   "visitorsBody": "Os visitantes estão ativados para ele e dividiriam uma só conversa com você. Só um Bot que seja apenas seu pode estar em um Feed.",
-  "notStarted": "O Feed {{feed}} ainda não foi iniciado",
-  "notStartedBody": "Não custa nada até você tocar em “Iniciar”. A página dele mostra o que ele vai fazer e quem paga por isso.",
-  "openFeed": "Abrir {{feed}}",
+  "toBot": "Voltar para o Bot",
+  "toBotNamed": "Voltar para {{bot}}",
   "backTo": "Voltar para {{feed}}",
   "openPage": "Abrir o Feed"
 }

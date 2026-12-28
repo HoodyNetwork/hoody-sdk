@@ -6,9 +6,8 @@
  Next: make a key once the link exists. Nothing is public until you make a key.
 
  Name in the address
- ┃  quiet-amber-heron-bot
- Leave empty to use the suggested one. 8 to 48 lowercase letters, digits or
- single dashes.
+ ┃ quiet-amber-heron-bot                                 [Suggest another name]
+ 8 to 48 lowercase letters, digits or single dashes.
 
  ── Browser access ────────────────────────────────────────────────────────────
 
@@ -17,6 +16,7 @@
 
 
  ▸ When should I turn CORS off?
+
 
 
 

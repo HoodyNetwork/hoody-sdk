@@ -19,7 +19,8 @@ describe('the computers summary strip, drawn', () => {
     expect(detail, 'the split line').toBeTruthy();
     const sum = (detail!.textContent!.match(/\d+/g) ?? []).map(Number).reduce((a, b) => a + b, 0);
     expect(sum).toBe(computers.length);
-    expect(detail!.textContent).toContain('1 starting');
+    // A no-break space: on a phone, where the line breaks, the count keeps its word.
+    expect(detail!.textContent).toContain('1\u00a0starting');
   });
 
   it('computers that name no server of their own (free, no ids) add no server to the count', async () => {

@@ -42,5 +42,5 @@
   "label.radio": "Plan",
   "label.tabs": "Sections",
   "sec.tabsRow": "Tabs on a row of toolbar controls",
-  "sec.tabsRowDesc": "toolbarRow: the tabs stand on the line, the controls before and after them sit 8 px above it, the open tab’s label on their line."
+  "sec.tabsRowDesc": "toolbarRow: the tabs and the controls on either side are the same height and aligned in one row."
 }

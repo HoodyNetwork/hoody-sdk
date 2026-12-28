@@ -1,7 +1,6 @@
 // Contacts: the owner details a domain is registered with. List, add, edit, make one the default, delete. A domain
 // already registered keeps its own copy, so editing or deleting a contact never changes a domain.
 import {
-  Icon,
   AnatomySection, Band, Button, Checkbox, ConfirmDialog, DataTable, Drawer, EmptyState, Form, FormSection, HeldBand, Monogram, RowNote, Stack, StatusPill, TablePage, TextField,
   createColumnHelper, flagged, hubLocale, useDataView, useDrawerParam, useStrings,
 } from '@kit';
@@ -129,7 +128,7 @@ export function Contacts() {
     <>
       <TablePage
         header={{
-          title: t('contacts.title'), appearance: 'display', leading: <Icon name="page-domains" />,
+          title: t('contacts.title'), appearance: 'display',
           subtitle: t('contacts.subtitle'),
           primary: none ? undefined : { label: t('contact.add'), icon: 'plus', onPress: () => openEdit('new'), isDisabled: addOff !== undefined, disabledReason: addOff },
         }}

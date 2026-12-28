@@ -5,6 +5,7 @@
 // The skills use the fixture world's names (atlas, Ada).
 import { answers, reply, type FixtureRequest, type FixtureRule } from '@core';
 import { skillRoutes } from './routes';
+import { trustRoute } from './trust';
 
 export interface SkillFixture {
   name: string;
@@ -23,6 +24,9 @@ export interface SkillFixture {
   dynamic_cmd_list?: string[];
   trust?: Record<string, unknown>;
   realm: string;
+  /** Its SKILL.md once it was written here, and the token of those bytes (1 before). */
+  text?: string;
+  gen?: number;
 }
 
 const USER = '/home/ada/.hoody/skills';
@@ -57,6 +61,8 @@ export function skillSeed(realm = 'global'): SkillFixture[] {
   ];
 }
 
+type WriteFate = 'lost' | 'notApplied' | 'conflict';
+
 export interface SkillOpts {
   seed?: SkillFixture[];
   lost?: boolean;
@@ -72,6 +78,8 @@ export interface SkillOpts {
   listShape?: () => 'noTotal' | 'noRelDir' | 'negTotal' | 'fracTotal' | 'lowTotal' | undefined;
   /** The list leaves out the user-root row of this folder, counting without it (its SKILL.md was removed). */
   listDrop?: () => string | undefined;
+  /** Tests only: the list read answers once this settles (checked at each read). */
+  listGate?: () => Promise<void> | undefined;
   /** The preview's package digest carries this tag (a newer package of the same skill). */
   digestTag?: () => string;
   /** The hub's search answer is an older cached one. */
@@ -88,12 +96,18 @@ export interface SkillOpts {
   hubBody?: string;
   /** The preview answers without a digest (unusable). */
   previewBad?: boolean;
+  /** The preview is refused for this reason (the agent's details.kind); `unavailable`: the hub did not answer the agent. */
+  previewFails?: 'archive_unsupported' | 'too_large' | 'unavailable';
   /** A hub install / an import: `lost` installs and answers a gateway error; `notApplied` answers it and installs nothing;
    *  `refuse` answers 400 bad_request (refused before any write); `store` answers 500 (unknown). For an import,
    *  `itemFails` answers 200 with the item failed (`itemDup`: failed as a same-name collision in the batch, `itemExists`: the folder already holds a skill), `noResult` imports it and answers 200 with no result for it, `noResultNone`
    *  answers that without importing. */
   install?: 'lost' | 'notApplied' | 'refuse' | 'store';
   imports?: 'lost' | 'notApplied' | 'refuse' | 'itemFails' | 'itemDup' | 'itemExists' | 'noResult' | 'noResultNone' | 'badItem';
+  /** A new skill, and the write of its text: `lost` applies and answers a gateway error, `notApplied` answers it and changes
+   *  nothing, `refuse` answers 400, `conflict` 409 (the file changed meanwhile). */
+  create?: 'lost' | 'notApplied' | 'refuse';
+  write?: WriteFate | (() => WriteFate | undefined);
   /** Tests only: the install / import answers once this settles. */
   installGate?: Promise<void>;
   /** Tests only: sees each request as it arrives. */
@@ -108,6 +122,8 @@ const HUB = 'skills.sh';
 const HUB_SKILLS = [
   { source: 'atlas/skills', skillId: 'changelog', name: 'changelog', installs: 1200 },
   { source: 'atlas/skills', skillId: 'pdf-tools', name: 'pdf-tools', installs: 1 },
+  { source: 'cinder/release-check', skillId: 'release-check', name: 'release-check', installs: 310 },
+  { source: 'docs.example.com', skillId: 'writer', name: 'writer', installs: 42 },
 ];
 const HUB_CMD = 'ls -1 notes';
 const HUB_BODY = `# Changelog\n\nWrite a changelog entry from the merged changes.\n\n!\`${HUB_CMD}\`\n`;
@@ -135,8 +151,9 @@ export function skillRules(o: SkillOpts = {}): FixtureRule[] {
     return st;
   };
   // The list, as Knowledge reads it and as a chat's folder does (the composer's "/" menu): one store, one answer.
-  const list = (r: FixtureRequest) => {
+  const list = async (r: FixtureRequest) => {
     o.onSend?.(r);
+    await o.listGate?.();
     if (typeof o.listFails === 'function' ? o.listFails() : o.listFails) return answers.refused(500, 'internal_error');
     const store = storeOf(r);
     if (typeof o.listPartial === 'function' ? o.listPartial() : o.listPartial) return answers.ok({ items: store.slice(1).map((s) => ({ ...s })), meta: { total: store.length } });
@@ -163,8 +180,43 @@ export function skillRules(o: SkillOpts = {}): FixtureRule[] {
       const s = storeOf(r).find((x) => x.root_dir === r.query.root_dir && x.rel_dir === r.query.rel_dir);
       if (!s) return answers.refused(404, 'not_found');
       const words = own?.words ?? s.description ?? '';
-      const content = `---\nname: ${s.name}\ndescription: ${words}\n---\n\n# ${s.name}\n\n${words}\n\n![chart](https://img.example.com/chart.png)\n`;
-      return answers.ok({ status: 'ok', content, gen: 1, path: `${s.dir}/SKILL.md` });
+      const content = s.text ?? `---\nname: ${s.name}\ndescription: ${words}\n---\n\n# ${s.name}\n\n${words}\n\n![chart](https://img.example.com/chart.png)\n`;
+      return answers.ok({ status: 'ok', content, gen: s.gen ?? 1, path: `${s.dir}/SKILL.md` });
+    }),
+    // Trust on an installed skill, in the same store (fixtures.trust.ts has the files that changed, and the lost answers).
+    reply(trustRoute, (r) => {
+      o.onSend?.(r);
+      const b = rec(r.body);
+      const s = storeOf(r).find((x) => x.root_dir === b.root_dir && x.rel_dir === b.rel_dir);
+      if (!s?.trust) return answers.refused(404, 'not_found');
+      s.trust = { ...s.trust, level: b.trusted === true ? 'trusted' : 'untrusted' };
+      return answers.ok({ status: 'ok' });
+    }),
+    // A new skill of the person's own: the folder with a placeholder text, refused for a name any root holds.
+    reply(skillRoutes.create, (r) => {
+      o.onSend?.(r);
+      if (o.create === 'refuse') return answers.refused(400, 'bad_request');
+      if (o.create === 'notApplied') return answers.pending5xx();
+      const store = storeOf(r);
+      const name = String(rec(r.body).name ?? '');
+      if (!name || store.some((s) => s.name === name)) return answers.refused(400, 'bad_request');
+      store.push({ name, description: 'TODO', root_id: 'user', ...at(USER, name), realm: String(r.query.realm ?? 'global') });
+      return o.create === 'lost' ? answers.pending5xx() : answers.ok({ root_dir: USER, rel_dir: name, path: `${USER}/${name}/SKILL.md` });
+    }),
+    // Its text, only over the bytes it was read at.
+    reply(skillRoutes.write, (r) => {
+      o.onSend?.(r);
+      const fate = typeof o.write === 'function' ? o.write() : o.write;
+      if (fate === 'notApplied') return answers.pending5xx();
+      const b = rec(r.body);
+      const s = storeOf(r).find((x) => x.root_dir === b.root_dir && x.rel_dir === b.rel_dir);
+      if (!s) return answers.refused(404, 'not_found');
+      if (fate === 'conflict' || b.base_gen !== (s.gen ?? 1)) return answers.refused(409, 'revision_conflict');
+      s.text = String(b.content);
+      s.gen = (s.gen ?? 1) + 1;
+      const said = /^description: (".*")$/m.exec(s.text)?.[1];
+      if (said) s.description = JSON.parse(said) as string;
+      return fate === 'lost' ? answers.pending5xx() : answers.ok({ gen: s.gen });
     }),
     reply(skillRoutes.toggle, (r) => {
       o.onSend?.(r);
@@ -182,13 +234,15 @@ export function skillRules(o: SkillOpts = {}): FixtureRule[] {
     reply(skillRoutes.hubSearch, (r) => {
       o.onSend?.(r);
       const q = String(r.query.query ?? '').toLowerCase();
-      const results = HUB_SKILLS.filter((h) => h.name.includes(q)).map((h) => ({ ref: { provider: HUB, source: h.source, skill_id: h.skillId }, name: h.name, source: h.source, installs: h.installs }));
+      const results = HUB_SKILLS.filter((h) => h.name.includes(q) || h.source.includes(q)).map((h) => ({ ref: { provider: HUB, source: h.source, skill_id: h.skillId }, name: h.name, source: h.source, installs: h.installs }));
       return answers.ok({ status: 'ok', results, envelope: { cached: !!o.hubOld, stale: !!o.hubOld, provider: HUB } });
     }),
     reply(skillRoutes.hubPreview, (r) => {
       o.onSend?.(r);
+      if (o.previewFails === 'unavailable') return answers.refused(503, 'service_unavailable');
+      if (o.previewFails) return answers.refused(400, 'bad_request', { kind: o.previewFails });
       const h = HUB_SKILLS.find((x) => x.skillId === r.query.skill_id && x.source === r.query.source);
-      if (!h) return answers.refused(400, 'bad_request');
+      if (!h) return answers.refused(400, 'bad_request', { kind: 'not_found' });
       return answers.ok({
         status: 'ok', ...(o.previewBad ? {} : { package_digest: `${DIGEST}${o.digestTag?.() ?? ''}${h.skillId}` }), name: h.skillId, source: h.source, provider: HUB, origin: o.hubOrigin ?? `${h.source}@fixture`, commit_sha: o.hubCommit ?? 'fixture0commit',
         body: o.hubBody ?? HUB_BODY, frontmatter: { name: h.name, description: WORDS.changelog }, files: [{ path: 'SKILL.md', size: 120 }, { path: 'template.md', size: 2048 }],

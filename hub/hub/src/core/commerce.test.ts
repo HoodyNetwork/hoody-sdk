@@ -882,10 +882,29 @@ describe('attempts', () => {
     const c = createAttempt('buy', buyTarget);
     await c.quote();
     expect(await c.confirm(true)).toMatchObject({ reason: 'unknown' });
-    onFetch(router({ 'POST /subserver-subscriptions': () => ({ status: 409, body: { error: 'PLAN_NOT_AVAILABLE' } }) }));
+    onFetch(router({ 'POST /subserver-subscriptions': () => ({ status: 409, body: { error: 'PAID_SUBSERVER_LIMIT_REACHED' } }) }));
     expect(await c.confirm(true)).toMatchObject({ reason: 'unknown' });
     await settle();
     expect(localStorage.getItem('hub_money_pending')).not.toBeNull();
+    // PLAN_NOT_AVAILABLE is the exception: the API stores that answer under the key, so it ends the request.
+    onFetch(router({ 'POST /subserver-subscriptions': () => ({ status: 409, body: { error: 'PLAN_NOT_AVAILABLE' } }) }));
+    expect(await c.confirm(true)).toMatchObject({ ok: false, reason: 'refused' });
+    await settle();
+    expect(JSON.parse(localStorage.getItem('hub_money_pending') ?? '[]')).not.toContainEqual(expect.objectContaining({ kind: 'buy' }));
+  });
+  it('an upgrade sends the plan its quote answered with, and a later attempt for either plan finds it again', async () => {
+    onFetch(router({
+      'GET /subserver-subscriptions/s1/quote': () => ({ status: 200, body: { data: { charge_cents: 525, plan_id: 'p2-reduced' } } }),
+      'POST /subserver-subscriptions/s1/upgrade': () => ({ status: 500, body: {} }),
+    }));
+    const a = createAttempt('upgrade', { sub: { id: 's1' }, plan: { id: 'p2' } });
+    await a.quote();
+    expect(await a.confirm(true)).toMatchObject({ reason: 'unknown' });
+    expect(posts().at(-1)!.body).toMatchObject({ plan_id: 'p2-reduced', max_charge_cents: 525 });
+    await settle();
+    expect(pendingUpgrade(UID, 's1')).toMatchObject({ plan_id: 'p2-reduced', asked_plan_id: 'p2' });
+    const key = a.snapshot().key;
+    for (const id of ['p2', 'p2-reduced']) expect(createAttempt('upgrade', { sub: { id: 's1' }, plan: { id } }).snapshot()).toMatchObject({ pending: true, key });
   });
   it('a completed attempt\'s retained entry is gone when confirm answers (no "may have gone through" flash)', async () => {
     onFetch(router());

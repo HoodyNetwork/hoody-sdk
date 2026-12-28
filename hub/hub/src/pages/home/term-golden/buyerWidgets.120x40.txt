@@ -4,8 +4,8 @@
  Files                 │
  Bots                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Email                 │  │ Ask atlas to…                                                                         Ask █
- Domains               │  [Install the popular coding agents] [↻ Keep my app running after restarts]                  █
- Board                 │  [What is running on atlas?] [◷ Back up my files daily] [Create a Bot that…]                 █
+ Domains               │  [Install or update coding agents] [↻ Start my apps after every restart]                     █
+ Board                 │  [What is running on atlas?] [◷ Copy my home folder every night] [Create a Bot that…]        █
  Demo                  │                                                                                              █
  Vault                 │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
                        │  atlas ● Running · SG Swift Otter · Up 5d 0h                                                 █

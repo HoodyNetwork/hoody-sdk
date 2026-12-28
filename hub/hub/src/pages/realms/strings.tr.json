@@ -201,7 +201,7 @@
   "faq.pickMoves.q": "Buraya bilgisayar eklemek onu diğer gruplarından çıkarır mı?",
   "faq.pickMoves.a": "Hayır, **onlarda da kalır**. Daha sonra çıkarmak için “Bilgisayarlar”da o bilgisayar için “Gruplar…”ı seçin.",
   "faq.keysShares.q": "Bir grubu paylaşmak karşı tarafa ne verir?",
-  "faq.keysShares.a": "Sonradan eklenenler dahil gruptaki tüm bilgisayarları verir, ama **diğer gruplarınızı, kasanızı veya cüzdanınızı vermez**.\n\n- Ekledikleri bilgisayarların ve açtıkları yapay zekanın ücretini siz ödersiniz.\n- SSH anahtarları, program adresleri, depolama paylaşımları ve Bot bağlantıları **paylaşım bittikten sonra da çalışabilir**.",
+  "faq.keysShares.a": "Sonradan eklenenler dahil gruptaki tüm bilgisayarlara erişim verir, ama **diğer gruplarınıza, kasanıza veya cüzdanınıza vermez**.\n\n- Ekledikleri bilgisayarların ve açtıkları yapay zekanın ücretini siz ödersiniz.\n- SSH anahtarları, program adresleri, depolama paylaşımları ve Bot bağlantıları **paylaşım bittikten sonra da çalışabilir**.",
   "faq.cost.q": "Grup için ücret ödenir mi?",
   "faq.cost.a": "Hayır. İki grupta olsa bile bir bilgisayar için **bir kez** ödersiniz.",
   "faq.switchRemove.q": "Bir grubu nasıl kaldırırım?",

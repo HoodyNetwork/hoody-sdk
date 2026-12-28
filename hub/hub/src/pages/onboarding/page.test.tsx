@@ -6,7 +6,7 @@
 import { act, fireEvent, renderHook, renderPage, screen, waitFor, within } from '@app/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 import { answers, containersRoute, fixtureWorld, reply, type SetupState } from '@core';
-import { countryFlag } from '@kit';
+import { countryFlag, keepUnits } from '@kit';
 import { links as ai } from '../ai/links';
 import { links as domains } from '../domains/links';
 import { links as mail } from '../mail/links';
@@ -373,7 +373,7 @@ describe('rendered', () => {
     const computers = [{ id, name, realm_ids, project_id, status: 'running', server }];
     await renderPage(page, { rules: [reply(containersRoute, answers.ok({ data: { computers } }))] });
     await find(strings['now.ready']);
-    expect(screen.getByText(expected).parentElement?.textContent).toBe(countryFlag('US') + expected);
+    expect(screen.getByText(expected).parentElement?.textContent).toBe(countryFlag('US') + keepUnits(expected));
   });
 
   it('the Bots topic card names Telegram through ChatNames with its platform mark', async () => {

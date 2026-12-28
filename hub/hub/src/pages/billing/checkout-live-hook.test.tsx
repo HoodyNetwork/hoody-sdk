@@ -1182,7 +1182,7 @@ describe('a rent whose dialog was disposed while the POST was still out', () => 
     await screen.findByText(strings['band.sendingBody']);
     fx.rentMarks = [{ ...fx.rentMarks[0], sending: false }];
     await act(async () => {
-      window.dispatchEvent(new Event('storage'));
+      window.dispatchEvent(new StorageEvent('storage', { key: 'hub.v3.rent_pending' }));
     });
     expect(await screen.findByText(strings['band.unknownBody'])).toBeInTheDocument();
     expect(screen.queryByText(strings['band.sendingBody'])).toBeNull();

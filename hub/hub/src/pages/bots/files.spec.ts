@@ -1,6 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 import { gotoHub, test } from '@app/e2e';
-import conv from '@kit/agent/Conversation.strings.en.json';
+import kit from '@kit/agent/Conversation.strings.en.json';
+// eslint-disable-next-line hub/page-boundaries -- only the words: links.ts would load the windows' code into the browser test's own process
+import conv from '../attach/Attach.strings.en.json';
+import own from './add/Add.strings.en.json';
 import strings from './strings.en.json';
 
 const bot = '/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
@@ -8,7 +11,7 @@ const text = (name: string, contents = 'notes') => ({ name, mimeType: 'text/plai
 const activity = (page: Page) => page.locator('[data-activity]');
 const attach = (page: Page) => activity(page).getByRole('button', { name: strings['files.attach'], exact: true });
 /** The first row of the menu that "Attach files" opens. */
-const upload = (page: Page) => page.getByRole('menuitem', { name: conv['agent.addUpload'] });
+const upload = (page: Page) => page.getByRole('menuitem', { name: strings['files.add.device'] });
 const picker = (page: Page) => activity(page).locator('input[type=file]');
 const box = (page: Page) => activity(page).getByRole('textbox', { name: strings['say.label'], exact: true });
 const send = (page: Page) => activity(page).getByRole('button', { name: strings['say.send'], exact: true });
@@ -51,6 +54,9 @@ for (const width of [1440, 390]) {
       await expect(activity(page).getByText(strings['files.refuse.type'].replace('{{name}}', 'scan.pdf'), { exact: true })).toBeVisible();
       await shot(page, 'composer-refusal', width);
       await expect(box(page)).toHaveValue('');
+      // Send waits until the person goes on without the refused file.
+      await expect(send(page)).toHaveAttribute('aria-disabled', 'true');
+      await activity(page).getByRole('button', { name: 'Go on without scan.pdf', exact: true }).click();
       await send(page).click();
       // Taken: the box is empty, and the conversation's line says that the Bot works.
       await expect(activity(page).getByText('brief.txt', { exact: true })).toHaveCount(0);
@@ -91,11 +97,14 @@ for (const width of [1440, 390]) {
       await expect(page.getByRole('dialog', { name: /archive/i }).getByText('orders.csv', { exact: true })).toBeVisible();
     });
 
-    test('offers no attachments in a conversation started before file tools, and says a restart turns them on', async ({ hubPage: page }) => {
+    test('takes no attachments in a conversation started before file tools, says a restart turns them on, and offers it in "+"', async ({ hubPage: page }) => {
       await gotoHub(page, bot, { state: 'botFilesLegacy' });
       await expect(activity(page).getByText(strings['files.leadOff'], { exact: true })).toBeVisible();
       await expect(box(page)).toBeVisible();
-      await expect(attach(page)).toHaveCount(0);
+      await attach(page).click();
+      await expect(upload(page)).toHaveAttribute('aria-disabled', 'true');
+      await page.getByRole('menuitem', { name: strings['files.add.cure.lead'] }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel', exact: true }).click();
       await shot(page, 'legacy-lead-composer', width);
     });
 
@@ -111,7 +120,7 @@ for (const width of [1440, 390]) {
     test('names "Accept files from me" in the composer when the owner switch is off', async ({ hubPage: page }) => {
       await gotoHub(page, bot, { state: 'botFilesDisabled' });
       await expect(activity(page).getByText(strings['files.server.disabled'], { exact: true })).toBeVisible();
-      await expect(attach(page)).toHaveCount(0);
+      await expect(attach(page)).toBeVisible();
       await shot(page, 'owner-files-off', width);
     });
 
@@ -167,10 +176,33 @@ for (const width of [1440, 390]) {
   });
 }
 
-for (const state of ['botFilesDisabled', 'botFilesUnlisted']) {
-  test(`keeps the attach control out when ${state} disallows it`, async ({ hubPage: page }) => {
+for (const [state, why, cure] of [['botFilesDisabled', 'files.add.why.owner', 'files.add.cure.owner'], ['botFilesUnlisted', 'files.add.why.old', 'files.add.cure.old']] as const) {
+  test(`"+" stays when ${state} disallows files: its menu says why, once, and has the cure first`, async ({ hubPage: page }) => {
     await gotoHub(page, bot, { state });
-    await expect(box(page)).toBeVisible();
-    await expect(attach(page)).toHaveCount(0);
+    await attach(page).click();
+    await expect(page.getByRole('menu').getByText(strings[why], { exact: true })).toHaveCount(1);
+    await expect(page.getByRole('menuitem', { name: strings[cure], exact: true })).toBeVisible();
+    await expect(upload(page)).toHaveAttribute('aria-disabled', 'true');
+  });
+}
+
+for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+  test(`a file from a computer at ${width}px: what is chosen, what it is and the limit stand on one screen, in one unit, and it goes as a copy`, async ({ hubPage: page }) => {
+    await page.setViewportSize({ width, height });
+    await gotoHub(page, bot, { state: 'botFiles' });
+    await attach(page).click();
+    await page.getByRole('menuitem', { name: own['conv.add.computer'] }).click();
+    const window = page.getByRole('dialog', { name: conv['conv.add.computer.title'], exact: true });
+    await window.getByRole('option', { name: /^customers\.sqlite/ }).click();
+    const preview = window.getByRole('group', { name: 'Preview', exact: true });
+    await expect(preview.getByText('customers.sqlite', { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(preview.getByText(/^48\sMB/)).toBeInViewport({ ratio: 1 });
+    await expect(window.getByText(/^Files up to 1\sMB\./)).toBeInViewport({ ratio: 1 });
+    await shot(page, 'computer-window', width);
+    await window.getByRole('option', { name: /^customers\.sqlite/ }).click();
+    await window.getByRole('option', { name: /^orders\.csv/ }).click();
+    await window.getByRole('button', { name: conv['conv.add.attach'], exact: true }).click();
+    await expect(window).toHaveCount(0);
+    await expect(activity(page).getByRole('list', { name: kit['agent.attList'] })).toContainText(/orders\.csv.*from atlas/);
   });
 }

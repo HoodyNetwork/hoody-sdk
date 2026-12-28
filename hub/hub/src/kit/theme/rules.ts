@@ -1276,9 +1276,6 @@ export const TINTED_GROUNDS: Readonly<Record<string, TintedGround>> = {
   '--hx-acc-press': { under: [], text: false, inks: ['--hx-acc-ink'] },
   // A log mark's selected text.
   'color-mix(in srgb, var(--hx-acc-ink) 30%, var(--hx-acc))': { under: [], text: false, inks: ['--hx-acc-ink'] },
-  // A Feed's row where a new answer just landed (feed.module.css feed-fresh): the question and what was answered, in ink. Its muted
-  // note is not held to this ground: the light is gone in under a second.
-  'color-mix(in srgb, var(--hx-acc) 35%, var(--hx-card))': { under: [], text: false, inks: ['--hx-ink'] },
 };
 
 /** The inks read on a tinted ground. */

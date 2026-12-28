@@ -328,7 +328,7 @@ function Editor({ t, w, computer, store, view, locked, focus }: { t: T; w: Workf
 
   return (
     <div className={s.stack}>
-      <LeaveGuard active={guardActive} onBlock={(proceed, reset) => setLeave({ proceed, reset })} />
+      <LeaveGuard active={guardActive} unsaved={view.save !== 'saving'} onBlock={(proceed, reset) => setLeave({ proceed, reset })} />
       {view.save === 'refused' && view.refusal && <Band tone="danger" size="table" /* noDetails: a refusal that wrote nothing, said in fixed words with its code */>{refusedText(t, computer, view.refusal)}</Band>}
       {view.save === 'unsure' && (
         <Band

@@ -15,7 +15,7 @@
  open at a domain you own.
  · No aliases yet
    Create one for any web port, for example port
-   3000 as my-shop. Nothing needs to be running on
+   3000 as acme-api. Nothing needs to be running on
    it yet.
 
 

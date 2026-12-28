@@ -44,6 +44,11 @@ const RAIL_ROOM = {
  *  Below `stack` the crumbs also take their own line when Up, the picker and the crumbs do not fit one. */
 const PICKER_ROOM = 160 + 8;
 
+/** Beside the places list (places/frame.ts useInFrame) the first pane's bar has no picker, and neither pane's has Find: each
+ *  threshold comes back by the room they take. `labels` is then Upload's word, which stays longest, and `upload` New
+ *  folder's. */
+export const frameBarWidths = (w: Widths, picker: boolean, coarse: boolean): Widths => widen(w, -(picker ? 0 : PICKER_ROOM) - ICON_ACTION[coarse ? 'coarse' : 'fine']);
+
 /** Up and the actions never shrink, so each width leaves the crumbs room for every link: every threshold moves by the
  *  room the added actions and the picker take. */
 export const BAR_WIDTHS = {

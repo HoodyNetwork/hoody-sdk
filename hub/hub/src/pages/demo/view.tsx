@@ -319,6 +319,7 @@ function EditDrawer({ item, isNew, gone, attempt, onAttempt, onShown, onClose, r
       subtitle={isNew ? t('edit.createHelp') : t('edit.renameHelp')}
       size="sm" height="fit"
       dirty={dirty && outcome !== 'done'}
+      {...(sending ? {} : { guardParams: ['edit'] })}
       busy={sending}
       footer={<FormFooter explain dirty={dirty} busy={sending} outcome={outcome} onCheck={check} onSubmit={submit} submitLabel={t('edit.save')} />}
     >

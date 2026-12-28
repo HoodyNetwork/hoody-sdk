@@ -462,12 +462,16 @@ describe('the library never reads as empty when memory cannot be read', () => {
     expect(of('GET', '/memory/status').length).toBeGreaterThan(before);
   });
 
-  it('a degraded store that cannot recover offers no Try again and does not ask for one', async () => {
+  it('a degraded store that cannot recover promises nothing, and Try again still reads the status again', async () => {
     status = { enabled: true, available: false, degraded: true, recoverable: false };
     await show();
     const state = screen.getByText(interpolate(strings['st.degraded.title'], { realm: word })).closest('[role="alert"]') as HTMLElement;
     expect(within(state).getByText(strings['st.degraded.bodyFixed'])).toBeInTheDocument();
-    expect(within(state).queryByRole('button', { name: /try again/i })).toBeNull();
+    expect(within(state).queryByText(strings['st.degraded.body'])).toBeNull();
+    const before = of('GET', '/memory/status').length;
+    await user.click(within(state).getByRole('button', { name: /try again/i }));
+    await flush();
+    expect(of('GET', '/memory/status').length).toBeGreaterThan(before);
   });
 
   it('an off realm says memory is off (the agent lists an off realm as an empty page: not read)', async () => {
@@ -2463,6 +2467,27 @@ describe('delete selected (sent once)', () => {
     expect(rowBoxes()).toHaveLength(2);
     expect(rowBoxes().every((b) => !(b as HTMLInputElement).checked)).toBe(true);
     expect(screen.queryByRole('button', { name: strings['many.go'] })).toBeNull();
+  });
+
+  it('a record picked while the delete is out stays picked when the answer comes', async () => {
+    over.remove = ({ body }) => {
+      for (const id of (body as { ids: string[] }).ids) store.delete(id);
+      return { status: 200, body: { status: 'ok', deleted: 1 }, delayMs: 5000 };
+    };
+    await inProject();
+    await screen.findByText('The test DB resets nightly');
+    await user.click(rowBoxes()[0]!);
+    await user.click(screen.getByRole('button', { name: strings['many.go'] }));
+    const dlg = await screen.findByRole('alertdialog').catch(() => screen.getByRole('dialog'));
+    await user.click(within(dlg).getByRole('button', { name: strings['del.go'] }));
+    await waitFor(() => expect(of('DELETE', '/memory/items')).toHaveLength(1));
+    await user.click(rowBoxes()[1]!);
+    expect(rowBoxes().map((b) => (b as HTMLInputElement).checked)).toEqual([true, true]);
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+    await flush();
+    expect(screen.getByText(strings['del.done'])).toBeInTheDocument();
+    expect(rowBoxes().map((b) => (b as HTMLInputElement).checked)).toEqual([true]);
+    expect(screen.getByRole('button', { name: strings['many.go'] })).toBeInTheDocument();
   });
 
   it('a slot list offers no selection (a slot deletes one at a time, by name)', async () => {

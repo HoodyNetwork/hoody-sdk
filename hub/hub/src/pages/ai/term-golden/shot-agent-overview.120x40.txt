@@ -17,10 +17,10 @@ On atlas ▾             │    Its helpers may work as this agent.
  Tunnels               │  It uses the model of the chat or helper
  Notes                 │  that works as it.
 ▌AI    Waiting for you │
- VMs                   │  How much it thinks                           │ Model default ▾
-                       │  How long the model thinks before it
-                       │  answers. Model default uses the model's own
-                       │  level.
+ VMs                   │  How much it thinks                           │ Default ▾
+                       │  If the chat's model doesn't have this
+                       │  level, its closest one or its own setting
+                       │  counts.
                        │
                        │
                        │

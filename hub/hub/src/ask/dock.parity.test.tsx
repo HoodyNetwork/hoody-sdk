@@ -1,7 +1,7 @@
 // Parity of the dock's SessionView with the column it replaces: the affordances the column had
 // that the kit's transcript has no place for, and the gate card with its decided line, through the real engine and the fake agent.
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { useSyncExternalStore } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import type * as Data from './data';
@@ -45,8 +45,7 @@ import './data';
 import { computerHandle } from '@core';
 import type { AskEngine } from './engine';
 import type * as Reg from './registry';
-import type { FakeAgent } from './fake';
-import { scripts } from './fake';
+import { FakeAgent, scripts } from './fake';
 import { createLeaseManager } from '@kit/agent/lease';
 import { createApproverManager, type ApproverManager } from '@kit/agent/approver';
 import { fakeDaemon } from '@kit/agent/approver.fakedaemon';
@@ -56,6 +55,7 @@ import { Composer, stopFor } from './Composer';
 import { DockSessionView } from './DockSession';
 import { engineActive } from './active';
 import { slot, world, type World } from './accept/env';
+import { namesTurns } from './accept/namesTurns';
 
 let w: World | null = null;
 let AD: ReturnType<typeof approverDaemon> | null = null;
@@ -394,6 +394,26 @@ describe('the dock\'s SessionView keeps what the column did', () => {
     await vi.waitFor(() => expect(log()).not.toBeNull(), { timeout: 5000 });
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
     expect(names()).not.toContain('New conversation');
+  });
+
+  it('a failed message sent again and answered: nothing below the answer says that it failed', async () => {
+    onTestFinished(namesTurns(FakeAgent.prototype));
+    const { eng } = await withScript([[{ k: 'fail', code: 'unavailable' }], [{ k: 'text', text: 'Here is your dashboard.' }]]);
+    render(<Dock eng={eng} />);
+    await screen.findByRole('button', { name: 'Retry' }, { timeout: 8000 });
+    await vi.waitFor(() => expect(eng.getSnapshot().conv.saved?.said, 'the failure was never read back').toHaveLength(1), { timeout: 8000 });
+    // (the engine sends it: a press here would wait for the lease this dock does not hold; the press is conversation.page.test's)
+    let sent = false;
+    await act(async () => { sent = await eng.retryMsg(Object.keys(eng.getSnapshot().conv.users).at(-1)!); });
+    expect(sent, 'the engine did not send it again').toBe(true);
+    await vi.waitFor(() => expect(log()!.textContent, 'no answer came').toContain('Here is your dashboard.'), { timeout: 8000 });
+    await vi.waitFor(() => expect(eng.getSnapshot().conv.saved?.said, 'the answer was never read back').toHaveLength(2), { timeout: 8000 });
+    await act(async () => { await tick(100); });
+    const said = log()!.textContent ?? '', at = said.lastIndexOf('Here is your dashboard.');
+    expect(at).toBeGreaterThan(-1);
+    expect(said.slice(at)).not.toContain('Build me a dashboard');
+    expect(said.slice(at)).not.toContain('response failed');
+    expect(names()).not.toContain('Retry');
   });
 
   it('a conversation that ran out of room: New conversation and the models page are offered under the transcript, and New acts on the engine', async () => {

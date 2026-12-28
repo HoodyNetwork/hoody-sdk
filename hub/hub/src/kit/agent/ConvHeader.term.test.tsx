@@ -30,16 +30,16 @@ test('120 cells: three rows; title and state on one line, where it runs on the n
   const rows = rowsOf(await t.settle());
   expect(rows).toHaveLength(3);
   expect(rows[0]).toMatch(/^ Fix the failing checkout tests +● Running \[Details\]$/);
-  expect(rows[1]).toBe(' atlas · Personal  /home/ada/projects/shop  Reviewer  hoody-ai/hoody-free');
+  expect(rows[1]).toBe(' atlas · Personal  /home/ada/projects/shop  Reviewer  Hoody Free');
   expect(rows[2]).toBe('─'.repeat(120));
 }, 60_000);
 
 test('the computer\'s state is said after its name unless it runs (the web chip\'s dot, in words)', async () => {
   const running = rowsOf(await (await draw({ meta: meta('idle', { computer: 'borealis', computerState: 'running' }) }, 120)).settle());
-  expect(running[1]).toBe(' borealis · Personal  /home/ada/projects/shop  Reviewer  hoody-ai/hoody-free');
+  expect(running[1]).toBe(' borealis · Personal  /home/ada/projects/shop  Reviewer  Hoody Free');
   term!.renderer.destroy(); term = null;
   const stopped = rowsOf(await (await draw({ meta: meta('idle', { computer: 'cedar', computerState: 'stopped' }) }, 120)).settle());
-  expect(stopped[1]).toBe(' cedar, stopped · Personal  /home/ada/projects/shop  Reviewer  hoody-ai/hoody-free');
+  expect(stopped[1]).toBe(' cedar, stopped · Personal  /home/ada/projects/shop  Reviewer  Hoody Free');
 }, 60_000);
 
 test('"Can\'t reach" is not said beside a computer the header already says is stopped; kept while it says running', async () => {

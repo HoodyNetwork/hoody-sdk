@@ -454,7 +454,11 @@ describe('Exit address: setting another exit', () => {
     // Closed, the hold says a check cannot confirm a login, and offers the warned Dismiss.
     // The footer's Close (the header's × has the same name and comes first).
     await userEvent.click(within(g).getAllByRole('button', { name: /^close$/i }).at(-1)!);
-    expect(await screen.findByText(N('exit.held.setLogin', { proxy: 'socks5h://proxy.example.com:1080' }))).toBeInTheDocument();
+    const says = N('exit.held.setLogin', { proxy: 'socks5h://proxy.example.com:1080' });
+    expect(await screen.findByText(says)).toBeInTheDocument();
+    // And it stays: a second later it still says so.
+    await act(async () => { await new Promise((r) => setTimeout(r, 1000)); });
+    expect(screen.getByText(says)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: strings['exit.held.dismiss'] }));
     const dlg = screen.getByRole('alertdialog');
     expect(within(dlg).getByText(N('exit.held.dismissBody'))).toBeInTheDocument();

@@ -1,4 +1,4 @@
-// Vitest: Board > Add a program > a computer's apps, as results of the frame's one search field:
+// Vitest: Board > Add a tile > a computer's apps, as results of the frame's one search field:
 //   - a result answers the words it was asked for: while the field holds other words (before they are asked), Enter
 //     in the field or a press on a result opens nothing; once they are asked, Enter opens the first result;
 //   - "Choose options before opening" holds across an app's Options and Cancel: the next press shows Options again;
@@ -53,7 +53,7 @@ beforeEach(() => {
 async function toComputer() {
   const user = userEvent.setup();
   await renderPage(page);
-  await user.click((await screen.findAllByRole('button', { name: /Add a program/ })).find((b) => b.textContent?.includes('Add a program'))!);
+  await user.click((await screen.findAllByRole('button', { name: /Add a tile/ })).find((b) => b.textContent?.includes('Add a tile'))!);
   await user.click(await screen.findByRole('row', { name: /^atlas/ }));
   await findTile(/Terminal/);
   return user;
@@ -69,7 +69,7 @@ async function appsFor(user: ReturnType<typeof userEvent.setup>, words: string, 
   return (await within(apps()).findAllByRole('row', { name: first }, { timeout: 4000 }))[0]!;
 }
 
-describe('Add a program: app results', () => {
+describe('Add a tile: app results', () => {
   it('Enter or a press opens nothing while the field holds words not asked yet; a result of the words asked opens', async () => {
     const user = await toComputer();
     const old = await appsFor(user, 'htop', /^htop/);

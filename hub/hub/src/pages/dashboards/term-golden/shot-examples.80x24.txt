@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Shop with examples
+
+ · Nothing is connected yet. Needs: orders of the shop · the server of the    █
+   shop · the restock script                                                  █
+    Connect                                                                   █
+ ── Orders today ─────────────────────────────────────────────────── Example ─█
+ 12                                                                           █
+ ▲ 3 more than before                                                         █
+ ▅▇▅█▆▆▇                                                                      █
+ ── Sales today ──────────────────────────────────────────────────── Example ─█
+ €240.50                                                                      █
+ ── Shop server ──────────────────────────────────────────────────── Example ─█
+ ✓ Fine                                                                       ▀
+ ── Disk ─────────────────────────────────────────────────────────── Example ─
+ 40%
+ ███████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ ── Orders this week ─────────────────────────────────────────────── Example ─
+ ███████████          8 Fri
+ ███████████████      11 Sat
+ █████████            7 Sun
+ █████████████████    13 Mon
+ █████████████        10 Tue
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

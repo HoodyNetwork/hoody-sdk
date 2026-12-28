@@ -1,7 +1,7 @@
 // What a Feed does, said once at the top of it: its Bots ask, a press answers, drafts come of it. The sentence names the Bots of
 // this Feed, and each name leads to that Bot. A wide page has the whole sentence under its title; a phone a short one under the
 // Feed's name, which counts the Bots where their names do not fit.
-import { InfoTip, Link, SrOnly, byLocale, useStringParts, useStrings } from '@kit';
+import { InfoTip, Link, SrOnly, byLocale, useSearchParam, useStringParts, useStrings } from '@kit';
 import { botKeyOf } from '@core';
 import { Fragment, useRef, type ReactElement } from 'react';
 import { links as botLinks } from '../../bots/links';
@@ -60,26 +60,31 @@ export interface WhatProps {
   at: At;
   feed: Feed;
   bots: FeedBots;
+  /** Beside a Bot: nothing in the line leads away from the chat. Settings, where the Bots are chosen, is in the Feed's menu. */
+  isBeside?: boolean;
 }
 
-export function What({ at, feed, bots }: WhatProps) {
+export function What({ at, feed, bots, isBeside }: WhatProps) {
   const tp = useStringParts(strings);
   const t = useStrings(strings);
   const f = useStrings(feedStrings);
   const { wide, tiny, flat } = useRoom();
   const words = useRef<HTMLParagraphElement>(null);
+  const [list] = useSearchParam('list');
   // Only Bots that are still there are named: one deleted since asks nothing.
   const all = feed.bots.flatMap((id) => {
     const name = bots.nameOf(id);
     if (name === null) return [];
-    // From a wide page to the same Feed beside that Bot's conversation: one press there, and one back.
+    // From a wide page to the same Feed beside that Bot's conversation: one press there, and one back. Beside a conversation
+    // this Feed stays open next to the Bot that is pressed, on a phone too. Where the panel folded the list of Bots away, the list
+    // stays folded: a link that brings it back would close the panel.
     const key = botKeyOf(at.target.container.id, at.realm, id);
-    return [{ key: id, name, to: `${wide ? botLinks.withFeed(key, feed.id) : botLinks.item(key)}&from=feed&feed=${encodeURIComponent(feed.id)}` }];
+    return [{ key: id, name, to: isBeside ? `${botLinks.withFeed(key, feed.id)}${list === '0' ? '&list=0' : ''}` : `${wide ? botLinks.withFeed(key, feed.id) : botLinks.item(key)}&from=feed&feed=${encodeURIComponent(feed.id)}` }];
   });
   const settings = links.sheet(feed.id, 'settings');
   const shown = all.length > NAMED ? all.slice(0, 2) : all;
   const others = all.slice(shown.length).map((b) => b.name);
-  const rest = others.length > 0 ? <InfoTip subject={f('start.bots')} text={besidesOf(others)} link={{ href: settings, label: f('set.bots') }}>{t('more', { count: others.length })}</InfoTip> : null;
+  const rest = others.length > 0 ? <InfoTip subject={f('start.bots')} text={besidesOf(others)} {...(isBeside ? {} :{ link: { href: settings, label: f('set.bots') } })}>{t('more', { count: others.length })}</InfoTip> : null;
   // On a phone it is two lines, as high as the small i beside them: where the names do not fit into them, their number stands
   // there; where that does not fit either, only their marks.
   const shorter = useLines(words, 2, all.map((b) => b.name).join());
@@ -92,7 +97,8 @@ export function What({ at, feed, bots }: WhatProps) {
     if (count === 0) return tp(wide ? 'nobody' : 'shortNobody');
     if (wide) return tp('bots', { count, bots: named(shown, true, rest) });
     if (shorter === 0) return tp('short', { count, bots: named(shown, false, rest) });
-    return <Link href={settings} variant="plain" className={s.whatAll}><Marks names={all.map((b) => b.name)} />{shorter === 1 ? t('many', { count }) : t('shortNobody')}</Link>;
+    const short = <><Marks names={all.map((b) => b.name)} />{shorter === 1 ? t('many', { count }) : t('shortNobody')}</>;
+    return isBeside ? <span className={s.whatAll}>{short}</span> : <Link href={settings} variant="plain" className={s.whatAll}>{short}</Link>;
   };
   // Behind the last word, also when the sentence takes a second line; on a phone, whose line is measured, beside it.
   return <div className={s.whatLine}><p ref={words} className={s.what} data-feed-what="">{said()}{wide && <>{'\u00a0'}<FeedTip /></>}</p>{!wide && <FeedTip />}</div>;

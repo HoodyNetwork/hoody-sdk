@@ -325,7 +325,6 @@ describe('every surface reads the corner of its role', () => {
         // set apart from it (CardEdge.module.css; cardedge.look-corner.test.tsx).
         'kit/layouts/CardEdge.module.css :global([data-table-cut][data-table-cut])',
         'kit/states/States.module.css .emptyIcon', // an empty state's icon tile: a mark
-        'pages/ai/new/NewChat.module.css .emblem', // the new chat's emblem tile: a mark
         'pages/bots/parts/newbot/newbot.module.css .mark', // Hoody's own Bot sign: a mark
         'shell/AskDock.module.css .realmDot', // a realm's colour dot: a mark
         'shell/RenameRealms.module.css .dot', // a realm's colour dot: a mark
@@ -443,6 +442,7 @@ describe('every surface reads the corner of its role', () => {
       ['kit/overlays/Menu.module.css', '.popover'],
       ['kit/overlays/Popover.module.css', '.popover'],
       ['kit/overlays/InfoTip.module.css', '.pop'],
+      ['kit/overlays/HoverCard.module.css', '.pop'],
       ['kit/agent/SlashMenu.module.css', '.menu'],
       ['kit/qr/Qr.module.css', '.popover'],
       ['shell/Switchers.module.css', '.popover'],

@@ -1572,7 +1572,7 @@ function safeFinalPath(p) {
   if (typeof p !== 'string') return null;
   if (p.length > 200) return null;
   if (!/^\/auth\/(home|2fa)$/.test(p)
-    && !/^\/auth\/home\?(?:(?:hub=(?:v3(?:&preview=1)?)(?:&view=(?:home|bots|board|guide|computers|keys|market|account|wallet|notify|scripts|logs|ai|apps|notes|schedules|programs))?|view=(?:home|bots|board|guide|computers|keys|market|account|wallet|notify|scripts|logs|ai|apps|notes|schedules|programs))(?:&hub-theme=default)?|hub-theme=default)$/.test(p)) return null;
+    && !/^\/auth\/home\?(?:(?:hub=(?:v3(?:&preview=1)?)(?:&view=(?:home|bots|board|guide|computers|keys|market|account|wallet|notify|scripts|logs|ai|apps|notes|schedules|programs|api|dashboards|domains|feed|files|mail|onboarding|realms|referrals|support|tunnels|vault|vms))?|view=(?:home|bots|board|guide|computers|keys|market|account|wallet|notify|scripts|logs|ai|apps|notes|schedules|programs|api|dashboards|domains|feed|files|mail|onboarding|realms|referrals|support|tunnels|vault|vms))(?:&hub-theme=default)?|hub-theme=default)$/.test(p)) return null;
   return p;
 }
 
@@ -1581,10 +1581,31 @@ function safeFinalPath(p) {
 // the classic Hub's next/legacy values are retired and travel as no value) and
 // `view` (which section). Only known values travel; anything else is dropped, including the
 // `view=hub` marker the os.hoody.com and hub.hoody.com shortcuts send. hub-boot-gate.js keeps its own copy of these
-// lists (it runs before this file); a unit test keeps the copies equal.
+// lists (it runs before this file); a unit test keeps the copies equal. HUB_VIEWS names every page of the Hub: a unit
+// test of the Hub compares it with the Hub's own pages (hub/src/shell/pageLinks.test.tsx).
+// Only the page travels in the address. Its tab, its open window and the rest of the route wait in this browser's
+// storage (HUB_RETURN_KEY), so names and paths in a route never reach a server's log.
 var HUB_TEMPLATES = ['v3'];
 var HUB_VIEWS = ['home', 'bots', 'board', 'guide', 'computers', 'keys', 'market', 'account', 'wallet', 'notify',
-  'scripts', 'logs', 'ai', 'apps', 'notes', 'schedules', 'programs'];
+  'scripts', 'logs', 'ai', 'apps', 'notes', 'schedules', 'programs', 'api', 'dashboards', 'domains', 'feed', 'files',
+  'mail', 'onboarding', 'realms', 'referrals', 'support', 'tunnels', 'vault', 'vms'];
+
+// An email sign-up goes on in another tab (the link in the mail), which has no copy of this tab's sessionStorage: the
+// sign-up page calls this once the sign-up was accepted, and the Hub reads either copy, once, for an hour at most.
+// This tab's copy stays, marked `shared`, so a second sign-up from here (a mistyped email address) shares it again; once
+// the shared copy was used, the Hub drops a marked one unread.
+// A route that names an account (`uid`) is that account's, never the new one's: it isn't shared, and no older copy stays.
+function shareHubReturn() {
+  try {
+    var raw = sessionStorage.getItem(HUB_RETURN_KEY), rec = raw ? JSON.parse(raw) : null;
+    if (rec && rec.uid !== undefined) rec = null;
+    if (!rec) { localStorage.removeItem(HUB_RETURN_KEY); return; }
+    rec.shared = true;
+    raw = JSON.stringify(rec);
+    localStorage.setItem(HUB_RETURN_KEY, raw);
+    sessionStorage.setItem(HUB_RETURN_KEY, raw);
+  } catch (e) { /* the Hub then opens on its default page */ }
+}
 
 // `?hub=…&view=…` (validated, fixed order) from a query string, or ''.
 function hubStateQuery(search) {
@@ -1652,6 +1673,54 @@ function authedHubRedirect() {
   return hubReturnPath();
 }
 
+// ── Back, once signed in ──────────────────────────────────────
+// A sign-in page that finished replaces itself. One whose second step, provider page or sign-up came after it
+// stays in the browser's history: reached with Back by someone signed in, it goes on back to where they came from.
+// Sending them to the Hub instead would need a second Back to get out. Each page notes in its own history entry (`at`)
+// whether anything lies before it; `passed` tells a later Forward from that Back.
+// Inside a frame neither does anything: the history there is the outer page's too, and Back would move that page.
+var SIGNIN_PASS_WAIT_MS = 3000;
+var signInPageNoted = false;
+// Whether a second step or a provider's answer waits to be finished; storage that cannot be read counts as one that does.
+function signInStepWaits() {
+  try {
+    return !!(localStorage.getItem('two_factor_token') || localStorage.getItem('auth_intent_token') || sessionStorage.getItem('auth_2fa_step'));
+  } catch (e) { return true; }
+}
+function noteSignInPage(address) {
+  if (isFramedPage()) return;
+  try {
+    var st = Object.assign({}, history.state);
+    var nav = performance.getEntriesByType('navigation')[0];
+    // Only an entry just opened is the last one of the list, so only then does the length say where it lies.
+    if (!st.at && nav && nav.type === 'navigate') st.at = history.length;
+    history.replaceState(st, '', address || window.location.pathname + window.location.search + window.location.hash);
+  } catch (e) { /* not noted: Back leads to the Hub, as a page that is signed in already does */ }
+  if (signInPageNoted) return;
+  signInPageNoted = true;
+  // The browser may show the page again as it was left, without running it. It stays while a step waits: a session stored
+  // meanwhile is another sign-in's.
+  if (typeof window.addEventListener !== 'function') return;
+  window.addEventListener('pageshow', function (e) {
+    var hub = e && e.persisted && !signInStepWaits() ? authedHubRedirect() : null;
+    if (hub && !passSignInPage(true)) window.location.replace(hub);
+  });
+}
+// True while the browser goes on back; false: the caller goes to the Hub. `restored`: shown again as it was left.
+function passSignInPage(restored) {
+  if (isFramedPage()) return false;
+  try {
+    var nav = performance.getEntriesByType('navigation')[0];
+    var st = history.state;
+    if (!(restored || (nav && nav.type === 'back_forward')) || !st || !(st.at > 1) || st.passed) return false;
+    history.replaceState(Object.assign({}, st, { passed: true }), '', window.location.pathname + window.location.search + window.location.hash);
+    // Nothing before it after all: the Hub, instead of an empty page.
+    setTimeout(function () { window.location.replace(authedHubRedirect() || '/auth/home'); }, SIGNIN_PASS_WAIT_MS);
+    history.back();
+    return true;
+  } catch (e) { return false; }
+}
+
 // ── Return state persistence (localStorage with TTL) ──────────
 function storeReturnContext(redirectUri, codeChallenge, state) {
   var ctx = JSON.stringify({
@@ -1678,6 +1747,16 @@ function getReturnContext() {
     try { localStorage.removeItem('auth_return_to'); } catch (e2) {}
     return null;
   }
+}
+
+// Whose sign-in a page is, its own address says: both params for a host app's, only redirect_uri on the way back from a new
+// password. A page that names no site signs in to the Hub: the record a host app's sign-in left behind when somebody began it
+// and went away (30 minutes) goes, or this sign-in would end at that site.
+function leaveOtherSiteBehind() {
+  var named = getUrlParam('redirect_uri');
+  if (named && getUrlParam('code_challenge')) return;
+  var ctx = getReturnContext();
+  if (ctx && ctx.redirect_uri && !ctx.self_finalize && ctx.redirect_uri !== named) clearReturnContext();
 }
 
 // Drops the return context and the self-PKCE verifier. With `own` (returnContextOwn(), read when a
@@ -1871,6 +1950,7 @@ async function ensurePkceContext(finalPath) {
 // state that every account of this browser shares one key for, such as held changes.
 //
 // `hub_boot_token_epoch:` is never removed but advanced (see purgeAuthStorage).
+var HUB_RETURN_KEY = 'hub_return_v1';
 var TOKEN_SESSION_KEY = 'hub_token_session_v1';
 var AUTH_REV_KEY = 'hub_auth_rev';
 var AUTH_STORAGE_REGISTRY = [
@@ -2000,6 +2080,8 @@ var AUTH_STORAGE_REGISTRY = [
   { area: 'local', key: 'hub_ai_mig_v1', purge: false, forget: true },
   { area: 'local', key: 'hub_ai_lease_v1', purge: false, forget: true },
   { area: 'local', key: 'hub_ai_journal_v1', purge: false, forget: true },
+  // Starts of a chat the person stopped tracking (create keys only): as long as the requests above.
+  { area: 'local', key: 'hub_ai_stopped_v1', purge: false, forget: true },
   // Quick command box (QCMD): the last ten commands per account and computer, never a secret-looking one; purged at sign-out.
   { area: 'local', key: 'hub_qcmd_v1', purge: true },
   // Hub v3 Home's per-account widget order (useAccountPref): purged at sign-out.
@@ -2026,6 +2108,11 @@ var AUTH_STORAGE_REGISTRY = [
   // Hub v3 table and pane state (columns, sort, filters, chosen pane per page): per account, purged at sign-out.
   { area: 'local', prefix: 'hub.v3.table.', purge: true },
   { area: 'local', prefix: 'hub.v3.pane.', purge: true },
+  // Focus mode of a page, in this tab only.
+  { area: 'session', prefix: 'hub.v3.pane.', purge: true },
+  // Hub v3 settings still being saved when a tab was left (core/cryptStore.ts), one encrypted note per tab: the next start
+  // of the Hub saves them and removes it. Purged at sign-out.
+  { area: 'local', prefix: 'hub.v3.left.', purge: true },
   // Hub v3 device preferences: sidebar rail/expanded and the Ask dock's open state and width.
   { area: 'local', key: 'hub.v3.shell', purge: false },
   { area: 'local', key: 'hub.v3.ask', purge: false },
@@ -2082,6 +2169,13 @@ var AUTH_STORAGE_REGISTRY = [
   { area: 'local', key: 'hub_buy_intent', purge: false },
   { area: 'session', key: 'hub_buy_intent', purge: false },
   { area: 'session', key: 'hub_topup_return', purge: false },
+  // The Hub route a sign-in interrupted (hub-boot-gate.js, the Hub's shell/hubUrl.ts): read once by the next Hub start,
+  // an hour at most. The local copy exists only after an email sign-up. Forget this browser removes both.
+  { area: 'session', key: HUB_RETURN_KEY, purge: false, forget: true },
+  { area: 'local', key: HUB_RETURN_KEY, purge: false, forget: true },
+  // The account this tab showed last (its id; the Hub's shell/hubUrl.ts writes it, hub-boot-gate.js reads it): a route kept
+  // after its sign-out waits for that account only. It stays at sign-out, which is when it is needed.
+  { area: 'session', key: 'hub_tab_account_v1', purge: false, forget: true },
   { area: 'session', key: 'hub_market_resume', purge: false },
   { area: 'session', key: COUPON_SS_KEY, purge: false },
   { area: 'session', key: COUPON_PREFILL_SS_KEY, purge: false },
@@ -2814,6 +2908,8 @@ async function completeAuth(captured) {
     // Throw rather than redirect so the caller's catch decides UX (login form / callback error card),
     // which avoids the redirect loop the old `/auth/login?error=session_lost` redirect produced when
     // the URL still carried the original redirect_uri+code_challenge.
+    // A 400 is about the site's address, which no new sign-in changes: its record goes too, and the page is told.
+    if (e && e.status === 400) { clearReturnContext(ownCtx); e.siteRefused = true; }
     if (!isSupersededAuthError(e)) clearFlowTokens({ intent: intentToken });
     throw e;
   }
@@ -2877,11 +2973,11 @@ async function completeSelfPkce(captured) {
     // the exchange was out; otherwise that newer state stays and the Hub shows it.
     if (!storeAccessTokensIfCurrent(pair, revAtSend)) {
       clearReturnContext(ownCtx);
-      window.location.href = finalPath;
+      window.location.replace(finalPath);
       return;
     }
     clearReturnContext(ownCtx);
-    window.location.href = finalPath;
+    window.location.replace(finalPath);
     // The only success outcome: this attempt stored its own session.
     return true;
   } catch (e) {

@@ -48,8 +48,18 @@ describe('useRealPaths', () => {
     bootFixtureCore({ rules });
     const { result } = renderHook(() => useRealPaths(C, ['/realpath/link', '/srv/data'], true), { wrapper: wrap });
     await waitFor(() => expect(result.current).toBeDefined(), WAIT);
-    expect(result.current).toEqual(expect.objectContaining({ failed: true }));
+    // It says which one: reading again changes nothing while that folder is shared.
+    expect(result.current).toEqual(expect.objectContaining({ failed: true, blocked: ['/realpath/link'] }));
     expect(asked).not.toContain('/realpath/link');
+  });
+
+  it('names a folder with a character the Hub cannot send, and one too deep', async () => {
+    failing = false;
+    bootFixtureCore({ rules });
+    const deep = '/a/b/c/d/e/f/g/h/i';
+    const { result } = renderHook(() => useRealPaths(C, ['/srv/data', '/srv/100%', deep], true), { wrapper: wrap });
+    await waitFor(() => expect(result.current).toBeDefined(), WAIT);
+    expect(result.current).toEqual(expect.objectContaining({ failed: true, blocked: ['/srv/100%', deep] }));
   });
 
   it('a shared folder that is gone (404) is left out: judged by its own spelling, the read is not failed', async () => {

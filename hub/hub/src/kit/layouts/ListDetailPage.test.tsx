@@ -30,20 +30,18 @@ async function mount(path: string, el: () => ReactElement = () => <Page />) {
 }
 
 describe('ListDetailPage', () => {
-  it('fill: Hide list keeps ?list=0; Show list takes its place at the end of the header actions and brings it back', async () => {
+  it('fill: Hide list keeps ?list=0; Show list takes its place on the line between the panes and brings it back', async () => {
     const router = await mount('/?sel=atlas');
     const hide = screen.getByRole('button', { name: /Hide list/ });
-    const actions = hide.parentElement;
-    expect(actions?.lastElementChild).toBe(hide);
+    const edge = hide.closest('[data-pane-edge]');
+    expect(edge).not.toBeNull();
     await act(async () => fireEvent.click(hide));
     expect(router.state.location.search).toMatchObject({ sel: 'atlas', list: '0' });
     const show = screen.getByRole('button', { name: /Show list/ });
-    // One pane control in one place: the title block leads the header, so the
-    // title starts at the pane's inset with the list hidden as with it shown.
-    expect(show.parentElement?.lastElementChild).toBe(show);
-    // The page's buttons come first, then the end group (pane control, ⋯) after them.
-    expect(screen.getByRole('button', { name: 'Run' }).parentElement?.nextElementSibling).toBe(show.parentElement);
-    const header = show.closest('header');
+    expect(show.closest('[data-pane-edge]')).toBe(edge);
+    // The header holds no control for the list: its title block leads, at the pane's inset with the list hidden as with it shown.
+    const header = screen.getByRole('button', { name: 'Run' }).closest('header');
+    expect(header?.contains(show)).toBe(false);
     expect(header?.firstElementChild?.querySelector('[data-hub-title]')).not.toBeNull();
     expect(screen.queryByRole('button', { name: /Hide list/ })).toBeNull();
     await act(async () => fireEvent.click(show));

@@ -188,6 +188,7 @@ function PortsDrawer({ vm, ch, floor, onClose }: { vm: VmReady; ch: VmChanges; f
       size="md" height="fit"
       dirty={dirty}
       busy={sending}
+      {...(sending ? {} : { guardParams: ['tab'] })}
       footer={
         <FormFooter
           dirty={dirty}

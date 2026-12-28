@@ -13,9 +13,9 @@ const FILES = `https://${PROJECT}-${ATLAS}-files-1.n12.fixture.invalid`;
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 
-async function open(): Promise<string[]> {
+async function open(folder = '/srv/app'): Promise<string[]> {
   const opened: string[] = [];
-  s = await renderPage({ page: 'files', path: '/files?a=atlas.00a1&ap=%2Fsrv%2Fapp', cols: 140, rows: 100, openExternal: (u) => { opened.push(u); } });
+  s = await renderPage({ page: 'files', path: `/files?a=atlas.00a1&ap=${encodeURIComponent(folder)}`, cols: 140, rows: 100, openExternal: (u) => { opened.push(u); } });
   await s.settle();
   return opened;
 }
@@ -45,6 +45,13 @@ test('row menu: Open in viewer opens the file\'s view address whole', async () =
   await rowMenu();
   await press('menuitem' as Role, 'Open in viewer');
   expect(opened).toEqual([`${FILES}/srv/app/package.json?view`]);
+}, 180_000);
+
+test('row menu: Open in viewer opens a picture as the file itself', async () => {
+  const opened = await open('/srv/media');
+  await press('button', /Row actions/, 0);
+  await press('menuitem' as Role, 'Open in viewer');
+  expect(opened).toEqual([`${FILES}/srv/media/photo-001.jpg`]);
 }, 180_000);
 
 test('preview: Download opens the file\'s download address whole', async () => {

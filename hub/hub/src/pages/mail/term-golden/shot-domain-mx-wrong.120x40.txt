@@ -4,7 +4,7 @@
  Files                 │   @ Addresses           │
  Bots                  │  ▌  Domains             │
 ▌Email               3 │     Forwarding          │ ┌─────────────────────────────────────────────────────────────────┐█
- Domains               │     Webhooks            │ │ SETUP                     2 OF 3 DONE · LAST CHECK: 19 DAYS AGO │█
+ Domains               │     Webhooks            │ │ SETUP       2 OF 3 DONE · 0 ADDRESSES · LAST CHECK: 19 DAYS AGO │█
  Board                 │     Senders             │ │ Ownership is verified. Email won't arrive until you add the     │█
  Demo                  │     Usage               │ │ records below.                                                  │█
  Vault                 │                         │ │ Next: step 3, Receive email.                                    │█

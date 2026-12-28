@@ -1,8 +1,9 @@
 // List/detail. Two modes, chosen per page in its LAYOUT file:
 //   fill: no selection = the list is a full-width table. A selection narrows the list to a
 //         340 px pane in list presentation (resizable 280-560) and the detail fills the rest
-//         (min 560). "Hide list" (key \) gives the detail the whole width (kept as ?list=0;
-//         "Show list", in Hide list's place at the end of the header actions, brings it back).
+//         (min 560). The grip on the line between them (PaneGrip: "Hide list", key \) gives the detail the
+//         whole width; "Show list", the same grip, brings it back. The page remembers it (paneWidth.ts), and
+//         ?list=0 folds one view only. A page with pictures for its rows shows them meanwhile as a strip (listStrip).
 //   side: the table stays full width; a selection opens a 440 px inspector on the right
 //         (resizable 360-640) that follows the keyboard's active row. Esc closes it.
 // There is never an empty detail pane. When the page's own width cannot hold both pane minimums
@@ -27,11 +28,16 @@ import { StateBody } from './anatomy/StateBody';
 import type { EmptySpec, SectionState } from './anatomy/types';
 import { Faq, type FaqSpec, isFaqHash } from './Faq';
 import { PageHeader, type PageHeaderProps, TitleText } from './PageHeader';
+import { useKeptPlace } from './keepPlace';
+import { PaneGrip } from './PaneGrip';
+import { PaneStrip, type PaneStripProps } from './PaneStrip';
 import { PaneSeparator, type PaneRange, useElementWidth, usePaneWidth } from './PaneSeparator';
+import { useStoredPaneFlag } from './paneWidth';
 import { type PageViews, ViewStrip } from './views';
 import { DetailPaneContext, type DetailPane, ListPaneContext, type ListPane, useDetailPane } from './pane';
 import { keepSlot, type ArrangedSlots } from './annotate';
 import lay from './Layouts.module.css';
+import sep from './PaneSeparator.module.css';
 import s from './ListDetailPage.module.css';
 
 /** The selected item id from the URL and its setter (pushes a history entry unless `replace`). */
@@ -66,6 +72,12 @@ export interface ListDetailPageProps<K extends string = string> {
   banner?: ReactNode;
   /** Content of the list pane. */
   list: ReactNode;
+  /** Fill mode, browser: each row's picture with its state, in the list's place while it is folded away beside a detail, 56 px
+   *  wide (PaneStrip). Left out: the grip alone. */
+  listStrip?: PaneStripProps;
+  /** Browser: the detail alone (a page's Focus mode, with the shell's useChromeHidden): no page header, notices, list or grip, and no
+   *  frame. Nothing is unmounted, and Esc in the detail is the page's own. */
+  focused?: boolean;
   /** The list pane's data state, the strict Section's contract (SectionState): while it is not ready the kit draws it
    * (StateBody) where `list` goes, or with the rows partial and stale kept; absent or ready shows `list`. */
   state?: SectionState;
@@ -84,7 +96,7 @@ export interface ListDetailPageProps<K extends string = string> {
   onFollow?: (id: string) => void;
   /** URL search parameter that holds the selection. */
   selectionParam?: string;
-  /** Fill mode: the detail's header carries a × Close beside Hide list, so the way back to the full-width list is on
+  /** Fill mode: the detail's header carries a × Close at its end, so the way back to the full-width list is on
    *  screen where a keyboard's Esc is not (a reader, whose list narrows to a rail while it is open). Left off, the
    *  detail stays beside the list until another row is picked. */
   closeDetail?: boolean;
@@ -138,6 +150,8 @@ export function ListDetailPage<K extends string = string>({
   emptyAsFrame,
   banner: givenBanner,
   list: givenList,
+  listStrip,
+  focused = false,
   state,
   empty,
   faq: givenFaq,
@@ -170,7 +184,8 @@ export function ListDetailPage<K extends string = string>({
   const [listW, setListW] = usePaneWidth(storageKey, 'list', listRange);
   const [inspW, setInspW] = usePaneWidth(storageKey, 'inspector', inspector);
   const [listParam, setListParam] = useSearchParam('list');
-  const listHidden = mode === 'fill' && hasDetail && listParam === '0';
+  const [folded, setFolded] = useStoredPaneFlag(storageKey, 'fold');
+  const listHidden = mode === 'fill' && hasDetail && (folded || listParam === '0');
   const listRef = useRef<HTMLElement>(null);
   const detailRef = useRef<HTMLElement>(null);
   const splitRef = useRef<HTMLDivElement>(null);
@@ -194,7 +209,11 @@ export function ListDetailPage<K extends string = string>({
 
   const close = useCallback(() => (onClose ? onClose() : setSel(undefined, { replace: true })), [onClose, setSel]);
   const follow = useCallback((id: string) => (onFollow ? onFollow(id) : setSel(id, { replace: true })), [onFollow, setSel]);
-  const toggleList = useCallback(() => setListParam(listHidden ? undefined : '0', { replace: true }), [listHidden, setListParam]);
+  const toggleList = useCallback(() => {
+    setFolded(!listHidden);
+    setListParam(listHidden ? undefined : '0', { replace: true, keepScroll: true });
+  }, [listHidden, setFolded, setListParam]);
+  useKeptPlace(detailRef, `${listHidden ? 'folded' : 'beside'}${focused ? ' alone' : ''}`);
   const focusActiveRow = useCallback(() => {
     const row = listRef.current?.querySelector<HTMLElement>('tr[tabindex="0"]') ?? listRef.current?.querySelector<HTMLElement>('[tabindex="0"]');
     row?.focus();
@@ -246,7 +265,7 @@ export function ListDetailPage<K extends string = string>({
 
   // `\` hides or shows the list beside a fill-mode detail. A page key (usePageShortcuts): never under
   // an open dialog or in a field, and listed in the `?` sheet.
-  usePageShortcuts([{ key: '\\', label: listHidden ? t('listDetail.showList') : t('listDetail.hideList'), run: toggleList, enabled: mode === 'fill' && hasDetail && detailAt !== 'replace' }]);
+  usePageShortcuts([{ key: '\\', label: listHidden ? t('listDetail.showList') : t('listDetail.hideList'), run: toggleList, enabled: mode === 'fill' && hasDetail && detailAt !== 'replace' && !focused }]);
 
   // One pane under the page width that holds both minimums: the list is then the whole screen, on the same rail grid.
   const narrowPage = useContainerNarrow(STACK_MAX_PX + 1, splitRef);
@@ -265,7 +284,7 @@ export function ListDetailPage<K extends string = string>({
     close();
   };
   const onDetailKey = (e: KeyboardEvent<HTMLElement>) => {
-    if (e.key !== 'Escape' || e.defaultPrevented || isTyping(e.target)) return;
+    if (e.key !== 'Escape' || e.defaultPrevented || focused || isTyping(e.target)) return;
     if (!(e.target instanceof Node) || !e.currentTarget.contains(e.target)) return;
     e.preventDefault();
     // Fill mode goes back to the row only while the list shows beside the detail; with the list
@@ -292,11 +311,13 @@ export function ListDetailPage<K extends string = string>({
   const detailPane = useMemo<DetailPane>(() => ({ mode, onePane: stacked, listHidden, toggleList, close, closable: closeDetail, stays: detailStays }), [mode, stacked, listHidden, toggleList, close, closeDetail, detailStays]);
   const title = typeof header?.title === 'string' ? header.title : undefined;
   const compact = mode === 'fill' && hasDetail;
+  const strip = listHidden && !stacked && !focused && listStrip ? listStrip : null;
 
   return (
     <div
-      className={cx(s.page, s[mode], hasDetail && s.hasDetail, listHidden && s.listHidden, detailAt === 'replace' && s.replace, detailStays && s.stays, className)}
+      className={cx(s.page, s[mode], hasDetail && s.hasDetail, listHidden && s.listHidden, detailAt === 'replace' && s.replace, detailStays && s.stays, strip !== null && s.hasStrip, focused && hasDetail && s.alone, className)}
       data-detail-at={detailAt === 'replace' ? 'replace' : undefined}
+      data-detail-alone={focused && hasDetail ? '' : undefined}
       style={{ ['--ld-list-w' as string]: `${listW}px`, ['--ld-insp-w' as string]: `${inspW}px` }}
     >
       {header && (
@@ -328,8 +349,27 @@ export function ListDetailPage<K extends string = string>({
             </div>
           </section>
         </ListPaneContext.Provider>
-        {hasDetail && mode === 'fill' && !listHidden && (
-          <PaneSeparator className={s.handle} value={listShown} range={listDrawRange} onChange={setListW} dir={1} label={t('listDetail.resize')} />
+        {strip !== null && (
+          <nav className={s.strip} data-list-strip="" aria-label={title ?? t('listDetail.backToList')}>
+            <PaneStrip {...strip} />
+          </nav>
+        )}
+        {/* One place in the tree for both states, so the grip keeps the keyboard when it is pressed. */}
+        {hasDetail && mode === 'fill' && detailAt !== 'replace' && !focused && (
+          <div className={cx(sep.edge, s.handle)} data-pane-edge="">
+            {!listHidden && <PaneSeparator value={listShown} range={listDrawRange} onChange={setListW} dir={1} label={t('listDetail.resize')} />}
+            <PaneGrip
+              key="grip"
+              label={listHidden ? t('listDetail.showList') : t('listDetail.hideList')}
+              shortcut="\"
+              folded={listHidden}
+              onToggle={toggleList}
+              dir={1}
+              value={listShown}
+              range={listDrawRange}
+              onChange={setListW}
+            />
+          </div>
         )}
         {hasDetail && mode === 'side' && <PaneSeparator className={s.handle} value={inspShown} range={inspRange} onChange={setInspW} dir={-1} label={t('listDetail.resizeInspector')} />}
         {hasDetail && (
@@ -375,7 +415,7 @@ export interface DetailHeaderProps {
   /** Icon buttons that stay on every tab of a detail (Settings), drawn right before the ⋯. Under 600 px they share the
    *  name's row with it, so the header needs no line for them. */
   tools?: ReactNode;
-  /** Everything else, in the ⋯ menu: the header's end, before the pane control (Close or Hide list stays the last
+  /** Everything else, in the ⋯ menu: the header's end, before the pane control (Close stays the last
    * control, as a Drawer's ×), drawn as the bordered three-dot button (3:1 or more on every ground, WCAG 1.4.11): it
    * holds the irreversible actions (Delete, Remove, Copy with a new secret), so it is never a ghost. */
   menu?: readonly MenuEntry[];
@@ -450,8 +490,7 @@ function useStickyHeight(ref: RefObject<HTMLElement | null>): void {
 }
 
 /** The 64 px header of a detail: name, status, meta chips, actions, then the
- * pane control: "Hide list" or "Show list" in a fill-mode pane (one place for both, so the name
- * always starts at the pane's inset), × in a side-mode inspector. It fits its own
+ * pane control: × in a side-mode inspector, and in a fill-mode pane whose page asks for it (closeDetail). It fits its own
  * width, not the page's: when the actions leave the name less than DETAIL_TITLE_FLOOR (or the
  * row overflows), the name takes its own line and wraps, and the actions go to the line below. */
 export function DetailHeader({ title, titleFacts, titleWraps, leading, status, meta, actions, tools, menu, menuLabel, accent, ruled, className }: DetailHeaderProps) {
@@ -465,21 +504,13 @@ export function DetailHeader({ title, titleFacts, titleWraps, leading, status, m
   // The end group (⋯, pane control): drawn only with a control in it (one pane draws no pane control). On a wrapped
   // header (stacked, or under 600 px) it keeps the name row and the page's buttons go below, so it comes first in the
   // DOM there too and Tab follows what is seen; on one line it ends the header.
-  const paneCtl = pane && !pane.onePane && !pane.stays;
+  // Folding the list is the grip's between the panes (PaneGrip), no button here.
+  const paneCtl = pane && !pane.onePane && !pane.stays && (pane.mode === 'side' || pane.closable);
   const end =
     paneCtl || (menu && menu.length > 0) || tools ? (
       <div className={s.detailEnd} data-detail-end="">
         {tools}
         {menu && menu.length > 0 && <ActionMenu items={menu} label={menuLabel} />}
-        {paneCtl && pane.mode === 'fill' && (
-          <IconButton
-            className={s.paneCtl}
-            icon="sidebar-left"
-            label={pane.listHidden ? t('listDetail.showList') : t('listDetail.hideList')}
-            onPress={pane.toggleList}
-            shortcut="\"
-          />
-        )}
         {paneCtl && pane.mode === 'fill' && pane.closable && <IconButton className={s.paneCtl} icon="x" label={t('listDetail.close')} onPress={pane.close} />}
         {paneCtl && pane.mode === 'side' && <IconButton className={s.paneCtl} icon="x" label={t('listDetail.close')} onPress={pane.close} shortcut="Esc" />}
       </div>

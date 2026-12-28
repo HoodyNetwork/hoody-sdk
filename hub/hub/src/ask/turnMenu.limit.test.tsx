@@ -60,6 +60,11 @@ describe('Continue on Hoody in the Ask panel', () => {
     expect(f.fork).toHaveBeenCalledTimes(1);
     expect(f.fork).toHaveBeenCalledWith(null, 'llm');
   });
+  it('a step limit the program cannot keep to: the same offer, for a Hoody model counts the steps itself', async () => {
+    const f = fake(true);
+    await mount(f.eng, snapOf(1, 'step_limit_unavailable'));
+    expect(await screen.findByRole('button', { name: tm['tm.hoody'] })).toBeTruthy();
+  });
   it('a chat already on a Hoody model gets no offer', async () => {
     const f = fake(false);
     await mount(f.eng, snapOf(1));

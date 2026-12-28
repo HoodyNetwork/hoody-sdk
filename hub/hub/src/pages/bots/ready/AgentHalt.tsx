@@ -2,8 +2,9 @@
 // it could not be read. Nothing goes on by itself after a sign-in: the person presses the button again.
 import { AgentSignIn, useAgentSignIn, type SignInComp } from '@app/AgentSignIn';
 import { capture, chooseComputer } from '@core';
-import { Button, OutcomeBanner, RowNote, Stack, useStrings } from '@kit';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Button, OutcomeBanner, PlanSignIn, RowNote, Stack, usePlanJob, usePlanView, useStrings } from '@kit';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { PlanScreen } from '../../board/links';
 import { computerTarget } from '../data';
 import { TooOldLine } from '../parts/AgentTooOld';
 import pageStrings from '../strings.en.json';
@@ -37,6 +38,21 @@ export function AgentOld({ id, name, words, onOpen, onReady }: { id: string; nam
       actions={onOpen ? <Button size="sm" onPress={onOpen}>{t('add.why.agentGo')}</Button> : undefined}
       /* noDetails: the call answers with a code, not a rejection; the words say what it means */
     />
+  );
+}
+
+/** The computer refused the Bot because Claude Code there is too old for one: its update by one press, as New Bot has it (kit
+ *  PlanSignIn, which says that it is too old). Pressed, the refusal (`refusal`) is over and the sign-in's own line says what goes on.
+ *  Nothing is added by itself: the person presses the button again. An update that was done before this refusal did not cure it. */
+export function ClaudeOld({ id, name, realm, refusal, onReady }: { id: string; name: string; realm: string; refusal?: ReactNode; onReady: () => void }) {
+  const target = useMemo(() => computerTarget(id), [id]);
+  const [since] = useState(() => Date.now());
+  const view = usePlanView(usePlanJob('claude', target, realm), since);
+  return (
+    <Stack gap={2}>
+      {view === null || view.at === 'idle' ? refusal : null}
+      <PlanSignIn member="claude" target={target} realm={realm} computer={name} screen={PlanScreen} use="stuck" signedIn="old" onReady={onReady} />
+    </Stack>
   );
 }
 

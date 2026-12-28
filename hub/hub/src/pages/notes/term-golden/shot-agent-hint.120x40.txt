@@ -9,7 +9,7 @@
  Demo                  │
  Vault                 │
                        │ (•) Hoody Agent
-On atlas ▾             │     Works in the chat of this Hub.
+On atlas ▾             │     Works in the chat of this Hub. For this it has to be signed in to Hoody.
  Programs              │ ( ) Your own agent
  Schedules             │     Claude Code, Codex or any other.
  Scripts               │

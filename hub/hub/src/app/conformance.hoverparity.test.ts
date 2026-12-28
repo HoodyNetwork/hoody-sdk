@@ -7,6 +7,7 @@ import path from 'node:path';
 import stylelint from 'stylelint';
 import { describe, expect, it } from 'vitest';
 import { lintMs } from './conformance/budget';
+import { realConfig } from './conformance/stylelintConfig';
 
 const HUB = path.resolve(__dirname, '..', '..');
 const SRC = path.join(HUB, 'src');
@@ -18,7 +19,6 @@ const X = createRequire(import.meta.url)('../../scripts/lint/exceptions.cjs') as
 const FILE = path.join(SRC, 'kit', 'data', 'plant.module.css');
 
 const plugins = async () => (await import(path.join(HUB, 'scripts', 'lint', 'stylelint-hub.mjs'))).default;
-const realConfig = async () => (await import(path.join(HUB, 'stylelint.config.mjs'))).default as { rules: Record<string, unknown>; overrides: object[] };
 /** The rule's warnings for a stylesheet, the rule alone (or through `config`). */
 async function hits(code: string, file = FILE, config?: object) {
   const cfg = config ?? { plugins: await plugins(), rules: { [RULE]: true } };

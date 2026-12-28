@@ -83,6 +83,7 @@
   "computer.open": "Unter „Computer“ öffnen",
   "computer.openAccess": "Seine Berechtigungen öffnen",
   "err.computerSharesFolders": "Es wurde nichts wiederhergestellt: Dieser Computer gibt einen Ordner frei, oder die Freigabe wird noch deaktiviert. Erstelle aus dem Snapshot einen neuen Computer. Oder deaktiviere die Freigabe, warte ein paar Minuten, erstelle einen neuen Snapshot, um die neuesten Dateien zu behalten, und stelle dann den früheren wieder her.",
+  "err.rentalOnHold": "Die Miete dieses Servers ist abgelaufen, deshalb sind seine Computer gestoppt. Sobald die Miete verlängert ist, starten die Computer, die vorher liefen, von selbst wieder.",
   "err.computerQuarantined": "Dieser Computer ist zur Prüfung gesperrt. Du kannst ihn nicht ändern.",
   "err.computerBusy": "Auf diesem Computer läuft noch etwas anderes, zum Beispiel ein Neustart. Warte einen Moment und versuche es dann erneut.",
   "err.computerNameInUse": "In diesem Projekt gibt es bereits einen Computer mit diesem Namen. Wähle einen anderen Namen.",

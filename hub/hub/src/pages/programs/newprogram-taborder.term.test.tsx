@@ -5,7 +5,7 @@
 //
 // | # | Behaviour | Test |
 // |---|---|---|
-// | 1 | 80x24: Tab reaches Name, Command, Run as in that order, and both buttons only after Run as | 'fields before buttons' |
+// | 1 | 80x24: Tab reaches Name, Command, Run as and "How it runs" (below the edge at first) in that order, both buttons only after them | 'fields before buttons' |
 // | 2 | Shift+Tab from Cancel goes back into the body, not to Command past the hidden fields | 'back from Cancel' |
 // | 3 | 120x40 (no stop hidden): Name, Command, Run as lead the round and the buttons follow | 'roomy' |
 // | 4 | Shift+Tab walks the same stops in exactly the reverse order, at 80x24 and at 120x40 | 'reverse' |
@@ -20,15 +20,17 @@ afterEach(() => { s?.close(); s = null; });
 const tree = (): SemNode[] => { const r = s!.renderer as unknown as { root: never; stdin: never }; return semanticsOf({ root: r.root, stdin: r.stdin }); };
 const focused = (): string => focusedNode(tree())?.name ?? '';
 const NAME = np['np.name'], COMMAND = np['np.command'], USER = np['np.user'];
+/** The chosen card of "How it runs": a group of choices is one stop. */
+const MODE = np['np.mode.keep'];
 
 async function open(cols: number, rows: number): Promise<void> {
   s = await renderPage({ page: 'programs', cols, rows });
   await s.settle();
-  for (let i = 0; i < 200 && focused() !== 'New program'; i++) await s.keys.press('tab');
-  expect(focused()).toBe('New program');
+  for (let i = 0; i < 200 && focused() !== 'Keep a program running'; i++) await s.keys.press('tab');
+  expect(focused()).toBe('Keep a program running');
   await s.keys.press('enter');
   await s.settle();
-  expect(s.frame).toContain('How it runs');
+  expect(s.frame).toContain(NAME);
 }
 /** The names Tab stops on, one round from the Name field (each name once, in the order first reached). */
 async function round(): Promise<string[]> {
@@ -50,8 +52,9 @@ test('fields before buttons', async () => {
   const seen = await round();
   expect(at(seen, COMMAND)).toBeGreaterThan(at(seen, NAME));
   expect(at(seen, USER)).toBeGreaterThan(at(seen, COMMAND));
-  expect(at(seen, 'Cancel')).toBeGreaterThan(at(seen, USER));
-  expect(at(seen, 'Add program')).toBeGreaterThan(at(seen, USER));
+  expect(at(seen, MODE)).toBeGreaterThan(at(seen, USER));
+  expect(at(seen, 'Cancel')).toBeGreaterThan(at(seen, MODE));
+  expect(at(seen, 'Add program')).toBeGreaterThan(at(seen, MODE));
   // Cancel is not the stop right after Command: the hidden fields stand between them
   expect(at(seen, 'Cancel') - at(seen, COMMAND)).toBeGreaterThan(1);
 }, 240_000);

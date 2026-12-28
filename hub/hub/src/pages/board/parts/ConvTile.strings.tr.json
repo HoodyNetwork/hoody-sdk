@@ -13,7 +13,7 @@
   "conv.clear.title": "Bu konuşma temizlensin mi?",
   "conv.clear.body": "Bu sohbetin tüm mesajları ajan için de silinir. Bu işlem geri alınamaz.",
   "conv.clear.confirm": "Temizle",
-  "conv.clear.wait": "/clear, ajanın yanıtı bitene kadar bekler. Hiçbir şey gönderilmedi.",
+  "conv.clear.wait": "Hiçbir şey temizlenmedi. Ajan işini bitirdiğinde ve bekleyen bir şey kalmadığında /clear komutunu yeniden gönderin.",
   "conv.clear.files": "Bu sohbette sonraki mesaj için ekli dosyalar var. Önce bunları Yapay zeka sayfasında kaldırın. Hiçbir şey gönderilmedi.",
   "conv.stop.unknown": "Durdurma işlemi gerçekleşmiş olabilir. Turun ne zaman bittiği sohbette görünür.",
   "conv.stop.refused": "Ajanın turu durdurulmadı."

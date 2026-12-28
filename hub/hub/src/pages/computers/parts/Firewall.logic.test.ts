@@ -13,6 +13,7 @@ import {
   editPlan,
   matchBodyOf,
   matchesOf,
+  portBlocked,
   formOf,
   formProblems,
   listOf,
@@ -262,10 +263,10 @@ describe('firewall: what a fresh read proves', () => {
 });
 
 describe('firewall: Agent snapshot', () => {
-  it('names the computer and every rule in words and fields; never the computer id', () => {
+  it('says "this computer" and every rule in words and fields; never the computer id', () => {
     const l = listOf({ data: { ingress: [{ action: 'drop', protocol: 'tcp', description: 'Block SSH', destination_port: '22', source: '0.0.0.0/0', state: 'enabled' }], egress: [], rule_count: 1, max_rules: 500 } }, ID)!;
-    const s = snapshotText('atlas', l, t);
-    expect(s).toContain('atlas');
+    const s = snapshotText(l, t);
+    expect(s.startsWith('Firewall of this computer. ')).toBe(true);
     expect(s).toContain('Block TCP port 22 from anywhere');
     expect(s).toContain('"description":"Block SSH"');
     expect(s).toContain('unmatched traffic is allowed');
@@ -274,7 +275,7 @@ describe('firewall: Agent snapshot', () => {
   it('says what it left out when the list is long', () => {
     const many = Array.from({ length: 300 }, (_, i) => ({ action: 'drop', protocol: 'tcp', description: `r${i}`, destination_port: String(i + 1), state: 'enabled' }));
     const l = listOf({ data: { ingress: many, egress: [] } }, ID)!;
-    const s = snapshotText('atlas', l, t);
+    const s = snapshotText(l, t);
     expect(s).toMatch(/100 more rules left out/);
     expect(s).toContain('"description":"r199"');
     expect(s).not.toContain('"description":"r200"');
@@ -325,16 +326,16 @@ describe('firewall: the Agent start', () => {
   const many = (n: number) => listOf({ data: { ingress: Array.from({ length: n }, (_, i) => ({ action: 'drop', protocol: 'tcp', description: `rule number ${i}`, source: `203.0.113.${i % 250}`, destination_port: String(i + 1), state: 'enabled' })), egress: [], rule_count: n, max_rules: 500 } }, ID)!;
   it('explain: a fixed question, the snapshot as context, the page named; never the computer id', () => {
     const l = many(2);
-    const s = agentStartOf({ kind: 'explain' }, 'atlas', l, t);
+    const s = agentStartOf({ kind: 'explain' }, l, t);
     expect(s.source).toBe('Firewall');
-    expect(s.text).toMatch(/atlas/);
+    expect(s.text).toMatch(/^Explain the firewall of this computer /);
     expect(s.context).toMatch(/I'm not sure/);
     expect(s.context).toContain('Block TCP port 1 from 203.0.113.0');
     expect(`${s.text}${s.context}`).not.toContain(ID);
     expect(`${s.text}${s.context}`).not.toContain(ID.slice(-12));
   });
   it('tell: the person\'s words are the question; the guidance (approve each change, the lock-out) rides in the context', () => {
-    const s = agentStartOf({ kind: 'tell', request: '  block outbound mail  ' }, 'atlas', many(1), t);
+    const s = agentStartOf({ kind: 'tell', request: '  block outbound mail  ' }, many(1), t);
     expect(s.text).toBe('block outbound mail');
     expect(s.context).toMatch(/approve/);
     expect(s.context).toMatch(/Hoody port/);
@@ -343,7 +344,7 @@ describe('firewall: the Agent start', () => {
   });
   it('a long list fits the Agent\'s limit whole: rules left out are counted, never cut mid-rule by the dock', () => {
     const l = many(400);
-    const s = agentStartOf({ kind: 'explain' }, 'atlas', l, t);
+    const s = agentStartOf({ kind: 'explain' }, l, t);
     const sent = agentStartText(s.text, s.context);
     expect(sent).not.toBeNull();
     expect(sent!.length).toBeLessThanOrEqual(ASK_MAX_TEXT);
@@ -355,30 +356,30 @@ describe('firewall: the Agent start', () => {
   it('a tell request too long for any context: refused (empty), never sent without the rules', () => {
     for (const n of [3000, 3400, 3500, 3900]) {
       // The kit would clip the context (guidance, then rules) and still send; never allowed.
-      const long = agentStartOf({ kind: 'tell', request: 'x'.repeat(n) }, 'atlas', many(1), t);
+      const long = agentStartOf({ kind: 'tell', request: 'x'.repeat(n) }, many(1), t);
       const whole = long.text.length + ASK_CONTEXT_MARK.length + long.context.length <= ASK_MAX_TEXT;
       expect(long.fits).toBe(whole && long.context.includes('rule number 0'));
     }
-    expect(agentStartOf({ kind: 'tell', request: 'x'.repeat(3500) }, 'atlas', many(1), t).fits).toBe(false);
-    expect(agentStartOf({ kind: 'tell', request: 'x'.repeat(1000) }, 'atlas', many(1), t).fits).toBe(true);
-    const s = agentStartOf({ kind: 'tell', request: 'x'.repeat(ASK_MAX_TEXT) }, 'atlas', many(1), t);
+    expect(agentStartOf({ kind: 'tell', request: 'x'.repeat(3500) }, many(1), t).fits).toBe(false);
+    expect(agentStartOf({ kind: 'tell', request: 'x'.repeat(1000) }, many(1), t).fits).toBe(true);
+    const s = agentStartOf({ kind: 'tell', request: 'x'.repeat(ASK_MAX_TEXT) }, many(1), t);
     expect(s.fits).toBe(false);
     expect(agentStartText(s.text, s.context)).toBeNull();
   });
   it('unreadable rules are said in the context', () => {
     const l = listOf({ data: { ingress: [{ action: 'boom' }], egress: [] } }, ID)!;
-    expect(agentStartOf({ kind: 'explain' }, 'atlas', l, t).context).toMatch(/could not read/);
+    expect(agentStartOf({ kind: 'explain' }, l, t).context).toMatch(/could not read/);
   });
 });
 
 describe('firewall: what the Agent is given carries no key and no whole id', () => {
-  // A rule's description and the computer's name are author text: a key pasted into a description, or an id in either,
-  // must never reach the Agent (or the "What the Agent reads" disclosure, which shows the same context).
+  // A rule's description is author text: a key or an id in it must never reach the Agent (or the "What the Agent reads"
+  // disclosure, which shows the same context). The computer's name is not sent at all: it is "this computer".
   const KEY = 'Zx9Qw2Ab7Lm4Np8Rt';
   const HEX = '5f0e1a2b3c4d5e6f7a8b9c0d';
   const one = (description: string) => listOf({ data: { ingress: [{ action: 'drop', protocol: 'tcp', description, destination_port: '22', state: 'enabled' }], egress: [] } }, ID)!;
   it('a description holding a key: the key is hidden, the other words stay, and the Agent is told to read the rules itself', () => {
-    const s = agentStartOf({ kind: 'explain' }, 'atlas', one(`office key ${KEY} here`), t);
+    const s = agentStartOf({ kind: 'explain' }, one(`office key ${KEY} here`), t);
     const all = `${s.text}\n${s.context}`;
     expect(all).not.toContain(KEY);
     expect(all).not.toContain(KEY.slice(0, 12));
@@ -387,7 +388,7 @@ describe('firewall: what the Agent is given carries no key and no whole id', () 
     expect(s.fits).toBe(true);
   });
   it('a description holding a 24-hex id: shortened, never whole', () => {
-    const s = agentStartOf({ kind: 'explain' }, 'atlas', one(`for ${HEX}`), t);
+    const s = agentStartOf({ kind: 'explain' }, one(`for ${HEX}`), t);
     expect(s.context).not.toContain(HEX);
     expect(s.context).toContain('"description":"for 5f0e…9c0d"');
     expect(s.context).toContain(t('fw.snap.hidden'));
@@ -395,41 +396,41 @@ describe('firewall: what the Agent is given carries no key and no whole id', () 
   // A chat-bot token is one kind of character after its id, so only the Hub's key patterns (kit scrubSecrets) know it.
   const BOT = `123456789:${'abcdefghij'.repeat(4)}`;
   it('a key-shaped token the Hub knows (kit scrubSecrets) is hidden too, though it mixes no kinds', () => {
-    const s = agentStartOf({ kind: 'explain' }, 'atlas', one(`alerts ${BOT}`), t);
+    const s = agentStartOf({ kind: 'explain' }, one(`alerts ${BOT}`), t);
     expect(s.context).not.toContain(BOT.slice(10, 30));
     expect(s.context).toContain(t('fw.snap.hidden'));
   });
   it('a key whose tail is a token of another family (-ak-) is hidden whole, its start with it', () => {
     const tail = ['ak-', 'Ab12Cd34Ef56Gh78Ij90'].join('');
-    const s = agentStartOf({ kind: 'explain' }, 'atlas', one(`alerts sk-12345678-${tail}`), t);
+    const s = agentStartOf({ kind: 'explain' }, one(`alerts sk-12345678-${tail}`), t);
     expect(s.context).not.toContain('sk-12345678');
     expect(s.context).not.toContain(tail);
   });
-  it('a computer name holding an id: shortened in the question, the guidance and the rules', () => {
+  it('the question, the guidance and the rules say "this computer", with no place left for a name', () => {
     for (const ask of [{ kind: 'explain' as const }, { kind: 'tell' as const, request: 'block mail' }]) {
-      const s = agentStartOf(ask, `db-${HEX}`, one('Block SSH'), t);
-      expect(`${s.text}\n${s.context}`).not.toContain(HEX);
-      expect(`${s.text}\n${s.context}`).toContain('db-5f0e…9c0d');
+      const s = agentStartOf(ask, one('Block SSH'), t);
+      expect(`${s.text}\n${s.context}`).toContain('this computer');
+      expect(`${s.text}\n${s.context}`).not.toContain('{{');
     }
   });
   it('plain rules change nothing and say nothing about hidden text', () => {
-    const s = agentStartOf({ kind: 'explain' }, 'atlas', one('Block SSH from 2024 builds'), t);
+    const s = agentStartOf({ kind: 'explain' }, one('Block SSH from 2024 builds'), t);
     expect(s.context).toContain('"description":"Block SSH from 2024 builds"');
     expect(s.context).not.toContain(t('fw.snap.hidden'));
   });
   it('a Tell holding a key is refused (secret) and never fits, so nothing is sent; not even masked', () => {
     for (const request of [`use ${KEY} for it`, `allow ghp_${'a1B2c3D4e5'.repeat(4)}`, `${'x '.repeat(600)}${KEY}`, `alert ${BOT}`]) {
-      const s = agentStartOf({ kind: 'tell', request }, 'atlas', one('Block SSH'), t);
+      const s = agentStartOf({ kind: 'tell', request }, one('Block SSH'), t);
       expect(s.secret).toBe(true);
       expect(s.fits).toBe(false);
     }
   });
   it('a Tell holding an id is sent with the id shortened; a long one-kind run is no key', () => {
-    const s = agentStartOf({ kind: 'tell', request: `unblock ${HEX}` }, 'atlas', one('Block SSH'), t);
+    const s = agentStartOf({ kind: 'tell', request: `unblock ${HEX}` }, one('Block SSH'), t);
     expect(s.secret).toBe(false);
     expect(s.text).toBe('unblock 5f0e…9c0d');
     expect(s.fits).toBe(true);
-    expect(agentStartOf({ kind: 'tell', request: 'x'.repeat(1000) }, 'atlas', one('Block SSH'), t).secret).toBe(false);
+    expect(agentStartOf({ kind: 'tell', request: 'x'.repeat(1000) }, one('Block SSH'), t).secret).toBe(false);
   });
 
   // What is checked must be what is sent. The kit's askPlain takes the word joiner out before
@@ -444,19 +445,11 @@ describe('firewall: what the Agent is given carries no key and no whole id', () 
   const SPLITS = [WJ, ZWSP, '\u00ad', '\ufeff', '\u200e', '\u0301', '\ufe0f', '\u{e0101}', '\u180b', '\u3164', '\u0001', '\u001b'];
   /** What the page put in the message: the kit's own context mark (which holds word joiners by design) taken out. */
   const ours = (m: string) => m.split(ASK_CONTEXT_MARK).join('\n');
-  it('a computer name holding a key: hidden in the question, the guidance and the rules', () => {
-    for (const ask of [{ kind: 'explain' as const }, { kind: 'tell' as const, request: 'block mail' }]) {
-      const s = agentStartOf(ask, `box ${KEY}`, one('Block SSH'), t);
-      expect(sent(s)).not.toContain(KEY);
-      expect(sent(s)).not.toContain(KEY.slice(0, 12));
-      expect(s.context).toContain('box [hidden]');
-    }
-  });
   it('a key or an id split by anything that shows nothing (a joiner, a mark, a variation selector, a control) is still hidden, in what is sent', () => {
     for (const j of SPLITS) {
       const key = `${KEY.slice(0, 8)}${j}${KEY.slice(8)}`;
       const hex = `${HEX.slice(0, 12)}${j}${HEX.slice(12)}`;
-      const s = agentStartOf({ kind: 'explain' }, 'atlas', one(`office ${key} for ${hex}`), t);
+      const s = agentStartOf({ kind: 'explain' }, one(`office ${key} for ${hex}`), t);
       const m = sent(s);
       expect(m, JSON.stringify(j)).not.toContain(KEY);
       expect(m, JSON.stringify(j)).not.toContain(KEY.slice(0, 8));
@@ -469,11 +462,10 @@ describe('firewall: what the Agent is given carries no key and no whole id', () 
   });
   it('a line break or tab in a rule is sent as one space, never as a JSON escape that joins the words around it', () => {
     for (const j of ['\r', '\n', '\t', '\r\n']) {
-      const m = sent(agentStartOf({ kind: 'explain' }, `at${j}las`, one(`office${j}door`), t));
+      const m = sent(agentStartOf({ kind: 'explain' }, one(`office${j}door`), t));
       expect(m, JSON.stringify(j)).toContain('office door');
       expect(m, JSON.stringify(j)).not.toContain('\\n');
       expect(m, JSON.stringify(j)).not.toContain('\\t');
-      expect(m, JSON.stringify(j)).toContain('the computer at las');
       expect(m, JSON.stringify(j)).not.toContain(t('fw.snap.hidden'));
     }
   });
@@ -481,25 +473,25 @@ describe('firewall: what the Agent is given carries no key and no whole id', () 
     const red = '\u001b[31m';
     const osc = '\u001b]0;t\u0007';
     for (const j of [red, osc]) {
-      const m = sent(agentStartOf({ kind: 'explain' }, `box ${KEY.slice(0, 8)}${j}${KEY.slice(8)}`, one(`office ${KEY.slice(0, 8)}${j}${KEY.slice(8)} for ${HEX.slice(0, 12)}${j}${HEX.slice(12)}`), t));
+      const m = sent(agentStartOf({ kind: 'explain' }, one(`office ${KEY.slice(0, 8)}${j}${KEY.slice(8)} for ${HEX.slice(0, 12)}${j}${HEX.slice(12)}`), t));
       expect(m, JSON.stringify(j)).not.toContain(KEY.slice(8));
       expect(m, JSON.stringify(j)).not.toContain(HEX.slice(12));
       expect(m, JSON.stringify(j)).not.toContain('[31m');
-      const tell = agentStartOf({ kind: 'tell', request: `allow ${HEX.slice(0, 12)}${j}${HEX.slice(12)} in` }, 'atlas', one('Block SSH'), t);
+      const tell = agentStartOf({ kind: 'tell', request: `allow ${HEX.slice(0, 12)}${j}${HEX.slice(12)} in` }, one('Block SSH'), t);
       expect(tell.text, JSON.stringify(j)).toBe(`allow ${HEX.slice(0, 4)}\u2026${HEX.slice(-4)} in`);
-      expect(agentStartOf({ kind: 'tell', request: `use ${KEY.slice(0, 8)}${j}${KEY.slice(8)}` }, 'atlas', one('Block SSH'), t).secret).toBe(true);
+      expect(agentStartOf({ kind: 'tell', request: `use ${KEY.slice(0, 8)}${j}${KEY.slice(8)}` }, one('Block SSH'), t).secret).toBe(true);
     }
   });
   it('a key the Hub knows, glued to a word by what the clean-up takes out, is still hidden or refused', () => {
     const sk = `sk-${'abcdefghij'.repeat(2)}`;
     for (const j of ['\u0001', '\u001b[31m', '\u202e', '\u2060']) {
       const glued = `foo${j}${sk}`;
-      const m = sent(agentStartOf({ kind: 'explain' }, `box ${glued}`, one(`office ${glued}`), t));
+      const m = sent(agentStartOf({ kind: 'explain' }, one(`office ${glued}`), t));
       expect(m, JSON.stringify(j)).not.toContain(sk.slice(3));
       expect(m, JSON.stringify(j)).toContain(t('fw.snap.hidden'));
       const f = listOf({ data: { ingress: [{ action: 'drop', protocol: 'tcp', description: 'x', destination_port: '22', source: glued, state: 'enabled' }], egress: [] } }, ID)!;
-      expect(sent(agentStartOf({ kind: 'explain' }, 'atlas', f, t)), JSON.stringify(j)).not.toContain(sk.slice(3));
-      const tell = agentStartOf({ kind: 'tell', request: `allow ${glued} here` }, 'atlas', one('Block SSH'), t);
+      expect(sent(agentStartOf({ kind: 'explain' }, f, t)), JSON.stringify(j)).not.toContain(sk.slice(3));
+      const tell = agentStartOf({ kind: 'tell', request: `allow ${glued} here` }, one('Block SSH'), t);
       expect(tell.secret, JSON.stringify(j)).toBe(true);
       expect(tell.fits).toBe(false);
     }
@@ -507,30 +499,29 @@ describe('firewall: what the Agent is given carries no key and no whole id', () 
   it('what shows nothing but is not inside a key or an id is left as written: an emoji, a script, bidi marks', () => {
     const coder = '\u{1f469}\u200d\u{1f4bb}';
     const rtl = '\u05e9\u05dc\u05d5\u05dd\u200f';
-    const s = agentStartOf({ kind: 'tell', request: `let ${coder} reach port 443` }, `dev ${coder}`, one(`${rtl} office \u0915\u094d\u200d\u0937`), t);
+    const s = agentStartOf({ kind: 'tell', request: `let ${coder} reach port 443` }, one(`${rtl} office ${coder} \u0915\u094d\u200d\u0937`), t);
     expect(s.secret).toBe(false);
     expect(s.text).toBe(`let ${coder} reach port 443`);
-    expect(s.context).toContain(`dev ${coder}`);
-    expect(s.context).toContain(`${rtl} office \u0915\u094d\u200d\u0937`);
+    expect(s.context).toContain(`${rtl} office ${coder} \u0915\u094d\u200d\u0937`);
     expect(s.context).not.toContain(t('fw.snap.hidden'));
   });
   it('a key in any other field the read gave is hidden too: the read path does not check the fields', () => {
     const l = listOf({ data: { ingress: [{ action: 'drop', protocol: 'tcp', description: 'x', destination_port: `22,${KEY}`, source: `10.0.0.1,${HEX}`, state: 'enabled' }], egress: [{ action: 'drop', protocol: 'tcp', description: 'y', destination: `sk-${'a1B2c3D4'.repeat(3)}`, state: 'enabled' }] } }, ID)!;
-    const m = sent(agentStartOf({ kind: 'explain' }, 'atlas', l, t));
+    const m = sent(agentStartOf({ kind: 'explain' }, l, t));
     expect(m).not.toContain(KEY);
     expect(m).not.toContain(HEX);
     expect(m).not.toContain('a1B2c3D4a1B2');
     // A control inside a field is taken out before the JSON is built: it never becomes an escape that splits the run.
     const c = listOf({ data: { ingress: [{ action: 'drop', protocol: 'tcp', description: 'x', destination_port: '22', source: `${KEY.slice(0, 8)}\u0001${KEY.slice(8)}`, state: 'enabled' }], egress: [] } }, ID)!;
     expect(c.ingress).toHaveLength(1);
-    const mc = sent(agentStartOf({ kind: 'explain' }, 'atlas', c, t));
+    const mc = sent(agentStartOf({ kind: 'explain' }, c, t));
     expect(mc).not.toContain(KEY.slice(0, 8));
     expect(mc).not.toContain('\\u0001');
     expect(mc).toContain(t('fw.snap.hidden'));
     // A lone surrogate too: JSON writes it as an escape ("\ud800") that would split the run.
     const u = listOf({ data: { ingress: [], egress: [{ action: 'drop', protocol: 'tcp', description: 'x', destination: `${KEY.slice(0, 8)}\ud800${KEY.slice(8)}`, state: 'enabled' }] } }, ID)!;
     expect(u.egress).toHaveLength(1);
-    const mu = sent(agentStartOf({ kind: 'explain' }, 'atlas', u, t));
+    const mu = sent(agentStartOf({ kind: 'explain' }, u, t));
     expect(mu).not.toContain(KEY.slice(8));
     expect(mu).not.toContain('\\ud800');
   });
@@ -547,17 +538,17 @@ describe('firewall: what the Agent is given carries no key and no whole id', () 
   });
   it('a Tell holding a key split by anything that shows nothing is refused; any other Tell is sent as written, its ids shortened', () => {
     for (const j of SPLITS) {
-      const s = agentStartOf({ kind: 'tell', request: `use ${KEY.slice(0, 8)}${j}${KEY.slice(8)} here` }, 'atlas', one('Block SSH'), t);
+      const s = agentStartOf({ kind: 'tell', request: `use ${KEY.slice(0, 8)}${j}${KEY.slice(8)} here` }, one('Block SSH'), t);
       expect(s.secret, JSON.stringify(j)).toBe(true);
       expect(s.fits).toBe(false);
     }
-    const ok = agentStartOf({ kind: 'tell', request: `block${ZWSP} mail${WJ} on 25` }, 'atlas', one('Block SSH'), t);
+    const ok = agentStartOf({ kind: 'tell', request: `block${ZWSP} mail${WJ} on 25` }, one('Block SSH'), t);
     expect(ok.secret).toBe(false);
     // The kit's askPlain takes the word joiner out; the rest is as the person wrote it.
     expect(ok.text).toBe(`block${ZWSP} mail on 25`);
     expect(sent(ok)).toContain(ASK_CONTEXT_MARK);
     for (const j of [ZWSP, '\ufe0f']) {
-      const id = agentStartOf({ kind: 'tell', request: `allow ${HEX.slice(0, 12)}${j}${HEX.slice(12)} in` }, 'atlas', one('Block SSH'), t);
+      const id = agentStartOf({ kind: 'tell', request: `allow ${HEX.slice(0, 12)}${j}${HEX.slice(12)} in` }, one('Block SSH'), t);
       expect(id.secret, JSON.stringify(j)).toBe(false);
       expect(id.text, JSON.stringify(j)).toBe(`allow ${HEX.slice(0, 4)}\u2026${HEX.slice(-4)} in`);
     }
@@ -590,5 +581,25 @@ describe('firewall: identity is literal, as the host compares it', () => {
   });
   it('a TCP block with no port (older rules) covers SSH and every kit port when turned on', () => {
     expect(cutsOff(formOf(rule({ destination_port: undefined })))).toEqual([...KIT_PORTS].sort((x, y) => x - y));
+  });
+});
+
+describe('firewall: a port nobody reaches', () => {
+  const at = (...ingress: Array<Partial<FwRule>>) => ({ ...listOf({ data: { ingress: [], egress: [] } }, ID)!, ingress: ingress.map((r) => rule({ destination_port: '3000', ...r })) });
+  it('is one that a rule which is on blocks for any sender; an allow never opens it', () => {
+    expect(portBlocked(at({}), 3000)).toBe(true);
+    expect(portBlocked(at({ action: 'reject', source: '0.0.0.0/0' }), 3000)).toBe(true);
+    expect(portBlocked(at({ destination_port: '22,2000-4000' }), 3000)).toBe(true);
+    expect(portBlocked(at({ destination_port: undefined }), 3000)).toBe(true);
+    expect(portBlocked(at({ action: 'allow' }, {}), 3000)).toBe(true);
+  });
+  it('is not said for another port, a rule that is off, another protocol, or a block of some senders only', () => {
+    expect(portBlocked(at({}), 3001)).toBe(false);
+    expect(portBlocked(at({ state: 'disabled' }), 3000)).toBe(false);
+    expect(portBlocked(at({ protocol: 'udp' }), 3000)).toBe(false);
+    expect(portBlocked(at({ source: '203.0.113.5' }), 3000)).toBe(false);
+    expect(portBlocked(at({ source_port: '1024' }), 3000)).toBe(false);
+    expect(portBlocked(at({ action: 'allow' }), 3000)).toBe(false);
+    expect(portBlocked(at(), 3000)).toBe(false);
   });
 });

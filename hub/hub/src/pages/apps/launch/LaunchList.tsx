@@ -66,8 +66,8 @@ export function LaunchList<T>({ pick, choice, confirm, countLabel, ...table }: P
     );
   }
 
-  // DataTable handles focus movement and clicks. Only a gesture on the row itself can
-  // confirm. Leave controls inside a row, group headings and events from portalled menus alone.
+  // DataTable handles focus movement and clicks; a click opens the row, once for a double click. Space only picks it.
+  // Only a gesture on the row itself can confirm. Leave controls inside a row, group headings and events from portalled menus alone.
   // The web list renders these actions in LaunchEnd. Other hosts use the table's menu.
   const { actions: _actions, ...rail } = table;
   const rowFor = (target: Element) => {
@@ -92,14 +92,9 @@ export function LaunchList<T>({ pick, choice, confirm, countLabel, ...table }: P
         e.stopPropagation();
         if (!e.repeat) choose(row, e.key === 'Enter');
       }}
-      onDoubleClick={(e) => {
-        if (!(e.target instanceof Element) || !e.currentTarget.contains(e.target) || e.target.closest('button, a, input, label, [role="button"]')) return;
-        const row = rowFor(e.target);
-        if (row) choose(row, true);
-      }}
     >
       <DataTable {...rail} countLabel={appCount} className={l.choices} presentation="list" railLayout={{ standalone: true }}
-        {...(pick.picked ? { activeId: pick.picked } : {})} onRowAction={(row) => choose(row)} />
+        {...(pick.picked ? { activeId: pick.picked } : {})} onRowAction={(row) => choose(row, true)} />
     </div>
   );
 }

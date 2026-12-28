@@ -1,0 +1,5 @@
+{
+  "title": "Livello di ragionamento",
+  "desc": "Quanto ragiona il modello, accanto al campo messaggio di una chat: modificabile, impostato, bloccato, non letto, per gli assistenti di un Bot e come icona in un campo stretto. Sono dati di esempio. Nessun dato viene inviato.",
+  "waits": "Rispondi prima alla richiesta in attesa. Una modifica fatta ora andrebbe persa."
+}

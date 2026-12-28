@@ -49,6 +49,9 @@ describe.skipIf(SPEC_AT === null)('share routes are operations of the published 
       for (const k of route.query) expect(query, `query key ${k}`).toContain(k);
     });
   }
+});
+
+describe('share routes as routes.ts writes them (no spec needed)', () => {
   it('pins the nine routes: one per published tenant operation, the delete on the account path', () => {
     expect(Object.values(shareRoutes).map((r) => `${r.method} ${r.path}`).sort()).toEqual([
       'DELETE /storage/shares/:shareId',

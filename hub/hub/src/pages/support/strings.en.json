@@ -201,7 +201,7 @@
   "faq.secrets.q": "What should I never put in a ticket?",
   "faq.secrets.a": "Passwords, one-time codes, keys and tokens. Support **never asks** for them.",
   "faq.text.q": "Why does my message look plain?",
-  "faq.text.a": "Tickets are plain text, so formatting marks show as you typed them. A long ID is shown cut short, like 0123…4567.",
+  "faq.text.a": "Tickets are plain text, so formatting marks show as you typed them. A long ID is shown cut short, like 0123…4567. Keep an ID on one line, or the whole message shows as dots.",
   "faq.limits.q": "Why is there a limit on tickets?",
   "faq.limits.a": "Only to stop floods. **Paid accounts** get more, and New ticket tells you when you get close.",
   "wait.seconds_one": "{{count}} second",

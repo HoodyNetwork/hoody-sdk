@@ -8,5 +8,8 @@ declare const __HUB_DESIGNER__: boolean;
  *  without it), false in the terminal (no consumer: its menu has no Theme rows). A Vitest suite turns it off with
  *  vi.stubGlobal. Read at call time, never at module load. */
 declare const __HUB_READY_THEMES__: boolean;
+/** The switch `board_pair` (kit/boardPair.ts): false in every build and mode unless HUB_BOARD_PAIR=1 (vite.modes.ts
+ *  hubBoardPairFor). The terminal and the one-file Hub do not define it, so it is read with `typeof` first. */
+declare const __HUB_BOARD_PAIR__: boolean;
 /** hub:dev --page <id>: the only page the router keeps ('' = all). */
 declare const __HUB_PAGE__: string;

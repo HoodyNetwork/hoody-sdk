@@ -639,7 +639,7 @@ export function Find() {
   const fullOnly = typed.length > 0 && typed.length <= CHECK_MAX && typed.every((n) => n.includes('.'));
   return (
     <DetailPage
-      header={{ title: t('find.title'), subtitle: t('find.subtitle'), appearance: 'display', leading: <Icon name="page-domains" /> }}
+      header={{ title: t('find.title'), subtitle: t('find.subtitle'), appearance: 'display' }}
       views={views}
       banner={endingsFailed ? (
         <Band tone="warn" icon="warn" error={tlds.error} actions={<Button variant="secondary" size="sm" icon="reload" busy={tlds.isFetching} onPress={() => void tlds.refetch()}>{t('tryAgain')}</Button>}>

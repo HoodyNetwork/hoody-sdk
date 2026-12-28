@@ -35,3 +35,74 @@
     outline: var(--bw-2) solid Highlight;
   }
 }
+
+/* The column between two panes: the line one drags, and on its middle the grip that folds a pane away. */
+.edge {
+  position: relative;
+  display: grid;
+  min-inline-size: 0;
+}
+
+/* 24 px to press, from the line over the free start of the pane after it (every detail keeps --pane-inset there): the pane
+   before it ends in its scrollbar, which stays free. */
+.grip {
+  position: absolute;
+  z-index: calc(var(--z-raised) + 2);
+  inset-block-start: 50%;
+  inset-inline-start: 0;
+  inline-size: var(--sp-6);
+  block-size: 64px;
+  transform: translateY(-50%);
+}
+
+/* Under a detail's header (its two lines) and its tabs: up by half of those, to the pane's middle, level with the list's. */
+.grip[data-under-tabs] {
+  inset-block-start: calc(50% - (var(--detail-head-h) + var(--sp-4) + var(--tabs-h)) / 2);
+}
+
+.gripButton {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--hx-muted-text);
+  cursor: pointer;
+  outline: none;
+}
+
+/* A pane folded away at the end side: its grip stands on the window's side of its place. */
+.grip[data-at-end] .gripButton {
+  justify-content: flex-end;
+}
+
+/* What one sees is thinner: a calm plate on the line. */
+.gripPlate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--pane-grip-w);
+  block-size: var(--pane-grip-h);
+  border: var(--bw) solid var(--hx-line-strong);
+  border-radius: var(--r-1);
+  background: var(--hx-card);
+  transition: border-color var(--dur-hover) linear, color var(--dur-hover) linear;
+}
+
+.gripButton[data-hovered] .gripPlate {
+  border-color: var(--hx-ink);
+  color: var(--hx-ink);
+}
+
+.gripButton[data-focus-visible] .gripPlate {
+  box-shadow: var(--focus-ring);
+}
+
+@media (forced-colors: active) {
+  .gripButton[data-focus-visible] .gripPlate {
+    outline: var(--bw-2) solid Highlight;
+  }
+}

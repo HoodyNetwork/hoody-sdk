@@ -91,7 +91,8 @@ describe('the Details panel', () => {
 
   it('the stylesheet: inspector beside the log in column 2 when inspecting', () => {
     expect(css).not.toMatch(/\.rail(Inline|Side)\b/);
-    expect(rule('.activity[data-inspecting]')).toMatch(/grid-template-columns: minmax\(0, 1fr\) 330px;/);
+    // Its width is the person's (parts/PanelEdge.tsx), 330 px until they drag it.
+    expect(rule('.activity[data-inspecting]')).toMatch(/grid-template-columns: minmax\(0, 1fr\) var\(--panel-w, 330px\);/);
     expect(rule('.activity[data-inspecting]')).toMatch(/grid-template-rows: minmax\(0, 1fr\) auto;/);
     expect(rule('.activity[data-inspecting] > .sayDock')).toMatch(/grid-column: 1;/);
     expect(rule('.inspector')).toMatch(/grid-column: 2;/);

@@ -1,10 +1,11 @@
 // SideTabs is a vertical list of choices next to a shared panel. A start bar marks the active choice.
 // Use Tabs for a horizontal strip or SegmentedControl for a choice with no panel.
 // Each row is a toggle. Arrow keys, Home and End select and focus a row. Horizontal keys follow text direction.
-import { type KeyboardEvent, useRef } from 'react';
-import { Button as AriaButton } from 'react-aria-components';
+import { useRef } from 'react';
+import { Button as AriaButton, type ButtonProps as AriaButtonProps } from 'react-aria-components';
 import { Icon, type IconName } from '../icons';
 import { cx } from './Button';
+import { passKeys } from './Button.pure';
 import s from './SideTabs.module.css';
 
 export interface SideTabItem<K extends string = string> {
@@ -32,7 +33,7 @@ export interface SideTabsProps<K extends string = string> {
 export function SideTabs<K extends string>({ items, value, onChange, label, className }: SideTabsProps<K>) {
   const list = useRef<HTMLDivElement>(null);
 
-  const onKeyDown = (e: Pick<KeyboardEvent, 'key' | 'preventDefault'>) => {
+  const onKeyDown: NonNullable<AriaButtonProps['onKeyDown']> = (e) => {
     const rtl = list.current ? getComputedStyle(list.current).direction === 'rtl' : false;
     const back = e.key === 'ArrowUp' || e.key === (rtl ? 'ArrowRight' : 'ArrowLeft');
     const forward = e.key === 'ArrowDown' || e.key === (rtl ? 'ArrowLeft' : 'ArrowRight');
@@ -59,7 +60,7 @@ export function SideTabs<K extends string>({ items, value, onChange, label, clas
           data-side-tab={it.id}
           aria-pressed={it.id === value}
           data-picked={it.id === value ? '' : undefined}
-          onKeyDown={onKeyDown}
+          onKeyDown={passKeys(onKeyDown)}
           onPress={() => onChange(it.id)}
         >
           {it.icon && <Icon name={it.icon} />}

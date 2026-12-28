@@ -19,12 +19,12 @@ export const KEPT_GEOMETRY: readonly string[] = [
   '--bottom-nav-h', '--safe-bottom', '--content-max', '--content-max-centered', '--savebar-h', '--toolbar-h', '--xs-press-out', '--pad-page',
   // Layout widths and heights.
   '--auth-card-w', '--card-head-h', '--card-level-head', '--card-level-row', '--card-level-rows', '--detail-head-h', '--detail-min', '--dialog-w', '--drawer-head-h', '--drawer-sm', '--drawer-md', '--drawer-lg', '--drawer-foot-h',
-  '--flow-aside-w', '--flow-block-max', '--form-max', '--head-row-h', '--pane-list-min', '--popover-w', '--popover-w-lg', '--popover-w-sm',
+  '--flow-aside-w', '--flow-block-max', '--form-max', '--head-row-h', '--pane-grip-h', '--pane-grip-w', '--pane-list-min', '--pane-strip-row','--popover-w', '--popover-w-lg', '--popover-w-sm',
   '--section-bar-w', '--section-rail-w', '--section-row-h', '--stepper-w', '--summary-w', '--surface-inset', '--wizard-body-max', '--wizard-foot-h',
   '--ticket-owner-edge',
   // Controls, rows and targets.
   '--btn-cut', '--btn-gap', '--btn-h', '--ctl-h', '--ctl-h-compact', '--ctl-h-md', '--ctl-h-sm', '--ctl-h-xs', '--fab-h', '--field-pad-x', '--hit-narrow', '--icon-md', '--icon-sm',
-  '--pop-row-h', '--row-h', '--table-row-h', '--tag-h', '--touch-gap', '--touch-min', '--tb-ctl-h', '--group-control-h',
+  '--pop-row-h', '--row-h', '--table-row-h', '--tabs-h','--tag-h', '--touch-gap', '--touch-min', '--tb-ctl-h', '--group-control-h',
   // The spacing scale and the line boxes.
   '--sp-0', '--sp-half', '--sp-1', '--sp-2', '--sp-3', '--sp-4', '--sp-5', '--sp-6', '--sp-7', '--sp-8', '--sp-9', '--sp-10',
   '--lh-box-body', '--lh-box-heading', '--lh-box-small', '--label-pad',

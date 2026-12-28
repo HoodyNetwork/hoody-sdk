@@ -1,6 +1,8 @@
  ≡  ▐━┓ HOODY     ! AI, waiting for you  ◆ All realms ▾  ● atlas ▾  [A]  ^K · ?
  │ Senders ▾
  Senders                                                      + Block a sender
+ Block or allow people who write to you, and see who unsubscribed from
+ your email.
   Blocked   Allowed   Unsubscribed
  ━━━━━━━━━─────────────────────────────────────────────────────────────────────
  ── Block list ────────────────────────────────────────────────────────────────
@@ -8,8 +10,6 @@
  / Search               Filters ▾         1 sender  [↻ Refresh]  View options ▾
    Sender ↑             Matches          Applies to          Label
  ▌ spam.example.test    Domain           All mailboxes                        ⋯
-
-
 
 
 

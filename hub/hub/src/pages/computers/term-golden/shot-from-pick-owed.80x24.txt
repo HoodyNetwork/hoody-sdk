@@ -2,23 +2,23 @@
  A new computer starts from the snapshot before-upgrade of borealis.
  It shows as copying in the list until it is ready.
  ──────────────────────────────────────────────────────────────────────────────
- Name
- ┃ borealis-before-upgrade
- 3 to 100 letters, digits, - or _.
-
- Server
- │ DE Bright Lynx ▾
-
- Project
- ┃ Pick a project ▾
- ✗ This computer's project is not in this realm. Pick a project here for the
-   new computer.
-
-
-
-
-
-
-
+ Name                                                                         █
+ ┃ borealis-before-upgrade                                                    █
+ 3 to 100 letters, digits, - or _.                                            █
+                                                                              █
+ Server                                                                       █
+ │ DE Bright Lynx ▾                                                           █
+                                                                              █
+ Project                                                                      █
+ ┃ Pick a project ▾                                                           █
+ ✗ This computer's project is not in this realm. Pick a project here for the  █
+   new computer.                                                              █
+                                                                              █
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Also copy (as set now, not as   [x] Firewall rules                           █
+ in the snapshot)                                                             █
+ Blocked internet access stays
+ blocked on the copy, or it
  ──────────────────────────────────────────────────────────────────────────────
                                                    [Cancel]  Make the computer

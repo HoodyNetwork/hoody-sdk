@@ -65,13 +65,19 @@
    kit's detail scroll boxes are): an absolute box inside (a visually hidden status line, an IdChip's copy status) is
    placed against it, never against an outer box at its unscrolled place outside this scroll. */
 .body {
+  /* The bar's room is kept always and stands in the end padding (as Drawer.module.css .body). */
+  --body-end: max(var(--sp-2), calc(var(--surface-inset) - var(--bar-room)));
+  --part-bleed: var(--body-end);
+
   position: relative;
   flex: 1 1 auto;
   min-block-size: 0;
   overflow: auto;
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
   scroll-padding-block: var(--sp-4);
   padding: var(--sp-4) var(--surface-inset);
+  padding-inline-end: var(--body-end);
 }
 
 .body:has(> [data-panel-sections]) {

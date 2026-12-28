@@ -306,7 +306,7 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
       ...(messageTask ? [narrow
         ? { id: 'message', label: t('task.message'), icon: 'message' as const, opens: true, onAction: () => messageTask(d) }
         : { id: 'message', label: t('task.messageOne', { title }), short: t('task.message'), inline: true, opens: true, onAction: () => messageTask(d) }] : []),
-      ...(ai ? [{ id: 'ai', label: t('task.view.openAI'), icon: 'external' as const, onAction: () => go(ai) }, '-' as const] : messageTask ? ['-' as const] : []),
+      ...(ai ? [{ id: 'ai', label: t('task.view.openAI'), icon: 'arrow-right' as const, onAction: () => go(ai) }, '-' as const] : messageTask ? ['-' as const] : []),
       { id: 'stop', label: t('work.stopMenu'), icon: 'stop', tone: 'danger', isDisabled: stopOff(d), ...(stopWhy(d) ? { disabledReason: stopWhy(d) } : {}), onAction: () => ask(d.sessionId) },
     ];
   };
@@ -503,7 +503,7 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
     <Band
       size="table"
       tone="warn" /* noDetails: the stop went through; the sentence is the whole fact */
-      actions={leftAi && !leftInTask ? <LinkButton size="sm" href={leftAi} iconEnd="external">{t('work.programLeftSee')}</LinkButton> : undefined}
+      actions={leftAi && !leftInTask ? <LinkButton size="sm" href={leftAi} iconEnd="arrow-right">{t('work.programLeftSee')}</LinkButton> : undefined}
       onDismiss={() => onLeft?.(null)}
     >
       {left.computer ? t('work.programLeftOn', { name: leftName, computer: left.computer }) : t('work.programLeft', { name: leftName })}

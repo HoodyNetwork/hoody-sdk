@@ -47,10 +47,10 @@ describe('computers: the detail head', () => {
     const menu = within(hd).getByRole('button', { name: interpolate(strings['menu.actions'], { name: 'atlas' }) });
     // The way in first, the computer's menu last.
     expect(way.compareDocumentPosition(menu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The menu is the kit's, just before the list control, which ends the head (as a Drawer's x).
-    const all = within(hd).getAllByRole('button');
-    expect(all.at(-2)).toBe(menu);
-    expect(all.at(-1)?.getAttribute('aria-label') ?? all.at(-1)?.textContent).toMatch(/list|close/i);
+    // The menu is the kit's and ends the head. Hide list is not in the head: it stands on the line between the panes (PaneGrip).
+    expect(within(hd).getAllByRole('button').at(-1)).toBe(menu);
+    expect(within(hd).queryByRole('button', { name: /hide list|show list/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /hide list/i })).toBeInTheDocument();
     expect(within(hd).queryByRole('button', { name: /board/i })).toBeNull();
   }, 40000);
 });

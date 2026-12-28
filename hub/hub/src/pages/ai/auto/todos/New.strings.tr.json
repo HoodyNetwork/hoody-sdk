@@ -6,7 +6,7 @@
   "new.mode.write": "Kendim yazayım",
   "new.mode.ask": "Bir ajandan iste",
   "f.title": "Başlık",
-  "f.titleEx": "Örneğin: yılbaşı afişini güncelle",
+  "f.titleEx": "Örneğin: bağımlılıkları güncelle",
   "f.title.empty": "Bir başlık girin.",
   "f.title.long": "En fazla {{max}} karakter kullanın (şu anda {{n}}).",
   "f.details": "Ayrıntılar",

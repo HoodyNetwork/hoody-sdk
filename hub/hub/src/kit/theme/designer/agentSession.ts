@@ -3,7 +3,8 @@
 // once, a lost answer, Stop, questions and approvals are the chat's.
 //
 // - A wish starts a chat, the next one goes on in it and carries the design the person sees now (agentDrafts.ts turnText).
-//   Another model is another chat, with the same design open.
+//   Another model is another chat, with the same design open. Another thinking level is set in the chat before the wish goes
+//   there; a chat that does not take it is left for another one, so a wish never runs with a level the person did not pick.
 // - The chat asks before it writes or runs a script (askFirst). Its question and its approvals are answered in the chat;
 //   the panel only says that one waits.
 // - When the turn is over, the designs are read from the chat's record, and each has to pass the Hub's own reader.
@@ -13,7 +14,7 @@ import type { ActiveConversationProvider, HeldActive, StartAt, Starter, StartOpt
 import type { ActiveSource, ConvRef, ConvSnapshot } from '../../agent/source';
 import { turnText, HUB_DESIGNER, type Design, type DraftOfSession } from './agentDrafts';
 import { talkOf, type Talk } from './agentTalk';
-import type { AgentEnd, CardView, ChatState, ComputerChoice, DesignerSession, Line, MessageOutcome, ModelChoice } from './session';
+import type { AgentEnd, CardView, ChatState, ComputerChoice, DesignerSession, Level, Line, MessageOutcome, ModelChoice } from './session';
 
 /** The kind of page this start is made on (StartOpts.from): New chat never goes to a chat of this kind. */
 export const FROM = 'designer';
@@ -27,8 +28,8 @@ const SETTLE_MS = 600;
 const AGAIN_MS = 1500;
 const AGAIN_TIMES = 6;
 
-/** The newest designer chat of a computer, and the model it runs with (null: not known). */
-export interface NewestChat { sid: string; spec: string | null }
+/** The newest designer chat of a computer, the model it runs with and how hard that thinks (null: not known). */
+export interface NewestChat { sid: string; spec: string | null; level: Level | null }
 /** One design as a card, or the Hub's own reader refused it. */
 export type Shown = { ok: true; card: CardView } | { ok: false; detail: Line };
 
@@ -50,6 +51,8 @@ export interface AgentDeps<C> {
   /** The start's model fields for a spec of models(). */
   runsWith(spec: string): Pick<StartOpts, 'model' | 'claude'>;
   newest(ctx: C, at: StartAt): Promise<NewestChat | null>;
+  /** Sets how hard a chat's model thinks from its next message on; true only when the chat then says that level. */
+  setLevel(at: StartAt, sid: string, level: Level): Promise<boolean>;
   /** The chat's record; null when it was not read. */
   record(ctx: C, at: StartAt, sid: string): Promise<unknown>;
   language(): string;
@@ -58,7 +61,7 @@ export interface AgentDeps<C> {
 }
 
 /** `turn`: the last turn number given out here; the record may not hold it yet when a turn was cancelled. */
-interface Chat { ref: ConvRef; at: StartAt; spec: string | null; source: ActiveSource; hold: HeldActive; off: () => void; turn: number }
+interface Chat { ref: ConvRef; at: StartAt; spec: string | null; level: Level | null; source: ActiveSource; hold: HeldActive; off: () => void; turn: number }
 /** What the record has to hold before the turn counts as written down; null: whatever is there. */
 type Mark = { turn: number } | { asks: number } | null;
 
@@ -90,7 +93,7 @@ export function createAgentSession<C>(deps: AgentDeps<C>): DesignerSession {
   /** The design the person sees now, and whether it is the agent's own last one (then the agent still has it). */
   let open: { design: Design; last: boolean } | null = null;
   /** The wish of a start whose answer was lost: found later, it is not sent a second time. */
-  let unsure: { wish: string; spec: string } | null = null;
+  let unsure: { wish: string; spec: string; level: Level } | null = null;
   const designs = new WeakMap<object, { design: Design; last: boolean }>();
   let state: ChatState | null = null;
   let reads = new AbortController();
@@ -123,13 +126,13 @@ export function createAgentSession<C>(deps: AgentDeps<C>): DesignerSession {
     c?.hold.release();
     publish();
   }
-  function openChat(at: StartAt, ref: ConvRef, spec: string | null, ctx: C): Chat | null {
+  function openChat(at: StartAt, ref: ConvRef, { spec, level }: Pick<Chat, 'spec' | 'level'>, ctx: C): Chat | null {
     let hold: HeldActive | null;
     try { hold = deps.provider()?.open(deps.account(ctx), ref, at.computer) ?? null; } catch { hold = null; }
     if (!hold) return null;
     const { source } = hold;
     source.watch('stream', 'visible');
-    return { ref, at, spec, source, hold, off: source.subscribe(publish), turn: 0 };
+    return { ref, at, spec, level, source, hold, off: source.subscribe(publish), turn: 0 };
   }
   function attach(c: Chat | null): Chat | null {
     letGo();
@@ -248,7 +251,7 @@ export function createAgentSession<C>(deps: AgentDeps<C>): DesignerSession {
     return p !== before && (p.k === 'opened' || p.k === 'notSent' || p.k === 'unknown') ? p : undefined;
   };
 
-  async function begin(at: StartAt, ctx: C, wish: string, spec: string, mine: () => boolean): Promise<MessageOutcome> {
+  async function begin(at: StartAt, ctx: C, wish: string, spec: string, level: Level, mine: () => boolean): Promise<MessageOutcome> {
     const s = deps.provider()?.starter?.(deps.account(ctx), at) ?? null;
     if (!s) return end('noAgent');
     const from = { cancelled, acts };
@@ -264,7 +267,7 @@ export function createAgentSession<C>(deps: AgentDeps<C>): DesignerSession {
           const first = unsure;
           unsure = null;
           s.settle(found);
-          const c = attach(openChat(at, found.ref, first.spec, ctx));
+          const c = attach(openChat(at, found.ref, first, ctx));
           if (!c) return end('noAgent');
           c.turn = 1;
           return first.wish === wish ? await follow(c, ctx, { turn: 1 }, true, mine) : await goOn(c, ctx, wish, mine);
@@ -277,17 +280,17 @@ export function createAgentSession<C>(deps: AgentDeps<C>): DesignerSession {
       const m = messageOf(wish, 1, at, false);
       if (!m) return end('designTooLong');
       const before = s.state().phase;
-      if (!s.start(m.text, { ...deps.runsWith(spec), agent: HUB_DESIGNER, strict: false, askFirst: true, from: FROM })) return end('notStarted');
+      if (!s.start(m.text, { ...deps.runsWith(spec), ...(level ? { effort: level } : {}), agent: HUB_DESIGNER, strict: false, askFirst: true, from: FROM })) return end('notStarted');
       // Followed to its end also after a cancel: a chat that opens then is stopped, not forgotten.
       const p = await until(s.subscribe, settled(s, before), () => !closed && deps.alive(ctx));
       if (!p) return STALE;
       if (p.k === 'unknown') {
-        unsure = { wish, spec };
+        unsure = { wish, spec, level };
         return mine() ? end('startUnknown') : STALE;
       }
       s.settle(p);
       if (p.k !== 'opened') return mine() ? end('notStarted', p.k === 'notSent' ? { answer: p.why } : {}) : STALE;
-      const c = openChat(at, p.ref, spec, ctx);
+      const c = openChat(at, p.ref, { spec, level }, ctx);
       if (!c) return mine() ? end('recordUnread') : STALE;
       c.turn = 1;
       const stopping = cancelled !== from.cancelled ? c.source.stop('turn').catch(() => undefined) : null;
@@ -326,7 +329,7 @@ export function createAgentSession<C>(deps: AgentDeps<C>): DesignerSession {
     models: () => deps.models(deps.captureCtx(), reads.signal),
     computer: deps.nowComputer,
     estimate: () => ({ key: 'estimate.agent', vars: { name: deps.nowComputer()?.name ?? '' } }),
-    async send(wish, spec) {
+    async send(wish, spec, level) {
       if (closed) return STALE;
       acts += 1;
       bump();
@@ -334,11 +337,18 @@ export function createAgentSession<C>(deps: AgentDeps<C>): DesignerSession {
       if (!deps.nowComputer()?.running) return end('noComputer');
       const at = deps.where(ctx);
       if (!at) return end('oneRealm');
-      if (chat && (chat.spec === null || chat.spec === spec) && !lost(chat.source.snapshot())) return goOn(chat, ctx, wish, mine);
+      const c = chat;
+      if (c && (c.spec === null || c.spec === spec) && !lost(c.source.snapshot())) {
+        if (level === undefined || level === c.level) return goOn(c, ctx, wish, mine);
+        const set = await deps.setLevel(c.at, c.ref.sid, level).catch(() => false);
+        if (set) c.level = level;
+        if (!mine()) return STALE;
+        if (set) return goOn(c, ctx, wish, mine);
+      }
       let capable: boolean;
       try { capable = await deps.capable(ctx); } catch { return mine() ? end('agentUnread') : STALE; }
       if (!mine()) return STALE;
-      return capable ? begin(at, ctx, wish, spec, mine) : end('oldAgent');
+      return capable ? begin(at, ctx, wish, spec, level ?? '', mine) : end('oldAgent');
     },
     async resume() {
       if (closed || chat) return null;
@@ -352,7 +362,7 @@ export function createAgentSession<C>(deps: AgentDeps<C>): DesignerSession {
       let found: NewestChat | null;
       try { found = await deps.newest(ctx, at); } catch { return null; }
       if (!found || !free()) return null;
-      const c = openChat(at, { computer: deps.handle(at), realm: at.realm, sid: found.sid }, found.spec, ctx);
+      const c = openChat(at, { computer: deps.handle(at), realm: at.realm, sid: found.sid }, found, ctx);
       if (!c) return null;
       const t = await readTalk(c, ctx);
       await until(c.source.subscribe, () => c.source.snapshot().facts.state !== 'loading' || undefined, free, READY_MS);
@@ -363,9 +373,10 @@ export function createAgentSession<C>(deps: AgentDeps<C>): DesignerSession {
         return null;
       }
       attach(c);
-      if (working(s)) return { wish: t.wish, spec: c.spec, running: true, outcome: follow(c, ctx, null, true, scope().mine) };
+      const { spec, level } = c;
+      if (working(s)) return { wish: t.wish, spec, level, running: true, outcome: follow(c, ctx, null, true, scope().mine) };
       talk = t;
-      return { wish: t.wish, spec: c.spec, running: false, outcome: Promise.resolve(outcomeOf(t, t.drafts, s, false)) };
+      return { wish: t.wish, spec, level, running: false, outcome: Promise.resolve(outcomeOf(t, t.drafts, s, false)) };
     },
     look(doc) {
       open = (typeof doc === 'object' && doc !== null ? designs.get(doc) : undefined) ?? open;

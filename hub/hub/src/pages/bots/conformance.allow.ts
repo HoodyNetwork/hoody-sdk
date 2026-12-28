@@ -7,7 +7,6 @@ import type { PageAllow } from '@app/conformance/allow';
 export const allow: PageAllow = {
   'literal.hubText': {
     'parts/Bits.tsx': [1, 'DrawerFooter submitLabel, always a fixed t() string'],
-    'parts/InFeed.tsx': [1, 'FeedToggle: the fixed word t(\'row\') and, beside it, how many questions wait, a number'],
   },
   'dataTable.noRefresh': {
     'ready/Choose.tsx:143':'the ready-made Bots are part of the Hub itself (catalogue.gen.json): nothing is read, so there is nothing to reload',
@@ -18,6 +17,7 @@ export const allow: PageAllow = {
     'parts/AutoApprove.tsx': { 'save.dismiss()': 'bots useChange: locked.ts' },
     'parts/ChatAppsTab.tsx': { 'change.dismiss()': 'bots useChange: locked.ts', 'pause.dismiss()': 'bots useChange: locked.ts' },
     'parts/GateCard.tsx': { 'change.dismiss()': 'bots useChange: locked.ts' },
+    'parts/HelperThink.tsx': { 'save.dismiss()': 'bots useChange: locked.ts' },
     'parts/LinkDrawers.tsx': { 'act.dismiss()': 'bots useChange: locked.ts', 'patch.dismiss()': 'bots useChange: locked.ts', 'repoint.dismiss()': 'bots useChange: locked.ts', 'create.dismiss()': 'bots useChange: locked.ts' },
     'parts/LinkTab.tsx': { 'p.patch.dismiss()': 'bots useChange: locked.ts', 'p.panic.dismiss()': 'bots useChange: locked.ts', 'p.rotate.dismiss()': 'bots useChange: locked.ts', 'p.keyChange.dismiss()': 'bots useChange: locked.ts', 'p.revokeAll.dismiss()': 'bots useChange: locked.ts' },
     'parts/link/KeyAccess.tsx': { 'change.dismiss()': 'bots useChange: locked.ts' },
@@ -46,6 +46,7 @@ export const allow: PageAllow = {
   },
   'layout.cssGap': {
     'parts/KeyShare.module.css': 1,
+    'parts/files.module.css': 1, // the Files tab's two columns on a wide pane, at the kit's own gap between sections; the kit has no layout of two unequal columns
     'parts/pane.module.css': 11, // Page CSS sets grid or flex spacing for its bespoke layout; the header's facts in one run
     'parts/Team.module.css': 1, // Page CSS sets grid or flex spacing for its bespoke layout.
     'parts/link.module.css': 2, // the address with its copy and notes; an open address's few presses on a phone
@@ -53,7 +54,8 @@ export const allow: PageAllow = {
   },
   'layout.cssMargin': {
     // 8 -> 10: Details and the Feed are the pane's right part, not a box in it: they take back the pane body's padding on three sides
-    'parts/pane.module.css': 10, // pane margins the kit layout does not set yet; the header's facts give back the unseen room of their touch size
+    // 10 -> 11: on a phone the Feed's own edge is the page's, so its tab takes back the page's
+    'parts/pane.module.css': 11, // pane margins the kit layout does not set yet; the header's facts give back the unseen room of their touch size
     'parts/Team.module.css': 4, // Page CSS aligns elements within its custom layout grid.
     'parts/link.module.css': 3, // a phone address: its fold and its copy share one line, and the open part starts at the row's own edge
     'ready/Choose.module.css': 3, // the room beside a row's picture; in a narrow panel the Bot stands in the room a message keeps under it; the facts' distance from the chat
@@ -76,17 +78,20 @@ export const allow: PageAllow = {
     'parts/ChatPeople.tsx overlay:bots-people-add': 1, // the role cards' one-line helps and the first-owner band under them (162 characters)
     'parts/ChatPeople.tsx overlay:bots-people-edit': 1, // the owner lines are Bands attached to the Owner switch
     'parts/ChatPeople.tsx overlay:bots-people-remove': 2,
-    'parts/LinkDrawers.tsx overlay:bots-give-link-drawer': 2, // the name field's help with the address plate's next line (223 characters)
+    'parts/LinkDrawers.tsx overlay:bots-give-link-drawer': 1, // the name field's help with the address plate's next line
     'parts/LinkDrawers.tsx overlay:bots-link-key-drawer': 5,
     'parts/LinkTab.tsx': 8, // Combined guidance copy across the controls in this region.
     'parts/MessageTask.tsx overlay:bots-message-task-drawer': 3,
     // 1 -> 2: Allow everything's help, while off, names what still asks, that rules can allow it, that other commands run
     // without asking, and where to change it later (allow.newOff with allow.laterOff, 198 characters): it may not promise more
-    'parts/NewBotDrawer.tsx': 2, // the Public link switch's help says both the address the link gets and who can use it (anyone with the key; its secret appears once)
+    // 2 -> 3: the line that no other address came (newBot.noOtherLink) shows only after a press on "Suggest another address" that brought none
+    'parts/NewBotDrawer.tsx': 3, // the Public link switch's help says both the address the link gets and who can use it (anyone with the key; its secret appears once)
     // 5 -> 7: Instructions stands open in the form, so its help line ("You can change the model, ... later in
     // the Bot's settings", 91 characters) counts in the drawer's region; under More options it was a region of its own
     // 7 -> 6: the accounts, the small model and "sign in later" are gone from the form; the helpers' checkbox adds its one line
-    'parts/NewBotDrawer.tsx overlay:bots-new-bot-drawer': 6, // one help line per row, the two switches within one budget; left: the drawer's own region (outcome banners, the Instructions help)
+    // 6 -> 7: the footer says "Allow everything is on" (22 characters, 594 -> 616): the switch is on from the start and mostly
+    // out of sight at the form's end, while Create Bot always shows; to be cut back in the next version
+    'parts/NewBotDrawer.tsx overlay:bots-new-bot-drawer': 7, // one help line per row, the two switches within one budget; left: the drawer's own region (outcome banners, the Instructions help)
     'parts/Peers.tsx': 1, // Combined guidance copy across the controls in this region.
     'parts/RailDrawer.tsx': 1, // the helper model and effort pickers' field help in the Helpers settings (178 characters)
     // 3 -> 4: Behaviour's Allow everything switch says what it allows and what still asks you (allow.settingOn with
@@ -106,7 +111,8 @@ export const allow: PageAllow = {
     'parts/PeersAllow.tsx overlay:bots-peers-allow-drawer': 1, // more text in one place than the rule allows
   },
   'layout.explainGap': {
-    'parts/ActivityTab.tsx': 3, // the live line's words come from the task counts and its parts from LiveLine's hook, which the rule cannot follow
+    // 3 -> 4: the log's rows are drawn in parts (LogPart), a component of its own: its map over the thread's messages, which are no page text
+    'parts/ActivityTab.tsx': 4, // the live line's words come from the task counts and its parts from LiveLine's hook, which the rule cannot follow
     'parts/BackgroundWork.tsx': 3, // the panel of the tasks at work: its lines are built from the task counts (a call, a prop and a destructured name)
     'parts/ActivityTab.tsx overlay:bots-details-drawer': 1, // Dynamic or helper-composed text in this region is opaque to static counting.
     'parts/ArchiveDrawer.tsx overlay:bots-archive-drawer': 1, // archive rows drawn by the Activity log's LogItem
@@ -120,23 +126,31 @@ export const allow: PageAllow = {
     // 8 -> 9, 5 -> 6: the switch rows pass their "back to default" in the same reset prop as the drawer's other rows
     'parts/ChatSettings.tsx overlay:bots-chat-settings-bot': 9, // six of them: the reset cell's label, which the rule does not read in the SettingRow reset prop
     'parts/ChatSettings.tsx overlay:bots-chats-settings': 6, // drawn in a lazy chunk (Bots performance); the rule reads the chunk as its own root and counts what it cannot follow there
-    'parts/GateCard.tsx': 3, // moved from view.tsx (24 -> 22): the card stands only in Messages, a lazy component, so the rule reads it as its own root; its request is the agent's words
+    'parts/BotAsk.tsx': 2, // the card outside this page (Home): its request is the agent's words. The rule reads GateCard.tsx through it now, so that file's own row (3) is gone
     'parts/LinkDoor.tsx overlay:bots-link-door-drawer': 1, // Dynamic or helper-composed text in this region is opaque to static counting.
     'parts/LinkDrawers.tsx overlay:bots-give-link-drawer': 1,
     'parts/LinkDrawers.tsx overlay:bots-link-key-drawer': 3, // drawn in a lazy chunk (Bots performance); the rule reads the chunk as its own root and counts what it cannot follow there (the key's QR matrix props)
     'parts/LinkTab.tsx': 12, // explanation gaps the rule does not read yet; a key's and an address's StateRow say their facts in props
-    'parts/NewBotDrawer.tsx overlay:bots-new-bot-drawer': 12, // Dynamic or helper-composed text in this region is opaque to static counting.
+    // 12 -> 15: the picked row is handed the step its sign-in is at from the shared hook usePlanStep, which the rule cannot follow; how hard the Bot
+    // and its helpers think (the model list's and the helpers' `think` prop: levels and what a pick does, no text); the sentence for a refused level, a call
+    // 15 -> 16: the helpers' list hands its row the same step (its `under` prop, no text)
+    // 16 -> 17: the computer field's line while a computer made from here starts (`waits`, one sentence of the computers page)
+    'parts/NewBotDrawer.tsx overlay:bots-new-bot-drawer': 17, // Dynamic or helper-composed text in this region is opaque to static counting.
+    'parts/InFeed.tsx': 1, // why there are no cards is said in one place, with the words each case hands it
     'parts/Peers.tsx': 4, // the change notices: one per change still shown (a list of the session's changes), each in its own words, which the rule cannot read through the map; 1 -> 4: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'parts/PeersAllow.tsx overlay:bots-peers-allow-drawer': 4, // the pairing's progress: RuleChecklist rows are the step names (peers.step.*), which the rule does not read in its rules prop; 1 -> 4: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'parts/RailDrawer.tsx': 7, // the Settings and Chat apps drawers are lazy chunks, read as their own roots; the settings drawer footer's submitDisabled reads the Behaviour text checks, which the rule counts as text; the Setup Verdict and Track (segments, count, next, the sentence call, the steps map), the add flow's Track step why and foot, and SecretInput promises are kit props the rule does not read yet
-    'parts/SettingsDrawer.tsx overlay:bots-settings-drawer': 5, // the model list's draft, rules, leave and under props, and one property read, which the rule cannot read
+    'parts/SettingsDrawer.tsx overlay:bots-settings-drawer': 6, // the model list's draft, rules, leave, under and think props, and one property read, which the rule cannot read
     'parts/TaskAskCard.tsx': 13, // read as its own root, as GateCard.tsx: the request of a task's live conversation (the agent's words), and the one line why it cannot be answered here, at the four places that say it
     'parts/Team.tsx': 4, // Dynamic or helper-composed text in this region is opaque to static counting.
     'parts/WorkersSettings.tsx overlay:bots-settings-drawer': 1, // the agents block gets its props as a spread, which the rule cannot read
     // 10 -> 14: the note beside Add goes through besideAdd, which puts the sentence about programs that run without asking above it; the
     // shared sign-in box (app/AgentSignIn) in that note then lies one call deeper than the rule follows, at four places
     // 14 -> 15: the model list is New Bot's panel, which takes the model as a draft too (an id, no text)
-    'ready/AddDrawer.tsx overlay:bots-ready-add': 15, // Claude's own sign-in in the model list: the chooser's planSignIn prop (a realm, a component and a yes or no, no text), and the chosen model's name, which comes from one of two calls; the questions stand in two groups, the needed ones and those that can wait (ready/Questions.tsx), so two maps; the questions (a map over the entry's own), the model's name and its words, the model chooser's accountRealm, the way to Computers only where that page is served; the Track's open step and each step's state, which are ids and no text
+    // 15 -> 16: the sentence for a refused thinking level is a call (levelRefused)
+    // 16 -> 19: Claude Code's update where a Bot was refused as too old gets the computer's address (PlanSignIn `target`, no text), read at three places
+    // 19 -> 20: the computer field's line while a computer made from here starts (`waits`, one sentence of the computers page)
+    'ready/AddDrawer.tsx overlay:bots-ready-add': 20, // Claude's own sign-in in the model list: the chooser's planSignIn prop (a realm, a component and a yes or no, no text), and the chosen model's name, which comes from one of two calls; the questions stand in two groups, the needed ones and those that can wait (ready/Questions.tsx), so two maps; the questions (a map over the entry's own), the model's name and its words, the model chooser's accountRealm, the way to Computers only where that page is served; the Track's open step and each step's state, which are ids and no text
     'ready/BotPage.tsx': 5, // the example is a kit ThreadItem: its time prop and the entry's own text, which the rule cannot read; 2 -> 5: the page's lists and both groups of its steps are made from the Bot's entry
     'ready/Details.tsx': 1, // each fold makes its text only while open (children as a function)
     'ready/Ready.tsx': 4, // 1 -> 4: the panel beside the list (ready/Chosen.tsx): the example of every Bot, a map over the catalogue, each a kit ThreadItem with its time prop; the page of one Bot is a component the rule cannot follow
@@ -147,11 +161,17 @@ export const allow: PageAllow = {
     // the rule does not measure), shown as a Popover trigger and in a Tooltip's lines (props the rule does not know), and its
     // status region speaks them (a state the rule cannot read)
     // 28 -> 24: counted on the joined page (a copy without the other pages' files counts more)
-    'parts/InFeed.tsx overlay:bots-feed-drawer': 2, // new file: the Feed's own view, which the shell hands on, so the rule cannot read what it says
     // 22 -> 23: the same view beside the conversation
-    'view.tsx': 23, // the rule cannot follow a lazy component (as ai/tab.tsx's lazy screens), and New Bot, the pane's drawers, Chat apps and Bot-to-Bot are lazy chunks, each in a Suspense; the ⋯ menu is read entry by entry (anatomy menus: DetailHeader), and its two spreads (BotPane settingsDetails.entries, goes) are unreadable entries; the waiting card's text is read where ActivityTab draws it and where the gate prop is passed; the voice mark on a spoken row is plain text in the row's time span; LiveReply's model text and kit Composer props the rule cannot read (kit gap)
+    // 24 -> 25: the Files tab is a lazy chunk of its own, as Chat apps
+    // 25 -> 24: why the files hold Send back is a value the message box is handed, no call any more
+    // 24 -> 25: the Feed's view stands in a tab of its own too
+    'view.tsx': 25, // the rule cannot follow a lazy component (as ai/tab.tsx's lazy screens), and New Bot, the pane's drawers, Chat apps and Bot-to-Bot are lazy chunks, each in a Suspense; the ⋯ menu is read entry by entry (anatomy menus: DetailHeader), and its two spreads (BotPane settingsDetails.entries, goes) are unreadable entries; the waiting card's text is read where ActivityTab draws it and where the gate prop is passed; the voice mark on a spoken row is plain text in the row's time span; LiveReply's model text and kit Composer props the rule cannot read (kit gap)
     'widget.tsx': 1,
-    'parts/TaskRow.tsx': 2, // StateRow's facts and why: what the task does or waits on, one line of data each
+    // 2 -> 3: under a finished task the names of up to three files it shared (MadeOf.tsx: a list over data)
+    'parts/TaskRow.tsx': 3, // StateRow's facts and why: what the task does or waits on, one line of data each
+    'parts/FileRow.tsx': 1, // StateRow's facts: the file's kind, task, time and computer, data each
+    'parts/FilesByTask.tsx': 2, // drawn in a lazy chunk, read as its own root: tasks and their files are lists over data, and a task's line joins its time and computer
+    'parts/FilesTab.tsx': 1, // drawn in a lazy chunk, read as its own root: the section's state while it loads or failed
     'parts/Peers.tsx overlay:bots-peers-messaging-on': 1, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
   },
   'layout.heading': {
@@ -163,6 +183,7 @@ export const allow: PageAllow = {
     'parts/InFeed.tsx': 1, // new file: the Feed stands in the place of Details, in the same frame as in ActivityTab.tsx
   },
   'layout.legacy': {
+    'parts/BotAsk.tsx': 1, // the kit's Panel around what was decided
     'parts/BotPane.tsx': 1,
   },
   'layout.localChrome': {
@@ -182,13 +203,13 @@ export const allow: PageAllow = {
     // the background line's Popover.trigger, a kit StatusToggle (as computers Bits.tsx); allowed while the kit slot table
     // lacks Popover.trigger
     'parts/BackgroundWork.tsx': 1,
-    // 4 -> 5: the Feed's button stands in the header only for a Bot whose Feed can stand here
-    'parts/BotPane.tsx': 5, // a value written directly in a slot that takes no text must be one the check can read; the header's facts stand in one run, so they wrap together
+    'parts/BotPane.tsx': 4, // a value written directly in a slot that takes no text must be one the check can read; the header's facts stand in one run, so they wrap together
     'parts/ChatAppsTab.tsx': 2, // a value written directly in a slot that takes no text must be one the check can read
     'parts/ChatAppsTab.tsx overlay:bots-chat-apps-drawer': 1,
     'parts/ChatChats.tsx overlay:bots-chat-apps-drawer': 2, // the chat row's list cell: name with its state pill on line 1, then the meta, request and read lines (a div; the kit list cell has no head-plus-lines part); 1 -> 2: own markup in a kit place
     'parts/ChatPeople.tsx overlay:bots-chat-apps-drawer': 1, // the notices condition: a value written directly in a slot that takes no text must be one the check can read
     'parts/ChatSettings.tsx': 1, // the push-events tick boxes (up to a dozen) fold into a Disclosure inside their SettingRow; the field slot has no fold
+    'parts/InFeed.tsx': 1, // the place in the side's head where the Feed's own view puts its menu, empty until then
     'parts/LinkDrawers.tsx overlay:bots-give-link-drawer': 1,
     'parts/LinkDrawers.tsx overlay:bots-link-key-drawer': 2, // Drawer.footer's two branches each pass DrawerFooter (raw div)
     'parts/LinkDrawers.tsx overlay:bots-link-limits-drawer': 1,
@@ -200,6 +221,10 @@ export const allow: PageAllow = {
     'parts/NewBotDrawer.tsx overlay:bots-new-bot-drawer': 2, // Drawer.footer's two branches each pass DrawerFooter (raw div)
     'parts/Peers.tsx': 1, // the change notices: a list over the session's changes, which the check cannot read
     'parts/Say.tsx': 3, // a value written directly in a slot that takes no text must be one the check can read
+    'parts/FileRow.tsx': 1, // the row's name stands in a span the picture's read watches: it starts once the row comes near the screen
+    'parts/FilesByTask.tsx': 2, // the section's notices are two, each there or not; a tile's name is a bdi (a file's name keeps its own direction) in the link or press that opens it
+    'parts/FilesTab.tsx': 4, // the notices of the first visit and of a list; a row's cell is a StateRow with its state only where it has one; a table's name cell, as a tile's name
+    'parts/WorkTab.tsx': 1, // a finished task's row stacks the names of its files over the line of a download that failed (MadeOf.tsx)
     'parts/TaskAbout.tsx': 1, // InfoTip.mark is a kit Icon (the info mark of a helper's card); the slot table has no InfoTip entry
     'parts/SettingsDrawer.tsx overlay:bots-settings-drawer': 2, // OutcomeBanner.body's two branches each hold a TextButton
     'ready/AddDrawer.tsx overlay:bots-ready-add': 1, // Drawer.footer passes DrawerFooter (raw div), as New Bot
@@ -213,10 +238,12 @@ export const allow: PageAllow = {
   'layout.state': {
     'parts/ActivityTab.tsx': 3,
     'parts/ArchiveDrawer.tsx overlay:bots-archive-drawer': 3, // loading/failed/empty as the Activity log draws them
+    'parts/BotAsk.tsx': 2, // one question's read: loading and failed, in the card's own place
     'parts/BotPane.tsx': 3,
     'parts/ChatAppsTab.tsx': 1,
     'parts/ChatPeople.tsx overlay:bots-chat-apps-drawer': 1, // Inline loading, empty, or error state managed inside this view.
-    'parts/InFeed.tsx': 1, // new file: the moment until the Feed's view is loaded
+    'parts/FilesTab.tsx': 1, // the first visit: a drawing, one thing to ask for and the button that writes it into the message box; the state renderer's empty line has no place for the example
+    'parts/InFeed.tsx': 3, // the moment until the Feed's view is loaded, a list that cannot be read, and the one place that says why there are no cards: the tab holds another page's view, no Section
     'parts/LinkDrawers.tsx overlay:bots-link-repoint-drawer': 1, // Inline loading, empty, or error state managed inside this view.
     'parts/LinkTab.tsx': 1, // a DataTable's own empty state in a Section that takes a state
     'parts/WorkTab.tsx': 1,
@@ -230,11 +257,12 @@ export const allow: PageAllow = {
     'parts/ChatFlow.tsx overlay:bots-chat-apps-drawer': 2, // the owner and invite steps are StepLists
     // new file: the row "Feed" under Access in Details, drawn as the rows beside it in ActivityTab.tsx (2), and the header button's
     // sign, word and number in one row
-    'parts/InFeed.tsx': 3,
+    'parts/InFeed.tsx': 2,
     'parts/KeyShare.tsx': 1, // the address row and the warning are a kit CopyField and Notice
     'parts/LinkTab.tsx': 2, // Inline status or supporting text rendered inside a bespoke layout element.
     'parts/MessageTask.tsx overlay:bots-message-task-drawer': 1,
-    'parts/NewBotDrawer.tsx': 1, // the Public link help's second line (who can use the link) in its own span
+    // 1 -> 2: the line that no other address came, a status in its own span, only after a press that brought none
+    'parts/NewBotDrawer.tsx': 2, // the Public link help's second line (who can use the link) in its own span
     'parts/WorkTab.tsx': 2,
     'ready/BotPage.tsx': 2, // 1 -> 2: lines in the note of a step: the Bot's own questions, one to a line in full ink, and how often it writes by itself
     'view.tsx': 1, // the note under a Start band another page holds: its sentence with the kit HeldFromLink
@@ -277,7 +305,8 @@ export const allow: PageAllow = {
     // older line gone), and the focus frame of the waiting approval card, which the thread's scroll box cuts off otherwise
     // 62 -> 66: "Back to the Feed" stays at the top of a phone's screen over the Bot's header (.fromFeed: layer, ground, height)
     // 74 -> 77: the Feed fills its frame, so the frame's focus ring lies inside it (2), and its title stands on the edge of its card (1)
-    'parts/pane.module.css': 77, // the web rail's whole-or-nothing phrase box (railWhole); the team cards and rail (their activity strip and status track); the pane body hands its contents --pane-inset 0 as the kit DetailBody does (DetailBody would also drop every tab Section a heading level); the header's facts and the card heads take the touch and button sizes
+    // 77 -> 78: the Feed's tab on a phone goes by the pane's inset
+    'parts/pane.module.css': 78, // the web rail's whole-or-nothing phrase box (railWhole); the team cards and rail (their activity strip and status track); the pane body hands its contents --pane-inset 0 as the kit DetailBody does (DetailBody would also drop every tab Section a heading level); the header's facts and the card heads take the touch and button sizes
     'parts/Team.module.css': 15, // Page CSS applies theme surface, border, or type tokens to bespoke layout parts.
     'ready/Choose.module.css': 2, // the chat in the panel lies on the page's ground with the card's corner
     'ready/Ready.module.css': 3, // the chat on a Bot's page lies on the page's ground with the card's corner (2); a Bot's own question in full ink (1)

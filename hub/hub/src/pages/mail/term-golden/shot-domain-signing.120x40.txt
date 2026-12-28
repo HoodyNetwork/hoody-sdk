@@ -4,7 +4,7 @@
  Files                 │   @ Addresses           │
  Bots                  │  ▌  Domains             │
 ▌Email               3 │     Forwarding          │ ┌─────────────────────────────────────────────────────────────────┐█
- Domains               │     Webhooks            │ │ SETUP                     2 OF 3 DONE · LAST CHECK: 19 DAYS AGO │█
+ Domains               │     Webhooks            │ │ SETUP       2 OF 3 DONE · 0 ADDRESSES · LAST CHECK: 19 DAYS AGO │█
  Board                 │     Senders             │ │ Email arrives now. Add the signing records below to finish      │█
  Demo                  │     Usage               │ │ setup.                                                          │█
  Vault                 │                         │ │ Next: step 2, Sign email.                                       │█

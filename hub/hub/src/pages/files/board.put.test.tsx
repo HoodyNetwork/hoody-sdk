@@ -42,10 +42,10 @@ const ATLAS = 'c0a7150000000000000000a1';
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '');
 const pane = (side = strings['pane.a']) => screen.findByRole('region', { name: side });
 const table = async (side?: string) => within(await pane(side)).findByRole('table', { name: fill(strings['table.label'], { name: 'atlas' }) }, { timeout: 8000 });
-/** Put on Board in a pane bar's More menu: the menu is that pane's, so the item is plain "Put on Board". */
+/** Put on Board in a pane's More menu (one pane: in the page's header, `side` left out): the menu is that pane's, so the item is plain "Put on Board". */
 async function barPut(side?: string) {
   await table(side);
-  await userEvent.click(within(await pane(side)).getByRole('button', { name: new RegExp(`^${strings['action.more']}$`) }));
+  await userEvent.click((side ? within(await pane(side)) : screen).getByRole('button', { name: new RegExp(`^${strings['action.more']}(?! actions)`) }));
   await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Put on Board' }));
 }
 async function menuOf(name: RegExp, side?: string) {

@@ -9,7 +9,7 @@ import { RouterProvider } from '@tanstack/react-router';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { queryClient } from '@core/query';
-import { boot, calls, onFetch, UID } from '@core/test/env';
+import { boot, calls, onFetch, OTHER, signIn, UID } from '@core/test/env';
 import { definePage, type PageManifest } from '@kit/page';
 import gateSource from '../../../public/auth/hub-boot-gate.js?raw';
 import { buildRouter } from '../app/router';
@@ -142,6 +142,60 @@ describe('a waiting buy link or payment return opens the real Billing page', () 
     // The plan's name: under the drawer's title, and as what is bought.
     expect((await within(drawer).findAllByText('Builder', { exact: false })).length).toBeGreaterThan(0);
     expect(intentLeft()).toBeNull();
+  });
+
+  // The mail of an email sign-up opens a new tab: both the shared route and the buy link are found in localStorage.
+  const shared = (key: string, value: Record<string, unknown>, ago: number) => localStorage.setItem(key, JSON.stringify({ ...value, at: Date.now() - ago }));
+  it('a buy link pressed after the route was kept: Billing, the newest wish', async () => {
+    onFetch(() => ({ status: 200, body: { data: {} } }));
+    shared('hub_return_v1', { route: '/home?tab=old' }, 60_000);
+    shared('hub_buy_intent', { kind: 'subserver', plan: PLAN }, 30_000);
+    const router = await bootAt('/auth/home');
+    await screen.findByRole('heading', { level: 1, name: 'Plans & Billing' });
+    expect(router.state.location.pathname).toBe('/billing');
+    expect(localStorage.getItem('hub_return_v1')).toBeNull();
+  });
+  it('a route kept after the buy link: its page, and the buy link waits for Billing', async () => {
+    shared('hub_buy_intent', { kind: 'subserver', plan: PLAN }, 60_000);
+    shared('hub_return_v1', { route: '/home?tab=new' }, 30_000);
+    const router = await bootAt('/auth/home');
+    await screen.findByRole('heading', { level: 1, name: 'Home' });
+    expect(router.state.location.pathname).toBe('/home');
+    expect(intentLeft()).not.toBeNull();
+  });
+
+  // Back after a sign-out, or an old tab loaded again: the address may still be the last account's.
+  it.each([
+    // "Forget this browser" and "Remove all local data" empty the tab's storage; Back still holds the address.
+    ['after everything kept in this browser was removed, another account does not get the address', UID, OTHER, '', true],
+    ['in a tab that showed an account, that account gets its address back', UID, UID, '#/home?tab=files'],
+    ['in a tab that showed an account, another one does not get its address', UID, OTHER, ''],
+    ['in a tab that showed none, whoever signs in gets the link it opened', null, OTHER, '#/home?tab=files'],
+  ] as Array<[string, string | null, string, string, boolean?]>)('a signed-out visit: %s', (_name, shown, next, hash, removed = false) => {
+    if (shown) {
+      window.history.replaceState(null, '', '/auth/home#/home?tab=files');
+      adoptViewParam(PAGES);
+      if (removed) sessionStorage.clear();
+      window.dispatchEvent(new Event('pagehide'));
+    }
+    localStorage.clear();
+    window.history.replaceState(null, '', '/auth/home#/home?tab=files');
+    const { origin, pathname, search, hash: at } = window.location;
+    const replace = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ origin, pathname, search, hash: at, replace } as unknown as Location);
+    try {
+      runGate();
+    } finally {
+      vi.restoreAllMocks();
+      document.documentElement.classList.remove('hub-boot-away');
+      document.documentElement.style.visibility = '';
+    }
+    expect(replace).toHaveBeenCalledWith('/auth/login?view=home');
+    signIn(next, 'sid0000000000002');
+    window.history.replaceState(null, '', '/auth/home');
+    adoptViewParam(PAGES);
+    expect(window.location.hash).toBe(hash);
+    expect(sessionStorage.getItem('hub_return_v1')).toBeNull();
   });
 
   it('a payment return: the gate stashes it, Billing checks the payment with the server and shows it received', async () => {

@@ -18,6 +18,8 @@
   "foot.gear": "사이드바 설정",
   "foot.reset": "너비 초기화",
   "resize": "사이드바 크기 조절",
+  "grip.least": "사이드바 좁히기",
+  "focus.leave": "집중 모드 종료",
   "main.title": "사이드바 레이아웃",
   "main.subtitle": "공통으로 쓰는 왼쪽 사이드바예요. 헤더, 하위 화면 목록이 있는 메뉴, 스크롤 가능한 목록, 바닥글, 크기 조절 손잡이가 있어요. 전체 {{room}}px 중 사이드바 너비는 {{rail}}px예요.",
   "fold.title": "접히는 동작",

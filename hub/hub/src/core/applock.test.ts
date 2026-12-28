@@ -1415,6 +1415,10 @@ const SHARED_STORAGE_SITES = [
   // The standalone Hub's chosen Hoody (setStandaloneApi, clearStandaloneApi): one constant key, never hub_lock:.
   "localStorage.setItem(STANDALONE_API_KEY, JSON.stringify({ v: 1, origin: next.origin, realm: next.realmApiDomain, proxy: next.proxyDomain }));",
   "localStorage.removeItem(STANDALONE_API_KEY);",
+  // shareHubReturn: the place in the Hub a sign-up in another tab comes back to; one constant key, never hub_lock:.
+  "if (!rec) { localStorage.removeItem(HUB_RETURN_KEY); return; }",
+  "localStorage.setItem(HUB_RETURN_KEY, raw);",
+  "sessionStorage.setItem(HUB_RETURN_KEY, raw);",
   // purgeRemnant: only the leftovers of the outgoing session (its refresh token, expiry, boot token; never hub_lock:).
   "try { localStorage.removeItem('refresh_token'); } catch (e1) {}",
   "try { localStorage.removeItem('refresh_token_expires_at'); } catch (e2) {}",

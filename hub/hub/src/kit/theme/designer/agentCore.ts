@@ -5,6 +5,7 @@ import {
   type AccountPref, type Ctx, type Route,
 } from '@core';
 import { activeConversations, type StartAt } from '../../agent/conversationsActive';
+import { catalogueLevels } from '../../agent/useChatThinking';
 import { hubLanguage } from '../../lang';
 import { connectionsFromBindings, type OwnConnections } from '../v3/connections';
 import type { Place } from '../v3/draft';
@@ -83,14 +84,18 @@ let defaultRoute: Route | null = null;
 /** A product's name, the same in every language; '' is Claude Code's own default model. */
 const claudeName = (model: string): string => (model === '' ? 'Claude Code' : `Claude Code: ${model}`);
 
-/** What the agent of this computer runs new chats with, as New chat asks it: null when it does not say. */
-async function computerDefault(ctx: Ctx, at: StartAt): Promise<ReturnType<typeof agent.delegatedOf>> {
+/** What the agent of this computer runs new chats with, as New chat asks it (null when it does not say), and whether it takes a
+ *  thinking level with a chat. */
+async function computerSays(ctx: Ctx, at: StartAt): Promise<{ runs: ReturnType<typeof agent.delegatedOf>; takesLevel: boolean }> {
   defaultRoute ??= defineRoute({ method: 'GET', path: '/acp/default', scope: 'agent', realm: 'realm' });
+  let takesLevel = false;
   try {
     const caps = providers.parseVersion(await api(versionRoute, { ctx, target: target(at) }));
-    return providers.cap(caps, providers.CAPS.acpDefault) ? agent.delegatedOf(await api(defaultRoute, { ctx, target: target(at), realm: at.realm })) : null;
+    takesLevel = providers.cap(caps, providers.CAPS.sessionEffort);
+    const runs = providers.cap(caps, providers.CAPS.acpDefault) ? agent.delegatedOf(await api(defaultRoute, { ctx, target: target(at), realm: at.realm })) : null;
+    return { runs, takesLevel };
   } catch {
-    return null;
+    return { runs: null, takesLevel };
   }
 }
 
@@ -99,20 +104,21 @@ async function computerDefault(ctx: Ctx, at: StartAt): Promise<ReturnType<typeof
  *  model. Antigravity does not run this agent: it is not offered, and as a pick it counts as none. */
 export async function chatModels(ctx: Ctx, signal: AbortSignal, at: StartAt | null): Promise<readonly ModelChoice[]> {
   if (!ctx.target) return [];
-  const [bundle, acp, byDefault] = await Promise.all([
+  const [bundle, acp, says] = await Promise.all([
     providers.readBundle(providers.boundReader({ ctx, signal })),
     at ? agent.agentApi(target(at), at.realm).acp() : null,
-    at ? computerDefault(ctx, at) : null,
+    at ? computerSays(ctx, at) : null,
   ]);
+  const levels = (of: readonly agent.Effort[]) => (says?.takesLevel && of.length > 0 ? { levels: of } : {});
   const names: providers.Names = { model: providers.FREE_NAME, provider: 'Hoody AI' };
-  const own = providers.list(bundle.snap.cat, 'default', null, names).filter((m) => m.ready === 'ready').map((m): ModelChoice => ({ spec: m.spec, label: m.label, price: null }));
+  const own = providers.list(bundle.snap.cat, 'default', null, names).filter((m) => m.ready === 'ready').map((m): ModelChoice => ({ spec: m.spec, label: m.label, price: null, ...levels(catalogueLevels(bundle.snap.cat, m.spec)) }));
   const claude = agent.claudeSetOf(acp);
   const signedIn = acp?.ok === true && agent.acpRows(acp.body)?.find((r) => r.name === 'claude')?.logged_in === 'logged_in';
   const all = claude.state !== 'ready' || !signedIn ? own
-    : [...own, ...[{ id: '', label: '' }, ...claude.models].map((m): ModelChoice => ({ spec: agent.claudeSpec(m.id), label: claudeName(m.label), price: null }))];
+    : [...own, ...[{ id: '', label: '' }, ...claude.models].map((m): ModelChoice => ({ spec: agent.claudeSpec(m.id), label: claudeName(m.label), price: null, ...levels(agent.claudeLevels(claude, m.id)) }))];
   newChatPick ??= accountPref('hub_ai_new_v1', pickedBefore);
   const pick = newChatPick.peek().value;
-  const wanted = pick === null || pick === 'antigravity' ? byDefault : pick;
+  const wanted = pick === null || pick === 'antigravity' ? says?.runs ?? null : pick;
   const usual = wanted === 'claude' && all.length > own.length ? agent.claudeSpec('') : providers.FREE;
   return all.map((m) => (m.spec === usual ? { ...m, usual: true as const } : m));
 }
@@ -121,7 +127,8 @@ async function newest(at: StartAt, ctx: Ctx): Promise<NewestChat | null> {
   const raw = await api(chatListRoutes.sessions, { ctx, target: target(at), realm: at.realm, query: { limit: 50, page: 1, order: 'last_active' } });
   const row = sessionsOf(raw).sessions.find((s) => s.agent === HUB_DESIGNER && s.state !== 'closed');
   if (!row) return null;
-  return { sid: row.id, spec: agent.settingsOf(row.id, await agent.agentApi(target(at), at.realm).session(row.id), null)?.model ?? null };
+  const has = agent.settingsOf(row.id, await agent.agentApi(target(at), at.realm).session(row.id), null);
+  return { sid: row.id, spec: has?.model ?? null, level: has?.effort ?? null };
 }
 
 export function agentDeps(core: CoreSeams, words: CardWords): AgentDeps<Ctx> {
@@ -144,6 +151,7 @@ export function agentDeps(core: CoreSeams, words: CardWords): AgentDeps<Ctx> {
       return claude === null ? { model: spec } : { claude: { model: claude === '' ? '' : spec } };
     },
     newest: (ctx, a) => newest(a, ctx),
+    setLevel: async (a, sid, level) => (await agent.saveField(agent.agentApi(target(a), a.realm), sid, { field: 'effort', value: level })).state === 'saved',
     record: async (_ctx, a, sid) => {
       const r = await agent.sessionApi(target(a)).turns(sid, a.realm);
       return r.ok ? r.body : null;

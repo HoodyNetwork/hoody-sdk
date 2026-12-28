@@ -28,6 +28,8 @@ export interface TaskAskCardProps {
   /** The Bot, by the name its messages carry. */
   botName: string;
   place?: GateAskerView['place'] | undefined;
+  /** Another request stood in this place before, the Bot's own or a task's: a press meant for that one can still come. */
+  after: boolean;
   /** The task's conversation's place (the Bot's computer and realm); null until known. */
   home: BotHome | null;
   /** The task is shown from a list whose last refresh failed: its card answers nothing. */
@@ -79,12 +81,14 @@ export const TaskAskCard = forwardRef<HTMLDivElement, TaskAskCardProps>(function
   );
 });
 
-function Live({ source: held, task, ask, readOnly, asked, place, onGone, onReady, onShows, onNotUsed, opening, lost }: TaskAskCardProps & { source: ActiveSource; opening: ReactNode; lost: ReactNode }) {
+function Live({ source: held, task, ask, readOnly, asked, place, after, onGone, onReady, onShows, onNotUsed, opening, lost }: TaskAskCardProps & { source: ActiveSource; opening: ReactNode; lost: ReactNode }) {
   const { source } = useReadOnlySource(held, readOnly);
   useEffect(() => { source.watch('stream', 'focused'); }, [source]);
   const snap = useSyncExternalStore(useCallback((fn: () => void) => source.subscribe(fn), [source]), source.snapshot);
   const g = gateFor(snap.gates, ask, task);
-  const armed = useGateArm(g ? `${g.ref.id}:${g.ref.generation}` : '');
+  // The guard is this card's own, not the page's: its moment starts when the request can be answered here, and the conversation may
+  // open long after the page named the request.
+  const armed = useGateArm(g ? `${g.ref.id}:${g.ref.generation}` : '', { after });
   // The request was seen here, or the conversation is read and does not name it: answered, here or elsewhere.
   // One card for all of a task's requests (its conversation stays held while they change): seen belongs to the request.
   const seen = useRef('');

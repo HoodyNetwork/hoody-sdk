@@ -3,13 +3,13 @@
 // Helpers form (the footer saves them with the rest of the section); nothing here sends anything.
 //   PerTask       one model for easy tasks and one for hard ones (the agent's routing)
 //   SecondModel   another model the Bot may hand a task to (both kinds of model allowed)
-//   HowHard       how long the helpers think
 //   HelperAgents  what an agent is, and which agents of the AI page a helper may work as
-import { agent, plan } from '@core';
-import { Band, Combobox, Link, PickerPanel, Select, SettingRow, SettingSwitch, usePageLink, useStrings, type Option, type PickerItem } from '@kit';
+// How hard the helpers think stands in their model's row (helperThink), or under "the Bot's own model" (HelperLevel), not among these.
+import { plan, type agent, type providers } from '@core';
+import { Band, Combobox, Link, modelLevels, PickerPanel, Select, SettingRow, SettingSwitch, ThinkLevelField, ThinkLevelSelect, usePageLink, useStrings, type Option, type PickerItem, type ThinkLevelLineProps } from '@kit';
 import { links as ai } from '../../ai/links';
-import { ROUTE_THINKING, specLabel, WORKER_EFFORTS, type HelperAgents as Agents, type ModelRow, type RouteThinking, type WorkerEffort } from '../data';
-import { formAgentOf, helpersSecond, helpersWithSecond, workersBackend, type RoutingForm, type WorkersForm } from '../logic';
+import { specLabel, WORKER_EFFORTS, type HelperAgents as Agents, type ModelRow, type WorkerEffort } from '../data';
+import { helpersSecond, helpersWithSecond, workersBackend, type RoutingForm, type WorkersForm } from '../logic';
 import strings from '../strings.en.json';
 import agentStrings from './HelperAgents.strings.en.json';
 
@@ -29,7 +29,8 @@ function ordinaryOptions(models: readonly ModelRow[], held: string): Option[] {
   return out;
 }
 
-const thinkingOptions = (t: T): Option<RouteThinking>[] => ROUTE_THINKING.map((x) => ({ value: x, label: t(x === '' ? 'routing.thinking.default' : `routing.thinking.${x}`) }));
+/** The thinking levels of an ordinary model, as the computer lists them; none where it does not say. */
+const levelsOf = (models: readonly ModelRow[], spec: string): readonly agent.Effort[] => models.find((m) => m.spec === spec)?.efforts ?? [];
 
 /** The field of the two models a refused save named, or the reason the form cannot be sent. */
 export type RoutingProblem = { tier: 'light' | 'heavy' | null; field: 'model' | 'thinking' | 'mode' | 'fusion' } | undefined;
@@ -46,10 +47,10 @@ interface PerTaskProps {
 
 function Tier({ tier, form, onChange, models, disabled, problem, t }: Omit<PerTaskProps, 'suggest'> & { tier: 'light' | 'heavy'; t: T }) {
   const v = form[tier];
-  const row = models.find((m) => m.spec === v.model);
-  // Thinking is offered for a model the catalogue marks as reasoning; a setting already held stays editable so it can be taken away. The catalogue does not say which
-  // levels each model takes, so the list is the agent's whole vocabulary and a level the model refuses comes back as the field's own refusal (routing.<tier>.thinking).
-  const thinking = row?.reasoning === true || v.thinking !== '';
+  // A level already held stays in the list so it can be taken away; one the model refuses comes back as the field's own refusal
+  // (routing.<tier>.thinking).
+  const levels = levelsOf(models, v.model);
+  const thinking = levels.length > 0 || v.thinking !== '';
   const mine = problem?.tier === tier ? problem.field : undefined;
   const modelError = mine === 'model' ? (v.model.trim() === '' ? t('routing.pickModel') : t('routing.refused.model')) : mine === 'fusion' ? t('routing.noFusion') : undefined;
   return (
@@ -69,13 +70,13 @@ function Tier({ tier, form, onChange, models, disabled, problem, t }: Omit<PerTa
       </SettingRow>
       {thinking && (
         <SettingRow label={t(`routing.${tier}.thinking`)}>
-          <Select<RouteThinking>
+          <ThinkLevelSelect
             aria-label={t(`routing.${tier}.thinking`)}
-            options={thinkingOptions(t)}
+            levels={levels}
             value={v.thinking}
             isDisabled={disabled}
             errorMessage={mine === 'thinking' ? t('routing.refused.thinking') : undefined}
-            onChange={(th) => onChange({ ...form, [tier]: { ...v, thinking: th } })}
+            onPick={(th) => onChange({ ...form, [tier]: { ...v, thinking: th } })}
           />
         </SettingRow>
       )}
@@ -156,48 +157,44 @@ export function SecondModel({ form, onChange, models, plans, disabled }: SecondP
   );
 }
 
-/** The efforts an Antigravity helper takes ('' = its own setting). */
-const AGY_WORKER_EFFORTS: readonly WorkerEffort[] = ['', ...agent.AGY_EFFORTS];
-
-/** How hard the helpers think: a plan's effort, or an ordinary model's thinking where it has one (a held one can be taken away). */
-export function HowHard({ form, onChange, models, disabled, refusal }: { form: WorkersForm; onChange: (f: WorkersForm) => void; models: readonly ModelRow[]; disabled: boolean; refusal: string | undefined }) {
-  const t = useStrings(strings);
-  if (workersBackend(form) === 'acp') {
-    const efforts = formAgentOf(form) === 'antigravity' ? AGY_WORKER_EFFORTS : WORKER_EFFORTS;
-    return (
-      <SettingRow label={t('helpers.think')} help={t('helpers.think.help')}>
-        {(ids) => (
-          <Select<WorkerEffort>
-            aria-label={t('helpers.think')}
-            aria-describedby={ids.helpId}
-            options={efforts.map((e) => ({ value: e, label: t(e === '' ? 'routing.thinking.default' : `routing.thinking.${e}`) }))}
-            value={form.effort}
-            isDisabled={disabled}
-            errorMessage={refusal}
-            onChange={(effort) => onChange({ ...form, effort })}
-          />
-        )}
-      </SettingRow>
-    );
-  }
-  const row = models.find((m) => m.spec === form.hModel);
-  if (form.hModel === '' || (row?.reasoning !== true && form.hThinking === '')) return null;
-  return (
-    <SettingRow label={t('helpers.think')} help={t('helpers.think.help')}>
-      {(ids) => (
-        <Select<RouteThinking>
-          aria-label={t('helpers.think')}
-          aria-describedby={ids.helpId}
-          options={thinkingOptions(t)}
-          value={form.hThinking}
-          isDisabled={disabled}
-          errorMessage={refusal}
-          onChange={(hThinking) => onChange({ ...form, hThinking })}
-        />
-      )}
-    </SettingRow>
-  );
+interface LevelProps {
+  form: WorkersForm;
+  onChange: (f: WorkersForm) => void;
+  /** The one model they run on, as a spec; '' names none, and there is nothing to choose then. */
+  spec: string;
+  models: readonly ModelRow[];
+  evidence: providers.Evidence | null;
+  disabled: boolean;
+  refusal: string | undefined;
 }
+
+/** How hard the helpers think, for the line in their model's row (kit ModelRows `think`): the levels of its model as the computer lists
+ *  them, a plan's or an ordinary one's; none where it lists none (a held one can be taken away). */
+export function helperThink({ form, onChange, spec, models, evidence, disabled, refusal }: LevelProps): ThinkLevelLineProps | null {
+  if (spec === '') return null;
+  const onPlan = workersBackend(form) === 'acp';
+  return {
+    helpersOn: nameOf(models, spec),
+    levels: onPlan ? modelLevels(evidence, spec) : levelsOf(models, spec),
+    value: onPlan ? form.effort : form.hThinking,
+    // No level set: a model chosen for the helpers starts with the least it can do; a plan, or a model they follow, with its own setting.
+    unset: onPlan || form.follow === true ? 'own' : 'least',
+    onPick: (level) => { if (!onPlan) onChange({ ...form, hThinking: level }); else if (isEffort(level)) onChange({ ...form, effort: level }); },
+    isDisabled: disabled,
+    refused: refusal,
+  };
+}
+
+/** The same as a row of its own, for helpers that use the Bot's model: no list of models stands there. */
+export function HelperLevel(p: LevelProps) {
+  const t = useStrings(strings);
+  const think = helperThink(p);
+  if (!think) return null;
+  const { levels, value, unset, onPick } = think;
+  return <ThinkLevelField label={t('helpers.think')} help={t('helpers.think.help')} levels={levels} value={value} unset={unset ?? 'own'} onPick={onPick} isDisabled={p.disabled} errorMessage={p.refusal} />;
+}
+
+const isEffort = (level: string): level is WorkerEffort => (WORKER_EFFORTS as readonly string[]).includes(level);
 
 export interface HelperAgentsProps {
   /** The realm's agents; undefined while unread, null after a failed read. */

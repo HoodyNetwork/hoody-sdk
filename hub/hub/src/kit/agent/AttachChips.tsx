@@ -9,6 +9,7 @@ import { Icon } from '../icons';
 import { Row } from '../layouts/Stack';
 import { ScrollRegion } from '../layouts/ScrollRegion';
 import { Dialog } from '../overlays/Dialog';
+import { Skeleton } from '../states/States';
 import { useStrings } from '../strings';
 import { AttachPicture } from './AttachPicture';
 import strings from './Conversation.strings.en.json';
@@ -26,6 +27,26 @@ export function AttachThumb({ kind, url, onBroken }: { kind: 'image' | 'text'; u
   return url ? <AttachPicture look="thumb" url={url} alt="" onBroken={onBroken} /> : <Icon name="file-image" />;
 }
 
+/** One picture large, in a dialog. It fits the dialog; "Actual size" shows its own pixels in a region that scrolls both ways (a wide
+ *  screenshot is read 1:1), "Fit to window" goes back. Closing it fits again. `url` null: the picture is on its way. */
+export function PictureDialog({ isOpen, onClose, name, url, onBroken }: { isOpen: boolean; onClose: () => void; name: string; url: string | null; onBroken?: () => void }) {
+  const t = useStrings(strings);
+  const [actual, setActual] = useState(false);
+  return (
+    <Dialog isOpen={isOpen} onOpenChange={(o) => { if (!o) { setActual(false); onClose(); } }} title={name} size="lg" cancelLabel={t('agent.attClose')}>
+      {url === null ? <Skeleton rows={6} /> : (
+        <>
+          {/* The switch sits above the picture, so it stays in view whichever way the picture is shown. */}
+          <Row justify="end" className={s.attViewBar}><TextButton onPress={() => setActual((v) => !v)}>{t(actual ? 'agent.attFit' : 'agent.attActual')}</TextButton></Row>
+          {actual
+            ? <ScrollRegion label={name} axis="both" className={s.attActualView}><AttachPicture look="actual" url={url} alt={name} onBroken={onBroken} /></ScrollRegion>
+            : <AttachPicture look="full" url={url} alt={name} onBroken={onBroken} />}
+        </>
+      )}
+    </Dialog>
+  );
+}
+
 /** Identify one attachment and expose its removal action. */
 export function AttachChip({ kind, url, name, meta, action, onBroken, itemRef, title }: {
   kind: 'image' | 'text'; url?: string | null; name: string; meta?: string; action?: ReactNode;
@@ -38,9 +59,6 @@ export function AttachChip({ kind, url, name, meta, action, onBroken, itemRef, t
 }) {
   const t = useStrings(strings);
   const [open, setOpen] = useState(false);
-  // The larger view fits the picture to the dialog; "Actual size" shows its own pixels in a region that scrolls both ways (a wide
-  // screenshot is read 1:1), "Fit to window" goes back. Closing it fits again.
-  const [actual, setActual] = useState(false);
   const shows = kind === 'image' && !!url;
   return (
     <li ref={itemRef} className={s.attChip} title={title}>
@@ -52,15 +70,7 @@ export function AttachChip({ kind, url, name, meta, action, onBroken, itemRef, t
         {meta && <span className={s.attMeta}>{meta}</span>}
       </span>
       {action}
-      {shows && (
-        <Dialog isOpen={open} onOpenChange={(o) => { setOpen(o); if (!o) setActual(false); }} title={name} size="lg" cancelLabel={t('agent.attClose')}>
-          {/* The switch sits above the picture, so it stays in view whichever way the picture is shown. */}
-          <Row justify="end" className={s.attViewBar}><TextButton onPress={() => setActual((v) => !v)}>{t(actual ? 'agent.attFit' : 'agent.attActual')}</TextButton></Row>
-          {actual
-            ? <ScrollRegion label={name} axis="both" className={s.attActualView}><AttachPicture look="actual" url={url ?? undefined} alt={name} /></ScrollRegion>
-            : <AttachPicture look="full" url={url ?? undefined} alt={name} />}
-        </Dialog>
-      )}
+      {shows && <PictureDialog isOpen={open} onClose={() => setOpen(false)} name={name} url={url ?? null} />}
     </li>
   );
 }

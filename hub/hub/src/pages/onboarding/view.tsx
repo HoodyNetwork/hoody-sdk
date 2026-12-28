@@ -342,7 +342,7 @@ function useSkipTour(skip: boolean): { opener?: ReactNode; panel?: PlansPanel } 
           onRetry={() => void plans.refetch()}
           term={shownTerm}
           // Billing's checkout for exactly this version; closing it comes back here.
-          checkoutHref={(plan, months) => billing.checkout('buy', { plan, exact: true, term: months, from: own.page })}
+          checkoutHref={(plan, months) => billing.checkout('buy', { plan: plan.id, exact: true, family: plan.family, sale: plan.normalCents !== null, term: months, from: own.page })}
           compareHref={billing.plans}
         />
       ),

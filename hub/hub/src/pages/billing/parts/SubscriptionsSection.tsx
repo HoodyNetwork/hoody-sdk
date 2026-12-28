@@ -80,7 +80,7 @@ export function rowHint(r: ServerRow, t: T, banned: boolean) {
   if (r.short && !banned) {
     const key = r.kind === 'metal'
       ? (r.renew && r.chip.k !== 'subs.chipOnHold' ? (r.renew.on ? 'servers.onShort' : 'servers.offShort') : 'servers.rentalShort')
-      : r.kind === 'plan' && !r.renewOn ? 'servers.offShort' : 'servers.onShort';
+      : r.kind === 'plan' && !r.renewOn ? 'servers.offShort' : r.kind === 'plan' && r.stopSoon ? 'servers.onShortSoon' : 'servers.onShort';
     const add = t(key, { amount: cents(r.short) });
     // Money in the wallet alone never extends a rental that is extended by hand, and never takes one off hold.
     return key === 'servers.rentalShort' ? `${add} ${r.chip.k === 'subs.chipOnHold' ? t('servers.hold') : byHand(r, t)}` : add;
@@ -938,10 +938,13 @@ export function SubscriptionsSection({ t, banned, receipts }: { t: T; banned: bo
             setOffOutcome(null);
           }}
           title={t('subs.offTitle')}
-          body={confirmOff && (confirmOff.dates?.v?.date
-            ? t('subs.offBody', { plan: rowName(confirmOff, t, all), date: String(confirmOff.dates.v.date) })
-            : t('subs.offBodyNoDate', { plan: rowName(confirmOff, t, all) }))}
-          consequences={confirmOff && confirmOff.holdDays !== null ? [t('subs.offHold', { days: confirmOff.holdDays })] : undefined}
+          // On the extra day the row's date is the time its computers stop, not the end of a period still running.
+          body={confirmOff && (confirmOff.stopSoon && confirmOff.dates?.v?.date
+            ? t('subs.offBodySoon', { plan: rowName(confirmOff, t, all), date: String(confirmOff.dates.v.date) })
+            : confirmOff.dates?.v?.date
+              ? t('subs.offBody', { plan: rowName(confirmOff, t, all), date: String(confirmOff.dates.v.date) })
+              : t('subs.offBodyNoDate', { plan: rowName(confirmOff, t, all) }))}
+          consequences={confirmOff && confirmOff.holdDays !== null ? [confirmOff.holdDays <= 1 ? t('subs.offHoldDay') : t('subs.offHold', { days: confirmOff.holdDays })] : undefined}
           consequenceIcons={['calendar']}
           confirmLabel={renew.running ? t('subs.offWorking') : t('subs.offConfirm')}
           busy={renew.running}

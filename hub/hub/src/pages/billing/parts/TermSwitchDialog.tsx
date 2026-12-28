@@ -2,11 +2,12 @@
 // renewal bills. Nothing is charged now (one PUT, no idempotency key, so a Dialog, never the Checkout drawer). The prices
 // shown are the switch quote's only (what that term would charge at the next renewal, at today's rate). A send whose
 // answer is unknown "may have gone through": the dialog holds it, with Check again (a read only) and Stop tracking.
-import { Dialog, EmptyState, ErrorState, Facts, Ledger, Notice, RowNote, Skeleton, Stack, useGo, useSearch, useStrings } from '@kit';
+import { Button, Dialog, EmptyState, ErrorState, Facts, Ledger, Notice, RowNote, Skeleton, Stack, useGo, useSearch, useStrings } from '@kit';
 import type { OutcomeLike } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBillingTerm, useSubs, useSwitchQuote } from '../data';
-import { day, hostLabel, subByWholeId, switchableTerms } from '../logic';
+import { commerceRules } from '@core';
+import { day, hostLabel, subByWholeId, switchableTerms, utcMoment } from '../logic';
 import { links, returnPath } from '../links';
 import type { RawSub, SubTerms } from '../types';
 import strings from '../strings.en.json';
@@ -26,6 +27,9 @@ export function TermSwitchDialog({ banned }: { banned: boolean }) {
   return <TermSwitch key={id} t={t} id={id} banned={banned} onClose={close} />;
 }
 
+/** The API's refusal of a term's price and of a term change while another change of that server is unfinished. */
+const PLAN_CHANGING = 'SUBSERVER_DORMANT';
+
 /** What the subscription's schedule is now, as the dialog compares it: the term the next renewal would bill. */
 const nextOf = (x: SubTerms): number => x.nextTermMonths ?? x.termMonths;
 /** The schedule the dialog was opened on: a send goes out only while the row still shows it. The plan, the paid-through
@@ -44,7 +48,30 @@ const scheduleOf = (sub: RawSub | null): string =>
       ].join('|')
     : '';
 
-function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: boolean; onClose: () => void }) {
+/** In place of the terms while the plan is being changed: no term can be priced or picked until that is finished. */
+function PlanChanging({ t, onCheck }: { t: T; onCheck: () => void }) {
+  return (
+    <Stack gap={3}>
+      <Notice icon="hourglass">{t('switch.changing')}</Notice>
+      <Button size="sm" onPress={onCheck}>
+        {t('buy.checkAgain')}
+      </Button>
+    </Stack>
+  );
+}
+
+function TermSwitch({ t, id, banned, onClose: close }: { t: T; id: string; banned: boolean; onClose: () => void }) {
+  // Left with Back while its send is out: the late answer leads nowhere, the person has chosen another view by then.
+  const onScreen = useRef(true);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => {
+      onScreen.current = false;
+    };
+  }, []);
+  const onClose = () => {
+    if (onScreen.current) close();
+  };
   const subs = useSubs();
   const change = useBillingTerm();
   const handedOff = moneyInWebHub();
@@ -149,6 +176,12 @@ function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: bool
       setOutcome({ kind: 'failed', code: r.code, message: t('switch.termGone') });
       return;
     }
+    // An upgrade of this server is under way: its term waits for it (the API refuses, nothing changed).
+    if (r.code === PLAN_CHANGING) {
+      void subs.refetch();
+      setOutcome({ kind: 'failed', message: t('switch.changing') });
+      return;
+    }
     setOutcome({ kind: r.outcome === 'not_sent' ? 'not_sent' : 'failed', ...(r.code ? { code: r.code } : {}), message: t('switch.failed') });
   };
 
@@ -162,8 +195,11 @@ function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: bool
 
   // What the dialog holds: the subscriptions read (loading, failed, gone), the hand-off, else the switch itself.
   const until = sub ? day(sub.paid_through) : null;
+  // The paid period is over and its computers still run for a day: the choice is charged as soon as the wallet covers it.
+  const stop = commerceRules.stopAhead(sub);
   const q = quote.data;
   const isCurrent = !!terms && picked === terms.termMonths && terms.nextTermMonths === null;
+  const changing = quote.isError && (quote.error as { code?: unknown } | null)?.code === PLAN_CHANGING;
   const isPending = shown?.kind === 'pending';
   const serverLabel = sub ? hostLabel(sub) : '—';
   const planLabel = sub?.plan?.title || '—';
@@ -175,6 +211,15 @@ function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: bool
     <EmptyState size="sm" icon="calendar" title={t('switch.gone')} />
   ) : handedOff ? (
     <MoneyHandoff />
+  ) : changing ? (
+    <PlanChanging
+      t={t}
+      onCheck={() => {
+        // The subscription too: one that is no longer active says so itself.
+        void subs.refetch();
+        void quote.refetch();
+      }}
+    />
   ) : (
     <Stack gap={4}>
       <Stack gap={2}>
@@ -187,7 +232,8 @@ function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: bool
             ...(until ? [{ label: t('switch.paidUntil'), value: until }] : []),
           ]}
         />
-        <RowNote>{t('switch.when')}</RowNote>
+        {/* Due now, a longer term picked: a wallet that covers one month only renews for one month and drops the choice. */}
+        <RowNote>{stop ? ((picked ?? terms.termMonths) > 1 ? t('switch.whenDueLonger') : t('switch.whenDue')) : t('switch.when')}</RowNote>
       </Stack>
       <TermField
         label={t('term.label')}
@@ -207,19 +253,21 @@ function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: bool
         <Ledger
           label={t('switch.summary')}
           rows={[
-            { id: 'now', label: t('switch.chargedNow'), amount: <Money cents={0} /> },
+            // The renewal is due already: it is charged within a minute once it can be, so "Charged now: $0.00" is left out.
+            ...(stop ? [] : [{ id: 'now', label: t('switch.chargedNow'), amount: <Money cents={0} /> }]),
             // The saving alone: the term's offer is already said beside its choice above.
             ...(q.savingsCents > 0 ? [{ id: 'savings', label: t('buy.savings'), amount: <Money cents={q.savingsCents} sign="-" />, tone: 'ok' as const }] : []),
             ...(q.nextPaidThrough && day(q.nextPaidThrough) ? [{ id: 'until', label: t('switch.nextUntil'), amount: day(q.nextPaidThrough) as string }] : []),
           ]}
-          total={{ label: t('switch.nextRenewal', { date: day(q.paidThrough) ?? until ?? '—' }), amount: <Money cents={q.chargeCents} /> }}
+          total={{ label: stop ? t('switch.renewalDue') : t('switch.nextRenewal', { date: day(q.paidThrough) ?? until ?? '—' }), amount: <Money cents={q.chargeCents} /> }}
         />
       )}
-      {sub.auto_renew === false && until && <Notice>{t('switch.autoRenewOff', { date: until })}</Notice>}
+      {sub.auto_renew === false && until && <Notice>{t('switch.autoRenewOff', { date: (stop && utcMoment(stop.at, true)) || until })}</Notice>}
     </Stack>
   );
 
-  const ready = !!sub && !!terms && switchable.length > 1 && !handedOff;
+  // Nothing to confirm while the plan is being changed: the body says so, once, and offers to look again.
+  const ready = !!sub && !!terms && switchable.length > 1 && !handedOff && !changing;
   const keep = !!terms && picked === terms.termMonths && terms.nextTermMonths !== null;
   return (
     <Dialog
@@ -231,7 +279,7 @@ function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: bool
       title={t('switch.title')}
       {...(ready
         ? {
-            primaryLabel: working ? t('switch.working') : keep ? t('switch.keepCurrent') : t('switch.confirm'),
+            primaryLabel: working ? t('switch.working') : keep ? t('switch.keepCurrent') : stop ? t('switch.title') : t('switch.confirm'),
             onPrimary: () => void send(),
             primaryDisabled: banned || unchanged || !quote.data || quote.isError || isPending,
           }

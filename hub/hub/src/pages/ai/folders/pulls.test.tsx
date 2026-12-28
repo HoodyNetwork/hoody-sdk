@@ -66,7 +66,7 @@ async function newIssue(title: string, body = '') {
   const u = userEvent.setup();
   await u.click(await screen.findByRole('button', { name: new RegExp(strings['issue.new'], 'i') }));
   const dialog = await screen.findByRole('dialog');
-  await u.type(within(dialog).getByRole('textbox', { name: new RegExp(strings['form.title']) }), title);
+  if (title) await u.type(within(dialog).getByRole('textbox', { name: new RegExp(strings['form.title']) }), title);
   if (body) await u.type(within(dialog).getByRole('textbox', { name: new RegExp(strings['form.body']) }), body);
   return { u, dialog };
 }
@@ -210,10 +210,56 @@ describe('Issues: an issue create is never resent', () => {
     expect(within(ask).getByText(strings['dismiss.body'])).toBeTruthy();
     await u.click(within(ask).getByRole('button', { name: strings.dismiss }));
     await waitFor(() => expect(screen.queryByText(strings['issue.unknown.title'])).toBeNull());
-    const again = await newIssue('Forget me');
+    // Its words are back in the form: nothing is typed again.
+    const again = await newIssue('');
     await again.u.click(createBtn(again.dialog));
     await screen.findByText(strings['issue.again.title']);
     expect(posts('/github/issues')).toHaveLength(1);
+  });
+
+  const box = (dialog: HTMLElement, name: 'form.title' | 'form.body') => within(dialog).getByRole('textbox', { name: new RegExp(strings[name]) });
+  const stopTracking = async (u: ReturnType<typeof userEvent.setup>) => {
+    await u.click(screen.getByRole('button', { name: STOP }));
+    const ask = await screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
+    await u.click(within(ask).getByRole('button', { name: strings.dismiss }));
+    await waitFor(() => expect(screen.queryByText(strings['issue.unknown.title'])).toBeNull());
+  };
+  it('while the answer is out nothing can be typed that it would throw away', async () => {
+    let answer = () => {};
+    await issues({ issueGate: () => new Promise<void>((r) => { answer = r; }) });
+    const { u, dialog } = await newIssue('Port again', 'first line');
+    await u.click(createBtn(dialog));
+    await waitFor(() => expect(posts('/github/issues')).toHaveLength(1));
+    expect(box(dialog, 'form.title')).toBeDisabled();
+    expect(box(dialog, 'form.body')).toBeDisabled();
+    await act(async () => { answer(); });
+    await screen.findByText(strings['issue.made']);
+    const next = await newIssue('');
+    expect(box(next.dialog, 'form.title')).toHaveValue('');
+    expect(box(next.dialog, 'form.body')).toHaveValue('');
+  });
+  it('a lost answer that is no longer tracked gives the words back, the description too', async () => {
+    await issues({ issue: 'lost' });
+    const { u, dialog } = await newIssue('Words of mine', 'a long description');
+    await u.click(createBtn(dialog));
+    await screen.findByText(strings['issue.unknown.title']);
+    await stopTracking(u);
+    const again = await newIssue('');
+    expect(box(again.dialog, 'form.title')).toHaveValue('Words of mine');
+    expect(box(again.dialog, 'form.body')).toHaveValue('a long description');
+  });
+  it('words begun for another issue meanwhile stay: the lost ones do not take their place', async () => {
+    await issues({ issue: 'lost' });
+    const { u, dialog } = await newIssue('The lost one', 'lost words');
+    await u.click(createBtn(dialog));
+    await screen.findByText(strings['issue.unknown.title']);
+    const other = await newIssue('', 'words of another');
+    await other.u.click(within(other.dialog).getByRole('button', { name: /cancel/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await stopTracking(u);
+    const again = await newIssue('');
+    expect(box(again.dialog, 'form.title')).toHaveValue('');
+    expect(box(again.dialog, 'form.body')).toHaveValue('words of another');
   });
 
   it('a ran-but-failed command (502 git_command_failed) may have made it: unknown, never "Not created"', async () => {

@@ -423,8 +423,8 @@ const IO_SITES: Record<string, number> = {
 
 describe('journal conformance', () => {
   it('1: the journal\'s storage keys appear only in journal/storage.ts (and the shared.js rows)', () => {
-    for (const key of ['hub_ai_req_v1', 'hub_ai_mig_v1', 'hub_ai_lease_v1', 'hub_ai_journal_v1']) {
-      // core/registry.ts: the fixture copy of shared.js's rows; term/env/persist.ts: the terminal store's rows for the three kept keys;
+    for (const key of ['hub_ai_req_v1', 'hub_ai_mig_v1', 'hub_ai_lease_v1', 'hub_ai_journal_v1', 'hub_ai_stopped_v1']) {
+      // core/registry.ts: the fixture copy of shared.js's rows; term/env/persist.ts: the terminal store's rows for the four kept keys;
       // term/app/live-wire.ts: SEAM_JOURNAL_KEYS, the keys its store seam leaves to the journal.
       const term = key === 'hub_ai_mig_v1' ? [] : ['term/app/live-wire.ts', 'term/env/persist.ts'];
       expect(holders(new RegExp(key)), key).toEqual(['ask/journal/storage.ts', 'core/registry.ts', ...term]);

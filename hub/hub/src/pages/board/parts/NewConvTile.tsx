@@ -81,11 +81,12 @@ export const NewConvTile = forwardRef<FrameHandle, NewConvTileProps>(function Ne
   // This tile's words were typed for another computer: said until something is typed here.
   const [lost, setLost] = useState(() => typedElsewhere(tile, computer.id));
   useEffect(() => { if (draft !== '') setLost(false); }, [draft]);
-  // A start from before this box showed again that has ended meanwhile (its chat was taken elsewhere): nothing of it is on its way.
+  // A start from before this box showed again that has ended meanwhile (its chat was taken elsewhere), or one stopped in another window:
+  // nothing of it is on its way.
   const before = useRef(sent.current !== null);
   useEffect(() => {
     if (!starter) return;
-    if (phase.k === 'notSent' || (before.current && phase.k === 'none')) keep(now.current, null);
+    if (phase.k === 'notSent' || (phase.k === 'none' && (before.current || phase.stopped))) keep(now.current, null);
     before.current = false;
   }, [starter, phase, keep]);
   useEffect(() => {
@@ -147,7 +148,7 @@ export const NewConvTile = forwardRef<FrameHandle, NewConvTileProps>(function Ne
   }
   if (phase.k === 'none' && note === 'none' && lost) notes.push({ key: 'lost', text: t('newConv.lost'), status: true });
   if (phase.k === 'none' && note === 'refused') notes.push({ key: 'start', text: t('newConv.notSent'), warn: true, status: true });
-  if (phase.k === 'none' && note === 'untracked') notes.push({ key: 'start', text: t('newConv.untracked'), status: true });
+  if (phase.k === 'none' && (note === 'untracked' || (note === 'none' && !lost && phase.stopped))) notes.push({ key: 'start', text: t('newConv.untracked'), status: true });
   if (phase.k === 'none' && note === 'unlinked') notes.push({ key: 'start', text: t('newConv.unlinked'), status: true });
   return (
     // The tile's own key owner (ChatTileRoot): the shell's and the Board's keys stand aside for anything typed in here.

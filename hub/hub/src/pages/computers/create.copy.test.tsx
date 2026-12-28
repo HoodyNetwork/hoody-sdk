@@ -178,16 +178,19 @@ describe('Get a computer: Start from', () => {
     expect(within(again).queryByRole('button', { name: strings['copyd.go'] })).toBeNull();
   }, 90000);
 
-  it('New project from a copy asks first when the new form holds an edit (leaving drops it)', async () => {
+  it('New project from a copy opens over the form: no question, and what was typed in the new form stays', async () => {
     const d = await openCreate('projectOutsideOnly');
     const name = within(d).getByLabelText(strings['field.name']) as HTMLInputElement;
     await userEvent.clear(name);
     await userEvent.type(name, 'kept-name');
     await chooseCopy(d);
     await userEvent.click(await within(d).findByRole('button', { name: strings['create.newProject'] }, { timeout: 8000 }));
-    const ask = await screen.findByRole('alertdialog', { name: strings['create.newProjectAskTitle'] });
-    expect(ask).toHaveTextContent(strings['create.copyNewProjectAskBody'].replace('{{name}}', src.name));
-    expect(screen.queryByRole('dialog', { name: strings['projd.newTitle'] })).toBeNull();
+    expect(await screen.findByRole('dialog', { name: strings['projd.newTitle'] }, { timeout: 8000 })).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['projd.newTitle'] })).toBeNull());
+    await userEvent.click(option(d, 'create.fromNew'));
+    expect(await within(d).findByLabelText(strings['field.name'])).toHaveValue('kept-name');
   }, 90000);
 });
 

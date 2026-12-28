@@ -3,7 +3,7 @@
 import type { BotRow, BotStatus, BotView, Delegate, Lead, LeadBackend, RouteTier, RoutingSet, SettingsPatch, SpeechConfig, WorkerBackend, WorkerEffort, WorkerOptions, Workers, AddressState, KeyStatus, LinkAddress, LinkKey, LinkStatus, LogKind, LogRow, LogVoice, ParallelMode, Person, PersonInput, Right, SpeechUsage, VoiceCaps, VoiceCheck, VoiceOrigin } from './data';
 import type { MicReason, RealmColor } from '@kit';
 import { cleanAgentText, scrubSecrets } from '@kit';
-import { computerHandle, plan } from '@core';
+import { agent, computerHandle, plan } from '@core';
 import { links as guideLinks } from '../guide/links';
 import strings from './strings.en.json';
 
@@ -561,7 +561,7 @@ export function listSummary(rows: readonly BotRow[], suspended: number): { bots:
   };
 }
 
-export const BOT_TABS = ['activity', 'link', 'apps', 'work'] as const;
+export const BOT_TABS = ['activity', 'feed', 'link', 'apps', 'work', 'files'] as const;
 export type BotTab = (typeof BOT_TABS)[number];
 
 export function tabOf(raw: string | undefined): BotTab {
@@ -848,11 +848,11 @@ export const FOLLOW_BOT: Readonly<WorkerPatch> = {
 };
 
 /** What makes the helpers run on one model, a plan's or an ordinary one: that model and nothing else they may be given. */
-export function helperFieldsOf(spec: string): { worker_backend: WorkerBackend; allowed_worker_backends: WorkerBackend[]; worker_delegated_agent?: string; worker_delegated_model?: string; worker_model?: string } {
+export function helperFieldsOf(spec: string, level?: WorkerEffort): { worker_backend: WorkerBackend; allowed_worker_backends: WorkerBackend[]; worker_delegated_agent?: string; worker_delegated_model?: string; worker_delegated_effort?: WorkerEffort; worker_model?: string; worker_thinking?: WorkerEffort } {
   const to = plan.leadOfSpec(spec);
-  if (to.backend !== 'acp') return { worker_backend: 'llm', allowed_worker_backends: ['llm'], ...(spec !== '' ? { worker_model: spec } : {}) };
+  if (to.backend !== 'acp') return { worker_backend: 'llm', allowed_worker_backends: ['llm'], ...(spec !== '' ? { worker_model: spec } : {}), ...(spec !== '' && level ? { worker_thinking: level } : {}) };
   const model = to.model.trim();
-  return { worker_backend: 'acp', allowed_worker_backends: ['acp'], worker_delegated_agent: to.agent ?? 'claude', ...(model !== '' ? { worker_delegated_model: model } : {}) };
+  return { worker_backend: 'acp', allowed_worker_backends: ['acp'], worker_delegated_agent: to.agent ?? 'claude', ...(model !== '' ? { worker_delegated_model: model } : {}), ...(level ? { worker_delegated_effort: level } : {}) };
 }
 
 /** The model new helpers run on, as one spec, from what the view says of them; '' where it names none. */
@@ -940,12 +940,19 @@ export function helpersWithSecond(f: WorkersForm, spec: string | null): WorkersF
 /** Why the form cannot be sent: at least one backend stays allowed. */
 export const workersProblem = (f: WorkersForm): 'none' | undefined => (f.llm || f.acp ? undefined : 'none');
 
+/** Helpers that follow the Bot: only their level is sent, and only a changed one, in the field for the kind of model they run on. */
+const followLevel = (f: WorkersForm, w: Workers): Pick<WorkerPatch, 'worker_thinking' | 'worker_delegated_effort'> => {
+  if (!w.options) return {};
+  if (workersBackend(f) === 'acp') return f.effort === w.options.effort ? {} : { worker_delegated_effort: f.effort };
+  return f.hThinking === w.options.thinking ? {} : { worker_thinking: f.hThinking };
+};
+
 /** Whether the form differs from what the Bot holds. Claude Code's model counts only while Claude Code is allowed (it is kept, unused, otherwise). */
 export function workersDirty(f: WorkersForm, w: Workers): boolean {
   if (!w.known) return false;
   if (w.parallel && (f.pMode !== w.parallel.mode || f.pMax !== w.parallel.max)) return true;
   if ((f.follow === true) !== (w.follows === true)) return true;
-  if (f.follow === true) return false;
+  if (f.follow === true) return Object.keys(followLevel(f, w)).length > 0;
   if (workersAllowed(f).join() !== w.allowed.join()) return true;
   if (workersBackend(f) !== w.backend) return true;
   if (w.options && f.llm && (f.hModel !== w.options.model || f.hThinking !== w.options.thinking)) return true;
@@ -959,8 +966,9 @@ export function workersDirty(f: WorkersForm, w: Workers): boolean {
  * taken away the agent itself moves a Claude Code default to Hoody models and keeps its agent and model. Claude Code needs its
  * agent, which the Hub names (the agent has the one choice). Nothing is sent when nothing changed.
  *
- * Helpers that follow the Bot (`follow`) have nothing set: what the view shows for them is never sent back. Following again is
- * FOLLOW_BOT, once; a model of their own, where nothing was set, is the whole choice as the form shows it.
+ * Helpers that follow the Bot (`follow`) have no model set: what the view shows for them is never sent back, except a level that was
+ * changed (`followLevel`). Following again is FOLLOW_BOT, once; a model of their own, where nothing was set, is the whole choice as
+ * the form shows it.
  */
 export function workersPatch(f: WorkersForm, w: Workers): WorkerPatch {
   const out: WorkerPatch = {};
@@ -972,7 +980,7 @@ export function workersPatch(f: WorkersForm, w: Workers): WorkerPatch {
     if (f.pMode !== w.parallel.mode) inside.parallel_helpers = f.pMode === '' ? null : f.pMode;
     if (f.pMax !== w.parallel.max && (f.pMax === null || parallelMaxOk(f.pMax))) inside.max_parallel_helpers = f.pMax;
   }
-  if (f.follow === true) return { ...(w.follows === true ? {} : FOLLOW_BOT), ...inside };
+  if (f.follow === true) return { ...(w.follows === true ? followLevel(f, w) : FOLLOW_BOT), ...inside };
   if (workersProblem(f) !== undefined) return out;
   if (w.follows === true) {
     const o = w.options !== undefined;
@@ -1015,7 +1023,7 @@ export function workersAfter(f: WorkersForm, w: Workers): Workers {
   if (!w.known) return w;
   const parallel = w.parallel ? { parallel: { mode: f.pMode, max: f.pMax === null || parallelMaxOk(f.pMax) ? f.pMax : w.parallel.max } } : {};
   // Following the Bot: what the helpers run on now is the agent's to say, on the next read.
-  if (f.follow === true) return { ...w, ...parallel, follows: true };
+  if (f.follow === true) return { ...w, ...parallel, follows: true, ...(w.options && w.follows === true ? { options: { ...w.options, thinking: f.hThinking, effort: f.effort } } : {}) };
   const after: Workers = {
     known: true, backend: workersBackend(f), allowed: workersAllowed(f), agent: f.acp ? formAgentOf(f) : w.agent, model: f.acp ? f.model.trim() : w.model,
     ...parallel, ...(w.follows !== undefined ? { follows: false } : {}),
@@ -1154,8 +1162,9 @@ export function leadDiffersFromNow(bot: Pick<BotView, 'sessionId' | 'lead' | 'se
 export function leadRefusalKey(
   code: string | undefined,
   details: Readonly<Record<string, unknown>> | undefined,
-): 'runs.refused.backend' | 'runs.refused.model' | 'runs.refused.agentModel' | 'runs.refused.catalogue' | 'runs.refused.notQualified' | 'runs.refused.generic' {
+): 'runs.refused.backend' | 'runs.refused.model' | 'runs.refused.agentModel' | 'runs.refused.catalogue' | 'runs.refused.notQualified' | 'runs.refused.tooOld' | 'runs.refused.generic' {
   const field = typeof details?.field === 'string' ? details.field : '';
+  if (code === 'delegated_version_unsupported') return 'runs.refused.tooOld';
   // Antigravity's own refusals: a model checked against a catalogue the computer has not read yet (a read has started: a retry
   // soon can pass), and a Bot's own conversation that Antigravity is not cleared to run on this agent.
   if (code === 'model_unavailable' && details?.reason === 'catalogue_unknown') return 'runs.refused.catalogue';
@@ -1178,7 +1187,7 @@ export const CLAUDE_FAIL_CODES = [
   'delegated_connect_timeout', 'delegated_launch_failed', 'conversation_reset', 'context_overflow', 'child_lost', 'conversation_not_found',
   'conversation_mismatch', 'prompt_replace_unavailable', 'system_prompt_empty', 'claude_surface_mismatch', 'claude_changed',
   'claude_version_unreadable', 'owned_compaction_unavailable', 'step_hold_missing', 'prompt_replace_incapable', 'rate_limit',
-  'acp_stalled', 'delegated_not_enabled', 'delegated_not_installed',
+  'acp_stalled', 'delegated_not_enabled', 'delegated_not_installed', 'delegated_version_unsupported',
 ] as const;
 export type ClaudeFailCode = (typeof CLAUDE_FAIL_CODES)[number];
 
@@ -1197,7 +1206,13 @@ export type ClaudeNextStep = 'login' | 'update' | 'updateClaude' | 'changed' | '
 /** Codes after which the turn's own last step may have taken effect (Claude Code's process or its connection was lost mid-turn):
  *  the owner checks what the prompt did before sending it again, never a plain "send it again". */
 const CLAUDE_LOST: ReadonlySet<ClaudeFailCode> = new Set(['child_lost', 'transport_dropped']);
-const CLAUDE_CAPABILITY: ReadonlySet<ClaudeFailCode> = new Set(['step_limit_unavailable', 'prompt_replace_unavailable', 'system_prompt_empty', 'owned_compaction_unavailable', 'claude_surface_mismatch', 'prompt_replace_incapable']);
+const CLAUDE_CAPABILITY: ReadonlySet<ClaudeFailCode> = new Set(['step_limit_unavailable', 'prompt_replace_unavailable', 'system_prompt_empty', 'owned_compaction_unavailable', 'claude_surface_mismatch', 'prompt_replace_incapable', 'delegated_version_unsupported']);
+
+/** Codes of a turn that was refused because Claude Code there is too old for a Bot: an update cures it (core's one list). */
+export const { claudeTooOld } = agent;
+/** Codes of a turn that was refused before anything of it ran (the agent sets them before the first prompt): nothing of it can have
+ *  taken effect, so nobody has to check what it did. */
+export const claudeNeverRan = (code: ClaudeFailCode): boolean => claudeTooOld(code) || code === 'prompt_replace_incapable';
 
 /** A turn failure of the Bot's own Claude Code conversation, from its [error] row's error_code. */
 export interface ClaudeFail {
@@ -1263,6 +1278,34 @@ export function unansweredOf(rows: readonly { seq: number; kind: string; text: s
   const own = asked === mine ? asked : undefined;
   // null: there are files, and their details could not be read (files.logic fileRefsOf).
   return { seq: last.seq, code: last.errorCode, text: own?.text ?? '', files: own?.files === null || (own?.files?.length ?? 0) > 0, foreign: asked !== own, mine: mine?.text ?? '' };
+}
+
+/** Codes of a turn that stopped on the plan itself, before it answered: the sign-in, the switch or the update since then cured it. */
+const PLAN_CURED: ReadonlySet<string> = new Set(['auth', 'delegated_not_enabled', 'delegated_not_installed']);
+export const planCured = (code: string | undefined): boolean => claudeTooOld(code) || (code !== undefined && PLAN_CURED.has(code));
+
+/** A thread without what is over: the owner's message that was refused on the plan, and its failed row, once the same words went again
+ *  right after it. What they came to stands below, so the thread neither says "Update Claude Code" beside an answer nor shows one
+ *  message twice. A message of another sender and one with files stay, and so does one with other rows between it and its failure.
+ *  A row does not say whether its turn had begun to work: a failed row right under its message goes, whatever that turn had done. */
+export function withoutWentAgain<R extends { kind: string; text: string; errorCode?: string; peer?: unknown; files?: readonly unknown[] | null; sender?: Sender; voice?: LogVoice | null }>(rows: readonly R[]): readonly R[] {
+  const own = (r: R | undefined): r is R => r !== undefined && r.kind === 'user' && !r.peer && isOwnerRow(r) && r.files !== null && (r.files?.length ?? 0) === 0;
+  const over = new Set<R>();
+  rows.forEach((r, i) => {
+    if (r.kind !== 'error' || !planCured(r.errorCode)) return;
+    const asked = rows[i - 1];
+    const next = rows.slice(i + 1).find((x) => !isTaskUpdate(x.kind as never));
+    if (!own(asked) || !own(next) || asked.text.trim() !== next.text.trim()) return;
+    over.add(asked);
+    over.add(r);
+  });
+  return over.size === 0 ? rows : rows.filter((r) => !over.has(r));
+}
+
+/** The failed rows that asked for an update of Claude Code and that the Bot has answered after: nobody has to update for them any more. */
+export function updatedSince(rows: readonly { seq: number; kind: string; errorCode?: string }[]): readonly number[] {
+  const last = rows.findLastIndex((r) => r.kind === 'bot');
+  return rows.flatMap((r, i) => (i < last && r.kind === 'error' && claudeTooOld(r.errorCode) ? [r.seq] : []));
 }
 
 /** Whether a failed row can be the saved plan's. A row of the current conversation is what that conversation runs on (the view's

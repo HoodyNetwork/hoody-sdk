@@ -7,6 +7,8 @@ import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/te
 import { answers, reply } from '@core';
 import { resetFiles } from '../fixtures';
 import page from '../page';
+import places from '../places/strings.en.json';
+import ps from '../pc/pc.strings.en.json';
 import strings from '../strings.en.json';
 import xs from '../transfers/transfers.strings.en.json';
 import us from '../Upload.strings.en.json';
@@ -42,6 +44,8 @@ async function send(state: string): Promise<void> {
   await userEvent.click(go);
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 }
+/** To Transfers, by its line in the places list. */
+const toTransfers = async () => userEvent.click(within(await screen.findByRole('navigation', { name: places.list }, { timeout: 20_000 })).getByRole('link', { name: new RegExp(`^${xs['tab.transfers']}`) }));
 async function rowOf(timeout = 8000): Promise<HTMLElement> {
   const row = (await screen.findByText('big.iso → tmp', {}, { timeout })).closest<HTMLElement>('[role="row"], tr');
   if (!row) throw new Error('no row');
@@ -59,7 +63,7 @@ it('a download its own tab sends again soon is waiting in the other tab, with no
   expect(linkSends).toHaveLength(1);
   tab.other = true;
   // The folder's notice counts it as running, not as one that needs the person.
-  await userEvent.click(screen.getByRole('tab', { name: xs['tab.transfers'] }));
+  await toTransfers();
   const row = await rowOf();
   expect(within(row).getByText(xs['state.waiting'])).toBeInTheDocument();
   expect(within(row).getByText(fill(xs['detail.waitingElsewhere'], { computer: 'atlas' }))).toBeInTheDocument();
@@ -74,14 +78,14 @@ it('once that tab can no longer be expected to send it, the row says not sent an
   setBusyWaitsForTest([HELD_WAIT]);
   await send('linkBusyAlways');
   tab.other = true;
-  await userEvent.click(screen.getByRole('tab', { name: xs['tab.transfers'] }));
+  await toTransfers();
   expect(within(await rowOf()).getByText(xs['state.waiting'])).toBeInTheDocument();
   // Away and back on the same page: a page drawn anew here would start with an empty storage.
-  await userEvent.click(screen.getByRole('tab', { name: xs['tab.browse'] }));
+  await userEvent.click(within(screen.getByRole('navigation', { name: places.list })).getByRole('link', { name: new RegExp(`^${ps['tab.pc']}`) }));
   await waitFor(() => expect(screen.queryByText('big.iso → tmp')).toBeNull());
   const real = Date.now.bind(Date);
   vi.spyOn(Date, 'now').mockImplementation(() => real() + HELD_WAIT + WAIT_GRACE_MS);
-  await userEvent.click(screen.getByRole('tab', { name: xs['tab.transfers'] }));
+  await toTransfers();
   const row = await rowOf();
   expect(within(row).getByText(xs['state.notSent'])).toBeInTheDocument();
   expect(within(row).getByRole('button', { name: /More actions|Row actions/ })).toBeInTheDocument();

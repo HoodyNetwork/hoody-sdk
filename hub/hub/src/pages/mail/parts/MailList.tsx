@@ -12,7 +12,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_PAGES_MAX, ThreadIncomplete, batchesOf, messagesBySource, source, useAllPages, useJoinedPages, useWrite, type ListParams, type MsgRef, type MsgSet } from '../data';
 import {
-  FOLDERS, SEND_STATES, arrivalOf, arrivalShown, batchNeeds, deliveredInternally, mailboxToShow, parseSummary, pauseOf, recipientParts, senderParts, senderText, sendingMode, sendTone, heldEverywhere, type Address, type Arrival, type BatchAction, type BatchItemResult, type Domain, type Folder, type ListAction,
+  FOLDERS, SEND_STATES, arrivalOf, arrivalShown, batchNeeds, deliveredInternally, mailboxToShow, parseSummary, pauseOf, recipientParts, senderParts, senderText, sendingMode, sendTone, sendUnknown, heldEverywhere, type Address, type Arrival, type BatchAction, type BatchItemResult, type Domain, type Folder, type ListAction,
   type MessageRow, type Paged, type Send,
 } from '../logic';
 import strings from '../strings.en.json';
@@ -546,8 +546,8 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
   };
   // A long run (Mark all read sends one batch after another) can end when the person is in another folder already: that
   // list is read again where it stands, and only the list the run began in starts again from page 1.
-  const shownList = useRef({ base, refresh, first });
-  shownList.current = { base, refresh, first };
+  const shownList = useRef({ base, refresh, first, view, openRow });
+  shownList.current = { base, refresh, first, view, openRow };
   const refreshAfterRun = () => {
     const now = shownList.current;
     if (now.base === base) now.refresh();
@@ -571,14 +571,19 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
   // The same, known at once: a message's Try again is no control of the list, so nothing turns it off while a run goes on.
   const running = useRef(false);
   const setBusy = (on: boolean) => { running.current = on; setBusyShown(on); };
-  // Delete forever: the exact messages, resolved before the dialog asks; only that set is sent.
-  const [confirmPurge, setConfirmPurge] = useState<{ ref: MsgRef; row: MessageRow }[] | null>(null);
+  // Delete forever: the exact messages, resolved before the dialog asks; only that set is sent. The question belongs to the
+  // list its rows were picked in: with another list on screen (Back, another filter) it goes, and nothing is deleted.
+  const [purge, setPurge] = useState<{ base: string; found: { ref: MsgRef; row: MessageRow }[] } | null>(null);
+  if (purge !== null && purge.base !== base) setPurge(null);
+  const confirmPurge = purge !== null && purge.base === base ? purge.found : null;
   // A message whose Try again starts a run of this list (`say` shows it and gives its key). Pressed while another run goes
   // on it starts nothing beside that one: the same message comes once more. One message starts one run, however often it
   // is pressed, and only for the account and realm it was said in: a switch takes it away, and so does the end of this
   // list (another screen or page), whose rows and question it needs. A failure that arrives after that end is still said,
-  // without Try again (`retry` is undefined).
+  // without Try again (`retry` is undefined). `asks`: Try again leads to a question over this very list (Delete forever), so
+  // another mailbox, filter or search ends it as well.
   const said = useRef(new Set<() => void>());
+  const saidHere = useRef(new Set<() => void>());
   const gone = useRef(false);
   useEffect(() => {
     const open = said.current;
@@ -588,8 +593,12 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
       for (const away of [...open]) away();
     };
   }, []);
-  const sayWithRetry = (say: (retry: ToastAction | undefined) => string,again: () => void) => {
-    if (gone.current) { say(undefined); return; }
+  useEffect(() => {
+    const open = saidHere.current;
+    return () => { for (const away of [...open]) away(); };
+  }, [base]);
+  const sayWithRetry = (say: (retry: ToastAction | undefined) => string, again: () => void, asks = false) => {
+    if (gone.current || (asks && shownList.current.base !== base)) { say(undefined); return; }
     const at = capture();
     const show = () => {
       let used = false;
@@ -603,13 +612,14 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
       const key = say({ label: t('list.moreAgain'), onAction: press });
       const away = () => { forgetIt(); closeToast(key); };
       const stop = onBump(away);
-      const forgetIt = () => { stop(); said.current.delete(away); };
+      const forgetIt = () => { stop(); said.current.delete(away); saidHere.current.delete(away); };
       said.current.add(away);
+      if (asks) saidHere.current.add(away);
     };
     show();
   };
   // A failed read of the selection changes nothing: Try again runs the same action on the same selection.
-  const resolve = async (sel: MessageRow[], again: () => void): Promise<{ ref: MsgRef; row: MessageRow }[] | null> => {
+  const resolve = async (sel: MessageRow[], again: () => void, asks = false): Promise<{ ref: MsgRef; row: MessageRow }[] | null> => {
     const began = capture();
     try {
       return await messagesBySource(sel, folder, threads);
@@ -617,10 +627,10 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
       if (!alive(began)) return null;
       // A conversation read only in part: nothing is changed (acting on part of it would leave the rest behind).
       if (e instanceof ThreadIncomplete) {
-        sayWithRetry((retry) => showErrorToast(t('bulk.threadIncomplete'), e.failure ?? e, { retry, change: false }), again);
+        sayWithRetry((retry) => showErrorToast(t('bulk.threadIncomplete'), e.failure ?? e, { retry, change: false }), again, asks);
         return null;
       }
-      sayWithRetry((retry) => showErrorToast(t('bulk.failed'), e, { retry, change: false }), again);
+      sayWithRetry((retry) => showErrorToast(t('bulk.failed'), e, { retry, change: false }), again, asks);
       return null;
     }
   };
@@ -628,13 +638,14 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
     if (running.current) return;
     setBusy(true);
     try {
-      const found = await resolve(sel, () => void askPurge(sel));
-      if (found === null) return;
+      const found = await resolve(sel, () => void askPurge(sel), true);
+      // Another list came while the picks were read: no question over it.
+      if (found === null || shownList.current.base !== base) return;
       if (found.length === 0) {
         showToast({ id: 'mail-bulk-none', tone: 'info', title: t('bulk.none') /* noDetails: nothing was sent; the conversations hold no email in this folder now */ });
         return;
       }
-      setConfirmPurge(found);
+      setPurge({ base, found });
     } finally {
       setBusy(false);
     }
@@ -704,17 +715,20 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
         showToast({ id: 'mail-bulk-partial', tone: 'warn', title: t('bulk.partial', { count: failed.length, total: done + failed.length }), body: t(limited ? 'bulk.partialLater' : 'bulk.partialWhich', { list: subjects.join(', ') }) /* noDetails: each message the API did not change is counted; its reason is per message */ });
       }
       if (!unsure) {
-        // Done: the picks end, except the rows that failed (picked still, so Try again is one press); with none left the
-        // list leaves selecting mode. The open email moved away from this folder: its Reader closes.
+        // Done: the run's own picks end, except the rows that failed (picked still, so Try again is one press); with none
+        // left the list leaves selecting mode. The open email moved away from this folder: its Reader closes. Both as they
+        // stand now: what was picked or opened while the run went on stays, and another list by then keeps its own.
         const moved = action !== 'read' && action !== 'unread';
-        if (picks) view.setSelected(new Set([...failedRows].map(rowKey)));
-        else if (moved) {
-          const gone = new Set(found.filter((x) => !failedRows.has(x.row)).map((x) => rowKey(x.row)));
-          if ([...view.selected].some((id) => gone.has(id))) view.setSelected(new Set([...view.selected].filter((id) => !gone.has(id))));
+        const changed = new Set(found.filter((x) => !failedRows.has(x.row)).map((x) => rowKey(x.row)));
+        const failedKeys = new Set([...failedRows].map(rowKey));
+        const ended = picks ? new Set([...sel.map(rowKey), ...changed].filter((id) => !failedKeys.has(id))) : moved ? changed : new Set<string>();
+        const now = shownList.current;
+        if (moved || action === 'unread') for (const id of changed) forget(id);
+        if (now.base === base) {
+          const picked = [...now.view.selected];
+          if (picked.some((id) => ended.has(id))) now.view.setSelected(new Set(picked.filter((id) => !ended.has(id))));
+          if (moved && now.view.activeId !== undefined && changed.has(now.view.activeId)) now.openRow(undefined);
         }
-        const openId = view.activeId;
-        if (moved || action === 'unread') for (const x of found) if (!failedRows.has(x.row)) forget(rowKey(x.row));
-        if (moved && openId !== undefined && found.some((x) => rowKey(x.row) === openId && !failedRows.has(x.row))) openRow(undefined);
       }
       summary.refetch();
       refreshAfterRun();
@@ -738,8 +752,9 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
     const why = reasonOff(sel, action);
     return why === undefined && !busy ? {} : { isDisabled: true, ...(why !== undefined ? { disabledReason: why } : {}) };
   };
-  // The picked rows' buttons. Under a mailbox, filter or search just changed the rows still on screen are the last
-  // list's: a pick there would change (or delete for good) email the page no longer names. They wait for the new list.
+  // The picked rows' buttons and a row's own Archive. Under a mailbox, filter or search just changed the rows still on
+  // screen are the last list's: a press there would change (or delete for good) email the page no longer names. They wait
+  // for the new list.
   const bulkOff = (sel: MessageRow[], action: ListAction) => {
     const why = reasonOff(sel, action);
     return why === undefined && listOld ? { isDisabled: true, disabledReason: t('bulk.listOld') } : off(sel, action);
@@ -748,7 +763,7 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
   // Archive in every row's ⋯ menu (and by its key). In the wide list it is also a word on the row under the pointer or
   // with the keyboard focus. Beside an open email no row has the word: it stands in the open email's header (Reader).
   const rowActions = box !== 'inbox' ? undefined : (r: MessageRow): readonly RowActionEntry[] => [
-    { id: 'archive', label: t('reader.archive'), key: 'e', onPoint: web && !narrow && selectedMail === undefined, ...off([r], 'archive'), onAction: () => void runBulk([r], 'archive', undefined, false) },
+    { id: 'archive', label: t('reader.archive'), key: 'e', onPoint: web && !narrow && selectedMail === undefined, ...bulkOff([r], 'archive'), onAction: () => void runBulk([r], 'archive', undefined, false) },
   ];
 
   const mode = sendingMode(ctx.usage);
@@ -958,14 +973,14 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
           />
         }
         // The reader closes itself only when its email left this list (moved, deleted, unread again, not there any more);
-        // the person's own Close is the layout's.
-        detail={selected === undefined ? null : <Reader key={selected} id={selected} row={selRow} threads={threads} folder={box} onClose={() => { forget(selected); openRow(undefined); }} />}
+        // the person's own Close is the layout's. Its answer may come when another email is open: that one stays.
+        detail={selected === undefined ? null : <Reader key={selected} id={selected} row={selRow} threads={threads} folder={box} onClose={() => { forget(selected); if (shownList.current.view.activeId === selected) shownList.current.openRow(undefined); }} />}
         onClose={() => openRow(undefined)}
       />
       <ConfirmDialog
         overlayId="mail-bulk-purge"
         isOpen={confirmPurge !== null}
-        onOpenChange={(o) => (o ? undefined : setConfirmPurge(null))}
+        onOpenChange={(o) => (o ? undefined : setPurge(null))}
         tone="danger"
         confirmIcon="trash"
         title={t('bulk.purgeTitle', { count: confirmPurge?.length ?? 0 })}
@@ -978,7 +993,7 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
         onConfirm={() => {
           if (running.current) return;
           const frozen = confirmPurge ?? [];
-          setConfirmPurge(null);
+          setPurge(null);
           void runBulk([], 'delete_forever', frozen);
         }}
       />
@@ -986,8 +1001,9 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
   );
 }
 
-/** A send's delivery pill, in the roll-up's words. */
+/** A send's delivery pill, in the roll-up's words. One whose answer was lost may have gone: it is never called failed. */
 export function SendPill({ send }: { send: Send }) {
   const t = useStrings(strings);
+  if (sendUnknown(send)) return <StatusPill tone="warn" dot>{t('send.state.unconfirmed')}</StatusPill>;
   return <StatusPill tone={sendTone(send.state)} dot>{t(deliveredInternally(send) ? 'send.state.delivered' : `send.state.${send.state}`)}</StatusPill>;
 }

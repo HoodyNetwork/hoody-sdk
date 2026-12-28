@@ -167,12 +167,12 @@ describe('a subscription row', () => {
     expect(row(rawSub({ billing_term_months: 1, next_billing_term_months: 12, auto_renew: false })).priceTag).toBeNull();
     expect(row(rawSub({ billing_term_months: 12, auto_renew: false }, [[1]])).priceTag).toBeNull();
   });
-  it('auto-renew off: runs until, then stops, with its term', () => {
-    expect(say(row(rawSub({ billing_term_months: 12, auto_renew: false })).dates)).toMatch(/^Yearly · runs until .+, then stops$/);
+  it('auto-renew off: paid until, stops a day later, with its term', () => {
+    expect(say(row(rawSub({ billing_term_months: 12, auto_renew: false })).dates)).toMatch(/^Yearly · paid until .+, then stops a day later$/);
   });
   it('a named term has its own whole sentence: quarterly too; another length keeps the count key', () => {
     expect(say(row(rawSub({ billing_term_months: 3 })).dates)).toMatch(/^Renews quarterly on /);
-    expect(say(row(rawSub({ billing_term_months: 3, auto_renew: false })).dates)).toMatch(/^Quarterly · runs until .+, then stops$/);
+    expect(say(row(rawSub({ billing_term_months: 3, auto_renew: false })).dates)).toMatch(/^Quarterly · paid until .+, then stops a day later$/);
     expect(say(row(rawSub({ billing_term_months: 1, next_billing_term_months: 3 })).dates)).toMatch(/^Switches to quarterly billing /);
     const keys = [3, 12].map((m) => row(rawSub({ billing_term_months: m })).dates?.k);
     expect(keys).toEqual(['subs.renewsTermQuarterly', 'subs.renewsTermYearly']);

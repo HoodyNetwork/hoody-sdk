@@ -30,7 +30,7 @@
 // and the code is kept nowhere. A write whose answer was lost is "may have gone through": Check again reads Claude
 // Code's sign-in, and no other code is sent meanwhile. The link watch goes on while the sign-in waits and reads
 // only what was printed since the command was last typed, so a command run again shows its new link, never the old.
-import { capture, hostEnv, useOwnProject } from '@core';
+import { capture, hostEnv, plan as corePlan, useOwnProject } from '@core';
 import { Band, Button, ConfirmDialog, CopyButton, CopyField, Disclosure, EmptyState, ErrorState, formatDateTime, InlineActions, Meter, OutcomeBanner, RestartLine, Row, SettingGroup, SettingRow, Skeleton, Splitter, StatusLine, SubSection, TextButton, TextField, useStrings, type AnyAction } from '@kit';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties } from 'react';
 import { Frame, useInlineProgramUrls } from '../../board/links';
@@ -40,7 +40,7 @@ import { attachedCount, checkSetupCreate, closeSetup, readSignInLink, sendCode, 
 import { agyCodeSpent, agySendOpen, agySpent, readAgyLogin, readAgyLogout, sendAgyCode, type AgyCodeResult } from '../flows-agy';
 import { agyCodeOf, agyCommandsOf } from '../agyLink';
 import { AGY } from '../acp';
-import { agyOf, claudeCard, claudeOf, COMMANDS, type ClaudeCard } from '../logic';
+import { agyOf, claudeCard, claudeLoginOf, claudeOf, COMMANDS, type ClaudeCard } from '../logic';
 import strings from '../strings.en.json';
 import type { ModelAt } from '../modelHold';
 import { shownComputer } from '../shownGate';
@@ -135,15 +135,16 @@ function SignInLink({ url, primary }: { url: string; primary: boolean | undefine
 /** The terminal Hub's code field takes the keyboard when the sign-in's step opens: the button that started it is gone, and in a small
  *  window the field is drawn below the edge, where nobody finds it. autoFocus scrolls to it, and never takes the keyboard from a field
  *  the person is typing in. The rows of the link come later and push the field down: one that still has the keyboard is mounted
- *  again there (`at`), so the page follows it; one the person has left is left alone. In a browser nothing changes. */
-function useCodeField(looking: boolean): { at: string; first?: boolean; onFocusChange?: (on: boolean) => void } {
-  const at = looking ? 'code-looking' : 'code';
+ *  again there (`at`), so the page follows it; one the person has left is left alone. In a browser nothing changes.
+ *  A field with something typed in it (`typed`) stays the one it is: a new one would put the cursor at the end of the code. The page
+ *  goes to it with the next key. */
+function useCodeField(looking: boolean, typed: boolean): { at: string; first?: boolean; onFocusChange?: (on: boolean) => void } {
   const has = useRef(false);
   // Decided once per mounted field and kept: a field whose autoFocus changes loses the keyboard.
-  const first = useRef({ at, on: true });
-  if (first.current.at !== at) first.current = { at, on: has.current };
+  const first = useRef({ looking, n: 0, on: true });
+  if (first.current.looking !== looking) first.current = typed ? { ...first.current, looking } : { looking, n: first.current.n + 1, on: has.current };
   if (hostEnv().browserPage === true) return { at: 'code' };
-  return { at, first: first.current.on, onFocusChange: (on) => { has.current = on; } };
+  return { at: `code-${first.current.n}`, first: first.current.on, onFocusChange: (on) => { has.current = on; } };
 }
 
 /** While a sign-in waits in the setup terminal: the sign-in link, read from the terminal's output (never its screen),
@@ -228,7 +229,7 @@ function SignInAssist({ term, primary, nap, held, onUnknown, onCode }: { term: {
   // field after a mouse press and out of a short drawer's rows. A row of its own, right under the field, is always
   // where the eye and Tab go next. The line that says "looking" takes a row there only while it has words.
   const stacked = hostEnv().browserPage !== true;
-  const field = useCodeField(link.phase === 'looking');
+  const field = useCodeField(link.phase === 'looking', code !== '');
   return (
     <>
       {(!stacked || link.phase === 'looking') && <StatusLine>{link.phase === 'looking' ? t('claude.linkLooking') : null}</StatusLine>}
@@ -398,7 +399,7 @@ export function AgySignInAssist({ term, command, nap, held, onUnknown, onEnded, 
   const shownNote = note === 'sent' || note === 'typed' || note === 'ended' || note === 'unread' ? (sendOpen ? null : note) : note;
   const sendAction = { id: 'send-code', label: t('claude.codeSend'), onPress: () => void send(), busy: sending, ...(held ? { disabledReason: t('claude.codeHeld') } : !sendOpen ? { disabledReason: t('agy.codeSpent') } : {}) };
   const stacked = hostEnv().browserPage !== true;
-  const field = useCodeField(link.phase === 'looking');
+  const field = useCodeField(link.phase === 'looking', code !== '');
   const again = onRetry ? (
     <Button size="sm" variant="secondary" busy={retrying} onPress={() => void retry()}>
       {mode === 'import' ? t('agy.signInGoogle') : t('agy.signInAgain')}
@@ -924,7 +925,7 @@ function ClaudeBody({ copies = true, plan: planIn, agent = 'claude' }: { copies?
   // own commands (agyCommandsOf): the sign-in (or its import), the sign-out, never an install.
   const agyCommand = (st: SetupStep, h: 'signin' | 'import'): string | null =>
     cmds === null ? null : st === 'logout' ? cmds.logout : st === 'login' ? (h === 'import' ? cmds.import : cmds.login) : null;
-  const command = !step ? null : agy ? agyCommand(step, how) : step !== 'logout' && hint === COMMANDS[step] ? COMMANDS[step] : null;
+  const command = !step ? null : agy ? agyCommand(step, how) : step === 'login' ? claudeLoginOf(hint) : step !== 'logout' && hint === COMMANDS[step] ? COMMANDS[step] : null;
   const offered = step !== null && command !== null;
   // Done by hand (or another step now due): the note about that step's terminal no longer applies.
   if (setupUi && setupUi.step !== step) setSetupUi(null);
@@ -1251,6 +1252,8 @@ function ClaudeBody({ copies = true, plan: planIn, agent = 'claude' }: { copies?
             // Asked over a sign-in that still reads signed in, with nothing held: else nothing is typed.
             if (cc.state !== 'signed_in' || locked || cmds === null || !cc.setupUser) return;
             setOutWanted(true);
+            // From here on a sign-in that was done in this Hub before stands for nothing any more.
+            if (m.target && m.realm) corePlan.planJob({ target: m.target, realm: m.realm }, 'antigravity').reset();
             void open('logout');
           }}
         />

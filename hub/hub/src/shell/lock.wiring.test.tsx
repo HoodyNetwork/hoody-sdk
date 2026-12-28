@@ -202,6 +202,17 @@ describe('LockNotices', () => {
     expect(eng.logout).not.toHaveBeenCalled();
   });
 
+  it('a session that ended by itself is not called a sign-out, from boot or while the page runs', () => {
+    eng.locked = true;
+    render(<LockNotices />);
+    emit({ kind: 'purge-failed', ended: true });
+    expect(screen.getByRole('alert').textContent).toContain('Your session has ended');
+    emit({ kind: 'purge-failed' });
+    expect(screen.getByRole('alert').textContent).toContain("Sign-out didn't finish");
+    emit({ kind: 'token-panel', panel: 'purgeFailed', again: 'leave' });
+    expect(screen.getByRole('alert').textContent).toContain("Sign-out didn't finish");
+  });
+
   it('suspended: the title and body only, no links and no Sign out (they are on the app screen after unlock)', () => {
     eng.locked = true;
     render(<LockNotices />);

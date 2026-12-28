@@ -5,8 +5,8 @@
  Bots                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Email               3 │  │ Ask atlas to…                                                                        [Ask]█
  Domains               │  atlas is starting. Ask once it is running.                                                  █
- Board                 │  [Install the popular coding agents] [↻ Keep my app running after restarts]                  █
- Demo                  │  [◷ Back up my files daily] [Create a Bot that…]                                             █
+ Board                 │  [Install or update coding agents] [↻ Start my apps after every restart]                     █
+ Demo                  │  [◷ Copy my home folder every night] [Create a Bot that…]                                    █
  Vault                 │                                                                                              █
                        │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
 On atlas ▾             │  atlas ● Starting · SG Swift Otter                                                           █

@@ -18,8 +18,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { extractFolderName, type ExtractDone } from './archive';
 import { shownOutcome } from './changes';
 import { dropExtractResult, extractChangedOf, extractDoneOf, freshListing, keepExtractResult, showingInDialog, useCanChange, useExtractAllowed, useExtractResults, useFilesChange, useFolder, type ChangeIdentity, type ExtractWords, type FilesComputer } from './data';
-import { displayName, joinPath, parentOf, partsOf } from './logic';
+import { blockedPath, displayName, joinPath, parentOf, partsOf } from './logic';
 import { nameProblem } from './plan';
+import { ResultBand } from './reach/reach';
+import reachStrings from './reach/strings.en.json';
 import s from './files.module.css';
 import filesStrings from './strings.en.json';
 import strings from './Archive.strings.en.json';
@@ -50,7 +52,7 @@ async function sendOne(change: ReturnType<typeof useFilesChange>, c: FilesComput
   const dest = joinPath(parentOf(archive), to);
   if (r.outcome === 'done') {
     const d = extractDoneOf(r.data);
-    return d ? { words: doneWords(t, d, dest) } : { outcome: { kind: 'pending' } };
+    return d ? { words: { ...doneWords(t, d, dest), dest } } : { outcome: { kind: 'pending' } };
   }
   if (r.outcome === 'not_sent' && (r.code === 'DEST_TAKEN' || r.code === 'DEST_UNREAD')) return { refused: r.code };
   if (r.outcome === 'failed') {
@@ -66,6 +68,7 @@ async function sendOne(change: ReturnType<typeof useFilesChange>, c: FilesComput
             ...(changed.created > 0 ? [t('extract.leftAdded', { count: changed.created, dest: where })] : []),
             ...(changed.replaced > 0 ? [t('extract.leftReplaced', { count: changed.replaced, dest: where })] : []),
           ].join(' '),
+          dest,
         },
       };
     }
@@ -73,10 +76,12 @@ async function sendOne(change: ReturnType<typeof useFilesChange>, c: FilesComput
   return { outcome: shownOutcome(r.outcome, r.code, tf) ?? { kind: r.outcome === 'pending' ? 'pending' : 'failed' } };
 }
 
-/** Extract `path` (an archive) into a new folder beside it. `taken`: the names the folder shows now. */
-export function ExtractDialog({ c, path, taken, onClose }: { c: FilesComputer; path: string; taken: readonly string[]; onClose: () => void }) {
+/** Extract `path` (an archive) into a new folder beside it. `taken`: the names the folder shows now; `onOpenFolder`: the pane
+ *  goes to a folder (the one it made, once it is done). */
+export function ExtractDialog({ c, path, taken, onOpenFolder, onClose }: { c: FilesComputer; path: string; taken: readonly string[]; onOpenFolder?: (path: string) => void; onClose: () => void }) {
   const t = useStrings(strings);
   const tf = useStrings(filesStrings);
+  const tr = useStrings(reachStrings);
   const realm = useShownRealm();
   const folder = parentOf(path);
   const change = useFilesChange('extract');
@@ -141,19 +146,25 @@ export function ExtractDialog({ c, path, taken, onClose }: { c: FilesComputer; p
     }
     onClose();
   };
+  const dest = kept?.words.dest;
+  const made = onOpenFolder && dest !== undefined && !blockedPath(dest) ? dest : undefined;
+  const buttons = !shown ? { primaryLabel: t('extract.primary'), onPrimary: () => void send(), primaryDisabled: !ready || busy }
+    : made ? { cancelLabel: t('extract.close'), primaryLabel: tr('browse'), onPrimary: () => { close(); onOpenFolder?.(made); } }
+    : { cancelLabel: t('extract.close') };
+  const said = outcome ? { outcome } : {};
 
   return (
-    <Dialog centered primaryIcon="download"
+    <Dialog centered primaryIcon={made ? 'files' : 'download'}
       overlayId="files-extract"
       isOpen
       onOpenChange={(open) => { if (!open) close(); }}
       title={t('extract.title', { name: leaf(path) })}
       body={t('extract.line')}
       size="sm"
-      {...(shown ? { cancelLabel: t('extract.close') } : { primaryLabel: t('extract.primary'), onPrimary: () => void send(), primaryDisabled: !ready || busy })}
+      {...buttons}
       busy={busy}
       dirty={!shown && name !== filled}
-      {...(outcome ? { outcome } : {})}
+      {...said}
     >
       {kept ? (
         <Band tone={kept.words.tone === 'warn' ? 'warn' : 'neutral'} size="table" /* noDetails: an answer's own words; no rejection to show */>{kept.words.words}</Band>
@@ -213,11 +224,16 @@ export function ExtractResults({ c, realm }: { c: FilesComputer; realm: string }
   const kept = useExtractResults(realm, c.id, true);
   return (
     <>
-      {kept.map((r) => (
-        <Band key={`xres:${r.op}`} tone={r.words.tone === 'warn' ? 'warn' : 'neutral'} size="table" onDismiss={() => dropExtractResult(realm, c.id, r.op)} /* noDetails: an answer's own words; no rejection to show */>
-          {r.words.words}
-        </Band>
-      ))}
+      {kept.map((r) => {
+        const tone = r.words.tone === 'warn' ? 'warn' : 'neutral';
+        const drop = () => dropExtractResult(realm, c.id, r.op);
+        if (r.words.dest) return <ResultBand key={`xres:${r.op}`} computer={c} path={r.words.dest} tone={tone} words={r.words.words} onDismiss={drop} />;
+        return (
+          <Band key={`xres:${r.op}`} tone={tone} size="table" onDismiss={drop} /* noDetails: an answer's own words; no rejection to show */>
+            {r.words.words}
+          </Band>
+        );
+      })}
     </>
   );
 }

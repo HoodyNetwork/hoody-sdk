@@ -15,10 +15,10 @@
  It uses the model of the chat or                                             █
  helper that works as it.                                                     █
                                                                               ▀
- How much it thinks                  │ Model default ▾
- How long the model thinks before
- it answers. Model default uses the
- model's own level.
+ How much it thinks                  │ Default ▾
+ If the chat's model doesn't have
+ this level, its closest one or its
+ own setting counts.
 
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,6 +1,6 @@
 {
   "title": "GitHub accounts",
-  "subtitle": "Agents clone, commit and push with the account in use. Tokens stay on this computer and are never shown.",
+  "subtitle": "Agents clone, commit and push with the account in use. The Hub never shows its token, but agents can read a copy kept in a checkout.",
   "place": "Which accounts",
   "place.realm": "This realm",
   "place.global": "Global",

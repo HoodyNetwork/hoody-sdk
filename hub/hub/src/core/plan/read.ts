@@ -24,6 +24,12 @@ export interface AcpClaude {
   readonly setupUser: string;
   readonly installHint: string;
   readonly loginHint: string;
+  /** The program's version as the agent read it; '' when it names none. */
+  readonly version: string;
+  /** What does not run on that version (`min_version_for`: "bots", "step_limit"), as a newer agent names it; everything else runs. */
+  readonly tooOldFor: readonly string[];
+  /** Where the program in use is; '' when the agent names no place. */
+  readonly path: string;
 }
 /** A delegated agent's row of GET /acp/agents: the same status row for every agent. */
 export type AcpRow = AcpClaude;
@@ -60,7 +66,11 @@ function rowOf(r: Record<string, unknown>): AcpRow | null {
   if (installed === null || startable === null || enabled === null || missingLauncher === null || loginVerified === null) return null;
   if (loggedIn === undefined || installState === undefined || setupUser === null || installHint === null || loginHint === null) return null;
   if ((missingLauncher && installed) || (loginVerified && loggedIn !== 'logged_in')) return null;
-  return { installed, enabled, startable, loggedIn, installState, missingLauncher, loginVerified, setupUser, installHint, loginHint };
+  // Only told, never needed: one that is no text is as good as none.
+  const version = typeof r.version === 'string' ? r.version : '';
+  const path = typeof r.cli_path === 'string' ? r.cli_path : '';
+  const tooOldFor = Array.isArray(r.min_version_for) ? r.min_version_for.filter((x): x is string => typeof x === 'string') : [];
+  return { installed, enabled, startable, loggedIn, installState, missingLauncher, loginVerified, setupUser, installHint, loginHint, version, tooOldFor, path };
 }
 
 /** The ONE parser of GET /acp/agents ({status: 'ok', report:{agents:[…]}}): the success envelope (status 'ok'), exactly
@@ -107,6 +117,12 @@ export interface ClaudeCode {
   setupUser: string | null;
   installHint: string | null;
   loginHint: string | null;
+  /** Its version, null when none can be read. */
+  version: string | null;
+  /** Too old for a Bot (agent.BOT_CLAUDE), while an ordinary chat runs on it. Claude Code's only. */
+  old: boolean;
+  /** Where the program in use is, when the agent says it. */
+  path?: string;
 }
 
 /** Antigravity on the computer: the same reading as Claude Code's (the status row is one shape for both), plus what the
@@ -117,8 +133,17 @@ export interface Antigravity extends ClaudeCode {
 
 /** The fixed commands the Hub ever types into a terminal, offered only when the agent's own hint equals it. */
 export const COMMANDS = { install: 'sudo npm install -g @anthropic-ai/claude-code', login: 'claude auth login' } as const;
+/** A Claude Code that its maker's installer put into the user's home: the terminal does not find it by name, so the agent's
+ *  hint names its full path. Plain letters, digits and `._-` only, and always this one place in a home. */
+const HOME_LOGIN = new RegExp(`^(?:/[A-Za-z0-9_-][A-Za-z0-9._-]*)+/\\.local/bin/${COMMANDS.login}$`);
+/** The sign-in command to type for Claude Code: the agent's own hint, when it is the fixed command or the same one with that
+ *  path; else null, and nothing is typed. */
+export const claudeLoginOf = (hint: string | null | undefined): string | null =>
+  typeof hint === 'string' && hint.length < 300 && (hint === COMMANDS.login || HOME_LOGIN.test(hint)) ? hint : null;
+/** The same install, asked for by name to bring the newest: typed where an older one is there, only when the agent's hint is the install. */
+export const UPDATE = `${COMMANDS.install}@latest`;
 
-const blank = (): ClaudeCode => ({ state: 'unknown', enabled: false, selected: null, startable: false, inUse: false, loginVerified: false, setupUser: null, installHint: null, loginHint: null });
+const blank = (): ClaudeCode => ({ state: 'unknown', enabled: false, selected: null, startable: false, inUse: false, loginVerified: false, setupUser: null, installHint: null, loginHint: null, version: null, old: false });
 const orNull = (s: string): string | null => (s !== '' ? s : null);
 
 /** What the status row says, in one word: the two agents share the rules. */
@@ -127,7 +152,8 @@ function stateOf(row: AcpRow): ClaudeState {
   if (row.missingLauncher || is === 'missing_launcher') return 'agent_update';
   if (is === 'probe_failure') return 'check_failed';
   if (!row.installed || is === 'missing_binary') return 'not_installed';
-  if (is === 'unsupported_version') return 'outdated';
+  // An agent that names what does not run on it: the rest does, so the row reads on (claudeOf's `old` says the Bots part).
+  if (is === 'unsupported_version' && row.tooOldFor.length === 0) return 'outdated';
   if (row.loggedIn === 'logged_out') return 'signed_out';
   if (row.loggedIn === 'logged_in') return 'signed_in';
   return 'sign_in_unknown';
@@ -164,7 +190,12 @@ export function claudeOf(acp: Settled<unknown> | null, def: Settled<unknown> | n
   const parsed = parseAcpAgents(acp.body);
   if (!parsed) return out;
   if (!parsed.claude) out.state = 'unavailable';
-  else filled(out, parsed.claude);
+  else {
+    filled(out, parsed.claude);
+    out.version = parsed.claude.installed ? agent.claudeVersionOf(parsed.claude.version) : null;
+    out.old = agent.tooOldForBot(out.version) || parsed.claude.installState === 'unsupported_version';
+    if (parsed.claude.path !== '') out.path = parsed.claude.path;
+  }
   return out;
 }
 
@@ -197,4 +228,12 @@ export function planAnswers(cc: ClaudeCode): boolean | null {
   if (cc.state === 'unknown' || cc.state === 'check_failed') return null;
   if (cc.state === 'sign_in_unknown') return cc.enabled && cc.startable ? null : false;
   return cc.state === 'signed_in' && cc.enabled && cc.startable;
+}
+
+/** The reading of a plan whose sign-in was just done here (the plan job is `done`, which only a read of the computer itself makes it),
+ *  while the page's own answer still says that nobody is signed in: signed in, on and able to start. Any other reading stays as it is,
+ *  so one that the person switches off reads switched off at once. */
+export function signedInHere<T extends ClaudeCode>(cc: T): T {
+  if (cc.state !== 'signed_out' && cc.state !== 'not_installed') return cc;
+  return { ...cc, state: 'signed_in', enabled: true, startable: true, inUse: cc.selected === true };
 }

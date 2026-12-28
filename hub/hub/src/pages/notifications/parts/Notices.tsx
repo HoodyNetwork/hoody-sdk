@@ -15,7 +15,7 @@ import {
   When,
   createColumnHelper,
   useDataView,
-  useSelection,
+  useSearchParam,
   useStrings,
   type DataView,
 } from '@kit';
@@ -89,7 +89,8 @@ export function Notices() {
   const t = useStrings(strings);
   const account = useAbuseAccount();
   const list = useAbuseNotices();
-  const [selected, select] = useSelection();
+  // The list's own selection (?sel=): the drawer closes by taking it out, once it has asked (`gone`).
+  const [selected, select] = useSearchParam('sel');
   const unread = useTabUnread(useUnreadCount());
 
   const columns = useNoticeColumns();
@@ -133,7 +134,7 @@ export function Notices() {
         list={account ? <NoticesTable view={view} columns={columns} total={total} capped={capped} onReload={() => void list.refetch()} /> : <NoAccessState title={t('an.noTokenTitle')} body={t('an.noToken')} signOut />}
         detail={null}
       />
-      {account && <NoticeDrawer id={selected} title={shown?.title} onClose={() => select(undefined, { replace: true })} />}
+      {account && <NoticeDrawer id={selected} title={shown?.title} onClose={() => select(undefined, { replace: true, gone: true })} />}
     </>
   );
 }

@@ -2,7 +2,7 @@
 // make an alias.
 // Each keeps its form only while open (nothing is kept after close) and shows the change outcome in
 // its footer; a change whose answer was lost is read back, never sent again.
-import { Band, Button, CodeLine, ConfirmDialog, Drawer, DrawerCancel, errorSentence, Facts, Form, FormFooter, type FormFooterProps, Why, IconButton, Notice, PickerPanel, ProjectPicker, PropagatingNote, Select, Row, SettingRow, SshKeyFinish, Stack, StateBody, SuggestionActions, TextButton, TextField, useComputerStateWord, useComputerStateWords, useErrorInfo, useGo, useRenameRealms, useServedPageLink, useStrings, useWipeOn, type ListMore } from '@kit';
+import { Band, Beside, Button, CodeLine, ConfirmDialog, Drawer, DrawerCancel, errorSentence, Facts, Form, FormFooter, type FormFooterProps, Why, IconButton, Notice, PickerPanel, ProjectPicker, PropagatingNote, Select, Row, SettingRow, SshKeyFinish, Stack, StateBody, SuggestionActions, TextButton, TextField, useComputerStateWord, useComputerStateWords, useErrorInfo, useGo, useRenameRealms, useServedPageLink, useStrings, useWipeOn, type ListMore } from '@kit';
 import { computerShownState, useCan, useRealms } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { aliasesBefore, copyOriginUnsaid, keptBefore, pressBefore, pressRealm, readRealmIds, useAccountComputers, useAliases, useAllAccountComputers, useComputers, useCopy, useCreateAlias, useHostRealm, useRemoveAlias, useRuntime, useSetRealms, useSetSshKey, useShownRealm, type CopyVars } from '../data';
@@ -18,6 +18,8 @@ import { RealmDot, StatePill } from './Bits';
 import { MachineMark } from './MachineMark';
 import { SshKeyHelp } from './SshKeyHelp';
 import { Held } from './Held';
+import { useNewProject } from '../beside';
+import { madeIdOf } from './NewProject';
 import { KIT_PORTS } from './Firewall.logic';
 import { aliasSender } from './aliasHold';
 import { ProjectPick, realmProject, realmRefused } from './ProjectPick';
@@ -25,6 +27,9 @@ import { refusal, useRunner } from './runner';
 import { paidWaitWords } from './create/Paid';
 import { PaidNotice } from './create/PaidNotice';
 import { copyReason } from './create/readiness';
+import { CopyRulesGroup, CopyRulesRow } from './CopyRules';
+import { useCopyRules } from './CopyRules.pure';
+import ruleStrings from './CopyRules.strings.en.json';
 import { useServersLate } from './create/useServersLate';
 import { ServerPicker, ServerReadError } from './create/Where';
 import { QuietNote } from './TabA';
@@ -582,7 +587,6 @@ export function ImportDrawer({ isOpen, realms, initial, onClose, onPick }: { isO
   );
 }
 
-/** onNewProject: leave for New project (the page brings this Copy back after it); asked first when the name was edited. */
 export interface CopyFormOpts {
   projects: Project[] | undefined;
   /** What `projects` leaves out of the account's list (data.ts useAllProjects). */
@@ -593,11 +597,8 @@ export interface CopyFormOpts {
   servers: Server[] | undefined;
   onClose: () => void;
   onDone: () => void;
-  /** Opens New project. Leaving drops the typed name (and, with `alsoLost`, edits the host form holds), so it asks first. */
-  onNewProject?: () => void;
-  alsoLost?: boolean;
-  /** The question's body when the host is not Copy's own drawer (what is dropped, and what opens again). */
-  newProjectAskBody?: string;
+  /** The copy's id, when the answer names it (Get a computer, opened by a form that waits for a computer). */
+  onMade?: ((id: string) => void) | undefined;
   onCancel?: () => void;
   /** The project the copy starts on in place of its source's own (Add a computer to a project). */
   startProject?: string | undefined;
@@ -608,11 +609,13 @@ export interface CopyFormOpts {
   onServersRetry?: () => void;
 }
 
-/** Copy `c`: its runner (one copy at a time, held per source computer), fields, footer and New project question.
+/** Copy `c`: its runner (one copy at a time, held per source computer), fields, footer and `panel` (New project over the form,
+ *  which the caller puts beside its Drawer: the form keeps every word and gets the new project picked).
  *  Copy's own drawer and Get a computer's "A copy of one of yours" both draw it, so a copy is made one way. With no
  *  computer it is inert: nothing to send, and the footer's Make copy stays off. */
 export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
   const t = useStrings(strings);
+  const ruleWords = useStrings(ruleStrings);
   const shownRealm = useShownRealm();
   // The realm the copy lands in, as a create's (data.ts useHostRealm): a token session's pinned realm, else the realm
   // shown; undefined is the base host ('all' in the held change).
@@ -625,11 +628,11 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
     lock: 'computer.copy',
     change: 'copy',
     pick: (i) => c !== null && i.computer === c.id,
-    vars: (i) => ({ id: String(i.computer ?? ''), name: String(i.name ?? ''), project: String(i.project ?? ''), server: '' }),
+    vars: (i) => ({ id: String(i.computer ?? ''), name: String(i.name ?? ''), project: String(i.project ?? ''), server: '', rules: { firewall: false, network: false } }),
   });
+  const rules = useCopyRules(c?.id ?? '');
   const [name, setName] = useState('');
   const [suggested, setSuggested] = useState('');
-  const [newAsk, setNewAsk] = useState(false);
   const [project, setProject] = useState('');
   const [server, setServer] = useState('');
   // Only the computer's own server: a copy stays on its machine (logic.ts copyRoom).
@@ -649,6 +652,7 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
     setName(validName(sug) ? sug : '');
     setProject(o.startProject ?? c.project_id);
     setServer(room[0]?.id ?? '');
+    rules.reset();
     copy.reset();
     // Once per source computer: a list read again behind the form never takes back what the person typed or picked.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -667,14 +671,14 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
   const selectedServer = room.find((x) => x.id === server);
   const { late, retry: retryServers } = useServersLate(c !== null && !o.serversError && o.servers === undefined, o.onServersRetry);
   const unread = (!!o.serversError || late) && !wait && !o.servers?.some((x) => x.id === selectedServer?.id);
-  const valid = c !== null && validName(name) && projectState === 'ok' && !!selectedServer && !unread;
+  const filled = c !== null && validName(name) && projectState === 'ok' && !!selectedServer && !unread;
+  const valid = filled && !rules.reading;
   const inRealm = realmRefused(copy.outcome, shownRealm);
-  // Only a typed name is lost by leaving (the rest comes back from the computer when this Copy opens again). Not
-  // offered while the copy is being sent or held: its answer closes this drawer, and with it the New project opened.
-  const canLeave = !copy.busy && !copy.held;
   // A held copy's name was sent: it is no unsaved edit (Copy's own drawer is not dirty while held either).
-  const edited = c !== null && name !== suggested && !copy.held;
-  const toNewProject = o.onNewProject && canLeave ? () => (edited || o.alsoLost ? setNewAsk(true) : o.onNewProject?.()) : undefined;
+  const edited = c !== null && (name !== suggested || rules.changed) && !copy.held;
+  // Not offered while the copy is being sent or held: its answer closes this drawer, and with it the New project opened.
+  const adding = useNewProject(setProject, c !== null && !copy.busy && !copy.held);
+  const toNewProject = adding.add?.onPress;
   const submit = () => {
     if (!c || !valid || copy.held) return;
     // Every computer the list shows now: a read-back proves the copy only by a row not among them (data.ts
@@ -683,9 +687,11 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
     // there is none, and no read proves it. The realm it lands in goes with them (pressRealm: 'all' when the page
     // names no realm API domain, as core then sends it to the base host, where the copy takes its source's realms).
     const before = pressBefore(listed);
-    void copy.run({ id: c.id, name, project: dest, server, realm: pressRealm(hostRealm), ...(before ? { before } : {}) }).then((r) => {
+    void copy.run({ id: c.id, name, project: dest, server, rules: rules.value, realm: pressRealm(hostRealm), ...(before ? { before } : {}) }).then((r) => {
       if (r.outcome === 'done') {
         o.onDone();
+        const made = madeIdOf(r.data);
+        if (made !== null) o.onMade?.(made);
         o.onClose();
       }
     });
@@ -693,7 +699,8 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
   const copyErr = refusal(copy.outcome);
   const copyInfo = useErrorInfo(copyErr);
   const copyFailedDetail = inRealm && copyErr ? [copyInfo ? errorSentence(copyInfo) : null, t('copyd.realmRefused')].filter(Boolean).join(' ') : undefined;
-  const reason = !o.onCancel || copy.held || valid ? undefined : copyReason(t, {
+  // Copy's own drawer shows what is missing at its fields; only the wait for the network setting has no field yet.
+  const reason = copy.held || valid ? undefined : filled ? ruleWords('reading') : !o.onCancel ? undefined : copyReason(t, {
     source: c !== null, named: validName(name), unread, loading: o.servers === undefined, wait, hasServer: !!selectedServer, projectState,
   });
   const footer: FormFooterProps = {
@@ -701,7 +708,7 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
     dirty: o.onCancel ? edited : valid && !copy.held,
     requireDirty: !o.onCancel,
     submitDisabled: !valid || copy.held !== null,
-    ...(reason ? { reason, explain: true } : {}),
+    ...(reason ? { reason, explain: !!o.onCancel } : {}),
     busy: copy.busy,
     outcome: copy.held ? undefined : copy.outcome,
     failedDetail: copyFailedDetail,
@@ -724,6 +731,7 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
       <Select label={t('field.server')} value={server || undefined} onChange={setServer} options={serverRows} description={unread ? undefined : serverNote} />
       {unread ? <ServerReadError error={o.serverError} retry={retryServers} /> : null}
       <ProjectPick pick={pick} onChange={setProject} onRetry={o.onProjectsRetry} error={o.projectsError} outsideText={t('copyd.projectOutside')} noneText={t('copyd.noProject')} sameText={t('copyd.sameProject', { name: c.name })} onNewProject={toNewProject} inRealm={shownRealm !== 'all'} />
+      <CopyRulesGroup form={rules} source={c.name} />
     </Form>
   ) : null;
   // The same fields as rows of a SettingGroup (Get a computer draws its copy mode with them; Copy's own drawer keeps
@@ -761,29 +769,16 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
           {o.realmNote}
         </Stack>
       </SettingRow>
+      <CopyRulesRow form={rules} source={c.name} />
     </>
   ) : null;
-  const dialogs = (
-    <ConfirmDialog overlayId="computers-new-project-ask"
-      isOpen={newAsk}
-      onOpenChange={(open) => !open && setNewAsk(false)}
-      title={t('create.newProjectAskTitle')}
-      body={o.newProjectAskBody ?? t('copyd.newProjectAskBody', { name: c?.name ?? '' })}
-      confirmIcon="arrow-left"
-      confirmLabel={t('create.newProjectAskGo')}
-      onConfirm={() => {
-        setNewAsk(false);
-        if (canLeave) o.onNewProject?.();
-      }}
-    />
-  );
-  return { held, body, rows, submit, name, server, selectedServer, valid, project: dest, footer, error: copyErr, dialogs, busy: copy.busy, isHeld: copy.held !== null, edited, dirty: name.trim() !== '' && !copy.held };
+  return { held, body, rows, submit, name, server, selectedServer, valid, project: dest, footer, error: copyErr, panel: adding.panel, busy: copy.busy, isHeld: copy.held !== null, edited, dirty: name.trim() !== '' && !copy.held };
 }
 
 /** Configure a copy and verify that its project is available. */
-export function CopyDrawer({ c, projects, projectsMore, projectsError, projectsBusy, onProjectsRetry, servers, serversError, serverError, onServersRetry, onClose, onDone, onNewProject }: DrawerProps & Pick<CopyFormOpts, 'serversError' | 'serverError' | 'onServersRetry'> & { projects: Project[] | undefined; projectsMore?: ListMore | undefined; projectsError?: unknown; projectsBusy?: boolean; onProjectsRetry?: () => void; servers: Server[] | undefined; onNewProject?: () => void }) {
+export function CopyDrawer({ c, projects, projectsMore, projectsError, projectsBusy, onProjectsRetry, servers, serversError, serverError, onServersRetry, onClose, onDone }: DrawerProps & Pick<CopyFormOpts, 'serversError' | 'serverError' | 'onServersRetry'> & { projects: Project[] | undefined; projectsMore?: ListMore | undefined; projectsError?: unknown; projectsBusy?: boolean; onProjectsRetry?: () => void; servers: Server[] | undefined }) {
   const t = useStrings(strings);
-  const form = useCopyForm(c, { projects, projectsMore, projectsError, projectsBusy, onProjectsRetry, servers, serversError, serverError, onServersRetry, onClose, onDone, ...(onNewProject ? { onNewProject } : {}) });
+  const form = useCopyForm(c, { projects, projectsMore, projectsError, projectsBusy, onProjectsRetry, servers, serversError, serverError, onServersRetry, onClose, onDone });
   return (
     <>
     <Drawer overlayId="computers-copy" resizeKey="computers-copy"
@@ -797,7 +792,7 @@ export function CopyDrawer({ c, projects, projectsMore, projectsError, projectsB
     >
       {form.held ?? <div className={s.stack}>{form.body}</div>}
     </Drawer>
-    {form.dialogs}
+    <Beside panel={form.panel} />
     </>
   );
 }

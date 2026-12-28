@@ -1,15 +1,16 @@
 // The computers page's data: its queries and mutations, declared in one place.
 // Every read and change goes through core (coreSource over the routes in routes.ts); in fixture mode core's rules
 // answer (fixtures.ts, in core's format). The pure rules are in logic.ts.
-import { useSharedPlacement, paidPlaceable, paidSettingUp, aliasList, aliasLock, commerceRules, aliasRowsOf, customDomainRowsOf, type CustomDomainRow, realmSetOf, realmSetProves, sshKeyIdentity, sshKeyProves, computerLifecycle, queryClient, computersPage, computersPageOf, coreSource, readLanes, realmDomain, subjectOf, targetOf, defineQuery, defineRoute, defineWholeList, heldChanges, hostEnv, nobodysHeld, noteDecisionsUsed, programLock, programModel, programOp, programProves, sendingChanges, setupLocks, useCan, useChangesVersion, useCurrentComputer, useRealms as useCoreRealms, useSetupState, stringOrEmpty as str, type HubError, type SetupRoom, type Subject, type HeldChange, type HeldRow, type ProgramAct, type ProgramStateKey, type SourceTable } from '@core';
+import { api, useComputerBots, useSharedPlacement, paidPlaceable, paidSettingUp, aliasList, aliasLock, commerceRules, aliasRowsOf, customDomainRowsOf, type CustomDomainRow, realmSetOf, realmSetProves, sshKeyIdentity, sshKeyProves, computerLifecycle, queryClient, computersPage, computersPageOf, coreSource, readLanes, realmDomain, subjectOf, targetOf, defineQuery, defineRoute, defineWholeList, heldChanges, hostEnv, nobodysHeld, noteDecisionsUsed, programLock, programModel, programOp, programProves, sendingChanges, setupLocks, useCan, useChangesVersion, useCurrentComputer, useRealms as useCoreRealms, useSetupState, stringOrEmpty as str, type HubError, type SetupRoom, type Subject, type HeldChange, type HeldRow, type ProgramAct, type ProgramStateKey, type SourceTable } from '@core';
 import { bytesToMemoryGb, ipDetailsFrom, type IpDetails } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fromAnswer, requestBody } from './cmd-logic';
 import { createdWith } from './create-logic';
 import { desktopDisplay, desktopEnvsOf, desktopSessionsOf, desktopShellOf, desktopsOf, type DesktopEnv, type DesktopShell } from './desktop';
 import { bucket, classifyRuntime, paidPlaceIds, placeServers, serverFull, type Caps, type PlaceFacts } from './logic';
-import { clearVerdict, onWayAfter, ownRulesFrom, ownStateOf, plainOpen, projectRulesOf, rulesFrom, writeVerdict, type AccessRules, type AccessWrite, type ClearWrite, type OnWay, type OwnState, type ProjectRules } from './parts/access.logic';
+import { clearVerdict, modeOf, onWayAfter, ownRulesFrom, ownStateOf, plainOpen, projectRulesOf, rulesFrom, wantIdentity, writeVerdict, type AccessMode, type AccessRules, type AccessWrite, type ClearWrite, type OnWay, type OwnState, type ProjectRules } from './parts/access.logic';
 import { KEY_PARAM, personName, stepVerdict, type StepWrite } from './parts/access.picked';
+import { copyRulesBody, type CopyRulesPicked } from './parts/CopyRules.pure';
 import { serverDetailRoutes } from './parts/ServerDetail.data';
 import { candidatesOf, makeDefaultProves, type Candidates } from './parts/defaultSwitch.logic';
 import { factsOf, oneFacts } from './parts/ServerDetail.logic';
@@ -117,7 +118,7 @@ const stepChange = (input: (v: StepWrite) => { params?: Record<string, string>; 
 // The one refusal these secret routes may name: the computer's server ended or was reinstalled (the kit has its words).
 const ACCESS_CODES = ['COMPUTER_EXPIRED'] as const;
 export const accessRoutes = {
-  set: defineRoute({ method: 'PUT', path: '/computers/:id/proxy/permissions', scope: 'realm', secret: true, codes: ACCESS_CODES, ifMatch: true, body: ['project', 'computer', 'groups', 'permissions', 'default', 'enable_proxy'] }),
+  set: defineRoute({ method: 'PUT', path: '/computers/:id/proxy/permissions', scope: 'realm', secret: true, codes: ACCESS_CODES, ifMatch: true, body: ['project', 'computer', 'groups', 'permissions', 'default', 'enable_proxy', 'hooks'] }),
   // "Only people or keys I pick" (parts/access.picked.ts): one step per write, each with If-Match, each answering the
   // whole stored document (secret: it holds every group's credential).
   person: defineRoute({ method: 'PUT', path: '/computers/:id/proxy/permissions/groups/:groupName/password', scope: 'realm', secret: true, codes: ACCESS_CODES, ifMatch: true, body: ['username', 'password', 'salt'] }),
@@ -247,6 +248,15 @@ export const listWholeOf = (rows: readonly Computer[] | undefined): boolean | un
 /** The top bar's computer list (core computersPage, one cache entry with the shell's read): a change that adds,
  *  removes or renames a computer, or moves its colour or realms, reads it again once proved. */
 const TOP_BAR = [computersPage] as const;
+/** One page of the every-realm list. A body without a list throws. */
+function everyPageOf(raw: unknown, page: number): { rows: Computer[]; last: boolean } {
+  const rows = computersPageOf(raw).rows as unknown as Computer[];
+  const pages = obj(obj(obj(raw)?.data)?.pagination)?.totalPages;
+  const last = pages === undefined || pages === null
+    ? rows.length < LIST_ROWS
+    : typeof pages === 'number' && Number.isInteger(pages) && pages >= 0 && page >= pages && !(pages === 0 && rows.length > 0);
+  return { rows, last };
+}
 // core's alias list (Programs shows each port's aliases from it): read again once an alias create or remove is proved.
 const ALIAS_READS = [aliasList] as const;
 
@@ -275,14 +285,7 @@ export const computersTable: SourceTable = {
       // core's rule for any page: a page count that is no whole number never ends the list.
       everyComputer: {
         route: routes.accountList, input: (p: { page: number }) => ({ query: { page: p.page, limit: LIST_ROWS } }),
-        select: (raw, p: { page: number }) => {
-          const { rows } = computersPageOf(raw);
-          const pages = obj(obj(obj(raw)?.data)?.pagination)?.totalPages;
-          const last = pages === undefined || pages === null
-            ? rows.length < LIST_ROWS
-            : typeof pages === 'number' && Number.isInteger(pages) && pages >= 0 && p.page >= pages && !(pages === 0 && rows.length > 0);
-          return { rows, last };
-        },
+        select: (raw, p: { page: number }) => everyPageOf(raw, p.page),
       },
       projects: { route: routes.projects, input: () => ({ query: { limit: 100 } }), select: projectRows },
       // The account's default computer and which of its own computers may take its place (parts/defaultSwitch.logic.ts):
@@ -472,6 +475,15 @@ export const computersTable: SourceTable = {
         input: (p: { id: string }) => ({ params: { id: p.id } }),
         select: (raw, p: { id: string }) => ({ [p.id]: ownRulesFrom(raw) }),
       },
+      // Whether the computer has any schedule of its own: only that, never what one runs.
+      cronEntries: {
+        route: routes.cronEntries,
+        input: (p: Subject) => (p.id && p.project && p.server ? { target: targetOf(p), query: { page: 1, limit: 1 } } : {}),
+        select: (raw, p: { id: string }) => {
+          const x = obj(raw);
+          return { [p.id]: arr(x?.entries ?? obj(x?.data)?.entries).length > 0 };
+        },
+      },
       myIp: { route: routes.myIp, select: (raw) => ipDetailsFrom(raw) },
       // Whether the computer's project has rules too, read fresh with the rules (the list row may be older).
       accessScope: {
@@ -544,7 +556,7 @@ export const computersTable: SourceTable = {
       access: { route: accessRoutes.set, input: (v: AccessWrite) => ({ params: { id: v.id }, body: v.body, ifMatch: `file:v${v.from}` }), reads: ['accessRules', 'accessScope'],
         select: () => null,
         lock: 'computer.access', lockKey: (v: AccessWrite) => ({ computer: v.id }),
-        identity: (v: AccessWrite) => ({ computer: v.id, want: v.want.kind, ...(v.want.kind === 'myIp' ? { ip: v.want.ip } : {}), ...(v.want.kind === 'ips' ? { ips: [...v.want.ranges].sort() } : {}), from: v.from }),
+        identity: (v: AccessWrite) => ({ computer: v.id, ...wantIdentity(v.want), from: v.from }),
         proves: writeVerdict },
       // One step of a people-or-keys change (access.picked.ts runSteps), under the same lock as a whole write: a
       // lost answer holds every access change of the computer until a fresh read proves it (stepVerdict). The
@@ -564,7 +576,7 @@ export const computersTable: SourceTable = {
       copy: {
         route: routes.copy,
         input: (v: CopyVars) => ({
-          params: { id: v.id }, body: { name: v.name, target_project_id: v.project, target_server_id: v.server },
+          params: { id: v.id }, body: { name: v.name, target_project_id: v.project, target_server_id: v.server, ...copyRulesBody(v.rules) },
         }),
         reads: ['computers'],
         coreReads: TOP_BAR,
@@ -770,8 +782,10 @@ export function useComputers() {
 /** What a read of a computer's access newer than its list row says, from the cache only (never a request: the
  *  Permissions tab's own reads fill it, and a save re-reads them). `ruled`: such a read shows a rule (its project has
  *  rules, or the computer's own document is anything but the plain open one), so the row's "no rules" is out of date
- *  and the tab stops warning. A document that inherits counts as open here: only the project's answer proves rules. */
-export function useAccessSeen(id: string | undefined): { ruled: boolean } {
+ *  and the tab stops warning. A document that inherits counts as open here: only the project's answer proves rules.
+ *  `mode`: which of the Permissions tab's choices those rules are, when both the document and the project were read and
+ *  they read as one; the places that say a computer's access in one line name it (AccessSites.tsx useAccessLine). */
+export function useAccessSeen(id: string | undefined): { ruled: boolean; mode?: AccessMode } {
   const key = { id: id ?? '' };
   const list = source.useQuery<Computer[], void>('computers', undefined, { enabled: false });
   const rules = source.useQuery<Record<string, AccessRules | null>, { id: string }>('accessRules', key, { enabled: false });
@@ -781,7 +795,33 @@ export function useAccessSeen(id: string | undefined): { ruled: boolean } {
   const doc = rules.dataUpdatedAt > since ? rules.data?.[id] : undefined;
   const project = scope.dataUpdatedAt > since ? scope.data?.[id] : undefined;
   const own = doc ? !plainOpen({ ...doc, allowByDefault: doc.allowByDefault ?? (doc.inherits ? true : null) }) : false;
-  return { ruled: project === 'yes' || own };
+  // Saved and not in force yet: the rules from before still hold, so no place says the new choice.
+  const mode = doc && project && !doc.onWay ? modeOf(doc, project) : undefined;
+  return { ruled: project === 'yes' || own, ...(mode && mode.kind !== 'advanced' ? { mode } : {}) };
+}
+
+/** Whether a computer has at least one Bot or one schedule (its cron entries), read only while `enabled`. False while it is
+ *  not known: a list that could not be read says nothing about the computer. */
+export function useHasTimers(c: { id: string; project_id: string; server_name?: string; server?: { name?: string } }, enabled: boolean): boolean {
+  const subject = subjectOf(c);
+  const on = enabled && !!subject.id && !!subject.project && !!subject.server;
+  const { bots } = useComputerBots(on ? targetOf(subject) : null);
+  const q = source.useQuery<Record<string, boolean>, Subject>('cronEntries', subject, { enabled: on });
+  return on && ((bots?.length ?? 0) > 0 || (!q.isError && q.data?.[c.id] === true));
+}
+
+/** The rules document as the API answers it, its groups' passwords and keys included: read once for one write that must send
+ *  them back (or keep them until the new rules are confirmed: parts/access.kept.ts). Never cached, never logged, never put
+ *  in a change's identity. Null when it could not be read. */
+export async function readStoredRules(of: { computer: string } | { project: string }): Promise<{ stored: Record<string, unknown>; rules: AccessRules } | null> {
+  try {
+    const raw = await ('computer' in of ? api(routes.accessRules, { params: { id: of.computer } }) : api(routes.projectRules, { params: { pid: of.project } }));
+    const stored = obj(obj(raw)?.data);
+    const rules = rulesFrom(raw);
+    return stored && rules ? { stored, rules } : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The account's computers in every realm, read only while `enabled` (the import picker is open). */
@@ -824,6 +864,27 @@ export function useEveryComputer(enabled: boolean): { rows: readonly Computer[] 
     [read, end, answers],
   );
   return { rows, sure: read && end === 0, retry: () => { if (enabled) void source.invalidate(['everyComputer']); } };
+}
+
+const everyComputerNowQ = defineQuery<unknown, unknown, { page: number }>(routes.accountList, {
+  input: (p) => ({ query: { page: p.page, limit: LIST_ROWS }, timeoutMs: PROJECT_READ_MS }),
+});
+/** How many of the account's computers are on a server, read again at the press of a button that restarts it (the same
+ *  list as useEveryComputer, never waiting for a connection). null: not known. */
+export async function countOnServer(serverId: string): Promise<{ count: number; sure: boolean } | null> {
+  const on = new Set<string>();
+  try {
+    for (let page = 1; page <= EVERY_PAGES_MAX; page++) {
+      const got = await everyComputerNowQ.readFresh({ page }, { own: true });
+      if (!got) return null;
+      const { rows, last } = everyPageOf(got.data, page);
+      for (const c of rows) if (c.server_id === serverId) on.add(c.id);
+      if (last) return { count: on.size, sure: page === 1 };
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 /** The default candidates (parts/defaultSwitch.logic.ts), read only while `enabled`: a sign-in session under All realms. */
@@ -932,13 +993,14 @@ const memberPageQ = defineQuery<unknown, unknown, { id: string; page: number }>(
   input: (p) => ({ params: { pid: p.id }, query: { page: p.page, limit: MEMBER_PAGE } }),
 });
 export type RosterRead = { kind: 'ok'; roster: Roster } | { kind: 'failed' };
-export async function readRosterAll(id: string, owner?: string): Promise<RosterRead> {
+/** `own`: the check of a send, which never waits for a connection. */
+export async function readRosterAll(id: string, owner?: string, o?: { own?: boolean }): Promise<RosterRead> {
   const members: Member[] = [];
   const seen = new Set<string>();
   let unknown = 0;
   let total: number | null = null;
   for (let page = 1; page <= MEMBER_READ_MAX / MEMBER_PAGE; page++) {
-    const got = await memberPageQ.readFresh({ id, page }).catch(() => null);
+    const got = await memberPageQ.readFresh({ id, page }, o).catch(() => null);
     const r = got ? membersFrom(got.data, owner) : null;
     // The first page failing reads nothing; a later one leaves what was read, never whole (no total).
     if (!r) return page === 1 ? { kind: 'failed' } : { kind: 'ok', roster: { members, unknown, total: null } };
@@ -1412,7 +1474,7 @@ function rulesLockKey(v: ProjectRulesWrite): { project: string } {
   return { project: v.pid };
 }
 function rulesIdentity(v: ProjectRulesWrite): Record<string, unknown> {
-  return { project: v.pid, want: v.want.kind, ...(v.want.kind === 'myIp' ? { ip: v.want.ip } : {}), ...(v.want.kind === 'ips' ? { ips: [...v.want.ranges].sort() } : {}), from: v.from };
+  return { project: v.pid, ...wantIdentity(v.want), from: v.from };
 }
 /** The variables that name a held project-rules write again (its Dismiss): they give the same lock key {project}. */
 export const rulesVarsOf = (i: Record<string, unknown>): ProjectRulesWrite => ({ pid: String(i.project ?? ''), want: { kind: 'none' }, from: Number(i.from ?? 0) });
@@ -1562,16 +1624,17 @@ export const PROJECT_READ_MS = 10_000;
 const projectComputersQ = defineQuery<unknown, unknown, { id: string }>(routes.projectComputers, {
   input: (p) => ({ params: { pid: p.id }, query: { page: '1', limit: '1', include_expired: 'true', include_deleting: 'true' }, timeoutMs: PROJECT_READ_MS }),
 });
-// Counts run one after another: a fetch would join a count already in flight, whose request went out before the
-// call (the count just before sending must be read after the press), so each waits for the one before it.
+// Counts run one after another: each is a request of its own (the count just before sending must be read after the
+// press), which would end one still out, so each waits for the one before it. Without a connection the answer is null at
+// once: a count that waited for it would let the delete go by itself later.
 let counting: Promise<unknown> = Promise.resolve();
 /** How many computers the project has, counted by the API account-wide (every realm; expired and deleting ones
  *  too: the API refuses the delete while any is there); null when the answer does not say. Reads only. */
 export async function countProjectComputers(id: string): Promise<number | null> {
   try {
-    const mine = counting.catch(() => undefined).then(() => projectComputersQ.fetch({ id }));
+    const mine = counting.catch(() => undefined).then(() => projectComputersQ.readFresh({ id }, { own: true }));
     counting = mine;
-    const d = obj(obj(await mine)?.data);
+    const d = obj(obj((await mine)?.data)?.data);
     const total = num(obj(d?.pagination)?.total);
     return total !== null && total >= 0 ? total : null;
   } catch {
@@ -1634,10 +1697,11 @@ export async function computerGone(id: string): Promise<boolean | null> {
   }
 }
 /** A copy's variables: the source computer (`id`), the name, the target project and server (sent, and kept in
- *  the held change's identity as `server`), and, never sent, `before` (every id the page's list showed at the press:
+ *  the held change's identity as `server`), whether it takes over the firewall and network rules (`rules`: always sent,
+ *  as the API leaves both behind unless asked), and, never sent, `before` (every id the page's list showed at the press:
  *  pressBefore) and `realm` (the realm it is sent under, 'all' for the base host), as a create's
  *  (CreateVars). */
-export type CopyVars = { id: string; name: string; project: string; server: string; before?: readonly string[]; realm?: string };
+export type CopyVars = { id: string; name: string; project: string; server: string; rules: CopyRulesPicked; before?: readonly string[]; realm?: string };
 export const useCopy = () => source.useMutation<unknown, CopyVars>('copy');
 export const useRemove = () => source.useMutation<unknown, { id: string }>('remove');
 export const useRemoveExpired = () => source.useMutation<unknown, { id: string }>('removeExpired');

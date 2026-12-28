@@ -126,7 +126,7 @@ describe('Board: first visit and the picker', () => {
     await renderPage(page);
     expect(await screen.findByRole('tab', { name: /Main/ })).toBeInTheDocument();
     expect(screen.getByText('Put your computers side by side')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Add a program/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Add a tile/ })).toBeInTheDocument();
     expect(frames()).toHaveLength(0);
     // Nothing is stored before the first change.
     expect(raw().get()).toBeNull();
@@ -135,7 +135,7 @@ describe('Board: first visit and the picker', () => {
   it('adds atlas › Terminal › terminal-1 and frames it with Board options and no token', async () => {
     const user = userEvent.setup();
     await renderPage(page);
-    await user.click(await screen.findByRole('button', { name: /Add a program/ }));
+    await user.click(await screen.findByRole('button', { name: /Add a tile/ }));
     await user.click(await screen.findByRole('row', { name: /atlas/ }));
     await user.click(await findTile(/Terminal/));
     await user.click(await screen.findByRole('row', { name: /^terminal-1/ }));
@@ -155,7 +155,7 @@ describe('Board: first visit and the picker', () => {
   it('Files has one session: the picker skips that step and the tile starts on its Root view', async () => {
     const user = userEvent.setup();
     await renderPage(page);
-    await user.click(await screen.findByRole('button', { name: /Add a program/ }));
+    await user.click(await screen.findByRole('button', { name: /Add a tile/ }));
     await user.click(await screen.findByRole('row', { name: /atlas/ }));
     await user.click(await findTile(/Files/));
     expect(await screen.findByTitle('files-1 on atlas')).toBeInTheDocument();
@@ -165,7 +165,7 @@ describe('Board: first visit and the picker', () => {
   it('SQLite is offered with one session: the picker skips that step and the tile starts on its Overview', async () => {
     const user = userEvent.setup();
     await renderPage(page);
-    await user.click(await screen.findByRole('button', { name: /Add a program/ }));
+    await user.click(await screen.findByRole('button', { name: /Add a tile/ }));
     await user.click(await screen.findByRole('row', { name: /atlas/ }));
     await user.click(await findTile(/SQLite/));
     expect(await screen.findByTitle('sqlite-1 on atlas')).toBeInTheDocument();
@@ -176,7 +176,7 @@ describe('Board: first visit and the picker', () => {
   it('Notes is offered with one session: Whole app skips the session step and the tile starts on Notes home', async () => {
     const user = userEvent.setup();
     await renderPage(page);
-    await user.click(await screen.findByRole('button', { name: /Add a program/ }));
+    await user.click(await screen.findByRole('button', { name: /Add a tile/ }));
     await user.click(await screen.findByRole('row', { name: /atlas/ }));
     await user.click(await findTile(/^Notes/));
     await user.click(await screen.findByRole('row', { name: /^Whole app/ }));
@@ -188,7 +188,7 @@ describe('Board: first visit and the picker', () => {
   it('Notes, Choose a page: the notebooks you can open, then their pages with a search; the tile opens that page by ids and is named after it', async () => {
     const user = userEvent.setup();
     await renderPage(page);
-    await user.click(await screen.findByRole('button', { name: /Add a program/ }));
+    await user.click(await screen.findByRole('button', { name: /Add a tile/ }));
     await user.click(await screen.findByRole('row', { name: /atlas/ }));
     await user.click(await findTile(/^Notes/));
     await user.click(await screen.findByRole('row', { name: /^Choose a page/ }));
@@ -210,7 +210,7 @@ describe('Board: first visit and the picker', () => {
   it('Notes, Paste a page address: only an address with both ids is taken; a stopped computer is not offered Choose a page', async () => {
     const user = userEvent.setup();
     await renderPage(page);
-    await user.click(await screen.findByRole('button', { name: /Add a program/ }));
+    await user.click(await screen.findByRole('button', { name: /Add a tile/ }));
     await user.click(await screen.findByRole('row', { name: /cedar/ }));
     await user.click(await findTile(/^Notes/));
     await screen.findByRole('row', { name: /^Whole app/ });
@@ -230,7 +230,7 @@ describe('Board: first visit and the picker', () => {
   it('Notes, Paste a page address: the address bar\'s short form is taken, its notebook giving the user id; one you cannot open is refused', async () => {
     const user = userEvent.setup();
     await renderPage(page);
-    await user.click(await screen.findByRole('button', { name: /Add a program/ }));
+    await user.click(await screen.findByRole('button', { name: /Add a tile/ }));
     await user.click(await screen.findByRole('row', { name: /atlas/ }));
     await user.click(await findTile(/^Notes/));
     await user.click(await screen.findByRole('row', { name: /^Paste a page address/ }));
@@ -247,7 +247,7 @@ describe('Board: first visit and the picker', () => {
   it('no computers in the realm: the picker says so and offers Computers', async () => {
     const user = userEvent.setup();
     await renderPage(page, { state: 'empty' });
-    await user.click(await screen.findByRole('button', { name: /Add a program/ }));
+    await user.click(await screen.findByRole('button', { name: /Add a tile/ }));
     expect(await screen.findByText(/^No computers in /)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Go to Computers' })).toBeInTheDocument();
     // A web address needs no computer: it is the one thing left to pick (the one tile, in the Other card).
@@ -274,7 +274,7 @@ describe('Board: the keys lock', () => {
   };
   const tileGroup = (name: RegExp) => screen.getAllByRole('group').find((g) => name.test(g.getAttribute('aria-label') ?? ''))!;
   const pickTerminal = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.click(await screen.findByRole('button', { name: /Add a program/ }));
+    await user.click(await screen.findByRole('button', { name: /Add a tile/ }));
     await user.click(await screen.findByRole('row', { name: /atlas/ }));
     await user.click(await findTile(/Terminal/));
     await user.click(await screen.findByRole('row', { name: /^terminal-1/ }));
@@ -288,7 +288,7 @@ describe('Board: the keys lock', () => {
     await waitFor(() => expect(document.activeElement).toBe(f));
     const g = tileGroup(/terminal-1/);
     await waitFor(() => expect(g.getAttribute('data-hub-keys')).toBe('frame'));
-    expect(within(g).getByText('Keys go to the program · Ctrl+Alt+B to leave')).toBeInTheDocument();
+    expect(within(g).getByText('Ctrl+Alt+B to leave').parentElement).toHaveTextContent('Keys go to the program · Ctrl+Alt+B to leave');
   });
 
   it('Options on a terminal with no kept theme previews the Hub look the tile gets, on the Board and in the program view', async () => {
@@ -372,13 +372,13 @@ describe('Board: the keys lock', () => {
   it('a program that does not hand Ctrl+Alt+B to the Hub (Files) promises no chord: the hint says click outside the tile', async () => {
     const user = userEvent.setup();
     await renderPage(page);
-    await user.click(await screen.findByRole('button', { name: /Add a program/ }));
+    await user.click(await screen.findByRole('button', { name: /Add a tile/ }));
     await user.click(await screen.findByRole('row', { name: /atlas/ }));
     await user.click(await findTile(/Files/));
     await screen.findByTitle('files-1 on atlas');
     const g = tileGroup(/files-1/);
     await waitFor(() => expect(g.getAttribute('data-hub-keys')).toBe('frame'));
-    expect(within(g).getByText('Keys go to the program · click outside the tile to leave')).toBeInTheDocument();
+    expect(within(g).getByText('click outside the tile to leave').parentElement).toHaveTextContent('Keys go to the program · click outside the tile to leave');
     expect(within(g).queryByText(/Ctrl\+Alt\+B/)).not.toBeInTheDocument();
   });
 
@@ -388,7 +388,7 @@ describe('Board: the keys lock', () => {
     // to land there, in the frame before the pick's first try.
     const user = userEvent.setup();
     await renderPage(page);
-    await user.click(await screen.findByRole('button', { name: /Add a program/ }));
+    await user.click(await screen.findByRole('button', { name: /Add a tile/ }));
     await user.click(await screen.findByRole('row', { name: /atlas/ }));
     const files = await findTile(/Files/);
     const title = document.querySelector<HTMLElement>('h1[data-hub-title]')!;
@@ -431,7 +431,7 @@ describe('Board: the keys lock', () => {
     const user = userEvent.setup();
     await renderPage(page);
     const f = await pickTerminal(user);
-    await user.click(await screen.findByRole('button', { name: 'Add a program' }));
+    await user.click(await screen.findByRole('button', { name: 'Add a tile' }));
     await user.click(await screen.findByRole('row', { name: /cedar/ }));
     // Frames run by hand from here, so the person's move lands while the entry is still waiting.
     const { queue, ...raf } = handFrames();
@@ -449,7 +449,7 @@ describe('Board: the keys lock', () => {
   it('a pick whose frame never comes (a stopped computer) waits its time, then gives the keys back to the Board', async () => {
     const user = userEvent.setup();
     await renderPage(page);
-    await user.click(await screen.findByRole('button', { name: 'Add a program' }));
+    await user.click(await screen.findByRole('button', { name: 'Add a tile' }));
     await user.click(await screen.findByRole('row', { name: /cedar/ }));
     const { queue, ...raf } = handFrames();
     const start = performance.now();
@@ -473,7 +473,7 @@ describe('Board: the keys lock', () => {
     const user = userEvent.setup();
     await renderPage(page);
     const f = await pickTerminal(user);
-    await user.click(await screen.findByRole('button', { name: 'Add a program' }));
+    await user.click(await screen.findByRole('button', { name: 'Add a tile' }));
     await user.click(await screen.findByRole('row', { name: /cedar/ }));
     const { queue, ...raf } = handFrames();
     try {
@@ -497,7 +497,7 @@ describe('Board: the keys lock', () => {
     const copy = await screen.findByTitle('terminal-1 on atlas');
     await user.click(within(tileGroup(/terminal-1/)).getByRole('button', { name: 'Tile menu' }));
     await user.click(await screen.findByRole('menuitem', { name: /^Close/ }));
-    await user.click(await screen.findByRole('button', { name: /Add a program/ }));
+    await user.click(await screen.findByRole('button', { name: /Add a tile/ }));
     await user.click(await screen.findByRole('row', { name: /cedar/ }));
     const { queue, ...raf } = handFrames();
     try {
@@ -525,7 +525,7 @@ describe('Board: the keys lock', () => {
 
 describe('Board: the picker beyond the six programs (web address, named session, ports, scripts)', () => {
   const add = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.click(await screen.findByRole('button', { name: /Add a program/ }));
+    await user.click(await screen.findByRole('button', { name: /Add a tile/ }));
   };
   const firstStored = async () => plain(Object.values((await storedBoards())?.boards[0]?.tiles ?? {}).find(Boolean));
 
@@ -831,13 +831,13 @@ describe('Board: the picker beyond the six programs (web address, named session,
     await act(() => r.router.navigate({ href: `/board?connect=ssh&computer=${handle}&host=db.example.com&user=ops&port=2222` } as never));
     await waitFor(() => expect(r.router.state.location.search).toEqual({}));
     expect(screen.queryByRole('textbox', { name: 'Host' })).toBeNull();
-    // Later, with room on the Board: Add a program starts at the computers, with no SSH details from that link.
+    // Later, with room on the Board: Add a tile starts at the computers, with no SSH details from that link.
     const menus = screen.getAllByRole('button', { name: /Tile menu/ });
     await user.click(menus[menus.length - 1]!);
     await user.click(await screen.findByRole('menuitem', { name: new RegExp(boardStrings['tile.close']) }));
     await waitFor(() => expect(screen.getAllByRole('button', { name: /Tile menu/ }).length).toBeLessThan(menus.length));
-    // The bar's Add a program (key N); the emptied slot has its own.
-    await user.click(screen.getAllByRole('button', { name: 'Add a program' }).find((b) => b.getAttribute('aria-keyshortcuts') === 'N')!);
+    // The bar's Add a tile (key N); the emptied slot has its own.
+    await user.click(screen.getAllByRole('button', { name: 'Add a tile' }).find((b) => b.getAttribute('aria-keyshortcuts') === 'N')!);
     expect(await screen.findByRole('row', { name: /atlas/ })).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Host' })).toBeNull();
   });
@@ -894,7 +894,7 @@ describe('Board: the picker beyond the six programs (web address, named session,
   it('a failed reread keeps the old list, which does not prove a computer missing: the link waits, then a read settles it', async () => {
     const r = await renderPage(page, { state: 'flaky' });
     await screen.findByRole('group', { name: 'Board tiles' });
-    await waitFor(() => expect(screen.getByRole('button', { name: /Add a program/ })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: /Add a tile/ })).toBeEnabled());
     setListDown(true);
     await act(async () => { await r.queryClient.refetchQueries(); });
     // borealis is not in this realm's list (kept from the read before the failed one).
@@ -1037,7 +1037,7 @@ describe('Board: the picker beyond the six programs (web address, named session,
   it('with the computers already read, a Connect over SSH link still wins over an Add link in the same address', async () => {
     const r = await renderPage(page);
     await screen.findByRole('group', { name: 'Board tiles' });
-    await waitFor(() => expect(screen.getByRole('button', { name: /Add a program/ })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: /Add a tile/ })).toBeEnabled());
     const handle = atlas.name + '.' + atlas.id.slice(-4);
     await act(() => r.router.navigate({ href: addLink(`connect=ssh&computer=${handle}&host=db.example.com&user=ops&add=terminal-3&cid=${atlas.id}`) } as never));
     expect(await screen.findByRole('textbox', { name: 'Host' })).toHaveValue('db.example.com');
@@ -1050,7 +1050,7 @@ describe('Board: the picker beyond the six programs (web address, named session,
     try {
       const r = await renderPage(page);
       await screen.findByRole('group', { name: 'Board tiles' });
-      await waitFor(() => expect(screen.getByRole('button', { name: /Add a program/ })).toBeEnabled());
+      await waitFor(() => expect(screen.getByRole('button', { name: /Add a tile/ })).toBeEnabled());
       // Leave the Board (its program view), so the Board mounts again with the list already read.
       await act(() => r.router.navigate({ href: `/board/open/${atlas.name}.${atlas.id.slice(-4)}/files-1` } as never));
       await act(() => r.router.navigate({ href: addLink(`add=terminal-3&cid=${atlas.id}`) } as never));
@@ -1372,8 +1372,8 @@ describe('Board: phones', () => {
     for (const want of ['New Board', 'Rename', 'Duplicate', 'Close Board', 'Undo', 'Closed Boards']) expect(names.some((n) => n.startsWith(want)), want).toBe(true);
     // One Board: there is nowhere to move it, so Move left/right are not offered (boardsmenu.test covers them with two).
     for (const gone of ['Move left', 'Move right']) expect(names.some((n) => n.startsWith(gone)), gone).toBe(false);
-    // Add a program is the chips row's own +, named so (not "Add a tile"), not a menu row.
-    expect(names.some((n) => n.startsWith('Add a program'))).toBe(false);
+    // Add a tile is the chips row's own +, not a menu row.
+    expect(names.some((n) => n.startsWith('Add a tile'))).toBe(false);
     expect(screen.getByRole('button', { name: 'Focus mode' })).toBeInTheDocument();
     // The shell's restore button sits above the chips row.
     expect(lift).toBe(44);
@@ -1674,7 +1674,7 @@ describe('Board: program view', () => {
     await renderPage(page, { path: `/board/open/${handle}/terminal-2` });
     const f = await screen.findByTitle('terminal-2 on atlas');
     act(() => f.focus());
-    expect(await screen.findByText('Keys go to the program · click outside the tile to leave')).toBeInTheDocument();
+    expect((await screen.findByText('click outside the tile to leave')).parentElement).toHaveTextContent('Keys go to the program · click outside the tile to leave');
     expect(screen.queryByText(/Ctrl\+Alt\+B to leave/)).toBeNull();
   });
 
@@ -1831,7 +1831,7 @@ describe('Board: no silent loss', () => {
     await screen.findByRole('tab', { name: /Main/ });
     act(() => { raw().set(JSON.stringify({ x: 1, layout: 'other' })); });
     expect(await screen.findByText(/another version of the Hub can't be read by this one/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Add a program/ }));
+    await user.click(screen.getByRole('button', { name: /Add a tile/ }));
     await user.click(await screen.findByRole('row', { name: /atlas/ }));
     await user.click(await findTile(/Terminal/));
     await user.click(await screen.findByRole('row', { name: /^terminal-1/ }));
@@ -1844,7 +1844,7 @@ describe('Board: no silent loss', () => {
     await screen.findByRole('tab', { name: /Main/ });
     act(() => { raw().set(JSON.stringify({ v: 2, layout: 'newer' })); });
     expect(await screen.findByText(/saved by a newer version of the Hub/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Add a program/ }));
+    await user.click(screen.getByRole('button', { name: /Add a tile/ }));
     await user.click(await screen.findByRole('row', { name: /atlas/ }));
     await user.click(await findTile(/Terminal/));
     await user.click(await screen.findByRole('row', { name: /^terminal-1/ }));
@@ -1862,7 +1862,7 @@ describe('Board: no silent loss', () => {
     for (let i = 0; i < 64; i++) mine['realm' + String(i).padStart(2, '0')] = { v: 1 };
     a[UID] = mine;
     act(() => { raw().set(JSON.stringify({ v: 1, a })); });
-    await user.click(screen.getByRole('button', { name: /Add a program/ }));
+    await user.click(screen.getByRole('button', { name: /Add a tile/ }));
     await user.click(await screen.findByRole('row', { name: /atlas/ }));
     await user.click(await findTile(/Terminal/));
     await user.click(await screen.findByRole('row', { name: /^terminal-1/ }));

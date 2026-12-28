@@ -9,7 +9,8 @@
 //     outcome may be closed on, and the kit Outcome line (OutcomeSlot / FormFooter) leaves its
 //     "may have gone through" toast behind;
 //   - focus returns to the invoker, or to `returnFocus()` / the page title when it is gone;
-//   - one drawer at a time (a sub-flow replaces the body and passes `onBack`);
+//   - one drawer at a time (a sub-flow replaces the body and passes `onBack`); the one exception is Beside
+//     (Drawer.shared.ts): the real form of something a picker does not hold yet, over the form being filled in;
 //   - resizable: a separator on the inline-start edge, drag or keys (see DrawerResizer); the width
 //     is remembered per panel on this browser and never exceeds the viewport less the rail; phones keep the full-screen sheet.
 import { memo, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -28,8 +29,9 @@ import s from './Drawer.module.css';
 import { usePanelViewport } from './usePanelViewport';
 import footRow from './footRow.module.css';
 // The context, the footers' reports and the URL-kept drawer hook are shared with the terminal build: Drawer.shared.ts.
-import { type DrawerApi, DrawerContext, drawsSomething, NavGuard, useDrawer, useDrawerReports } from './Drawer.shared';
+import { type DrawerApi, DrawerContext, drawsSomething, NavGuard, type PanelLeave, useDrawer, useDrawerReports, useOverDrawer } from './Drawer.shared';
 import { footNeed, footStacks, type FootRoom } from './Drawer.pure';
+import { useUnsavedLoss, WordsKept } from './unsavedLoss';
 
 export { useDrawer, useDrawerParam } from './Drawer.shared';
 export type { DrawerReportState } from './Drawer.shared';
@@ -264,8 +266,12 @@ function DrawerView({
   // applied), so closing or leaving never asks; the footer's leave toast fires once, on the real close.
   const asks = dirty && !reported.pending;
   asksRef.current = asks;
+  const wordsKept = useUnsavedLoss(isOpen && asks && !busy);
   // An inline card is no overlay: it stacks on nothing and closes no popover when it opens.
-  useOverlayStack('drawer', isOpen && !inline);
+  // One over another form (Beside) is the one second drawer allowed; `leave` is set below, once requestClose is known.
+  const leave = useRef<PanelLeave>(() => true);
+  const { over, topFirst } = useOverDrawer(isOpen && !inline, leave);
+  useOverlayStack(over ? 'over' : 'drawer', isOpen && !inline);
   // Inline, opening brings the card's top into view and puts focus in its first field still to fill (a reply's
   // message, a forward's To), else on the card itself; a side panel's dialog places its own focus.
   useEffect(() => {
@@ -350,7 +356,8 @@ function DrawerView({
     }
   }, [busy, ask, setAsk]);
   const onNavBlock = useCallback(
-    (proceed: () => void, reset: () => void) => {
+    (proceed: () => void, reset: () => void, back: boolean) => {
+      if (topFirst(back, reset)) return;
       if (busyRef.current) {
         reset();
         setBusyRefused(true);
@@ -362,7 +369,7 @@ function DrawerView({
       }
       setAsk({ kind: 'nav', proceed, reset });
     },
-    [setAsk],
+    [setAsk, topFirst],
   );
 
   const requestClose = useCallback(() => {
@@ -373,6 +380,11 @@ function DrawerView({
     if (asks) setAsk({ kind: 'close' });
     else onOpenChange(false);
   }, [busy, asks, ask, onOpenChange, setAsk]);
+  leave.current = () => {
+    if (busy) setBusyRefused(true);
+    requestClose();
+    return !busy && !asks;
+  };
 
   const discard = () => {
     if (busyRef.current) return;
@@ -484,7 +496,7 @@ function DrawerView({
   }, [inline, isOpen, ask, hasFooter]);
 
   // The parts both placements share: the leave guard, the head, the body, the refusal line and the footer (or the ask).
-  const guard = hasRouter && isOpen && (dirty || busy) && <NavGuard onBlock={onNavBlock} {...(guardParams ? { params: guardParams } : {})} />;
+  const guard = hasRouter && isOpen && (dirty || busy || over) && <NavGuard onBlock={onNavBlock} quiet={!dirty && !busy} {...(guardParams ? { params: guardParams } : {})} />;
   const close = (
     <IconButton
       icon="x"
@@ -499,7 +511,7 @@ function DrawerView({
   const rest = (
     <>
       <div ref={bodyRef} className={s.body} data-drawer-body="" data-parts="" data-foot-primary={footPrimary ? '' : undefined} {...(bodyReach ? { tabIndex: 0 } : {})}>
-        {children}
+        <WordsKept.Provider value={wordsKept}>{children}</WordsKept.Provider>
       </div>
       {(busyRefused || escRefused) && (
         <p className={s.waits} role="status">
@@ -626,13 +638,24 @@ function DrawerView({
                 )}
               </header>
               <PanelTabs>{tabs}</PanelTabs>
-              {rest}
+              <Held open={isOpen}>{rest}</Held>
             </CardScopeReset>
           </DrawerContext.Provider>
         </Dialog>
       </Modal>
     </ModalOverlay>
   );
+}
+
+/**
+ * What the drawer shows, kept as it was at the close until it has slid away. Its page lets go of the computer, the
+ * model or the form at the same moment, and without this the drawer would show a state from before on its way out
+ * ("Sign in to Claude" after Create). It is gone with the drawer: nothing is kept longer than it is on screen.
+ */
+function Held({ open, children }: { open: boolean; children: ReactNode }) {
+  const last = useRef(children);
+  if (open) last.current = children;
+  return <>{last.current}</>;
 }
 
 /**

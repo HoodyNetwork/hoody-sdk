@@ -1,0 +1,845 @@
+/* Home's stage: the computers stand on the card of the chosen one. The cards, their lines and corners are the kit's: here is
+   only where things stand and how large the drawings are. */
+
+/* What the shelf asks for (Stage.tsx counts with it), in pixels: a computer without its name, one letter of the name, the link
+   to all computers without its words, the place for another one. */
+.wrap {
+  --side: 30%;
+  --bare: 199px;
+  --letter: 14px;
+  --all: 32px;
+  --another: 340px;
+
+  display: flex;
+  flex-direction: column;
+  grid-column: 1 / -1;
+  gap: var(--sp-7);
+  min-inline-size: 0;
+}
+
+/* The sentence under the greeting, and what it leads to. */
+.now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-4);
+}
+
+.look::before {
+  content: '';
+  display: inline-block;
+  inline-size: 8px;
+  block-size: 8px;
+  margin-inline-end: var(--sp-2);
+  background: var(--hx-r-orange);
+}
+
+.quiet {
+  margin: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.quiet:empty {
+  display: none;
+}
+
+.shelf {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-6);
+  margin-block-end: calc(-1 * (var(--sp-7) + var(--bw)));
+  position: relative;
+  z-index: var(--z-raised);
+  scroll-margin-block-start: var(--sp-4);
+}
+
+.machines {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  padding-inline-start: var(--r-card);
+  list-style: none;
+}
+
+/* Never narrower than its drawing and the letters it has room for; a longer name ends in "…". */
+.machines > li {
+  min-inline-size: min(100%, var(--bare) + var(--letters, 0) * var(--letter));
+}
+
+.machines > .more {
+  flex: none;
+  min-inline-size: 0;
+}
+
+/* A computer stands on the card: nothing under its keyboard. */
+.machine {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-5);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  block-size: auto;
+  padding: var(--sp-4) var(--sp-6) 0 var(--sp-5);
+  border: 0;
+  border-radius: var(--r-card) var(--r-card) 0 0;
+  text-align: start;
+}
+
+.machine > [data-btn-label] {
+  display: contents;
+}
+
+/* Chosen: the only one with a plate, in the colour of the card it belongs to, and its name in ink. */
+.machine[data-chosen] {
+  background: var(--card-body);
+}
+
+/* Three page pixels to one of the drawing where the shelf is wide. Every case has the same place, so the names stand on
+   one line. A sleeping case is drawn wider than its place, by what floats beside it: that hangs over on the same side in every
+   script. */
+.art {
+  display: flex;
+  flex: none;
+  direction: ltr;
+  align-items: flex-end;
+  inline-size: calc(45px * var(--grain, 3));
+  block-size: calc(47px * var(--grain, 3));
+}
+
+.art > svg {
+  flex: none;
+  inline-size: calc(var(--drawing-w) * var(--grain, 3) * 1px);
+  max-inline-size: none;
+}
+
+.art[data-up='off'] {
+  opacity: 0.6;
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  padding-block-end: var(--sp-8);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.label strong {
+  max-inline-size: 100%;
+  overflow: hidden;
+  color: var(--hx-muted);
+  font: var(--t-stat);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.machine[data-chosen] .label strong {
+  color: var(--hx-ink);
+}
+
+.lamp {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-dot);
+}
+
+.lamp::before {
+  content: '';
+  inline-size: 8px;
+  block-size: 8px;
+  background: var(--lamp, var(--hx-muted-fill));
+}
+
+.lamp[data-lamp='on'] {
+  --lamp: var(--hx-tag-ok-dot);
+}
+
+.lamp[data-lamp='down'] {
+  --lamp: var(--hx-danger-fill);
+}
+
+.allOf {
+  display: block;
+  padding: var(--sp-4);
+  white-space: nowrap;
+}
+
+/* The Bot stands on the card of its question. */
+.bot {
+  display: flex;
+  flex: none;
+  box-sizing: border-box;
+  justify-content: flex-end;
+  inline-size: var(--side);
+  padding-inline-end: var(--sp-7);
+}
+
+/* The middle, the websites and the Bots under each other; what waits and what happened runs on beside them at its own height, so
+   an answer that comes late moves nothing on the other side. */
+.stage {
+  display: grid;
+  grid-template:
+    'main side' auto
+    'online side' auto
+    'bots side' 1fr / minmax(0, 1fr) calc(var(--side) - var(--sp-6));
+  gap: var(--sp-6);
+  align-items: start;
+}
+
+.main {
+  position: relative;
+  display: grid;
+  grid-area: main;
+  min-inline-size: 0;
+}
+
+.online {
+  grid-area: online;
+  min-inline-size: 0;
+  padding-inline: var(--pad-card);
+}
+
+.bots {
+  grid-area: bots;
+  min-inline-size: 0;
+  padding-inline: var(--pad-card);
+}
+
+.card > [data-parts] {
+  display: grid;
+  flex: 1;
+}
+
+/* On the lower edge of the card, where the card's own line is. */
+.pull {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -4px;
+  z-index: var(--z-raised);
+}
+
+/* At rest a short grip in the middle of the edge, the whole edge under the pointer. */
+.pull:not(:hover, :active)::after {
+  inset-inline: calc(50% - 24px);
+  inset-block-start: 2px;
+  inline-size: 48px;
+  block-size: 4px;
+  background: var(--hx-line-strong);
+}
+
+/* A program would take the pointer away while the card is pulled over it. */
+.main[data-pulling] iframe {
+  pointer-events: none;
+}
+
+.inside {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  min-inline-size: 0;
+  min-block-size: var(--middle, 430px);
+}
+
+.inside[data-bare] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.holds {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.holds[hidden],
+.program[hidden] {
+  display: none;
+}
+
+.middle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  padding: var(--sp-2) var(--sp-3) var(--sp-3);
+}
+
+.midHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-block-size: var(--btn-h);
+  padding-inline-start: var(--sp-1);
+}
+
+.midHead h2 {
+  flex: none;
+  max-inline-size: 50%;
+  margin: 0;
+  overflow: hidden;
+  font: var(--t-section);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.midWhat {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.open {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-inline-start: auto;
+}
+
+/* What it holds never makes the middle higher: it scrolls in its place. */
+.screen {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+}
+
+.program,
+.fill {
+  position: absolute;
+  inset: 0;
+}
+
+.program {
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-card);
+  background: var(--hx-card);
+}
+
+.starting {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  background: var(--hx-card);
+  color: var(--hx-muted);
+  text-align: center;
+}
+
+.starting p {
+  margin: 0;
+}
+
+.fill {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* The website over its one line; its frame fills the height it is given here. */
+.site {
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--sp-2);
+}
+
+.site > :first-child {
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.site iframe {
+  block-size: 100%;
+}
+
+/* The list at the left: rows at one distance from the top, whatever the height beside them. */
+.dock {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--sp-1) / 2);
+  padding: var(--sp-3) 0 var(--sp-3) var(--sp-3);
+}
+
+.tool {
+  --icon-lg: 20px;
+
+  flex: none;
+  justify-content: flex-start;
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: 40px;
+  padding-inline: var(--sp-3);
+  font: var(--t-group);
+}
+
+.tool > [data-btn-label] {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+}
+
+/* Marked as the Hub marks where you are: its plate, and the bar at its start. The bar is straight in every look. */
+.toolOn {
+  border-start-start-radius: var(--r-mark-square);
+  border-end-start-radius: var(--r-mark-square);
+  background: var(--hx-selected);
+  box-shadow: inset 3px 0 0 var(--hx-selected-bar);
+}
+
+.toolOn:dir(rtl) {
+  box-shadow: inset -3px 0 0 var(--hx-selected-bar);
+}
+
+.put {
+  margin-block-start: var(--sp-3);
+}
+
+/* What is asked begins at the top. */
+.place {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-inline-size: 0;
+  padding: var(--sp-7);
+}
+
+.newTitle {
+  margin: 0;
+  font: var(--t-heading);
+}
+
+.newLine {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+
+.newLine > :first-child {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.gone {
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  padding: var(--sp-6);
+  text-align: center;
+}
+
+.gone h2,
+.gone p {
+  max-inline-size: 52ch;
+  margin: 0;
+}
+
+.gone h2 {
+  font: var(--t-heading);
+}
+
+.goneDo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-3);
+  padding-block-start: var(--sp-2);
+}
+
+/* What waits is as high as its words; what happened stands right under it. */
+.side {
+  display: flex;
+  flex-direction: column;
+  grid-area: side;
+  gap: var(--sp-6);
+  min-inline-size: 0;
+}
+
+/* The side has a phone's width: what stands in it draws itself as it does there. */
+.question,
+.asks {
+  container: content / inline-size;
+}
+
+.question:empty {
+  display: none;
+}
+
+/* The small Bot on its card, where the shelf has no room for the large one. */
+.peek {
+  display: none;
+}
+
+.asks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+.away {
+  padding-inline: var(--pad-card);
+}
+
+.sites,
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sites {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  column-gap: var(--sp-7);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--sp-3);
+  box-sizing: border-box;
+  inline-size: calc(100% + 2 * var(--sp-3));
+  min-inline-size: 0;
+  block-size: auto;
+  margin-inline: calc(-1 * var(--sp-3));
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-1);
+  color: var(--hx-ink);
+  text-align: start;
+  text-decoration: none;
+}
+
+.row:hover {
+  background: var(--hx-hover);
+}
+
+.row > [data-btn-label] {
+  display: contents;
+}
+
+.row[aria-pressed='true'] {
+  background: var(--hx-selected);
+}
+
+.rowText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.rowText strong {
+  overflow: hidden;
+  color: var(--hx-ink);
+  font: var(--t-group);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowText > span {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* The name has the most room: a long word here takes a second line. */
+.state {
+  flex: 0 1 auto;
+  max-inline-size: 45%;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+  text-align: end;
+  white-space: normal;
+}
+
+.state[data-up] {
+  color: var(--hx-ok);
+}
+
+.mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  background: var(--hx-verdict-bg);
+  color: var(--hx-verdict-ink);
+  clip-path: polygon(0 0, 100% 0, 100% 80%, 80% 100%, 0 100%);
+}
+
+.mark svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+/* The person's own cards, under everything else of the page. */
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-4);
+  padding-inline: var(--pad-card);
+}
+
+.cards h2 {
+  margin: 0;
+  font: var(--t-section);
+}
+
+.cards > button {
+  margin-inline-start: auto;
+}
+
+@container content (width < 1700px) {
+  .wrap {
+    --side: 35%;
+    --grain: 2;
+    --bare: 134px;
+    --letter: 11.4px;
+    --another: 110px;
+
+    gap: var(--sp-6);
+  }
+
+  .shelf {
+    margin-block-end: calc(-1 * (var(--sp-6) + var(--bw)));
+  }
+
+  .bot > svg {
+    inline-size: calc(var(--drawing-w) * 2px);
+    block-size: auto;
+  }
+
+  .machine {
+    gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4) 0;
+  }
+
+  .label {
+    padding-block-end: var(--sp-5);
+  }
+
+  .label strong {
+    font: var(--t-heading);
+  }
+
+  .inside {
+    grid-template-columns: 216px minmax(0, 1fr);
+  }
+
+  /* No room for its words: they stay for whoever hears the page. */
+  .more .label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    padding: 0;
+    clip-path: inset(50%);
+  }
+
+  .more .art {
+    inline-size: calc(37px * var(--grain));
+  }
+}
+
+@container content (width < 900px) {
+  .wrap {
+    --grain: 1;
+    --bare: 18px;
+    --letter: 8.3px;
+    --all: 0px;
+    --another: 0px;
+  }
+
+  /* What waits first, then the computers and the open one, then what happened. */
+  .wrap,
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .stage,
+  .side {
+    display: contents;
+  }
+
+  .question {
+    order: -2;
+  }
+
+  .shelf {
+    order: -1;
+  }
+
+  .online {
+    order: 1;
+  }
+
+  .bots {
+    order: 2;
+  }
+
+  .away {
+    order: 3;
+  }
+
+  .away,
+  .online,
+  .bots,
+  .cards {
+    padding-inline: 0;
+  }
+
+  .bot {
+    display: none;
+  }
+
+  .peek {
+    display: flex;
+    order: -3;
+    justify-content: flex-end;
+    margin-block: calc(-1 * var(--sp-5)) calc(-1 * var(--sp-6));
+    padding-inline-end: var(--sp-6);
+  }
+
+  .machines {
+    flex-wrap: wrap;
+    gap: 0;
+    inline-size: 100%;
+    padding-inline-start: 0;
+  }
+
+  .machines > li {
+    flex: 1 1 0;
+  }
+
+  .machine {
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-2);
+    inline-size: 100%;
+    min-inline-size: 0;
+    padding: var(--sp-3) var(--sp-1) 0;
+  }
+
+  .label {
+    align-items: center;
+    order: -1;
+    gap: var(--sp-1);
+    max-inline-size: 100%;
+    padding: 0;
+    font: var(--t-small);
+  }
+
+  .label strong {
+    font: var(--t-group);
+  }
+
+  /* The way to all of them has a line of its own over the computers; the place for another one has no room. */
+  .machines > .more {
+    display: none;
+  }
+
+  .machines > .more[data-all] {
+    display: flex;
+    flex: 1 0 100%;
+    justify-content: flex-end;
+    order: -1;
+  }
+
+  .allOf {
+    padding: var(--sp-2) 0;
+  }
+
+  /* The drawing needs its room under the name here. */
+  .art {
+    block-size: 58px;
+  }
+
+  .inside,
+  .inside[data-bare] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* The only computer has the shelf for itself: larger, with its name beside it. */
+  .machines[data-one] .machine {
+    --grain: 2;
+
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: flex-start;
+    gap: var(--sp-4);
+    padding-inline: var(--sp-4);
+  }
+
+  .machines[data-one] .art {
+    block-size: 94px;
+  }
+
+  .machines[data-one] .label {
+    align-items: flex-start;
+    order: 0;
+    padding-block-end: var(--sp-5);
+  }
+
+  .dock {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: var(--sp-2);
+  }
+
+  .tool {
+    block-size: 44px;
+    padding-inline: var(--sp-2);
+    font: var(--t-label);
+    white-space: normal;
+  }
+
+  .tool > [data-btn-label] {
+    gap: var(--sp-2);
+  }
+
+  .put {
+    grid-column: 1 / -1;
+    margin-block-start: 0;
+  }
+
+  .screen {
+    flex: none;
+    block-size: calc(var(--middle, 430px) - 50px);
+  }
+
+  .place {
+    padding: var(--sp-4);
+  }
+
+  .newLine {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* On a phone every way of a website keeps its place: the words give way. */
+  .midHead {
+    flex-wrap: wrap;
+  }
+}

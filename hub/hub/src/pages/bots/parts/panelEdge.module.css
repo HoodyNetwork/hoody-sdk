@@ -1,0 +1,18 @@
+/* The line of the panel beside a conversation: on the panel's own start, so the thread's scrollbar before it stays free. */
+.edge {
+  position: absolute;
+  z-index: calc(var(--z-raised) + 1);
+  inset-block: 0;
+  inset-inline-start: 0;
+  display: grid;
+  inline-size: 6px;
+}
+
+/* With nothing beside it: in the pane's free end, past the thread's scrollbar (pane.module.css gives it the 24 px). */
+.opener {
+  position: absolute;
+  z-index: calc(var(--z-raised) + 1);
+  inset-block: 0;
+  inset-inline-end: calc(-1 * var(--sp-6));
+  inline-size: var(--sp-6);
+}

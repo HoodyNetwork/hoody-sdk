@@ -36,6 +36,8 @@ export interface Evidence {
   seq: number;
   scope: Scope;
   at: number;
+  /** When its read began (epoch ms): what happened after that it may not know. Absent where the caller made it from other reads. */
+  from?: number;
   /** failed = the providers or models read failed (settled), never "loading". */
   catalogue: Part<Snapshot>;
   /** Only when the caller offers Claude Code. */

@@ -1,0 +1,11 @@
+{
+  "gone": "{{computer}} indica {{home}} como su carpeta personal, pero no existe. En su lugar se muestra: {{folder}}.",
+  "refused": "{{computer}} indica {{home}} como su carpeta personal, pero no se puede leer. En su lugar se muestra: {{folder}}.",
+  "last.gone": "{{last}}, donde estuviste la última vez, ya no está. En su lugar se muestra: {{folder}}.",
+  "last.refused": "{{last}}, donde estuviste la última vez, no se puede leer ahora. En su lugar se muestra: {{folder}}.",
+  "silent": "{{computer}} aún no ha dicho cuál es su carpeta personal. Mientras tanto se muestra: {{folder}}.",
+  "said": "La carpeta personal de {{computer}} es {{home}}.",
+  "open": "Abrir la carpeta personal",
+  "top": "la carpeta raíz",
+  "waits": "{{folder}} todavía se está abriendo."
+}

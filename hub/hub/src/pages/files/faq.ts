@@ -8,8 +8,9 @@ type T = Translate<typeof strings>;
 
 export type FaqId = 'mountDevice' | 'pcNeeds' | 'pcShare' | 'storageConnect' | 'storageUploadWait' | 'limits';
 
-/** `terminal`: a terminal takes smaller files than a web page does (term/jsx/filePick.ts PICK_MAX_BYTES). */
-export function pageFaq(t: T, terminal = false): { items: FaqItem[]; byId: Record<FaqId, FaqItem> } {
+/** `terminal`: a terminal takes smaller files than a web page does (term/jsx/filePick.ts PICK_MAX_BYTES). `places`: beside the
+ *  list of places, where Add a place shows which storage one can connect: that question is left out. */
+export function pageFaq(t: T, terminal = false, places = false): { items: FaqItem[]; byId: Record<FaqId, FaqItem> } {
   const items = [
     { id: 'mountDevice', q: t('faq.mountDevice.q'), a: t('faq.mountDevice.a'), group: t('faq.group.pc') },
     { id: 'pcNeeds', q: t('faq.pcNeeds.q'), a: t('faq.pcNeeds.a'), group: t('faq.group.pc') },
@@ -19,7 +20,7 @@ export function pageFaq(t: T, terminal = false): { items: FaqItem[]; byId: Recor
     { id: 'limits', q: t('faq.limits.q'), a: terminal ? t('faq.limits.a.terminal') : t('faq.limits.a'), group: t('faq.group.storage') },
   ];
   return {
-    items,
+    items: places ? items.filter((x) => x.id !== 'storageConnect') : items,
     byId: {
       mountDevice: items[0]!, pcNeeds: items[1]!, pcShare: items[2]!,
       storageConnect: items[3]!, storageUploadWait: items[4]!, limits: items[5]!,

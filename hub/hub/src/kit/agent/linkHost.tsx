@@ -24,7 +24,8 @@
 // adds Try again. One of the chat's own computers missing from a whole list is "no longer in this realm". Listed but not running:
 // the label says its state.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { buildPortUrl, computerSel, computerState, maskAddress, useComputersAll, useCore, type ComputerState, type LinkRead } from '@core';
+import { buildPortUrl, computerSel, computerState, maskAddress, openableAddress, useComputersAll, useCore, type ComputerState, type LinkRead } from '@core';
+import { boardPairOn } from '../boardPair';
 
 /** One of the chat's computers: where it lives (its record) and where it runs (its work). On the AI page, the dock and a Board chat
  *  tile both are the chat's binding. */
@@ -121,14 +122,15 @@ export interface ChatHost {
 }
 
 /** A chat host: the chat's one computer both lives and runs there (the AI page, the dock and a Board chat tile hold one computer
- *  per chat). The realm's list is read only when core reads that realm and a reply wants it; otherwise every link reads "Another
- *  computer". */
+ *  per chat). The list is read only when a reply wants it and core reads the chat's realm or All realms, whose list holds that
+ *  realm's computers too; otherwise every link reads "Another computer". */
 export function ChatLinkHost({ value: { chat, realm, openHub, boardAdd, ask }, children }: { value: ChatHost; children: ReactNode }) {
-  const same = useCore().realm === realm;
+  const shown = useCore().realm;
+  const same = shown === realm || shown === 'all';
   const [wanted, setWanted] = useState(false);
-  // The list as read, tagged with its realm so a switch never shows the last realm's rows.
-  const [got, setGot] = useState<{ realm: string; list: HostComputers } | null>(null);
-  const onList = useCallback((list: HostComputers) => setGot({ realm, list }), [realm]);
+  // The list as read, tagged with the realm it was read for (the one shown) so a switch never shows the last realm's rows.
+  const [got, setGot] = useState<{ shown: string; list: HostComputers } | null>(null);
+  const onList = useCallback((list: HostComputers) => setGot({ shown, list }), [shown]);
   const want = useCallback(() => setWanted(true), []);
   const reading = same && wanted;
   // A list read before is dropped once reading stops (a realm switch away), so coming back shows "checking" until the new
@@ -136,14 +138,14 @@ export function ChatLinkHost({ value: { chat, realm, openHub, boardAdd, ask }, c
   useEffect(() => {
     if (!reading) setGot(null);
   }, [reading]);
-  const computers = reading ? (got?.realm === realm ? got.list : READING) : null;
+  const computers = reading ? (got?.shown === shown ? got.list : READING) : null;
   const value = useMemo<LinkHostValue>(
     () => ({ realm, lives: chat, runs: chat, computers, want, openHub, ...(boardAdd ? { boardAdd } : {}), ...(ask ? { ask } : {}) }),
     [realm, chat, computers, want, openHub, boardAdd, ask],
   );
   return (
     <Host.Provider value={value}>
-      {reading && <ListReader key={realm} onList={onList} />}
+      {reading && <ListReader key={shown} onList={onList} />}
       {children}
     </Host.Provider>
   );
@@ -173,13 +175,14 @@ export function ownerOf(read: Pick<LinkRead, 'project' | 'computer'>, host: Pick
   return { k: 'other' };
 }
 
-/** The Hub page each kit host opens, by its name; a kit host with none is marked for Copy only. */
-export const KIT_PAGES: Readonly<Record<string, string>> = { cron: '/schedules', logs: '/logs', tunnel: '/tunnels', notifications: '/notifications' };
+/** The Hub page each kit host opens, by its name; a kit host with none is marked for Copy only, but Notifications opens its
+ *  own page: the computer's alerts, which the Hub's Notifications page (the account's notices) does not show. */
+export const KIT_PAGES: Readonly<Record<string, string>> = { cron: '/schedules', logs: '/logs', tunnel: '/tunnels' };
 
 /** That page for the computer the mark names (core computerSel; its page shows that computer first, shell/LinkedComputer.tsx), never the
- *  top bar's. Notifications are the account's: no computer. */
+ *  top bar's. */
 const pageOf = (page: string, id: string | null | undefined, name: string): string =>
-  id && page !== '/notifications' ? `${page}?computer=${encodeURIComponent(computerSel({ id, name }))}` : page;
+  id ? `${page}?computer=${encodeURIComponent(computerSel({ id, name }))}` : page;
 
 export type MarkKind = 'program' | 'place' | 'port' | 'local' | 'script' | 'kit' | 'hub' | 'other';
 
@@ -230,6 +233,12 @@ function placeOf(href: string): string {
 
 const pathOf = (href: string): string => {
   try { return new URL(href).pathname || '/'; } catch { return '/'; }
+};
+/** What tells two links to one program or port apart: with the switch board_pair on the whole page (two views of one page are two links),
+ *  else its path. */
+const placeInKey = (u: URL): string => (boardPairOn() ? u.pathname + u.search + u.hash : u.pathname);
+const keyPlace = (href: string): string => {
+  try { return placeInKey(new URL(href)); } catch { return '/'; }
 };
 
 /** The Hub page path of a Hub link (`/auth/home#/vault?sel=x` → `/vault?sel=x`). */
@@ -302,7 +311,7 @@ function localMark(read: LinkRead, host: Pick<LinkHostValue, 'computers' | 'live
   if (!port) return null;
   const written = writtenOf(u);
   const runs = host.runs;
-  const key = `local|${runs?.project ?? ''}|${runs?.id ?? ''}|${port}|${u.pathname}`;
+  const key = `local|${runs?.project ?? ''}|${runs?.id ?? ''}|${boardPairOn() ? u.protocol : ''}${port}|${placeInKey(u)}`;
   const plain = (owner: LinkOwner | null, retry: boolean): Mark => ({ kind: 'local', key, owner, name: '', what: { k: 'written' }, written, open: null, runTab: null, copy: read.href, board: null, retry });
   if (!runs) return plain(null, false);
   const owner = ownerOf({ project: runs.project, computer: runs.id }, host);
@@ -338,7 +347,7 @@ export function markOf(read: LinkRead, host: Pick<LinkHostValue, 'computers' | '
   // A script's key holds its path: each route is its own script, and one left unmarked would open (run) as a plain link.
   // A script: an exec host, under the proxy or shaped like one elsewhere.
   const script = read.family === 'script' || (read.family === 'shaped' && read.name === 'exec');
-  const key = `${read.project ?? ''}|${read.computer ?? ''}|${read.name ?? ''}|${read.n ?? ''}|${read.family === 'program' || read.family === 'port' || script ? pathOf(href) : ''}`;
+  const key = `${read.project ?? ''}|${read.computer ?? ''}|${read.name ?? ''}|${read.n ?? ''}|${read.family === 'program' || read.family === 'port' || script ? keyPlace(href) : ''}`;
   if (owner.k !== 'own' && owner.k !== 'gone') {
     // Another computer's script (or one not proven yours) never opens its address: the mark opens the Scripts page only.
     return { kind: 'other', key, owner, name: '', what: { k: 'masked', host: maskAddress(read.host) }, open: script ? { k: 'hub', path: '/scripts' } : { k: 'tab', href }, runTab: null, copy: href, board: null, retry: owner.k === 'failed' };
@@ -369,6 +378,11 @@ export function markOf(read: LinkRead, host: Pick<LinkHostValue, 'computers' | '
         : { ...base, kind: 'port', what: { k: 'port', n: read.n ?? '' }, open: { k: 'tab', href }, board: portTarget() };
     case 'kit': {
       const page = KIT_PAGES[read.name ?? ''];
+      if (read.name === 'notifications') {
+        // A reply from before may hold the long address, which no browser finds.
+        const at = openableAddress(href);
+        return { ...base, copy: at, kind: 'kit', what: { k: 'kit', kit: read.name }, open: { k: 'tab', href: at }, board: null };
+      }
       return { ...base, kind: 'kit', what: { k: 'kit', kit: read.name ?? '' }, open: page ? { k: 'hub', path: pageOf(page, read.computer, owner.name) } : null, board: null };
     }
     default:

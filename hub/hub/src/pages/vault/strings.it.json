@@ -262,7 +262,7 @@
   "faq.metadata.q": "Cosa sono i metadati?",
   "faq.metadata.a": "Le tue note in formato JSON, come {\"source\": \"ci\"}. **Non sono crittografate**, e una modifica le sostituisce tutte.",
   "faq.export.q": "Cosa fa “Esporta cassaforte”?",
-  "faq.export.a": "Salva quest'area o “Globale” in un unico file.\n\n- **Crittografato**: una password protegge i valori, quelli già crittografati conservano la propria; nomi e metadati restano leggibili.\n- **Leggibile**: chiunque abbia il file può leggere i valori non crittografati.",
+  "faq.export.a": "Salva quest'area o “Globale” in un unico file.\n\n- **Crittografato**: una password protegge i valori in chiaro, quelli già crittografati conservano la propria; nomi e metadati restano leggibili.\n- **Leggibile**: chiunque abbia il file può leggere i valori non crittografati.",
   "faq.export.a.terminal": "Solo nell'**Hub web**: salva un'area o “Globale” in un unico file.",
   "action.import": "Importa voci…",
   "import.title": "Importa in {{partition}}",

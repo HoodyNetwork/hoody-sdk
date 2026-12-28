@@ -7,7 +7,7 @@
 // Sent once; a lost answer is "may have gone through" with Check again until a fresh list shows it, never sent again on
 // its own. The state is one SettingRow: its pill and sentence, the action at the row's end, the outcome under it. The commands
 // it runs when it loads stand under it in plain view, before anyone presses Review and trust.
-import { Button, Code, CodeBlock, ConfirmDialog, Facts, Outcome, RowNote, SettingGroup, SettingRow, Stack, StatusPill, SubSection, Why, useStrings, type Tone } from '@kit';
+import { Band, Button, Code, CodeBlock, ConfirmDialog, Facts, Outcome, RowNote, SettingGroup, SettingRow, Stack, StatusPill, SubSection, Why, useStrings, type Tone } from '@kit';
 import { refusal } from '@core';
 import { useState } from 'react';
 import type { SkillsAt } from './data';
@@ -134,13 +134,13 @@ type T = ReturnType<typeof useStrings<typeof strings>>;
 /** The confirm's body: what changed (when it moved), the effect, and what the skill brings. */
 function Review({ ask, t }: { ask: Ask; t: T }) {
   const s = ask.seen;
-  const moved = ask.moved && <p role="alert">{t('grant.moved')}</p>; // inline hint inside the confirm: the reviewed skill changed, nothing was sent (no rejection to detail)
+  const moved = ask.moved && <Band /* noDetails: the reviewed skill changed, nothing was sent. */ tone="warn" size="table">{t('grant.moved')}</Band>;
   if (ask.kind === 'revoke') return <>{moved}<p>{t('revoke.effect', { name: s.name })}</p></>;
   const list = (xs: readonly string[]) => (xs.length ? xs.join(', ') : t('none'));
   return (
     <Stack gap={3}>
       {moved}
-      {s.trust === 'changed' && <p>{t('grant.changed')}</p>}
+      {s.trust === 'changed' && <Band /* noDetails: a fact about the files, not a rejection. */ tone="warn" size="table" live="off">{t('grant.changed')}</Band>}
       <p>{t(s.commands.length ? 'grant.effectCommands' : 'grant.effect', { name: s.name })}</p>
       {s.commands.length > 0 && <CodeBlock label={t('grant.commands')} code={s.commands.join('\n')} lang="shell" wrap />}
       <Facts

@@ -1,10 +1,11 @@
 // Which models a Feed works with, in two rows: the model, and the small one. "Automatic" is the agent's own list for a sign-in
 // and counts for both rows; every other entry is one model for one row. Below them stands who pays and what today cost. Prices
 // the agent does not give are left out.
-import { ErrorState, Select, SettingRow, Skeleton, Stack, TextButton, hubLanguage, useFocusInto, useStrings, type Option, type Translate } from '@kit';
+import { agent } from '@core';
+import { ErrorState, Select, SettingRow, Skeleton, Stack, TextButton, ThinkLevelRow, byLocale, hubLanguage, levelRefusalOf, useFocusInto, useStrings, type Option, type Translate } from '@kit';
 import { useEffect, useRef } from 'react';
 import { useModelChoices } from '../data';
-import { choiceFor, choiceKey, choiceOf, modelName, modelsFor, pickModel, readyOf, refKey, refsOf, rowsOf } from '../models';
+import { choiceFor, choiceKey, choiceOf, keepLevels, levelOf, levelsFor, modelName, modelsFor, pickLevel, pickModel, readersOf, readyOf, refKey, refsOf, rowsOf } from '../models';
 import { money } from '../money';
 import { useSignIn } from '../signIn';
 import { PAYS, VIA, type Key } from '../words';
@@ -42,6 +43,8 @@ export function ModelRows({ feed, line, models: { now, send }, begin }: { feed: 
   const signIn = useSignIn();
   const model = useSave(feed, line, t('set.model'));
   const small = useSave(feed, line, t('set.small'));
+  const modelLevel = useSave(feed, line, t('set.model'), levelRefusalOf);
+  const smallLevel = useSave(feed, line, t('set.small'), levelRefusalOf);
   const first = useRef<HTMLDivElement>(null);
   const focusInto = useFocusInto();
   // The rows are there only once the sign-ins were read.
@@ -76,8 +79,13 @@ export function ModelRows({ feed, line, models: { now, send }, begin }: { feed: 
     const { options, pick } = choicesOf(which, choices, now, t);
     const value = now?.setup === 'auto' ? AUTO : rows ? refKey(rows[which]) : undefined;
     const name = t(which === 'small' ? 'set.small' : 'set.model');
-    return <Select aria-label={name} width="full" descriptionSlots options={options} value={value} onChange={(key) => { const m = pick(key); if (m && key !== value) send(save, m); }} />;
+    return <Select aria-label={name} width="full" descriptionSlots options={options} value={value} onChange={(key) => { const m = pick(key); if (m && key !== value) send(save, keepLevels(choices, m, now)); }} />;
   };
+  // How hard the model of a row thinks, in a row of its own right under it. Not there for a model that takes no level.
+  const level = (which: Row, save: Save) => now && (
+    <ThinkLevelRow of={t(which === 'small' ? 'set.small' : 'set.model')} levels={levelsFor(choices, now, which)} value={levelOf(now, which) ?? ''}
+      onPick={(to) => { const l = to === '' ? to : agent.EFFORTS.find((e) => e === to); if (l !== undefined) send(save, pickLevel(now, which, l)); }} ended={save.ended} />
+  );
   return (
     <>
       <div ref={first}>
@@ -88,6 +96,7 @@ export function ModelRows({ feed, line, models: { now, send }, begin }: { feed: 
           </Stack>
         </SettingRow>
       </div>
+      {level('model', modelLevel)}
       <SettingRow label={t('set.small')} {...(rows ? { help: t(rows.onlyRepairs ? 'set.smallWrites' : 'set.smallAsks') } : {})} wide {...small.ended}>
         <Stack gap={1}>
           {row('small', small)}
@@ -96,6 +105,7 @@ export function ModelRows({ feed, line, models: { now, send }, begin }: { feed: 
           </div>
         </Stack>
       </SettingRow>
+      {level('small', smallLevel)}
     </>
   );
 }
@@ -147,21 +157,24 @@ export function namedOf(now: Models, t: T): [string, ModelRef][] {
   return [[t('set.model'), model], [t('set.small'), small], ...(repairs ? [[modelName(repairs.model), repairs] as [string, ModelRef]] : [])];
 }
 
-/** Who pays, as one sentence, or as one per model when they differ; and that two providers then read the notes. */
+const listed = byLocale((locale) => new Intl.ListFormat(locale, { type: 'conjunction' }));
+
+/** Everybody who reads the notes, where that is more than one; '' else. Nobody has to know for it what a switch or a sign-in means. */
+export function readersLine(now: Models, t: T): string {
+  const all = readersOf(now);
+  return all.length > 1 ? t('set.readers', { names: listed().format(all) }) : '';
+}
+
+/** Who pays, as one sentence, or as one per model when they differ; and who reads the notes. */
 function paysOf(now: Models, choices: readonly ModelChoice[], t: T): string[] {
   const says = (ref: ModelRef): string => {
     const c = choiceFor(choices, ref);
     if (c && !c.ready) return notReady(c, t);
     return c?.pays ? t(PAYS[c.pays], { via: t(VIA[ref.via]) }) : t('set.viaIs', { via: t(c ? viaKey(c) : VIA[ref.via]) });
   };
-  const { small } = rowsOf(now);
   const all = namedOf(now, t);
-  const other = all.find(([, ref]) => ref.via !== small.via)?.[1];
   const words = new Set(all.map(([, ref]) => says(ref)));
-  return [
-    ...(words.size === 1 ? [...words] : all.map(([what, ref]) => t('set.paysFor', { what, pays: says(ref) }))),
-    ...(other ? [t('set.two', { a: t(VIA[small.via]), b: t(VIA[other.via]) })] : []),
-  ];
+  return [...(words.size === 1 ? [...words] : all.map(([what, ref]) => t('set.paysFor', { what, pays: says(ref) }))), readersLine(now, t)].filter(Boolean);
 }
 
 /** What today cost: what a plan covered and what the person's key paid are two lines, never one sum. Work whose price nobody

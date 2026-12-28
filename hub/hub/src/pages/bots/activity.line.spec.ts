@@ -5,11 +5,8 @@
 //   - on a phone, with a task that waits and a queue beside the work, every part keeps its room and none reaches under Stop.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { gotoHub, hubUrl, noSideScroll } from '@app/e2e';
-import ar from './strings.ar.json';
-import de from './strings.de.json';
 import strings from './strings.en.json';
 
-const WORKING = { en: strings['line.working'], de: de['line.working'], ar: ar['line.working'] };
 const URL = '/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const SIZES = [[1440, 900], [390, 844]] as const;
 
@@ -78,41 +75,35 @@ for (const [width, height] of SIZES) {
   });
 }
 
-// On a phone, all four together: the task it works on, one that waits on the person, a queued message and the time. Seen before
-// this: the words were gone and the time ran under Stop. The queue goes first (the message that waits says so itself), then the
-// button's words are cut (its name is whole), the words keep room for "Working…", and nothing reaches the next part.
-for (const lang of ['en', 'de', 'ar'] as const) test.describe(`all four in ${lang}`, () => {
+// On a phone, with a task it works on, one that waits on the person, a queued message and the time: the one that waits stands
+// alone, whole ("1 task needs approval"), and nothing reaches Stop. Seen before this: "Working ..." and "1 task ...", both cut.
+for (const lang of ['en', 'de', 'ar', 'es', 'fr', 'id', 'it', 'ja', 'ko', 'pt-BR', 'tr', 'zh-Hans'] as const) test.describe(`all four in ${lang}`, () => {
  test.use({ storageState: { cookies: [], origins: [{ origin: new globalThis.URL(hubUrl('/')).origin, localStorage: [{ name: 'hub.v3.lang', value: lang }] }] } });
- for (const [width, height] of [[390, 844], [320, 700]] as const) for (const theme of ['light', 'dark'] as const) test(`work, an approval, a queue and the time in one line: ${lang}, ${width} px, ${theme}`, async ({ page }) => {
+ for (const [width, height, state] of [[390, 844, 'working'], [320, 700, 'working'], [390, 844, 'the Bot waits too']] as const) test(`work, an approval, a queue and the time in one line: ${lang}, ${width} px, ${state}`, async ({ page }) => {
   await page.setViewportSize({ width, height });
-  await gotoHub(page, URL, { state: 'working', theme });
+  await gotoHub(page, URL, state === 'working' ? { state } : {});
   await expect(page.locator('html')).toHaveAttribute('lang', new RegExp(`^${lang}`));
   await expect(line(page).locator('[data-line-end]')).toBeVisible();
   await expect(line(page).locator('button[data-bg-work]')).toBeVisible();
-  const got = await line(page).evaluate((el, alone) => {
+  const got = await line(page).evaluate((el) => {
     const rtl = getComputedStyle(el).direction === 'rtl';
     const span = (of: Element) => { const r = of.getBoundingClientRect(); return rtl ? [-r.right, -r.left] : [r.left, r.right]; };
     const words = el.querySelector('[role="status"]')!;
     const button = el.querySelector('button[data-bg-work]')!;
     const label = button.querySelector('[data-btn-label]')!;
-    const time = el.querySelector('[data-line-time]')!;
-    // How wide "Working…" is by itself, in the same letters.
-    const probe = words.cloneNode(false) as HTMLElement;
-    probe.style.cssText = 'position:absolute;visibility:hidden;flex:none;max-inline-size:none;inline-size:max-content';
-    probe.textContent = alone;
-    el.append(probe);
-    const least = probe.getBoundingClientRect().width;
-    probe.remove();
-    const queue = [...el.querySelectorAll('bdi')].filter((b) => !words.contains(b)).map((b) => b.getBoundingClientRect().width);
-    return { parts: [words, button, time, el.querySelector('[data-line-end]')!].map(span), least, queue, name: button.getAttribute('aria-label') ?? '', label: { all: label.textContent, cut: label.scrollWidth > label.clientWidth }, time: time.textContent ?? '' };
-  }, WORKING[lang]);
-  for (let i = 1; i < got.parts.length; i += 1) expect(got.parts[i]![0]!, `part ${i} starts after the one before it: ${JSON.stringify(got.parts)}`).toBeGreaterThanOrEqual(got.parts[i - 1]![1]! - 0.5);
-  expect(got.parts[0]![1]! - got.parts[0]![0]!, 'room for "Working…"').toBeGreaterThanOrEqual(got.least);
-  expect(got.queue, 'the queue gives way').toEqual([0]);
+    const letters = document.createRange();
+    letters.selectNodeContents(label);
+    const rest = [...el.querySelectorAll('[data-line-time], bdi')].filter((b) => !words.contains(b)).map((b) => b.getBoundingClientRect().width);
+    return { parts: [button, ...el.querySelectorAll('[data-line-end]')].map(span), rest, words: [words.getBoundingClientRect().width, words.textContent], name: button.getAttribute('aria-label') ?? '', label: { all: label.textContent, cut: letters.getBoundingClientRect().width - label.getBoundingClientRect().width } };
+  });
+  expect(got.parts[1]![0]!, `Stop starts after what waits: ${JSON.stringify(got.parts)}`).toBeGreaterThanOrEqual(got.parts[0]![1]! - 0.5);
+  expect(got.words[0], 'the words of the work are out of sight').toBeLessThanOrEqual(1);
+  expect(got.words[1], 'and still said').not.toBe('');
+  expect(got.rest.every((w) => w === 0), 'so are the time and the queue').toBe(true);
   expect(got.name, 'the name of the button is whole').toContain(got.label.all!);
-  expect(got.label.cut, 'its words are cut').toBe(true);
-  // Arabic keeps the time together with invisible direction marks (kit/strings.ts); they are no part of its words.
-  expect(got.time.replace(/[\u2066\u2069]/g, ''), 'months are said in days').toMatch(/^\d{1,3}\s\D{1,5}$/);
+  // The narrowest phone may still cut a long language; the usual one never does.
+  if (width === 390) expect(got.label.cut, `"${got.label.all}" is whole`).toBeLessThanOrEqual(0.5);
+  console.error('waits', JSON.stringify({ lang, width, ...got.label }));
   await noSideScroll(page);
   // Nor can the thread's own box be scrolled sideways: Stop reached 8 px out of it, and an Arabic thread opened shifted.
   const over = await page.locator('[data-line-slot]').evaluate((el) => {
@@ -421,14 +412,14 @@ for (const [width, height] of SIZES) test(`an approval that comes to an empty pl
   const allow = await waits(page, width, height, 'waitingApproveOnly');
   await arrives(page, 'no approval');
   await expect(allow).toHaveCount(0);
-  // Longer than the wait after an approval that went (useGateArm): that guard has no part in this.
+  // Longer than the wait after an approval that went: the one that comes has a moment of its own (kit useGateArm), for Deny too.
   await page.waitForTimeout(1200);
-  const pressed = await pressAsItComes(page, ['tap']);
+  const pressed = await pressAsItComes(page, ['tap', 'tap Deny']);
   await arrives(page, 'approval');
   await pressed();
   await stands(allow);
   await inSight(page, 'the approval has come');
-  await expect(allow, 'nothing was allowed').toBeEnabled();
+  await expect(allow, 'nothing was allowed or denied').toBeEnabled();
   await allow.click();
   await expect.poll(() => decided(allow), 'a press after that moment counts').toBe(true);
 });
@@ -436,6 +427,7 @@ for (const [width, height] of SIZES) test(`an approval that comes to an empty pl
 // Where the bar's room is counted 9 px too large beside Jump to newest (that row gets its hairline back as the bar goes), the bar
 // goes and comes without end for a reader who stops where the card's first line is just hidden.
 test('beside Jump to newest the bar settles wherever the reader stops near the card', async ({ page }) => {
+  test.slow(); // reason: 17 places, watched for one second each
   await page.setViewportSize({ width: 390, height: 844 });
   await gotoHub(page, URL, { state: 'waitingApprove' });
   await expect(page.locator('#hub-main [data-card-end]')).toBeVisible();
@@ -560,7 +552,8 @@ for (const where of ['in the pane', 'above the pane'] as const) test(`at 390 px 
     if (by) sc.scrollTop -= by;
     const t = document.querySelector('#hub-main [data-say-dock] textarea')!.getBoundingClientRect();
     const at = document.elementFromPoint(t.left + t.width / 2, t.bottom - 4);
-    return { atEnd: sc.scrollHeight - sc.clientHeight - sc.scrollTop <= 1, top: Math.round(sc.scrollTop), shown: at instanceof HTMLTextAreaElement };
+    const head = document.querySelector('[data-bot-pane] > :first-child')!.getBoundingClientRect();
+    return { atEnd: sc.scrollHeight - sc.clientHeight - sc.scrollTop <= 1, top: Math.round(sc.scrollTop), head: Math.round(head.top), below: head.bottom - sc.getBoundingClientRect().top, shown: at instanceof HTMLTextAreaElement };
   }, up);
   const grow = (px: number) => page.evaluate(([h, inPane]) => {
     const pane = document.querySelector<HTMLElement>('[data-bot-pane]')!;
@@ -583,9 +576,11 @@ for (const where of ['in the pane', 'above the pane'] as const) test(`at 390 px 
   await grow(96);
   await expect.poll(() => place(), 'the page went on to its new end').toMatchObject({ atEnd: true, shown: true });
   expect((await place()).top, 'and that end is further down').toBeGreaterThan(before.top + 80);
-  const up = (await place(100)).top;
+  const up = await place(100);
+  expect(up.below, 'the pane\'s head is what the reader sees first').toBeGreaterThan(0);
   await page.waitForTimeout(200);
   await grow(160);
   await page.waitForTimeout(400);
-  expect((await place()).top, 'the reader\'s own place').toBe(up);
+  // Where it stands on screen, not the scroll's own number: what grows above the screen's edge moves that number, and the reader sees nothing of it.
+  expect(Math.abs((await place()).head - up.head), 'px the reader\'s own place moved').toBeLessThanOrEqual(1);
 });

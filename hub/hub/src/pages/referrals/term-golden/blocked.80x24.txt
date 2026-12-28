@@ -18,7 +18,7 @@
  maya-builds  Your own  ! Blocked  This code was blocked and no longer works.
 
  New code
- │ for example, my-shop
+ │ for example, my-cli
  Use 4 to 20 lowercase letters, digits and single hyphens.
  [Create]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

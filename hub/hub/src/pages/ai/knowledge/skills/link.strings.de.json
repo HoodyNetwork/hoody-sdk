@@ -1,0 +1,22 @@
+{
+  "title": "Skill über einen Link",
+  "way": "Oder einen Link zu einem Skill einfügen (GitHub, skills.sh oder eine Website)",
+  "get": "Skill von diesem Link holen",
+  "field": "Link",
+  "show": "Skill anzeigen",
+  "need": "Füge zuerst einen Link ein.",
+  "bad.none": "Das ist kein Link zu einem Skill. Füge einen von GitHub, skills.sh oder einer Website ein.",
+  "bad.host": "Von {{host}} lassen sich keine Skills holen. Öffne die SKILL.md, kopiere den Text und mache daraus einen neuen Skill.",
+  "bad.file": "Dieser Link führt zu einer anderen Datei. Füge den Link zum Ordner des Skills oder zu seiner SKILL.md ein.",
+  "bad.page": "Diese Seite ist kein Skill. Öffne das Repository oder die Seite des Skills und füge diesen Link ein.",
+  "missing": "Der Skill Hub kann {{name}} von {{source}} nicht holen",
+  "missing.why": "Der Skill ist vielleicht privat, neu, zu groß, ein Archiv oder heißt dort anders.",
+  "none": "Der Skill Hub kennt keine Skills von {{source}}. Öffne die SKILL.md, kopiere den Text und mache daraus einen neuen Skill.",
+  "pick": "Skills von {{source}}",
+  "offline": "Du bist offline. Der Link wird gelesen, sobald die Verbindung wieder da ist.",
+  "branch": "Branch {{branch}}: Der Skill Hub kann eine andere Fassung haben.",
+  "folder": "Aus einem anderen Ordner als deinem Link gelesen: {{folder}}.",
+  "add": "Skill hinzufügen",
+  "help": "Sofort an. Agenten sehen nur seinen Namen, bis du ihm vertraust.",
+  "replaceBody": "Der Skill in {{folder}} wird gelöscht und dieser kommt an seine Stelle, noch ohne Vertrauen. Das lässt sich nicht rückgängig machen."
+}

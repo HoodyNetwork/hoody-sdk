@@ -3,7 +3,7 @@
 // available yet" ("After registration" while the domain is registering, "None" once it has ended), and a sentence that
 // would need it is said without that part.
 // The page opens by name, or by id (an ended row of the list): until the name is read the title shows the masked id.
-import { ActionCards, type ActionCard, AnatomySection, Band, Button, DetailPage, Facts, HeldBand, Icon, PageLinkTo, Stack, SubSection, TextButton, formatDate, maskId, useGo, usePageLink, useSearchParam, useStrings, type DetailTab } from '@kit';
+import { ActionCards, type ActionCard, AnatomySection, Band, Button, DetailPage, Facts, HeldBand, PageLinkTo, Stack, SubSection, TextButton, formatDate, maskId, useGo, usePageLink, useSearchParam, useStrings, type DetailTab } from '@kit';
 import { computersPageOf, containersRoute, defineQuery, hostEnv, useComputersAll, useCore } from '@core';
 import { useEffect, useState, type ReactNode } from 'react';
 import { links as botLinks } from '../../bots/links';
@@ -161,7 +161,7 @@ export function DomainScreen({ name }: { name: string }) {
   return (
     <DetailPage
       header={{
-        title: <bdi className={s.domainTitle}>{d.name}</bdi>, appearance: 'display', leading: <Icon name="page-domains" />,
+        title: <bdi className={s.domainTitle}>{d.name}</bdi>, appearance: 'display',
         breadcrumbs: crumbs, meta: <DomainPill d={d} />, subtitle: renewalLine(t, d),
       }}
       banner={
@@ -263,7 +263,7 @@ export function DomainScreen({ name }: { name: string }) {
               Array.from(unanswered).map((h) => (
                 <HeldBand
                   key={h.hold}
-                  text={t('held.renew', { name: d.name })}
+                  text={t('held.renewClosed', { name: d.name })}
                   readOnly={false}
                   onCheck={() => renewWrite.check(h)}
                   onDismiss={() => renewWrite.stop(h)}

@@ -119,7 +119,8 @@
     "lock.forgot.body": "This signs you out here and removes the passcode and other saved Hub data on this device. You'll need to sign in again.",
     "lock.removedElsewhere": "The passcode was turned off in another Hub. Quit the Hub and start it again to continue.",
     "lock.noWebLocks": "This device can't check your passcode safely. Forget this device to continue.",
-    "notice.purgeBody": "The Hub couldn't clear your data from this device. Try again."
+    "notice.purgeBody": "The Hub couldn't clear your data from this device. Try again.",
+    "notice.endedBody": "The Hub couldn't clear the old sign-in from this device. Try again."
   },
   "ask/strings.en.json": {
     "ask.pickRealmTop": "Pick one realm from the realm menu at the top (Alt+R) to ask this computer's agent.",
@@ -319,7 +320,9 @@
     "zip.started": "Started {{when}}. The download runs outside the Hub."
   },
   "pages/computers/parts/AccessDrawer.strings.en.json": {
-    "acc.change.watching": "While this page is open, it reads the rules again every few seconds to show what the Agent changed."
+    "acc.change.watching": "While this page is open, it reads the rules again every few seconds to show what the Agent changed.",
+    "acc.rep.keep": "The old rules are kept, with their passwords and keys, until you say that the new ones work. They are gone once you close the Hub.",
+    "acc.rep.kept": "Try the new rules. The old ones are kept until you say that these work, or until you close the Hub."
   },
   "pages/computers/parts/Firewall.strings.en.json": {
     "fw.held.elsewhere": "It was sent from another page of this Hub; it is settled there."
@@ -482,6 +485,9 @@
     "peers.err.unsafe": "This can't be done from this page right now. Open the page again, then try again.",
     "peers.otherGettingReady": "The agent on {{computer}} is still getting messaging ready for {{name}}. This usually takes less than a minute, and it shows here by itself.",
     "peers.end.linkWaitingClose": "You can close this: nothing is lost, and this Bot's page shows when it's ready."
+  },
+  "pages/bots/parts/Files.strings.en.json": {
+    "folders.hoodyOne": "Hoody Files, outside the Hub: {{path}}"
   },
   "pages/bots/parts/WorkAlone.strings.en.json": {
     "alone.key": "Signing in gives everything it runs a key to your whole account. hoody logout on this device ends it."

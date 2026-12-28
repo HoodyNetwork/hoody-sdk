@@ -192,6 +192,7 @@ function NameserversDrawer({ d, write, onClose, onDone, onRefusedLocked }: {
         cancel={moved ? false : undefined}
         title={t('ns.title', { name: d.name })}
         dirty={!same && moved === null}
+        {...(write.running ? {} : { guardParams: ['nameservers'] })}
         busy={write.running}
         reason={moved ? undefined : (off ?? problemText)}
         primary={

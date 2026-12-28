@@ -18,6 +18,8 @@
   "foot.gear": "Rail settings",
   "foot.reset": "Reset the width",
   "resize": "Resize the rail",
+  "grip.least": "Narrow the rail",
+  "focus.leave": "Leave Focus mode",
   "main.title": "Rail layout",
   "main.subtitle": "The shared left rail: head, places with a nested screen list, a list that scrolls, the foot and the handle. Rail {{rail}} px of {{room}} px.",
   "fold.title": "Actions that fold",

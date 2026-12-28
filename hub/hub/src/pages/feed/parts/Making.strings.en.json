@@ -1,0 +1,7 @@
+{
+  "needs": "{{bot}} can be in a Feed once the agent on this computer is signed in to your Hoody account.",
+  "again": "Try again",
+  "without": "Go on without {{bot}}",
+  "making": "Making your Feed…",
+  "ownModel": "The Feed has its own model, separate from {{bot}}’s."
+}

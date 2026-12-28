@@ -1,0 +1,22 @@
+{
+  "title": "Skill depuis un lien",
+  "way": "Ou coller un lien vers un Skill (GitHub, skills.sh ou un site web)",
+  "get": "Récupérer le Skill de ce lien",
+  "field": "Lien",
+  "show": "Afficher le Skill",
+  "need": "Collez d’abord un lien.",
+  "bad.none": "Ce n’est pas un lien vers un Skill. Collez-en un de GitHub, de skills.sh ou d’un site web.",
+  "bad.host": "Impossible de récupérer des Skills depuis {{host}}. Ouvrez le SKILL.md, copiez le texte et créez un nouveau Skill avec.",
+  "bad.file": "Ce lien mène à un autre fichier. Collez le lien du dossier du Skill ou de son SKILL.md.",
+  "bad.page": "Cette page n’est pas un Skill. Ouvrez le dépôt ou la page du Skill, puis collez ce lien.",
+  "missing": "Le Skill Hub ne peut pas récupérer {{name}} de {{source}}",
+  "missing.why": "Ce Skill est peut-être privé, nouveau, trop volumineux, une archive, ou porte un autre nom là-bas.",
+  "none": "Le Skill Hub ne connaît aucun Skill de {{source}}. Ouvrez le SKILL.md, copiez le texte et créez un nouveau Skill avec.",
+  "pick": "Skills de {{source}}",
+  "offline": "Vous êtes hors ligne. Le lien sera lu dès que la connexion reviendra.",
+  "branch": "Branche {{branch}} : le Skill Hub peut avoir une autre copie.",
+  "folder": "Lu dans un autre dossier que celui de votre lien : {{folder}}.",
+  "add": "Ajouter le Skill",
+  "help": "Activé aussitôt. Les agents ne voient que son nom tant que vous ne l’avez pas approuvé.",
+  "replaceBody": "Le Skill présent dans {{folder}} est supprimé et celui-ci prend sa place, pas encore approuvé. Cette action est irréversible."
+}

@@ -29,7 +29,7 @@ export default scenarios<ConvHeaderProps>('ConvHeader', ConvHeader, {
         { target: { role: 'heading', name: 'Fix the failing checkout tests' } },
         { target: { role: 'list', name: strings['head.meta'] } },
         { target: { text: 'atlas' } }, { target: { text: '· Personal' } }, { target: { text: '/home/ada/projects/shop' } },
-        { target: { text: 'Reviewer' } }, { target: { text: 'hoody-ai/hoody-free' } },
+        { target: { text: 'Reviewer' } }, { target: { text: 'Hoody Free' } },
         { target: { text: strings['head.status.running'] } },
       ] },
     },
@@ -44,7 +44,7 @@ export default scenarios<ConvHeaderProps>('ConvHeader', ConvHeader, {
       only: { platform: 'term', why: 'the web hides them with a class style (display: none), which its test DOM does not apply' },
       props: (s) => base(s, { size: 'xs' }),
       steps: [],
-      expect: { nodes: [{ target: { text: 'atlas' } }, { target: { text: '· Personal' } }], neverShown: ['Reviewer', 'hoody-ai/hoody-free'] },
+      expect: { nodes: [{ target: { text: 'atlas' } }, { target: { text: '· Personal' } }], neverShown: ['Reviewer', 'Hoody Free', 'hoody-ai/hoody-free'] },
     },
     {
       name: 'a chat with no title yet is named New chat',
@@ -63,6 +63,13 @@ export default scenarios<ConvHeaderProps>('ConvHeader', ConvHeader, {
       props: (s) => base(s, { meta: meta('needs') }),
       steps: [{ expect: { nodes: [{ target: { text: strings['head.status.needs'] } }] } }, { rerender: { meta: meta('paused') } }],
       expect: { nodes: [{ target: { text: strings['head.status.paused'] } }], neverShown: [strings['head.status.needs']] },
+    },
+    {
+      name: 'whose chat it is stands with where it runs, before the model, also while the chat is not read yet',
+      covers: ['owner'],
+      props: (s) => base(s, { meta: undefined, owner: h(Button, { variant: 'ghost', size: 'xs', onPress: s.fn('onOwner') }, 'Task of Chief') }),
+      steps: [{ press: { role: 'button', name: 'Task of Chief' } }],
+      expect: { calls: { onOwner: 1, onDetails: 0 } },
     },
     {
       name: 'Details calls the host once',

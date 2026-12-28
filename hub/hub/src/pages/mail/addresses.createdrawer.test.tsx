@@ -11,11 +11,14 @@
 //   - the Remove-in-All-realms band sits below the setup steps; no duplicate DKIM note; failing steps carry a warning;
 //   - a verified domain whose mail already arrives says only the signing records are left;
 //   - the Home widget's Create mailbox opens the drawer; catch-all preselects the default mailbox; the subdomain drawer's
-//     domain choice is locked with its name; Add domain has a subtitle and its Add says what it waits for.
+//     domain choice is locked with its name; Add domain has a subtitle and its Add says what it waits for;
+//   - a create that answers late leaves the drawer opened meanwhile as it is; leaving a new address asks when anything was
+//     typed or chosen.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, cleanup, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, fixtureWorld, reply } from '@core';
 import type { ShellData } from '@kit';
+import kitStrings from '@kit/strings.en.json';
 import { MB_MAIN, PD_MAIN, PD_TWO, world } from './fixtures';
 import { domainStepState, parseDomain, type Domain } from './logic';
 import page from './page';
@@ -90,6 +93,75 @@ describe('Show all realms inside a create drawer', () => {
     await userEvent.click(await within(d).findByRole('button', { name: strings['realm.showAll'] }, WAIT));
     await waitFor(() => expect(r.router.state.location.search).toMatchObject({ open_realm: 'all', new: 'subdomain' }), WAIT);
     expect(shell.setRealm).not.toHaveBeenCalled();
+    cleanup();
+  });
+});
+
+describe('a create that answers late', () => {
+  for (const [kind, title, route] of [['mailbox', 'addr.newMailbox', routes.mailboxAdd], ['alias', 'addr.newAlias', routes.addressAdd]] as const) {
+    it(`the ${kind}'s answer leaves the throwaway drawer opened meanwhile, and what was typed there, as it is`, async () => {
+      let answer!: () => void;
+      const gate = new Promise<void>((res) => { answer = res; });
+      const sent: unknown[] = [];
+      const slow = reply(route, async (q) => { sent.push(q.body); await gate; return answers.ok({ id: 'ad00000000000000000000aa', address: `desk@${PD_MAIN.name}` }); });
+      const r = await renderPage(page, { path: `/mail/addresses?new=${kind}`, rules: [slow] });
+      const d = await screen.findByRole('dialog', { name: new RegExp(strings[title]) }, WAIT);
+      await userEvent.type(within(d).getByRole('textbox', { name: strings['addr.local'] }), 'desk');
+      const create = within(d).getByRole('button', { name: strings['addr.create'] });
+      await waitFor(() => expect(isOff(create)).toBe(false), WAIT);
+      await userEvent.click(create);
+      await waitFor(() => expect(sent).toHaveLength(1), WAIT);
+
+      await act(async () => { await r.router.navigate({ href: '/mail/addresses?new=throwaway' } as never); });
+      const other = await screen.findByRole('dialog', { name: new RegExp(strings['addr.newThrowaway']) }, WAIT);
+      const label = within(other).getByRole('textbox', { name: strings['addr.label'] }) as HTMLInputElement;
+      expect(label.value).toBe('');
+      await userEvent.type(label, 'Shop');
+      await act(async () => { answer(); await gate; await new Promise((res) => setTimeout(res, 300)); });
+      expect(r.router.state.location.search).toMatchObject({ new: 'throwaway' });
+      expect(screen.getByRole('dialog', { name: new RegExp(strings['addr.newThrowaway']) })).toBeInTheDocument();
+      expect((screen.getByRole('textbox', { name: strings['addr.label'] }) as HTMLInputElement).value).toBe('Shop');
+      cleanup();
+    });
+  }
+});
+
+describe('leaving a new address', () => {
+  const pick = async (d: HTMLElement, field: string, option: RegExp) => {
+    await userEvent.click(within(d).getByRole('button', { name: new RegExp(field) }));
+    await userEvent.click(await screen.findByRole('option', { name: option }, WAIT));
+  };
+  const open = async () => {
+    await renderPage(page, { path: '/mail/addresses?new=throwaway' });
+    const d = await screen.findByRole('dialog', { name: new RegExp(strings['addr.newThrowaway']) }, WAIT);
+    await within(d).findByRole('button', { name: new RegExp(strings['addr.mailbox']) }, WAIT);
+    return d;
+  };
+
+  it('asks when only the day it stops working was chosen', async () => {
+    const d = await open();
+    await pick(d, strings['addr.expires'], new RegExp(`^${strings['addr.days_other'].replace('{{count}}', '30')}`));
+    await userEvent.keyboard('{Escape}');
+    expect(await screen.findByText(kitStrings['drawer.discardAsk'], undefined, WAIT)).toBeInTheDocument();
+    cleanup();
+  });
+
+  it('asks when only another mailbox was chosen', async () => {
+    const d = await open();
+    const box = within(d).getByRole('button', { name: new RegExp(strings['addr.mailbox']) });
+    await userEvent.click(box);
+    const others = (await screen.findAllByRole('option', undefined, WAIT)).filter((o) => o.getAttribute('aria-selected') !== 'true');
+    await userEvent.click(others[0]!);
+    await userEvent.keyboard('{Escape}');
+    expect(await screen.findByText(kitStrings['drawer.discardAsk'], undefined, WAIT)).toBeInTheDocument();
+    cleanup();
+  });
+
+  it('nothing typed or chosen: it closes at once', async () => {
+    await open();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: new RegExp(strings['addr.newThrowaway']) })).toBeNull(), WAIT);
+    expect(screen.queryByText(kitStrings['drawer.discardAsk'])).toBeNull();
     cleanup();
   });
 });

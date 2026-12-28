@@ -26,7 +26,7 @@ import { useDisabledPressRef } from './disabledPress';
 import { Spinner } from '../states/Spinner';
 import s from './Button.module.css';
 import { BULLETS, leaksAddress, maskedLabel, safeShown, secretHref, webAddress } from './Link.pure';
-import { type ButtonSize, type ButtonTone, type ButtonVariant, type ChipVariant, type SoftOwn, TOOLTIP_DELAY_MS, anchorProps, buttonLook, chipFor, cx, joinDescribedBy, softDisabled, softDisabledProps } from './Button.pure';
+import { type ButtonSize, type ButtonTone, type ButtonVariant, type ChipVariant, type SoftOwn, TOOLTIP_DELAY_MS, anchorProps, buttonLook, chipFor, cx, joinDescribedBy, passKeys, softDisabled, softDisabledProps } from './Button.pure';
 
 // The pure rules live in Button.pure.ts (shared with the terminal); their names stay importable from here.
 export { SOFT_DISABLED_PROPS, TOOLTIP_DELAY_MS, anchorProps, buttonLook, chipFor, cx, isChipVariant, softDisabled, softDisabledProps } from './Button.pure';
@@ -379,6 +379,7 @@ export function Button({
   const el = (
     <AriaButton
       {...rest}
+      onKeyDown={passKeys(rest.onKeyDown)}
       ref={elRef}
       isDisabled={isDisabled && !busy}
       isPending={busy}
@@ -653,6 +654,7 @@ export function IconButton({
     <TooltipTrigger delay={TOOLTIP_DELAY_MS} closeDelay={0} isOpen={tip.open} onOpenChange={tip.setOpen}>
       <AriaButton
         {...rest}
+        onKeyDown={passKeys(rest.onKeyDown)}
         isDisabled={isDisabled && !busy}
         isPending={busy}
         {...(soft ? softDisabledProps(rest) : {})}

@@ -12,6 +12,8 @@
   "pause.title": "Diesen Loop pausieren?",
   "pause.effect": "Er läuft erst weiter, wenn du ihn fortsetzt.",
   "pause.note": "Wenn niemand den Chat geöffnet hat, wird er möglicherweise geschlossen. Damit endet auch der Loop.",
+  "run.title": "Diesen Loop jetzt ausführen?",
+  "run.effect": "Dadurch wird der Loop auch wieder aktiviert.",
   "delete.title": "Diesen Loop löschen?",
   "delete.effect": "Der Loop stoppt und wird entfernt. Sein Chat bleibt erhalten.",
   "extend.title": "Endzeit dieses Loops ändern",

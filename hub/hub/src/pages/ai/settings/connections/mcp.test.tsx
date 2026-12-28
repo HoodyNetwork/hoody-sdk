@@ -10,7 +10,7 @@ import { createBrowserHistory, createMemoryHistory, createRootRoute, createRoute
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { heldChanges, queryClient, useCurrentComputer, useRealms } from '@core';
+import { heldChanges, queryClient, switchLosses, useCurrentComputer, useRealms } from '@core';
 import { boot, calls, onFetch, settle, type Reply } from '@core/test/env';
 import type { LeaseHandle, LeaseManager, LeaseRef } from '@kit';
 import { useState } from 'react';
@@ -425,6 +425,16 @@ describe('the settings session', () => {
     expect(await screen.findByText(strings.lost)).toBeInTheDocument();
     expect(created).toBe(2);
   });
+
+  it('an answer that is not a server list shows none of it, and Try again reads the list again', async () => {
+    over.list = () => ({ status: 200, body: { status: 'ok' } });
+    await show();
+    expect(await screen.findByText(strings['unreadable.title'])).toBeInTheDocument();
+    over.list = undefined;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(/^pg$/)).toBeInTheDocument();
+    expect(screen.queryByText(strings['unreadable.title'])).toBeNull();
+  });
 });
 
 describe('names, never values', () => {
@@ -498,6 +508,8 @@ describe('changes', () => {
     onTestFinished(() => { router.history.destroy(); window.history.replaceState(null, '', start); });
     await fillAdd({ name: 'files', command: 'npx' });
     await confirmDialog();
+    // A realm switch and a sign-out ask about it here too.
+    expect(switchLosses()).toEqual([overlayWords.unsavedLoss]);
     await act(async () => { window.history.back(); });
     await flush();
     expect(router.state.location.pathname).toBe('/ai/connections');

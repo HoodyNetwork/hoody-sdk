@@ -30,8 +30,8 @@ async function plate(root: { usage: number; total: number }, plan: 'named' | 'no
 describe('Show usage without a disk size', () => {
   it('on a dedicated server the figure is what is used of the server\'s disk', async () => {
     const section = await plate({ usage: 46_256_128, total: 0 }, 'none');
-    expect(section.textContent).toContain(strings['usage.ofServer'].replace('{{used}}', '44 MB'));
-    expect(section.textContent).not.toContain('0 GB of 0 GB');
+    expect(section.textContent).toContain(strings['usage.ofServer'].replace('{{used}}', '44\u00a0MB'));
+    expect(section.textContent).not.toMatch(/\b0\s*GB of 0\s*GB/);
     // The Storage tab reads the same answer.
     await userEvent.click(screen.getByRole('tab', { name: strings['tab.storage'] }));
     expect(await screen.findByText(storage['glance.disk.ofServer'].replace('{{used}}', '44 MB'), undefined, T)).toBeInTheDocument();
@@ -39,14 +39,14 @@ describe('Show usage without a disk size', () => {
 
   it('with a size named by the plan the use stands beside it, without a share', async () => {
     const section = await plate({ usage: 46_256_128, total: 0 });
-    expect(section.textContent).toContain('44 MB');
-    expect(section.textContent).not.toContain('0 GB of 0 GB');
+    expect(section.textContent).toContain('44\u00a0MB');
+    expect(section.textContent).not.toMatch(/\b0\s*GB of 0\s*GB/);
     expect(section.textContent).not.toMatch(/—\s*0 GB/);
   }, 40000);
 
   it('0 of 0 is not a reading: no number is shown for it', async () => {
     const section = await plate({ usage: 0, total: 0 }, 'none');
-    expect(section.textContent).not.toContain('0 GB of 0 GB');
+    expect(section.textContent).not.toMatch(/\b0\s*GB of 0\s*GB/);
     expect(section.textContent).not.toContain(strings['usage.ofServer'].replace('{{used}} ', ''));
     await userEvent.click(screen.getByRole('tab', { name: strings['tab.storage'] }));
     expect(await screen.findByText(storage['glance.disk'], undefined, T)).toBeInTheDocument();
@@ -55,7 +55,7 @@ describe('Show usage without a disk size', () => {
 
   it('with a size the figure stays used of total, with its meter', async () => {
     const section = await plate({ usage: 10 * GB, total: 40 * GB });
-    expect(section.textContent).toContain('10 GB of 40 GB');
+    expect(section.textContent).toContain('10\u00a0GB of 40\u00a0GB');
     expect(within(section).getByRole('meter', { name: strings['usage.disk'].replace('{{pct}}', '25') })).toBeInTheDocument();
   }, 40000);
 });

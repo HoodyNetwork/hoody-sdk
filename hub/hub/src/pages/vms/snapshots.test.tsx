@@ -4,6 +4,7 @@
 import { act, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { findDialog } from '@app/testing.either';
 import { heldChanges } from '@core';
+import overlayStrings from '@kit/overlays/strings.en.json';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 // fixtures.ts first: it imports fixtures.snap and calls its states(), so it must start the cycle.
 import './fixtures';
@@ -140,6 +141,38 @@ describe('take', () => {
     expect(await screen.findByText(strings['snap.take.done'], undefined, WAIT)).toBeInTheDocument();
     expect(await screen.findByText('before-update', undefined, WAIT)).toBeInTheDocument();
     expect(held()).toEqual([]);
+  });
+
+  it('Esc asks before a label of one\'s own goes; the suggested one, or none, goes without a question', async () => {
+    await renderPage(page, { state: 'snap-many', path: STOPPED });
+    const title = say('snap.take.title', { vm: 'win11' });
+    const closed = () => waitFor(() => expect(screen.queryByRole('dialog', { name: title })).toBeNull(), WAIT);
+    await ready();
+    await userEvent.click(await button(strings['snap.take.open']));
+    await dialog(title);
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    const drawer = await take('before-update');
+    await userEvent.keyboard('{Escape}');
+    expect(await within(drawer).findByText(overlayStrings.discardAsk, undefined, WAIT)).toBeInTheDocument();
+    await userEvent.click(within(drawer).getByRole('button', { name: overlayStrings.keepEditing }));
+    const field = within(drawer).getByRole('textbox', { name: strings['snap.take.field'] });
+    expect(field).toHaveValue('before-update');
+    await userEvent.clear(field);
+    await userEvent.click(field);
+    await userEvent.keyboard('{Escape}');
+    await closed();
+  });
+
+  it('an address of this VM without the tab asks as well, before it takes the label', async () => {
+    const r = await renderPage(page, { state: 'snap-many', path: STOPPED });
+    const drawer = await take('before-update');
+    // Not awaited: the step waits for the answer to the question.
+    await act(async () => { void r.router.navigate({ href: '/vms/win11' } as never); });
+    expect(await within(drawer).findByText(overlayStrings.discardAsk, undefined, WAIT)).toBeInTheDocument();
+    expect(r.router.state.location.search).toMatchObject({ tab: 'snapshots' });
+    await userEvent.click(within(drawer).getByRole('button', { name: overlayStrings.keepEditing }));
+    expect(within(drawer).getByRole('textbox', { name: strings['snap.take.field'] })).toHaveValue('before-update');
   });
 
   it('a label the list holds, or one that breaks the rule, is never sent', async () => {

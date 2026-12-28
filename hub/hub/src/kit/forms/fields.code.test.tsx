@@ -25,6 +25,13 @@ describe('TextField: the direction of what is typed', () => {
     rerender(field('/usr'));
     expect(box('Command')).toHaveAttribute('dir', 'ltr');
   });
+  it('words before the value stay beside it: the box reads from the left with it, and as the page does while it is empty', () => {
+    const field = (value: string) => <TextField label="Command" mono prefix="/" value={value} placeholder="مثال: نشر" onChange={() => {}} />;
+    const { rerender } = render(field(''));
+    expect(screen.getByText('/').parentElement).not.toHaveAttribute('dir');
+    rerender(field('release-check'));
+    expect(screen.getByText('/').parentElement).toHaveAttribute('dir', 'ltr');
+  });
   it('words are not code: a line keeps the page’s direction, a filled large box its own', () => {
     render(<><TextField label="Name" value="atlas" onChange={() => {}} /><TextField label="Note" multiline value="مرحبا" onChange={() => {}} /><TextField label="Empty note" multiline value="" onChange={() => {}} /></>);
     expect(box('Name')).not.toHaveAttribute('dir');

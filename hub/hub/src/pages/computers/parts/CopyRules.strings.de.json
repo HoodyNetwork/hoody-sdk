@@ -1,0 +1,16 @@
+{
+  "group": "Auch kopieren",
+  "group.now": "Auch kopieren (Stand jetzt, nicht der des Snapshots)",
+  "firewall": "Firewall-Regeln",
+  "firewall.on": "Gesperrter Internetzugang bleibt auf der Kopie gesperrt, sonst schlägt die Kopie fehl.",
+  "firewall.off": "Was die Firewall blockiert, ist auf der Kopie offen, auch der Internetzugang.",
+  "firewall.cannot": "Mit dieser Anmeldung kannst du keine Firewall-Regeln kopieren: Was sie blockieren, ist auf der Kopie offen.",
+  "network": "Netzwerkeinstellung (Proxy oder Sperre)",
+  "network.on": "Der Autostart geht aus: Schalte ihn ein, sobald die Kopie läuft. Lässt sich die Einstellung nicht kopieren, startet die Kopie nicht.",
+  "network.off": "Die Kopie geht direkt ins Internet.",
+  "network.cannot": "Mit dieser Anmeldung kannst du keinen Proxy und keine Sperre kopieren: Die Kopie hat dann keine.",
+  "failed.again": "Wenn es wieder fehlschlägt",
+  "failed.why": "Die Firewall-Regeln können der Grund sein: Du kannst ohne sie kopieren, aber dann ist auf der Kopie nichts gesperrt, bis du es dort einstellst.",
+  "reading": "Netzwerkeinstellung wird geladen …",
+  "leave": "Was du hier geändert hast, wird nicht gespeichert. Nach dem Erstellen des Projekts öffnet sich dieses Formular erneut, um {{name}} zu kopieren."
+}

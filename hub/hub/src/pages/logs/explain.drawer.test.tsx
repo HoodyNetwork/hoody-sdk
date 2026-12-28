@@ -14,13 +14,13 @@ const t = ((k: string, o?: Record<string, unknown>) => (table[k] ?? k).replace(/
 function flowOf(over: Partial<ExplainView>, live?: { set: (o: Partial<ExplainView>) => void }): ExplainFlow {
   let v: ExplainView = {
     subject: 's', name: null, text: 'THE EXACT TEXT', system: 'y', fewer: null, loading: false, rows: [{ spec: 'p/a', label: 'Alpha', ready: 'ready', price: null }],
-    pick: 'p/a', label: 'Alpha', ready: 'ready', choice: null, rules: providers.rulesFor('explain'), defaultSpec: null,
+    pick: 'p/a', levels: [], level: '', label: 'Alpha', ready: 'ready', choice: null, rules: providers.rulesFor('explain'), defaultSpec: null,
     cost: ['cost.free', {}], note: null, picker: false, busy: false, asked: false, out: null, closed: false, ...over,
   } as ExplainView;
   const fns = new Set<() => void>();
   if (live) live.set = (o) => { v = { ...v, ...o } as ExplainView; fns.forEach((f) => f()); };
   return {
-    get: () => v, subscribe: (fn) => { fns.add(fn); return () => { fns.delete(fn); }; }, start() {}, choose() {}, consent() {}, setEvidence() {}, costOf: () => ['cost.unknown'], togglePicker() {}, ask() {}, close() {},
+    get: () => v, subscribe: (fn) => { fns.add(fn); return () => { fns.delete(fn); }; }, start() {}, choose() {}, setLevel() {}, consent() {}, setEvidence() {}, costOf: () => ['cost.unknown'], togglePicker() {}, ask() {}, close() {},
     session: {} as never,
   };
 }

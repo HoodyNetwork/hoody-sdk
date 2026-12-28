@@ -36,6 +36,7 @@ afterEach(() => { placeWait.ms = was; });
 
 describe('Get a computer while the servers do not answer', () => {
   it('as it opens: loading, then "could not load" with Try again, which reads them again and brings the server', async () => {
+    placeWait.ms = 5000; // long enough to see "Loading servers…" on a slow computer too
     const list = servers(() => READY);
     const d = await open([list.rule]);
     await within(d).findAllByText(strings['create.waitServers'], {}, WAIT);

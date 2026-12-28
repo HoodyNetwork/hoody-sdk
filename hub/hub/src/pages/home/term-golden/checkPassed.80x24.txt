@@ -4,10 +4,11 @@
 
  ── Start here ───────────────────────────────────────────────── 0 of 3 done ─█
  1 Claim your server                                                          █
-   In progress                                                                █
+   In progress. Don’t want to wait?                                           █
+    Get a shared plan                                                         █
  2 Open your computer  After your server is there                             █
  3 Make your first Bot  The last step                                         █
- ── You passed the check ─────────────────────────────────────────────────────█
+ ── You passed the check ─────────────────────────────────────────────────────
  You’re in line for a free server. There’s nothing else to do.
 
  │ @ We'll email you when your server is ready.
@@ -18,7 +19,6 @@
 
  Linux desktop · Terminal · Files · Bots · AI · Web addresses
 
- ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌─────────────────────────────────┐
- ┃ Shared plan              · Plus ┃  │ Bare metal   · Instant delivery │
- ┃ Your own Computers+Bots on a    ┃  │ A whole machine for you alone.  │
+ ┌─────────────────────────────────┐  ┌─────────────────────────────────┐
+ │ Shared plan              · Plus │  │ Bare metal   · Instant delivery │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

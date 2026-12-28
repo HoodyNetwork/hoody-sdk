@@ -26,6 +26,6 @@ export const snapshotRoutes = {
   rename: defineRoute({ method: 'PATCH', path: '/computers/:id/snapshots/:name/alias', scope: 'realm', query: ['expected_created_at'], body: ['alias'], refuses: NOT_APPLIED }),
   copyFrom: defineRoute({
     method: 'POST', path: '/computers/:id/copy', scope: 'realm',
-    body: ['name', 'target_project_id', 'target_server_id', 'source_snapshot', 'source_snapshot_created_at'], refuses: NOT_APPLIED,
+    body: ['name', 'target_project_id', 'target_server_id', 'source_snapshot', 'source_snapshot_created_at', 'copy_firewall_rules', 'copy_network_rules'], refuses: NOT_APPLIED,
   }),
 } as const;

@@ -10,6 +10,9 @@ import { gotoHub } from '@app/e2e';
 import strings from './strings.en.json';
 import ts from './Transfer.strings.en.json';
 
+// Two panes beside the list of places: wide enough for each to be a table with its boxes.
+test.use({ viewport: { width: 1600, height: 900 } });
+
 const KEY = process.platform === 'darwin' ? 'Option' : 'Ctrl';
 const two = (bp: string) => `/files?a=atlas.00a1&ap=%2Fhome%2Fada&b=atlas.00a1&bp=${encodeURIComponent(bp)}`;
 const pane = (page: Page, k: 'a' | 'b') => page.getByRole('region', { name: strings[k === 'a' ? 'pane.a' : 'pane.b'] });

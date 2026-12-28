@@ -5,18 +5,18 @@
 ▌Bots                  │
  Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
  Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
- Board                 │                                                           Direct message 19 days ago [Copy]
- Demo                  │                                            Do that, but ask me before restarting anything.
- Vault                 │
-                       │    │ i Not answered                                                            19 days ago
-On atlas ▾             │    │ Claude was not ready, so this message was not answered.
- Programs              │    │ ▸ Advanced details
- Schedules             │
- Scripts               │    │ ✗ Something failed                                                        19 days ago
- Logs                  │    │ Claude Code on the Bot's computer can't take the Bot's own instructions, so the turn
- Tunnels               │    │ did not start. Update Claude Code (or the Hoody agent) on the Bot's computer, then
- Notes                 │    │ send it again. Or choose another model in the Bot's settings. Anything it did earlier
- AI    Waiting for you │    │ in this turn may have gone through: check before repeating it.
+ Board                 │
+ Demo                  │                                                           Direct message 19 days ago [Copy]
+ Vault                 │                                            Do that, but ask me before restarting anything.
+                       │
+On atlas ▾             │    │ i Not answered                                                            19 days ago
+ Programs              │    │ Claude was not ready, so this message was not answered.
+ Schedules             │    │ ▸ Advanced details
+ Scripts               │
+ Logs                  │    │ ✗ Something failed                                                        19 days ago
+ Tunnels               │    │ Claude Code on the Bot's computer can't take the Bot's own instructions, so the turn
+ Notes                 │    │ did not start. Update Claude Code (or the Hoody agent) on the Bot's computer, then
+ AI    Waiting for you │    │ send it again. Or choose another model in the Bot's settings.
  VMs                   │    │ ▸ Advanced details
                        │    ┌─ ! Needs you ────────────────────────────────────────────────────────────────────────┐
                        │    │  Chief asks for your OK                                                              │
@@ -33,7 +33,7 @@ Account                │    │ ▸ Why am I asked?                           
  Account               │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
                        │    │ Message the Bot                                                                      │  █
  + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
- Guide                 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
+ Guide                 │    [Default]                                     Write a message first.  [⇗ Talk]  [Send ↵]  █
  Support             2 │    Enter send · Alt+Enter or Ctrl+J new line · PgUp scroll                                   █
                        │                                                                                              █
 hub.example.test       │                                                                                              █

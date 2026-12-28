@@ -250,7 +250,8 @@ describe('AgentsView', () => {
     await userEvent.click(rowOf(/narrow/));
     expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(['narrow']);
     expect(tools()).toEqual(['tools narrow']);
-    expect(within(detail()).queryByText(strings['list.default'])).toBeNull();
+    // Its mark as the default agent; the list of thinking levels has a Default of its own.
+    expect(within(detail()).queryByText(strings['list.default'], { ignore: 'script, style, .optionLabel' })).toBeNull();
     await userEvent.click(rowOf(/reviewer/));
     expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(['reviewer']);
     expect(tools()).toEqual(['tools reviewer']);

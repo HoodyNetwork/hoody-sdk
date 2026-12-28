@@ -173,12 +173,12 @@ describe('the lazy session in front of the live half', () => {
     let release!: (m: typeof Live) => void;
     const s = lazySession(new Promise((r) => { release = r; }), core);
     const first = s.send('a', 'acme/small');
-    const second = s.send('b', 'acme/small');
+    const second = s.send('b', 'acme/small', 'high');
     release(mod);
     expect(await first).toEqual({ k: 'stale' });
     await second;
     expect(inner.send).toHaveBeenCalledTimes(1);
-    expect(inner.send).toHaveBeenCalledWith('b', 'acme/small');
+    expect(inner.send).toHaveBeenCalledWith('b', 'acme/small', 'high');
   });
   it('a send takes its scope when pressed: a target, realm or account change while the live half loads drops it unsent', async () => {
     for (const change of ['watch', 'ctx', 'epoch'] as const) {

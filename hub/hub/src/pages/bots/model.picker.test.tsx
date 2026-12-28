@@ -6,6 +6,7 @@
 // Agent's default, and picking it saves model ''.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { answer, formGone, formOf, step, WAIT } from '@app/testing.kept';
 import type * as Fixtures from '@app/fixtures';
 import type * as Core from '@core';
 import { capture, handoff, type providers } from '@core';
@@ -15,6 +16,10 @@ import { registerTargets, type ModelRow } from './data';
 import { chooserComputer } from './model-adapters';
 import page from './page';
 import strings from './strings.en.json';
+
+const SETTINGS = new RegExp(`^${strings['settings.title'].split('{{')[0]!.trim()}`);
+/** A section of the open Settings, pressed in its menu as a person does: only that keeps every section's words without a question. */
+const section = async (name: string) => userEvent.click((await within(await formOf(SETTINGS)).findAllByText(name, undefined, WAIT))[0]!);
 
 type Settled = providers.Settled<unknown>;
 const ok = (body: unknown): Settled => ({ ok: true, body });
@@ -441,7 +446,10 @@ describe('the trip back, taken once and found again by browser Back', () => {
     const id = trip('c-cinder', { kind: 'settings', botKey: SCOUT, uid: SCOUT_UID, revision: 3, name: 'Scout', role: 'Watches deploys and reports failures', instructions: 'Typed before the trip.', rules: '' }, href);
     await go(r, `${href}&handoff=${id}`);
     expect(await screen.findByDisplayValue('Typed before the trip.', undefined, { timeout: 8000 })).toBeInTheDocument();
-    await go(r, `/bots?sel=${encodeURIComponent(SCOUT)}`);
+    // What came back is unsaved: Settings asks before it closes.
+    await step(r, `/bots?sel=${encodeURIComponent(SCOUT)}`);
+    await answer('discard');
+    await formGone(SETTINGS);
     await go(r, href);
     expect(await screen.findByDisplayValue(/Be brief and kind/, undefined, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.queryByDisplayValue('Typed before the trip.')).toBeNull();
@@ -533,14 +541,14 @@ describe('the trip back, taken once and found again by browser Back', () => {
     const box = await screen.findByRole('textbox', { name: strings['behaviour.instructions'] }, { timeout: 8000 });
     await userEvent.clear(box);
     await userEvent.type(box, 'Typed before the trip.');
-    await go(r, `/bots?sel=${encodeURIComponent(SCOUT)}&settings=model`);
+    await section(strings['model.title']);
     await openChooser(document.body);
     await failedRead(document.body);
     await userEvent.click(screen.getByRole('button', { name: AI_WAY }));
     await waitFor(() => expect(r.router.state.location.pathname).not.toBe('/bots'));
     await act(async () => { r.router.history.back(); await r.router.load(); });
     await failedRead(document.body);
-    await go(r, `/bots?sel=${encodeURIComponent(SCOUT)}&settings=behaviour`);
+    await section(strings['behaviour.title']);
     expect(await screen.findByDisplayValue('Typed before the trip.', undefined, { timeout: 8000 })).toBeInTheDocument();
   });
 });

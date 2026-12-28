@@ -32,6 +32,9 @@ describe.skipIf(SPEC_AT === null)('snapshot routes are operations of the publish
       for (const k of route.query) expect(query, `query key ${k}`).toContain(k);
     });
   }
+});
+
+describe('snapshot routes as routes.ts writes them (no spec needed)', () => {
   it('pins the shape of the three routes added for restore, rename and keep-for', () => {
     expect(snapshotRoutes.restore).toMatchObject({ method: 'PATCH', path: '/computers/:id/snapshots/:name' });
     expect(snapshotRoutes.rename).toMatchObject({ method: 'PATCH', path: '/computers/:id/snapshots/:name/alias' });

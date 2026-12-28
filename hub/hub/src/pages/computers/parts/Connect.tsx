@@ -59,6 +59,7 @@ export function Connect({ c, canSshKey, onSshKey }: { c: Computer; canSshKey: bo
             isDisabled={!running}
             onPress={() => openOutside(u)}
             address={address}
+            {...(p === 'notifications' ? { about: t('connect.notificationsAbout'), aboutShown: true } : {})}
             meta={running ? <>{t('use.newTab')}<Icon name="external" size="sm" /></> : t(`state.${state}`)}
             actions={
               <ProgramActions c={c} url={u} what={what} reach={qrReachOf(slug)} board={{ program: p, session: boardSession(p) }} off={off} extra={p === 'files' ? mount.entries : []}>

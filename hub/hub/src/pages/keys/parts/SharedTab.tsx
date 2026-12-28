@@ -512,7 +512,7 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
           : null;
     const first = busy();
     if (first) return first;
-    const fresh = await freshList();
+    const fresh = await freshList({ own: true });
     if (fresh.error || !fresh.data) return { outcome: "failed" };
     const now = fresh.data.rows.find((x) => x.id === r.id);
     if (!now) return fresh.data.truncated ? { outcome: "failed" } : { ended: true };

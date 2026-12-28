@@ -25,10 +25,10 @@ const openClosed = async () => {
 
 describe('files questions', () => {
   it.each([
-    [transfersStrings['tab.browse'], '/files?a=atlas.00a1'],
-    [transfersStrings['tab.storage'], '/files?a=atlas.00a1&tab=storage'],
-    [transfersStrings['tab.transfers'], '/files?a=atlas.00a1&tab=transfers'],
-    [pcStrings['tab.pc'], '/files?a=atlas.00a1&tab=pc'],
+    [transfersStrings['tab.browse'], '/files?files=old&a=atlas.00a1'],
+    [transfersStrings['tab.storage'], '/files?files=old&a=atlas.00a1&tab=storage'],
+    [transfersStrings['tab.transfers'], '/files?files=old&a=atlas.00a1&tab=transfers'],
+    [pcStrings['tab.pc'], '/files?files=old&a=atlas.00a1&tab=pc'],
   ])('the %s tab, selected, has one closed "Questions" row; opened, it lists the six questions, each closed', async (name, path) => {
     await renderPage(page, { path });
     expect(await screen.findByRole('tab', { name, selected: true }, { timeout: 20_000 })).toBeInTheDocument();
@@ -37,7 +37,7 @@ describe('files questions', () => {
   }, 60_000);
 
   it('opening a question shows its answer', async () => {
-    await renderPage(page, { path: '/files?a=atlas.00a1' });
+    await renderPage(page, { path: '/files?files=old&a=atlas.00a1' });
     await openClosed();
     const btn = await screen.findByRole('button', { name: q('limits') }, { timeout: 20_000 });
     await userEvent.click(btn);

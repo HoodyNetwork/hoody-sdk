@@ -37,7 +37,7 @@
   "count_other": "{{count}} tâches",
   "noMatch": "Aucune tâche ne correspond.",
   "empty.title": "Aucune tâche pour le moment",
-  "empty.body": "Pour plus tard, comme mettre à jour la bannière des fêtes. Notez-le ou demandez à un agent. Le moment venu, appuyez sur Exécuter\u00a0: un agent le fait.",
+  "empty.body": "Pour plus tard, comme mettre à jour les dépendances. Notez-le ou demandez à un agent. Le moment venu, appuyez sur Exécuter\u00a0: un agent le fait.",
   "empty.open": "Il ne reste rien à faire",
   "empty.waiting": "Aucune action requise",
   "empty.running": "Aucun agent ne travaille sur une tâche en ce moment",

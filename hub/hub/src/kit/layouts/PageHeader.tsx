@@ -16,6 +16,7 @@ import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import { InfoTip, type InfoTipRow } from '../overlays/InfoTip';
 import { Tooltip } from '../overlays/Popover';
+import { PageArt, artVars, usePageArt } from './PageArt';
 import { InClampedSubtitle } from './subtitleScope';
 import s from './PageHeader.module.css';
 
@@ -107,8 +108,9 @@ export interface PageHeaderProps {
   menu?: ReactNode;
   /** The page's one primary action: last in the header, the floating button on phone width. */
   primary?: PrimaryAction;
-  /** A leading mark: an avatar, an icon tile or a drawing. The header sets its size and place (one square box for every
-   *  page), so a drawing fills its viewBox to the edge and brings no margin of its own. */
+  /** Left out, the head shows the page's own drawn object (PageArt, `art` in the page's manifest): a page never brings that
+   *  itself. Given only where the head is about one thing: a Bot's face, a realm's letter. The header sets its size and
+   *  place (one square box for every page), so a drawing fills its viewBox to the edge and brings no margin of its own. */
   leading?: ReactNode;
   /** 'lg' = the dashboard greeting (28 px); 'sm' = compact 56 px header (ListDetail with a selection). */
   size?: 'lg' | 'md' | 'sm';
@@ -197,6 +199,9 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   const [ref, narrow] = useNarrow<HTMLElement>();
+  // The page's own drawn object, on every page the same way; a head about one thing (a Bot, a named realm) shows that instead.
+  const pageArt = usePageArt();
+  const art = leading ? undefined : pageArt;
   // An off primary never floats: it stays in the header, in the flow, with its reason, and nothing hovers over rows it cannot act on.
   const fab = primary !== undefined && narrow && primaryAsFab && primary.isDisabled !== true;
   // The title row fits its own width: when the actions leave the title less than PAGE_TITLE_FLOOR (or the
@@ -215,9 +220,10 @@ export function PageHeader({
   return (
     <header ref={ref} className={cx(s.header, s[size], tabsFollow && s.tabsFollow, appearance === 'display' && s.display, className)}>
       {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} />}
-      <div ref={rowRef} className={cx(s.row, stacked && s.stacked)}>
+      <div ref={rowRef} className={cx(s.row, stacked && s.stacked)} style={art && artVars(art)}>
         {leading && <div className={s.leading}><span className={s.mark} data-head-mark="">{leading}</span></div>}
         <div className={s.titles} style={typeof title === 'string' ? ({ '--title-chars': title.length } as CSSProperties) : undefined}>
+          {art && <div className={s.art}><span className={s.artBox}><PageArt art={art} /></span></div>}
           <div className={s.titleLine}>
             <h1 className={s.title} dir={latinDir(title)} tabIndex={-1} data-hub-title="">
               <TitleText title={title} facts={titleFacts} />

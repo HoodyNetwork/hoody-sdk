@@ -109,7 +109,7 @@ test('a folder opens on click, its breadcrumb goes back, and the right pane keep
 
 test('on a phone one pane shows, with a From / To switch', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await gotoHub(page, '/files?a=atlas.00a1&b=cedar.00c3');
+  await gotoHub(page, '/files?files=old&a=atlas.00a1&b=cedar.00c3');
   await expect(table(page)).toBeVisible();
   await page.getByRole('radio', { name: strings['side.b'] }).click();
   await expect(page).toHaveURL(/[?&]side=b/);

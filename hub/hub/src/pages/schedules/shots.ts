@@ -8,6 +8,12 @@ type Spec = Shot & { act?: readonly Step[] };
 const A1 = '?sel=cron%3Auser%2Fa1';
 // Changes the schedule, then presses Save in the drawer.
 const SAVE = [{ click: 'css=[role=dialog] >> role=button[name=/Runs/]' }, { click: 'role=option[name="Weekdays"]' }, { click: 'css=[role=dialog] >> role=button[name="Save"]' }] as const;
+// A new command, every 15 minutes.
+const COMMAND = [
+  { click: 'css=[role=dialog] >> role=button[name=/^Who does it/]' }, { click: 'role=menuitemradio[name="Command"]' },
+  { fill: 'css=[role=dialog] input', text: 'rclone copy ~/photos remote:photos' },
+  { click: 'css=[role=dialog] >> role=button[name=/^When/]' }, { click: 'role=button[name="Every 15 minutes"]' },
+] as const;
 // Presses Run now in the inspector's footer (the table has hover buttons of the same name).
 const RUN = [{ click: 'role=button[name="Run now"] >> nth=-1' }] as const;
 const shots = [
@@ -35,8 +41,11 @@ const shots = [
   { name: 'no-computer', state: 'no-computer' },
   { name: 'history-empty', state: 'history-empty', path: A1 },
   { name: 'history-error', state: 'history-error', path: A1, act: [{ hover: 'role=button[name="Try again"]' }] },
+  // The names stay from the window's two old steps: empty, then a command ready to be created.
   { name: 'new-chooser', path: '?edit=new' },
-  { name: 'new-form', path: '?edit=new', act: [{ click: 'css=[role=dialog] button:has-text("Run a command")' }, { waitFor: 'Next runs' }] },
+  { name: 'new-form', path: '?edit=new', act: COMMAND },
+  { name: 'new-saved', path: '?edit=new', act: [...COMMAND, { click: 'css=[role=dialog] >> role=button[name="Create schedule"]' }, { waitFor: 'Schedule created' }] },
+  { name: 'new-saving', state: 'save-slow', path: '?edit=new', act: [...COMMAND, { click: 'css=[role=dialog] >> role=button[name="Create schedule"]' }, { waitFor: 'Saving' }] },
   { name: 'edit', path: '?edit=cron%3Auser%2Fa1', waitForText: 'Next runs' },
   { name: 'edit-weekly', path: '?edit=cron%3Auser%2Fa2', waitForText: 'Next runs' },
   { name: 'edit-preview-error', state: 'preview-error', path: '?edit=cron%3Auser%2Fa8', waitForText: 'Hour must be 0 to 23.' },

@@ -16,7 +16,30 @@ const show = (rows: readonly FormRow[], o: { loading?: boolean } = {}) => {
   render(<ModelRows label="Model" rows={rows} value={providers.FREE} onPick={onPick} onLook={onLook} {...o} />);
   return { onPick, onLook };
 };
-const with_ = (why: 'unread' | 'none'): FormRow[] => formRows(null, { chosen: providers.FREE, word: 'A model', free: 'Hoody Free' }).map((r) => (r.why ? { ...r, why } : r));
+const with_ = (why: 'unread' | 'none' | 'missing'): FormRow[] => formRows(null, { chosen: providers.FREE, word: 'A model', free: 'Hoody Free' }).map((r) => (r.why ? { ...r, why } : r));
+
+describe('how hard the chosen model thinks', () => {
+  const ROWS: FormRow[] = [{ spec: 'x/one', label: 'One', icon: 'ai', mark: 'none', state: 'ready' }, { spec: 'x/two', label: 'Two', icon: 'ai', mark: 'none', state: 'ready' }];
+  const LEVELS = { 'x/one': ['low', 'high'], 'x/two': ['medium'] } as const;
+  function Host({ under }: { under?: string }) {
+    const [value, setValue] = useState<keyof typeof LEVELS>('x/one');
+    return <ModelRows label="Model" rows={ROWS} value={value} onPick={(v) => setValue(v as keyof typeof LEVELS)} under={under} think={{ levels: LEVELS[value], value: '', onPick: () => undefined }} />;
+  }
+  const rowsWith = () => screen.getAllByRole('button', { name: /^Thinking: / }).map((b) => b.closest('[data-choice]')?.getAttribute('data-choice'));
+  it('stands in the chosen row alone, and in another one at once when that is chosen', async () => {
+    render(<Host />);
+    expect(rowsWith()).toEqual(['x/one']);
+    await userEvent.click(screen.getByRole('radio', { name: 'Two' }));
+    expect(rowsWith()).toEqual(['x/two']);
+    await userEvent.click(screen.getByRole('button', { name: /^Thinking: / }));
+    expect(screen.getAllByRole('menuitemradio')).toHaveLength(2);
+  });
+  it('stands under what that row says already (Signed in)', () => {
+    render(<Host under="Signed in" />);
+    const said = screen.getByText(/Signed in/);
+    expect(said.compareDocumentPosition(screen.getByRole('button', { name: /^Thinking: / })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
 
 describe('a row that cannot be connected now', () => {
   it('while the models are read all three stand there; a press on ChatGPT says so and chooses nothing', async () => {
@@ -58,6 +81,14 @@ describe('a row that cannot be connected now', () => {
     expect(lineOf('ChatGPT')).toBe(strings['row.chatgpt']);
     view.rerender(list(false));
     expect(live).toHaveTextContent(reason);
+  });
+
+  it('its program is not on the computer: a sentence of its own, no new read', async () => {
+    const missing = show(with_('missing'));
+    await userEvent.click(screen.getByRole('radio', { name: 'Gemini' }));
+    expect(lineOf('Gemini')).toBe('The program for Gemini is not installed on this computer yet.');
+    expect(missing.onLook).not.toHaveBeenCalled();
+    expect(missing.onPick).not.toHaveBeenCalled();
   });
 
   it('the agent does not offer it: the reason, no new read; the next row pressed says its own', async () => {

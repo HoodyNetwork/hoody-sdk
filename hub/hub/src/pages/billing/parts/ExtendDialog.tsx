@@ -25,6 +25,7 @@ import {
   followPageLink,
   formatDate,
   showToast,
+  useGateArm,
   useGo,
   usePageLink,
   usePathname,
@@ -127,6 +128,11 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
   useEffect(() => {
     if (seen === null && rental) setSeen(shownOf(rental));
   }, [seen, rental]);
+  // Another end or price in the place of the one shown takes no press for a moment: the second half of a double-click was meant for
+  // the one before. While the rental is not there, the last one still counts as the one before.
+  const drawn = useRef('');
+  if (rental) drawn.current = shownOf(rental).replaceAll(' ', '_');
+  const armed = useGateArm(drawn.current, { arrivals: false });
   const [pick, setPick] = useState<number | null>(() => {
     // Back from Add funds: the length that was picked (only if it is still offered, checked below).
     const d = Number(search.days);
@@ -290,7 +296,7 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
     if (paused) readWaiting.current?.();
   }, [paused]);
   const send = async () => {
-    if (sending.current || settling.current || finished.current || !rental || !picked || banned || held || waiting || block || gone || !mayExtend) return;
+    if (sending.current || settling.current || finished.current || !rental || !picked || banned || held || waiting || block || gone || !mayExtend || !armed()) return;
     sending.current = true;
     setBusy(true);
     try {

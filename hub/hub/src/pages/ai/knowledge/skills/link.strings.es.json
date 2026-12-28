@@ -1,0 +1,22 @@
+{
+  "title": "Habilidad desde un enlace",
+  "way": "O pega un enlace a una habilidad (GitHub, skills.sh o un sitio web)",
+  "get": "Obtener la habilidad de este enlace",
+  "field": "Enlace",
+  "show": "Mostrar la habilidad",
+  "need": "Pega primero un enlace.",
+  "bad.none": "Esto no es un enlace a una habilidad. Pega uno de GitHub, skills.sh o un sitio web.",
+  "bad.host": "No se pueden obtener habilidades de {{host}}. Abre su SKILL.md, copia el texto y crea con él una habilidad nueva.",
+  "bad.file": "Este enlace lleva a otro archivo. Pega el enlace a la carpeta de la habilidad o a su SKILL.md.",
+  "bad.page": "Esta página no es una habilidad. Abre el repositorio o la página de la habilidad y pega ese enlace.",
+  "missing": "El Hub de habilidades no puede obtener {{name}} de {{source}}",
+  "missing.why": "Puede ser privada, nueva, demasiado grande, un archivo comprimido o tener otro nombre allí.",
+  "none": "El Hub de habilidades no conoce habilidades de {{source}}. Abre el SKILL.md, copia el texto y crea con él una habilidad nueva.",
+  "pick": "Habilidades de {{source}}",
+  "offline": "No tienes conexión. El enlace se leerá en cuanto vuelva.",
+  "branch": "Rama {{branch}}: el Hub de habilidades puede tener otra copia.",
+  "folder": "Leída de otra carpeta que la de tu enlace: {{folder}}.",
+  "add": "Agregar habilidad",
+  "help": "Activada al momento. Los agentes solo ven su nombre hasta que confíes en ella.",
+  "replaceBody": "La habilidad que está en {{folder}} se elimina y esta ocupa su lugar, todavía sin confianza. No se puede deshacer."
+}

@@ -1,6 +1,10 @@
-// The dialog that deletes a computer says that the agents' memory goes with it, and only when that computer keeps it:
-// its own agent is asked for each realm it is in and for Global. Another computer keeps it, the computer is off, or no
-// answer comes: nothing is said, and the typed delete works as ever.
+// The dialog that deletes a computer says that the agents' memory goes with it. What is deleted can't be brought back, so
+// the rule is (changed 26 December 2026; before, everything but a yes was silence):
+//   - this computer keeps it: the line says that it is removed too;
+//   - nobody can say (it is off, its agent does not answer, refuses, takes long or says something else): the line says
+//     "if it is kept on this computer", with the way to be sure where there is one;
+//   - another computer keeps it, for every realm this one is in and for Global: nothing is said.
+// Its own agent is asked, once per realm. The typed delete works as ever and never waits for this.
 // A sample answer does not see which realm an agent call names; it says itself which realm it is about.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { answers, reply, type FixtureAnswer } from '@core';
@@ -12,9 +16,14 @@ import { memoryHereRoute, memoryIsHere } from './parts/MemoryHere.data';
 import strings from './strings.en.json';
 
 const LINE = strings['delete.c3'];
+const MAYBE_ON = strings['delete.c3.maybeOn'];
+const MAYBE_OFF = strings['delete.c3.maybeOff'];
+const ANY = [LINE, strings['delete.c3.maybe'], MAYBE_ON, MAYBE_OFF];
 const atlas = computers.find((c) => c.name === 'atlas')!;
 const borealis = computers.find((c) => c.name === 'borealis')!;
 const OWN = atlas.realm_ids![0]!;
+/** The realms atlas is asked about, in the order they are asked. */
+const REALMS = [...new Set(atlas.realm_ids!), 'global'];
 
 let asked: string[] = [];
 beforeEach(() => {
@@ -25,10 +34,10 @@ beforeEach(() => {
 const place = (over: Record<string, unknown>) =>
   answers.ok({ status: 'ok', datahost: { realm: 'global', state: 'leader', host: atlas.id, hosts: [], ...over } });
 
-async function open(name: string, answer: FixtureAnswer): Promise<HTMLElement> {
+async function open(name: string, answer: FixtureAnswer | ((nth: number) => FixtureAnswer)): Promise<HTMLElement> {
   const rule = reply(memoryHereRoute, (r) => {
     asked.push(String(r.target?.container.id));
-    return answer;
+    return typeof answer === 'function' ? (answer as (nth: number) => FixtureAnswer)(asked.length - 1) : answer;
   });
   await renderPage(page, { path: '/computers', rules: [rule] });
   const row = await waitFor(() => {
@@ -45,56 +54,75 @@ const armed = async (dialog: HTMLElement, name: string) => {
   await userEvent.type(within(dialog).getByRole('textbox'), name);
   expect(within(dialog).getByRole('button', { name: strings['delete.go'] })).toBeEnabled();
 };
+/** The one line about the memory that stands there, if any. */
+const said = (dialog: HTMLElement) => ANY.filter((line) => within(dialog).queryByText(line));
 
 describe('deleting a computer that keeps the agents’ memory', () => {
   it.each([['one of its realms', OWN], ['Global', 'global']])('says that the memory of %s is removed too', async (_, realm) => {
     const dialog = await open('atlas', place({ realm }));
     expect(await within(dialog).findByText(LINE)).toBeInTheDocument();
     // Its own agent, once per realm it is in and once for Global.
-    expect(asked).toEqual(Array.from({ length: atlas.realm_ids!.length + 1 }, () => atlas.id));
+    expect(asked).toEqual(REALMS.map(() => atlas.id));
     await armed(dialog, 'atlas');
+    expect(said(dialog)).toEqual([LINE]);
   }, 40000);
 
+  it('another computer keeps the memory of every realm it is in: nothing is said', async () => {
+    const dialog = await open('atlas', (nth) => place({ realm: REALMS[nth % REALMS.length], state: 'follower', host: borealis.id }));
+    await waitFor(() => expect(asked).toHaveLength(REALMS.length));
+    await armed(dialog, 'atlas');
+    // Longer than an answer may take before the dialog calls it not known.
+    await new Promise((r) => setTimeout(r, 2500));
+    expect(said(dialog)).toEqual([]);
+    expect(within(dialog).getByText(strings['delete.c2'])).toBeInTheDocument();
+  }, 40000);
+
+  // Not known is not no. Until 26 December 2026 the dialog said nothing in these cases, and people lost a memory unwarned.
   it.each([
-    ['another computer keeps it', place({ state: 'follower', host: borealis.id })],
+    ['only one of its realms is answered', (nth: number) => (nth === 0 ? place({ realm: REALMS[0], state: 'follower', host: borealis.id }) : answers.refused(500, 'SERVER_ERROR'))],
     ['the answer is about a realm it is not in', place({ realm: 'b'.repeat(24) })],
     ['its agent does not answer', answers.lost()],
     ['its agent refuses', answers.refused(500, 'SERVER_ERROR')],
     ['the answer is still on its way', answers.ok({}, 60_000)],
-  ] as const)('%s: says nothing about it, and the delete can be confirmed', async (_, answer) => {
+  ] as const)('%s: says "if it is kept here" and where to look, and the delete can be confirmed at once', async (_, answer) => {
     const dialog = await open('atlas', answer);
     await waitFor(() => expect(asked.length).toBeGreaterThan(0));
     await armed(dialog, 'atlas');
-    expect(within(dialog).queryByText(LINE)).toBeNull();
+    expect(await within(dialog).findByText(MAYBE_ON, undefined, { timeout: 15000 })).toBeInTheDocument();
+    expect(said(dialog)).toEqual([MAYBE_ON]);
     expect(within(dialog).getByText(strings['delete.c2'])).toBeInTheDocument();
   }, 40000);
 
-  it('a computer that is off is not asked', async () => {
+  // Off, it can't be asked: before, that too was silence, and computers that are off are the ones people delete.
+  it('a computer that is off is not asked; the dialog says "if it is kept here" and that starting it shows it', async () => {
     const off = computers.find((c) => c.status === 'stopped')!;
     const dialog = await open(off.name, place({ host: off.id }));
+    expect(said(dialog)).toEqual([MAYBE_OFF]);
     await armed(dialog, off.name);
     expect(asked).toEqual([]);
-    expect(within(dialog).queryByText(LINE)).toBeNull();
+    expect(said(dialog)).toEqual([MAYBE_OFF]);
   }, 40000);
 });
 
 describe('memoryIsHere: what the agent answers', () => {
   const at = { id: atlas.id, realm: OWN };
-  const said = (d: Record<string, unknown>) => ({ status: 'ok', datahost: { realm: OWN, state: 'leader', host: atlas.id, ...d } });
+  const answer = (d: Record<string, unknown>) => ({ status: 'ok', datahost: { realm: OWN, state: 'leader', host: atlas.id, ...d } });
   it.each([
-    ['it leads and is the host', said({}), true],
-    ['a store of its own', said({ state: 'local', host: '' }), true],
-    ['another computer is the host', said({ host: borealis.id }), false],
-    ['it reads it from another computer', said({ state: 'follower', host: borealis.id }), false],
-    ['it is named, but does not serve it', said({ state: 'unavailable' }), false],
-    ['still being chosen', said({ state: 'electing', host: '' }), false],
-    ['an answer about another realm', said({ realm: 'global' }), false],
-    ['no realm in the answer', said({ realm: undefined }), false],
-    ['a host that is no text', said({ host: 1 }), false],
-    ['a state that is no text', said({ state: true }), false],
-    ['no answer at all', null, false],
-    ['no datahost', { status: 'ok' }, false],
-    ['a datahost that is no object', { datahost: 'leader' }, false],
+    ['it leads and is the host', answer({}), 'yes'],
+    ['a store of its own', answer({ state: 'local', host: '' }), 'yes'],
+    ['another computer is the host', answer({ host: borealis.id }), 'no'],
+    ['it reads it from another computer', answer({ state: 'follower', host: borealis.id }), 'no'],
+    ['it follows, but names itself', answer({ state: 'follower' }), 'unknown'],
+    ['it is named, but does not serve it', answer({ state: 'unavailable' }), 'unknown'],
+    ['still being chosen', answer({ state: 'electing', host: '' }), 'unknown'],
+    ['still being chosen, with another one named', answer({ state: 'electing', host: borealis.id }), 'unknown'],
+    ['an answer about another realm', answer({ realm: 'global' }), 'unknown'],
+    ['no realm in the answer', answer({ realm: undefined }), 'unknown'],
+    ['a host that is no text', answer({ host: 1 }), 'unknown'],
+    ['a state that is no text', answer({ state: true }), 'unknown'],
+    ['no answer at all', null, 'unknown'],
+    ['no datahost', { status: 'ok' }, 'unknown'],
+    ['a datahost that is no object', { datahost: 'leader' }, 'unknown'],
   ] as const)('%s', (_, raw, want) => {
     expect(memoryIsHere(raw, at)).toBe(want);
   });

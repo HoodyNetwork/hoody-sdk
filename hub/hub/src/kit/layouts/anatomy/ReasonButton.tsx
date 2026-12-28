@@ -114,6 +114,7 @@ export function ReasonButton({ reason, children, name, variant = 'secondary', si
         }}
         onKeyDown={(e) => {
           if (e.key === 'Escape' && shown) {
+            e.preventDefault(); // this Escape closes the reason only, not the drawer around it (passKeys)
             clearTimeout(leaveTimer.current);
             setFocused(false);
             setHovered(false);

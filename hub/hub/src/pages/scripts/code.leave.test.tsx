@@ -3,6 +3,8 @@
 // for another one.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { switchLosses } from '@core';
+import overlayStrings from '@kit/overlays/strings.en.json';
 import kitStrings from '@kit/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
@@ -62,6 +64,16 @@ describe('leaving Scripts with typed code', () => {
     await go('/keys');
     expect(await asked()).toBeInTheDocument();
     expect(at().pathname).toBe('/scripts');
+  });
+
+  it('a realm switch and a sign-out know of it too, also from another script; not when nothing was typed', async () => {
+    const { go } = await open();
+    expect(switchLosses()).toEqual([overlayStrings.unsavedLoss]);
+    await go(`/scripts?sel=${OTHER}&tab=code`);
+    expect(switchLosses()).toEqual([overlayStrings.unsavedLoss]);
+    cleanup();
+    await open('');
+    expect(switchLosses()).toEqual([]);
   });
 
   it('code and settings both not saved: one question', async () => {

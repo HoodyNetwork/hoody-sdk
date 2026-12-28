@@ -4,7 +4,7 @@
 // lists only the groups it changes, and names the rights it adds and removes.
 import { Facts, FormSection, type useStrings } from "@kit";
 import type { ReactNode } from "react";
-import { bodyLeaves, bodyRights, leafOf, type Body, type EditGroup } from "../logic";
+import { bodyLeaves, bodyRights, leafOf, NO_EFFECT, type Body, type EditGroup } from "../logic";
 import type strings from "../strings.en.json";
 import type { Catalogue, Ends, NewKeyForm, Realm } from "../types";
 import { PlateRoom } from "./PlateRoom";
@@ -82,8 +82,9 @@ export function keyFacts(
       // Counted from the key as stored, never from the boxes: a right the list cannot show is still the key's.
       const was = o.held ?? o.cat.rights.filter((x) => o.before!.rights.includes(x));
       const now = body.permissions !== undefined ? bodyLeaves(body) : r.rights;
-      const adds = now.filter((x) => !was.includes(x));
-      const removes = was.filter((x) => !now.includes(x));
+      // A right that opens nothing is no change to name: a switch to Full sends it along with the rest of Full's tree.
+      const adds = now.filter((x) => !was.includes(x) && !NO_EFFECT.has(x));
+      const removes = was.filter((x) => !now.includes(x) && !NO_EFFECT.has(x));
       if (adds.length) push("adds", t("ed.adds"), adds.map((x) => rightName(t, x)).join(", "));
       if (removes.length) push("removes", t("ed.removes"), removes.map((x) => rightName(t, x)).join(", "));
     }

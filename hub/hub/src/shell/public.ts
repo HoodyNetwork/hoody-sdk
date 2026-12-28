@@ -12,6 +12,7 @@ export { usePageShortcuts, type PageShortcut } from './pageShortcuts';
 export { ComputerRequired, type ComputerRequiredProps } from './ComputerRequired';
 export { LinkedComputerPage, PickLinked, useLinkedComputer, usePickRow } from './LinkedComputer';
 export { useChromeHidden, type ChromeHiddenOptions } from './chrome';
+export { useEscBeforeFocusEnds, useFocusMode } from './focusMode';
 export { useKeepPage, usePageShown } from './pageHost';
 export { openCommandPalette, openShortcutsSheet } from './shortcutsOpen';
 export { pageShortcutId, type PageShortcutMod } from './pageShortcuts';

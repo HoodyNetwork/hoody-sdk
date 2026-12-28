@@ -4,37 +4,37 @@
  Files                 │
  Bots                  │  ── Start here ──────────────────────────────────────────────────────────────── 0 of 3 done ─█
  Email               3 │  1 Claim your server                                                                         █
- Domains               │    On the waiting list                                                                       █
- Board                 │  2 Open your computer  After your server is there                                            █
- Demo                  │  3 Make your first Bot  The last step                                                        █
- Vault                 │                                                                                              █
-                       │  ── You're on the list for a free server ────────────────────────────────────────────────────█
-On this computer       │  ● On the list                                                                               █
- Programs              │                                                                                              █
- Schedules             │  We'll add it to your account as soon as one is available. You can quit                      █
- Scripts               │  the Hub.                                                                                    █
- Logs                  │                                                                                              █
- Tunnels               │  │ ◷ There’s no wait estimate yet.                                                           █
- Notes                 │                                                                                              █
- AI                    │  │ @ We'll email you when your server is ready.                                              █
- VMs                   │                                                                                              █
-                       │  [Read the Guide]                                                                            █
+ Domains               │    On the waiting list. Don’t want to wait?                                                  █
+ Board                 │     Get a shared plan                                                                        █
+ Demo                  │  2 Open your computer  After your server is there                                            █
+ Vault                 │  3 Make your first Bot  The last step                                                        █
                        │                                                                                              █
-                       │  Skip the queue                                                                              ▀
+On this computer       │  ── You're on the list for a free server ────────────────────────────────────────────────────█
+ Programs              │  ● On the list                                                                               █
+ Schedules             │                                                                                              █
+ Scripts               │  We'll add it to your account as soon as one is available. You can quit                      █
+ Logs                  │  the Hub.                                                                                    █
+ Tunnels               │                                                                                              █
+ Notes                 │  │ ◷ There’s no wait estimate yet.                                                           █
+ AI                    │                                                                                              █
+ VMs                   │  │ @ We'll email you when your server is ready.                                              █
+                       │                                                                                              █
+                       │  [Read the Guide]                                                                            █
+                       │                                                                                              ▀
+                       │  Skip the queue
                        │  A paid plan adds a separate server. You keep your place on the free
                        │  list.
-                       │
-Account                │  Linux desktop · Terminal · Files · Bots · AI · Web addresses
- Plans & Billing       │
- Referrals             │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌─────────────────────────────────┐
- Keys and tokens       │  ┃ Shared plan              · Plus ┃  │ Bare metal   · Instant delivery │
- API                   │  ┃ Your own Computers+Bots on a    ┃  │ A whole machine for you alone.  │
- Notifications      26 │  ┃ shared machine.                 ┃  │ From $29.90 / month             │
- Account               │  ┃ From $10 / month                ┃  │ For 30 days, paid from your     │
-                       │  ┃ Paid monthly from your wallet   ┃  │ wallet                          │
- + Rent servers        │  ┃  Get a shared plan              ┃  │ [Rent a whole machine]          │
- Guide                 │  ┃ vCPU cores                    3 ┃  │ Cores                         4 │
- Support             2 │  ┃ Memory                     6 GB ┃  │ Memory                    32 GB │
-                       │  ┃ Disk                      75 GB ┃  │ Disk              2x 480 GB SSD │
-hub.example.test       │  ┃ Computers              Up to 12 ┃  │ Location         CA Beauharnois │
+Account                │
+ Plans & Billing       │  Linux desktop · Terminal · Files · Bots · AI · Web addresses
+ Referrals             │
+ Keys and tokens       │  ┌─────────────────────────────────┐  ┌─────────────────────────────────┐
+ API                   │  │ Shared plan              · Plus │  │ Bare metal   · Instant delivery │
+ Notifications      26 │  │ Your own Computers+Bots on a    │  │ A whole machine for you alone.  │
+ Account               │  │ shared machine.                 │  │ From $29.90 / month             │
+                       │  │ From $10 / month                │  │ For 30 days, paid from your     │
+ + Rent servers        │  │ Paid monthly from your wallet   │  │ wallet                          │
+ Guide                 │  │ [Get a shared plan]             │  │ [Rent a whole machine]          │
+ Support             2 │  │ vCPU cores                    3 │  │ Cores                         4 │
+                       │  │ Memory                     6 GB │  │ Memory                    32 GB │
+hub.example.test       │  │ Disk                      75 GB │  │ Disk              2x 480 GB SSD │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -3,7 +3,7 @@
 // pages read useContributions() from '@kit' and never import another page. Outside the shell
 // (page unit tests) the lists are empty.
 import { type ComponentType, createContext, type LazyExoticComponent, lazy, type ReactNode, useContext, useMemo } from 'react';
-import type { PageManifest } from '@kit/page';
+import type { PageManifest, TileViewProps } from '@kit/page';
 import { makeT } from '@kit/strings';
 
 export interface WidgetContribution {
@@ -35,7 +35,7 @@ export interface TileViewContribution {
   title: string;
   /** Lazy: wrap in <Suspense>. The same component object on every render. Renders the thing `target` names, and
    *  says by `onTarget` when it shows another one. */
-  Component: LazyExoticComponent<ComponentType<{ target: string; onTarget?: (target: string) => void }>>;
+  Component: LazyExoticComponent<ComponentType<TileViewProps>>;
   /** The contributing page's path. */
   href: string;
 }
@@ -64,7 +64,7 @@ const Ctx = createContext<readonly PageManifest[] | null>(null);
 type LazyCache<P = object> = Map<string, { load: unknown; Component: LazyExoticComponent<ComponentType<P>> }>;
 const widgetCache: LazyCache = new Map();
 const topBarCache: LazyCache = new Map();
-const tileViewCache: LazyCache<{ target: string; onTarget?: (target: string) => void }> = new Map();
+const tileViewCache: LazyCache<TileViewProps> = new Map();
 function lazyIn<P>(cache: LazyCache<P>, key: string, load: () => Promise<{ default: ComponentType<P> }>): LazyExoticComponent<ComponentType<P>> {
   const hit = cache.get(key);
   if (hit && hit.load === load) return hit.Component;

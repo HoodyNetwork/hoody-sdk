@@ -2,7 +2,7 @@
 // picker), the address with its live taken/general check, when it runs (UTC, with the local time beside it) and the
 // public link. The assistant's sign-in box sits here for the AI way. Pure presentation: the flow owns the draft and the
 // address check.
-import { AnatomySection, Band, ComputerPicker, InlineActions, PickerField, RadioGroup, RowNote, Select, Stack, StatusPill, SubSection, Switch, TextField, useStrings, type ComputerChoice, type ListMore } from '@kit';
+import { AnatomySection, Band, ComputerPicker, InlineActions, PickerField, RadioGroup, RowNote, Select, Stack, StatusPill, SubSection, Switch, TextField, useStrings, type ComputerChoice, type ListMore, type PickerAdd } from '@kit';
 import { useState, type ReactNode } from 'react';
 import { cronOk, localOf } from './StepWhere.pure';
 export { cronOk, localOf } from './StepWhere.pure';
@@ -30,6 +30,9 @@ export interface StepWhereProps {
   compId: string;
   computerName: string;
   onComputer: (id: string) => void;
+  /** "New computer", the picker's last line (the flow draws its form); `waits` says that the new one is still starting. */
+  add?: PickerAdd | undefined;
+  waits?: string | undefined;
   origin: string;
   route: string;
   onRoute: (v: string) => void;
@@ -100,9 +103,9 @@ export function StepWhere(p: StepWhereProps) {
       description={t('flow.where.lead')}
       notices={p.restored ? <Band size="table">{t('flow.where.restored')}</Band> : undefined}
     >
-      {p.computers.length > 1 ? (
-        <PickerField label={t('new.computer')}>
-          <ComputerPicker label={t('new.computer')} computers={p.computers} more={p.computersMore} value={p.compId} onChange={p.onComputer} />
+      {p.computers.length > 1 || (p.computers.length === 1 && p.add) ? (
+        <PickerField label={t('new.computer')} description={p.waits}>
+          <ComputerPicker label={t('new.computer')} computers={p.computers} more={p.computersMore} value={p.compId} onChange={p.onComputer} add={p.add} />
         </PickerField>
       ) : (
         <RowNote>{t(p.cantTake ? 'flow.where.onCantTake' : 'flow.where.on', { name: p.computerName })}</RowNote>

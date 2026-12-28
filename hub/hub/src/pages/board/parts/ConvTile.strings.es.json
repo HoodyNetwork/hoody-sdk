@@ -13,7 +13,7 @@
   "conv.clear.title": "¿Borrar esta conversación?",
   "conv.clear.body": "Se borrarán todos los mensajes de este chat, también para el agente. Esta acción no se puede deshacer.",
   "conv.clear.confirm": "Borrar",
-  "conv.clear.wait": "/clear espera a que termine la respuesta del agente. No se envió nada.",
+  "conv.clear.wait": "No se borró nada. Vuelve a enviar /clear cuando el agente haya terminado y no quede nada en espera.",
   "conv.clear.files": "Este chat tiene archivos adjuntos para el próximo mensaje. Quítalos primero en la página IA. No se envió nada.",
   "conv.stop.unknown": "Es posible que la solicitud para detener el turno ya se haya procesado. El chat indica cuándo termina el turno.",
   "conv.stop.refused": "No se detuvo el turno."

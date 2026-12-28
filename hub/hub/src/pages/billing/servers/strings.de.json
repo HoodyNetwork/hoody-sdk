@@ -117,7 +117,7 @@
   "term.days": "{{n}} Tage",
   "term.from": "{{amount}}",
   "term.hold_one": "Der Server bleibt nach Ablauf der Laufzeit {{count}} Tag für dich reserviert. Danach wird der Server wieder verfügbar und seine Daten werden gelöscht.",
-  "term.hold_other": "Der Server bleibt nach Ablauf der Laufzeit {{count}} Tage für dich reserviert. Danach wird der Server wieder verfügbar und seine Daten werden gelöscht.",
+  "term.hold_other": "Der Server bleibt nach Ablauf der Laufzeit {{count}} Tage für dich reserviert. Seine Computer laufen in den ersten 24 Stunden weiter und werden dann gestoppt, bis du die Miete verlängerst. Am Ende dieser Tage wird der Server wieder verfügbar und seine Daten werden gelöscht.",
   "term.hold.none": "Der Server bleibt nach Ablauf der Laufzeit nicht reserviert. Sobald sie endet, wird der Server wieder verfügbar und seine Daten werden gelöscht.",
   "term.after": "Nach der Laufzeit",
   "delivery.line.hours": "Lieferung innerhalb von {{n}} Stunden nach Zahlung.",

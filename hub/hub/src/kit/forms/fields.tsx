@@ -20,6 +20,7 @@ import {
   type TextFieldProps as AriaTextFieldProps,
 } from 'react-aria-components';
 import { IconButton, ReasonTip, cx, softDisabled, softDisabledProps, useReasonTip } from '../controls/Button';
+import { passKeys } from '../controls/Button.pure';
 import { SR_ONLY } from '../controls/SrOnly';
 import { hasRtl, latinDir } from '../data/latinDir';
 import { Icon } from '../icons';
@@ -114,8 +115,8 @@ export function TextField({ label, description, errorMessage, className, placeho
           // An Enter the caller's own handler already took (a popup's choice) is not the field's either. React Aria hands
           // each handler a copy of the event, so the copy's `defaultPrevented` never moves: ask the event itself.
           if (!isOwnEnter(e) || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || e.isDefaultPrevented()) {
-            // React Aria stops a key a handler was given: every other key goes on as it would without onEnter (a
-            // caller's own handler decides for itself).
+            // React Aria stops a key a handler was given: an Enter that is not the field's goes on as it would without
+            // onEnter (a caller's own handler decides for itself). Every other key: passKeys.
             if (!ownKeyDown) e.continuePropagation();
             return;
           }
@@ -149,14 +150,15 @@ export function TextField({ label, description, errorMessage, className, placeho
   // right-to-left page a line typed in Latin letters ("_dmarc", an address) reads from the left too, its example as well.
   const dir = mono ? (rest.value || !hasRtl(placeholder ?? '') ? 'ltr' : undefined) : multiline && rest.value ? 'auto' : latinDir(rest.value || placeholder);
   const control = (
-    <div {...(boxed ? framePress(ref) : {})} className={boxed ? cx(b.box, s.slotBox) : s.control}>
+    // Words before the value ("/", "+") stay beside it: where the value reads from the left, the whole box does.
+    <div {...(boxed ? framePress(ref) : {})} dir={typeof prefix === 'string' && dir === 'ltr' ? 'ltr' : undefined} className={boxed ? cx(b.box, s.slotBox) : s.control}>
       {prefix && <div className={s.prefix}>{prefix}</div>}
       {multiline ? <TextArea ref={ref} dir={dir} className={inputClass} placeholder={placeholder} rows={rows} data-long-text={rows >= 8 || undefined} /> : <Input ref={ref} dir={dir} className={inputClass} placeholder={placeholder} />}
       {suffix && <div className={s.suffix}>{suffix}</div>}
     </div>
   );
   return (
-    <AriaTextField data-field-control="" {...pageErrorProps(invalid)} {...rest} onKeyDown={onKeyDown} {...describedProps(description)} isDisabled={isDisabled} isInvalid={invalid} className={cx(s.field, fieldWidthClass(width), action && s.withAction, line && s.line, className)}>
+    <AriaTextField data-field-control="" {...pageErrorProps(invalid)} {...rest} onKeyDown={passKeys(onKeyDown)} {...describedProps(description)} isDisabled={isDisabled} isInvalid={invalid} className={cx(s.field, fieldWidthClass(width), action && s.withAction, line && s.line, className)}>
       <FieldLabel>{label}</FieldLabel>
       {control}
       {/* A sibling of the box, not a wrapper around it: an action that comes or goes never remounts the input (focus,
@@ -290,6 +292,7 @@ export function Switch({ label, labelledBy, labelHidden, description, className,
     <div className={cx(s.switchRow, className)}>
       <AriaSwitch
         {...rest}
+        onKeyDown={passKeys(rest.onKeyDown)}
         {...(soft ? softDisabledProps(rest) : {})}
         ref={ref}
         inputRef={inputRef}

@@ -201,7 +201,7 @@
   "faq.email.q": "Hub kapalıyken haberim olur mu?",
   "faq.email.a": "Yalnızca e-postayla, **doğrulanmış adresinize**. “Bildirim alma” sayfası hangi bildirimlerin e-postayla gönderildiğini gösterir; bazılarının “Hesap” sayfasında bir anahtarı vardır.",
   "faq.iphone.q": "iPhone veya iPad'de nasıl uyarı alırım?",
-  "faq.iphone.a": "Hub'ı web uygulaması olarak deneyin (**iOS 16.4 veya üzeri**):\n\n1. Safari'de “Paylaş”a, sonra “Ana Ekrana Ekle”ye dokunun.\n2. “Web Uygulaması Olarak Aç” seçeneğini görürseniz açın. “Ekle”ye dokunun.\n3. Hub'ı yeni simgesinden açın.\n4. “Tarayıcı uyarılarını aç”a basın.",
+  "faq.iphone.a": "Hub'ı web uygulaması olarak deneyin (**iOS 16.4 veya üzeri**):\n\n1. Safari'de “Paylaş”a (göremiyorsanız önce adresin yanındaki menüyü açın), sonra “Ana Ekrana Ekle”ye (göremiyorsanız önce “Daha Fazla”ya) dokunun.\n2. “Web Uygulaması Olarak Aç” seçeneğini görürseniz açın. “Ekle”ye dokunun.\n3. Hub'ı yeni simgesinden açın.\n4. “Tarayıcı uyarılarını aç”a basın.",
   "faq.android.q": "Android'de nasıl uyarı alırım?",
   "faq.android.a": "Hub yüklü olsa da olmasa da Android'deki Chrome, Hub'dan **uyarı gösteremez**.",
   "an.lead": "Hoody'nin sunucularınızla ilgili gönderdiği bildirimler. Bu bildirimleri burada okuyup yanıtlayın.",

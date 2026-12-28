@@ -53,8 +53,8 @@ import {
 import { pager } from './modelPaging';
 import { activationOf, fallbackRows, heldRow, inUseOf, isPlanSpec, midSentence, modelLabel, pickBaseOf, providerLabel, type ViewOptions } from './modelViews';
 import { usePickerFocus } from './pickerFocus.web';
-import { useBodyFocusKeeper } from './pickerFocus.web.term';
 import { ProviderMark } from './ProviderMark';
+import { useBodyFocusKeeper } from './termBodyFocus';
 import { useTurn } from './useTurn';
 import strings from './ModelPick.strings.en.json';
 import mcStrings from './ModelChooser.strings.en.json';
@@ -123,14 +123,13 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
 
   // Rows and their index: once per evidence. After a settled failure the caller's fallback rows stand in (can't tell,
   // usable with consent).
-  const claudeEfforts = ev?.claude?.state === 'ok' ? ev.claude.value.efforts : undefined;
-  const googleEfforts = ev?.claude?.state === 'ok' ? ev.claude.value.google?.efforts : undefined;
+  const planSet = ev?.claude?.state === 'ok' ? ev.claude.value : undefined;
   // A good read's rows take only the rules and the words (pickBaseOf), as on the web: the caller's value, offer, default
   // and fallback never rebuild them.
   const rowOptions: ViewOptions = useMemo(() => ({ rules: p.rules, purpose: p.purpose, value: '', providerWord: word, modelWord }), [p.rules, p.purpose, word, modelWord]);
   const okIx = useMemo(
-    () => (ev && ev.catalogue.state === 'ok' ? indexPick(pickRows(pickBaseOf(ev, rowOptions, words), cat, { claudeEfforts, googleEfforts }), fold) : null),
-    [ev, cat, rowOptions, words, claudeEfforts, googleEfforts, fold],
+    () => (ev && ev.catalogue.state === 'ok' ? indexPick(pickRows(pickBaseOf(ev, rowOptions, words), cat, { plans: planSet }), fold) : null),
+    [ev, cat, rowOptions, words, planSet, fold],
   );
   const failedIx = useMemo(
     () =>

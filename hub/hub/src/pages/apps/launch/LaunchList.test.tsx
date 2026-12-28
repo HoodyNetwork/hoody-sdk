@@ -59,7 +59,8 @@ describe('Launcher list', () => {
   it('moves one choice across groups and clears it when the chosen group folds', async () => {
     const { panel, catalog, row, primary } = await launcher();
     const agent = within(panel).getByRole('row', { name: /Claude Code/ });
-    await userEvent.click(agent);
+    agent.focus();
+    await userEvent.keyboard(' ');
     expect(agent).toHaveAttribute('aria-selected', 'true');
     row.focus();
     await userEvent.keyboard(' ');
@@ -75,7 +76,8 @@ describe('Launcher list', () => {
 
   it('keeps the recovery menu independent of the choice', async () => {
     const { panel, row } = await launcher();
-    await userEvent.click(row);
+    row.focus();
+    await userEvent.keyboard(' ');
     const held = within(panel).getByRole('row', { name: /sqlite-web/ });
     held.focus();
     await userEvent.keyboard('.');
@@ -85,15 +87,18 @@ describe('Launcher list', () => {
     expect(ops.get().launches).toHaveLength(0);
   });
 
-  it.each(['Enter', 'double click', 'Open app'])('starts the chosen app once with %s', async (gesture) => {
+  it.each(['a press', 'Enter', 'double click', 'Space, then Open app'])('starts the chosen app once with %s', async (gesture) => {
     const { row, primary } = await launcher();
-    if (gesture === 'Enter') {
+    if (gesture === 'a press') {
+      await userEvent.click(row);
+    } else if (gesture === 'Enter') {
       row.focus();
       await userEvent.keyboard('{Enter}');
     } else if (gesture === 'double click') {
       await userEvent.dblClick(row);
     } else {
-      await userEvent.click(row);
+      row.focus();
+      await userEvent.keyboard(' ');
       expect(ops.get().launches).toHaveLength(0);
       await userEvent.click(primary()!);
     }

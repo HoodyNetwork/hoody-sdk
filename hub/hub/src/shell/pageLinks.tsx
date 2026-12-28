@@ -6,7 +6,8 @@ import type { PageManifest } from '@kit/page';
 import { destinationOf } from './navDoc';
 
 /** v3 page id → its view name in a sign-in round trip (`?view=`): the names the login, 2FA and boot-gate pages keep
- *  (HUB_VIEWS in public/auth/shared.js), which are the sign-in pages' own names (billing is 'wallet'). */
+ *  (HUB_VIEWS in public/auth/shared.js), which are the sign-in pages' own names (billing is 'wallet'). Every page has
+ *  one: pageLinks.test.tsx fails when a page of pages/ is missing here or in HUB_VIEWS. */
 export const SIGNIN_VIEW: Readonly<Record<string, string>> = {
   home: 'home',
   bots: 'bots',
@@ -25,6 +26,19 @@ export const SIGNIN_VIEW: Readonly<Record<string, string>> = {
   notes: 'notes',
   schedules: 'schedules',
   programs: 'programs',
+  api: 'api',
+  dashboards: 'dashboards',
+  domains: 'domains',
+  feed: 'feed',
+  files: 'files',
+  mail: 'mail',
+  onboarding: 'onboarding',
+  realms: 'realms',
+  referrals: 'referrals',
+  support: 'support',
+  tunnels: 'tunnels',
+  vault: 'vault',
+  vms: 'vms',
 };
 
 /** A link to a page this load serves: its path inside the Hub. */

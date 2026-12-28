@@ -8,6 +8,7 @@ export default definePage({
   id: 'bots',
   path: '/bots',
   title: 'title',
+  art: 'bot',
   description: 'Your Bots: see what each one is doing, answer the ones that wait for you, and manage their link, keys and chat apps.',
   nav: { group: 'main', order: 30, icon: 'hoody-bots', label: 'nav' },
   layout: 'list-detail',

@@ -95,5 +95,6 @@
   "row.unread": "Verbunden. {{computer}} konnte nicht sagen, welche Modelle bereit sind.",
   "row.look": "Erneut nachsehen",
   "row.why.unread": "Dieser Computer hat nicht gesagt, ob er {{name}} nutzen kann. Drücke, um erneut nachzusehen.",
-  "row.why.none": "Der Agent auf diesem Computer bietet {{name}} noch nicht an."
+  "row.why.missing": "Das Programm für {{name}} ist auf diesem Computer noch nicht installiert.",
+  "row.why.none":"Der Agent auf diesem Computer bietet {{name}} noch nicht an."
 }

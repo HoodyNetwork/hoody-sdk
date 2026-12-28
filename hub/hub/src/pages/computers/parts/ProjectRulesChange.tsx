@@ -18,46 +18,85 @@
 // holds, so none is lost unless the person deletes it; an entry the Hub can't take is named and Save stays off. Its
 // confirm names every address, the ones no longer allowed, and the caller's own address when the list leaves it out
 // (read at the press; a read that fails says it can't tell and still asks: the list may be for another place).
+//
+// "Also open to everyone" (AccessSites.tsx) stands under every choice that closes: ports only, since a project has no
+// computer of its own whose websites could be named. A document in any other form is replaced only as a whole: "Replace
+// these rules" shows the choices over it, asks with before and after, and keeps the old document until the person says that
+// the new rules work (AccessReplace.tsx, access.kept.ts).
+//
+// Once a save is answered, the earlier rules are not shown again: the tab says "Saving" (`onDoing`) over the picked choice
+// until the rules are read at a later version.
 import { heldChanges } from '@core';
 import { Band, Button, ChoiceCards, ConfirmDialog, ErrorState, Icon, Row, RowNote, Stack, Tag, useStrings } from '@kit';
-import { useEffect, useRef, useState } from 'react';
-import { readProjectComputers, rulesVarsOf, useClearProjectRules, useMyIp, useProjectRules, useSetProjectRules } from '../data';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { readProjectComputers, readStoredRules, rulesVarsOf, useClearProjectRules, useMyIp, useProjectRules, useSetProjectRules } from '../data';
 import strings from '../strings.en.json';
 import type { Project } from '../types';
-import { type AccessRules, coversIp, ipsText, modeOf, parseIps, sameRanges, V4 } from './access.logic';
+import { forgetRules, keepRules, keptKey, keptOver, useKeptRules } from './access.kept';
+import { type AccessRules, asRead, coversIp, ipsText, modeOf, parseIps, rangesIn, restoreBody, rulesPrint, sameRanges, sitesIn, V4 } from './access.logic';
+import { coversSite, sameSites, type Site } from './access.sites';
 import accStrings from './AccessDrawer.strings.en.json';
 import { IpsList, MyIp } from './AccessDrawer';
-import { type ConfirmLine, counts, type IpsConfirm, projectBodyFor, projectMode, type ProjectWant, rulesConfirmLines } from './projectPerms.logic';
+import { KeptBand, ReplaceConfirm } from './AccessReplace';
+import { NO_SITES_KNOWN, SitesPart, sitesText } from './AccessSites';
+import { type ConfirmLine, counts, type IpsConfirm, projectBodyFor, projectMode, projectReplaceBody, type ProjectWant, rulesConfirmLines } from './projectPerms.logic';
 import { refusal, type RefusalFacts, type RunnerResult, useRunner, useShownRealm } from './runner';
 import { SaveRow } from './TabA';
 
-type Kind = ProjectWant['kind'];
+type Asked = Exclude<ProjectWant, { kind: 'restore' }>;
+type Kind = Asked['kind'];
+/** One change as asked about: `before`: the document it replaces as a whole ("Replace these rules"). */
+interface Asking { want: Asked; from: number; body: Record<string, unknown> | null; lines: ConfirmLine[]; before?: AccessRules }
 const PRECONDITION = 412;
+/** How often a save whose rules still read as before is read again. */
+const BEHIND_MS = 2_000;
 /** The ranges a document lets in when it is one of the two address choices; none otherwise. */
-function rangesOf(doc: AccessRules | undefined): string[] {
-  const m = doc ? modeOf(doc, 'no') : null;
-  return m?.kind === 'ips' ? m.entries.map((e) => e.range) : m?.kind === 'myIp' ? [`${m.ip}/32`] : [];
-}
+const rangesOf = (doc: AccessRules | undefined): string[] => rangesIn(doc ? modeOf(doc, 'no') : null);
 /** The same document: version and content (what the person was shown is what they confirm). */
 const sameDoc = (a: AccessRules, b: AccessRules) => JSON.stringify(a) === JSON.stringify(b);
+/** What a project's document reads as without its hooks: they never run, and the API takes none on a project, so a document
+ *  put back has none. */
+const printOf = (r: AccessRules) => rulesPrint({ ...r, hooks: 0 });
 
-export function ProjectRulesChange({ project, doc, editable, owner }: {
+export type RulesDoing = 'saving' | 'replacing' | null;
+
+export function ProjectRulesChange({ project, doc, editable: known, replaceable, owner, onDoing }: {
   project: Project;
   /** The project's document as the tab shows it now; undefined while it can't be read. */
   doc: AccessRules | undefined;
-  /** The choices and Save are offered: a document of the three (projectMode) and a caller who may change it. The
+  /** The choices and Save are offered: a document that is one of them (projectMode) and a caller who may change it. The
    *  tracking of a send shows either way. */
   editable: boolean;
+  /** A document in another form, and a caller who may change it: "Replace these rules". */
+  replaceable: boolean;
   /** The caller owns the project: only the owner's confirm reads and counts its computers. */
   owner: boolean;
+  /** Told while a save is out, or answered and not read back yet (the tab's own sentence says "Saving" then), and while
+   *  other rules are being replaced (the tab's description says how that goes). */
+  onDoing: (doing: RulesDoing) => void;
 }) {
+  // A save that was answered and is not read back yet: the version it was sent over.
+  const [behindFrom, setBehindFrom] = useState<number | null>(null);
+  const behind = behindFrom !== null && !!doc && doc.version <= behindFrom;
+  // "Replace these rules" was pressed.
+  const [replacing, setReplacing] = useState(false);
+  const replaceOn = replacing && replaceable;
+  const editable = known || replaceOn;
   const t = useStrings(strings);
   const tt = useStrings(accStrings);
   const rules = useProjectRules(project, true);
   const mode = doc ? projectMode(doc) : null;
   const shownMode = doc ? modeOf(doc, 'no') : null;
-  const current: Kind | null = editable && (mode === 'none' || mode === 'myIp' || mode === 'ips' || mode === 'private') ? mode : null;
-  const [choice, setChoice] = useState<Kind | null>(current);
+  const theirs = shownMode?.kind === 'myIp' && shownMode.group !== undefined;
+  const [choice, setChoice] = useState<Kind | null>(null);
+  const me = useMyIp(editable && (choice === 'myIp' || theirs || replaceOn));
+  // The address in use now: only a read that answered and is not failing or waiting (a failed refresh keeps the
+  // earlier answer cached; that address may be one the person no longer uses).
+  const ipFailed = me.isError || me.fetchStatus === 'paused';
+  const ip = !ipFailed && me.data?.version === 4 ? me.data.ip : null;
+  // One address another author let in is "my IP" only while it is the person's own: any other is a list of one.
+  const current: Kind | null = !known || mode === null || mode === 'advanced' ? null
+    : theirs && shownMode?.kind === 'myIp' && ip !== null && ip !== shownMode.ip ? 'ips' : mode;
   // The person's own pick stays through re-reads (a press that found the rules changed asks for a second press of the
   // same pick); until they pick, or once their send is through, the choice follows the document.
   const [picked, setPicked] = useState(false);
@@ -70,8 +109,8 @@ export function ProjectRulesChange({ project, doc, editable, owner }: {
   const held = set.held ?? clear.held;
   const heldRunner = set.held ? set : clear.held ? clear : null;
   const [reading, setReading] = useState(false);
-  const [note, setNote] = useState<'error' | 'listFailed' | 'changed' | 'ipChanged' | null>(null);
-  const [asking, setAsking] = useState<{ want: ProjectWant; from: number; body: Record<string, unknown> | null; lines: ConfirmLine[] } | null>(null);
+  const [note, setNote] = useState<'error' | 'listFailed' | 'changed' | 'ipChanged' | 'unread' | null>(null);
+  const [asking, setAsking] = useState<Asking | null>(null);
   // Stop tracking asks about the hold shown at its press (its runner and send token): a different hold meanwhile
   // closes the ask, and the ask frees only that one.
   const [dismissing, setDismissing] = useState<{ kind: 'set' | 'clear'; hold: string } | null>(null);
@@ -84,11 +123,43 @@ export function ProjectRulesChange({ project, doc, editable, owner }: {
   // A press's reads and a send belong to the moment they started: a newer press, send or Dismiss makes them write nothing.
   const step = useRef(0);
   useEffect(() => () => { step.current++; }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!picked && !held && !reading) setChoice(current);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the document's own choice only
   }, [current, picked]);
-  const me = useMyIp(editable && choice === 'myIp');
+  // "Also open to everyone": the list as edited, or (null) the ports the document leaves open now.
+  const [sitesEdit, setSitesEdit] = useState<Site[] | null>(null);
+  const sitesNow = shownMode ? sitesIn(shownMode) : [];
+  const sites = sitesEdit ?? sitesNow;
+  const sitesChanged = choice !== null && choice !== 'none' && sitesEdit !== null && !sameSites(sitesEdit, sitesNow);
+  const withSites = sites.length ? { sites } : {};
+  // Until a save is read back, the pick and the edits stay drawn (off) and the rules are read again; then the tab follows
+  // the document again, before the next picture.
+  useEffect(() => {
+    if (!behind || rules.fetchStatus !== 'idle') return;
+    const again = setTimeout(() => void rules.refetch(), BEHIND_MS);
+    return () => clearTimeout(again);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one more read each time the last one ended
+  }, [behind, rules.fetchStatus, rules.dataUpdatedAt]);
+  useLayoutEffect(() => {
+    if (behindFrom === null || behind) return;
+    setBehindFrom(null);
+    setPicked(false);
+    setTyped(null);
+    setSitesEdit(null);
+    setReplacing(false);
+  }, [behindFrom, behind]);
+  const saving = set.busy || clear.busy || behind;
+  const doing = saving ? 'saving' : replaceOn ? 'replacing' : null;
+  useEffect(() => { onDoing(doing); }, [onDoing, doing]);
+  useEffect(() => () => onDoing(null), [onDoing]);
+  // The document from before a replacement, until the person says that the new rules work.
+  const keptAs = keptKey({ project: project.id });
+  const old = useKeptRules(keptAs);
+  const putBack = saving ? null : keptOver(old, doc);
+  useEffect(() => {
+    if (old && doc && doc.version > old.from && printOf(doc) === old.print) forgetRules(keptAs, old);
+  }, [old, doc, keptAs]);
   // Only these IPs: the list as typed, or (null) the ranges the document holds now, so opening the choice never
   // drops an address already let in.
   const [typed, setTyped] = useState<string | null>(null);
@@ -96,18 +167,16 @@ export function ProjectRulesChange({ project, doc, editable, owner }: {
   const listText = typed ?? ipsText(held0);
   const typedList = parseIps(listText);
   const listOk = typedList.errors.length === 0 && !typedList.tooMany && typedList.ranges.length > 0;
-  // The address in use now: only a read that answered and is not failing or waiting (a failed refresh keeps the
-  // earlier answer cached; that address may be one the person no longer uses).
-  const ipFailed = me.isError || me.fetchStatus === 'paused';
-  const ip = !ipFailed && me.data?.version === 4 ? me.data.ip : null;
   // Only my IP over a stored address that is not the one in use now is a change (the person moved).
   // Only these IPs is a change when the list is not exactly the ranges the document lets in now.
-  const same = choice === 'ips' ? sameRanges(typedList.ranges, held0) : choice === current && (choice !== 'myIp' || (shownMode?.kind === 'myIp' && (shownMode.ip === ip || ip === null)));
-  const want: ProjectWant | null = !choice || same ? null
-    : choice === 'ips' ? (listOk ? { kind: 'ips', ranges: typedList.ranges } : null)
-    : choice === 'myIp' ? (ip ? { kind: 'myIp', ip } : null) : { kind: choice };
-  const writable = editable && !!doc && !!want && (want.kind === 'none' || projectBodyFor(doc, want, project.id) !== null);
-  const busy = set.busy || clear.busy || reading;
+  const same = !sitesChanged && (choice === 'ips' ? sameRanges(typedList.ranges, held0) : choice === current && (choice !== 'myIp' || (shownMode?.kind === 'myIp' && (shownMode.ip === ip || ip === null))));
+  const want: Asked | null = !choice || same ? null
+    : choice === 'ips' ? (listOk ? { kind: 'ips', ranges: typedList.ranges, ...withSites } : null)
+    : choice === 'myIp' ? (ip ? { kind: 'myIp', ip, ...withSites } : null)
+    : choice === 'private' ? { kind: 'private', ...withSites } : { kind: 'none' };
+  const bodyOf = (d: AccessRules, w: Asked) => (replaceOn ? projectReplaceBody(d, w, project.id) : projectBodyFor(d, w, project.id));
+  const writable = editable && !!doc && !!want && (want.kind === 'none' || bodyOf(doc, want) !== null);
+  const busy = saving || reading;
   // Core's hold, by token. A token shown, or a new one, retires this tab's own answer, closes an open confirm and voids
   // a press still reading (nothing this tab prepared before the hold may send under it). The token going retires the
   // answer too, and, unless this tab's own Stop tracking freed it, leaves the neutral line.
@@ -153,18 +222,18 @@ export function ProjectRulesChange({ project, doc, editable, owner }: {
         want.kind === 'myIp' || want.kind === 'ips' ? me.refetch() : Promise.resolve(null),
       ]);
       if (at !== step.current) return;
-      let asked: ProjectWant = want;
+      let asked: Asked = want;
       if (want.kind === 'myIp') {
         // A failed or non-IPv4 read shows as such (MyIp, or the read error) and asks nothing.
         if (!addr || addr.isError || addr.data?.version !== 4) return;
         if (addr.data.ip !== want.ip) return setNote('ipChanged');
-        asked = { kind: 'myIp', ip: addr.data.ip };
+        asked = { ...want, ip: addr.data.ip };
       }
       const fresh = r.isError ? undefined : r.data?.[project.id];
       if (!fresh) return setNote('error');
       if (owner && list === null) return setNote('listFailed');
       if (!sameDoc(fresh, shownDoc)) return setNote('changed');
-      const body = asked.kind === 'none' ? null : projectBodyFor(fresh, asked, project.id);
+      const body = asked.kind === 'none' ? null : bodyOf(fresh, asked);
       if (asked.kind !== 'none' && !body) return;
       // Only these IPs: what the fresh document lets in that the list leaves out, and the caller's own address as this
       // press read it (a failed or paused read is no address, also over an earlier answer).
@@ -182,13 +251,13 @@ export function ProjectRulesChange({ project, doc, editable, owner }: {
           me: d?.version === 4 && V4.test(d.ip) ? { ip: d.ip, inside: coversIp(ranges, d.ip) } : d?.version === 6 ? 'v6' : 'unknown',
         };
       }
-      setAsking({ want: asked, from: fresh.version, body, lines: rulesConfirmLines(asked, list ? counts(list) : null, ips) });
+      setAsking({ want: asked, from: fresh.version, body, lines: rulesConfirmLines(asked, list ? counts(list) : null, ips), ...(replaceOn ? { before: fresh } : {}) });
     } finally {
       if (at === step.current) setReading(false);
     }
   }
 
-  async function send(a: { want: ProjectWant; from: number; body: Record<string, unknown> | null }) {
+  async function send(a: { want: ProjectWant; from: number; body: Record<string, unknown> | null; before?: AccessRules }) {
     setAsking(null);
     // No attempt starts while a hold is shown (the confirm closes when one is adopted; this guards a press racing it).
     if (shownToken.current !== null) return;
@@ -196,15 +265,32 @@ export function ProjectRulesChange({ project, doc, editable, owner }: {
     const id = ++attempt.current;
     setLocal(null);
     setEnded(false);
+    let keeping: Parameters<typeof forgetRules>[1];
+    if (a.before && a.want.kind !== 'restore') {
+      // The document that goes, passwords and keys included, read now and kept before the send: an answer that is lost
+      // never loses it.
+      setReading(true);
+      const x = await readStoredRules({ project: project.id });
+      if (at !== step.current) return;
+      setReading(false);
+      if (!x) return setNote('unread');
+      if (x.rules.version !== a.from || rulesPrint(x.rules) !== rulesPrint(a.before)) {
+        setNote('changed');
+        void rules.refetch();
+        return;
+      }
+      keeping = { stored: x.stored, print: printOf(x.rules), from: a.from, want: asRead(a.want) };
+      keepRules(keptAs, keeping);
+    }
     const v = { pid: project.id, want: a.want, from: a.from, ...(a.body ? { body: a.body } : {}) };
     const res = (a.want.kind === 'none' ? await clear.run(v) : await set.run(v)) as RunnerResult & RefusalFacts;
+    if (keeping && res.outcome !== 'done' && res.outcome !== 'pending') forgetRules(keptAs, keeping);
     // A newer attempt, a hold shown meanwhile, or the drawer gone: this answer is no longer the tab's to show.
     if (at !== step.current || id !== attempt.current) return;
     if (res.outcome === 'done') {
       setLocal({ id, kind: 'saved' });
-      setPicked(false);
-      // The list follows the document again (the rules read after this shows what was saved).
-      setTyped(null);
+      // What was saved stays drawn until the rules are read at a later version (behind).
+      setBehindFrom(a.from);
       void rules.refetch();
       return;
     }
@@ -225,13 +311,23 @@ export function ProjectRulesChange({ project, doc, editable, owner }: {
     setLocal({ id, kind: isStale ? 'stale' : 'notSaved', error });
   }
 
+  // "Put the old rules back": the kept document, whole but for hooks (printOf), over the rules as read now.
+  function restore() {
+    const body = old ? restoreBody(old.stored) : null;
+    if (!old || !doc || !body) return;
+    delete body.hooks;
+    delete body.computer;
+    void send({ want: { kind: 'restore', print: old.print }, from: doc.version, body: { ...body, project: project.id } });
+  }
+
   // Nothing to offer and nothing to track: no empty block in the tab.
-  if (!editable && !held && !stale && !notSaved && !shown) return null;
+  if (!editable && !replaceable && !held && !stale && !notSaved && !shown && !putBack && !note) return null;
   const line = (l: ConfirmLine) => t(l.key as never, { ...l.vars, ...(l.effect ? { effect: t(l.effect.key as never, l.effect.vars) } : {}) } as never);
   const listEdited = !sameRanges(typedList.ranges, held0) || typedList.errors.length > 0 || typedList.tooMany;
-  const edited = editable && choice !== null && (choice !== current || (choice === 'ips' && listEdited));
-  const ipElsewhere = editable && !edited && want?.kind === 'myIp';
-  const showSave = editable && held === null && (edited || ipElsewhere || busy || notSaved);
+  const edited = editable && choice !== null && (sitesChanged || choice !== current || (choice === 'ips' && listEdited));
+  const ipElsewhere = editable && want?.kind === 'myIp' && shownMode?.kind === 'myIp' && current === 'myIp' && shownMode.ip !== want.ip;
+  // (While rules are being replaced the row stays: Discard is the way back to them.)
+  const showSave = editable && !behind && held === null && (edited || ipElsewhere || replaceOn || busy || notSaved);
   const fix = !edited || writable || busy ? undefined
     : choice === 'ips' ? (listOk ? undefined : tt('acc.fix.ips'))
     : choice === 'myIp' && (ipFailed || (me.data != null && me.data.version !== 4)) ? tt('acc.fix.myIp') : undefined;
@@ -243,12 +339,22 @@ export function ProjectRulesChange({ project, doc, editable, owner }: {
     setReading(false);
     setAsking(null);
     setTyped(null);
+    setSitesEdit(null);
+    setReplacing(false);
     setNote(null);
     setLocal(null);
     setEnded(false);
     setPicked(false);
     setChoice(current);
   };
+  const asked = asking ? asking.lines.map(line) : [];
+  // The websites the change opens or closes to everyone, said in its question (before and after say it for a replacement).
+  const askSites = asking && 'sites' in asking.want ? (asking.want.sites ?? []) : [];
+  const gone = !asking || asking.want.kind === 'none' ? [] : sitesNow.filter((x) => !coversSite(askSites, x));
+  const siteLines = [
+    ...(askSites.length ? [tt('acc.confirm.sites', { sites: sitesText(askSites, NO_SITES_KNOWN.sources, tt) })] : []),
+    ...(gone.length ? [tt('acc.confirm.sitesGone', { sites: sitesText(gone, NO_SITES_KNOWN.sources, tt) })] : []),
+  ];
   const flag = (k: Kind) => (current === k && choice !== null && choice !== k ? <Tag>{tt('acc.current')}</Tag> : undefined);
   // What the picked row does to the computers with rules of their own, in one line under the list, before Save…: the rows
   // say only who gets in. An address row adds its groups to their rules; the two others take the project's away, which is
@@ -257,6 +363,11 @@ export function ProjectRulesChange({ project, doc, editable, owner }: {
   const takes = (choice === 'none' || choice === 'private') && choice !== current;
   return (
     <Stack gap={3}>
+      {replaceable && !replaceOn && !behind ? (
+        <Row>
+          <Button isDisabled={held !== null || busy} onPress={() => { setReplacing(true); setNote(null); attempt.current++; setLocal(null); setEnded(false); }}>{tt('acc.rep.go')}</Button>
+        </Row>
+      ) : null}
       {editable ? (<>
       <ChoiceCards<Kind>
         joined
@@ -291,6 +402,16 @@ export function ProjectRulesChange({ project, doc, editable, owner }: {
           { value: 'private', icon: 'lock', name: t('pp.rules.c.private'), line: t('pp.rules.c.privateHelp'), flag: flag('private') },
         ]}
       />
+      {choice !== null && choice !== 'none' ? (
+        <SitesPart
+          sites={sites}
+          now={sitesNow}
+          known={NO_SITES_KNOWN}
+          onComputer={false}
+          isDisabled={held !== null || busy}
+          onChange={(next) => { setSitesEdit(next); setPicked(true); attempt.current++; setLocal(null); setEnded(false); setNote(null); }}
+        />
+      ) : null}
       {adds || takes ? <RowNote><Icon name={takes ? 'warn' : 'info'} size="sm" /> {t(takes ? 'pp.rules.c.lose' : 'pp.rules.ledeAdded')}</RowNote> : null}
       {showSave ? (
         <SaveRow>
@@ -298,7 +419,7 @@ export function ProjectRulesChange({ project, doc, editable, owner }: {
               (a footer's Cancel would close the whole drawer). */}
           <Row gap={2} align="center" justify="end" wrap>
             {saveWhy ? <RowNote>{saveWhy}</RowNote> : null}
-            {edited || notSaved ? (
+            {edited || notSaved || replaceOn ? (
               <Button size="sm" variant="ghost" isDisabled={set.busy || clear.busy} onPress={discard}>
                 {t('pp.rules.discard')}
               </Button>
@@ -309,8 +430,8 @@ export function ProjectRulesChange({ project, doc, editable, owner }: {
           </Row>
         </SaveRow>
       ) : null}
-      {note ? <Band tone="warn" size="table" /* noDetails: why nothing was asked, not a rejection */>{t(`pp.rules.${note}`)}</Band> : null}
       </>) : null}
+      {note ? <Band tone="warn" size="table" /* noDetails: why nothing was asked or sent, not a rejection */>{note === 'unread' ? tt('acc.rep.unread') : t(`pp.rules.${note}`)}</Band> : null}
       {held && heldRunner ? (
         <Band
           tone="warn"
@@ -332,18 +453,27 @@ export function ProjectRulesChange({ project, doc, editable, owner }: {
         </Band>
       ) : null}
       {notSaved ? <Band tone="danger" size="table" error={mine?.error}>{t('pp.rules.notSaved')}</Band> : null}
-      {shown ? <Band tone="neutral" size="table" /* noDetails: the API's answer to this tab's send, or core no longer holding a write; not a rejection */>{t(`pp.rules.${shown}`)}</Band> : null}
+      {putBack && old ? <KeptBand of={old} name={project.name} project changed={putBack === 'changed'} isDisabled={held !== null || busy} onBack={restore} onForget={() => forgetRules(keptAs, old)} /> : null}
+      {shown && !behind ? <Band tone="neutral" size="table" /* noDetails: the API's answer to this tab's send, or core no longer holding a write; not a rejection */>{t(`pp.rules.${shown}`)}</Band> : null}
       <ConfirmDialog overlayId="computers-project-rules-confirm"
-        isOpen={asking !== null && editable && !held}
+        isOpen={asking !== null && !asking.before && editable && !held}
         onOpenChange={(o) => !o && setAsking(null)}
         title={t('pp.rules.confirm.title', { name: project.name })}
         body={asking ? (
           <Stack gap={3}>
-            {asking.lines.map((l) => <p key={l.key}>{line(l)}</p>)}
+            {[...asked.slice(0, 1), ...siteLines, ...asked.slice(1)].map((l) => <p key={l}>{l}</p>)}
           </Stack>
         ) : ''}
         confirmIcon="lock"
         confirmLabel={t('pp.rules.go')}
+        onConfirm={() => { if (asking) void send(asking); }}
+      />
+      <ReplaceConfirm
+        ask={asking?.before && replaceOn && !held ? { before: asking.before, body: asking.body, lines: asked } : null}
+        name={project.name}
+        project
+        me={ip}
+        onClose={() => setAsking(null)}
         onConfirm={() => { if (asking) void send(asking); }}
       />
       <ConfirmDialog overlayId="computers-project-rules-change-confirm-dialog"

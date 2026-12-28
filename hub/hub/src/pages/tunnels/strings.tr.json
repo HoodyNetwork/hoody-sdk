@@ -192,7 +192,7 @@
   "faq.riskyPorts.q": "Hub hangi portlar için uyarır?",
   "faq.riskyPorts.a": "5432 veya 22 gibi, veritabanlarının veya yönetim ekranlarının sık kullandığı portlar için. **Uyarı olmaması güvenli demek değildir**: adresi açabilen herkes hizmeti kullanabilir.",
   "faq.fails.q": "Tünelim neden açılmadı?",
-  "faq.fails.a": "- Bilgisayardaki port kullanımda, başka bir cihazda tutuluyor veya reddedildi: **boş bırakın** ya da başka bir port seçin.\n- Bir oturumda çok fazla port var: önce birkaçını durdurun.",
+  "faq.fails.a": "- Bilgisayardaki port kullanımda, başka bir cihaz tarafından tutuluyor veya reddedildi: **boş bırakın** ya da başka bir port seçin.\n- Bir oturumda çok fazla port var: önce birkaçını durdurun.",
   "faq.notLoading.q": "Web adresi neden yüklenmiyor?",
   "faq.notLoading.a": "Şu sırayla kontrol edin:\n\n1. Cihazınızdaki uygulama çalışıyor.\n2. **Erişim ayarları** girmenize izin veriyor.\n3. **Yenile** düğmesine bastıktan sonra tünelde “Bağlı” yazıyor.",
   "faq.reconnecting.q": "“Yeniden bağlanıyor veya kapanıyor” ne anlama geliyor?",

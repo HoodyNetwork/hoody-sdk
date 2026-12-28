@@ -11,7 +11,8 @@
 // no ensembles) against the newest accepted evidence of today's scope and the held choice; when the judgement is not
 // ok the reason is the outcome and nothing is sent. Consent ("Use it anyway") is per model and per scope: a scope
 // change drops the held choice.
-import { providers } from '@core';
+import { providers, type agent } from '@core';
+import { modelLevels } from '@kit';
 import * as E from './explain';
 
 type Choice = providers.Choice;
@@ -31,6 +32,9 @@ export interface ExplainView {
   /** The page's rows, readiness from the evidence (E.explainRows). */
   rows: E.ModelRow[];
   pick: string | null;
+  /** The thinking levels the pick takes, by the evidence, and the one chosen; '' is the model's own setting. */
+  levels: readonly agent.Effort[];
+  level: E.Level;
   /** The label of the picked model, '' for a generic one. */
   label: string;
   /** The pick's readiness from the evidence ('unknown' before any); null without a pick. */
@@ -55,7 +59,8 @@ export interface ExplainView {
 export type ExplainOut =
   | { kind: 'asking' }
   | { kind: 'answer'; text: string; cut: boolean }
-  | { kind: 'choose' }
+  /** `level`: only the thinking level was refused, and it is back on the model's own setting. */
+  | { kind: 'choose'; level?: { efforts?: readonly string[] } }
   /** Ask judged the pick and sent nothing. */
   | { kind: 'judge'; why: Why }
   | { kind: 'lost' | 'busy' | 'old' | 'refused' | 'empty' | 'declined' | 'notSent' };
@@ -66,6 +71,8 @@ export interface ExplainFlow {
   start(): void;
   /** The chooser handed a choice (ready, or unknown with consent). */
   choose(c: Choice): void;
+  /** Another thinking level for the next Ask; it goes on with another model where that takes it. */
+  setLevel(level: E.Level): void;
   /** "Use it anyway": consent for the pick in today's scope. */
   consent(): void;
   /** The chooser's newest accepted evidence and today's scope (null = none yet / no computer). */
@@ -89,6 +96,8 @@ export function createExplainFlow(o: E.SessionOptions & { name?: string | null; 
   let base: E.ModelRow[] = [];
   let rows: E.ModelRow[] = [];
   let pick: string | null = null;
+  /** As chosen; what counts is that level where the pick takes it (levelNow). */
+  let wanted: E.Level = '';
   let via: E.ModelsResult['via'] = null;
   let ev: providers.Evidence | null = null;
   let scope: providers.Scope | null = null;
@@ -126,13 +135,14 @@ export function createExplainFlow(o: E.SessionOptions & { name?: string | null; 
     if (row) return row.ready;
     return ev && ev.catalogue.state === 'ok' ? providers.readinessOf(ev, pick) : 'unknown';
   }
+  const levelNow = (spec: string | null): E.Level => (spec ? modelLevels(ev, spec).find((l) => l === wanted) ?? '' : '');
   function build(): ExplainView {
     const row = find(pick);
-    const usd = s.estimate(row);
+    const usd = s.estimate(row, levelNow(pick));
     return {
       subject: o.subject, name: o.name ? E.oneLine(o.name).slice(0, 80) : null, text: pl.text, system: s.system,
       fewer: pl.shown < pl.total ? { output: pl.output, shown: pl.shown, total: pl.total } : null,
-      loading, rows, pick, label: pick ? (row ? row.label : E.unlistedNameOf(pick)) : '',
+      loading, rows, pick, levels: pick ? modelLevels(ev, pick) : [], level: levelNow(pick), label: pick ? (row ? row.label : E.unlistedNameOf(pick)) : '',
       ready: readiness(), choice, rules, defaultSpec: via === 'default' ? pick : null,
       cost: pick ? E.costLine(pick, usd) : null,
       note, picker, busy, asked, out, closed,
@@ -190,7 +200,7 @@ export function createExplainFlow(o: E.SessionOptions & { name?: string | null; 
     askGen++;
     out = { kind: 'asking' };
     emit();
-    void s.run(pick).then((r) => {
+    void s.run(pick, levelNow(pick)).then((r) => {
       if (closed) return;
       if (r.state === 'closed' || r.state === 'stale') { close(); return; }
       busy = false;
@@ -198,7 +208,8 @@ export function createExplainFlow(o: E.SessionOptions & { name?: string | null; 
         // The answer as the model wrote it: the drawer draws it as Markdown (kit Prose), so its lines are not split here.
         out = { kind: 'answer', text: r.text.trim(), cut: r.state === 'cut' };
       } else if (r.state === 'choose') {
-        out = { kind: 'choose' };
+        out = { kind: 'choose', ...(r.level ? { level: r.level } : {}) };
+        if (r.level) wanted = '';
         picker = true;
       } else out = { kind: r.state };
       emit();
@@ -243,6 +254,11 @@ export function createExplainFlow(o: E.SessionOptions & { name?: string | null; 
       syncRules();
       emit();
     },
+    setLevel(level) {
+      if (closed || busy) return;
+      wanted = level;
+      emit();
+    },
     consent() {
       if (closed || busy || !pick || !ev || !scope) return;
       choice = { kind: 'model', spec: pick, readiness: 'unknown', consent: true, scope, seq: ev.seq };
@@ -253,7 +269,7 @@ export function createExplainFlow(o: E.SessionOptions & { name?: string | null; 
       if (closed || !take(next, now)) return;
       emit();
     },
-    costOf: (spec) => E.costLine(spec, s.estimate(find(spec))),
+    costOf: (spec) => E.costLine(spec, s.estimate(find(spec), levelNow(spec))),
     togglePicker() { picker = !picker; emit(); },
     ask,
     close,

@@ -10,6 +10,13 @@
   min-block-size: 0;
 }
 
+/* Where the facts are taller than the room above the conversation, the drawer's body scrolls. It keeps the scrollbar's room at
+   all times here: the task's report among the facts folds by the width it gets and is lower folded, so it could take away the
+   scrollbar it is folded for. */
+[data-drawer-body]:has(> .view) {
+  scrollbar-gutter: stable;
+}
+
 /* The live conversation: it takes the height left and scrolls itself. Its own block-size changes nothing on the web (flex: 1 starts
    from nothing); the terminal needs one to start from (scripts/term/css-translate/term-decls.ts). */
 .conversation {

@@ -1,0 +1,5 @@
+{
+  "title": "Düşünme düzeyi",
+  "desc": "Modelin ne kadar düşündüğü, bir sohbetin mesaj kutusunun yanında: değiştirilebilen, ayarlanmış, kilitli, okunmamış, bir Bot'un yardımcıları için ve dar kutudaki simge. Bunlar örnek verilerdir. Hiçbir yere veri gönderilmez.",
+  "waits": "Önce bekleyen isteği yanıtlayın. Şimdi yapılan bir değişiklik kaybolur."
+}

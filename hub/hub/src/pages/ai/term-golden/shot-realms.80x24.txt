@@ -18,7 +18,7 @@
    H Hoody AI                Included with Hoody      ● Ready
    O OpenAI                  Your key                 ● Ready                ⋯
  ── Your own plans ───────────────────────────────────────────────────────────
- Sign in with your own Claude, Google or ChatGPT account. Its models then
- answer on your own plan, not on Hoody AI credit.
+ Sign in with your own Claude, Google or ChatGPT account. Its models can
+ then answer on your own plan, not on Hoody AI credit.
  · Choose a realm
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

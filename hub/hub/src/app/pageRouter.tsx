@@ -22,10 +22,12 @@ import type { PageManifest } from '@kit/page';
 // only when Outcome loads first (kit/barrel.toastmock.test.tsx; app/testing.toastmock.test.tsx pins this order).
 import { Skeleton } from '@kit/states/States';
 import { PageLoading } from '@kit/layouts/Layouts';
+import { PageArtProvider } from '@kit/layouts/PageArt';
 import { makeT } from '@kit/strings';
 import { useWindowTitleState } from '@kit/windowTitle';
 import { useLocked } from '@core';
 import shellStrings from '@shell/strings.en.json';
+import { ownEntries, withoutMark } from '@shell/entryOwner';
 import { NavPending, PageHost, type PageHostProps, RouteVisit, ShownPageWait } from '@shell/pageHost';
 import { framedRefused, pageReady, pageView } from '@shell/preload';
 import { hubHref, hubNavigate } from './hrefs';
@@ -58,15 +60,41 @@ export function stringifySearch(search: Record<string, unknown>): string {
  * Hash history that reads the app location from the hash alone. TanStack's createHashHistory
  * merges window.location.search into the app's search, which would leak the page's own query
  * (/auth/home?hub=v3) into every route.
+ *
+ * An address the person changes themselves (typed, or a bookmark or link opened in the same tab) makes an entry without
+ * the router's place number. The router takes that for 0: a form that holds Back with its question then steps back over the
+ * wrong distance, or by 0, which loads the page again, and the typed words are gone. So such an entry gets its number here,
+ * one above the entry it was made from, before the router hears of it: its own listener is added after this one. Written by
+ * the prototype's `replaceState`, as in kit/nav.web.tsx, so the router isn't told of a step.
+ *
+ * An entry of another account keeps only its page, also before the router reads it, and every entry written here carries its
+ * account's mark (shell/entryOwner.ts).
  */
 export function createHubHashHistory() {
-  return createBrowserHistory({
+  const entries = ownEntries();
+  const numberEntry = () => {
+    const state = window.history.state as { __TSR_index?: unknown } | null;
+    if (typeof state?.__TSR_index === 'number') return;
+    const key = Math.random().toString(36).slice(2, 9);
+    History.prototype.replaceState.call(window.history, { ...state, __TSR_index: history.location.state.__TSR_index + 1, key, __TSR_key: key }, '');
+  };
+  window.addEventListener('popstate', numberEntry);
+  window.addEventListener('popstate', entries.settle);
+  const history = createBrowserHistory({
     parseLocation: () => {
       const [path = '/', ...rest] = window.location.hash.split('#').slice(1);
-      return parseHref(`${path || '/'}${rest.length ? `#${rest.join('#')}` : ''}`, window.history.state);
+      return parseHref(`${path || '/'}${rest.length ? `#${rest.join('#')}` : ''}`, withoutMark(window.history.state));
     },
     createHref: (href) => `${window.location.pathname}${window.location.search}#${href}`,
   });
+  const destroy = history.destroy;
+  history.destroy = () => {
+    window.removeEventListener('popstate', numberEntry);
+    window.removeEventListener('popstate', entries.settle);
+    destroy();
+    entries.stop();
+  };
+  return history;
 }
 
 /** RAC links and menus navigate through the router; hrefs inside the Hub are hash paths, and an
@@ -99,7 +127,7 @@ function PageFrame({ page, children }: { page: PageManifest; children: ReactNode
     const t = makeT(page.strings);
     document.title = locked ? st('lock.tabTitle') : `${name ?? t(page.title)} · Hub`;
   }, [page, locked, name]);
-  return <>{children}</>;
+  return <PageArtProvider art={page.art}>{children}</PageArtProvider>;
 }
 
 /**
@@ -121,12 +149,13 @@ class PageBoundary extends Component<{ resetKey: unknown; children: ReactNode },
 }
 
 /**
- * What stands in a page's place while its view loads: the page's own title over the loading lines, so the header does
- * not come and go. A canvas page has no header row, and with no page known there is no title: the lines alone.
+ * What stands in a page's place while its view loads: the page's own object and title over the loading lines, so the
+ * header does not come and go. It names the object itself: on the first load it stands outside every page's own frame.
+ * A canvas page has no header row, and with no page known there is no title: the lines alone.
  */
 function PageWait({ page }: { page: PageManifest | undefined }) {
   if (!page || page.layout === 'canvas') return <Skeleton variant="detail" rows={8} />;
-  return <PageLoading title={makeT(page.strings)(page.title)} />;
+  return <PageArtProvider art={page.art}><PageLoading title={makeT(page.strings)(page.title)} /></PageArtProvider>;
 }
 
 /**

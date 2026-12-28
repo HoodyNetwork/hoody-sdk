@@ -23,6 +23,7 @@ import { mergeRefs, useSem, type Sem } from '../../term/prim/semantics';
 import { Button } from '../controls/Button';
 import { Tag } from '../data/Display';
 import { TextButton } from '../controls/Link';
+import { AddRow } from '../pickers/AddRow';
 import { jumpTakes } from '../jumpWait';
 import { useDrawer } from '../overlays/Drawer';
 import { plainText } from '../overlays/InfoTip';
@@ -273,7 +274,7 @@ function useTrigger(o: { disabled: boolean; autoFocus?: boolean; onOpen: () => v
 }
 
 /** Terminal Select — pick one value from the supplied options. */
-export function Select<V extends string>({ label, description, errorMessage, options, value, onChange, placeholder, descriptionSlots = false, width, triggerRef, onOpen, maxRows, ...rest }: SelectProps<V>) {
+export function Select<V extends string>({ label, description, errorMessage, options, value, onChange, placeholder, descriptionSlots = false, width, triggerRef, onOpen, maxRows, add, ...rest }: SelectProps<V>) {
   const t = useStrings(kitStrings);
   const tt = useStrings(ts);
   const isDisabled = useFieldLock(rest.isDisabled);
@@ -352,9 +353,11 @@ export function Select<V extends string>({ label, description, errorMessage, opt
         )}
         {/* The search line, the "more" line and the key hint share the panel with the list. */}
         <SelectList name={name} rows={rows} value={value} cursor={cursor} setCursor={setCursor} onPick={pick} slots={descriptionSlots} emptyText={t('combo.empty')} handle={list}
-          reserve={(searchable ? 1 : 0) + (view.total > view.shown ? 1 : 0) + 1}
+          reserve={(searchable ? 1 : 0) + (view.total > view.shown ? 1 : 0) + (add ? (add.note ? 2 : 1) : 0) + 1}
           autoFocus={!searchable} onType={searchable ? (ch) => { setQuery((q) => q + ch); search.current?.focus(); } : null} />
         {view.total > view.shown ? <Text colour="faint">{t('select.more', { count: view.total - view.shown })}</Text> : null}
+        {/* The "New ..." line: Tab reaches it from the list. */}
+        {add ? <AddRow add={add} close={close} /> : null}
         <Text colour="faint" truncate>{tt('select.keys')}</Text>
       </Layer>
     </FieldFrame>

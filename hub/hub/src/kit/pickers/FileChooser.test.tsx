@@ -155,7 +155,7 @@ describe('one file', () => {
   it('a folder opens; Up, Back and the steps above go back; the row shows size and time', async () => {
     const spy = newSpy();
     render(<Host spy={spy} />);
-    expect(row(/^notes\.md/)).toHaveAccessibleName(/1\.2 KB/);
+    expect(row(/^notes\.md/)).toHaveAccessibleName(/1\.2\u00a0KB/);
     await userEvent.click(row('shop, folder'));
     expect(spy.asked.at(-1)).toEqual({ computer: 'atlas', dir: 'home/ada/shop/' });
     expect(within(dlg()).getByText('shop')).toHaveAttribute('aria-current', 'location');

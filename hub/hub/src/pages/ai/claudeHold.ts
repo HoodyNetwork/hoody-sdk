@@ -38,11 +38,11 @@ export const claudeLock = (at: ModelAt): string | null => agentSettingLock(CLAUD
 export interface HeldClaude { id: string; change: ClaudeChange | null; metaVersion: number; inFlight: boolean }
 
 function changeOf(meta: unknown): ClaudeChange | null {
-  const m = meta && typeof meta === 'object' ? (meta as { kind?: unknown; v?: unknown }) : {};
+  const m = meta && typeof meta === 'object' ? (meta as { kind?: unknown; v?: unknown; effort?: unknown }) : {};
   const agent = (meta as { agent?: unknown } | null)?.agent;
   if (m.kind === 'enabled' && typeof m.v === 'boolean' && agent === undefined) return { kind: 'enabled', v: m.v };
   if (m.kind === 'enabled' && typeof m.v === 'boolean' && agent === 'antigravity') return { kind: 'enabled', v: m.v, agent };
-  if (m.kind === 'model' && typeof m.v === 'string') return { kind: 'model', v: m.v, on: true, effort: '' }; // only ever read back
+  if (m.kind === 'model' && typeof m.v === 'string') return { kind: 'model', v: m.v, on: true, effort: typeof m.effort === 'string' ? m.effort : '' }; // only ever read back
   if (m.kind === 'backend' && (m.v === '' || m.v === 'claude' || m.v === 'antigravity')) return { kind: 'backend', v: m.v };
   return null;
 }
@@ -71,7 +71,7 @@ export function useHeldClaude(at: ModelAt | null): HeldClaude | null {
 }
 
 /** Whether the Default model row shows this held change (with its Check again), so the sections below do not say it twice: a
- *  model of Claude's chosen there, or the way back to Hoody's own. */
+ *  model of Claude's chosen there (or how hard it thinks), or the way back to Hoody's own. */
 export const heldOnRow = (h: HeldClaude): boolean => h.change?.kind === 'model' || (h.change?.kind === 'backend' && h.change.v === '');
 
 /** A send's result: the flow's, or `held` (refused: a change here is already held) or `not_held` (refused: core could not
@@ -119,7 +119,7 @@ export async function sendClaude(api: Api, at: ModelAt, change: ClaudeChange, on
 export async function checkClaude(api: Api, realm: string, held: HeldClaude, on: string): Promise<ToggleResult> {
   const c = held.change;
   const via = onlyOn(api, on);
-  const r = !c ? ({ state: 'not_confirmed' } as const) : c.kind === 'enabled' ? await confirmEnabled(via, realm, c.v, c.agent ?? 'claude') : c.kind === 'model' ? await confirmPlanDefault(via, realm, c.v) : await confirmBackend(via, realm, c.v);
+  const r = !c ? ({ state: 'not_confirmed' } as const) : c.kind === 'enabled' ? await confirmEnabled(via, realm, c.v, c.agent ?? 'claude') : c.kind === 'model' ? await confirmPlanDefault(via, realm, c) : await confirmBackend(via, realm, c.v);
   if (r.state !== 'saved') return r;
   const h = attemptFor(held.id, CLAUDE_HOLD_BY);
   const freed = h ? await h.free('proved', { metaVersion: held.metaVersion }).catch(() => 'unresolved' as const) : 'freed';

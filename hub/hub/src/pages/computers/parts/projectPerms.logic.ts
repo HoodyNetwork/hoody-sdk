@@ -10,7 +10,8 @@
 // Levels are the API's `read < edit < delete` (the API's own order); the owner is above all
 // three. What each level allows is one literal table (LEVEL_LINES): the level help, the "what each level can do"
 // list and lost() all read it, so they never disagree.
-import { heldRanges, ifMatchVerdict, ipsGroups, modeOf, MY_IP_GROUP, plainOpen, readsAs, shownRange, summaryOf, V4, type AccessRules, type SumLine } from './access.logic';
+import { type AccessRules, type ClosingWant, closedBody, heldRanges, ifMatchVerdict, modeOf, plainOpen, readsAs, replaceBody, rulesPrint, shownRange, type SumLine, summaryOf } from './access.logic';
+import { type Site, sitesFromKeys } from './access.sites';
 import type { Computer } from '../types';
 
 export type Level = 'read' | 'edit' | 'delete';
@@ -238,8 +239,9 @@ export function projectSummary(rules: AccessRules): SumLine[] {
 export type ProjectMode = 'none' | 'myIp' | 'ips' | 'private' | 'advanced';
 
 /** Which choice a project document is, read by the computer drawer's own modeOf so the two never
- *  disagree: none = the open document; myIp / private = exactly what the Hub writes; ips = a list of address ranges,
- *  each allowed everything (access.logic.ts ipsOf); anything else (people or key groups, hooks, addresses off, any
+ *  disagree: none = the open document; myIp = one address, allowed everything; private = nobody; ips = a list of address
+ *  ranges, each allowed everything (access.logic.ts ipsOf), the last three also with websites open to everyone beside
+ *  them; anything else (people or key groups, hooks, addresses off, any
  *  other rule set elsewhere) is advanced. */
 export function projectMode(r: AccessRules): ProjectMode {
   const m = modeOf(r, 'no');
@@ -248,11 +250,12 @@ export function projectMode(r: AccessRules): ProjectMode {
 
 // Changing the project's rules: No project rules
 // (the document removed), Only my IP or Private (the whole document written), each against the version read
-// (If-Match: it applies at most once). Offered only over a document that is one of the three, so nothing set
-// elsewhere is lost.
+// (If-Match: it applies at most once). Offered over a document that is one of them; any other one is only replaced as a
+// whole, when the person asks for that (projectReplaceBody), so nothing set elsewhere is lost unseen.
 
-/** What the Access rules tab can write. */
-export type ProjectWant = { kind: 'none' } | { kind: 'private' } | { kind: 'myIp'; ip: string } | { kind: 'ips'; ranges: string[] };
+/** What the Access rules tab can write; `sites`: the websites that stay open to everyone (access.sites.ts). 'restore': the
+ *  rules from before a replacement, named by what they read as. */
+export type ProjectWant = { kind: 'none' } | ClosingWant | { kind: 'restore'; print: string };
 
 /** Who may change the project's rules: the owner and a Full control member. Unknown claims nothing. */
 export function mayChangeRules(mine: Mine): boolean {
@@ -263,21 +266,22 @@ export function mayChangeRules(mine: Mine): boolean {
  *  current document is not one of the three, the project id is not one, or the address is not one IPv4 address. The
  *  stored enable_proxy is kept as is (unset stays unset). Never a credential: the two documents carry none. */
 export function projectBodyFor(r: AccessRules, want: ProjectWant, pid: string): Record<string, unknown> | null {
-  if (want.kind === 'none' || projectMode(r) === 'advanced' || !/^[0-9a-f]{24}$/.test(pid)) return null;
-  if (want.kind === 'myIp' && !V4.test(want.ip)) return null;
-  const head = { project: pid, ...(r.proxy === true ? { enable_proxy: true } : {}) };
-  if (want.kind === 'ips') {
-    // Only these IPs: one group per range; a range the document already holds keeps its group's name (ipsGroups).
-    const g = ipsGroups(r, want.ranges);
-    return g ? { ...head, ...g, default: 'deny' } : null;
-  }
-  // '*' never covers logs at the edge, so the rule names logs too (as the computer drawer's own).
-  if (want.kind === 'myIp') return { ...head, groups: { [MY_IP_GROUP]: { type: 'ip', range: `${want.ip}/32` } }, permissions: { [MY_IP_GROUP]: { '*': true, logs: true } }, default: 'deny' };
-  return { ...head, groups: {}, permissions: {}, default: 'deny' };
+  if (want.kind === 'none' || want.kind === 'restore' || projectMode(r) === 'advanced' || !/^[0-9a-f]{24}$/.test(pid)) return null;
+  const m = modeOf(r, 'no');
+  // The computer drawer's own document (closedBody), for a project.
+  return closedBody(r, want, { project: pid, ...(r.proxy === true ? { enable_proxy: true } : {}) }, m.kind === 'myIp' && want.kind === 'myIp' && m.ip === want.ip ? m.group : undefined);
 }
 
-/** The document reads as the choice (the open document is No project rules; Only my IP needs the same address). */
-export function projectReadsAs(r: AccessRules, want: { kind: ProjectWant['kind']; ip?: string; ips?: readonly string[] | null }): boolean {
+/** "Replace these rules" on a project: the whole document of the choice, over rules the choices can't hold. */
+export function projectReplaceBody(r: AccessRules, want: ProjectWant, pid: string): Record<string, unknown> | null {
+  if (want.kind === 'none' || want.kind === 'restore' || !/^[0-9a-f]{24}$/.test(pid)) return null;
+  return replaceBody(r, want, { project: pid });
+}
+
+/** The document reads as the choice (the open document is No project rules; Only my IP needs the same address), with the
+ *  same websites open. */
+export function projectReadsAs(r: AccessRules, want: { kind: ProjectWant['kind']; ip?: string; ips?: readonly string[] | null; sites?: readonly Site[] | null; print?: string }): boolean {
+  if (want.kind === 'restore') return rulesPrint(r) === want.print;
   const m = modeOf(r, 'no');
   if (want.kind === 'none') return m.kind === 'anyone';
   // Only these IPs needs exactly the same set of ranges (readsAs).
@@ -291,6 +295,10 @@ export interface ProjectRulesIdentity {
   ip?: string;
   /** Only these IPs: the ranges sent, sorted. */
   ips?: string[];
+  /** The websites left open to everyone (siteKeys); absent when there are none. */
+  sites?: string[];
+  /** 'restore': what the rules put back read as (rulesPrint). */
+  print?: string;
   from: number;
 }
 
@@ -299,7 +307,7 @@ export interface ProjectRulesIdentity {
  *  project proves nothing (undefined). */
 export function projectWriteVerdict(identity: unknown, answers: readonly (readonly unknown[])[]): 'applied' | 'not_applied' | undefined {
   const i = (identity ?? {}) as Partial<ProjectRulesIdentity>;
-  if (typeof i.project !== 'string' || typeof i.from !== 'number' || (i.want !== 'none' && i.want !== 'myIp' && i.want !== 'ips' && i.want !== 'private')) return undefined;
+  if (typeof i.project !== 'string' || typeof i.from !== 'number' || (i.want !== 'none' && i.want !== 'myIp' && i.want !== 'ips' && i.want !== 'private' && i.want !== 'restore')) return undefined;
   let r: AccessRules | undefined;
   for (const a of answers[0] ?? []) {
     const one = (a as Record<string, AccessRules | undefined> | null)?.[i.project];
@@ -307,7 +315,7 @@ export function projectWriteVerdict(identity: unknown, answers: readonly (readon
   }
   if (!r) return undefined;
   const rules = r, want = i.want;
-  return ifMatchVerdict(i.from, rules.version, () => projectReadsAs(rules, { kind: want, ...(i.ip !== undefined ? { ip: i.ip } : {}), ips: heldRanges(i.ips) }));
+  return ifMatchVerdict(i.from, rules.version, () => projectReadsAs(rules, { kind: want, ...(i.ip !== undefined ? { ip: i.ip } : {}), ips: heldRanges(i.ips), sites: sitesFromKeys(i.sites ?? []), ...(i.print !== undefined ? { print: i.print } : {}) }));
 }
 
 /** One line of the confirm (a strings key and its values); `effect`: a key whose text fills its {{effect}}. */
@@ -343,7 +351,7 @@ export function ipsConfirmLines(x: IpsConfirm): ConfirmLine[] {
   return out;
 }
 
-export function rulesConfirmLines(want: ProjectWant, shown: ReturnType<typeof counts> | null, ips?: IpsConfirm): ConfirmLine[] {
+export function rulesConfirmLines(want: Exclude<ProjectWant, { kind: 'restore' }>, shown: ReturnType<typeof counts> | null, ips?: IpsConfirm): ConfirmLine[] {
   const ip: Record<string, string> | undefined = want.kind === 'myIp' ? { ip: want.ip } : want.kind === 'ips' ? { ips: want.ranges.map(shownRange).join(', ') } : undefined;
   const out: ConfirmLine[] = [{ key: `pp.rules.confirm.mode.${want.kind}`, ...(ip ? { vars: ip } : {}) }];
   // Only these IPs, and Only my IP over other addresses (what goes is named).

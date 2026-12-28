@@ -34,7 +34,7 @@ function AgentCard({ to, choice, group }: { to: PromptFor; choice: Choice; group
         )}
         <span className={s.words}>
           <span className={s.name}>{name}</span>
-          <span id={id} className={s.quiet}>{block ? block.line : t(to === 'hoody' ? 'hint.who.hoody' : 'hint.who.remote')}</span>
+          <span id={id} className={s.quiet}>{to === 'hoody' ? choice.hoodyLine : t('hint.who.remote')}</span>
         </span>
         {choice.to === to && <span className={s.tick} aria-hidden="true"><Icon name="check" size="sm" /></span>}
       </label>

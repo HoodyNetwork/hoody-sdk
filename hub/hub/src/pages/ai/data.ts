@@ -40,6 +40,14 @@ export function allowanceOf(raw: unknown): Allowance {
   return { servers, truncated: d.truncated === true };
 }
 
+/** When an answer was asked for (epoch ms), kept beside its own members: of a sign-in that was done after that it may not know. */
+const ASKED_AT = 'hub_asked_at';
+const askedAt = (data: unknown, at: number): unknown => (data !== null && typeof data === 'object' && !Array.isArray(data) ? { ...data, [ASKED_AT]: at } : data);
+export const askedAtOf = (data: unknown): number => {
+  const at = data !== null && typeof data === 'object' ? (data as Record<string, unknown>)[ASKED_AT] : undefined;
+  return typeof at === 'number' ? at : 0;
+};
+
 // The page's one data source: live on a real page (every read names its declared route), the page's own
 // fixtures under the fixture transport. Changes go through coreApi (below), which keeps the unknown-outcome read-back.
 const source = coreSource('ai', {
@@ -50,7 +58,7 @@ const source = coreSource('ai', {
     ready: { route: routes.models, input: () => ({ query: { ready: true } }), select: (r) => r },
     agents: { route: routes.agents, input: (realm?: string | null) => realmInput(realm ?? null) },
     bots: { route: routes.bots, input: (realm?: string | null) => realmInput(realm ?? null) },
-    acp: { route: routes.acp, input: (realm?: string | null) => realmInput(realm ?? null) },
+    acp: { route: routes.acp, input: (realm?: string | null) => realmInput(realm ?? null), sent: askedAt },
     acpDefault: { route: routes.acpDefault, input: (realm?: string | null) => realmInput(realm ?? null) },
     jev: { route: routes.jev, input: (realm?: string | null) => realmInput(realm ?? null) },
     jevModels: { route: routes.jevModels },

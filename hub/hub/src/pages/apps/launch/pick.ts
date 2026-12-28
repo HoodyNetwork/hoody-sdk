@@ -1,5 +1,5 @@
-// Launch an app as a picker (Programs' drawer): a press on a row picks it, and the drawer's one primary opens the pick;
-// Enter or a double click on a row does both. One pick at a time across the drawer's lists (opened recently, the coding
+// Open an app as a picker (Programs' drawer): a press on a row, or Enter, picks and opens it; Space only picks it, and the
+// drawer's one primary opens the pick. One pick at a time across the drawer's lists (opened recently, the coding
 // agents, the apps ready to install, the results). The drawer holds the pick; the pane opens it (its `run`), because
 // only the pane knows how each kind opens (an agent's program is looked for first, a result opens only for the words
 // it answers).
@@ -27,7 +27,7 @@ export interface PickHost {
   /** The pick itself: a pane checks a found app's pick against the rows it draws now (a row that changed). */
   chosen: LaunchPick | null;
   onPick: (p: LaunchPick | null) => void;
-  /** Set by the pane on every render: opens a pick (the footer's primary; Enter or a double click on a row). */
+  /** Set by the pane on every render: opens a pick (a press or Enter on a row; the footer's primary). */
   run: { current: ((p: LaunchPick) => void) | null };
   /** A list's rows drawn now (their keys). */
   onDrawn: (part: DrawnPart, keys: readonly string[]) => void;

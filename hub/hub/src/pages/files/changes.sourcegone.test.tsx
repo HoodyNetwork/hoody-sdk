@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
 import { act, render, screen, userEvent, within } from '@app/testing';
 import type * as Data from './data';
+import { clearExtractResultsForTest } from './data';
 import { HeldBand } from './changes';
 import ts from './Transfer.strings.en.json';
 
@@ -64,7 +65,7 @@ function readFresh(rerender: (ui: ReactElement) => void, r: Omit<Read, 'at' | 'f
   act(() => rerender(band()));
 }
 
-beforeEach(() => { h.held = []; h.read = []; h.stopped = []; h.free = 'own'; h.folders = {}; });
+beforeEach(() => { clearExtractResultsForTest(); h.held = []; h.read = []; h.stopped = []; h.free = 'own'; h.folders = {}; });
 
 describe('a held copy whose source is gone: Stop tracking, asked first', () => {
   it('a fresh whole read without the source: Stop tracking, asked first; it frees exactly the shown send and notes it was not checked', async () => {

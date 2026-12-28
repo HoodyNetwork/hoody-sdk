@@ -6,6 +6,7 @@ import { answers, reply } from '@core';
 import { resetChanges } from '@core/changes';
 import { bump } from '@core/ctx';
 import tableStrings from '@kit/data/DataTable.strings.en.json';
+import { MB_WORK } from './fixtures';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -56,7 +57,7 @@ const settle = () => act(async () => { await new Promise((res) => setTimeout(res
 
 /** Trash with its first conversation picked. */
 async function pickOne() {
-  await renderPage(page, { path: '/mail?box=trash', rules });
+  const r = await renderPage(page, { path: '/mail?box=trash', rules });
   await userEvent.click(await screen.findByRole('button', { name: tableStrings['select.start'] }, WAIT));
   const box = await waitFor(() => {
     const first = screen.queryAllByRole('checkbox').find((c) => c.closest('tr[data-row-id]') !== null);
@@ -64,6 +65,7 @@ async function pickOne() {
     return first!;
   }, WAIT);
   await userEvent.click(box);
+  return r;
 }
 /** Press `name` while the conversation cannot be read: its message with Try again. */
 async function unread(name: string) {
@@ -104,6 +106,36 @@ it('a read that fails after the list is gone is said without Try again', async (
   await settle();
   cleanup();
   expect(log.said).toEqual([]);
+  await act(async () => { answer(); });
+  await waitFor(() => expect(log.said).toEqual([strings['bulk.failed']]), WAIT);
+  expect(log.retry).toHaveLength(0);
+}, 40_000);
+
+/** The same folder under another mailbox. */
+const otherMailbox = (r: Awaited<ReturnType<typeof pickOne>>) => act(async () => { await r.router.navigate({ href: `/mail?box=trash&mb=${MB_WORK}` } as never); });
+
+it('Try again of Delete forever goes with its list, Try again of Restore stays: only the first leads to a question over that list', async () => {
+  const r = await pickOne();
+  await unread(strings['bulk.delete_forever']);
+  await otherMailbox(r);
+  await waitFor(() => expect(log.closed).toEqual(['toast-1']), WAIT);
+  cleanup();
+  log.said.length = 0; log.closed.length = 0;
+  const again = await pickOne();
+  await unread(strings['bulk.restore']);
+  await otherMailbox(again);
+  await settle();
+  expect(log.closed).toEqual([]);
+}, 40_000);
+
+it('the read before Delete forever fails when another mailbox is on screen: said without Try again', async () => {
+  let answer: () => void = () => {};
+  held = new Promise((res) => { answer = res; });
+  const r = await pickOne();
+  broken = true;
+  await userEvent.click(await button(strings['bulk.delete_forever']));
+  await settle();
+  await otherMailbox(r);
   await act(async () => { answer(); });
   await waitFor(() => expect(log.said).toEqual([strings['bulk.failed']]), WAIT);
   expect(log.retry).toHaveLength(0);

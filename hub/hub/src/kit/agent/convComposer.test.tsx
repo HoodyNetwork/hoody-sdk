@@ -117,8 +117,23 @@ describe('useConvComposer: the send', () => {
     act(() => h.result.current.send());
     await answer(f.sends[0]!.answer, { k: 'refused', code: 'busy' });
     expect(attemptsOf(T1)).toMatchObject({ draft: '/skills ', send: { k: 'notSent', text: '/skills' } });
+    expect(h.result.current.notSentInBox).toBe(true);
     act(() => h.result.current.send());
     expect(f.sends[1]!.d).toEqual({ text: '/skills', inBox: expect.any(Function) });
+  });
+
+  it('notSentInBox: only while the box holds the text that was refused, and again when it is back', async () => {
+    const f = fakeSource();
+    const h = renderHook(() => useConvComposer(f.src, T1));
+    act(() => h.result.current.setDraft('first'));
+    expect(h.result.current.notSentInBox).toBe(false);
+    act(() => h.result.current.send());
+    await answer(f.sends[0]!.answer, { k: 'refused', code: 'busy' });
+    expect(h.result.current.notSentInBox).toBe(true);
+    act(() => h.result.current.setDraft('second'));
+    expect(h.result.current.notSentInBox).toBe(false);
+    act(() => h.result.current.setDraft('first'));
+    expect(h.result.current.notSentInBox).toBe(true);
   });
 
   it('a refused message stands in one place: the box while it still holds it, else the chat, with its files and no line above the box', async () => {

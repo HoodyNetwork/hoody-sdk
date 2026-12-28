@@ -172,13 +172,14 @@ export function BroadcastView({ why, b, state, aliases, computers: list, read, c
         {...(shown ? {} : { className: s.instant })}
         // A toolbar control in the strip's 32 scope: the camera alone, named Broadcast; while
         // live, the camera and the Live words are one press target into the panel, named by the words first (WCAG 2.5.3).
+        // Framed, as every other control of the strip.
         trigger={
           running ? (
-            <Button literal icon="video" variant="ghost" size="toolbar" aria-label={t('open.live', { live: chipText(t, state) })}>
+            <Button literal icon="video" variant="secondary" size="toolbar" aria-label={t('open.live', { live: chipText(t, state) })}>
               <LiveMark t={t} state={state} />
             </Button>
           ) : (
-            <IconButton icon="video" label={t('open')} variant="ghost" size="toolbar" />
+            <IconButton icon="video" label={t('open')} variant="secondary" size="toolbar" />
           )
         }
       >

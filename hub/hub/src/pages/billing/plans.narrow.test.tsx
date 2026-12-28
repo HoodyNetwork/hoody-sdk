@@ -158,7 +158,7 @@ describe('the plan rows: one vocabulary', () => {
     for (const name of ['Plus', 'Pro']) expect(screen.getByRole('group', { name }).textContent).toMatch(/computers/i);
     expect(plansSection().textContent).not.toMatch(/containers?/i);
     const cmp = await screen.findByRole('region', { name: strings['plans.cmp.title'] });
-    const disk = within(cmp).getAllByRole('button', { name: '75 GB' })[0]!;
+    const disk = within(cmp).getAllByRole('button', { name: '75\u00a0GB' })[0]!;
     await userEvent.click(disk);
     expect(await screen.findByText(strings['plans.cmp.diskTip'].replace('{{speed}}', '400 MiB/s'))).toBeInTheDocument();
   });
@@ -188,10 +188,10 @@ describe('the Free strip and owned counts', () => {
     expect(within(screen.getByRole('group', { name: 'Plus' })).getByText(/2 on this plan/)).toBeInTheDocument();
     expect(within(screen.getByRole('group', { name: 'Pro' })).getByText(/2 on this plan/)).toBeInTheDocument();
   });
-  it('a server on a retired version of a family is not counted on the family\'s current card', async () => {
+  it('a server on a retired version of a plan counts on that plan\'s card', async () => {
     await renderPage(page, { state: 'plans-sub-retired', path: '/billing' });
     await ready();
-    expect(within(screen.getByRole('group', { name: 'Pro' })).getByText(/1 on this plan/)).toBeInTheDocument();
-    expect(within(screen.getByRole('group', { name: 'Plus' })).getByText(/2 on this plan/)).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Pro' })).getByText(/3 on this plan/)).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Plus' })).getByText(/1 on this plan/)).toBeInTheDocument();
   });
 });

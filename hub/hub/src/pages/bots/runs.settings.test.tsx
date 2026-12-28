@@ -49,7 +49,7 @@ type Answer = { outcome: 'done' | 'failed' | 'pending'; code?: string; details?:
 let sent: Sent[] = [];
 let restarts = 0;
 /** What the computer says of Claude, and what became of the switch. */
-let claude = { login: 'in' as 'in' | 'out', on: true, refuse: false };
+let claude: { login: 'in' | 'out'; on: boolean; refuse: boolean; version?: string } = { login: 'in', on: true, refuse: false };
 /** The plan names no model yet (an agent asks for them after the sign-in). */
 let unnamed = false;
 /** Everything that changed something, in order: the switch per realm, and the saves. */
@@ -70,7 +70,7 @@ const serve = (c: Call): Reply => {
   }
   if (u.pathname.endsWith('/acp/agents')) return { status: 200, body: {
     status: 'ok',
-    report: { agents: [{ name: 'claude', installed: true, install_state: 'ok', logged_in: claude.login === 'in' ? 'logged_in' : 'logged_out', enabled: claude.on, startable: true, setup_user: 'ada', install_hint: '', login_hint: plan.COMMANDS.login }] },
+    report: { agents: [{ name: 'claude', installed: true, install_state: 'ok', logged_in: claude.login === 'in' ? 'logged_in' : 'logged_out', enabled: claude.on, startable: true, setup_user: 'ada', install_hint: '', login_hint: plan.COMMANDS.login, ...(claude.version === undefined ? {} : { version: claude.version }) }] },
     claude_code: { models: unnamed ? [] : [{ id: 'claude-opus-5-6', label: OPUS }, { id: 'claude-haiku-5-5', label: HAIKU }], aliases: [], efforts: ['low'] },
   } };
   if (u.pathname.endsWith('/providers')) return { status: 200, body: { providers: [provider('hoody-ai', 'Hoody AI', 'ready'), provider('p', 'P', 'ready'), provider('q', 'Q', 'needs_key')] } };
@@ -228,7 +228,9 @@ describe('Settings > Model: one list, one way of saving', () => {
     await row('Claude');
     claude = { login: 'in', on: false, refuse: false };
     await press('Claude');
-    expect(await screen.findByText(pickStrings['row.reading'], undefined, SLOW)).toBeInTheDocument();
+    // Said once, by the line of the sign-in itself.
+    expect(await screen.findByText(signStrings['models.claude'], undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText(pickStrings['row.reading'])).toBeNull();
     expect(sent).toEqual([]);
     unnamed = false;
     expect(await screen.findByText(pickStrings['row.pick'].replace('{{name}}', 'Claude'), undefined, SLOW)).toBeInTheDocument();
@@ -307,6 +309,34 @@ describe('Settings > Model: refusals', () => {
     expect(patches()).toEqual([{ delegated_model: 'claude-opus-5-6' }]);
     expect(await screen.findByText(strings['runs.refused.model'])).toBeInTheDocument();
     expect(await row(HAIKU)).toBeChecked();
+  });
+
+  it('Claude Code there turned out too old (409): said, the update is offered in the list, nothing is saved again before it', async () => {
+    let asks = 0;
+    await show(botWith(LLM), () => {
+      asks += 1;
+      claude = { ...claude, version: '2.1.220' };
+      return { outcome: 'failed', code: 'delegated_version_unsupported', details: { agent: 'claude', version: '2.1.220', min_version: '2.1.306' } };
+    });
+    await press(OPUS);
+    expect(await screen.findByText(strings['runs.refused.tooOld'])).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: signStrings.update }, SLOW)).toBeInTheDocument();
+    await flush();
+    expect(asks).toBe(1);
+    // Updated by somebody meanwhile: the press finds that out, types nothing, and the pick is saved.
+    claude = { ...claude, version: '2.1.355' };
+    await userEvent.click(screen.getByRole('button', { name: signStrings.update }));
+    await waitFor(() => expect(asks).toBe(2), SLOW);
+    expect(patches()[1]).toMatchObject({ backend: 'acp', delegated_model: 'claude-opus-5-6' });
+  });
+
+  it('the same, and the computer names no version even now: it is said, and the refused save is not repeated by itself', async () => {
+    await show(botWith(LLM), () => ({ outcome: 'failed', code: 'delegated_version_unsupported', details: { agent: 'claude' } }));
+    await press(OPUS);
+    expect(await screen.findByText(strings['runs.refused.tooOld'])).toBeInTheDocument();
+    await flush();
+    expect(patches()).toHaveLength(1);
+    expect(await row('Model A')).toBeChecked();
   });
 
   it('an ordinary model it refuses names the list above', async () => {

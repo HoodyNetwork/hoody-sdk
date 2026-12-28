@@ -104,12 +104,53 @@
   grid-template-columns: clamp(var(--pane-list-min), var(--ld-list-w), max(var(--pane-list-min), calc(100% - var(--detail-min) - var(--ld-sep)))) var(--ld-sep) minmax(var(--detail-min), 1fr);
 }
 
+/* Folded: the grip's column stays at the detail's start, and before it the strip when the page has one. */
 .fill.hasDetail.listHidden .split {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: var(--ld-sep) minmax(0, 1fr);
+}
+
+.fill.hasDetail.listHidden.hasStrip .split {
+  grid-template-columns: 56px var(--ld-sep) minmax(0, 1fr);
 }
 
 .fill.listHidden .list {
   display: none;
+}
+
+/* The rows' pictures in the list's place: one column that scrolls by itself, in the list's own frame. */
+.strip {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-1);
+  background: var(--hx-card);
+}
+
+/* The detail alone (Focus mode): the whole window, no frame. */
+.alone {
+  padding: 0;
+}
+
+.alone > :not(.split),
+.alone .list,
+.page.alone .back {
+  display: none;
+}
+
+.page.alone.hasDetail .split {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.alone .detail {
+  border: 0;
+}
+
+/* The corners belong to the frame: alone, the detail is the window itself and has none. */
+:where(.page:not(.alone)) .detail {
+  border-radius: var(--r-1);
 }
 
 /* side + selection: table | separator | inspector 440 (360-640). The inspector sits beside the table at every width
@@ -141,7 +182,6 @@
   min-height: 0;
   overflow: hidden;
   border: var(--bw) solid var(--hx-panel-line);
-  border-radius: var(--r-1);
   background: var(--hx-card);
   --ring-gap: var(--hx-card);
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus); /* again with the gap: see kit/tokens.css Focus */
@@ -535,12 +575,16 @@
    width, the separator and the detail's least width (846 = --pane-list-min 280 + --ld-sep 6 + --detail-min 560;
    a query cannot read custom properties, ListDetailPage.test.tsx keeps the sum in step with the tokens). */
 @container ldpage (width < 846px) {
+  /* The hidden list's own columns (above) are named too: they are stronger than the plain rule. */
   .fill.hasDetail .split,
+  .fill.hasDetail.listHidden .split,
+  .fill.hasDetail.listHidden.hasStrip .split,
   .side.hasDetail .split {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .handle {
+  .handle,
+  .strip {
     display: none;
   }
 
@@ -573,7 +617,8 @@
 
 /* detailAt="replace" (a theme's `detail: replace`): an open detail takes the list's place at every width, drawn as the
    one-pane screen above draws it below 846 px. With no detail open the page is as always. */
-.replace.hasDetail .split {
+.replace.hasDetail .split,
+.replace.hasDetail.listHidden .split {
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -621,11 +666,21 @@
     margin-block-end: calc(-1 * var(--shell-main-pad-end, 0px));
   }
 
+  /* The slim line of Focus mode starts at the screen's top; the text keeps its inset. */
+  .page.alone {
+    min-height: 0;
+    padding: 0 var(--pad-page) var(--sp-4);
+  }
+
   .split,
   .list,
   .listBody,
   .detail,
   .detailScroll {
+    /* The page scrolls, never a table in it: it keeps no room for a bar (DataTable.module.css). */
+    --table-gutter: auto;
+    --table-room: 0px;
+
     min-height: auto;
     overflow: visible;
   }

@@ -1,7 +1,7 @@
 // A request typed in the Test tab (method, address, body) is still there after a look at another tab of the same script. It is
 // kept in memory by that script's detail only: another script's Test starts from its own address, with no body.
 import { useState } from 'react';
-import { render, renderPage, screen, userEvent, within } from '@app/testing';
+import { act, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const ID = 'c0a7150000000000000000a1';
@@ -53,6 +53,23 @@ describe('a typed test request', () => {
     expect(screen.queryByRole('textbox', { name: strings['test.address'] })).toBeNull();
     await user.click(tab('tab.test'));
     expect(await address()).toHaveValue('/probe?city=Oslo');
+    expect(await body()).toHaveValue('an hour of work');
+  });
+
+  it('is still there after another script was open, and that one has its own', async () => {
+    const user = userEvent.setup();
+    const at = (file: string) => `/scripts?sel=${encodeURIComponent(`atlas.00a1~${file}`)}&tab=test`;
+    const { router } = await renderPage(page, { path: at('probe.ts') });
+    const box = await address();
+    await user.clear(box);
+    await user.type(box, '/probe?city=Oslo');
+    await post(user);
+    await user.type(await body(), 'an hour of work');
+    await act(() => router.navigate({ href: at('other.ts') }));
+    await waitFor(async () => expect(await address()).toHaveValue('/other'), SLOW);
+    expect(screen.queryByRole('textbox', { name: strings['test.requestBody'] })).toBeNull();
+    await act(() => router.navigate({ href: at('probe.ts') }));
+    await waitFor(async () => expect(await address()).toHaveValue('/probe?city=Oslo'), SLOW);
     expect(await body()).toHaveValue('an hour of work');
   });
 

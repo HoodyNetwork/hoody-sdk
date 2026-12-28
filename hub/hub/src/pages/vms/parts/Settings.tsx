@@ -4,7 +4,7 @@
 // program's own bounds are checked here. A save whose answer is lost is held until a fresh read of the same VM shows
 // every sent field, or the person stops tracking it; nothing is sent again by the page.
 import { isFramed } from '@core';
-import { AnatomySection, Band, Facts, Form, FormFooter, formatBinaryBytes, HeldBand, LeaveGuard, NumberField, Outcome, SettingGroup, SettingRow, Switch, useStrings, type Fact } from '@kit';
+import { AnatomySection, Band, Facts, Form, FormFooter, formatBinaryBytes, HeldBand, keepUnits, LeaveGuard, NumberField, Outcome, SettingGroup, SettingRow, Switch, useStrings, type Fact } from '@kit';
 import { useEffect, useState } from 'react';
 import type { Host } from '../data';
 import { memoryUse, type VmReady } from '../logic';
@@ -85,10 +85,10 @@ export function Settings({ vm, host }: { vm: VmReady; host: Host }) {
         { label: t('settings.autostart'), value: t(read.autostart ? 'vm.yes' : 'vm.no') },
         { label: t('settings.grace'), value: read.graceSeconds !== null ? t('settings.readOnly.grace', { n: read.graceSeconds }) : t('settings.readOnly.default', { n: GRACE_DEFAULT }) },
         { label: t('settings.screen.on'), value: t(read.screen ? 'vm.on' : 'vm.off') },
-        { label: t('settings.diskBps'), value: read.diskBps !== null ? t('settings.readOnly.bps', { n: Math.round((read.diskBps / MIB) * 100) / 100 }) : t('settings.none') },
+        { label: t('settings.diskBps'), value: read.diskBps !== null ? keepUnits(t('settings.readOnly.bps', { n: Math.round((read.diskBps / MIB) * 100) / 100 })) : t('settings.none') },
         { label: t('settings.diskIops'), value: read.diskIops !== null ? t('settings.readOnly.iops', { n: read.diskIops }) : t('settings.none') },
         ...(vm.spec.fileSharing
-          ? [{ label: t('settings.shareQuota'), value: read.shareQuotaBytes !== null ? t('settings.readOnly.quota', { size: Math.round((read.shareQuotaBytes / GIB) * 100) / 100 }) : t('settings.none') }]
+          ? [{ label: t('settings.shareQuota'), value: read.shareQuotaBytes !== null ? keepUnits(t('settings.readOnly.quota', { size: Math.round((read.shareQuotaBytes / GIB) * 100) / 100 })) : t('settings.none') }]
           : []),
       ]
     : [];

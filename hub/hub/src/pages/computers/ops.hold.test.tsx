@@ -73,4 +73,23 @@ describe('computers lifecycle ops', () => {
     act(() => { void hook.result.current.run(A, 'start'); });
     expect(st.run).toHaveLength(2);
   });
+
+  it('a stop that went through stays "Stopping" until the list was read again, so the old state never comes back between', async () => {
+    let answer!: () => void;
+    const hook = renderHook(() => useLifecycleOps(() => new Promise<void>((r) => { answer = r; })));
+    let pressed!: Promise<void>;
+    act(() => { pressed = hook.result.current.run(B, 'stop'); });
+    await act(async () => { st.release?.({ outcome: 'done' }); await Promise.resolve(); });
+    expect(hook.result.current.ops[B.id]).toEqual({ kind: 'busy', op: 'stop' });
+    await act(async () => { answer(); await pressed; });
+    expect(hook.result.current.ops[B.id]).toBeUndefined();
+  });
+
+  it('a list that can\'t be read after it ends the busy mark too', async () => {
+    const hook = renderHook(() => useLifecycleOps(() => Promise.reject(new Error('offline'))));
+    let pressed!: Promise<void>;
+    act(() => { pressed = hook.result.current.run(B, 'stop'); });
+    await act(async () => { st.release?.({ outcome: 'done' }); await pressed; });
+    expect(hook.result.current.ops[B.id]).toBeUndefined();
+  });
 });

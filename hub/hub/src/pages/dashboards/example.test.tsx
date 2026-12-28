@@ -87,7 +87,7 @@ describe('once something was connected to the entry', () => {
     expect(await marked('Disk')).toBe(true);
     await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
     await pick();
-    await waitFor(async () => expect((await card('Disk')).textContent).toContain('65 GB'));
+    await waitFor(async () => expect((await card('Disk')).textContent).toContain('65\u00a0GB'));
     expect(await marked('Disk')).toBe(false);
     expect((await card('Disk')).textContent).not.toContain('61%');
   });

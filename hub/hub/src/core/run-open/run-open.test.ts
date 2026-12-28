@@ -59,6 +59,9 @@ describe.skipIf(!existsSync(SDK))('SDK drift: lib/run-open-core.js differs from 
   it('the SDK file with the carry applied is this copy byte for byte', () => {
     expect(carried(sdk)).toBe(copy);
   });
+});
+
+describe('the facade of the Hub copy (no SDK tree needed)', () => {
   it('the facade reaches the frozen global and its outcome codes', () => {
     const codes = runOpenCodes();
     for (const c of ['start_unconfirmed', 'stop_unconfirmed', 'not_started', 'ready', 'unknown', 'needs_update']) expect(codes).toContain(c);

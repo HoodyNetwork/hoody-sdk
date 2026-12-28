@@ -30,12 +30,16 @@
 //   - A session without the snapshots permission sees why, and nothing is read or sent. `canWrite` (the page's
 //     account right) gates making a computer.
 import { TabColumn } from '../parts/TabA';
-import { AnatomySection, artSnapshot, Band, Button, ConfirmDialog, createColumnHelper, DataTable, Drawer, Drawing, EmptyState, flagged, formatBytes, formatDate, formatDateTime, FormFooter, HeldBand, IconMark, Outcome, OutcomeBanner, RowNote, Select, Stack, Tag, TextField, When, useSearchParam, useStrings, type ActionSpec, type OutcomeLike, type RowActionEntry, type SectionState } from '@kit';
-import { useCan, useCore } from '@core';
+import { AnatomySection, artSnapshot, Band, Beside, Button, ConfirmDialog, createColumnHelper, DataTable, Drawer, Drawing, EmptyState, flagged, Form, formatBytes, formatDate, formatDateTime, FormFooter, HeldBand, IconMark, Outcome, OutcomeBanner, RowNote, Select, Stack, Tag, TextField, When, useSearchParam, useStrings, type ActionSpec, type OutcomeLike, type RowActionEntry, type SectionState } from '@kit';
+import { readBeforeSend, useCan, useCore } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { pressBefore, pressRealm, useAllProjects, useComputers, useHostRealm, useProjects, usePlaceServers, useShownRealm } from '../data';
-import { copyRoom, copyWait, selOf, serverWords, validName } from '../logic';
+import { bucket, copyRoom, copyWait, selOf, serverWords, validName } from '../logic';
 import { usePaidWaitWords } from '../parts/create/Paid';
+import { CopyRulesGroup } from '../parts/CopyRules';
+import { useCopyRules } from '../parts/CopyRules.pure';
+import ruleStrings from '../parts/CopyRules.strings.en.json';
+import { useNewProject } from '../beside';
 import { ProjectPick, RealmRefusedNote, realmProject, realmRefused } from '../parts/ProjectPick';
 import { sharedWithMe } from '../parts/projectPerms.logic';
 import { refusal, useRunner } from '../parts/runner';
@@ -78,6 +82,7 @@ function SharesRefused({ error, ways, busy, onNew, onShares }: { error: unknown;
 /** Show saved snapshots, the actions available for each and the folder download tools. */
 export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { computer: Computer; canWrite: boolean; shownProjects?: readonly Project[] | undefined }) {
   const t = useStrings(strings);
+  const ruleWords = useStrings(ruleStrings);
   const canSnap = useCan('computers.features.snapshots');
   const canCopy = canWrite && canSnap;
   const out = useOut();
@@ -101,7 +106,7 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
     lock: COPY_FROM_LOCK,
     change: 'copyFrom',
     pick: (i) => i.computer === id,
-    vars: (i) => ({ id: String(i.computer ?? ''), snapshot: String(i.snapshot ?? ''), createdAt: String(i.createdAt ?? ''), name: String(i.name ?? ''), project: String(i.project ?? ''), server: '' }),
+    vars: (i) => ({ id: String(i.computer ?? ''), snapshot: String(i.snapshot ?? ''), createdAt: String(i.createdAt ?? ''), name: String(i.name ?? ''), project: String(i.project ?? ''), server: '', rules: { firewall: false, network: false } }),
   });
   const drop = useRunner(useDropSnapshot(), {
     lock: DROP_LOCK,
@@ -154,6 +159,7 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
   // A typed name is the person's: a list read that moves (refetch, a new snapshot) never replaces it.
   const [typed, setTyped] = useState(false);
   const [from, setFrom] = useState<Snapshot | null>(null);
+  const rules = useCopyRules(from ? id : '');
   // The new computer's project is picked from every project; the others are read once its form opens.
   const everyProject = useAllProjects(projects.data, from !== null);
   const [copyName, setCopyName] = useState('');
@@ -229,14 +235,20 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
     setCopyName(validName(sug) ? sug : '');
     setProject(c.project_id);
     setServer(room[0]?.id ?? '');
+    rules.reset();
     copy.reset();
     setEdited(false);
     setFormStop(null);
     setFrom(snap);
   };
 
+  // The form's name and days went out with a send of this drawer. A hold of another tab takes the form's place too, but
+  // what was typed here was never sent then: it is still in the form when that hold ends.
+  const sentHere = useRef(false);
+  const unsentTake = () => !sentHere.current && (typed || days.trim() !== '');
   // A take or copy proved by Check again ends as a sent one does: its drawer closes, a later one opens on a fresh form.
   const closeTakeProved = () => {
+    if (unsentTake()) return done();
     setTyped(false);
     setDays('');
     setTaking(false);
@@ -245,13 +257,15 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
   // Without a take on hold the drawer opens on a fresh form: a number of days left over in the field would delete the
   // next snapshot on a date nobody chose for it, and an old refusal is not about the new form. Asked at the close and
   // again at the open: a hold the drawer was closed over ends in the list (Check again, Stop tracking).
-  const freshTake = () => {
+  const freshTake = (keep = false) => {
     if (take.held || take.busy || takeReading) return;
     take.reset();
+    setTakeStop(null);
+    if (keep) return;
+    sentHere.current = false;
     setTyped(false);
     setName(freeName(defaultSnapName(), items));
     setDays('');
-    setTakeStop(null);
   };
   const closeTake = () => {
     freshTake();
@@ -259,7 +273,7 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
   };
   const openTake = () => {
     if (taking) return;
-    freshTake();
+    freshTake(unsentTake());
     setTaking(true);
   };
   const closeCopyProved = () => {
@@ -273,6 +287,7 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
   // The new computer is made in this realm, which refuses a project it does not hold (ProjectPick); a realm's refusal
   // also gets the note naming its possible rules. A refusal without the tab's own sentence keeps the kit's words.
   const pick = realmProject(everyProject.rows, projects.isError ? (projects.error ?? true) : undefined, projects.isFetching, project, shownRealm, c.project_id, everyProject.more);
+  const adding = useNewProject((made) => { setEdited(true); setProject(made); }, from !== null && !copy.busy && !copy.held && !formReading);
   const copyRealm = realmRefused(copy.outcome, shownRealm);
   // Every refusal passes its facts to error= (Details, "Copy details for support"); one the tab has its own sentence for
   // shows that sentence in place of the kit's mapped one (`said`: the line's detail, the form's failedDetail).
@@ -285,7 +300,8 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
   const full = !!list.data && list.data.max !== null && list.data.count >= list.data.max;
   const expiry = cleanExpiry(days);
   const takeValid = validSnapName(name) && snapAllowed && !full && expiry !== undefined;
-  const copyValid = from !== null && validName(copyName) && pick.state === 'ok' && server !== '';
+  const copyFilled = from !== null && validName(copyName) && pick.state === 'ok' && server !== '';
+  const copyValid = copyFilled && !rules.reading;
   const heldSnap = copy.held ? String(copy.held.snapshot ?? '') : (from?.name ?? '');
   // Check again reads the computers list: a new row naming exactly the sent origin, handed to the host, proves it.
   const copyBand = copy.held ? (
@@ -301,30 +317,42 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
     setFormStop(null);
     setRenaming(snap);
   };
+  /** The list read again for a send about to go: whole, or undefined and then nothing is sent (without a connection at once). */
+  const readNow = async () => {
+    const got = await readBeforeSend(list.refetch);
+    return got?.data.complete ? got.data : undefined;
+  };
   // A rename and a copy go by the snapshot's name, and the form was opened on a list that may be older than the
   // server's: send only for a snapshot a fresh, complete read still shows as the one the form was opened on (same
   // created time), never one replaced under that name since.
   const recheck = (form: 'rename' | 'from', snap: Snapshot, send: (cur: Snapshot) => void) => {
     setFormStop(null);
     setFormReading(true);
-    const since = Date.now();
-    void list.refetch().then(
-      (res) => {
-        if (shownId.current !== id) return;
-        setFormReading(false);
-        const fresh = res.status === 'success' && res.dataUpdatedAt >= since && res.data?.complete ? res.data : undefined;
-        const cur = fresh?.items.find((x) => x.name === snap.name);
-        if (!fresh) return setFormStop({ form, kind: 'unread', name: snap.name });
-        if (!cur) return setFormStop({ form, kind: 'missing', name: snap.name });
-        if (cur.createdAt !== snap.createdAt) return setFormStop({ form, kind: 'changed', name: snap.name });
-        send(cur);
-      },
-      () => {
-        if (shownId.current !== id) return;
-        setFormReading(false);
-        setFormStop({ form, kind: 'unread', name: snap.name });
-      },
-    );
+    void readNow().then((fresh) => {
+      if (shownId.current !== id) return;
+      setFormReading(false);
+      const cur = fresh?.items.find((x) => x.name === snap.name);
+      if (!fresh) return setFormStop({ form, kind: 'unread', name: snap.name });
+      if (!cur) return setFormStop({ form, kind: 'missing', name: snap.name });
+      if (cur.createdAt !== snap.createdAt) return setFormStop({ form, kind: 'changed', name: snap.name });
+      send(cur);
+    });
+  };
+  const sendCopy = () => {
+    if (!from || !copyValid || copy.held || formReading) return;
+    // Every computer the list shows now: only a row not among them proves a lost answer (copyFromProved).
+    // And the realm it is sent under: only a row in it proves the copy (copyFromProved).
+    const sent = { name: copyName, project: pick.dest, server, rules: rules.value, before: pressBefore(computers.data), realm: pressRealm(hostRealm) };
+    recheck('from', from, (cur) => {
+      // The source's server left the room during the recheck: nothing is sent, the field shows why.
+      if (!roomNow.current.some((x) => x.id === sent.server)) return;
+      void copy.run({ id, snapshot: cur.name, createdAt: cur.createdAt, ...sent }).then((r) => {
+        if (r.outcome === 'done') {
+          made();
+          setFrom(null);
+        } else if (replaced(r)) void list.refetch();
+      });
+    });
   };
   const stopBand = (form: 'rename' | 'from') =>
     formStop?.form === form ? <Band size="table" onDismiss={() => setFormStop(null)}>{t(`${form}.${formStop.kind}`, { name: formStop.name })}</Band> : null;
@@ -335,38 +363,21 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
     setChecking('restore');
     // The question was opened on a list that may be older than the server's: send only for a snapshot a fresh, complete read
     // still shows as the one asked about, and take the baseline from that read, never from the older row.
-    const since = Date.now();
-    void list.refetch().then(
-      (res) => {
-        if (shownId.current !== id) return;
-        const fresh = res.status === 'success' && res.dataUpdatedAt >= since && res.data?.complete ? res.data : undefined;
-        const cur = fresh?.items.find((x) => x.name === snap.name);
-        if (!fresh) {
-          setStopped({ kind: 'unread', name: snap.name });
-          setChecking(null);
-        } else if (!cur) {
-          setStopped({ kind: 'missing', name: snap.name });
-          setChecking(null);
-        } else if (cur.createdAt !== snap.createdAt) {
-          setStopped({ kind: 'changed', name: snap.name });
-          setChecking(null);
-        } else {
-          setChecking(null);
-          setTried(cur);
-          void restore.run({ id, name: cur.name, requestId: newRequestId(), createdAt: cur.createdAt }).then((r) => {
-            if (r.outcome === 'done') {
-              done();
-              void list.refetch();
-            } else if (replaced(r)) void list.refetch();
-          });
-        }
-      },
-      () => {
-        if (shownId.current !== id) return;
-        setStopped({ kind: 'unread', name: snap.name });
-        setChecking(null);
-      },
-    );
+    void readNow().then((fresh) => {
+      if (shownId.current !== id) return;
+      setChecking(null);
+      const cur = fresh?.items.find((x) => x.name === snap.name);
+      if (!fresh) return setStopped({ kind: 'unread', name: snap.name });
+      if (!cur) return setStopped({ kind: 'missing', name: snap.name });
+      if (cur.createdAt !== snap.createdAt) return setStopped({ kind: 'changed', name: snap.name });
+      setTried(cur);
+      void restore.run({ id, name: cur.name, requestId: newRequestId(), createdAt: cur.createdAt }).then((r) => {
+        if (r.outcome === 'done') {
+          done();
+          void list.refetch();
+        } else if (replaced(r)) void list.refetch();
+      });
+    });
   };
   const dropNow = (snap: Snapshot) => {
     setAsking(null);
@@ -377,39 +388,28 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
     // The question was opened on a list that may be older than the server's, and a delete goes by name: send only for a
     // snapshot a fresh, complete read still shows as the one asked about (same created time), never for one replaced
     // under that name since.
-    const since = Date.now();
-    void list.refetch().then(
-      (res) => {
-        if (shownId.current !== id) return;
-        setChecking(null);
-        const fresh = res.status === 'success' && res.dataUpdatedAt >= since && res.data?.complete ? res.data : undefined;
-        const cur = fresh?.items.find((x) => x.name === snap.name);
-        if (!fresh) return setDropStop({ kind: 'unread', name: snap.name });
-        if (!cur) return setGone(snap.name);
-        if (cur.createdAt !== snap.createdAt) return setDropStop({ kind: 'changed', name: snap.name });
-        void drop.run({ id, name: cur.name }).then(async (r) => {
-          if (r.outcome === 'done') {
-            done();
-            void list.refetch();
-          } else if (r.outcome === 'failed') {
-            // The list may have moved since the read above: read it again, and say "already deleted" only if that read
-            // succeeded just now, is whole and lacks the name (a failed read keeps the older list in the cache: it proves nothing).
-            const again = Date.now();
-            const res2 = await list.refetch();
-            const fresh2 = res2.status === 'success' && res2.dataUpdatedAt >= again ? res2.data : undefined;
-            if (fresh2 && fresh2.complete && !fresh2.items.some((x) => x.name === snap.name)) {
-              drop.reset();
-              setGone(snap.name);
-            }
+    void readNow().then((fresh) => {
+      if (shownId.current !== id) return;
+      setChecking(null);
+      const cur = fresh?.items.find((x) => x.name === snap.name);
+      if (!fresh) return setDropStop({ kind: 'unread', name: snap.name });
+      if (!cur) return setGone(snap.name);
+      if (cur.createdAt !== snap.createdAt) return setDropStop({ kind: 'changed', name: snap.name });
+      void drop.run({ id, name: cur.name }).then(async (r) => {
+        if (r.outcome === 'done') {
+          done();
+          void list.refetch();
+        } else if (r.outcome === 'failed') {
+          // The list may have moved since the read above: read it again, and say "already deleted" only if that read
+          // succeeded just now, is whole and lacks the name (a failed read keeps the older list in the cache: it proves nothing).
+          const fresh2 = await readNow();
+          if (fresh2 && !fresh2.items.some((x) => x.name === snap.name)) {
+            drop.reset();
+            setGone(snap.name);
           }
-        });
-      },
-      () => {
-        if (shownId.current !== id) return;
-        setChecking(null);
-        setDropStop({ kind: 'unread', name: snap.name });
-      },
-    );
+        }
+      });
+    });
   };
 
 
@@ -580,6 +580,7 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
         title={t('take.title')}
         size="sm" height="fit"
         dirty={(typed || days.trim() !== '') && !take.held && !take.busy && !takeReading}
+        guardParams={['sel', 'tab']}
         footer={
           take.held ? undefined : (
             <FormFooter
@@ -601,31 +602,25 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
                 // it: send only after a fresh, complete read lacks the name (an older one the API would refuse).
                 const sent = name;
                 const sentExpiry = expiry;
-                const since = Date.now();
-                void list.refetch().then(
-                  (res) => {
-                    if (shownId.current !== id) return;
-                    setTakeReading(false);
-                    const fresh = res.status === 'success' && res.dataUpdatedAt >= since && res.data?.complete ? res.data : undefined;
-                    if (!fresh) return setTakeStop({ kind: 'unread', name: sent });
-                    if (fresh.items.some((x) => x.name === sent || x.alias === sent)) return setTakeStop({ kind: 'taken', name: sent });
-                    const vars: TakeVars = sentExpiry === null || sentExpiry === undefined ? { id, name: sent, fresh: true } : { id, name: sent, expiry: sentExpiry, fresh: true };
-                    void take.run(vars).then((r) => {
-                      if (r.outcome === 'done') {
-                        setTyped(false);
-                        setDays('');
-                        setTaking(false);
-                        done();
-                        void list.refetch();
-                      }
-                    });
-                  },
-                  () => {
-                    if (shownId.current !== id) return;
-                    setTakeReading(false);
-                    setTakeStop({ kind: 'unread', name: sent });
-                  },
-                );
+                void readNow().then((fresh) => {
+                  if (shownId.current !== id) return;
+                  setTakeReading(false);
+                  if (!fresh) return setTakeStop({ kind: 'unread', name: sent });
+                  if (fresh.items.some((x) => x.name === sent || x.alias === sent)) return setTakeStop({ kind: 'taken', name: sent });
+                  const vars: TakeVars = sentExpiry === null || sentExpiry === undefined ? { id, name: sent, fresh: true } : { id, name: sent, expiry: sentExpiry, fresh: true };
+                  sentHere.current = true;
+                  void take.run(vars).then((r) => {
+                    // Refused, or never sent because another send is still unread: the words are unsent again.
+                    if (r.outcome === 'failed' || r.outcome === 'not_sent' || r.code === 'HELD_BY_OTHER' || r.code === 'READ_BACK_FIRST') sentHere.current = false;
+                    if (r.outcome === 'done') {
+                      setTyped(false);
+                      setDays('');
+                      setTaking(false);
+                      done();
+                      void list.refetch();
+                    }
+                  });
+                });
               }}
             />
           )
@@ -664,6 +659,8 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
         onOpenChange={(o) => !o && setRestoring(null)}
         title={t('restore.title', { name: restoring?.name ?? '' })}
         body={t('restore.body', { name: restoring?.name ?? '', computer: c.name })}
+        // A running computer is stopped and started again by the restore; a stopped one stays stopped.
+        consequences={bucket(c.status) === 'running' ? [t('restore.restarts')] : undefined}
         confirmIcon="history"
         confirmLabel={t('restore.go')}
         tone="danger"
@@ -676,6 +673,7 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
         subtitle={t('rename.lede', { name: renaming?.name ?? '' })}
         size="sm" height="fit"
         dirty={labelChanged && !rename.held && !rename.busy}
+        guardParams={['sel', 'tab']}
         footer={
           rename.held ? undefined : (
             <FormFooter
@@ -721,9 +719,11 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
         subtitle={t('from.lede', { snap: heldSnap, name: c.name })}
         size="sm" height="fit"
         dirty={edited && !copy.held && !copy.busy}
+        guardParams={['sel', 'tab']}
         footer={
           canCopy && !copy.held ? (
             <FormFooter
+              {...(copyFilled && rules.reading ? { reason: ruleWords('reading') } : {})}
               dirty={copyValid}
               requireDirty={false}
               submitDisabled={!copyValid}
@@ -734,22 +734,7 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
               failedDetail={said(copy.outcome)}
               onCheck={async () => { if (await copy.check()) closeCopyProved(); }}
               submitLabel={t('from.go')}
-              onSubmit={() => {
-                if (!from || !copyValid || copy.held || formReading) return;
-                // Every computer the list shows now: only a row not among them proves a lost answer (copyFromProved).
-                // And the realm it is sent under: only a row in it proves the copy (copyFromProved).
-                const sent = { name: copyName, project: pick.dest, server, before: pressBefore(computers.data), realm: pressRealm(hostRealm) };
-                recheck('from', from, (cur) => {
-                  // The source's server left the room during the recheck: nothing is sent, the field shows why.
-                  if (!roomNow.current.some((x) => x.id === sent.server)) return;
-                  void copy.run({ id, snapshot: cur.name, createdAt: cur.createdAt, ...sent }).then((r) => {
-                    if (r.outcome === 'done') {
-                      made();
-                      setFrom(null);
-                    } else if (replaced(r)) void list.refetch();
-                  });
-                });
-              }}
+              onSubmit={sendCopy}
             />
           ) : undefined
         }
@@ -757,15 +742,18 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
         {copy.held ? (
           copyBand
         ) : (
-          <Stack>
+          // Locked while the copy is sent, as Copy's own form: a change would show but never be sent.
+          <Form busy={copy.busy || formReading} onSubmit={sendCopy}>
             <TextField label={t('field.name')} value={copyName} onChange={(v) => { setEdited(true); setCopyName(v); }} description={t('field.nameRule')} errorMessage={copyName && !validName(copyName) ? t('field.nameRule') : undefined} />
             <Select label={t('field.server')} value={server || undefined} onChange={(v) => { setEdited(true); setServer(v); }} options={room.map((x) => ({ value: x.id, label: flagged(x.cc, serverWords(x).label), description: serverWords(x).includesCity ? '' : x.place }))} description={room.length || servers === undefined ? undefined : waitWords ? waitWords : t('field.noRoom')} />
-            <ProjectPick pick={pick} onChange={(v) => { setEdited(true); setProject(v); }} onRetry={() => void projects.refetch()} error={projects.error} outsideText={t('from.projectOutside')} noneText={t('from.noProject')} sameText={t('from.sameProject', { name: c.name })} />
+            <ProjectPick pick={pick} onChange={(v) => { setEdited(true); setProject(v); }} onRetry={() => void projects.refetch()} error={projects.error} outsideText={t('from.projectOutside')} noneText={t('from.noProject')} sameText={t('from.sameProject', { name: c.name })} onNewProject={adding.add?.onPress} inRealm={shownRealm !== 'all'} />
+            <CopyRulesGroup form={{ ...rules, set: (picked) => { setEdited(true); rules.set(picked); } }} source={c.name} snapshot />
             {copyRealm ? <RealmRefusedNote text={t('from.realmRefused')} /> : null}
             {stopBand('from')}
-          </Stack>
+          </Form>
         )}
       </Drawer>
+      <Beside panel={adding.panel} />
     </TabColumn>
   );
 }

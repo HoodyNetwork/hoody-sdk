@@ -17,7 +17,6 @@ import s from '../feed.module.css';
 import { saysWhere, tied } from '../words';
 import { Said } from './Said';
 import { Mark } from './Mark';
-import { AnswersTip } from './Tips';
 
 /** The agent takes this many characters of one's own words. */
 const WORDS_MOST = 2000;
@@ -55,6 +54,8 @@ export interface FeedCardProps {
   before?: { press: Press | null; onReturn: () => void } | undefined;
   /** Only its picture while it leaves: nothing on it can be pressed, and what was pressed is shown pressed. */
   leaving?: { press: Press | null } | undefined;
+  /** The answer that was pressed, while the card stays: it stands pressed. */
+  chosen?: string | undefined;
   onAnswer: (p: Press) => void;
   onUnsure?: () => void;
   onNext: () => void;
@@ -111,7 +112,7 @@ export function FeedCard(props: FeedCardProps) {
       {/* A reload asks first: what is being written lies only in this tab's memory. Inside the Hub it is kept, so nothing asks there. */}
       <LeaveGuard active={!leaving && !!words?.trim()} within="" />
       <div className={s.body}>
-        <div {...text} className={s.say} data-long={list ? '' : undefined} data-whole={card.kind === 'result' ? '' : undefined}>
+        <div {...text} className={s.say} data-bar-beside="" data-long={list ? '' : undefined} data-whole={card.kind === 'result' ? '' : undefined}>
           <div className={s.who} data-feed-who={leaving ? undefined : ''}>
             {props.mark ?? (!props.noMark && <Mark name={botName} />)}
             <span className={s.whoName} data-literal="">{botName}</span>
@@ -130,7 +131,7 @@ export function FeedCard(props: FeedCardProps) {
           {card.kind === 'notice' && !before && can('repair') && <Repair card={card} />}
         </div>
         {words === null || leaving
-          ? <Answers card={card} can={can} still={leaving !== undefined || before !== undefined} picked={picked} onAnswer={props.onAnswer} onPeek={props.onPeek} />
+          ? <Answers card={card} can={can} still={leaving !== undefined || before !== undefined} picked={picked} chosen={props.chosen} onAnswer={props.onAnswer} onPeek={props.onPeek} />
           : <OwnWords label={props.words?.label} most={props.words?.most ?? WORDS_MOST} text={words} onText={write} onUse={() => use(words)} />}
         {before
           ? <div className={s.last} data-feed-last=""><span className={s.on}><Button chip={false} onPress={before.onReturn}>{t('back.return')}</Button></span></div>
@@ -203,13 +204,13 @@ function platesOf(card: Card, can: Can, t: ReturnType<typeof useStrings<typeof s
     .filter(([k]) => can(k)).map(([kind, text]) => ({ key: kind, press: { kind }, text, sub: kind === 'not_for_me' && card.kind === 'result' ? t('card.notForMeNew') : '', suggested: '', literal: false }));
 }
 
-interface AnswersProps extends Pick<FeedCardProps, 'card' | 'onAnswer' | 'onPeek'> {
+interface AnswersProps extends Pick<FeedCardProps, 'card' | 'chosen' | 'onAnswer' | 'onPeek'> {
   can: Can;
   still: boolean;
   picked: Press | null;
 }
 
-function Answers({ card, can, still, picked, onAnswer, onPeek }: AnswersProps) {
+function Answers({ card, can, still, picked, chosen, onAnswer, onPeek }: AnswersProps) {
   const t = useStrings(strings);
   // A card that is only looked at shows every answer it had, whatever it takes now.
   const plates = platesOf(card, still ? (k) => card.can.includes(k) || k === picked?.kind : can, t);
@@ -241,7 +242,7 @@ function Answers({ card, can, still, picked, onAnswer, onPeek }: AnswersProps) {
         // "Suggested" is a word on an answer, never the look of a pressed one. Only a card that was answered shows one pressed.
         return still
           ? <div key={p.key} className={s.plate} data-picked={isPicked(p) ? '' : undefined}>{face}{isPicked(p) && <span className={s.srOnly}>{t('back.yours')}</span>}</div>
-          : <Button key={p.key} variant="bubble" className={s.choice} literal={p.literal} onPress={() => onAnswer(p.press)}>{face}</Button>;
+          : <Button key={p.key} variant="bubble" className={s.choice} literal={p.literal} {...(chosen === undefined ? {} : { pressed: chosen === p.press.choice })} onPress={() => onAnswer(p.press)}>{face}</Button>;
       })}
     </div>
   );
@@ -302,7 +303,7 @@ function OwnWords({ label, most, text, onText, onUse }: { label: string | undefi
     e.preventDefault();
     onUse();
   };
-  return <div className={s.answers}><TextField label={label ?? t('card.ownLabel')} value={text} onChange={onText} onKeyDown={onKeyDown} maxLength={most} multiline rows={3} inputRef={field} /></div>;
+  return <div className={s.answers}><TextField label={label ?? t('card.ownLabel')} value={text} onChange={onText} onKeyDown={onKeyDown} maxLength={most} multiline rows={2} inputRef={field} /></div>;
 }
 
 function Last({ card, can, onWords, next, onUnsure, onNext, onAnswer, onOpen, advice, noNext, more, leaving }: FeedCardProps & { can: Can; onWords: () => void; next: boolean }) {
@@ -310,8 +311,6 @@ function Last({ card, can, onWords, next, onUnsure, onNext, onAnswer, onOpen, ad
   const row = useRef<HTMLDivElement>(null);
   const holds = [t('card.unsure'), next, can('own'), can('unsure'), card.made !== '', (more?.length ?? 0) > 0].join();
   const tight = useTight(row, holds);
-  /** Two lines with the smaller parts as well (the smallest phones, in languages with long words): the small i gives way. */
-  const tightest = useTight(row, `${holds} ${tight}`) && tight;
   const { compact } = useRoom();
   /** Long words must not push Skip onto a second line. Side by side "In my words" becomes its pencil; on a phone it is one
    *  already, so there the same buttons have less around their words. */
@@ -327,7 +326,6 @@ function Last({ card, can, onWords, next, onUnsure, onNext, onAnswer, onOpen, ad
       {can('own') && <Button chip={false} {...small} icon="pen"{...(noNext ? {} : { className: s.pen })} aria-label={t('card.own')} onPress={onWords}>{t('card.own')}</Button>}
       {card.made && onOpen && <Button chip={false} {...small} onPress={() => onOpen(card.made)}>{t('card.open')}</Button>}
       {more && more.length > 0 && <ActionMenu label={t('card.more')} placement="top start" items={[...more]} trigger={<IconButton icon="dots" variant="secondary" {...small} label={t('card.more')} />} />}
-      {!noNext && !leaving && !tightest && can('unsure') && can('skip') && <AnswersTip />}
       {!noNext &&<span className={s.on} data-feed-next=""><Button chip={false} {...small} {...(less ? {} : { iconEnd: 'arrow-down' as const })} onPress={() => (next ? onNext() : onAnswer({ kind: 'skip' }))}>{t(next ? 'card.next' : 'card.skip')}</Button></span>}
     </div>
   );

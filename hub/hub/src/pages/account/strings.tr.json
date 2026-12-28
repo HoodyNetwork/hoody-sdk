@@ -489,7 +489,7 @@
   "faq.lockProtects.q": "Kilit kodu neyi korur?",
   "faq.lockProtects.a": "Hub kilitlenince **yalnızca kilit ekranını** gösterir.\n\n- Bir Pano programı kilitlenmeyi 15 dakikaya kadar geciktirebilir.\n- Telefon, uygulama değiştiricide bir önizleme gösterebilir.\n- Oturum bilgilerinizi şifrelemez: bu tarayıcının depolama alanını okuyabilen biri onları kullanabilir.",
   "faq.lockScope.q": "Kilit kodu nerede geçerli ve nasıl kaldırırım?",
-  "faq.lockScope.a": "Yalnızca **bu tarayıcıda** geçerlidir. Oturumu kapatmak onu kaldırmaz. Kaldırmak için “Şimdi kilitle”nin yanındaki menüden “Kaldır”ı seçin.\n\n“Bu tarayıcıyı unut” ve 10 yanlış kod, oturumunuzu da kapatır ve burada kayıtlı diğer Hub verilerini siler.",
+  "faq.lockScope.a": "Yalnızca **bu tarayıcıda** geçerlidir. Oturumu kapatmak onu kaldırmaz. Kaldırmak için “Şimdi kilitle”nin yanındaki menüden “Kaldır”ı seçin.\n\n“Bu tarayıcıyı unut” seçilirse veya kod 10 kez yanlış girilirse oturumunuz da kapanır ve burada kayıtlı diğer Hub verileri silinir.",
   "faq.removeLocal.q": "“Tüm yerel verileri kaldır” ne yapar?",
   "faq.removeLocal.a": "Oturumunuzu kapatır ve Hub'ın bu tarayıcıda sakladığı her şeyi, **taslaklar dahil**, onu kullanan tüm hesaplar için siler. Bu geri alınamaz.",
   "faq.emailChange.q": "E-posta adresimi değiştirince ne olur?",

@@ -268,6 +268,7 @@ test('the lock screen names this device and the Hub', () => {
   expect(term['lock.forgot.body']).toBe(web['lock.forgot.body']!.replace('on this browser', 'on this device'));
   expect(term['lock.removedElsewhere']).toBe('The passcode was turned off in another Hub. Quit the Hub and start it again to continue.');
   expect(term['notice.purgeBody']).toBe("The Hub couldn't clear your data from this device. Try again.");
+  expect(term['notice.endedBody']).toBe("The Hub couldn't clear the old sign-in from this device. Try again.");
 });
 
 // Apps and Open with: a choice the Hub keeps is kept on this device, and the actions that need no program on the

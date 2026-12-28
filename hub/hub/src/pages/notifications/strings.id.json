@@ -198,7 +198,7 @@
   "faq.email.q": "Apakah saya diberi tahu saat Hub ditutup?",
   "faq.email.a": "Hanya lewat email, ke **alamat Anda yang terverifikasi**. Cara kerja notifikasi menunjukkan pemberitahuan mana yang dikirim lewat email; beberapa punya tombol pengaktif di halaman Akun.",
   "faq.iphone.q": "Bagaimana cara menerima peringatan di iPhone atau iPad?",
-  "faq.iphone.a": "Coba Hub sebagai aplikasi web (**iOS 16.4 atau lebih baru**):\n\n1. Di Safari, ketuk Bagikan, lalu Tambah ke Layar Utama.\n2. Jika muncul Buka sebagai App Web, aktifkan opsi itu. Ketuk Tambah.\n3. Buka Hub dari ikon barunya.\n4. Tekan Aktifkan peringatan browser.",
+  "faq.iphone.a": "Coba Hub sebagai aplikasi web (**iOS 16.4 atau lebih baru**):\n\n1. Di Safari, ketuk Bagikan (jika tidak terlihat, buka dulu menu di samping alamat), lalu Tambah ke Layar Utama (jika tidak terlihat, ketuk Lihat Lainnya dulu).\n2. Jika muncul Buka sebagai App Web, aktifkan opsi itu. Ketuk Tambah.\n3. Buka Hub dari ikon barunya.\n4. Tekan Aktifkan peringatan browser.",
   "faq.android.q": "Bagaimana cara menerima peringatan di Android?",
   "faq.android.a": "Chrome di Android **tidak dapat menampilkan peringatan** dari Hub, baik diinstal maupun tidak.",
   "an.lead": "Pemberitahuan dari Hoody tentang salah satu server Anda. Baca dan balas di sini.",

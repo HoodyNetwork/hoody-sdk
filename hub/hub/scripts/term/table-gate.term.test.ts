@@ -31,7 +31,7 @@ describe('tableProblems', () => {
 });
 
 test('a misaligned table on a real page fails the page gate with its page, size and kind; listed, it passes; --update shrinks', async () => {
-  const { runPageGoldens } = await import('./goldens');
+  const { casesOf, drawPage, judgePage } = await import('./goldens');
   const { renderPage } = await import('./render');
   const { freezeClock } = await import('./clock');
   freezeClock();
@@ -43,7 +43,7 @@ test('a misaligned table on a real page fails the page gate with its page, size 
   let breakIt = true;
   // The page draws as usual; then one body cell is re-marked as another column's, so it no longer starts where that
   // column's header does (what a cell and header drifting apart looks like to the check).
-  const render: Parameters<typeof runPageGoldens>[1]['render'] = async (o) => {
+  const render: Parameters<typeof drawPage>[1]['render'] = async (o) => {
     const s = await renderPage(o);
     if (!breakIt) return s;
     type N = { x: number; width: number; height: number; __tableMark?: { role: string; col?: string }; getChildren?(): N[] };
@@ -57,7 +57,10 @@ test('a misaligned table on a real page fails the page gate with its page, size 
   };
   try {
     allow([]);
-    const r = await runPageGoldens('demo', { update: false, strict: false, render, dir });
+    // Two drawings, with the fault and without it; the gate judges each of them as often as the allowance changes.
+    const cases = (await casesOf('demo')).slice(0, 2);
+    const faulty = await drawPage('demo', { update: false, strict: false, render, dir, cases });
+    const r = await judgePage('demo', [faulty], { update: false, dir });
     expect(broken).toBeGreaterThan(0);
     const table = r.problems.filter((p) => p.rule === 'table-misaligned');
     expect(table.length).toBeGreaterThan(0);
@@ -65,13 +68,14 @@ test('a misaligned table on a real page fails the page gate with its page, size 
     expect(r.tableSeen).toContain('80x24|table-misaligned');
     // Listed (a reviewed row), the same fault passes.
     allow(r.tableSeen ?? []);
-    const again = await runPageGoldens('demo', { update: false, strict: false, render, dir });
+    const again = await judgePage('demo', [faulty], { update: false, dir });
     expect(again.problems.filter((p) => p.rule.startsWith('table-'))).toEqual([]);
     // Fixed, the listed rows are stale and fail; --update drops them.
     breakIt = false;
-    const fixed = await runPageGoldens('demo', { update: false, strict: false, render, dir });
+    const whole = await drawPage('demo', { update: false, strict: false, render, dir, cases });
+    const fixed = await judgePage('demo', [whole], { update: false, dir });
     expect(fixed.problems.filter((p) => p.rule === 'table-allowance-stale').length).toBeGreaterThan(0);
-    await runPageGoldens('demo', { update: true, strict: false, render, dir });
+    await judgePage('demo', [whole], { update: true, dir });
     const after = JSON.parse(fs.readFileSync(path.join(dir, 'allowance.json'), 'utf8')) as { tableFaults: string[] };
     expect(after.tableFaults.filter((k) => k.endsWith('table-misaligned'))).toEqual([]);
   } finally {

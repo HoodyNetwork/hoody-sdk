@@ -1,5 +1,6 @@
 {
   "pane.label": "KI",
+  "pane.lead": "Gib einem Agenten auf diesem Computer eine Aufgabe oder chatte mit einem Modell.",
   "pane.newChat": "Neuer Chat",
   "pane.resize": "Breite der Chatliste ändern",
   "pane.search": "Chats suchen",

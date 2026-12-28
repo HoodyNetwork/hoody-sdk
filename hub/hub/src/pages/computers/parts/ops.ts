@@ -99,8 +99,10 @@ export function useLifecycleOps(reload: () => Promise<unknown>) {
       const res = await lifecycle.run({ id: c.id, op }).catch(() => null).finally(() => inFlight.current.delete(c.id));
       const r = asUnknown({ outcome: (res ? res.outcome : 'pending') as OutcomeKind, code: res?.error?.code ?? undefined });
       if (r.outcome === 'done') {
+        // Busy until the list says the new state: cleared before that, the row showed the old one again for a moment
+        // ("Stopping", "Running", "Stopped"). A read that fails ends it too: the list's own band says so.
+        await reload().catch(() => undefined);
         set(c.id, undefined);
-        await reload();
       } else if (r.outcome === 'stale') set(c.id, undefined);
       else if (r.outcome === 'pending') set(c.id, { kind: 'pending', op }); // held by core's lock; shown from there
       else set(c.id, { kind: r.outcome, op, ...(r.code ? { code: r.code } : {}), facts: refusalFacts(res?.error) });

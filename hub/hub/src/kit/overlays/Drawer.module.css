@@ -244,12 +244,18 @@
   --sg-pad: 0px;
   --sg-pane: 0px;
   --sg-ends: 0px;
-  --part-bleed: var(--surface-inset); /* a SubSection's band runs to the drawer's edges */
+
+  /* The bar stands in the body's own end padding, and its room is kept always (kit/base.css --bar-room): what the body
+     holds ends where the header and the footer do, with a bar and without one. */
+  --body-end: max(var(--sp-2), calc(var(--surface-inset) - var(--bar-room)));
+  --part-bleed: var(--body-end); /* a SubSection's band runs to the bar's room, and as far on its other side */
   --form-surface: var(--drawer-body-bg); /* a FormSection summary stays above the footer on the body's fill */
 
   overflow: auto;
+  scrollbar-gutter: stable;
   scroll-padding-block: var(--sp-4);
   padding: var(--surface-inset);
+  padding-inline-end: var(--body-end);
   overscroll-behavior: contain;
 }
 
@@ -557,6 +563,8 @@
 }
 
 .inline .body {
+  --body-end: var(--surface-inset);
+
   flex: none;
   overflow: visible;
   overscroll-behavior: auto;

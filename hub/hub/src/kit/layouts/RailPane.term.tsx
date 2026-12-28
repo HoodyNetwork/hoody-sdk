@@ -48,7 +48,7 @@ export const RailFrame: typeof Web.RailFrame = ({ width, single, children }) => 
 };
 
 /** Terminal RailPane — arrange a collapsible rail beside its active pane. */
-export const RailPane: typeof Web.RailPane = ({ label, head: givenHead, nav: givenNav, children: givenChildren, foot: givenFoot, handle, strip, navAt: givenNavAt, arrangement, blocks }) => {
+export const RailPane: typeof Web.RailPane = ({ label, intro, head: givenHead, nav: givenNav, children: givenChildren, foot: givenFoot, handle, strip, navAt: givenNavAt, arrangement, blocks }) => {
   // A theme's arrangement picks where the nav sits and leaves slots out, as on the web (annotate.ts).
   const themed = arrangedVariant(arrangement, ['nav-top', 'nav-bottom'] as const);
   const navAt = themed === 'nav-bottom' ? 'bottom' : themed === 'nav-top' ? 'top' : givenNavAt;
@@ -67,6 +67,7 @@ export const RailPane: typeof Web.RailPane = ({ label, head: givenHead, nav: giv
       {...(cols !== null ? { width: cols, shrink: 0, grow: 0 } : { grow: 1, shrink: 1, minWidth: 0 })}
       sem={{ role: 'navigation', name: label }}>
       <Box dir="column" grow={1} shrink={1} minWidth={0} minHeight={0}>
+        {intro ? <Box dir="row" padX={1} shrink={0}><Text colour="muted">{intro}</Text></Box> : null}
         {head ? <Box dir="row" padX={1} shrink={0}>{head}</Box> : null}
         {low ? null : nav}
         {/* The body takes the height left; the list in it scrolls itself (the web's .body), so it sees no page

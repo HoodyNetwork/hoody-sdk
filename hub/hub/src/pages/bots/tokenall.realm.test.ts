@@ -52,7 +52,7 @@ describe('an access key for all realms: per-Bot calls name the row realm', () =>
   });
 
   it('a new Bot is made as a Global Bot', async () => {
-    await tokenTab('all', () => ({ status: 200, body: { id: 'support', realm: 'global', uid: 'u-1' } }));
+    await tokenTab('all', () => ({ status: 200, body: { id: 'support', realm: 'global', uid: 'u-1', workers_follow_bot: true } }));
     const r = await createBotFlow(vars);
     expect(agentCalls()).toEqual([`POST ${AGENT}/bots?realm=global`]);
     expect(r).toMatchObject({ state: 'done', botKey: 'c1~global~support' });

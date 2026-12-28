@@ -252,6 +252,22 @@
   .tab[data-disabled] {
     color: graytext;
   }
+
+  /* Among a row's toolbar controls the row draws the line, and the open tab's underline (a shadow otherwise) is a border. */
+  .bar[data-toolbar-row] .list {
+    border-block-end: 0;
+  }
+
+  .bar[data-toolbar-row] .tab {
+    margin-block-end: 0;
+  }
+
+  .bar[data-toolbar-row] .tab[data-selected] {
+    border-block-end: var(--bw-2) solid canvastext;
+
+    /* The outline of a focused tab or a drop target stands inside that thicker line. */
+    outline-offset: calc(-2 * var(--bw-2));
+  }
 }
 
 /* Touch: a tab is a full touch target both ways (the strip's height is --tabs-h, tokens.css); a short label
@@ -521,30 +537,10 @@
   padding-inline-start: var(--sp-2);
 }
 
-/* The extra space under the Board controls belongs to the strip. Keep the
-   actual tab hit boxes on the buttons' line and the underline on the rule. */
-.bar[data-toolbar-row] .list {
-  height: calc(var(--tabs-h) + var(--sp-2));
-  padding-block-end: var(--sp-2);
-}
-
-.bar[data-toolbar-row] .tabMenu,
-.bar[data-toolbar-row] .more,
-.bar[data-toolbar-row]:not([data-stacked]) .end {
-  padding-block-end: var(--sp-2);
-}
-
-.bar[data-toolbar-row] .tab[data-selected]:not([data-focus-visible], [data-drop-target]) {
+/* Among a row's toolbar controls a tab is exactly as high as they are, and the open tab's underline is its own lower
+   edge, level with theirs. The row draws the line under itself, so the bar draws none. */
+.bar[data-toolbar-row] {
   box-shadow: none;
-}
-
-.bar[data-toolbar-row] .tab[data-selected]::after {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: calc(-1 * var(--sp-2));
-  border-block-end: var(--bw-2) solid var(--hx-selected-bar);
-  content: '';
-  pointer-events: none;
 }
 
 .srOnly {

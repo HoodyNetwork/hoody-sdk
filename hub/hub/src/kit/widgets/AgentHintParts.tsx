@@ -1,6 +1,6 @@
 // Task prompts and controls shared by the web drawer and the terminal drawer.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { capture, isFramed, maskAddress } from '@core';
+import { capture, isFramed, maskAddress, onBump, useCan } from '@core';
 import { askOn, openAskDock } from '../ask';
 import { Button, type ButtonLook } from '../controls/Button';
 import { Disclosure } from '../controls/Disclosure';
@@ -9,12 +9,13 @@ import { ChoiceCards } from '../forms/ChoiceCards';
 import { ItemList } from '../layouts/anatomy/ItemList';
 import type { ItemListProps } from '../layouts/anatomy/types';
 import { InfoTip } from '../overlays/InfoTip';
-import { useShellData } from '../../shell/context';
+import { useInShell, useShellData } from '../../shell/context';
 import { useStrings, type Translate } from '../strings';
 import kitStrings from '../strings.en.json';
 import strings from './AgentHint.strings.en.json';
 import {
   AGENT_CAN_EVERYWHERE,
+  AGENT_HINT_REACH,
   AGENT_HINT_STARTERS,
   agentHintScope,
   agentHintTarget,
@@ -33,6 +34,26 @@ import {
 type T = Translate<typeof strings>;
 const key = (name: string) => name as keyof typeof strings;
 
+/** What the last finished read of this visit said: the account has no computer in any realm. */
+let saidNone = false;
+onBump((reason) => { if (reason !== 'switch' && reason !== 'fallback') saidNone = false; });
+
+/** Whether the control stands on this page. Always, but where a finished read of this visit said that the account has no
+ *  computer at all: a page about a computer then has nothing an agent could work on. One empty realm, and a session that sees a
+ *  part of the account, do not say that. A computer the Hub or the page knows always wins. It never goes while the page
+ *  stands (the drawer may be open): the next page leaves it out, also while the list is read again. */
+export function useHintOffered(page: AgentHintPage, facts: AgentHintFacts): boolean {
+  const shell = useShellData();
+  const whole = useInShell() && shell.realmId === 'all' && !shell.computersRead;
+  const own = useCan('account');
+  const known = shell.computers.length > 0 || shell.computerId !== undefined || facts.computer !== null;
+  const none = !known && own && (whole || saidNone);
+  useEffect(() => { saidNone = none; }, [none]);
+  const [offered, setOffered] = useState(AGENT_HINT_REACH[page] !== 'computer' || !none);
+  if (known && !offered) setOffered(true);
+  return offered;
+}
+
 /** The drawer's own switch to All realms draws its page anew, which closes the drawer: the page it was pressed on, so it
  *  opens again there. A switch that takes longer than this, or never comes, opens nothing. */
 let switched: { page: AgentHintPage; at: number } | null = null;
@@ -50,6 +71,10 @@ export function useReopen(page: AgentHintPage, facts: AgentHintFacts, open: () =
     if (!late) opener.current();
   }, [all, page]);
 }
+
+/** Whether the Hoody Agent would run on the very computer a prompt is about: the shell shows that one now, and its chat
+ *  starts there. */
+const runsHere = (scope: AgentHintScope): boolean => scope.kind === 'computer' && scope.computer.id === capture().target?.container.id;
 
 /** Keep the preview choice across tabs. A disabled agent can never be the preferred action. Hoody Agent's sign-in in one
  *  realm has no right to domains or email, so on those pages it is offered only while All realms is selected. */
@@ -72,7 +97,10 @@ export function useAgentChoice(page: AgentHintPage, facts: AgentHintFacts) {
         ? { line: t('hint.who.needAll'), ...(setRealm ? { switchRealm: toAllRealms } : {}) }
         : undefined;
   const to: PromptFor = block ? 'remote' : choice;
-  return { to, setChoice, block, reason: block?.line };
+  /** What the Hoody Agent's card says: why it cannot now, or where it works and, for anything but its own computer, that it
+   *  has to be signed in to Hoody. Said before the press: an agent without a sign-in can only answer that it sees nothing. */
+  const hoodyLine = block?.line ?? t(runsHere(agentHintScope(page, facts)) ? 'hint.who.hoody' : 'hint.who.hoodySignIn');
+  return { to, setChoice, block, reason: block?.line, hoodyLine };
 }
 
 export type Choice = ReturnType<typeof useAgentChoice>;
@@ -96,7 +124,7 @@ export function AgentChoice({ choice }: { choice: Choice }) {
         value={choice.to}
         onChange={choice.setChoice}
         options={[
-          { value: 'hoody', icon: 'agent', name: t('hint.prompts.hoodyLabel'), line: choice.reason ?? t('hint.who.hoody'), isDisabled: !!choice.reason },
+          { value: 'hoody', icon: 'agent', name: t('hint.prompts.hoodyLabel'), line: choice.hoodyLine, isDisabled: !!choice.reason },
           { value: 'remote', icon: 'copy', name: t('hint.prompts.remoteLabel'), line: t('hint.who.remote') },
         ]}
       />
@@ -116,27 +144,29 @@ export interface PromptProps {
 
 /** Build the chosen wording only when a task is opened, copied or handed to the composer. `first` is the task that is
  *  open when the drawer opens: the web has one open with its button, the terminal lists every task's buttons. */
-export function useTasks({ page, facts, buying = false, close }: PromptProps, { first = 'main', onTaken }: { first?: 'main' | null; onTaken?: () => void } = {}) {
+export function useTasks({ page, facts, choice, buying = false, close }: PromptProps, { first = 'main', onTaken }: { first?: 'main' | null; onTaken?: () => void } = {}) {
   const t = useStrings(strings);
   const [expanded, setExpanded] = useState<string | null>(first);
   const scope = agentHintScope(page, facts);
-  const target = agentHintTarget(t, scope);
+  // Asked again at each press: `hand` below binds the draft to the computer shown then, so its words must fit that one.
+  const targetFor = (to: PromptFor) => agentHintTarget(t, scope, to === 'hoody' && runsHere(scope));
+  const target = targetFor(choice.to);
   const tasks = ['main', ...AGENT_HINT_STARTERS[page]].map((id) => ({
     id,
     title: t(key(`hint.${page}.title.${id}`)),
     summary: id === 'main' ? t('hint.main.sub') : t(key(`hint.${page}.summary.${id}`)),
     /** The part of the prompt that says what is asked for, without its target and its rules. */
     gist: (to: PromptFor) => t(wordsKey(id === 'main' ? `hint.${page}.ask` : `hint.${page}.task.${id}`, { to, buying })),
-    prompt: (to: PromptFor) => id === 'main' ? mainPrompt(t, page, target, to, buying) : starterPrompt(t, page, id, target, to, buying),
+    prompt: (to: PromptFor) => id === 'main' ? mainPrompt(t, page, targetFor(to), to, buying) : starterPrompt(t, page, id, targetFor(to), to, buying),
     expanded: expanded === id,
     toggle: (open: boolean) => setExpanded(open ? id : null),
   }));
   const hand = (text: string) => {
     const shown = capture().target?.container.id;
-    const named = scope.kind === 'computer' ? scope.computer.id : null;
+    const about = scope.kind === 'computer' ? scope.computer.id : null;
     close();
     // The composer takes an unsent draft. Bind it only if the shell shows the named computer.
-    const took = openAskDock({ text, source: t(key(`hint.${page}.source`)), ...(named && named === shown ? { computer: named } : {}) });
+    const took = openAskDock({ text, source: t(key(`hint.${page}.source`)), ...(about && about === shown ? { computer: about } : {}) });
     if (took) onTaken?.();
   };
   return { scope, target, tasks, hand };
@@ -262,7 +292,7 @@ export function PromptDetails({ why, children, reveal }: DetailProps & { why?: s
       rows={() => [
         ...(why ? [{ id: 'target', title: why }] : []),
         { id: 'skill', title: t('hint.includes.skill') },
-        { id: 'plan', title: t('hint.p.plan') },
+        { id: 'plan', title: t('hint.includes.plan') },
         { id: 'secrets', title: t('hint.rule.secrets') },
         { id: 'scope', title: t('hint.rule.scope') },
         { id: 'ask', title: t('hint.rule.ask') },

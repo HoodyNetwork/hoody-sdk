@@ -19,7 +19,9 @@ import { artBell } from '../drawings/art/bell';
 import { artBlocked } from '../drawings/art/blocked';
 import { artBoard } from '../drawings/art/board';
 import { artBotHello } from '../drawings/art/botHello';
+import { artBotPeek } from '../drawings/art/botPeek';
 import { artCable } from '../drawings/art/cable';
+import { artComputerDown } from '../drawings/art/computerDown';
 import { artComputerNone } from '../drawings/art/computerNone';
 import { artComputerOff } from '../drawings/art/computerOff';
 import { artComputerReady } from '../drawings/art/computerReady';
@@ -112,7 +114,7 @@ type T = ReturnType<typeof useStrings<typeof strings>>;
 
 /** Every drawing of the Hub (kit/drawings), each on whole pixels of the same size. */
 const DRAWINGS = [
-  artBell, artBlocked, artBoard, artBotHello, artCable, artComputerNone,
+  artBell, artBlocked, artBoard, artBotHello, artBotPeek, artCable, artComputerDown, artComputerNone,
   artComputerOff, artComputerReady, artComputerStarting, artComputers, artDomain, artDrafts, artDrive, artFeed, artFolder,
   artForward, artHelpers, artHoody, artHook, artKey, artLogs, artLoop,
   artLostPage, artMailbox, artMemory, artNotebook, artPeople, artPlug,

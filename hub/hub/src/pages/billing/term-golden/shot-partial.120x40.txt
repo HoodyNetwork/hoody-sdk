@@ -20,21 +20,21 @@ On atlas ▾             │  │   $42.50                                  │ 
  VMs                   │                                                                                              ▀
                        │  Your servers                                                          How to cancel a server
                        │  Auto-renew is free to turn on. With it on, a plan renews from your wallet, never your card.
-                       │  If it is off or the balance is too low, the server stops on the date shown.
+                       │  If it is off or the balance is too low, a paid plan's server stops one day after the paid
+                       │  period ends.
                        │
                        │  │ ! Only 4 of 9 plan subscriptions are shown.                                   [Try again]
+Account                │
+▌Plans & Billing       │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
+ Referrals             │
+ Keys and tokens       │    DE Bright Lynx                                          ✗ On hold                [Pay now]
+ API                   │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+ Notifications      26 │
+ Account               │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
+                       │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
+ + Rent servers        │
+ Guide                 │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
+ Support               │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on
                        │
-Account                │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
-▌Plans & Billing       │
- Referrals             │    DE Bright Lynx                                          ✗ On hold                [Pay now]
- Keys and tokens       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
- API                   │
- Notifications      26 │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
- Account               │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
-                       │
- + Rent servers        │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
- Guide                 │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on
- Support               │
-                       │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯
-hub.example.test       │    Pro plan · Singapore · Runs until Dec 5, 2026, then stops · $25.00/mo
+hub.example.test       │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

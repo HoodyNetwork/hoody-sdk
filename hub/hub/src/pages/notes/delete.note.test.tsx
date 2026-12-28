@@ -76,8 +76,15 @@ async function stopTracking(stop: HTMLElement) {
 /** Opens the row menu of the note and presses its Delete (the item ends with "…": it opens a dialog). */
 async function pressDelete(title: RegExp) {
   await userEvent.click(within(await rowOf(title)).getByRole('button', { name: 'Row actions' }));
+  const before = S.presents.length;
   await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['action.delete']}`) }));
-  return theDialog();
+  const dialog = await theDialog();
+  // A new question reads the note once, for its name (tested below). It is not counted: S.presents holds Check again's reads.
+  if (!(within(dialog).getByRole('button', { name: strings['delete.go'] }) as HTMLButtonElement).disabled) {
+    await waitFor(() => expect(S.presents.length).toBeGreaterThan(before));
+    S.presents.length = before;
+  }
+  return dialog;
 }
 
 describe('Notes: Delete note', () => {
@@ -90,6 +97,24 @@ describe('Notes: Delete note', () => {
     await noDialog();
     expect(S.removes).toEqual([]);
     expect(await rowOf(/Weekly plan/)).toBeInTheDocument();
+  });
+
+  it('a note renamed since the list was read is asked about, and told of, by its name now', async () => {
+    let read = '';
+    await renderPage(page, {});
+    S.present = () => {
+      read = S.presents.at(-1)?.[2] ?? '';
+      return { ok: true, body: { id: read, type: 'page', name: 'Weekly plan, week 52' } } satisfies Settled;
+    };
+    const row = await rowOf(/Weekly plan/);
+    await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['action.delete']}`) }));
+    const dialog = await theDialog();
+    await waitFor(() => expect(dialog.textContent).toContain(strings['delete.body'].replace('{{title}}', 'Weekly plan, week 52').replace('{{computer}}', 'atlas')));
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['delete.go'] }));
+    await noDialog();
+    expect(S.removes.map((x) => x[2])).toEqual([read]);
+    expect(S.toasts).toEqual([{ title: said('toast.deleted', 'Weekly plan, week 52'), tone: 'ok' }]);
   });
 
   it('Delete note sends one delete of that note; the note leaves the list and a toast says so', async () => {

@@ -1,6 +1,6 @@
 // @vitest-environment node
 // What opening the Hub leaves undone: it reads and draws our two ready-made documents, which have no tile, so the places
-// of the tiles are not made (catalogue.ts CURRENT). The time itself is measured in shell/bootCost.test.ts, whose limit
+// of the tiles are not made (catalogue.ts CURRENT). The work as a whole is counted in shell/bootCost.test.ts, whose limit
 // is too wide to notice this.
 import { expect, it, vi } from 'vitest';
 import { screenArrangement } from '@kit/layouts/composed/arrangement';

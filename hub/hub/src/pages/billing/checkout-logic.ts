@@ -10,7 +10,7 @@
 //   - Success is shown only after the answer: nothing says "done" before it.
 import type { ErrorInfo } from '@core';
 import { cents } from './logic';
-import type { Key, Vars, Word } from './types';
+import type { Key, UpgradePlan, Vars, Word } from './types';
 
 export type CheckoutKind = 'buy' | 'pay' | 'upgrade' | 'rent' | 'reserve';
 
@@ -48,6 +48,8 @@ export interface CheckoutQuote {
   /** Buy a plan: where the new server will be (the chosen location), or, with Automatic, where it would be placed
    *  right now (a hint only; null when the API names no place). */
   place?: { region: string; country: string; city: string } | null;
+  /** Upgrade: the plan version this price is for, as the quote describes it; absent when it does not (an older API). */
+  toPlan?: UpgradePlan;
 }
 
 export interface CheckoutResult {
@@ -74,17 +76,16 @@ export interface CheckoutFailure {
   ref: string | null;
   /** The rejection's allow-listed facts, when the answer carried them: the failed outcome's Details. */
   info?: ErrorInfo;
-  /** An upgrade refusal's one way on (upgradeWords): 'pay' the ended period first (Pay now, never Try again);
-   *  'reread' when only a fresh read of the subscription can say what is true (the page reads it again, no Try again). */
-  action?: 'pay' | 'reread';
+  /** An upgrade refusal (upgradeWords) that only a fresh read of the subscription can settle: the page reads it again,
+   *  no Try again. */
+  action?: 'reread';
 }
 
-/** The failed view's one way on: 'again' (a fresh review) only after a definite failure that a retry can change; 'pay'
- *  when the refusal of an upgrade names its ended period and Pay now can open (`canPay`); none beside a banner that says it
- *  may have gone through (a new purchase could charge twice) or when only a fresh read can say what is true. */
-export function failedNext(state: Pick<CheckoutState, 'phase' | 'failure'>, canPay: boolean): 'again' | 'pay' | null {
+/** The failed view's one way on: 'again' (a fresh review) only after a definite failure that a retry can change; none
+ *  beside a banner that says it may have gone through (a new purchase could charge twice) or when only a fresh read can
+ *  say what is true. */
+export function failedNext(state: Pick<CheckoutState, 'phase' | 'failure'>): 'again' | null {
   if (state.phase !== 'failed' || failedMayHaveGone(state)) return null;
-  if (state.failure?.action === 'pay') return canPay ? 'pay' : null;
   if (state.failure?.action === 'reread') return null;
   return 'again';
 }

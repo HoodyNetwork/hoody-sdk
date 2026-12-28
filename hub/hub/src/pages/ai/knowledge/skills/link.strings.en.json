@@ -1,0 +1,22 @@
+{
+  "title": "Skill from a link",
+  "way": "Or paste a link to a skill (GitHub, skills.sh or a website)",
+  "get": "Get the skill from this link",
+  "field": "Link",
+  "show": "Show the skill",
+  "need": "Paste a link first.",
+  "bad.none": "This is not a link to a skill. Paste one from GitHub, skills.sh or a website.",
+  "bad.host": "Skills cannot be fetched from {{host}}. Open its SKILL.md, copy the text and make a new skill with it.",
+  "bad.file": "This link leads to another file. Paste the link to the skill’s folder or to its SKILL.md.",
+  "bad.page": "This page is not a skill. Open the skill’s repository or its page, and paste that link.",
+  "missing": "The Skill Hub cannot get {{name}} from {{source}}",
+  "missing.why": "It may be private, new, too large, an archive, or have another name there.",
+  "none": "The Skill Hub knows no skills from {{source}}. Open the SKILL.md, copy the text and make a new skill with it.",
+  "pick": "Skills from {{source}}",
+  "offline": "You are offline. The link is read as soon as the connection is back.",
+  "branch": "Branch {{branch}}: the Skill Hub can hold another copy.",
+  "folder": "Read from another folder than your link: {{folder}}.",
+  "add": "Add skill",
+  "help": "On at once. Agents see only its name until you trust it.",
+  "replaceBody": "The skill now in {{folder}} is deleted and this one takes its place, not trusted yet. This cannot be undone."
+}

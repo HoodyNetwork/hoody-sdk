@@ -494,6 +494,28 @@ test('returnTo: the row whose detail closed gets the cursor and the focus, on mo
   t.renderer.destroy();
 });
 
+test('returnTo: a row that comes only while the person types in the search does not take the keys out of it', async () => {
+  let set: (r: Row[]) => void = () => {};
+  function Pane() {
+    const [data, setD] = useState(rows.slice(0, 3));
+    set = setD;
+    return <ListPaneContext.Provider value={{ list: true, returnTo: { id: 'r5', n: 1 } }}><Table data={data} search="Search things" /></ListPaneContext.Provider>;
+  }
+  const t = await draw(<Pane />);
+  t.mockInput.pressKey('/');
+  await t.settle();
+  for (const c of 'row') t.mockInput.pressKey(c);
+  await t.settle();
+  set(rows);
+  expect(await t.settle()).toMatch(/row-5 /);
+  for (const c of '-5') t.mockInput.pressKey(c);
+  const f = await t.settle();
+  // Both keys went on into the search: only row-5 is left.
+  expect(f).toMatch(/row-5 /);
+  expect(f).not.toMatch(/row-1 /);
+  t.renderer.destroy();
+});
+
 test('ListPane presentation "list": list rows beside a detail, whatever the width', async () => {
   const t = await draw(<ListPaneContext.Provider value={{ presentation: 'list' }}><Table /></ListPaneContext.Provider>, 120);
   const f = await t.settle();

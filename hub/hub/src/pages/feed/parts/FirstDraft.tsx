@@ -2,8 +2,7 @@
 // answered yet stands there faint, as the answer under the mouse would write it (else the first one), so one sees at once what the
 // questions lead to. Whoever asks stands with its mark at the line that comes, as a writer's cursor does.
 // The page writes all of it, no model does, and it says that it is an example.
-import { Button, Icon, SrOnly, Tag, useStrings } from '@kit';
-import pageStrings from '../strings.en.json';
+import { Icon, SrOnly, Tag, useStrings } from '@kit';
 import strings from './First.strings.en.json';
 import s from './First.module.css';
 import { Mark } from './Mark';
@@ -32,7 +31,6 @@ export interface FirstDraftProps {
 
 export function FirstDraft({ lines, ahead = [], places, who, ways = [] }: FirstDraftProps) {
   const t = useStrings(strings);
-  const tt = useStrings(pageStrings);
   // The kind of the draft is known with its second line: until then what comes next is as faint as the line itself.
   const isKnown = lines.length > 1 || ahead.length === 0;
   return (
@@ -67,14 +65,6 @@ export function FirstDraft({ lines, ahead = [], places, who, ways = [] }: FirstD
           <ul className={s.places}>
             {places.map((p) => <li key={p} className={s.place}>{p}</li>)}
           </ul>
-        </div>
-      )}
-      {/* Where a draft goes in the end, and by whose press. The button is the finished draft's, only drawn here: it cannot be pressed. */}
-      {places.length > 0 && (
-        <div className={s.put} data-feed-put="">
-          <span>{t('into')}</span>
-          <SrOnly>{tt('made.put')}</SrOnly>
-          <span className={s.putIn} aria-hidden="true" inert><Button size="sm" chip={false}>{tt('made.put')}</Button></span>
         </div>
       )}
     </div>

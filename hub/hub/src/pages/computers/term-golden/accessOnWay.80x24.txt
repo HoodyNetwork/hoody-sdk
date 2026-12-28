@@ -17,8 +17,8 @@
      No sign-in. Anyone who has a program's address, or is sent it, can open
      that program. · Open to anyone
  (•) Only my IP
-     Only connections from the address you are using now. Anyone else with the
-     link is turned away.
+     Only connections from the address you are using now. That includes others
+     on your internet connection. Everyone else is turned away, even with the
+     link.
      SG 203.0.113.7 · Singapore [copy] (i)
-     IPv4 only. If your IP changes, you lose access to the programs.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

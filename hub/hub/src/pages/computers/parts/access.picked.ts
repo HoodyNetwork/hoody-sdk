@@ -26,6 +26,7 @@
 //     unchanged (the write may still land).
 
 import { type AccessRules, ifMatchVerdict, ipGroupName, ipsOf, MY_IP_GROUP, rangeOk } from './access.logic';
+import { isEveryone, splitOpen } from './access.sites';
 
 export const PERSON_PREFIX = 'hub-person-';
 export const KEY_PREFIX = 'hub-key-';
@@ -68,12 +69,15 @@ function kindOfGroup(name: string, kind: AccessRules['groups'][number]['kind']):
 /** The address groups a cut add can leave beside the entries: the "Only my IP" group, and groups carrying exactly the
  *  name the Hub gives their own range for "Only these IPs". Any other address group is not the Hub's (Advanced). */
 function addrGroups(r: AccessRules): string[] {
-  return r.groups.filter((g) => g.kind === 'ip' && (g.name === MY_IP_GROUP || (typeof g.range === 'string' && rangeOk(g.range) && g.name === ipGroupName(g.range)))).map((g) => g.name);
+  return r.groups.filter((g) => g.kind === 'ip' && !isEveryone(g) && (g.name === MY_IP_GROUP || (typeof g.range === 'string' && rangeOk(g.range) && g.name === ipGroupName(g.range)))).map((g) => g.name);
 }
 
 /** `myIp`: an address group is still beside the entries; `listLeft` (only when so): one of them came from "Only these
  *  IPs", so the words say "addresses" and never name the wrong choice. */
-export function peopleOf(r: AccessRules): { entries: Entry[]; unfinished: boolean; open: boolean; myIp: boolean; listLeft?: true } | null {
+export function peopleOf(whole: AccessRules): { entries: Entry[]; unfinished: boolean; open: boolean; myIp: boolean; listLeft?: true } | null {
+  // Websites open to everyone stand beside the entries and are no part of them (access.sites.ts).
+  const r = splitOpen(whole)?.rest;
+  if (!r) return null;
   if (r.allowByDefault === null || r.proxyOff || r.hooks > 0 || r.groups.length === 0) return null;
   const entries: Entry[] = [];
   const addr = addrGroups(r);
@@ -119,7 +123,7 @@ export function addSteps(group: string, kind: EntryKind, programs: readonly stri
   const unique = [...new Set(programs)];
   // Every address group that goes: the whole list when `r` is "Only these IPs" (whatever its groups are named), else
   // the "Only my IP" group and any group the Hub named for a list (a cut add's leftovers).
-  const list = ipsOf(r);
+  const list = ipsOf(splitOpen(r)?.rest ?? r);
   const going = list ? list.map((e) => e.group) : addrGroups(r);
   const leave: Step[] = going.map((g): Step => ({ op: 'drop', group: g }));
   return [{ op: 'group', group, kind }, ...unique.map((program): Step => ({ op: 'grant', group, program })), ...leave, { op: 'deny' }];
@@ -127,7 +131,7 @@ export function addSteps(group: string, kind: EntryKind, programs: readonly stri
 
 /** The ranges an add removes from rules `r` (the groups addSteps drops), for its confirm. */
 export function addrGoing(r: AccessRules): string[] {
-  const names = (ipsOf(r)?.map((e) => e.group)) ?? addrGroups(r);
+  const names = (ipsOf(splitOpen(r)?.rest ?? r)?.map((e) => e.group)) ?? addrGroups(r);
   return r.groups.filter((g) => names.includes(g.name) && typeof g.range === 'string').map((g) => g.range as string);
 }
 

@@ -3,6 +3,7 @@
 // as well. The storage stays, so the removal is refused (proven); the words say some folders may have
 // closed, and both lists are read again.
 import { bootFixtureCore, queryClient, type FixtureRequest } from '@core';
+import { pressOffline } from '@app/testing.offline';
 import kitStrings from '@kit/strings.en.json';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the tab, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -91,6 +92,19 @@ describe('Remove that closed some folders before a refusal', () => {
     expect((await screen.findByRole('alert')).getAttribute('data-outcome')).toBe('failed');
     expect(screen.queryByText(strings['remove.partial'])).toBeNull();
     expect(sent).toHaveLength(1);
+  });
+});
+
+describe('Remove confirmed without a connection', () => {
+  it('is refused at once, and nothing is removed when the connection is back', async () => {
+    const sent = boot({ seed: seed() });
+    await mount();
+    await screen.findByText('deploy on SFTP server');
+    await userEvent.click(await menuItem(rowOf('deploy on SFTP server'), strings['row.remove']));
+    const go = within(screen.getByRole('alertdialog')).getByRole('button', { name: strings['remove.go'] });
+    const said = await pressOffline(() => userEvent.click(go), () => screen.queryAllByText(strings['remove.unread']).length);
+    expect(sent).toHaveLength(0);
+    expect(said).toBeGreaterThan(0);
   });
 });
 

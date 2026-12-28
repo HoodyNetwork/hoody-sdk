@@ -153,13 +153,13 @@ describe('Board: an Add link whose computer is not in rows that are not a proven
   });
 });
 
-describe('Board: Add a program on a first page that is not the whole list', () => {
+describe('Board: Add a tile on a first page that is not the whole list', () => {
   it('a search with no match says the computer may be further down the list', async () => {
     const user = userEvent.setup();
     const r = await renderPage(page, { state: 'flaky', path: '/board' });
     await waitFor(() => expect(listQueries(r).length).toBeGreaterThan(0));
     act(() => { for (const q of listQueries(r)) put(r, q.queryKey, { data: { computers: others, pagination: { totalPages: 2 } } }); });
-    await user.click(await screen.findByRole('button', { name: /Add a program/ }));
+    await user.click(await screen.findByRole('button', { name: /Add a tile/ }));
     await user.type(await screen.findByRole('searchbox'), 'zebra');
     // The empty search's state: no match for the words, and its body says only the first page was searched (never a
     // count of "your computers", which this first page is not).

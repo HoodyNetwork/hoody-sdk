@@ -41,7 +41,7 @@ const p = { name: 'big.iso', folder: 'tmp', computer: 'atlas' };
 /** The folder's one notice links to Transfers, where each download is a row. */
 const toTransfers = async () => {
   await userEvent.click(await screen.findByRole('button', { name: ls['notice.open'] }, { timeout: 8000 }));
-  await waitFor(() => expect(screen.getByRole('tab', { name: xs['tab.transfers'] })).toHaveAttribute('aria-selected', 'true'));
+  await screen.findByRole('heading', { level: 1, name: xs.title });
 };
 /** The Transfers row of the download ("big.iso → tmp"). */
 async function rowOf(timeout = 8000): Promise<HTMLElement> {

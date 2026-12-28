@@ -14,7 +14,7 @@ beforeAll(async () => { await import('./view'); }, 120_000);
 beforeEach(() => { resetFiles(); });
 
 const menuOf = async (folder: string): Promise<void> => {
-  await renderPage(page, { path: `/files?a=atlas.00a1&ap=${encodeURIComponent(folder)}`, state: 'archive' });
+  await renderPage(page, { path: `/files?files=old&a=atlas.00a1&ap=${encodeURIComponent(folder)}`, state: 'archive' });
   const row = await screen.findByRole('row', { name: /backup\.zip/ }, WAIT);
   await userEvent.click(within(row).getByRole('button', { name: /actions|more/i }));
 };
@@ -30,7 +30,7 @@ it('in the top folder Extract here is off with its reason', async () => {
 it('an archive that Find opened from the top folder lies in its own folder: Extract here is offered, inside it too', async () => {
   addFile('/home/backup.zip', 1000);
   const found = answers.ok({ path: '/home', count: 1, entries: [{ name: '/home/backup.zip', is_dir: false, size: 1000, modified: Date.now() }] });
-  await renderPage(page, { path: '/files?a=atlas.00a1&ap=%2F', state: 'archive', rules: findRoutes.map((rt) => reply(rt, found)) });
+  await renderPage(page, { path: '/files?files=old&a=atlas.00a1&ap=%2F', state: 'archive', rules: findRoutes.map((rt) => reply(rt, found)) });
   await userEvent.click((await screen.findAllByRole('button', { name: files['action.find'] }, WAIT))[0]!);
   const inHome = files['find.title'].replace('{{folder}}', '/home');
   await userEvent.click(await screen.findByRole('button', { name: inHome }, WAIT));

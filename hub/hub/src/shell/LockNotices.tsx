@@ -19,15 +19,16 @@ import strings from './strings.en.json';
 import s from './LockScreen.module.css';
 
 type TokenAgain = Extract<TokenPanel, { panel: 'purgeFailed' }>['again'];
-type Panel = { kind: 'suspended' } | { kind: 'purge-failed'; again?: TokenAgain } | null;
+/** `ended`: nobody signed out, the session ended by itself (notices.tsx says the same). */
+type Panel = { kind: 'suspended' } | { kind: 'purge-failed'; again?: TokenAgain; ended?: true } | null;
 
 let bootPanel: Panel = null;
 const bootListeners = new Set<() => void>();
 
 /** For app/core-boot.ts: the purge-failed result a live boot ended in (other results show nothing here). */
-export function setLockBootPanel(result: { state: string; again?: TokenAgain }): void {
+export function setLockBootPanel(result: { state: string; again?: TokenAgain; ended?: true }): void {
   if (result.state !== 'purge-failed') return;
-  bootPanel = result.again ? { kind: 'purge-failed', again: result.again } : { kind: 'purge-failed' };
+  bootPanel = { kind: 'purge-failed', ...(result.again ? { again: result.again } : {}), ...(result.ended ? { ended: true } : {}) };
   for (const l of [...bootListeners]) l();
 }
 
@@ -42,7 +43,7 @@ const panelListeners = new Set<() => void>();
 onLifecycle((e: LifecycleEvent) => {
   let next: Panel | undefined;
   if (e.kind === 'suspended') next = { kind: 'suspended' };
-  else if (e.kind === 'purge-failed') next = { kind: 'purge-failed' };
+  else if (e.kind === 'purge-failed') next = e.ended ? { kind: 'purge-failed', ended: true } : { kind: 'purge-failed' };
   else if (e.kind === 'token-panel' && e.panel === 'purgeFailed') next = { kind: 'purge-failed', again: e.again };
   if (next === undefined) return;
   lastPanel = next;
@@ -68,11 +69,14 @@ export function LockNotices() {
   const shown: Panel = lastPanel ?? bootPanel ?? (banned ? { kind: 'suspended' } : null);
   if (!locked || (!shown && !maintenance.on)) return null;
   const suspended = shown?.kind === 'suspended';
+  const ended = shown?.kind === 'purge-failed' && (shown.ended === true || (shown.again !== undefined && shown.again !== 'leave'));
   // Maintenance comes first (no account data: the same words for everyone; the Hoody's reason as plain text, isolated
   // in a <bdi>). The panel below shows again once the work is done.
   const words = maintenance.on || !shown
     ? { kind: 'maintenance', title: t('notice.maintenanceTitle'), body: t('notice.maintenanceBody') }
-    : { kind: shown.kind, title: suspended ? t('notice.suspendedTitle') : t('notice.purgeTitle'), body: suspended ? t('notice.suspendedBody') : t('notice.purgeBody') };
+    : ended
+      ? { kind: shown.kind, title: t('notice.endedTitle'), body: t('notice.endedBody') }
+      : { kind: shown.kind, title: suspended ? t('notice.suspendedTitle') : t('notice.purgeTitle'), body: suspended ? t('notice.suspendedBody') : t('notice.purgeBody') };
   return (
     <div className={s.notice} role="alert" data-hub-lock-notice={words.kind}>
       <p className={s.noticeTitle}>{words.title}</p>

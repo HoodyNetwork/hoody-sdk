@@ -14,6 +14,7 @@ import { packageAliasFile, type LoadRecord, type TransformContext } from '../loa
 import { PACKAGE_ALIASES, cssModuleSource, isWebOnlyPackage, type TermResolver } from '../resolve';
 import { scanExports } from '../placeholder';
 import { isExcluded } from '../graph/build';
+import { KEPT_NAMES_SOURCE } from './kept-names';
 
 /** Modules that exist for fixtures only (the web build's DEV_ONLY list, vite.config.mts, plus every test/fixture file
  *  INVENTORY excludes). With fixtures off they are folded: see foldedSource(). */
@@ -162,7 +163,7 @@ export function termBuildPlugin(o: { ctx: TransformContext; resolver: TermResolv
         return undefined;
       });
       b.onLoad({ filter: /.*/, namespace: 'hub-term-styles' }, () => ({
-        contents: `import tables from ${JSON.stringify(o.styleTables)} with { type: 'file' };\nexport default tables;\n`, loader: 'js',
+        contents: `import tables from ${JSON.stringify(o.styleTables)} with { type: 'file' };\nexport default tables;\n${KEPT_NAMES_SOURCE}`, loader: 'js',
       }));
       b.onLoad({ filter: /.*/, namespace: 'hub-term-search-index' }, () => ({ contents: searchIndexModule(termPagesIndex()), loader: 'js' }));
       b.onLoad({ filter: /.*/, namespace: 'hub-term-no-asset' }, () => ({ contents: 'export default undefined;\n', loader: 'js' }));

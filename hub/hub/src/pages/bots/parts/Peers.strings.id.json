@@ -233,7 +233,7 @@
   "peers.log.answerInNamed": "Jawaban untuk {{name}}",
   "peers.log.askedOutNamed": "Pertanyaan untuk {{name}}",
   "peers.log.mark": "Dari Bot, bukan dari orang",
-  "peers.private": "Privat: hanya Bot Anda yang lain yang Anda izinkan yang bisa bertanya kepada Bot ini, karena pengunjung dinonaktifkan di link-nya. Anda bisa mengaktifkannya di tab \"Link dan kunci\" Bot ini.",
+  "peers.private": "Pengunjung dinonaktifkan di link Bot ini: hanya Bot Anda yang lain yang Anda izinkan yang bisa bertanya kepadanya lewat link itu. Anda bisa mengaktifkannya di tab \"Link dan kunci\" Bot ini.",
   "peers.end.answererPrivate": "{{answerer}} bersifat privat: hanya Bot Anda sendiri yang Anda izinkan yang bisa bertanya kepadanya. Agar pengunjung juga bisa masuk, aktifkan pengunjung di tab Link dan kunci miliknya.",
   "peers.end.linkOffDone": "Penautan selesai.",
   "peers.end.linkOffRestart": "Mulai ulang percakapan {{name}} agar dapat berkirim pesan (Mulai ulang sekarang, di halaman Bot tersebut).",

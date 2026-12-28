@@ -1,5 +1,6 @@
 {
   "pane.label": "AI",
+  "pane.lead": "このコンピューターのエージェントにタスクを頼むか、モデルとチャットできます。",
   "pane.newChat": "新規チャット",
   "pane.resize": "チャット一覧のサイズを変更",
   "pane.search": "チャットを検索",

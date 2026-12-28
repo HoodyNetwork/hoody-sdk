@@ -8,7 +8,7 @@ import type { LocalRead } from './localFiles.pure';
 export { LOCAL_MAX_BYTES, pastedPaths } from './localFiles.pure';
 export type { LocalRead } from './localFiles.pure';
 
-/** The web cannot read a path. */
-export async function readLocalFile(_path: string): Promise<LocalRead> {
+/** The web cannot read a path. `most`: the bytes the host takes of a file by that name, asked of its size before a byte is read. */
+export async function readLocalFile(_path: string, _most?: (name: string) => number): Promise<LocalRead> {
   return { k: 'refused', why: 'unsupported' };
 }

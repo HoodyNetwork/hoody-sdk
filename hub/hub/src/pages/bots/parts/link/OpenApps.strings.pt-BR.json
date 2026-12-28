@@ -1,0 +1,7 @@
+{
+  "direct": "{{app}} continua aberto: qualquer pessoa que encontrar este Bot pode escrever para ele.",
+  "groups": "{{app}} continua aberto: este Bot responde em qualquer chat em grupo.",
+  "go": "Mudar quem pode escrever",
+  "goFor": "Mudar quem pode escrever: {{app}}",
+  "unread": "Não foi possível ler as configurações de todos os apps de chat. Algum ainda pode estar aberto a qualquer pessoa."
+}

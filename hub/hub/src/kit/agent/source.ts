@@ -153,6 +153,8 @@ export type ConvBlock = { trimHold?: object; area?: 'current' | 'recent' | 'pend
   // the last one while nothing was sent after it (`limitKeyOf`).
   // `signIn`: the model's sign-in or its plan did not hold; the host's way on (SessionView signIn) is drawn the same way.
   | { k: 'line'; key: string; text: string; tone: 'muted' | 'bad' | 'info'; end?: { state: 'failed' | 'cancelled' | 'interrupted'; code: string }; heading?: boolean; recheck?: true; stop?: true; retryRefused?: true; limit?: true; signIn?: true; credit?: CreditLinks; link?: { label: string; href: string };
+      /** A `signIn` line only: SignInTurn failedAt. */
+      failedAt?: number;
       /** How a workflow run went: a failed one is the run's failure, never this turn's (no Retry of the message goes with it). */
       run?: true });
 
@@ -176,16 +178,33 @@ export function signInKeyOf(blocks: readonly ConvBlock[]): string | null {
   return null;
 }
 
+/** That line's failure by name (null without one): its chat and its turn, or the message above it where the source names no turn. The
+ *  next failure may stand in the same row, under the same key: only this tells the two apart. */
+export function signInFailureOf(ref: ConversationSource['ref'], blocks: readonly ConvBlock[]): string | null {
+  const key = signInKeyOf(blocks);
+  if (key === null) return null;
+  const at = blocks.findIndex((b) => b.key === key);
+  const turn = blocks[at]!.operation;
+  return JSON.stringify(['sid' in ref ? convKey(ref) : ref.bot, ...(turn ? [turn] : ['', key, blocks.slice(0, at).findLast((b) => b.k === 'user')?.key ?? ''])]);
+}
+
 /** What a host needs to draw the way on under such a line (SessionView signIn). */
 export interface SignInTurn {
   /** The agent's own code of the failure. Read, never drawn. */
   code: string;
-  /** What the person had written, '' when the line answers no message of theirs. */
+  /** What the person had written, '' when the line answers no message of theirs. When they wrote it is not told: a message sent again
+   *  keeps its first time, so it says nothing of when the turn failed. */
   text: string;
-  /** When they had written it (epoch ms), 0 when that is not known. */
-  at: number;
-  /** The turn's own Retry as "Send again", null where the turn offers none. The host shows it only once the plan can answer. */
+  /** This very failure by name (`signInFailureOf`): what a host knows of one says nothing of the next. */
+  failure: string;
+  /** When the turn failed (epoch ms, by this browser's clock where the turn began on this page); absent where the agent does not say. */
+  failedAt?: number;
+  /** The turn's own Retry as "Send again", null where the turn offers none. A host that can tell shows it only once the plan can
+   *  answer; one that cannot (a Board tile) leaves it beside its way on. */
   again: ReactNode;
+  /** The host says whether what stopped the turn is put right: then the line above, which says that it is not, goes. The same function
+   *  for as long as the failure is the same. */
+  onOver?: (over: boolean) => void;
 }
 
 export interface GateEntry {
@@ -331,6 +350,8 @@ export interface ConvSnapshot {
 export interface ConversationSource {
   stopTrackingTrim?(attempt: object): void;
   refreshHistory?(): void;
+  /** Reads the conversation again after it had no saved history (facts.reach 'missing'), for every holder of it at once. */
+  again?(): void;
   validateTrim?(turn: number, version: object): Promise<boolean>;
   removeEarlier?(): Promise<boolean>;
   readonly kind: 'session' | 'bot';
@@ -461,6 +482,9 @@ export interface ActiveSource extends ConversationSource {
   /** Forks the whole chat onto a Hoody model: a new chat with this conversation, this one stays as it is. For a chat on Claude Code or
    *  Antigravity. An outcome and a pending row like `fork`'s, a target of its own (`ForkRowView.hoody`). Absent on a source that cannot. */
   continueOnHoody?(): Promise<ForkOutcome>;
+  /** The agent keeps the thinking level of a chat on a Hoody model (capability session_effort). An older one forgets it when it restarts
+   *  or the chat rests, so none is offered there. Absent or false: it does not, or it is not known yet. */
+  readonly keepsLevel?: boolean;
   /** Checks a fork that is pending under create key `k1` (what `unknown` carried, or a row): what the computer holds under the key, and
    *  when nothing does and nobody can be making it, a retire that proves it was never made. Never sends it. Absent with `fork`. */
   checkFork?(k1: string): Promise<ForkOutcome>;

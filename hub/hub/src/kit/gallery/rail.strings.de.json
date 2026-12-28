@@ -18,6 +18,8 @@
   "foot.gear": "Seitenleisteneinstellungen",
   "foot.reset": "Breite zurücksetzen",
   "resize": "Leistenbreite ändern",
+  "grip.least": "Leiste schmaler",
+  "focus.leave": "Fokusmodus verlassen",
   "main.title": "Layout der Seitenleiste",
   "main.subtitle": "Die gemeinsame linke Seitenleiste enthält einen Kopfbereich, Navigationsziele mit untergeordneten Ansichten, eine scrollbare Liste, eine Fußzeile und einen Griff. Seitenleiste {{rail}} px von {{room}} px.",
   "fold.title": "Aktionen, die ins Menü wechseln",

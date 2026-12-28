@@ -18,6 +18,8 @@
   "foot.gear": "Configurar barra lateral",
   "foot.reset": "Restablecer ancho",
   "resize": "Ajustar barra lateral",
+  "grip.least": "Estrechar la barra",
+  "focus.leave": "Salir del modo de enfoque",
   "main.title": "Diseño de barra lateral",
   "main.subtitle": "Barra lateral izquierda compartida: encabezado, secciones con una lista anidada de pantallas, lista desplazable, pie y control de ajuste. La barra ocupa {{rail}} px de {{room}} px.",
   "fold.title": "Acciones que se agrupan",

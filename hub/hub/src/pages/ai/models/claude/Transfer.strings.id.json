@@ -6,7 +6,7 @@
   "login.subtitle": "File disalin apa adanya dan hanya dapat dibaca oleh pemiliknya. Anda dapat melihat perubahan sebelum ada yang ditulis.",
   "login.subject": "penyalinan login ke {{to}}",
   "files.row": "Setelan di komputer lain",
-  "files.help": "Salin setelan, agen, perintah, dan skill Claude ke komputer lain di ranah ini. Login dan chat tidak pernah disalin.",
+  "files.help": "Salin setelan, agen, perintah, dan skill Claude ke komputer lain di ranah ini. File login dan chat tidak ikut disalin. Kunci yang tertulis di file setelan, hook, atau skill ikut disalin.",
   "files.open": "Salin setelan...",
   "files.title": "Salin setelan Claude",
   "files.subtitle": "Maksimal 200 file dan 8 MiB. Pilih file yang sudah ada untuk ditimpa.",

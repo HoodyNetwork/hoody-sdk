@@ -40,3 +40,16 @@ export function networkSettingOf(raw: unknown, computer: string): NetworkSetting
   if (d.type !== 'block' || d.status === 'stopped') return { computer, blocks: false };
   return d.status === 'error' || remote.is_running === false ? null : { computer, blocks: true };
 }
+
+export interface NetworkSet {
+  computer: string;
+  set: boolean;
+}
+
+/** Whether `computer` has a network setting of any type, on or not; null when the answer doesn't say. */
+export function networkSetOf(raw: unknown, computer: string): boolean | null {
+  const d = rec(rec(raw)?.data);
+  if (!d || (d.computer_id !== undefined && d.computer_id !== computer)) return null;
+  if (typeof d.configured === 'boolean') return d.configured;
+  return TYPES.includes(d.type) ? true : null;
+}

@@ -74,7 +74,7 @@ test('keys: the drawer opens on Prompts; Copy gives the main prompt and a starte
   await press(p, 'button', 'Copy the prompt: Review my keys');
   expect(copied.at(-1)).toMatch(/^Use the Hoody skill\.\n\nTarget\n- Realm: .+\n- Keys: .+\n[^]*\nSteps\n1\. Ask me what I want with my keys[^]*\nRules\n- Never show a secret, key or password, in a reply or in a file\.\n- Never act on another computer or realm\.\n- Ask me before you delete anything or do anything that costs money\.$/);
   await press(p, 'button', 'Copy the prompt: Keys that expire soon');
-  expect(copied.at(-1)).toMatch(/^Use the Hoody skill\.\nTarget: .+\nTask: List the keys that have expired or expire within 30 days[^]*\nFirst: [^\n]+\nRules: [^\n]+$/);
+  expect(copied.at(-1)).toMatch(/^Use the Hoody skill\.\nTarget: .+\nTask: List the keys that have expired or expire within 30 days[^]*\nThis only reads: [^\n]+\nRules: [^\n]+$/);
   await p.keys.press('escape');
   await new Promise((r) => setTimeout(r, 200)); // a lone ESC is told from a key sequence by a short wait
   const closed = await p.settle();

@@ -56,6 +56,8 @@ describe('preinstall', () => {
 
   it('its import closure is the term env, core/host-env and what host-env needs, and nothing else', () => {
     expect(closure(ENTRY)).toEqual([
+      // Where host-env leaves its answer for code that may not read the host: import-free.
+      'core/browserPage.ts',
       'core/crypt/memory-vault.ts',
       'core/crypt/vault.ts',
       'core/host-env.ts',

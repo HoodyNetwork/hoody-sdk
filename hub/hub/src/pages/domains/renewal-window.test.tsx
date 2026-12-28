@@ -331,6 +331,9 @@ describe('a domain seen moved to another registrar', () => {
     }, { timeout: 20000 });
     expect(sends).toBe(sentBefore);
     await waitFor(() => expect(within(dialog).getAllByText(strings['renew.movedAway']).length).toBeGreaterThan(0), { timeout: 20000 });
+    // the band no longer offers what can't be done
+    expect(within(dialog).queryByText(say('held.renew', { name: 'ada.dev' }))).toBeNull();
+    expect(within(dialog).getByText(say('held.renewClosed', { name: 'ada.dev' }))).toBeTruthy();
     expect(within(dialog).queryByText(say('renew.graceSupport', { name: 'ada.dev' }))).toBeNull();
     expect(within(dialog).queryAllByText(strings['renew.off.graceSupport'])).toEqual([]);
     expect(within(dialog).queryByText(strings['renew.subtitleGrace'])).toBeNull();

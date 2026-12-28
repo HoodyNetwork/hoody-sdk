@@ -50,6 +50,9 @@
   --pane-inset: 0px;
   min-inline-size: 0;
   padding: var(--sp-5) var(--surface-inset);
+
+  /* In a Drawer and a PanelFrame the bar's room stands at the panel's end: the content still ends on the footer's edge. */
+  padding-inline-end: var(--body-end, var(--surface-inset));
 }
 
 .layout[data-compact] {

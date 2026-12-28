@@ -34,7 +34,7 @@ Account                │    │  sudo find / -xdev -type f -size +100M -printf
                        │    │ Message the Bot                                                                      │  █
  + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
  Guide                 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
- Support             2 │    If you write now, the waiting step won't run. The Bot can ask again.                      █
+ Support             2 │    If you send a message now, the waiting step won't run. The Bot can ask again.             █
                        │                                                                                              █
 hub.example.test       │                                                                                              █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

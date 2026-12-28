@@ -20,6 +20,7 @@ import {
   defineQuery,
   heldChanges,
   holdSecret,
+  isOffline,
   meRoute,
   mintSecret,
   otpCancelled,
@@ -815,7 +816,7 @@ export function useReadMyIp(): () => Promise<IpDetails | null> {
 }
 
 /** A fresh read of the key list for send-time checks; null when it could not be read. */
-export function useKeyReader(): () => Promise<RawList | null> {
+export function useKeyReader(): (o?: { own?: boolean }) => Promise<RawList | null> {
   return freshList;
 }
 
@@ -834,9 +835,11 @@ export function useFreshList(): (o?: { own?: boolean }) => Promise<{
 }> {
   return async (o) => {
     // A read can be cancelled by the list's own refresh, or fail once: a recovery asks again before saying it
-    // could not read (a real outage still ends as an error after the last try).
+    // could not read (a real outage still ends as an error after the last try). A send without a connection does not:
+    // the next try could find one, and the change would go by itself.
     let data: RawList | null = null;
     for (let i = 0; i < 3 && !data; i++) {
+      if (o?.own && isOffline()) break;
       if (i) await new Promise((r) => setTimeout(r, 200 * i));
       data = await freshList(o);
     }
@@ -880,6 +883,8 @@ export function useFreshComputer(): (id: string, o?: { own?: boolean }) => Promi
     const r = await computerQ.readFresh(id, o?.own ? { own: true } : undefined);
     if (!same()) return { data: undefined, error: true };
     if (r) return { data: r.data, error: false };
+    // A send's check asks nothing more: the read below would wait for the connection.
+    if (o?.own) return { data: undefined, error: true };
     // A fresh read hides why it failed: one more read tells a missing computer from an outage. Its data is not
     // used (only an error status is read from it).
     try {

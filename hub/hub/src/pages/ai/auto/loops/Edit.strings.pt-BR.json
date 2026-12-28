@@ -12,6 +12,8 @@
   "pause.title": "Pausar este loop?",
   "pause.effect": "Ele para de rodar até você retomá-lo.",
   "pause.note": "Se ninguém estiver com o chat aberto, ele pode ser fechado, o que encerra o loop.",
+  "run.title": "Executar este loop agora?",
+  "run.effect": "Isso também reativa o loop.",
   "delete.title": "Excluir este loop?",
   "delete.effect": "O loop para e é removido. O chat fica.",
   "extend.title": "Alterar quando o loop termina",

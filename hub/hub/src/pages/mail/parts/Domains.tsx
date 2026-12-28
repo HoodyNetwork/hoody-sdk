@@ -5,18 +5,21 @@
 // (parts/domains/Provided.tsx). A domain's page leads with one plate (does it work, what is next), then its steps in the
 // docs' order (ownership, signing, mail), each record a card to copy from (parts/domains/Records.tsx).
 import {
-  AnatomySection, artDomain, Band, Button, ConfirmDialog, DataTable, DetailPage, Drawer, Drawing, EmptyState, Facts, FormSection, Link, NoAccessState, PageLinkTo, RowNote, Select, SettingGroup, SettingRow, SettingSwitch, StatusPill, SubSection,
-  TablePage, TextField, Track, TrackStep, createColumnHelper, formatRelative, showToast, statusPillMetrics, useDataView, useDrawerParam, useGo, useShellData, useStrings, type Tone,
+  AnatomySection, artDomain, Band, Beside, Button, ConfirmDialog, DataTable, DetailPage, Drawer, Drawing, EmptyState, Facts, FormSection, Link, NoAccessState, PageLinkTo, Row, RowNote, Select, SettingGroup, SettingRow, SettingSwitch, StatusPill, SubSection,
+  TablePage, TextField, Track, TrackStep, createColumnHelper, fitWidth, formatRelative, showToast, statusPillMetrics, textWidth, useDataView, useDrawerParam, useDrawnType, useGo, useShellData, useStrings, type Tone,
 } from '@kit';
-import { useEffect, useMemo, useState } from 'react';
+import { hostEnv } from '@core';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { source, useAllPages, useWrite } from '../data';
 import { DOMAIN_STATES, ROUTING_DOMAIN_STATES, allows, domainNameProblem, type Address, type Domain, type DomainState } from '../logic';
 import { links as supportLinks } from '../../support/links';
 import { links } from '../links';
 import strings from '../strings.en.json';
 import { manageOff } from './access.pure';
+import { useNewMailbox } from './beside';
 import { HeldWrites, LimitBand, NEW_PARAM, NotIncluded, NotYetState, ShowAllRealms, StoppedBand, UpgradeButton, limitReason, mailNotYet, mailboxesOn, sameSet, tell, useMailCtx, when } from './common';
 import { useUpgrade } from './upgrade';
+import { useWhileShown } from './whileShown';
 import local from './domains/Domains.strings.en.json';
 import { ProvidedDomains } from './domains/Provided';
 import { StepRecords } from './domains/Records';
@@ -28,6 +31,13 @@ const col = createColumnHelper<Domain>();
 // Verified is proved but not receiving yet (mail records missing): a warning, never read as done.
 const TONE: Record<DomainState | 'other', Tone> = { pending_proof: 'info', review: 'neutral', verified: 'warn', active: 'ok', failing: 'warn', lost: 'danger', suspended: 'danger', other: 'neutral' };
 
+/** Every address (the Addresses page's own read, shared), to count them by the name after @. Undefined until all are
+ *  read, when a read failed, and when there are more than this page reads: a count of only the first ones is too small. */
+function useWholeAddresses(): readonly Address[] | undefined {
+  const all = useAllPages<Address, undefined>('addresses', undefined);
+  return all.capped ? undefined : all.data;
+}
+
 /** List account domains above the domains that come with the plan. */
 export function Domains() {
   const t = useStrings(strings);
@@ -36,35 +46,49 @@ export function Domains() {
   const ctx = useMailCtx();
   // Every page: a domain past the first page still shows (up to the page bound, then the capped notice).
   const list = useAllPages<Domain, undefined>('domains', undefined);
-  // The addresses on each domain (the Addresses page's own read, shared): counted by the name after @.
-  const addrs = useAllPages<Address, undefined>('addresses', undefined);
-  const addresses = addrs.data;
+  const addresses = useWholeAddresses();
   const [adding, openAdd, closeAdd] = useDrawerParam('new');
-  const columns = useMemo(
-    () => [
+  const drawn = useDrawnType();
+  const columns = useMemo(() => {
+    const leftWords = (r: Domain): string => { const left = leftOf(r); return left === null ? '' : tl(`left.${left}`); };
+    const countWords = (r: Domain): string => {
+      const n = addresses === undefined ? -1 : addressesOn(addresses, r.name);
+      return n < 0 ? '' : n === 0 ? tl('addr.none') : tl('addr.count', { count: n });
+    };
+    // The least State, What's left and Addresses take: the words these rows show, whole, so all three stand beside the
+    // Email menu at 1440. The kit measures a pill at 12 px and the look draws it at 13 px; then the cell's own padding
+    // (12 px each side). A terminal keeps fixed widths.
+    const rows = list.data ?? [];
+    const least = hostEnv().browserPage === true
+      ? {
+          state: Math.ceil((textWidth(rows.map((r) => t(`domain.state.${r.state}`)), statusPillMetrics(true)) * 13) / 12) + 24,
+          left: { size: 'fit' as const, minWidth: fitWidth(rows.map(leftWords), { drawn }), fitText: leftWords },
+          addresses: { size: 'fit' as const, minWidth: fitWidth(rows.map(countWords), { drawn }), fitText: countWords },
+        }
+      : { state: 220, left: { width: '200px' }, addresses: { width: '130px' } };
+    return [
       // The name is a link at rest, so a row shows that it opens the domain's page (its setup steps, Check now, catch-all).
       col.accessor('name', { header: t('col.domain'), meta: { pinned: true }, cell: (c) => <Link href={`/mail/domains/${encodeURIComponent(c.row.original.id)}`} variant="nav">{c.getValue()}</Link> }),
       // Sized to its longest state's pill ("Waiting for verification"), never cut: its floor keeps the whole pill, so a
       // narrower table drops Catch-all first.
       col.accessor('state', {
-        header: t('col.state'), meta: { size: 'fit', minWidth: 220, fitMetrics: statusPillMetrics(true), fitText: (r) => t(`domain.state.${r.state}`), priority: 1, list: 'status' },
+        header: t('col.state'), meta: { size: 'fit', minWidth: least.state, fitMetrics: statusPillMetrics(true), fitText: (r) => t(`domain.state.${r.state}`), priority: 1, list: 'status' },
         cell: (c) => <StatusPill tone={TONE[c.getValue()]} dot>{t(`domain.state.${c.getValue()}`)}</StatusPill>,
       }),
       // What is left to add, from the row's own check states (a list row carries no records): the step's records by name.
       col.accessor((r) => leftOf(r) ?? '', {
-        id: 'left', header: tl('col.left'), meta: { width: '200px', priority: 2, listLabel: true },
-        cell: (c) => (c.getValue() === '' ? '' : tl(`left.${c.getValue() as Exclude<ReturnType<typeof leftOf>, null>}`)),
+        id: 'left', header: tl('col.left'), meta: { ...least.left, priority: 2, listLabel: true },
+        cell: (c) => leftWords(c.row.original),
       }),
       col.accessor((r) => (addresses === undefined ? -1 : addressesOn(addresses, r.name)), {
-        id: 'addresses', header: tl('col.addresses'), meta: { width: '130px', priority: 3, listLabel: true },
-        cell: (c) => (c.getValue() < 0 ? '' : c.getValue() === 0 ? tl('addr.none') : tl('addr.count', { count: c.getValue() })),
+        id: 'addresses', header: tl('col.addresses'), meta: { ...least.addresses, priority: 3, listLabel: true },
+        cell: (c) => countWords(c.row.original),
       }),
       // As a list (a phone) line 2 names each value ("Catch-all: Off"), never a bare "Off".
       col.accessor((r) => (r.catchAll ? 1 : 0), { id: 'catchAll', header: t('col.catchAll'), meta: { width: '110px', priority: 4, listLabel: true }, cell: (c) => (c.row.original.reduced ? '' : t(c.getValue() ? 'domain.on' : 'domain.off')) }),
       col.accessor((r) => r.lastCheckAt ?? 0, { id: 'checked', header: t('col.checked'), meta: { width: '140px', priority: 4, listLabel: true }, cell: (c) => (c.getValue() ? formatRelative(c.getValue()) : '') }),
-    ],
-    [t, tl, addresses],
-  );
+    ];
+  }, [t, tl, addresses, list.data, drawn]);
   const view = useDataView<Domain>({
     rows: list.data,
     columns,
@@ -205,8 +229,10 @@ export function DomainDetail({ id }: { id: string }) {
   const t = useStrings(strings);
   const tl = useStrings(local);
   const go = useGo();
+  const removed = useWhileShown(() => go('/mail/domains'));
   const ctx = useMailCtx();
   const q = source.useQuery<Domain, string>('domain', id);
+  const addresses = useWholeAddresses();
   const check = useWrite<{ id: string; before: number | null }>('domainCheck');
   const setW = useWrite<{ id: string; catchAll?: boolean; target?: string | null }>('domainSet');
   const removeW = useWrite<{ id: string; withMailboxes?: boolean; mailboxIds?: readonly string[] }>('domainRemove');
@@ -232,6 +258,9 @@ export function DomainDetail({ id }: { id: string }) {
     const h = setTimeout(() => setWaitUntil(null), Math.max(0, waitUntil - Date.now()));
     return () => clearTimeout(h);
   }, [waitUntil]);
+  // "New mailbox" in the catch-all's list: the made one is chosen as a picked one is (set below, once the domain is read).
+  const deliverTo = useRef<(id: string) => void>(() => undefined);
+  const adding = useNewMailbox((made) => deliverTo.current(made), ctx.canManage && !ctx.realmLimited && q.data?.reduced !== true);
   // Loading or failed, the way back to the list stays (a phone shows no section strip on a domain's page, and its trail
   // folds to "‹ Domains", drawn only with an item after it).
   const crumbs = [{ label: t('tab.domains'), href: '/mail/domains' }, { label: t('domain.name') }];
@@ -306,6 +335,7 @@ export function DomainDetail({ id }: { id: string }) {
     if (r.outcome !== 'done') setTarget(null);
     tell(t, t('domain.setFailed'), r, () => setW.check());
   };
+  deliverTo.current = (made) => void setTargetTo(made);
   const confirmRemove = async () => {
     // The set shown must be the set now: a mailbox that came or went since the confirm opened is shown again first.
     if (onIt === undefined) return;
@@ -334,7 +364,7 @@ export function DomainDetail({ id }: { id: string }) {
     setApiIds(null);
     setAsked(null);
     setChanged(false);
-    if (tell(t, t('domain.removeFailed'), r)) go('/mail/domains');
+    if (tell(t, t('domain.removeFailed'), r)) removed();
   };
   return (
     <DetailPage
@@ -381,7 +411,7 @@ export function DomainDetail({ id }: { id: string }) {
             : <NoAccessState title={tl(d.state === 'pending_proof' ? 'reduced.proveTitle' : 'reduced.title')} body={d.state === 'pending_proof' ? tl('reduced.proveAll', { domain: d.name }) : tl('reduced.whereAll')} icon="realm" action={<ShowAllRealms />} />
       ) : (
         <>
-          <DomainSummary d={d} manage={manage} />
+          <DomainSummary d={d} manage={manage} addresses={addresses && addressesOn(addresses, d.name)} />
           {/* A lost domain's one thing left to do comes first, right under its band: export the mailboxes on it. */}
           {d.state === 'lost' && onIt !== undefined && onIt.length > 0 && (
             <Facts
@@ -420,7 +450,7 @@ export function DomainDetail({ id }: { id: string }) {
             <SettingRow label={t('domain.catchAllTarget')} help={d.catchAll && targetHidden && !allRealms ? t('domain.catchAllElsewhere') : t('domain.targetHelp')}>
               <Select aria-label={t('domain.catchAllTarget')} value={chosen ?? undefined} isDisabled={!manage || setW.running || targets.length === 0 || (!d.catchAll && (!routes || catchAllOff))}
                 onChange={(v: string) => void setTargetTo(v)}
-                options={targets.map((m) => ({ value: m.id, label: m.address ?? '' }))} />
+                options={targets.map((m) => ({ value: m.id, label: m.address ?? '' }))} add={adding.add} />
             </SettingRow>
             <SettingSwitch
               label={t('domain.catchAll')}
@@ -431,6 +461,8 @@ export function DomainDetail({ id }: { id: string }) {
               onChange={(on) => void setCatchAll(on)}
             />
           </SettingGroup>
+          {/* Not part of the plan: the way to one it is part of, where this person can choose one. */}
+          {manage && catchAllOff && !d.catchAll ? <Row><UpgradeButton /></Row> : null}
           </SubSection>
           {/* Remove is offered in All realms only: in one realm's view the way there, with why, as the page's last line. */}
           {manage && !allRealms && setRealm && d.state !== 'suspended' ? <Band tone="neutral" icon="info" actions={<ShowAllRealms />}>{t('domain.allRealmsNote')}</Band> : null}
@@ -450,6 +482,7 @@ export function DomainDetail({ id }: { id: string }) {
         confirmDisabledReason={removeW.held.length > 0 ? t('held.domainRemove') : t('mailboxes.reading')}
         onConfirm={() => void confirmRemove()}
       />
+      <Beside panel={adding.panel} />
     </DetailPage>
   );
 }

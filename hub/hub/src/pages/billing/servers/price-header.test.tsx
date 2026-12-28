@@ -125,11 +125,12 @@ describe('the Bare metal Disk column', () => {
     expect(heads(await listings('long-disk', width))).toEqual(keep);
   });
 
-  // A group missing a fact is never kept whole (View.tsx diskGroupsOf): it keeps plain spaces, wraps between its words
-  // and does not move Disk's floor. The kindless group is under DISK_GROUP_MAX, so only its missing kind keeps it out.
+  // A group missing a fact is never kept whole (View.tsx diskGroupsOf): it wraps between its words, only a number and its
+  // unit stay together, and it does not move Disk's floor. The kindless group is under DISK_GROUP_MAX, so only its missing
+  // kind keeps it out.
   it.each([
-    ['uncounted-disk', ['960 GB SSD, number of disks not listed']],
-    ['kindless-disk', ['1 TB type not listed', noBreak('2 × 1.92 TB NVMe')]],
+    ['uncounted-disk', ['960\u00a0GB SSD, number of disks not listed']],
+    ['kindless-disk', ['1\u00a0TB type not listed', noBreak('2 × 1.92 TB NVMe')]],
   ])('at 991 px, %s drops no column either, and its group with a fact not listed wraps between its words', async (state, groups) => {
     const keep = heads(await listings('catalogue', 991));
     cleanup();
@@ -141,12 +142,12 @@ describe('the Bare metal Disk column', () => {
     expect(line.split(' + ')).toEqual(groups);
   });
 
-  it('a lone group whose kind is read from the summary (l05: "1 TB NVMe") is drawn with plain spaces', async () => {
+  it('a lone group whose kind is read from the summary (l05: "1 TB NVMe") keeps only the number and its unit together', async () => {
     const table = await listings('many', 1600);
     const at = heads(table).indexOf(strings['col.disk']);
     expect(at).toBeGreaterThanOrEqual(0);
     const line = (rows(table).find((r) => /Xeon Gold 6226R/.test(r.textContent ?? ''))!.children[at]!.textContent ?? '').trim();
-    expect(line).toBe('1 TB NVMe');
+    expect(line).toBe('1\u00a0TB NVMe');
   });
 
   it.each([1100, 991])('at %i px, that line stays whole in the Disk column, wrapping between its disk groups', async (width) => {

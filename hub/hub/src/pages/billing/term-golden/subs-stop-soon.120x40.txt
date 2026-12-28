@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Computers             │  Manage your servers, check your balance and track AI usage.
+ Files                 │
+ Bots                  │   Plans   Bare metal   Wallet & usage   Documents
+ Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
+ Domains               │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
+ Board                 │
+ Demo                  │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
+ Vault                 │  │                                           │  │ Next renewals and end dates               │█
+                       │  │    Available balance                      │  │                                           │█
+On atlas ▾             │  │   $42.50                                  │  │ T Tokyo Workshop                          │█
+ Programs              │  │                                           │  │   Rental ends Nov 14, 2026                │█
+ Schedules             │  │   Pays for servers and domains. Bonus     │  │                                           │█
+ Scripts               │  │   and Referral credit normally pay for    │  │ P Plus · 3 vCPU · 6 GB                    │█
+ Logs                  │  │   servers only.                           │  │   Renews monthly on Dec 11, 2026 ($10.00) │█
+ Tunnels               │  │   Review AI usage Your reservations       │  │                                           │█
+ Notes                 │  │                                           │  │ Manage servers and renewals               │█
+ AI    Waiting for you │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘█
+ VMs                   │
+                       │
+                       │  Your servers                                                          How to cancel a server
+                       │  Auto-renew is free to turn on. With it on, a plan renews from your wallet, never your card.
+                       │  If it is off or the balance is too low, a paid plan's server stops one day after the paid
+                       │  period ends.
+                       │
+Account                │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
+▌Plans & Billing       │
+ Referrals             │    DE Bright Lynx                                          ✗ On hold                [Pay now]
+ Keys and tokens       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+ API                   │
+ Notifications      26 │    SG Swift Otter                                          ● Unpaid                         ⋯
+ Account               │    Plus plan · Singapore
+                       │     · Not renewed. Its computers stop Nov 12, 2026, 03:00 UTC. Add funds before then and it
+ + Rent servers        │       renews by itself.
+ Guide                 │     · $100.00/yr · [■ on ] Auto-renew on · Add $57.50 before its computers stop.
+ Support             2 │
+                       │    SG Calm Falcon                                          ● Unpaid                         ⋯
+hub.example.test       │    Pro plan · Singapore
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

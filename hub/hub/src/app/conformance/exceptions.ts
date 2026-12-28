@@ -239,7 +239,6 @@ export const NON_VISUAL_KIT_EXPORTS: readonly string[] = [
   'ArrangementProvider', // a context: hands a theme's page arrangements to the pages under it; it draws only its children
   'ThemeLayoutContext', // a context object (a theme's layout for the pages under it); it draws nothing
   'Composed', // draws only the page's own blocks, in the arrangement in force (with no theme, the page's own layout); no parts of its own (kit/layouts/composed/*.test.tsx)
-  'ToolbarScope', // a plain div that sets the 32 toolbar tokens for what it wraps; it draws nothing of its own
   'SendQueue', // a class (Talk's capture frame queue, lazy chunk); it draws nothing
   'TurnRun', // runs one typed "/" ask through the chat's turn menu items once; it draws nothing
   'Handoff', // on the web it is the part it wraps (its children); its own drawing is the terminal stand-in (states/Handoff.term.tsx)
@@ -254,4 +253,5 @@ export const NON_VISUAL_KIT_EXPORTS: readonly string[] = [
   'DropArea', // a plain div that takes drops for what it wraps (data/drag.tsx); it draws only the drag's outline and hint
   'OwnLook', // a plain box that sets a theme's colours for what it wraps; it draws nothing of its own
   'NavGuard', // holds Back and a way out for the drawer's own step that is open; it draws nothing
+  'Beside', // marks the form in it as opened over another drawer; it draws only that form (kit/pickers/useAdding.test.tsx)
 ];

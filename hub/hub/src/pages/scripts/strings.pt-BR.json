@@ -59,6 +59,7 @@
   "notice.old": "Este computador usa uma versão antiga do programa Scripts. Você pode ler e testar este script. Para alterá-lo, atualize o computador.",
   "overview.last24": "Últimas 24 horas",
   "overview.openLogs": "Ver falhas em registros",
+  "overview.openSettings": "Abrir Configurações",
   "overview.noUsage": "Sem dados neste computador",
   "overview.noUsageBody": "A contagem de chamadas requer uma versão mais recente do Exec. Atualize o computador para ver os dados.",
   "overview.noCalls": "Nenhuma chamada",

@@ -194,11 +194,35 @@ describe('programs: a Save pressed before the switch to another computer', () =>
 
   it('goes to the computer it was pressed on, once', async () => {
     await saveThenSwitch(async () => undefined);
+    await waitFor(() => expect(world.sends).toEqual([A!.id]), { timeout: 10_000 });
+    await pause(300);
     expect(world.sends).toEqual([A!.id]);
   }, SLOW);
 
   it('is not sent when a Stop of the program began on that computer meanwhile', async () => {
     await saveThenSwitch(stopOutInA);
     expect(world.sends).toEqual([]);
+  }, SLOW);
+
+  it('is sent also while an editor open on the other computer waits for a Stop there', async () => {
+    await renderPage(page, { state: 'many', path: '/programs' });
+    act(() => void chooseComputer(A!));
+    const { drawer, command } = await openEdit();
+    await retype(command, 'node app.js');
+    let open!: () => void;
+    world.gate = new Promise<void>((r) => { open = r; });
+    await userEvent.click(saveOf(drawer));
+    act(() => void chooseComputer(B!));
+    await waitFor(() => expect(screen.queryByDisplayValue('node app.js')).toBeNull());
+    // Only the read of the Save on A is still out.
+    world.gate = null;
+    const other = await openEdit();
+    await retype(other.command, 'node other.js');
+    await stopOutInA();
+    await waitFor(() => expect(saveOf(other.drawer).getAttribute('aria-disabled')).toBe('true'));
+    await act(async () => { open(); });
+    await waitFor(() => expect(world.sends).toEqual([A!.id]));
+    // The editor on B keeps what was typed.
+    expect(screen.getByDisplayValue('node other.js').closest('[role="dialog"]')).toBe(other.drawer);
   }, SLOW);
 });

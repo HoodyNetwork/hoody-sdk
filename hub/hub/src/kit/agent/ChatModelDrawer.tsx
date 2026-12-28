@@ -17,11 +17,14 @@ import { Drawer } from '../overlays/Drawer';
 import { ModelPickPanel } from '../pickers/ModelPick';
 import { ModelRows, planPick } from '../pickers/ModelRows';
 import type { PlanNaming } from '../pickers/usePlanNaming';
+import { usePlanSeen } from '../pickers/usePlanSeen';
+import type { PlanStep } from '../pickers/usePlanStep';
 import { formRows, type FormRow, type RowConnect } from '../pickers/planRows';
 import { PlanSignIn, type PlanScreen } from '../pickers/PlanSignIn';
 import { RowSetup } from '../pickers/RowSetup';
 import type { ModelCatalogue } from '../pickers/useModelCatalogue';
 import { useStrings } from '../strings';
+import type { ThinkLevelLineProps } from './ThinkLevel';
 import strings from './ChatModelDrawer.strings.en.json';
 
 /** What stands between a picked plan's model and its answer, by the computer's own report. `ready`: nothing. `off`: signed in (or
@@ -70,13 +73,15 @@ export interface ChatModelDrawerProps {
   stands: PlanStands;
   /** The sign-in of that model's plan is on, or stopped with a reason. */
   signing: boolean;
+  /** What it waits for from the code sent until the models stand there (usePlanStep). */
+  step?: PlanStep | null;
   onPick: (spec: string) => void;
   /** The plan answers now: the host reads the computer again. */
   onReady: () => void;
   /** Draws the sign-in's terminal (its details). */
   screen?: PlanScreen;
-  /** The chosen row's own setting once it can answer (how hard it thinks). */
-  setting?: ReactNode;
+  /** How hard the model in use thinks: a line in its row once it can answer. */
+  think?: ThinkLevelLineProps | null | undefined;
   /** Under the list: a read that failed, with its retry. */
   note?: ReactNode;
 }
@@ -95,7 +100,9 @@ export function ChatModelDrawer(p: ChatModelDrawerProps) {
   const { computer, catalogue: mc, stands } = p;
   const member = plan.planModelOf(p.value)?.member ?? null;
   const value = link?.spec ?? p.value;
-  const rows = chatRows({ catalogue: mc, value, word: t('any'), picking: p.picking === true || link !== null });
+  // A plan that was signed in to here a moment ago never reads "Sign in" beside another model either (usePlanSeen).
+  const seen = usePlanSeen(mc.evidence, p.isOpen ? p.target : null, p.realm);
+  const rows = chatRows({ catalogue: { ...mc, evidence: seen.ev }, value, word: t('any'), picking: p.picking === true || link !== null });
   const press = (spec: string) => {
     const connect = rows.find((r) => r.spec === spec)?.connect;
     setSettling(null);
@@ -103,12 +110,13 @@ export function ChatModelDrawer(p: ChatModelDrawerProps) {
     if (!connect) p.onPick(spec);
   };
   const named = member === null ? '' : plan.planModelName(plan.planSpec(member, ''));
-  const pick = link !== null || p.picking !== true || member === null ? undefined
+  const step = link === null && member !== null ? p.step ?? null : null;
+  const pick = link !== null || p.picking !== true || member === null || step !== null ? undefined
     : p.missingName && p.status === 'named' ? { name: named, say: 'gone' as const, missing: p.missingName }
       : planPick(named, p.status ?? null);
   const loading = !mc.evidence || mc.evidence.catalogue.state === 'loading';
   const cc = member === 'antigravity' ? p.agy : p.claude;
-  const needs = member !== null && (p.signing || stands === 'off' || stands === 'signedOut' || stands === 'tooOld');
+  const needs = member !== null && (p.signing || step !== null || stands === 'off' || stands === 'signedOut' || stands === 'tooOld');
   // The model in use whose provider is not connected here any more: a chosen row takes no press, so its sign-in stands there with
   // its own button.
   const held = link === null ? rows.find((r) => r.spec === p.value)?.connect : undefined;
@@ -139,10 +147,11 @@ export function ChatModelDrawer(p: ChatModelDrawerProps) {
       computer={computer.name}
       screen={p.screen}
       tooOld={stands === 'tooOld'}
+      step={step}
       onReady={p.onReady}
       {...(cc?.state === 'signed_in' ? { signedIn: 'off' as const } : {})}
     />
-  ) : p.setting || undefined;
+  ) : undefined;
   return (
     <Drawer
       resizeKey={p.resizeKey}
@@ -179,7 +188,7 @@ export function ChatModelDrawer(p: ChatModelDrawerProps) {
         />
       ) : (
         <Stack gap={3}>
-          <ModelRows label={p.label} rows={rows} loading={loading} value={value} onPick={press} status={pick} under={under} setupOf={p.target ? setup?.connect.provider : undefined} onMore={() => { setLink(null); setSettling(null); setMore(true); }} onLook={mc.retry} looking={mc.reading} pressFor={`${computer.project}|${computer.id}|${p.realm}`} isDisabled={locked} />
+          <ModelRows label={p.label} rows={rows} loading={loading} value={value} onPick={press} status={pick} step={step?.member} under={under} think={setup === null && !needs && pick === undefined ? p.think : null} setupOf={p.target ? setup?.connect.provider : undefined} onMore={() => { setLink(null); setSettling(null); setMore(true); }} onLook={mc.retry} looking={mc.reading} pressFor={`${computer.project}|${computer.id}|${p.realm}`} isDisabled={locked} />
           {p.note}
         </Stack>
       ))}

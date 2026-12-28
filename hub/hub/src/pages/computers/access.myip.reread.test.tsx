@@ -3,6 +3,7 @@
 // the next Save asks about that one. A read that fails asks nothing either.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { pressOffline } from '@app/testing.offline';
 import { accessSends, computers, myIpServer, resetAccess } from './fixtures';
 import { permissionsTesting, SLOW } from './permissions.testing';
 import strings from './parts/AccessDrawer.strings.en.json';
@@ -53,6 +54,18 @@ describe('computers: Only my IP reads the address again on Save', () => {
     await within(d).findByText(strings['acc.ipError'], undefined, SLOW);
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(accessSends).toHaveLength(0);
+  }, 90000);
+
+  it('Save without a connection says at once that the address can\'t be read, and no question opens when it is back', async () => {
+    const d = await pickMyIp();
+    const said = await pressOffline(() => pressSave(d), () => within(d).queryAllByText(strings['acc.ipError']).length);
+    expect(said).toBeGreaterThan(0);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(accessSends).toHaveLength(0);
+    // Pressed again with the connection back, it asks as usual.
+    await pressSave(d);
+    expect(await screen.findByRole('alertdialog', undefined, SLOW)).toHaveTextContent(say('acc.confirm.myIp', SHOWN));
+    expect(within(d).queryByText(strings['acc.ipError'])).toBeNull();
   }, 90000);
 
   it('the address read on Save is the one the rules already allow: it says there is nothing to save', async () => {

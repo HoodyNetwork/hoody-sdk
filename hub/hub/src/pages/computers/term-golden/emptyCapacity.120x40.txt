@@ -7,24 +7,24 @@
  Domains               │  ── No free server right now ─────────────────────────────────────────────────────────────────
  Board                 │  Free servers are all taken at the moment. Check again later.
  Demo                  │
- Vault                 │  [↻ Check again]
+ Vault                 │   Get a shared plan  [↻ Check again]
                        │
 On this computer       │  Prefer a paid server?
  Programs              │
  Schedules             │  Linux desktop · Terminal · Files · Bots · AI · Web addresses
  Scripts               │
- Logs                  │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────────────┐
- Tunnels               │  ┃ Shared plan                         · Plus ┃  │ Bare metal             · Instant delivery │
- Notes                 │  ┃ Your own Computers+Bots on a shared        ┃  │ A whole machine for you alone.            │
- AI                    │  ┃ machine.                                   ┃  │ From $29.90 / month                       │
- VMs                   │  ┃ From $10 / month                           ┃  │ For 30 days, paid from your wallet        │
-                       │  ┃ Paid monthly from your wallet              ┃  │ [Rent a whole machine]                    │
-                       │  ┃  Get a shared plan                         ┃  │ Cores                                   4 │
-                       │  ┃ vCPU cores                               3 ┃  │ Memory                              32 GB │
-                       │  ┃ Memory                                6 GB ┃  │ Disk                        2x 480 GB SSD │
-                       │  ┃ Disk                                 75 GB ┃  │ Location                   CA Beauharnois │
-                       │  ┃ Computers                         Up to 12 ┃  │                                           │
-Account                │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └───────────────────────────────────────────┘
+ Logs                  │  ┌────────────────────────────────────────────┐  ┌───────────────────────────────────────────┐
+ Tunnels               │  │ Shared plan                         · Plus │  │ Bare metal             · Instant delivery │
+ Notes                 │  │ Your own Computers+Bots on a shared        │  │ A whole machine for you alone.            │
+ AI                    │  │ machine.                                   │  │ From $29.90 / month                       │
+ VMs                   │  │ From $10 / month                           │  │ For 30 days, paid from your wallet        │
+                       │  │ Paid monthly from your wallet              │  │ [Rent a whole machine]                    │
+                       │  │ [Get a shared plan]                        │  │ Cores                                   4 │
+                       │  │ vCPU cores                               3 │  │ Memory                              32 GB │
+                       │  │ Memory                                6 GB │  │ Disk                        2x 480 GB SSD │
+                       │  │ Disk                                 75 GB │  │ Location                   CA Beauharnois │
+                       │  │ Computers                         Up to 12 │  │                                           │
+Account                │  └────────────────────────────────────────────┘  └───────────────────────────────────────────┘
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │

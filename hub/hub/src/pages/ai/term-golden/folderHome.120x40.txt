@@ -6,7 +6,7 @@
  Email               3 │ (•) Write it myself  ( ) Ask an agent
  Domains               │
  Board                 │ Title * (required)
- Demo                  │ │ For example: update the holiday banner
+ Demo                  │ │ For example: update the dependencies
  Vault                 │
                        │ Details
 On atlas ▾             │ │ What an agent has to know to do it: where to look, what to change, how to check it.

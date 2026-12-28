@@ -101,7 +101,7 @@ describe('billing pageFaq', () => {
     expect(byId.autoRenew.a).toMatch(/^Turn off \*\*Auto-renew\*\* before the renewal date, in Your servers under Wallet & usage\./);
     // A bare-metal server that renews shows the day of the wallet payment, so no "date shown" as the end.
     expect(byId.autoRenew.a).not.toMatch(/date shown/);
-    expect(byId.autoRenew.a).toMatch(/A plan's computers stop, and their files are out of reach\n- You can still pay for a while/);
+    expect(byId.autoRenew.a).toMatch(/A plan's computers stop one day later, and their files are out of reach\n- You can still pay for a while, unless the plan's hold is one day\n/);
     expect(byId.autoRenew.a).toMatch(/Then \*\*everything is deleted for good\*\*, snapshots too/);
     expect(byId.planPay.a).toMatch(/a renewal never charges your card/);
   });
@@ -114,7 +114,7 @@ describe('billing pageFaq', () => {
   it('the hints above the servers keep what decides about money: never the card, and what happens without auto-renew or enough balance', () => {
     for (const hint of [strings['servers.planHint'], strings['servers.renewHint']]) {
       expect(hint).toMatch(/never your card/);
-      expect(hint).toMatch(/If it is off or the balance is too low, the (server stops|rental ends)/);
+      expect(hint).toMatch(/If it is off or the balance is too low, (a paid plan's server stops|the rental ends)/);
     }
     expect(strings['servers.planHint']).toMatch(/^Auto-renew is free to turn on\./);
     // A row that renews shows the day of the wallet payment, up to a day before the rental ends: no "date shown" here.

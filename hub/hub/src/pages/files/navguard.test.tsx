@@ -20,6 +20,11 @@ vi.mock('@kit', async (orig) => {
       const read = real.useLiveRoute();
       return useCallback(() => S.live ?? read(), [read]);
     },
+    // The same with the address's search: the page asks this one where it writes its own part of the address.
+    useLiveLocation: () => {
+      const read = real.useLiveLocation();
+      return useCallback(() => (S.live === null ? read() : { ...read(), pathname: S.live }), [read]);
+    },
     useGo: () => {
       const go = real.useGo();
       return useCallback((to: string, opts?: Parameters<typeof go>[1]) => { if (opts?.replace) S.replaced.push(to); go(to, opts); }, [go]);

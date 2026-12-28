@@ -586,8 +586,8 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
   // answers (a Dismiss now could free a change the read is about to settle). Read synchronously by the guards.
   const [checkingIds, setCheckingIds] = useState<ReadonlySet<string>>(new Set());
   const checkingNow = useRef<ReadonlySet<string>>(new Set());
-  // The key open in the inspector now (set each render below): a check that ends after another key was opened closes
-  // only its own key's inspector, never the one opened since. Kept by the open handle, not by the listed row: once
+  // The key open in the inspector now (set each render below): a check or a delete that ends after another key was opened
+  // closes only its own key's inspector, never the one opened since. Kept by the open handle, not by the listed row: once
   // a read drops the key from the list its pane is still open, and its id is still the one resolved while it was
   // listed. Off once unmounted, so a check that ends after the page is left closes nothing (a flag set by the effect
   // itself, so a remount of the same instance, as StrictMode does, turns it back on).
@@ -597,6 +597,11 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
     openLive.current = true;
     return () => { openLive.current = false; };
   }, []);
+  /** Closes the inspector of a deleted key, never the one of another key opened since. */
+  const closeOwn = (k: Key) => {
+    const open = openLive.current ? openNow.current : undefined;
+    if (open && (open.id === k.id || (open.id === undefined && findByHandle([k], open.handle)))) dv.open(undefined);
+  };
   const markChecking = (id: string, on: boolean) => {
     const next = new Set(checkingNow.current);
     if (on) next.add(id);
@@ -659,8 +664,7 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
       if (away) return heldThere(k.id, nameOf(k), op, away);
       clearShown(k.id, op);
       showToast({ title: t("done.deleted", { name: nameOf(k) }), tone: "ok" });
-      const open = openLive.current ? openNow.current : undefined;
-      if (open && (open.id === k.id || (open.id === undefined && findByHandle([k], open.handle)))) dv.open(undefined);
+      closeOwn(k);
       refresh();
       return true;
     }
@@ -711,7 +715,7 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
         tone: "ok",
       });
       setDel(null);
-      dv.open(undefined);
+      closeOwn(del.key);
       refresh();
     } else {
       // A delete that may have gone through stays on its row after the dialog is closed.

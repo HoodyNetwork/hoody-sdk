@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, waitFor } from '@app/testing';
 import { answers, reply } from '@core';
+import { keepUnits } from '@kit';
 import { usageItems } from './fixtures';
 import page from './page';
 import { routes } from './routes';
@@ -33,7 +34,7 @@ describe('usage: fast-reading space', () => {
   it('no cache reads 0 MB, not Not included', async () => {
     await renderPage(page, { path: '/mail/usage', rules: [usage(0, 0)] });
     await screen.findAllByText(strings['usage.label.mail_cache_mb'], undefined, WAIT);
-    await waitFor(() => expect(rowOf(strings['usage.label.mail_cache_mb'])).toContain(strings['usage.mb'].replace('{{max}}', '0')), WAIT);
+    await waitFor(() => expect(rowOf(strings['usage.label.mail_cache_mb'])).toContain(keepUnits(strings['usage.mb'].replace('{{max}}', '0'))), WAIT);
     expect(rowOf(strings['usage.label.mail_cache_mb'])).not.toContain(strings['usage.notIncluded']);
     cleanup();
   });
@@ -41,7 +42,7 @@ describe('usage: fast-reading space', () => {
   it('a key that is told no counts reads 0 MB for no space too, never Unknown', async () => {
     await renderPage(page, { path: '/mail/usage', rules: [usage(0, undefined, { noUsed: true })] });
     await screen.findAllByText(strings['usage.label.mail_cache_mb'], undefined, WAIT);
-    await waitFor(() => expect(rowOf(strings['usage.label.mail_cache_mb'])).toContain(strings['usage.mb'].replace('{{max}}', '0')), WAIT);
+    await waitFor(() => expect(rowOf(strings['usage.label.mail_cache_mb'])).toContain(keepUnits(strings['usage.mb'].replace('{{max}}', '0'))), WAIT);
     expect(rowOf(strings['usage.label.mail_cache_mb'])).not.toContain(strings['usage.unknown']);
     cleanup();
   });

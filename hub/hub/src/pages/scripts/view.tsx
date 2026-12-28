@@ -6,12 +6,13 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { EXEC_DEFAULT, useAgentScopeFacts } from '@core';
 import { ExecFolderProvider, useExclusive, useExec, useHeldDeletes, useHeldWrites, useOverview, useScriptsTarget } from './data';
 import { Building, openBuild, openChange, useBuildSource, useBuilds } from './parts/Building';
-import { execOf, itemAfterRename, itemId, lifecycleOf, newKeyEnabled, parseItemId } from './logic';
+import { execOf, itemAfterRename, itemId, itemKey, lifecycleOf, newKeyEnabled, parseItemId } from './logic';
 import { useRunScript } from './parts/runScript';
 import { DeletedDrawer } from './parts/DeletedDrawer';
 import { pageFaq } from './faq';
 import { Detail, DetailActions, Gone, detailOwnsFooter, useDetailAsks } from './parts/Detail';
-import { draftKey, typedAt, useUnsavedCode, type DraftStore, type UnsavedCode } from './parts/useEditor';
+import type { TestForms } from './parts/TestTab';
+import { draftKey, typedAt,useUnsavedCode, type DraftStore, type UnsavedCode } from './parts/useEditor';
 import { HeldDeletes } from './parts/HeldDeletes';
 import { HeldWrites } from './parts/HeldWrites';
 import { FolderAdvanced, FolderContext } from './parts/Folder';
@@ -30,19 +31,21 @@ export default function ScriptsPage() {
   // Unsaved code of a script the person left for another one, by computer and full path: kept while Scripts is open, New
   // script included, and dropped when it is left. So a way out of Scripts asks first, and only that.
   const [drafts] = useState<DraftStore>(() => new Map());
+  // The same for a request typed under Test. Leaving Scripts does not ask about it.
+  const [forms] = useState<TestForms>(() => new Map());
   const code = useUnsavedCode();
   const guard = <LeaveGuard active={code.any} saving={code.saving} within="/scripts" />;
-  if (link) return <>{guard}<LinkedComputerPage link={link} header={{ title: t('title') }} /></>;
+  if (link) return <>{guard}<LinkedComputerPage link={link} header={{ title: t('title'), subtitle: t('subtitle') }} /></>;
   // Every part reads the folder the page shows from here (the per-script reads, New script).
   return (
     <ExecFolderProvider value={exec}>
       {guard}
-      <ScriptsPageIn drafts={drafts} onUnsaved={code.tell} />
+      <ScriptsPageIn drafts={drafts} forms={forms} onUnsaved={code.tell} />
     </ExecFolderProvider>
   );
 }
 
-function ScriptsPageIn({ drafts, onUnsaved }: { drafts: DraftStore; onUnsaved: (key: string, now: UnsavedCode | null) => void }) {
+function ScriptsPageIn({ drafts, forms, onUnsaved }: { drafts: DraftStore; forms: TestForms; onUnsaved: (key: string, now: UnsavedCode | null) => void }) {
   const t = useStrings(strings);
   const agentFacts = useAgentScopeFacts();
   const { items: faqItems } = pageFaq(t);
@@ -241,10 +244,12 @@ function ScriptsPageIn({ drafts, onUnsaved }: { drafts: DraftStore; onUnsaved: (
               item={selected}
               comp={comp}
               drafts={drafts}
+              forms={forms}
               onUnsaved={onUnsaved}
               asks={asks}
               onChanged={reload}
               onDeleted={() => {
+                forms.delete(itemKey(selected));
                 // `gone` asks nothing about unsaved changes: only the deleted script is closed by it, never one opened since.
                 if (openNow.current === `${exec}|${selected.id}`) view.open(undefined, { gone: true });
                 reload();

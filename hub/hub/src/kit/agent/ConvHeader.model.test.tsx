@@ -26,6 +26,18 @@ describe('ConvHeader model chip', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it('Hoody Free has its name while the computer\'s models are still being read, never its id', () => {
+    render(<ConvHeader {...base} model={{ spec: 'hoody-ai/hoody-free', catalogue: null }} onModel={() => {}} />);
+    expect(screen.getByRole('button', { name: chipName('Hoody Free') }).textContent).toContain('Hoody Free');
+    expect(document.body.textContent).not.toContain('hoody-free');
+  });
+
+  it('Hoody Free has its name in the line under the title too, where the chat\'s model cannot be changed', () => {
+    render(<ConvHeader {...base} meta={{ computer: 'atlas', realm: 'Personal', model: 'hoody-ai/hoody-free', status: 'idle' }} />);
+    expect(screen.getByText('Hoody Free')).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('hoody-free');
+  });
+
   it('a Hoody model whose name is withheld: the chip says the kit word, never an empty chip', () => {
     render(<ConvHeader {...base} model={{ spec: 'hoody-ai/upstream', catalogue: null }} onModel={() => {}} />);
     const word = strings['head.model.unnamed'];

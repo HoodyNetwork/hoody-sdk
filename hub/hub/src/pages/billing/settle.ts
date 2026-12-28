@@ -88,8 +88,8 @@ export function settleEvent(kind: CheckoutKind, r: Change<SendData>, phase: 'sen
         if (r.code === 'IDEMPOTENCY_INTENT_MISMATCH') return { type: 'checkUnknown' };
         return { type: 'failed', word: { k: 'mkt.failedGeneric' }, ref: d?.ref ?? null, ...(r.info ? { info: r.info } : {}) };
       }
-      // An upgrade refused in its own words (upgradeWords: "pay for it first", "not an upgrade", ...), with the one
-      // recovery it needs carried to the failed view; every other purchase in the purchase words.
+      // An upgrade refused in its own words (upgradeWords: "add funds", "not an upgrade", ...), with the fresh
+      // read it needs carried to the failed view; every other purchase in the purchase words.
       const refusal: NonNullable<ReturnType<typeof upgradeWords>> = market
         ? marketWords(r.code, undefined, d?.totalCents)
         : kind === 'upgrade'
@@ -106,7 +106,7 @@ export function settleEvent(kind: CheckoutKind, r: Change<SendData>, phase: 'sen
           fresh: d?.balanceCents !== undefined ? { balanceCents: d.balanceCents } : undefined,
         };
       }
-      const action = refusal.pay ? ('pay' as const) : refusal.reread ? ('reread' as const) : null;
+      const action = refusal.reread ? ('reread' as const) : null;
       return { type: 'failed', word: refusal.word, ref: d?.ref ?? null, ...(r.info ? { info: r.info } : {}), ...(action ? { action } : {}) };
     }
   }

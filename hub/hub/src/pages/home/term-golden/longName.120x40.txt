@@ -5,36 +5,36 @@
  Bots                  │
  Email               3 │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Domains               │  │ Ask production-build-runner-singapore-01 to…                                          Ask █
- Board                 │  [Install the popular coding agents] [↻ Keep my app running after restarts]                  █
- Demo                  │  [What is running on production-build-…?] [◷ Back up my files daily] [Create a Bot that…]    █
- Vault                 │                                                                                              █
-                       │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
-On production-build-ru…│  production-build-runner-singapore-01 ● Running · SG Swift Otter · Up 5d 0h                  █
- Programs              │                                                                                              █
- Schedules             │  Terminal ⇗  [copy] [QR] [Put Terminal on Board]                                             █
- Scripts               │  Desktop ⇗   [copy] [QR] [Put Desktop on Board]                                              █
- Logs                  │  Files ⇗     [copy] [QR] [Put Files on Board]                                                █
- Tunnels               │  Browser ⇗   [copy] [QR] [Put Browser on Board]                                              █
- Notes                 │                                                                                              █
- AI    Waiting for you │  Programs: 10 running ! 4 need a look                                                        █
- VMs                   │                                                                                              █
+ Board                 │  [Install or update coding agents] [↻ Start my apps after every restart]                     █
+ Demo                  │  [What is running on production-build-…?] [◷ Copy my home folder every night]                █
+ Vault                 │  [Create a Bot that…]                                                                        █
+                       │                                                                                              █
+On production-build-ru…│  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
+ Programs              │  production-build-runner-singapore-01 ● Running · SG Swift Otter · Up 5d 0h                  █
+ Schedules             │                                                                                              █
+ Scripts               │  Terminal ⇗  [copy] [QR] [Put Terminal on Board]                                             █
+ Logs                  │  Desktop ⇗   [copy] [QR] [Put Desktop on Board]                                              █
+ Tunnels               │  Files ⇗     [copy] [QR] [Put Files on Board]                                                █
+ Notes                 │  Browser ⇗   [copy] [QR] [Put Browser on Board]                                              █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  Programs: 10 running ! 4 need a look                                                        █
+                       │                                                                                              █
                        │  ── Start something ─────────────────────────── ── Bots ──────────────────────── View all › ─█
                        │                                                   Chief · atlas    ◆ Waiting for you [Review]█
                        │  New Bot                 Open the Board           Support · atlas                   ✓ Working█
                        │  Assistants that work    Programs, terminals      Digest · atlas         i 2 messages waiting█
                        │  on your computers       and displays side by     Ledger · cinder                    ! Paused█
-                       │                          side                     Scout · cinder                       · Idle█
-Account                │
- Plans & Billing       │  New script              New schedule
- Referrals             │  Saved commands you can  Run something every
- Keys and tokens       │  run again               hour, day or week
- API                   │
- Notifications      26 │  MORE
- Account               │  Open Keys and tokens  Open Vault
-                       │  Connect an AI account  Get another computer
- + Rent servers        │
- Guide                 │  ── Billing ────────────────────── View all › ─ ── Notifications ─────────────── View all › ─
- Support             2 │  $42.50                                         ✗ Computer atlas stopped          19 days ago
-                       │  Wallet balance                                 ✓ Payment received for borealis   19 days ago
-hub.example.test       │                                                 ! Server cedar rental ends in 3 days
+Account                │                          side                     Scout · cinder                       · Idle
+ Plans & Billing       │
+ Referrals             │  New script              New schedule
+ Keys and tokens       │  Saved commands you can  Run something every
+ API                   │  run again               hour, day or week
+ Notifications      26 │
+ Account               │  MORE
+                       │  Open Keys and tokens  Open Vault
+ + Rent servers        │  Connect an AI account  Get another computer
+ Guide                 │
+ Support             2 │  ── Billing ────────────────────── View all › ─ ── Notifications ─────────────── View all › ─
+                       │  $42.50                                         ✗ Computer atlas stopped          19 days ago
+hub.example.test       │  Wallet balance                                 ✓ Payment received for borealis   19 days ago
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

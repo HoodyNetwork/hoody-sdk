@@ -13,14 +13,23 @@
 //   - Skip decides nothing. When the stock is empty the deck makes a card itself, so there is always a next one. Such a
 //     card decides nothing and sends nothing.
 import type { NewCard } from './away';
+import { isAnswered, isIgnored } from './ignore';
+import { holdBack, type ToMeasure } from './measured';
 import { keepTyped } from './own';
 import { NOTICE_ANSWERS, type AnswerKind, type Card, type Feed, type FeedPage, type Item, type Led, type Made, type Place, type Problem, type Undone, type Working } from './types';
 import { currentOf } from './versions';
+import { goesOut } from './work';
 
 /** How many waiting cards lie on the device (the agent never keeps more either). */
 export const AHEAD = 8;
+/** How many of them the agent is asked for: the one on the screen, the edge of the next, and enough for somebody who is quick. */
+export const ASK_AHEAD = 5;
 /** The waits before an answer goes out again; the last one repeats. */
 export const RETRY_MS: readonly number[] = [1000, 2000, 5000, 15_000, 30_000];
+/** How long a press the Bot does not hear of can be taken back; for the others the agent says when it goes out (`sends_at`). */
+export const NOTED_MS = 5000;
+/** With so few cards behind the one on the screen the agent must hear what was gone past, to make new ones. */
+const SHORT = 1;
 /** How many seen cards one can go back to. */
 const SEEN_MOST = 200;
 /** How long a mark outlives the agent's yes: by then the Map was read again and says the same. */
@@ -33,10 +42,26 @@ export interface Press {
   reason?: string;
   /** What the line on the next card says about it ("Vanilla"); '' says it by the kind alone. */
   value?: string;
+  /** The other answer of the question was pressed on a finished thing: its id. `reason` then holds that answer, not one's own words. */
+  instead?: string;
+}
+
+/** An answer given in the line of cards (post). `out`: on its way, or lost and going out again. `taken`: the agent has it. `late`:
+ *  the same, and an Undo of it came too late. `refused`: the agent takes no answer to this card any more. A press of `skip` is no
+ *  answer: the card was left for later. `before`: the card was ignored until then, and an Undo leaves it ignored. */
+export interface Given {
+  key: string;
+  card: Card;
+  press: Press;
+  stands: 'out' | 'taken' | 'late' | 'refused';
+  before?: Given;
 }
 
 export type Outgoing =
-  | { type: 'answer'; key: string; card: Card; press: Press; revision: number; tries: number; notBefore: number }
+  /** `refused`: how many of its tries the agent plainly refused for a reason that passes. While that is all of them, nothing of it
+   *  was booked, and an Undo only takes it out of the line. `held`: a card of the line that was left for later. It stands aside
+   *  while the last answer can be taken back (canTakeBack). */
+  | { type: 'answer'; key: string; card: Card; press: Press; revision: number; tries: number; refused?: number; notBefore: number; held?: true | undefined }
   /** Takes back the answer sent with `key`: waits its turn behind that answer. */
   | { type: 'undo'; key: string; card: Card; tries: number; notBefore: number };
 
@@ -54,6 +79,13 @@ export interface DeckPorts {
   ask(card: Card, key: string, revision: number): Promise<Sent>;
   later(ms: number, run: () => void): () => void;
   save?(saved: Saved): void;
+  /** Asked before each send. false: another tab, whose answer this was, has sent it or taken it back since. */
+  mayGo?(out: Outgoing): boolean;
+  /** Says once what was wrong with a finished sheet. Missing: nobody looks them over here, and none is held back. */
+  measured?(file: ToMeasure, faults: readonly string[]): Promise<Sent>;
+  /** The sheets that were shown though nobody had looked them over, by their names, also before a reload: nothing is said of them. */
+  wasShown?(name: string): boolean;
+  noteShown?(names: readonly string[]): void;
 }
 
 /** A card the page made itself. */
@@ -121,6 +153,24 @@ export interface DeckState {
   connected: boolean;
   /** Answered for the person since their last press ("Answered for you: a paper bag. Undo"). */
   forYou: Item[];
+  /** What was given in the line of cards, by card. */
+  given: Readonly<Record<string, Given>>;
+  /** The key of the last answer while it can be taken back without a trace: as long as the agent says that it waits (`work`), or
+   *  for a moment where the Bot does not hear of it. */
+  takeable: { key: string; untilSent: boolean } | null;
+  /** The cards the agent has put away and not named again since. Never for good: one that was only put off waits again later, under
+   *  the same id, and is none of them then. */
+  gone: readonly string[];
+  /** How often a card that was left for later, or whose answer was refused, has come back. */
+  again: Readonly<Record<string, number>>;
+  /** The cards that wait, in the agent's own order: the card on the screen and the stock do not say it. */
+  order: readonly string[];
+  /** Whose card each of them is. */
+  botOf: Readonly<Record<string, string>>;
+  /** For a Bot it is seen beside: how many cards of the others ask something. Nothing for one the agent did not say it of. */
+  elsewhere: Readonly<Record<string, number>>;
+  /** Finished sheets to look over, the first one first. Until then nothing else here names them, and they count as being made. */
+  toMeasure: readonly ToMeasure[];
 }
 
 /** What survives a reload (see keep.ts for where it lies). */
@@ -140,6 +190,18 @@ export interface Deck {
   /** An answer for a skipped card one went back to, while that skip was the last press: the skip is taken back, then this is
    *  sent. With `unsure` it asks for a suggested answer instead. false: that skip can no longer be taken back. */
   answerSkipped(id: string, p: Press): boolean;
+  /** The line of cards (line.ts): an answer to any card of it, wherever it stands, also to one that was left for later. It goes out
+   *  at once: the agent keeps it for the seconds in which it can be taken back. Its key, or null when nothing happened (the card
+   *  has an answer, or takes no such one). */
+  post(card: Card, p: Press): string | null;
+  /** Takes back the last answer of the line; its card is open again at once. false: it can no longer be taken back. */
+  takeBack(key: string): boolean;
+  /** Whoever looks away takes nothing back any more: what stands aside goes out now. */
+  flush(): void;
+  /** "Only ask me" was switched on, and the computer has not said yet that it holds: as long as `on`, nothing leaves the device. */
+  hold(on: boolean): void;
+  /** This card was answered on another device: the agent does not name it any more, and says nothing about it. */
+  putAway(id: string): void;
   /** Go on without an answer: a page's own card, a settled one, or one of those already seen. */
   next(): void;
   /** One card back; false when there is none. */
@@ -149,7 +211,16 @@ export interface Deck {
   undo(): { wish: string } | boolean;
   /** Whether the press with this key can still be undone. */
   canUndo(key: string | null): boolean;
-  receive(page: FeedPage): boolean;
+  /** `bot`: the page has the cards of this one alone (beside its chat). Those of the others stay as they were. */
+  receive(page: FeedPage, bot?: string): boolean;
+  /** The revision of the last page with the cards of this Bot, or with those of all: what is asked for next is what came after it. An
+   *  answer is given back with the cards of all, so whoever sees only one Bot's has not heard its news by that. */
+  heard(bot?: string): number;
+  /** Nobody sees it beside this Bot any more: from the next page on only the cards the agent names wait. */
+  leaves(bot: string): void;
+  /** A sheet of `toMeasure` was looked over. Without faults its card comes now; with some it stays away until the agent has said what
+   *  becomes of it. null: nobody could look it over, so its card comes, and nothing is said of it any more. */
+  measured(name: string, faults: readonly string[] | null): void;
   setFacts(f: { places?: readonly Place[]; made?: readonly Made[] }): void;
   setOnline(on: boolean): void;
   /** A question for news got no answer: said on the page; the answers keep going out at their own pace. */
@@ -187,6 +258,10 @@ export function verdictOf(status: number, code: string): Verdict {
   return 'again';
 }
 
+/** The card as it stands on the screen, with the agent's newest sheet: only another `sum` makes it another sheet, and its words stay. */
+export const withSheet = (card: Card, now: Card | undefined): Card =>
+  (now?.show && (card.show?.at || now.show.at) && card.show?.at?.sum !== now.show.at?.sum ? { ...card, show: now.show } : card);
+
 const fresh = (card: Card, refused: Refusal | null = null): Shown => ({ type: 'card', card, settled: null, refused, advice: null });
 
 /** The items of "Take all" that are still open: a place that was decided since, or whose answer is on its way, is none of
@@ -222,7 +297,7 @@ export function mapNow(places: readonly Place[], marks: readonly Mark[]): readon
     const i = marks.findLastIndex((m) => m.place === p.id);
     const value = marks[i]?.value;
     if (value === null && p.state === 'decided') return { ...p, state: 'open', value: '', short: '' };
-    return typeof value === 'string' && p.state === 'open' ? { ...p, state: 'decided', value, short: '', at: newest + 1 + i } : p;
+    return typeof value === 'string' && (p.state === 'open' || p.state === 'ignored') ? { ...p, state: 'decided', value, short: '', at: newest + 1 + i } : p;
   });
 }
 
@@ -231,6 +306,9 @@ const advisedBy = (card: Card, now: Card | null): Card => ({ ...card, unsure: tr
 
 /** Starts a deck, from what was saved when there is something. */
 export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
+  /** What was given before a reload and is not confirmed yet, with the keys it had. */
+  const waited = (saved?.outbox ?? []).flatMap((o): Given[] => (o.type === 'answer' ? [{ key: o.key, card: o.card, press: o.press, stands: 'out' }] : []));
+  const isBack = ({ key }: Given): boolean => saved?.outbox.some((o) => o.type === 'undo' && o.key === key) === true;
   let st: DeckState = {
     shown: saved?.shown ? fresh(saved.shown) : null,
     stock: saved?.stock ?? [],
@@ -244,7 +322,41 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
     revision: saved?.revision ?? 0,
     connected: true,
     forYou: [],
+    given: Object.fromEntries(waited.filter((g) => !isBack(g)).map((g) => [g.card.id, g])),
+    takeable: null,
+    gone: [],
+    again: {},
+    order: [],
+    botOf: {},
+    elsewhere: {},
+    toMeasure: [],
   };
+  /** The last page as the agent sent it, with what is held back. */
+  let raw: FeedPage | null = null;
+  /** The cards of the one Bot somebody looks at beside its chat, as they were given last. The agent names only the first ones of the
+   *  Feed otherwise, and these can stand far behind them. */
+  let besideCards: { bot: string; cards: readonly Card[] } | null = null;
+  const heard = new Map<string, number>();
+  /** Both together, so that one deck has the cards of both views: an answer given in one stands in the other, and goes out once. */
+  const joined = (said: FeedPage, bot: string | undefined): FeedPage => {
+    if (bot !== undefined) {
+      besideCards = { bot, cards: said.cards };
+      const before = (raw?.cards ?? []).filter((c) => !said.withdrawn.includes(c.id));
+      return { ...said, cards: [...before.flatMap((c) => (c.bot === bot ? said.cards.filter((x) => x.id === c.id) : [c])), ...said.cards.filter((c) => !before.some((x) => x.id === c.id))] };
+    }
+    // One that was dealt with here waits only when the agent says so itself.
+    const more = besideCards?.cards.filter((c) => st.given[c.id] === undefined && !said.withdrawn.includes(c.id) && !said.cards.some((x) => x.id === c.id)) ?? [];
+    return more.length === 0 ? said : { ...said, cards: [...said.cards, ...more] };
+  };
+  /** The sheets that hold nothing back any more, and those whose faults are on their way to the agent. */
+  const free = new Set<string>();
+  const toldFaults = new Set<string>();
+  const isFree = (name: string): boolean => !ports.measured || free.has(name) || ports.wasShown?.(name) === true;
+  /** Answers that are being taken back, by their key: a refused Undo puts them there again. */
+  const backs = new Map<string, Given>(waited.filter(isBack).map((g) => [g.key, g]));
+  /** Taken back, and nobody knows whether that or an answer from elsewhere holds: the Map says it (setFacts). By card. */
+  const doubts = new Map<string, Given>();
+  let isOnHold = false;
   const listeners = new Set<() => void>();
   let places: readonly Place[] = [];
   let made: readonly Made[] = [];
@@ -350,6 +462,17 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
   // ── the outbox ──────────────────────────────────────────────────────────────────
 
   const without = (o: Outgoing): Outgoing[] => st.outbox.filter((x) => !(x.type === o.type && x.key === o.key));
+  const isHeld = (o: Outgoing): boolean => o.type === 'answer' && o.held === true && o.tries === 0;
+  /** The agent takes back only the last press, and a skip is one too. So a card gone past is not told while the answer before it
+   *  can be taken back, or while that is just being done. Where few cards are left the next ones matter more, and the Undo ends. */
+  const canTakeBack = (): boolean => st.takeable !== null || st.outbox.some((o) => o.type === 'undo');
+  /** How an answer of the line stands by now; the same as before for any other entry. */
+  const standing = (o: Outgoing, stands: Given['stands']): DeckState['given'] => {
+    const g = st.given[o.card.id];
+    return g?.key === o.key ? { ...st.given, [o.card.id]: { ...g, stands } } : st.given;
+  };
+  const leftOut = (given: DeckState['given'], card: string): DeckState['given'] => Object.fromEntries(Object.entries(given).filter(([id]) => id !== card));
+  const notTakeable = (key: string): DeckState['takeable'] => (st.takeable?.key === key ? null : st.takeable);
   /** The agent has it: its marks go once the Map was read again. An answer whose Undo already waits has none of its own. */
   const unmark = (out: Outgoing): void => {
     const mine = st.marks.filter((m) => m.key === out.key && (m.value === null) === (out.type === 'undo'));
@@ -359,25 +482,37 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
   const pump = (): void => {
     cancelTimer?.();
     cancelTimer = null;
-    if (stopped || sending || !online) return;
-    const head = st.outbox[0];
+    if (stopped || sending || !online || isOnHold) return;
+    if (st.takeable && st.stock.length <= SHORT && st.outbox.some(isHeld)) set({ takeable: null });
+    const isAside = canTakeBack();
+    const head = st.outbox.find((o) => !(isAside && isHeld(o)));
+    // What stands aside needs no timer: whatever ends the Undo calls this again.
     if (!head) return;
     const wait = head.notBefore - ports.now();
     if (wait > 0) {
       cancelTimer = ports.later(wait, pump);
       return;
     }
+    if (ports.mayGo?.(head) === false) {
+      // What became of it is that tab's to know: here it counts as neither given nor taken back.
+      const isGiven = head.type === 'answer' && st.given[head.card.id]?.key === head.key;
+      backs.delete(head.key);
+      set({ outbox: without(head), marks: st.marks.filter((m) => m.key !== head.key), given: isGiven ? leftOut(st.given, head.card.id) : st.given, takeable: notTakeable(head.key) });
+      askNow();
+      pump();
+      return;
+    }
     sending = true;
     // Counted before it leaves: after a reload the deck still knows that it may have arrived.
     const out = { ...head, tries: head.tries + 1 };
-    set({ outbox: [out, ...st.outbox.slice(1)] });
+    set({ outbox: st.outbox.map((o) => (o === head ? out : o)), given: standing(out, 'out') });
     ports.send(out).then((r) => settle(out, r), () => settle(out, { ok: false, lost: true }));
   };
 
   /** Lost, or refused for a reason that passes: the same entry again, with the SAME key (see the head of this file). */
-  const resend = (out: Outgoing): void => {
+  const resend = (out: Outgoing, refused = 0): void => {
     const wait = RETRY_MS[Math.min(out.tries, RETRY_MS.length) - 1] ?? RETRY_MS[0]!;
-    set({ outbox: st.outbox.map((x) => (x.type === out.type && x.key === out.key ? { ...x, notBefore: ports.now() + wait } : x)) });
+    set({ outbox: st.outbox.map((x) => (x.type === out.type && x.key === out.key ? { ...x, notBefore: ports.now() + wait, ...(refused > 0 ? { refused } : {}) } : x)) });
   };
 
   const settle = (out: Outgoing, r: Sent): void => {
@@ -398,17 +533,38 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
         : st.line?.type === 'undone' && isItsLine && undone ? { ...st.line, undone }
         : st.line;
       const note: Note | null = undone && undone.what !== 'nothing' && !isItsLine ? { type: 'undone', undone } : st.note;
-      set({ outbox: without(out), line, note });
+      // One change and not two: between them the answer would be neither on its way nor known to the agent.
+      st = { ...st, outbox: without(out), line, note, given: standing(out, 'taken') };
+      if (out.type === 'undo') backs.delete(out.key);
       unmark(out);
-      if (r.page) receive(r.page);
+      if (!r.page || !receive(r.page)) set({});
       askNow();
       pump();
       return;
     }
     const v = verdictOf(r.status, r.code);
-    if (v === 'again') resend(out);
-    else if (out.type === 'undo') undoRefused(out, r.reason === 'put_in' ? 'undo_put_in' : 'undo_late');
-    else {
+    if (v === 'again') {
+      const refused = out.type === 'answer' ? (out.refused ?? 0) + 1 : 0;
+      // Taken back while it was on its way, and none of its tries was booked: neither of the two is sent any more.
+      if (refused === out.tries && st.outbox.some((x) => x.type === 'undo' && x.key === out.key)) {
+        backs.delete(out.key);
+        set({ outbox: st.outbox.filter((x) => x.key !== out.key), marks: st.marks.filter((m) => m.key !== out.key) });
+      } else resend(out, refused);
+    } else if (st.given[out.card.id]?.key === out.key) {
+      // Its card says so itself, wherever it stands in the line. Should it come back, one's own words are in its field.
+      if (out.type === 'answer') wordsBack(out.card, out.press);
+      set({ outbox: without(out), marks: st.marks.filter((m) => m.key !== out.key), given: standing(out, 'refused'), takeable: notTakeable(out.key) });
+    } else if (out.type === 'undo') undoRefused(out, r.reason === 'put_in' ? 'undo_put_in' : 'undo_late');
+    else if (backs.has(out.key)) {
+      // Taken back in the line meanwhile. Where the card takes no answer any more it is not open again either.
+      const was = backs.get(out.key)!;
+      backs.delete(out.key);
+      const isClosed = v !== 'bring_back' && st.given[out.card.id] === undefined;
+      set({
+        outbox: st.outbox.filter((x) => x.key !== out.key), marks: st.marks.filter((m) => m.key !== out.key),
+        ...(isClosed ? { given: { ...st.given, [out.card.id]: { ...was, stands: 'refused' } }, stock: st.stock.filter((c) => c.id !== out.card.id) } : {}),
+      });
+    } else {
       // The answer was not taken, so there is nothing to take back either.
       if (last === out.key) last = null;
       st = { ...st, marks: st.marks.filter((m) => m.key !== out.key) };
@@ -433,7 +589,9 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
 
   /** An answer in one's own words that does not count: they are in the field again when its card comes back. */
   const wordsBack = (card: Card, p: Press | null | undefined): void => {
-    if (p?.kind === 'own' && p.text !== undefined) keepTyped(card.id, p.text);
+    if (p?.instead !== undefined) return;
+    const words = p?.kind === 'own' ? p.text : p?.reason;
+    if (words !== undefined) keepTyped(card.id, words, card.kind === 'outcome' || card.kind === 'result' ? Number(p?.choice ?? 0) : undefined);
   };
 
   /** The suggestion that waited for its card's own answers to be settled, whichever way they ended: asked for now, or no
@@ -454,6 +612,18 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
     const here = st.shown;
     // Sent more than once: the first send took it back and its answer was lost, so "nothing to undo" says it is done.
     const refused = out.tries <= 1 || why === 'undo_put_in';
+    const was = backs.get(out.key);
+    if (was) {
+      backs.delete(out.key);
+      const { id } = out.card;
+      const isOpen = st.given[id] === undefined || st.given[id] === was.before;
+      // Or somebody answered it elsewhere since: its card stays open only until the Map says that.
+      if (!refused && isOpen) doubts.set(id, was);
+      // The answer holds after all, and its card says that it was too late. Answered anew meanwhile: that answer goes out and is
+      // refused by itself.
+      set({ outbox: without(out), ...(refused && isOpen ? { given: { ...st.given, [id]: { ...was, stands: 'late' as const } }, stock: st.stock.filter((c) => c.id !== id) } : {}) });
+      return;
+    }
     const isHere = here?.type === 'card' && here.card.id === out.card.id;
     const line = refused && st.line?.type === 'undone' && st.line.key === out.key ? null : st.line;
     // Refused, the place holds its answer after all.
@@ -471,47 +641,107 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
     returning = [];
     places = [];
     made = [];
-    for (const kept of [passed, told, openShown]) kept.clear();
-    st = { ...st, shown: null, stock: [], seen: [], back: 0, outbox: [], marks: [], line: null, note: null, feed: null, revision: 0, forYou: [] };
+    for (const kept of [passed, told, openShown, backs, doubts, free, toldFaults, heard]) kept.clear();
+    raw = null;
+    besideCards = null;
+    st = { ...st, shown: null, stock: [], seen: [], back: 0, outbox: [], marks: [], line: null, note: null, feed: null, revision: 0, forYou: [], given: {}, takeable: null, gone: [], again: {}, order: [], botOf: {}, elsewhere: {}, toMeasure: [] };
+  };
+
+  /** What was left for later and waits again is asked anew: nothing is given for it any more. The same goes for an answer the agent
+   *  refused, for one because the card was put off in that moment: it waits, so it can be answered. */
+  const cameBack = (cards: readonly Card[]): Pick<DeckState, 'given' | 'again'> => {
+    const isAsked = (g: Given | undefined): boolean => g !== undefined && (g.stands === 'refused' || (g.press.kind === 'skip' && g.stands !== 'out'));
+    const back = cards.filter((c) => isAsked(st.given[c.id])).map((c) => c.id);
+    if (back.length === 0) return { given: st.given, again: st.again };
+    return {
+      given: Object.fromEntries(Object.entries(st.given).filter(([id]) => !back.includes(id))),
+      again: { ...st.again, ...Object.fromEntries(back.map((id) => [id, (st.again[id] ?? 0) + 1])) },
+    };
   };
 
   /** There is a connection again: that "Not sure" needs one is no longer true. It asks again only when it is pressed. */
   const askable = (here: DeckState['shown']): DeckState['shown'] => (here?.type === 'card' && here.advice === 'offline' ? { ...here, advice: null } : here);
 
-  const receive = (page: FeedPage): boolean => {
+  const receive = (said: FeedPage, bot?: string): boolean => {
     if (stopped) return false;
     // Deleted and made again elsewhere: the agent gives the new Feed the old id, and its revisions begin anew.
-    const born = page.feed.createdAt - (st.feed ?? page.feed).createdAt;
+    const born = said.feed.createdAt - (st.feed ?? said.feed).createdAt;
     if (born > 0) beginAnew();
-    if (born < 0 || page.revision < st.revision) return false;
+    if (born < 0 || said.revision < st.revision) return false;
+    // The page as it was, looked at once more: something is no longer held back, and nothing was heard.
+    const isAgain = said === raw;
+    const all = isAgain ? said : joined(said, bot);
+    raw = all;
+    if (!isAgain) heard.set(bot ?? '', said.revision);
+    const { page, held, order } = holdBack(all, isFree, st.feed?.work?.making);
     const gone = new Set(page.withdrawn);
     const busy = answering();
     returning = returning.filter((r) => !gone.has(r.card.id));
-    const back = online && !st.connected;
+    const back = online && !st.connected && !isAgain;
     let shown = online ? askable(st.shown) : st.shown;
     if (shown?.type === 'card') {
       const { card, advice } = shown;
       if (gone.has(card.id)) shown = { ...shown, settled: 'withdrawn', advice: null };
+      // It was only put off, and waits again under the same id.
+      else if (shown.settled === 'withdrawn' && page.cards.some((c) => c.id === card.id && c.state === 'waiting')) shown = fresh(card);
+      // What the Bot has finished meanwhile is added to its card.
+      else if (card.kind === 'outcome' && shown.settled === null) shown = { ...shown, card: page.cards.find((c) => c.id === card.id) ?? card };
       else if (card.unsure || advice !== null) {
         // The one thing that may still come to the card on the screen: the suggested answer the person asked for, or that the
         // search for it has ended without one.
         const now = page.cards.find((c) => c.id === card.id);
         if (now?.unsure) shown = { ...shown, card: advisedBy(card, now), advice: null };
       }
+      if (shown.type === 'card') shown = { ...shown, card: withSheet(shown.card, page.cards.find((c) => c.id === card.id)) };
     }
     const here = shown?.type === 'card' ? shown.card.id : null;
     const kept = page.cards.filter((c) => c.state === 'waiting' && c.id !== here && !gone.has(c.id) && !busy.has(c.id) && !passed.has(c.id) && !returning.some((r) => r.card.id === c.id));
-    st = { ...st, shown, stock: kept.slice(0, AHEAD), feed: page.feed, revision: page.revision, connected: online, forYou: page.forYou };
+    for (const id of order) doubts.delete(id);
+    st = {
+      ...st, shown, stock: kept.slice(0, besideCards ? AHEAD + ASK_AHEAD : AHEAD), botOf: Object.fromEntries(all.cards.map((c) => [c.id, c.bot])),
+      elsewhere: bot === undefined || said.waitingElsewhere === undefined ? st.elsewhere : { ...st.elsewhere, [bot]: said.waitingElsewhere }, feed: page.feed, revision: page.revision, ...(isAgain ? {} : { connected: online, forYou: page.forYou }),
+      toMeasure: held.filter((f) => !toldFaults.has(f.name)), ...cameBack(kept), order, gone: [...new Set([...st.gone, ...gone])].filter((id) => !order.includes(id)),
+    };
     // An answer came through, so the connection is back: what waits goes out now, not at the end of its wait.
     if (back) st = { ...st, outbox: st.outbox.map((o) => ({ ...o, notBefore: 0 })) };
+    // The Bot gets it now, or has it: from here on it can only be told that it was taken back.
+    const { takeable } = st;
+    if (takeable?.untilSent && page.feed.work?.state !== 'waits' && !st.outbox.some((o) => o.key === takeable.key)) st = { ...st, takeable: null };
     // The very first question comes by itself, also over a card of the page's own. What was made stays.
     const waitsFor = st.shown?.type === 'own' && st.shown.own.kind !== 'exists' && untouched() && st.stock.length > 0;
     set(st.shown && !waitsFor ? {} : pick(st.stock));
-    if (back) pump();
+    if (back || st.outbox.some(isHeld)) pump();
     return true;
   };
 
-  const press = (id: string, p: Press): boolean => {
+  const measured = (name: string, faults: readonly string[] | null): void => {
+    const file = st.toMeasure.find((f) => f.name === name);
+    // Its card is shown, or its faults were sent: from then on nothing is said of it.
+    if (stopped || !file || !ports.measured) return;
+    const lets = (): void => {
+      free.add(name);
+      if (raw) receive(raw);
+    };
+    if (faults === null) {
+      ports.noteShown?.([name]);
+      return lets();
+    }
+    const isFine = faults.length === 0;
+    if (!isFine) toldFaults.add(name);
+    ports.measured(file, faults).then((r) => {
+      // Taken, and nobody could read what the agent made of it: the next news says it, and until then the card stays away.
+      if (stopped || (r.ok && !r.page && !isFine)) return;
+      toldFaults.delete(name);
+      free.add(name);
+      // Whether the agent has it nobody knows, and it is said once only.
+      if (!r.ok) ports.noteShown?.([name]);
+      if (!(r.ok && r.page && receive(r.page)) && raw && !isFine) receive(raw);
+    }, () => { if (!stopped) lets(); });
+    if (isFine) lets();
+    else set({ toMeasure: st.toMeasure.filter((f) => f !== file) });
+  };
+
+  const press =(id: string, p: Press): boolean => {
     const here = st.shown;
     // Bound to the card it was pressed on: a second press of the same finger finds another card and does nothing.
     if (st.back > 0 || here?.type !== 'card' || here.card.id !== id) return false;
@@ -603,7 +833,8 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
     const { card } = was;
     wordsBack(card, pressed);
     const out = st.outbox.find((x) => x.key === key && x.type === 'answer');
-    const stayed = out !== undefined && out.tries === 0;
+    // Never sent, or every try plainly refused: nothing of it was booked.
+    const stayed = out?.type === 'answer' && out.tries === (out.refused ?? 0);
     const marks = stayed ? st.marks.filter((m) => m.key !== key) : reopened(st.marks, key, card, pressed ?? null);
     const outbox: Outgoing[] = stayed
       ? without(out)
@@ -631,6 +862,71 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
     return true;
   };
 
+  // ── the line of cards ───────────────────────────────────────────────────────────
+
+  const post = (card: Card, p: Press): string | null => {
+    const was = st.given[card.id];
+    // Left for later is no answer, and ignored is none either: a real one takes its place, whenever it comes. What was ignored is not
+    // left for later any more.
+    if ((was && (isAnswered(card, was.press) || p.kind === 'skip' || (isIgnored(card, was.press) && isIgnored(card, p)))) || st.gone.includes(card.id) || !card.can.includes(p.kind)) return null;
+    const key = ports.newKey();
+    const isLater = p.kind === 'skip';
+    const before = was && isIgnored(card, was.press) ? { before: was } : {};
+    const out: Outgoing = { type: 'answer', key, card, press: p, revision: st.revision, tries: 0, notBefore: 0, ...(isLater ? { held: true as const } : {}) };
+    const untilSent = goesOut(card, p, st.feed?.work);
+    // The skip it takes the place of need not go out any more, unless it is on its way. The others stood aside for the answer before
+    // this one, which nobody takes back now: they go first, so the agent makes no new card of one that was gone past.
+    const outbox = st.outbox.filter((o) => !(was?.press.kind === 'skip' && o.key === was.key && o.tries === 0)).map((o) => (isLater || o.type !== 'answer' ? o : { ...o, held: undefined }));
+    const isShown = st.shown?.type === 'card' && st.shown.card.id === card.id;
+    doubts.delete(card.id);
+    st = {
+      // The line about a wish ends with the next answer, for its Undo belongs to that one.
+      ...st, line: isLater ? st.line : null, outbox: [...outbox, out], stock: st.stock.filter((c) => c.id !== card.id), marks: [...st.marks, ...marksOf(key, card, p)],
+      given: { ...st.given, [card.id]: { key, card, press: p, stands: 'out', ...before } }, takeable: isLater ? st.takeable : { key, untilSent },
+    };
+    set(isShown ? pick(st.stock) : {});
+    if (!isLater && !untilSent) ports.later(NOTED_MS, () => { if (!stopped && st.takeable?.key === key) endUndo(); });
+    pump();
+    return key;
+  };
+
+  /** What stood aside for the Undo goes out now. */
+  const endUndo = (): void => {
+    set({ takeable: null });
+    pump();
+  };
+
+  const takeBack = (key: string): boolean => {
+    const g = Object.values(st.given).find((x) => x.key === key);
+    if (!g || st.takeable?.key !== key) return false;
+    wordsBack(g.card, g.press);
+    const { card, before } = g;
+    // Never sent, or every try plainly refused: nothing of it was booked, and nobody else needs to hear of it.
+    const out = st.outbox.find((o) => o.key === key && o.type === 'answer');
+    const stayed = out?.type === 'answer' && out.tries === (out.refused ?? 0);
+    if (!stayed) backs.set(key, g);
+    const rest = st.stock.filter((c) => c.id !== card.id);
+    set({
+      outbox: stayed ? st.outbox.filter((o) => o.key !== key) : [...st.outbox, { type: 'undo', key, card, tries: 0, notBefore: 0 }],
+      // It was ignored before that answer, and so it is again.
+      marks: st.marks.filter((m) => m.key !== key), stock: before ? rest : [card, ...rest],
+      given: before ? { ...st.given, [card.id]: before } : leftOut(st.given, card.id), takeable: null,
+    });
+    pump();
+    return true;
+  };
+
+  /** What the Map says about an answer of the line whose Undo is in doubt: decided, so that holds, or open. */
+  const settleDoubts = (): void => {
+    let { given } = st;
+    for (const [id, was] of doubts) {
+      const state = places.find((p) => p.id === was.card.place)?.state;
+      if (state === 'decided' && given[id] === undefined) given = { ...given, [id]: { ...was, stands: 'late' } };
+      else if (state === 'open' && given[id]?.key === was.key) given = leftOut(given, id);
+    }
+    if (given !== st.given) set({ given, stock: st.stock.filter((c) => given[c.id] === undefined) });
+  };
+
   // Answers from before a reload go out by themselves, with the keys they had.
   if (st.outbox.length > 0) queueMicrotask(pump);
 
@@ -642,6 +938,14 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
     },
     press,
     answerSkipped,
+    post,
+    takeBack,
+    flush() { if (st.takeable) endUndo(); },
+    hold(on) {
+      isOnHold = on;
+      if (!on) pump();
+    },
+    putAway(id) { if (!st.gone.includes(id)) set({ gone: [...st.gone, id], stock: st.stock.filter((c) => c.id !== id) }); },
     next,
     goBack() {
       if (st.back >= st.seen.length) return false;
@@ -652,9 +956,13 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
     undo,
     canUndo: (key) => key !== null && key === last,
     receive,
+    heard: (bot) => heard.get(bot ?? '') ?? st.revision,
+    leaves: (bot) => { if (besideCards?.bot === bot) besideCards = null; },
+    measured,
     setFacts(f) {
       places = f.places ?? places;
       made = f.made ?? made;
+      if (f.places && doubts.size > 0) settleDoubts();
       // The question on the screen was answered on another device: it says so and asks no more, and it asks again when that was
       // taken back there. What was pressed here is told by its mark and never counts as another device's.
       const here = st.shown;

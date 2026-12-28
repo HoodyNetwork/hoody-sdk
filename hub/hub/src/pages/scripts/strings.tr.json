@@ -56,6 +56,7 @@
   "notice.old": "Bu bilgisayarda Betikler programının eski bir sürümü çalışıyor. Betiği okuyup test edebilirsiniz. Betiği değiştirmek için bilgisayarı güncelleyin.",
   "overview.last24": "Son 24 saat",
   "overview.openLogs": "Hataları Loglar bölümünde aç",
+  "overview.openSettings": "Ayarları aç",
   "overview.noUsage": "Bu bilgisayarda istatistik yok",
   "overview.noUsageBody": "Çağrı sayıları için daha yeni bir Betik çalıştırma sürümü gerekir. Sayıları görmek için bilgisayarı güncelleyin.",
   "overview.noCalls": "Henüz çağrı yapılmadı",

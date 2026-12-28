@@ -24,6 +24,13 @@ export function hubReadyThemesFor(_command: 'serve' | 'build', _mode: string, en
   return env.HUB_READY_THEMES !== '0';
 }
 
+/** __HUB_BOARD_PAIR__ (the switch `board_pair`, src/kit/boardPair.ts: a chat with working windows beside it on the Board): off in
+ *  every command and mode. HUB_BOARD_PAIR=1 turns it on for one build or dev server (pictures, a trial). Tests turn it on per
+ *  suite (vi.stubGlobal). */
+export function hubBoardPairFor(_command: 'serve' | 'build', _mode: string, env: Record<string, string | undefined> = process.env): boolean {
+  return env.HUB_BOARD_PAIR === '1';
+}
+
 export function coreBarrelFor(hub: string, fixtures: boolean): string {
   return path.join(hub, fixtures ? 'src/core/index.fixtures.ts' : 'src/core/index.ts');
 }

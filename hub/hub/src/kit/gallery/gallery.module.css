@@ -61,6 +61,15 @@
   max-block-size: 6rem;
 }
 
+/* The grip's own 24 x 64 px at the page's start, in the page's padding: it takes no room from the page and no press from it. */
+.railGrip {
+  position: sticky;
+  inset-block-start: 0;
+  inline-size: var(--sp-6);
+  block-size: var(--sp-10);
+  margin-block-end: calc(-1 * var(--sp-10));
+}
+
 /* The rail specimen's page column (layout=rail): the page's own padding beside the rail. */
 .railMain {
   min-inline-size: 0;

@@ -1,9 +1,6 @@
 {
   "feed": "Un Feed es una cosa que quieres mejorar, con sus preguntas y borradores. Puedes tener varios.",
   "views": "Mapa, Hecho y Aprendido",
-  "answers": "“No sé” y “Omitir”",
-  "unsure": "Recibes una respuesta sugerida, si la hay. Tú decides.",
-  "skip": "La pregunta queda abierta y llega la siguiente.",
   "putIn": "“Colocar” guarda este borrador como archivo en tu carpeta. Después puedes sacarlo.",
   "improve": "Di qué debería cambiar",
   "things": "Todo lo que salió de tus respuestas",

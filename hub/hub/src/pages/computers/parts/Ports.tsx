@@ -15,17 +15,23 @@
 // A row: line 1 is the port with its program and, opposite, its kind; line 2 the address with its controls, the port's
 // aliases and Create alias. The same rows at every width (the kit's rail rows), so nothing drops when the pane narrows.
 import { aliasAtPort as toPort, useCan } from '@core';
-import { AddressField, AnatomySection, artPorts, Band, Button, DataTable, Drawing, EmptyState, FeaturePlate, Icon, IconMark, PropagatingNote, Row, RowNote, StatusPill, Tag, createColumnHelper, useFresh, usePageLink, useStrings, type IconName, type PlateStat, type RowActionEntry, type SectionState, type Tone } from '@kit';
+import { AddressField, AnatomySection, artPorts, Band, Button, DataTable, Drawing, EmptyState, FeaturePlate, Icon, IconMark, PropagatingNote, Row, RowNote, StatusPill, Tag, createColumnHelper, useFresh, useGo, usePageLink, useStrings, type IconName, type PlateStat, type RowActionEntry, type SectionState, type Tone } from '@kit';
 import { useCallback, useMemo, useState } from 'react';
 import { ComputerAddresses, useComputerAddresses } from '../../domains/links';
 import { useAliases, useRuntime } from '../data';
 import { featureValue } from '../features-logic';
-import { access as accessOf, aliasHost, bucket } from '../logic';
+import { useFirewall } from '../firewall.data';
+import { links } from '../links';
+import { access as accessOf, aliasHost, bucket, selOf } from '../logic';
 import strings from '../strings.en.json';
 import type { Alias, Computer, Listener } from '../types';
 import { portUrl } from '../urls';
 import { AccessDrawer } from './AccessDrawer';
+import { useAccessLine } from './AccessSites';
 import aliasEditStrings from './AliasEdit.strings.en.json';
+import { portBlocked } from './Firewall.logic';
+import { useLanding } from './landing';
+import networkStrings from './Network.strings.en.json';
 import { TabColumn } from './TabA';
 
 export type PortsOverlay = 'realms' | 'ssh' | 'rename' | 'colour' | 'copy' | 'delete' | 'alias' | 'editAlias' | 'removeAlias' | 'domain';
@@ -52,14 +58,25 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
   const running = bucket(c.status) === 'running';
   const runtime = useRuntime(c.id, running);
   const aliases = useAliases(c.id);
+  // links.aliases: a link leads straight to the section.
+  useLanding('aliases', 'aliases', !aliases.isPending && (!running || !runtime.isPending));
   const canAccess = useCan('resources.proxy_aliases');
   const te = useStrings(aliasEditStrings);
+  const tn = useStrings(networkStrings);
+  const go = useGo();
   const [accessOpen, setAccessOpen] = useState(false);
-  const who = t(`access.word.${accessOf(c).state}`);
+  const who = useAccessLine(c) ?? t(`access.word.${accessOf(c).state}`);
   const yours = runtime.data?.yours;
   const system = runtime.data?.system.length ?? 0;
   const appOf = useCallback((port: number) => { const l = yours?.find((x) => x.port === port); return l && !l.kit ? l.program ?? null : null; }, [yours]);
   const addresses = useComputerAddresses({ computer: c.id, project: c.project_id, name: c.name, appOf });
+  // A port the firewall keeps everyone out of opens for nobody, however "Live" its address is: said beside the port, its
+  // aliases and its free addresses. Rules that can't be read (no right, a failed read) say nothing.
+  const firewall = useFirewall(c.id, true);
+  const rules = firewall.isError || firewall.data?.computer !== c.id ? undefined : firewall.data;
+  const blockedAt = useCallback((port: number) => (rules && portBlocked(rules, port) ? t('ports.blocked') : null), [rules, t]);
+  const blockedPorts = [...new Set([...(yours ?? []).filter((l) => l.kind === 'web').map((l) => l.port), ...(aliases.data ?? []).filter(toPort).map((a) => a.port)])]
+    .filter((p) => blockedAt(p) !== null).sort((a, b) => a - b);
   // The agent comes with the Hoody Kit and is reached on the AI page: named only where both are there.
   const agent = usePageLink('ai') !== null && featureValue(c, 'hoody_kit') === true;
 
@@ -96,6 +113,7 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
               <strong>{l.port}</strong>
               {l.kit ? <Tag>{t('ports.kit')}</Tag> : null}
               <RowNote>{l.kit ? l.kit.name && ` ${l.kit.name}` : (l.program ?? t('ports.noProgram'))}</RowNote>
+              {l.kind === 'web' && blockedAt(l.port) ? <StatusPill tone="warn" dot plain>{t('ports.blocked')}</StatusPill> : null}
             </Row>
           );
         },
@@ -128,12 +146,16 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
         },
       }),
     ],
-    [t, c, aliasesByPort],
+    [t, c, aliasesByPort, blockedAt],
   );
   const aliasColumns = useMemo(
     () => [
       aliasCol.display({ id: 'lead', header: t('alias.col.name'), meta: { list: 'lead', table: false, card: false }, cell: () => <IconMark icon="link" /> }),
-      aliasCol.accessor('name', { header: t('alias.col.name'), meta: { pinned: true, list: 'primary', listWraps: true, label: t('alias.col.name') } }),
+      aliasCol.accessor('name', { header: t('alias.col.name'), meta: { pinned: true, list: 'primary', listWraps: true, label: t('alias.col.name') },
+        cell: (x) => {
+          const a = x.row.original;
+          return toPort(a) && blockedAt(a.port) ? <>{a.name} <StatusPill tone="warn" dot plain>{t('ports.blocked')}</StatusPill></> : a.name;
+        } }),
       // Where it goes, opposite the name: its port, or the Hoody program it opens.
       aliasCol.display({
         id: 'port',
@@ -143,7 +165,7 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
       }),
       aliasCol.display({ id: 'url', header: t('ports.col.address'), meta: { priority: 1, minWidth: 280, list: 'meta', label: t('ports.col.address') }, cell: (x) => <AddressField url={x.row.original.url} label={t('ports.col.address')} resetKey={c.id} reach="alias" /> }),
     ],
-    [t, c.id],
+    [t, c.id, blockedAt],
   );
 
   // At a glance: "Reading…" until the first read answers, "Can't tell" when the last read failed (even over an earlier
@@ -208,7 +230,14 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
         footer={<RowNote>{t('ports.glance.who.tip', { name: c.name })}</RowNote>}
       />
 
-      <AnatomySection headingStyle="group" id="ports" title={t('ports.title')} description={t('ports.help')} state={portsState} flush>
+      <AnatomySection headingStyle="group" id="ports" title={t('ports.title')} description={t('ports.help')} state={portsState} flush
+        notices={blockedPorts.length ? (
+          <Band size="table" tone="warn" /* noDetails: the computer's own rules as read; nothing was refused */
+            actions={<Button size="sm" onPress={() => go(links.network(selOf(c)))}>{tn('network.tab')}</Button>}>
+            {t('ports.blockedLine', { ports: blockedPorts.join(', ') })}
+          </Band>
+        ) : null}
+      >
         {!running ? (
           <EmptyState icon="stop" size="sm" title={t('ports.notRunning', { name: c.name })} body={t('ports.notRunningBody')} />
         ) : portsState.kind === 'ready' ? (
@@ -237,7 +266,7 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
         ) : null}
       </AnatomySection>
 
-      {addresses ? <ComputerAddresses {...addresses.shown} headingStyle="group" /> : null}
+      {addresses ? <ComputerAddresses {...addresses.shown} blockedAt={blockedAt} headingStyle="group" /> : null}
 
       <AnatomySection
         headingStyle="group"

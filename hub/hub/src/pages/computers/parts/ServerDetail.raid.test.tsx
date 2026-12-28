@@ -83,7 +83,8 @@ describe('RAID 0 on an owned dedicated server', () => {
   it('the Disks row keeps its words and adds one info button; the tip says RAID 0 is the default and links to a ticket', async () => {
     const router = await mount([row()]);
     const value = (await screen.findByText(detail['sd.disks'])).nextElementSibling as HTMLElement;
-    expect(value.textContent).toContain('2 × 512 GB NVMe');
+    // The page keeps number and unit on one line; the ticket below has plain spaces.
+    expect(value.textContent).toContain('2 × 512\u00a0GB NVMe');
     const user = userEvent.setup();
     await user.click(within(value).getByRole('button', { name: about }));
     const d = await screen.findByRole('dialog', { name: about });

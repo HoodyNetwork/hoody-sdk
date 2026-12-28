@@ -1,20 +1,20 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ Forwarding                                               + New rule
- Computers             │     Mail                │  Rules   Forwarding addresses
- Files                 │   @ Addresses           │ ━━━━━━━─────────────────────────────────────────────────────────────
- Bots                  │     Domains             │
-▌Email               3 │  ▌  Forwarding          │ │ ! Forwarding to ada@example.com is    [Open forwarding addresses]
- Domains               │     Webhooks            │ │   paused: it bounced on Oct 22, 2026,
- Board                 │     Senders             │ │   9:00 AM. Check the address, then
- Demo                  │     Usage               │ │   resume it under Forwarding
- Vault                 │                         │ │   addresses.
-                       │   Inboxes               │ ── Forwarding rules ────────────────────────────────────────────────
-On atlas ▾             │   A ada@hoody.email  2  │ / Search                         1 rule  [↻ Refresh]  View options ▾
- Programs              │   A work@ada.hoody.… 1  │
- Schedules             │   O orders@hoodymail.…  │   From ↑                  To                State
- Scripts               │                         │ ▌ ada@hoody.email         ada@example.com   ● Address paused       ⋯
- Logs                  │                         │
- Tunnels               │                         │
+ Computers             │     Email               │ Send incoming email on to another address, and choose if a copy
+ Files                 │   @ Addresses           │ stays here.
+ Bots                  │     Domains             │  Rules   Forwarding addresses
+▌Email               3 │  ▌  Forwarding          │ ━━━━━━━─────────────────────────────────────────────────────────────
+ Domains               │     Webhooks            │
+ Board                 │     Senders             │ │ ! Forwarding to ada@example.com is    [Open forwarding addresses]
+ Demo                  │     Usage               │ │   paused: it bounced on Oct 22, 2026,
+ Vault                 │                         │ │   9:00 AM. Check the address, then
+                       │   Inboxes               │ │   resume it under Forwarding
+On atlas ▾             │   A ada@hoody.email  2  │ │   addresses.
+ Programs & apps       │   A work@ada.hoody.… 1  │ ── Forwarding rules ────────────────────────────────────────────────
+ Schedules             │   O orders@hoodymail.…  │ / Search                         1 rule  [↻ Refresh]  View options ▾
+ Scripts               │                         │
+ Logs                  │                         │   From ↑                  To                State
+ Tunnels               │                         │ ▌ ada@hoody.email         ada@example.com   ● Address paused       ⋯
  Notes                 │                         │
  AI    Waiting for you │                         │
  VMs                   │                         │

@@ -319,6 +319,33 @@ describe('rendered: the paid plans in the topics\' place', () => {
     expect(within(p).getByRole('link', { name: S['plans.compare'] }).getAttribute('href')).toContain(billing.plans.split('#')[0]);
   });
 
+  it('with a discount code: each card at the reduced price with the normal one struck, monthly and yearly, and Choose names the plan too', async () => {
+    const reduced = (F.PLANS as Record<string, unknown>[]).map((p) => {
+      const list = p.price_cents_per_month as number;
+      const terms = p.billing_terms as Record<string, number>[];
+      const less = (n: number) => Math.floor((n * 70) / 100);
+      return {
+        ...p,
+        price_cents_per_month: less(list),
+        billing_terms: terms.map((x) => ({ ...x, list_cents: less(list) * x.term_months!, charge_cents: less(x.charge_cents!), savings_cents: less(list) * x.term_months! - less(x.charge_cents!), effective_cents_per_month: Math.floor(less(x.charge_cents!) / x.term_months!) })),
+        sale: { percent_off: 30, list_price_cents_per_month: list, list_billing_terms: terms, code: 'YE30-7KQ4-M9XR' },
+      };
+    });
+    const p = await open([reply(plansRoute, () => answers.ok({ data: { plans: reduced } }))]);
+    const cards = [...p.querySelectorAll('[data-kit="plan-grid"] > *')] as HTMLElement[];
+    expect(cards.map((c) => c.querySelector('s')?.textContent)).toEqual(['$10.00', '$25.00']);
+    expect(cards[0]!.textContent).toContain('$7.00');
+    expect(cards[1]!.textContent).toContain('$17.50');
+    const href = () => within(p).getByRole('link', { name: 'Choose Plus' }).getAttribute('href') ?? '';
+    const plus = reduced.find((x) => (x as { id?: unknown }).id === 'plan-plus-v2') as unknown as { family_id: string };
+    expect(new URLSearchParams(href().split('?')[1]).get('family')).toBe(plus.family_id);
+    expect(href()).toContain('sale=true');
+    fireEvent.click(within(within(p).getByRole('radiogroup', { name: S['plans.term'] })).getByRole('radio', { name: S['plans.yearly'] }));
+    await waitFor(() => expect(href()).toContain('term=12'));
+    // Still the normal monthly price struck, never the reduced monthly one.
+    expect([...p.querySelectorAll('[data-plan-part="price-was"] s')].map((x) => x.textContent)).toEqual(['$10.00', '$25.00']);
+  });
+
   it('Monthly | Yearly: the real terms\' prices, and Choose opens the yearly checkout', async () => {
     const p = await open();
     expect(within(p).getAllByText('$10').length).toBeGreaterThan(0);

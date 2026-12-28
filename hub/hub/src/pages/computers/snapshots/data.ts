@@ -6,6 +6,7 @@
 // copy moves it too.
 import { computerReadRoute, computersPage, containersRoute, coreSource, type SourceTable } from '@core';
 import { sentServer } from '../data';
+import { copyRulesBody, type CopyRulesPicked } from '../parts/CopyRules.pure';
 import { copyFromProved, restoreProved, snapshotGoneProved, snapshotProved, snapshotRenamedProved, snapshotsOf, type SnapshotList } from './logic';
 import { snapshotRoutes } from './routes';
 
@@ -26,9 +27,10 @@ export interface RestoreVars { id: string; name: string; requestId: string; crea
 /** `alias`: the new label; null removes it. */
 export interface RenameVars { id: string; name: string; alias: string | null; createdAt: string }
 /** A computer made from a snapshot: the source computer (`id`), the snapshot and its created time, the name, the target
- *  project and server, and, never sent, `before` (every id the computers list showed at the press: pressBefore) and
+ *  project and server, what else it takes over (`rules`: the source's firewall and network rules as they are now, never
+ *  the snapshot's), and, never sent, `before` (every id the computers list showed at the press: pressBefore) and
  *  `realm` (the realm it is sent under, 'all' for the base host: pressRealm). */
-export interface CopyFromVars { id: string; snapshot: string; createdAt: string; name: string; project: string; server: string; before?: readonly string[]; realm?: string }
+export interface CopyFromVars { id: string; snapshot: string; createdAt: string; name: string; project: string; server: string; rules: CopyRulesPicked; before?: readonly string[]; realm?: string }
 
 /** A restore's request id: `hub-` and 16 random letters and digits (the API takes 8 to 64 of [A-Za-z0-9_-]). */
 export function newRequestId(random: (n: number) => Uint8Array = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n))): string {
@@ -105,7 +107,7 @@ export const snapshotsTable: SourceTable = {
       route: snapshotRoutes.copyFrom,
       input: (v: CopyFromVars) => ({
         params: { id: v.id },
-        body: { name: v.name, target_project_id: v.project, target_server_id: v.server, source_snapshot: v.snapshot, source_snapshot_created_at: v.createdAt },
+        body: { name: v.name, target_project_id: v.project, target_server_id: v.server, source_snapshot: v.snapshot, source_snapshot_created_at: v.createdAt, ...copyRulesBody(v.rules) },
       }),
       reads: ['snapRows'],
       // A new computer shows in the top bar's picker without a visit to Home, as the page's own copy (data.ts copy).

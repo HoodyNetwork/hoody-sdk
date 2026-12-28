@@ -19,20 +19,40 @@ export const allow: PageAllow = {
     'parts/AskStrip.tsx': 3,
     'view.tsx': 4,
     'widgets/OrderList.tsx overlay:home-customize-drawer': 1,
+    // stage/ and away/: the computers on top, the open one with its programs, and the lists: a layout no kit page has
+    'away/AwayList.tsx': 2,
+    'stage/Lists.tsx': 4,
+    'stage/NewSite.tsx': 1,
+    'stage/Programs.tsx': 2,
+    'stage/Stage.tsx': 6,
   },
   'layout.cssGap': {
     'parts/home.module.css': 8,
     'parts/parts.module.css': 4, // 3 -> 4: own distances
+    'away/away.module.css': 1,
+    'stage/stage.module.css': 18, // where the computers, the middle and the side stand, on three widths
+  },
+  'layout.cssMargin': {
+    'away/away.module.css': 1, // a row's plate reaches a little past its text
+    'stage/stage.module.css': 6, // the computers stand on the card's edge
+  },
+  'layout.cssReach': {
+    'stage/stage.module.css': 7,
+  },
+  'layout.cssType': {
+    'stage/stage.module.css': 5,
   },
   'layout.explain': {
     'view.tsx': 4,
+    // The middle's branches (why a computer shows no program, a new website, a program) are counted together; one shows at a time.
+    // The new website's says who can open it, and that has to stand there before it is made.
+    'stage/Stage.tsx': 5,
   },
   'layout.explainGap': {
     // Needs you and the setup panel: drawn by view.tsx through FullLead (each lead part written once for the default Hub
-    // and a theme), whose map the rule does not follow, so it measures them as parts of their own (their join and map,
-    // the panel's one site), and counts FullLead's map in view.tsx instead.
+    // and a theme), whose map the rule does not follow, so it measures them as parts of their own (their join and map),
+    // and counts FullLead's map in view.tsx instead.
     'parts/NeedsYou.tsx': 2,
-    'parts/SetupPanel.tsx': 1,
     'parts/ShortcutsCard.tsx': 1,
     'parts/WidgetFrame.tsx': 1,
     // view.tsx (a theme's Home arrangement): 10 are the kit's <Composed> `arrangement` (7) and `blocks` (3) props,
@@ -40,23 +60,38 @@ export const allow: PageAllow = {
     // (Body's and Setup's lead parts, each walked twice), 2 the cards' map (Dashboard walked twice): HomePage draws Body
     // at two sites, bare under a theme and inside the page without one (one site would move the default page's
     // DashboardPage into Body and remount it when the load ends); the other 5 are as before (Needs you's join and map,
-    // How Hoody fits together's key and capture, the viewAll prop). 21 -> 22: the map of the rows another page puts under
-    // Needs you (QuietRows; the Feed's), which is also the one site of parts/contributions.tsx.
-    'view.tsx': 22,
-    'parts/contributions.tsx': 1,
+    // How Hoody fits together's key and capture, the viewAll prop). 21 -> 24: the map of the rows another page puts on
+    // Home (QuietRows; the Feed's), drawn under the Ask box, or under Needs you on a theme's screen (Dashboard walked twice too).
+    // 24 -> 28: the install offer (InstallApp, a program part loaded after the page, which the rule cannot open), 2 on the
+    // setup screen and 2 on the dashboard. It was there before and no words are new: the first stood in the setup panel (its
+    // one site, gone there), the second in the cards' map. Both are drawn last now, so that nothing is pushed down.
+    // 28 -> 34: the stage's three parts (stage/), loaded after the page, which the rule cannot open, each walked twice
+    'view.tsx': 34,
     'widgets/WidgetCard.tsx': 1,
     'parts/StartHere.tsx': 6, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
+    'stage/NowLine.tsx': 1, // the sentence about all computers, joined from their states
+    'stage/Stage.tsx': 12, // parts loaded on demand, the page's own nodes handed in, and a key chosen by the computer's state
   },
   'layout.heading': {
+    'stage/NewSite.tsx': 1,
+    'stage/Stage.tsx': 4,
     'parts/FitsTogether.tsx': 1,
     'parts/NeedsYou.tsx': 1,
   },
   'layout.landmark': {
     'parts/EmptyRealm.tsx': 1,
     'parts/NeedsYou.tsx': 1,
+    'stage/Stage.tsx': 1,
     'view.tsx': 4,
   },
+  'layout.legacy': {
+    'away/AwayList.tsx': 1,
+    'stage/Lists.tsx': 2,
+    'stage/Stage.tsx': 1,
+  },
   'layout.localChrome': {
+    'stage/NewSite.tsx': 1,
+    'stage/Stage.tsx': 3,
     'parts/EmptyRealm.tsx': 1,
     'parts/FitsTogether.tsx': 1,
     'parts/NeedsYou.tsx': 1,
@@ -70,8 +105,11 @@ export const allow: PageAllow = {
     'parts/WidgetFrame.tsx': 1,
     'widgets/WidgetCard.tsx': 1,
     'parts/SetupPanel.tsx': 1, // own markup in a kit place
+    'away/AwayList.tsx': 1, // Section.actions
+    'stage/Lists.tsx': 2, // Section.actions
   },
   'layout.state': {
+    'stage/Stage.tsx': 1, // the place of a Bot's question while its part loads
     'parts/Customize.tsx overlay:home-customize-drawer': 1,
     'parts/EmptyRealm.tsx': 1,
     'view.tsx': 4,
@@ -85,6 +123,11 @@ export const allow: PageAllow = {
     'parts/RealmsCard.tsx': 2,
     'parts/SetupPanel.tsx': 1,
     'view.tsx': 1,
+    'away/AwayList.tsx': 4,
+    'stage/Lists.tsx': 6,
+    'stage/NewSite.tsx': 1,
+    'stage/Programs.tsx': 3,
+    'stage/Stage.tsx': 6,
   },
   // layout:end
   // ui:begin (UI-standard allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
@@ -95,9 +138,16 @@ export const allow: PageAllow = {
   'ui.kitClass': {
     'parts/AskStrip.tsx': 2,
     'parts/QuickActions.tsx': 2,
-    'view.tsx': 3,
+    'view.tsx': 4, // 3 -> 4: with the stage the page is wider than the kit's column
+    'away/AwayList.tsx': 1,
+    'stage/Lists.tsx': 3,
+    'stage/NowLine.tsx': 1,
+    'stage/Programs.tsx': 1,
+    'stage/Stage.tsx': 5,
   },
   'ui.pageLook': {
+    'away/away.module.css': 16,
+    'stage/stage.module.css': 53,
     'parts/home.module.css': 80,
     'parts/parts.module.css': 9, // 7 -> 9: a message on the page itself stands on the page's plate (--page-plate, --r-card), over the look's picture
     'widgets/widgets.module.css': 10,
@@ -105,6 +155,7 @@ export const allow: PageAllow = {
   'ui.rawControl': {
     'parts/AskStrip.tsx': 1,
     'parts/RealmsCard.tsx': 1,
+    'stage/NewSite.tsx': 1,
     'view.tsx': 1,
     'widgets/OrderList.tsx overlay:home-customize-drawer': 1,
   },

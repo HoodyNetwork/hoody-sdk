@@ -102,7 +102,7 @@ describe('Board kept loaded on other pages', () => {
     const user = userEvent.setup();
     const { go } = await openHub('/board', withTerminal(true));
     await screen.findByTitle('terminal-1 on atlas');
-    await user.click(screen.getAllByRole('button', { name: /^Add a program/ })[0]!);
+    await user.click(screen.getAllByRole('button', { name: /^Add a tile/ })[0]!);
     expect(await screen.findByRole('row', { name: /^atlas/ })).toBeInTheDocument();
     await go(AWAY);
     await waitFor(() => expect(boardSlot()?.hasAttribute('data-hub-page-hidden')).toBe(true));

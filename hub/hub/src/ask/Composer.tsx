@@ -12,8 +12,8 @@
 // store (kit useApproval's attempts, by computer|realm|conversation): the switch takes the conversation's attempt before
 // it sends and settles it from the engine's answer; while either surface holds one, the switch sends nothing and says
 // why, and a change that may have gone through offers Check again (one read, nothing resent).
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { Button, Composer as KitComposer, ConfirmDialog, IconButton, TextButton, composerPlain, formatBinaryBytes, formatBytes, formatNumber, queuedIsCommand, queuedOf, setQueued, useHeldQuestion, useQueuedSend, useStrings, type ComposerNote } from '@kit';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Button, Composer as KitComposer, ConfirmDialog, IconButton, TextButton, composerPlain, formatBinaryBytes, formatBytes, formatNumber, queuedIsCommand, queuedOf, setQueued, unfinishedStart, useHeldQuestion, useQueuedSend, useStrings, type ComposerNote } from '@kit';
 import { checkApprovalAttempt, takeApprovalAttempt, useApprovalAttempt } from '@kit/agent/useApproval';
 import type { Target } from '@core';
 import * as A from './attach';
@@ -21,6 +21,7 @@ import { readFiles } from './attachio';
 import * as C from './conv';
 import { targetOf, type AskEngine, type Snapshot } from './engine';
 import { MAX_TEXT } from './logic';
+import { OPEN_SUGGESTIONS } from './suggest';
 import strings from './strings.en.json';
 
 /** The dock's Stop for the running turn, drawn by the working bar only (the composer draws none, as on the AI page): only for a turn
@@ -36,6 +37,8 @@ export interface ComposerProps {
   eng: AskEngine;
   snap: Snapshot;
   computer: string;
+  /** The computer's server ended: it never gets ready. The band above says so, so the box promises nothing and repeats nothing. */
+  ended?: boolean;
   draft: string;
   setDraft: (v: string) => void;
   /** The prefill note ("From Logs · edit it, then press Enter"), or null. */
@@ -44,6 +47,8 @@ export interface ComposerProps {
   flash: boolean;
   inputRef: RefObject<HTMLTextAreaElement | null>;
   onTyping: (v: boolean) => void;
+  /** How hard the model thinks (ModelChoice PanelThink), beside the switch. */
+  think?: ReactNode;
 }
 
 /** The conversation the switch writes, as Details → Session names it: null until its session exists. */
@@ -82,7 +87,7 @@ function dockId(eng: AskEngine): number {
 }
 
 /** Bind the dock's draft, attachments and turn controls to the kit composer. */
-export function Composer({ eng, snap, computer, draft, setDraft, note, onDismissNote, flash, inputRef, onTyping }: ComposerProps) {
+export function Composer({ eng, snap, computer, ended = false, draft, setDraft, note, onDismissNote, flash, inputRef, onTyping, think }: ComposerProps) {
   const t = useStrings(strings);
   // A new conversation starts with Approve automatically On; Off is one press, and On again (by hand) names its effect first.
   const [askOn, setAskOn] = useState(false);
@@ -109,18 +114,23 @@ export function Composer({ eng, snap, computer, draft, setDraft, note, onDismiss
   const queued = useQueuedSend(qKey);
   // A page's text owes a new conversation, but a first message that may exist still stands: nothing goes over it (its Check lives here).
   const freshHeld = snap.freshHeld === true;
-  const canGo = !!plain.trim() && !over && snap.sendable && more && (waits || !followBlocked) && !attWhy && !freshHeld;
+  // An open idea ("Write me a small script that ") nobody finished yet: no way to send takes it, the queue included.
+  const unfinished = unfinishedStart(plain, OPEN_SUGGESTIONS.map((id) => t(`ask.s.${id}.p`)));
+  const canGo = !!plain.trim() && !over && !unfinished && snap.sendable && more && (waits || !followBlocked) && !attWhy && !freshHeld;
   // Already queued and still waiting: a second press has nothing to add (the queued message is this draft).
   const canSend = canGo && !(waits && queued === 'on');
   // Files are read off the event; the draft they are measured against is the one standing when the read ends.
   const plainNow = useRef(plain);
   plainNow.current = plain;
   const chain = useRef<Promise<void>>(Promise.resolve());
-  const addFiles = (files: readonly File[]) => {
-    if (!files.length) return;
+  // A promise is a file given by its path (the terminal): the draft waits for it from the press on, also with this panel closed
+  // meanwhile, and a draft that went takes nothing.
+  const addFiles = (files: readonly File[] | Promise<readonly File[]>) => {
+    if ('length' in files && !files.length) return;
     const token = eng.beginRead();
     chain.current = chain.current
-      .then(() => readFiles(files, eng.attRoom()))
+      .then(() => files)
+      .then((list) => readFiles(list, eng.attRoom()))
       .then((list) => eng.attach(list, plainNow.current, token), () => eng.attach([], plainNow.current, token));
   };
   const att = snap.att;
@@ -135,15 +145,19 @@ export function Composer({ eng, snap, computer, draft, setDraft, note, onDismiss
   const shotTarget = useMemo(() => (shotServer ? targetOf(shotProject, shotComputer, shotServer) : null), [shotProject, shotComputer, shotServer]);
   // The question a send would skip: one that arrived while the person was writing holds the first send back (a queued message skips none).
   const heldQ = useHeldQuestion(qKey, !waits && snap.skipQuestion && snap.gate?.kind === 'question' ? `${snap.gate.id}~${snap.gate.generation}` : null);
-  const send = (anyway = false) => {
+  // The agent's own /clear, alone in the box, empties the chat for good: asked first, as on the AI page. The question is this chat's.
+  const isClear = /^\s*\/clear\s*$/u.test(plain);
+  const [clearAsk, setClearAsk] = useState<{ chat: string; anyway: boolean } | null>(null);
+  const send = (anyway = false, cleared = false) => {
     if (!canSend) return;
     if (waits) { setQueued(qKey, 'on'); return; }
+    if (isClear && !cleared) { setClearAsk({ chat: qKey, anyway }); return; }
     setQueued(qKey, null);
     heldQ.sent();
     if (eng.send(plain, anyway)) setDraft('');
   };
   const dup = snap.dup && snap.dup.text === plain ? snap.dup : null;
-  const why = !snap.sendable ? t('ask.sendsWhenReady', { computer }) : followBlocked && !waits ? t('ask.followUnsupported') : freshHeld ? t('ask.freshWaitsCheck') : more ? '' : t(C.sendHeldBy(snap.conv) === 'unknown' ? 'ask.checkLastFirst' : 'ask.waitEarlier');
+  const why = !snap.sendable ? t(ended ? 'ask.expired' : 'ask.sendsWhenReady', { computer }) : followBlocked && !waits ? t('ask.followUnsupported') : freshHeld ? t('ask.freshWaitsCheck') : more ? (unfinished ? t('ask.unfinished') : '') : t(C.sendHeldBy(snap.conv) === 'unknown' ? 'ask.checkLastFirst' : 'ask.waitEarlier');
   // A refused file's size stands beside its limit, which is set in 1024s (attach.ts), so it is counted the same way.
   const attNotes = att.refused.map((r) => t(r.key as 'ask.attNotText', { name: r.name, size: r.size === undefined ? '' : formatBinaryBytes(r.size) }));
   if (att.dropped) attNotes.push(t(att.dropped as 'ask.attDropped'));
@@ -204,7 +218,7 @@ export function Composer({ eng, snap, computer, draft, setDraft, note, onDismiss
       onSend={() => send(false)}
       gateId={heldQ.gateId}
       onGateHeld={heldQ.onGateHeld}
-      sendWhy={why || (waits && queued === 'on' ? t('ask.queuedNext.sendWhy') : '')}
+      sendWhy={ended && !snap.sendable ? '' : why || (waits && queued === 'on' ? t('ask.queuedNext.sendWhy') : '')}
       sendQuiet={!!snap.gate || !canSend}
       notes={notes}
       attachments={att.items.map((a) => ({
@@ -226,6 +240,7 @@ export function Composer({ eng, snap, computer, draft, setDraft, note, onDismiss
       // draws it: never a second one in the box.
       stop={null}
       auto={snap.auto.cap ? { shown, busy: snap.auto.busy || !!held, onChange: (v) => (v ? setAskOn(true) : setAuto(false)) } : null}
+      tools={think}
       flash={flash}
       onTyping={onTyping}
     />
@@ -237,6 +252,16 @@ export function Composer({ eng, snap, computer, draft, setDraft, note, onDismiss
       body={t('ask.autoConfirmBody')}
       confirmLabel={t('ask.autoConfirmGo')}
       onConfirm={() => { setAskOn(false); setAuto(true); }}
+    />
+    <ConfirmDialog
+      overlayId="ask-clear-chat"
+      isOpen={clearAsk !== null && clearAsk.chat === qKey && isClear}
+      onOpenChange={(o) => { if (!o) setClearAsk(null); }}
+      tone="danger"
+      title={t('ask.clearChatTitle')}
+      body={t('ask.clearChatBody')}
+      confirmLabel={t('ask.clearChatGo')}
+      onConfirm={() => { setClearAsk(null); if (isClear) send(clearAsk?.anyway, true); }}
     />
     </>
   );

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Logs                                                 [Use with your agent]   See what failed
+ Computers             │  101 events failed in the last hour; 422 had a problem. 21 kinds of
+ Files                 │  problem.
+ Bots                  │
+ Email               3 │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
+ Domains               │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
+ Board                 │                                                                     [□ off] Live [Refresh] [⋯]
+ Demo                  │  [▾ What keeps going wrong]
+ Vault                 │  Terminal: 55 problems ! Problem                                                           [⋯]
+                       │  Agent: 54 problems ! Problem                                                              [⋯]
+On atlas ▾             │  Screen: 54 problems ! Problem                                                             [⋯]
+ Programs              │  [18 more kinds]
+ Schedules             │
+ Scripts               │    Time     Result              From    What happened                                    Took
+▌Logs                  │    ── Today ──                                                                               █
+ Tunnels               │  ▌ 08:59:58 ● OK                Visits  GET 200 Terminal: opened /session/resize       115 ms█
+ Notes                 │    08:59:56 ● Refused           Visits  GET 403 Terminal: tried to open /session        78 ms█
+ AI    Waiting for you │    08:59:55 ● OK                Visits  DELETE 200 Agent: removed /health               41 ms░
+ VMs                   │    08:59:53 ● OK                Visits  PUT 200 Browser: changed /tab/1                484 ms░
+                       │    08:59:52 ● OK                Visits  POST 200 Screen: sent /input                   447 ms░
+                       │    08:59:50 ● OK                Visits  GET 200 Files: opened /share/ada               410 ms░
+                       │    08:59:49 ● OK                Visits  GET 200 Terminal: opened /session/resize       373 ms░
+                       │    08:59:47 ● OK                Visits  GET 200 Terminal: opened /session              336 ms░
+                       │    08:59:46 ● Not found         Visits  DELETE 404 Agent: tried to remove /health      299 ms░
+                       │    08:59:44 ● OK                Visits  PUT 200 Browser: changed /tab/1                262 ms░
+Account                │    08:59:43 ● OK                Visits  POST 200 Screen: sent /input                   225 ms░
+ Plans & Billing       │    08:59:41 ● OK                Visits  GET 200 Files: opened /download/backup.tar.gz  188 ms░
+ Referrals             │    08:59:40 ● OK                Visits  GET 200 Terminal: opened /session/resize       151 ms░
+ Keys and tokens       │    08:59:38 ● OK                Visits  GET 200 Terminal: opened /session              114 ms░
+ API                   │    08:59:37 ● OK                Visits  DELETE 200 Agent: removed /health               77 ms░
+ Notifications      26 │    08:59:35 ● OK                Visits  PUT 200 Browser: changed /tab/1                 40 ms░
+ Account               │    08:59:34 ● OK                Visits  POST 200 Screen: sent /input                   483 ms░
+                       │    08:59:32 ✗ Failed            Visits  GET 500 Files: tried to open /list             446 ms░
+ + Rent servers        │    08:59:31 ● OK                Visits  GET 200 Terminal: opened /session/resize       409 ms░
+ Guide                 │    08:59:29 ● Not found         Visits  GET 404 Terminal: tried to open /session       372 ms░
+ Support             2 │    08:59:28 ● OK                Visits  DELETE 200 Agent: removed /health              335 ms░
+                       │    08:59:26 ● OK                Visits  PUT 200 Browser: changed /tab/1                298 ms░
+hub.example.test       │  [Show older]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -8,6 +8,7 @@
   "discardAsk": "Änderungen verwerfen?",
   "keepEditing": "Weiter bearbeiten",
   "discard": "Verwerfen",
+  "unsavedLoss": "Deine ungespeicherten Änderungen auf dieser Seite bleiben nicht erhalten.",
   "busyHint": "Warte auf die Antwort, bevor du schließt",
   "typeToConfirm": "Gib zur Bestätigung „{{text}}“ ein",
   "copied": "Kopiert",

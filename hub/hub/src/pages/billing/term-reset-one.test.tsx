@@ -4,7 +4,7 @@
 // be put over those of the next checkout of that plan.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetUnknownCheckouts } from './data';
 import page from './page';
 import strings from './strings.en.json';
@@ -38,8 +38,9 @@ afterEach(() => {
   fx.forgot = 0;
 });
 
+let router: Awaited<ReturnType<typeof renderPage>>['router'] | undefined;
 async function open(plan: string, state = 'plans-terms') {
-  await renderPage(page, { state, path: `/billing?checkout=buy&plan=${plan}` });
+  ({ router } = await renderPage(page, { state, path: `/billing?checkout=buy&plan=${plan}` }));
   return screen.findByRole('dialog', undefined, { timeout: 20000 });
 }
 
@@ -86,6 +87,24 @@ describe('the term and the location kept while Add funds is open', () => {
     await waitFor(() => expect(fx.resume).toBeNull());
     expect(fx.region).toBeNull();
     expect(await within(await screen.findByRole('dialog')).findByRole('button', { name: strings.addFunds }, { timeout: 20000 })).toBeInTheDocument();
+  });
+  it("the browser's Back out of Add funds, nothing sent: both go too, for no step back to the checkout comes", async () => {
+    await toFunds();
+    await act(async () => { await router!.navigate({ href: '/billing' } as never); });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(fx.resume).toBeNull();
+    expect(fx.region).toBeNull();
+  });
+  it("the browser's Back after the payment page was opened: both stay (control)", async () => {
+    const dialog = await toFunds();
+    const go = within(dialog).getByRole('button', { name: strings['top.go'] });
+    await waitFor(() => expect(go).toBeEnabled());
+    await userEvent.click(go);
+    await within(dialog).findByRole('link', { name: strings['top.open'] }, { timeout: 20000 });
+    await act(async () => { await router!.navigate({ href: '/billing' } as never); });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(fx.resume).toBe(12);
+    expect(fx.region).toBe('fi-hel');
   });
   it('a plan still waits for its top-up, then Add funds and Back in an upgrade: the plan keeps its term and location', async () => {
     fx.resume = 12;

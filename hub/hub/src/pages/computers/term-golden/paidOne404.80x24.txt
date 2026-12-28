@@ -1,5 +1,5 @@
  Bright Lynx                                                          [× Close]
- Frankfurt · Shared hardware · Payment overdue
+ Frankfurt · Shared hardware · Unpaid
  ──────────────────────────────────────────────────────────────────────────────
  This server                                                                  █
  This server is not in your list right now, so only what the                  █
@@ -11,7 +11,7 @@
  ── About this server ────────────────────────────────────────────────────────█
  Plan            Paid                                                         █
  Place           DE Frankfurt
- Status          ✗ Payment overdue
+ Status          ✗ Unpaid
  Technical name                                                   fra-7 [copy]
  Server ID       5e00…0007 [copy]
 

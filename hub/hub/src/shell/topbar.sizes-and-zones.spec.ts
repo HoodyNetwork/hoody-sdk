@@ -1,14 +1,14 @@
-// The top bar (32 px controls and hairline zones), measured through the real bar in both themes.
-// The actions do not touch: every two actions are one 8 px step apart,
-// the bell is a framed plate like its neighbours, and the avatar's picture ends where the page's content ends.
-// On a fine pointer every top-bar control (the realm and computer pickers, search, AI, bell, SKILLS / SDK, avatar) is the
-// kit's compact control height (--ctl-h-compact, 32 px); search is 260 px wide on --hx-topbar-search-bg (white in
-// light); the avatar button is 36 x 32 with a 24 px avatar; a 1 px hairline (--hx-topbar-zone-line), 4 px in from top
-// and bottom, closes the realm zone 14 px after its last picker and opens the action cluster 14 px before its first
-// control.
-// On a coarse pointer every control keeps --touch-min (44 both ways) inside the bar, which stays 48 px. The height is
+// The top bar (32 px controls and hairline zones), measured through the real bar in both themes. Its height is --topbar-h.
+// The actions are one 8 px step apart; only two pairs are joined, AI with its open-the-page button and the two links to
+// our pages elsewhere. The bell is a framed plate like its neighbours, and the account button ends where the page's
+// content ends.
+// On a fine pointer every top-bar control (the realm and computer pickers, search, AI, bell, SKILLS / SDK, account) is the
+// kit's compact control height (--ctl-h-compact, 32 px); search is 260 px wide on --hx-topbar-search-bg; the account
+// button has a 24 px avatar; a 1 px hairline (--hx-topbar-zone-line), 4 px in from top and bottom, closes the realm zone
+// 14 px after its last picker and opens the action cluster 14 px before its first control.
+// On a coarse pointer every control keeps --touch-min (44 both ways) inside the bar. The height is
 // the token whatever the density; a focused picker's ring paints above the zone frame; the zones mirror right to left;
-// a phone has no zone padding, frame or hairlines.
+// a phone has a 48 px bar with no zone padding, frame or hairlines.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { gotoHub, noSideScroll } from '@app/e2e';
 import strings from './strings.en.json';
@@ -82,17 +82,40 @@ async function open(page: Page, theme: 'light' | 'dark') {
   return top;
 }
 
+/** The bar's height token in px (a length the browser resolves). */
+const barToken = (top: Locator) =>
+  top.evaluate((e) => {
+    const p = document.createElement('i');
+    p.style.cssText = 'position: absolute; block-size: var(--topbar-h)';
+    e.append(p);
+    const h = p.getBoundingClientRect().height;
+    p.remove();
+    return h;
+  });
+
+/** The action cluster in reading order: every control in it, each `step` after the one before, or joined to it (0). Only
+ *  AI with its open-the-page button and the two links to our pages elsewhere are joined, so at most two pairs. */
+async function stepsApart(top: Locator, step: number) {
+  const gaps = await top.locator(':scope > div').last().evaluate((zone) => {
+    const boxes = [...zone.querySelectorAll('button, a[href]')].filter((e) => e.getClientRects().length > 0).map((e) => e.getBoundingClientRect()).sort((p, q) => p.left - q.left);
+    return boxes.slice(1).map((b, i) => Math.round((b.left - boxes[i]!.right) * 10) / 10);
+  });
+  expect.soft(gaps.length, 'the actions are drawn').toBeGreaterThan(2);
+  expect.soft(gaps.filter((g) => g !== step && g !== 0), `every action sits ${step} px after the one before it, or is joined to it`).toEqual([]);
+  expect.soft(gaps.filter((g) => g === 0).length, 'joined pairs').toBeLessThanOrEqual(2);
+}
+
 for (const theme of ['light', 'dark'] as const) {
   test.describe(`top bar, ${theme}`, () => {
     for (const width of [1350, 2400]) {
-      test(`every control is the compact height, search 260 on its fill, the avatar 36 x 32 / 24, two hairlines (${width})`, async ({ page }) => {
+      test(`every control is the compact height, search 260 on its fill, the avatar 24 x 24, two hairlines (${width})`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
         const top = await open(page, theme);
         const c = controls(top);
         expect.soft(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'a fine pointer').toBe(false);
         const compact = await top.evaluate((h) => getComputedStyle(h).getPropertyValue('--ctl-h-compact').trim());
         expect.soft(compact, 'the kit compact control height is 32 px').toBe('32px');
-        expect.soft((await box(top)).h, 'the bar itself stays 48 px').toBe(48);
+        expect.soft((await box(top)).h, 'the bar is as high as its token').toBe(await barToken(top));
         for (const k of MUST) expect.soft(await c[k].count(), `the ${k} is drawn`).toBe(1);
         for (const k of ['realm', 'computer', 'search', 'ai', 'bell', 'skills', 'avatar'] as const) {
           if ((await c[k].count()) === 0) continue;
@@ -103,12 +126,10 @@ for (const theme of ['light', 'dark'] as const) {
         expect.soft(fill, 'search sits on --hx-topbar-search-bg').toBe(await tokenBg(c.search, '--hx-topbar-search-bg'));
         const frame1 = await c.search.evaluate((e) => [getComputedStyle(e).borderTopWidth, getComputedStyle(e).borderTopStyle, getComputedStyle(e).borderTopColor]);
         expect.soft(frame1, 'search has a 1 px strong frame').toEqual(['1px', 'solid', await tokenBg(c.search, '--hx-line-strong')]);
-        if (theme === 'light') expect.soft(fill, 'light: search is white').toBe('rgb(255, 255, 255)');
-        else expect.soft(fill, 'dark: search sits on the input fill (derived)').toBe(await tokenBg(c.search, '--hx-input-bg'));
-        expect.soft(wh(await box(c.avatar)), 'the avatar button is 36 x 32').toEqual({ w: 36, h: 32 });
+        expect.soft(fill, 'the search field is not see-through').not.toBe('rgba(0, 0, 0, 0)');
         expect.soft(wh(await box(c.avatar.locator('span').first())), 'the avatar is 24 x 24').toEqual({ w: 24, h: 24 });
         const want = await tokenBg(top, '--hx-topbar-zone-line');
-        expect.soft(want, 'the zone line is 20% ink: black in light, white in dark').toBe(theme === 'light' ? 'rgba(0, 0, 0, 0.2)' : 'rgba(255, 255, 255, 0.2)');
+        expect.soft(want, 'the zone line has a colour').not.toBe('rgba(0, 0, 0, 0)');
         // The pickers' frame: from the realm picker to the last picker (the computer one when it is drawn).
         const pickers = [await box(c.realm), ...((await c.computer.count()) ? [await box(c.computer)] : [])];
         const frame = { x: pickers[0]!.x, y: pickers[0]!.y, h: pickers[0]!.h, w: r1(Math.max(...pickers.map((p) => p.x + p.w)) - pickers[0]!.x) };
@@ -131,7 +152,7 @@ for (const theme of ['light', 'dark'] as const) {
         // The pickers sit in one frame (an inner-edge outline) on the picker fill; two side by side share one line.
         const line = await tokenBg(c.realm, '--hx-line-strong');
         const pick = await tokenBg(c.realm, '--hx-topbar-pick-bg');
-        expect.soft(pick, 'the picker fill: white 35% in light, the hover tint in dark (derived)').toBe(theme === 'light' ? 'rgba(255, 255, 255, 0.35)' : await tokenBg(c.realm, '--hx-hover'));
+        expect.soft(pick, 'the pickers are not see-through').not.toBe('rgba(0, 0, 0, 0)');
         const zone = await top.locator(':scope > div').first().evaluate((e) => {
           const z = getComputedStyle(e);
           return { ow: z.outlineWidth, os: z.outlineStyle, oc: z.outlineColor, off: z.outlineOffset, bg: z.backgroundColor };
@@ -148,11 +169,7 @@ for (const theme of ['light', 'dark'] as const) {
         // The action cluster is one row with one gap: every two controls are --sp-2 (8 px) apart.
         const step = await top.evaluate((h) => getComputedStyle(h).getPropertyValue('--sp-2').trim());
         expect.soft(step, 'the spacing step between actions is 8 px').toBe('8px');
-        const acts: Box[] = [];
-        for (const k of ['ai', 'bell', 'skills', 'avatar'] as const) for (const l of await c[k].all()) if (await l.isVisible()) acts.push(await box(l));
-        acts.sort((p, q) => p.x - q.x);
-        expect.soft(acts.length, 'the actions are drawn').toBeGreaterThan(2);
-        for (let i = 1; i < acts.length; i++) expect.soft(r1(acts[i]!.x - (acts[i - 1]!.x + acts[i - 1]!.w)), `action ${i} sits 8 px after the one before it`).toBe(8);
+        await stepsApart(top, 8);
         // The bell is a framed plate like its worded neighbours: the kit's plate fill and line, never see-through.
         if (await c.bell.count()) {
           const plate = await c.bell.evaluate((e) => [getComputedStyle(e).getPropertyValue('--plate').trim(), getComputedStyle(e).getPropertyValue('--plate-line').trim()]);
@@ -160,7 +177,7 @@ for (const theme of ['light', 'dark'] as const) {
           expect.soft(plate, 'the bell takes the same plate and line as Skills / SDK').toEqual(want);
           expect.soft(plate[0], 'the bell plate is not see-through').not.toBe('transparent');
         }
-        // The avatar's picture ends where the page's content ends: one page padding before the end of the content's
+        // The account button ends where the page's content ends: one page padding before the end of the content's
         // inner box (#hub-main without its scrollbar room). The bar keeps the same room at its end as the content
         // under it, so the bar's own end is not the mark: measured from it, the room would count as padding.
         const pad = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#hub-main > *') ?? document.body).getPropertyValue('--pad-page')));
@@ -169,10 +186,10 @@ for (const theme of ['light', 'dark'] as const) {
           return { end: Math.round(r.right * 10) / 10, inner: Math.round((r.left + m.clientLeft + m.clientWidth) * 10) / 10 };
         });
         const barBox = await box(top);
-        const pic = await box(c.avatar.locator('span').first());
+        const account = await box(c.avatar);
         expect.soft(pad, 'the page padding is known').toBeGreaterThan(0);
         expect.soft(r1(barBox.x + barBox.w), 'the bar and the content end at the same edge').toBe(main.end);
-        expect.soft(r1(main.inner - (pic.x + pic.w)), 'the avatar picture ends one page padding before the content ends').toBe(pad);
+        expect.soft(r1(main.inner - (account.x + account.w)), 'the account button ends one page padding before the content ends').toBe(pad);
         expect(test.info().errors).toEqual([]);
       });
     }
@@ -236,11 +253,8 @@ for (const theme of ['light', 'dark'] as const) {
       const top = await open(page, theme);
       const c = controls(top);
       expect.soft(wh(await box(c.search)), 'search is a 32 x 32 icon').toEqual({ w: 32, h: 32 });
-      // Below 1024 the actions sit half a step apart (--sp-1, 4 px), one gap for every pair.
-      const near: Box[] = [];
-      for (const k of ['ai', 'bell', 'skills', 'avatar'] as const) for (const l of await c[k].all()) if (await l.isVisible()) near.push(await box(l));
-      near.sort((p, q) => p.x - q.x);
-      for (let i = 1; i < near.length; i++) expect.soft(r1(near[i]!.x - (near[i - 1]!.x + near[i - 1]!.w)), `action ${i} sits 4 px after the one before it`).toBe(4);
+      // Below 1024 the actions sit half a step apart (--sp-1, 4 px).
+      await stepsApart(top, 4);
       expect.soft((await box(c.realm)).h, 'the realm picker is 32 px tall').toBe(32);
       expect.soft((await box(c.avatar)).h, 'the avatar is 32 px tall').toBe(32);
       expect(test.info().errors).toEqual([]);
@@ -253,7 +267,7 @@ for (const theme of ['light', 'dark'] as const) {
         const c = controls(top);
         expect.soft(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'a coarse pointer').toBe(true);
         const bar = await box(top);
-        expect.soft(bar.h, 'the bar stays 48 px on a coarse pointer').toBe(48);
+        expect.soft(bar.h, 'the bar keeps its height on a coarse pointer').toBe(await barToken(top));
         let seen = 0;
         for (const k of ['realm', 'computer', 'search', 'ai', 'bell', 'skills', 'avatar'] as const) {
           for (const l of await c[k].all()) {

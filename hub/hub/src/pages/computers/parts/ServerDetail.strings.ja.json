@@ -180,7 +180,7 @@
   "sub.fact.termScheduled_other": "{{date}}に{{count}}か月ごとの請求へ切り替え",
   "sub.fact.nextRenewal": "次回の更新",
   "sub.fact.renews": "更新日",
-  "sub.fact.ends": "終了日",
+  "sub.fact.ends": "次の日付の1日後に停止",
   "sub.fact.nextRenewalValue": "{{date}}・{{price}}",
   "sub.fact.nextRenewalFallback": "{{date}}・{{price}}（月払いで更新）",
   "sub.fact.unpaidSince": "未払いの開始日",

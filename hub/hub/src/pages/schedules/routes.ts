@@ -1,6 +1,7 @@
 // The routes of the schedules page, declared once (kits: cron, exec, curl; the daemon overview; the agent's loops).
 import { defineRoute } from '@core';
 import type { RawCronRun } from './logic';
+import { READ_TIMEOUT_MS, readBodyOk } from './readTime';
 
 // ── Declared routes ──────────────────────────────────────────────────────────────────
 
@@ -29,6 +30,8 @@ export const routes = {
   curlSaved: defineRoute({ method: 'GET', path: '/api/v1/files/hoody/storage/hoody-curl/schedules', scope: 'kit', kit: 'files', index: 1, maxBytes: 4 * 1048576 }),
   // How a one-time timer ended, from the file its script keeps (kit/onceTimer.ts). The list waits for it, so not for long.
   once: defineRoute({ method: 'GET', path: '/api/v1/files/*parts', scope: 'kit', kit: 'files', index: 1, maxBytes: 4096, timeoutMs: 5000 }),
+  // The address and the data may hold a key. The program answers the id of the schedule it made, or of the same one it already had.
+  curlCreate: defineRoute({ method: 'POST', path: '/api/v1/curl/schedule', scope: 'kit', kit: 'curl', index: 1, body: ['cron', 'request'], secret: ['request'] }),
   curlEdit: defineRoute({ method: 'PATCH', path: '/api/v1/curl/schedule/:id', scope: 'kit', kit: 'curl', index: 1, body: ['cron'] }),
   curlRemove: defineRoute({ method: 'DELETE', path: '/api/v1/curl/schedule/:id', scope: 'kit', kit: 'curl', index: 1 }),
   curlToggle: defineRoute({ method: 'PATCH', path: '/api/v1/curl/schedule/:id/toggle', scope: 'kit', kit: 'curl', index: 1, body: ['enabled'] }),
@@ -38,6 +41,12 @@ export const routes = {
   loopRun: defineRoute({ method: 'POST', path: '/sessions/:sid/loops/:loop/run-now', scope: 'agent', realm: 'realm', idem: true }),
   loopDelete: defineRoute({ method: 'DELETE', path: '/sessions/:sid/loops/:loop', scope: 'agent', realm: 'realm' }),
   loops: defineRoute({ method: 'GET', path: '/loops', scope: 'agent', realm: 'list', framed: false }),
+  // The time in the words of a new AI task, read by the AI chosen for it (readTime.ts): one answer, no tools, only that body.
+  readTime: defineRoute({
+    method: 'POST', path: '/completions', scope: 'agent', realm: 'none',
+    body: ['model', 'system', 'messages', 'settings', 'timeout_ms'], maxBytes: 64 * 1024, timeoutMs: READ_TIMEOUT_MS + 5000,
+    guard: (req) => readBodyOk(req.body),
+  }),
   // the daemon's overview gates which sources are read
   overview: defineRoute({ method: 'GET', path: '/api/v1/daemon/programs/overview', scope: 'kit', kit: 'daemon', index: 1 }),
 } as const;

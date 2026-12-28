@@ -91,6 +91,7 @@ export function RunForm({ workflow: w, realm, computer, chatHref, onClose, makeA
       overlayId="ai-workflow-run"
       busy={busy}
       dirty={idle && typed}
+      {...(busy ? {} : { guardParams: ['view', 'sel'] })}
       outcome={moved ? undefined : <RunOutcome t={t} v={v} name={w.name} computer={computer} store={store} here={here} />}
       primary={primary}
       // Without a start to send there is nothing to cancel: "Cancel" would read as if it stopped the run.

@@ -122,8 +122,28 @@ describe('logs controller', () => {
     await until(l, (x) => !x.loading);
     expect(l.saveView('Failures')).toBe('kept');
     expect(l.get().saved).toEqual([]);
-    expect(l.clearViews()).toBe(false);
+    expect(l.clearViews(['Failures'])).toBe(false);
     l.dispose();
+  });
+
+  it('removing saved views removes the ones named, and keeps one another tab saved since', async () => {
+    let rec: Record<string, unknown> = {};
+    const prefs = { read: () => structuredClone(rec), write: (n: object) => { rec = structuredClone(n) as Record<string, unknown>; return true; } };
+    const make = () => createLogs({ api: fixtureApi({ ...worldOf('quiet'), delayMs: 0 }), computer, initial: DEFAULT_VIEW, prefs, t, visible: () => true, online: () => true });
+    const here = make();
+    const other = make();
+    await until(here, (x) => !x.loading);
+    await until(other, (x) => !x.loading);
+    expect(here.saveView('Failures')).toBe(true);
+    expect(here.saveView('Slow')).toBe(true);
+    const shown = here.get().saved.map((x) => x.name ?? '');
+    expect(other.saveView('Newer')).toBe(true);
+    expect(here.clearViews(shown)).toBe(true);
+    expect(here.get().saved.map((x) => x.name)).toEqual(['Newer']);
+    expect(here.clearViews(['Newer'])).toBe(true);
+    expect(rec).not.toHaveProperty('saved');
+    here.dispose();
+    other.dispose();
   });
 
   it('Live adds rows at the top, or behind the pill while a row is open', async () => {

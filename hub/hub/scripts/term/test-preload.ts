@@ -8,6 +8,7 @@ import './netns-first';
 import '../../src/term/env/install-strict';
 import { installNetGuard } from './test-net-guard';
 import type * as AskMod from '../../src/kit/ask';
+import type * as GateDraftMod from '../../src/kit/agent/gateDraft';
 import type * as IdleMod from '../../src/term/app/idle';
 import type * as StrictGlobalsMod from '../../src/term/env/strict-globals';
 
@@ -68,4 +69,12 @@ await import(path.join(SRC, 'term/env/router-globals.ts'));
   const { afterEach } = await import('bun:test');
   const ask = await import(path.join(SRC, 'kit/ask.ts')) as typeof AskMod;
   afterEach(() => { ask.resetAskForTests(); });
+}
+
+// Nor do the words typed on a chat's question and not sent (kit/agent/gateDraft.ts keeps them for the process): "8080" typed in one
+// file stood in the answer box of a later file that drew the same sample chat.
+{
+  const { afterEach } = await import('bun:test');
+  const drafts = await import(path.join(SRC, 'kit/agent/gateDraft.ts')) as typeof GateDraftMod;
+  afterEach(() => { drafts.resetGateDraftsForTests(); });
 }

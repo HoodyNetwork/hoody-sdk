@@ -1,4 +1,4 @@
-// Vitest: Board > Add a program > a computer's Apps (the launcher sits in the
+// Vitest: Board > Add a tile > a computer's Apps (the launcher sits in the
 // computer's own step, under its Hoody Kit, with no "Launch an app" row and no chooser), the Board's half: where the
 // Apps show, what stands in for them on a computer that is not running, and how the step is left. The launcher's own
 // rules (one send, placed only once answered, the "may still be starting" tile) are tested with the launcher, in
@@ -15,8 +15,8 @@ import { resetBoardsForTests } from './data';
 import page from './page';
 import { findTile, kindsRail, tile, toKind } from './parts/browse.testkit';
 import boardStrings from './strings.en.json';
-// The worded Add a program (the empty slot's, or the strip's): the chips row's + carries the same name.
-const addWords = async () => (await screen.findAllByRole('button', { name: /Add a program/ })).find((b) => b.textContent?.includes('Add a program'))!;
+// The worded Add a tile (the empty slot's, or the strip's): the chips row's + carries the same name.
+const addWords = async () => (await screen.findAllByRole('button', { name: /Add a tile/ })).find((b) => b.textContent?.includes('Add a tile'))!;
 
 // The launcher chunk, made to never arrive when a test says so: a tile with no launch at its place must not wait on it.
 const L = vi.hoisted(() => ({ hang: false, phone: false }));
@@ -62,7 +62,7 @@ async function toPrograms(computer: RegExp, o: { state?: string } = {}) {
   return user;
 }
 
-describe("Board: a computer's Apps in Add a program", () => {
+describe("Board: a computer's Apps in Add a tile", () => {
   it('the first screen has no Launch an app row; a running computer shows its Hoody Kit and the launcher in one frame', async () => {
     const user = userEvent.setup();
     await renderPage(page);
@@ -129,12 +129,12 @@ describe("Board: a computer's Apps in Add a program", () => {
     expect((await screen.findByTitle('terminal-1 on atlas')).tagName).toBe('IFRAME');
   });
 
-  it('a stopped computer keeps its Kit; its Apps say Start it to launch apps, with the Start the Board\'s tiles use', async () => {
+  it('a stopped computer keeps its Kit; its Apps say Start it to open apps, with the Start the Board\'s tiles use', async () => {
     const user = await toPrograms(/cedar/);
     expect(kit()).toBeInTheDocument();
     toApps();
     expect(within(apps()).getByRole('heading', { name: 'cedar is stopped' })).toBeInTheDocument();
-    expect(within(apps()).getByText('Start it to launch apps.')).toBeInTheDocument();
+    expect(within(apps()).getByText('Start it to open apps.')).toBeInTheDocument();
     expect(within(apps()).queryByRole('radio', { name: 'From GitHub' })).toBeNull();
     expect(screen.getByRole('searchbox', { name: 'Search programs' })).toBeInTheDocument();
     await user.click(within(apps()).getByRole('button', { name: 'Start' }));
@@ -159,7 +159,7 @@ describe("Board: a computer's Apps in Add a program", () => {
     await toPrograms(/fjord/);
     toApps();
     expect(within(apps()).getByRole('heading', { name: 'fjord is paused' })).toBeInTheDocument();
-    expect(within(apps()).getByText('Resume it to launch apps.')).toBeInTheDocument();
+    expect(within(apps()).getByText('Resume it to open apps.')).toBeInTheDocument();
     expect(within(apps()).getByRole('button', { name: 'Resume' })).toBeInTheDocument();
   });
 
@@ -167,7 +167,7 @@ describe("Board: a computer's Apps in Add a program", () => {
     bootFixtureCore({ rules: [] });
     const user = userEvent.setup();
     render(<CoreQueryProvider><Picker computers={[row('atlas') as BoardComputer]} failed={false} onRetry={() => {}} recents={[]} known={[]} onBoard={[]} realmName="Personal" onComputers={null} onPick={() => {}} programsOnly /></CoreQueryProvider>);
-    // A picker for one program is not the framed Add a program: its steps stay a list of options.
+    // A picker for one program is not the framed Add a tile: its steps stay a list of options.
     await user.click(await screen.findByRole('option', { name: /^atlas/ }));
     expect(await screen.findByRole('option', { name: /^Terminal/ })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Apps', hidden: true })).toBeNull();

@@ -263,6 +263,7 @@ export function LiveShellData({ children }: { children: ReactNode }) {
     const servers = computerServers(listed ?? []);
     const computers: ShellComputer[] = (listed ?? []).map((c, i) => ({
       id: c.id,
+      project: c.project_id || undefined,
       name: textOf(c.name) || t('top.computerUnnamed'),
       location: places[i],
       server: servers[i] ?? undefined,

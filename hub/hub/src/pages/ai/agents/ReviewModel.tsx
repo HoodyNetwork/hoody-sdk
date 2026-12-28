@@ -77,6 +77,7 @@ export function ReviewModel({ member, name, value, target, realm, onClose, onPic
           inheritText={{ label: t('review.auto'), description: t('review.autoHelp') }}
           offer={{ endpoint: false, claude: false }}
           hasClaudePlan={hasClaudePlan}
+          planRealm={realm}
           onChoose={choose}
         />
       )}

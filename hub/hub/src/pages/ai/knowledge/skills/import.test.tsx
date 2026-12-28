@@ -16,6 +16,7 @@ import { skillRules, type SkillOpts } from './fixtures';
 import SkillsView from './List';
 import add from './add.strings.en.json';
 import strings from './strings.en.json';
+import { pressOffline } from '@app/testing.offline';
 
 let sent: FixtureRequest[] = [];
 const posts = () => sent.filter((r) => r.method === 'POST');
@@ -274,6 +275,13 @@ describe('Import: one skill per request', () => {
     await userEvent.click(within(dlg).getByRole('button', { name: strings['hub.replace'] }));
     expect(await within(entry('pdf-tools')).findByText(fill(strings['add.notTaken'], { folder: 'pdf-tools' }))).toBeInTheDocument();
     expect(posts()).toHaveLength(0);
+  });
+
+  it('Bring over without a connection sends nothing, also not once the connection is back, and says so', async () => {
+    await scan();
+    const said = await pressOffline(() => userEvent.click(importOf('review')!), () => within(entry('review')).queryAllByText(strings['add.readFirst']).length);
+    expect(posts()).toHaveLength(0);
+    expect(said).toBeGreaterThan(0);
   });
 });
 

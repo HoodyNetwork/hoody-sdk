@@ -5,7 +5,8 @@
 //   - The read is the agent's runtime loader: braces optional, members split at every
 //     comma, each `key: value` (or `key=value`, whichever comes first), a value may be quoted. A member it cannot use is
 //     skipped by it without a word, so here it reads as ignored, and the agent's default applies.
-//   - Four members are edited here: enabled, reviewer_model, verifier_model and max_rounds. Every other member of the
+//   - Six members are edited here: enabled, the two models, how hard each of them thinks (on an agent that knows it,
+//     ReviewThink.tsx) and max_rounds. Every other member of the
 //     line (min_severity, verify, max_cost_usd, max_wall_ms, or one the agent does not know) stays as written.
 //   - A write changes the one member's part of the line and nothing else; a member written in two parts is never edited
 //     here. The written line is read back as the agent would: a write after which any other part reads differently, or
@@ -15,14 +16,14 @@
 //   - What may be written is the agent's authoring rule: rounds 1 to 5, a model with no
 //     space, comma, quote, brace or backslash, at most 200 bytes, never the bot agent. A Model Fusion composite cannot
 //     review either; the model chooser does not offer one (`canReview`).
-import { providers } from '@core';
+import { agent, providers } from '@core';
 import { DECIDE } from '../logic';
 import { goTrim, lastValue, readKey, splitFile, writeLine, type Written } from './frontmatter';
 
 /** The frontmatter key. */
 export const REVIEW_KEY = 'auto_review';
 /** The members edited here, in the agent's order. */
-export const REVIEW_MEMBERS = ['enabled', 'reviewer_model', 'verifier_model', 'max_rounds'] as const;
+export const REVIEW_MEMBERS = ['enabled', 'reviewer_model', 'verifier_model', 'reviewer_effort', 'verifier_effort', 'max_rounds'] as const;
 export type ReviewMember = (typeof REVIEW_MEMBERS)[number];
 
 /** Review rounds per turn: the agent's bounds and default. */
@@ -32,7 +33,7 @@ export const ROUNDS_DEFAULT = 2;
 /** The longest model spec, in bytes, as the agent counts them. */
 export const MODEL_MAX_BYTES = 200;
 
-/** One member's value: on/off, a model spec ('' = Automatic) or a round count. */
+/** One member's value: on/off, a model spec ('' = Automatic), a thinking level ('' = the model's own setting) or a round count. */
 export type MemberValue = boolean | string | number;
 
 export type MemberRead =
@@ -106,6 +107,9 @@ function valueOf(member: ReviewMember, text: string): MemberValue | null {
     case 'reviewer_model':
     case 'verifier_model':
       return modelTaken(text) ? goTrim(text) : null;
+    case 'reviewer_effort':
+    case 'verifier_effort':
+      return text === '' ? '' : agent.EFFORTS.find((e) => e === text) ?? null;
     case 'max_rounds': {
       // The agent's integer parse takes a plus sign and any number of leading zeros; of what it takes, only the bounds are kept.
       const m = /^\+?0*([0-9]+)$/.exec(text);
@@ -139,7 +143,7 @@ function usesOf(member: ReviewMember, texts: readonly string[]): MemberValue {
   return defaultOf(member);
 }
 
-/** The four members as the file's auto_review line holds them. */
+/** The members as the file's auto_review line holds them. */
 export function reviewValues(content: string): ReviewRead {
   const split = splitFile(content);
   if (!split.ok) return split;
@@ -178,6 +182,9 @@ function format(member: ReviewMember, value: MemberValue): string | null {
     case 'reviewer_model':
     case 'verifier_model':
       return typeof value === 'string' && value !== '' && value === value.trim() && modelTaken(value) ? `"${value}"` : null;
+    case 'reviewer_effort':
+    case 'verifier_effort':
+      return agent.EFFORTS.find((e) => e === value) ?? null;
     case 'max_rounds':
       return typeof value === 'number' && Number.isInteger(value) && value >= ROUNDS_MIN && value <= ROUNDS_MAX ? String(value) : null;
   }

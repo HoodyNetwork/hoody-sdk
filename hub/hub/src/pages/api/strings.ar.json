@@ -156,7 +156,7 @@
   "fact.countValue": "عدد نقاط النهاية: {{ops}}، وعدد الخدمات: {{services}}",
   "computer.mine": "الجهاز الحالي",
   "agent.title": "أعدّ مهارة Hoody",
-  "agent.desc": "لـ Claude Code أو Codex أو Cursor أو Antigravity.",
+  "agent.desc": "لـ Claude Code أو Codex أو Grok Build أو Antigravity.",
   "agent.install": "أضف مهارة Hoody",
   "agent.guide": "دليل المهارات",
   "spec.title": "وصف OpenAPI",

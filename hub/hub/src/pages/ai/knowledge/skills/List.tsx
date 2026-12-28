@@ -7,20 +7,24 @@
 // skill live in the URL (useDataView). Mounted by the /ai routes; it reads the top bar's computer and realm, and the
 // tab passes the shown computer's record (name, handle, running) for the skill's files (Files.tsx). Adding one: Add.tsx.
 import {
-  Icon, artSkill, Button, CellLines, ComputerRequired, ConfirmDialog, DataTable, DetailPage, Disclosure, Drawing, EmptyState, Facts, ListDetailPage, MarkCell, Outcome, RowNote, SettingGroup, SettingRow,
-  SettingSwitch, Stack, StatusPill, createColumnHelper, useDataView, useStrings, type Fact, type IconName, type Tone,
+  Icon, artSkill, Band, Button, CellLines, ComputerRequired, DataTable, DetailPage, Drawing, EmptyState, ListDetailPage, MarkCell, RowNote,
+  createColumnHelper, useDataView, useGo, useSearchParam, useStrings, type IconName,
 } from '@kit';
-import { refusal, useCurrentComputer } from '@core';
+import { useCurrentComputer } from '@core';
 import { useMemo, useState } from 'react';
 import { AddSkill, OtherWays, useWriter, type AddPanel } from './Add';
 import addStrings from './add.strings.en.json';
-import { type SkillsAt, useSkills, useSkillsAt, useToggle } from './data';
-import { SkillFiles, type ShownComputer } from './Files';
+import { type SkillsAt, useSkills, useSkillsAt } from './data';
+import { SkillBody, SkillStatusPill } from './Detail';
+import type { ShownComputer } from './Files';
+import { FromLink } from './FromLink';
 import { SkillHub } from './Hub';
 import { SkillImport } from './Import';
-import { type Root, type SkillRow, type SkillSource, type SkillState, type SkillStatus, canSwitch, needsYou, sourceOf, statusOf } from './logic';
+import { type Root, type SkillRow, type SkillSource, type SkillState, type SkillStatus, needsYou, sourceOf, statusOf } from './logic';
+import newStrings from './new.strings.en.json';
+import { NewSkill } from './NewSkill';
 import strings from './strings.en.json';
-import { SkillTrust } from './Trust';
+import { chatBack } from '../../links';
 import { useAiRealm } from '../../aiRealm';
 import { pageFaq } from '../../faq';
 import aiStrings from '../../strings.en.json';
@@ -31,15 +35,16 @@ const STATES: readonly SkillState[] = ['on', 'off', 'shadowed', 'broken'];
 const ROOTS: readonly Root[] = ['project', 'user', 'config', 'bundled', 'other'];
 /** Every state a row can say, the ones that need the person first: the order of the State column. */
 const STATUSES: readonly SkillStatus[] = ['broken', 'onChanged', 'offChanged', 'onUntrusted', 'on', 'off', 'shadowed'];
-const STATUS_TONE: Record<SkillStatus, Tone> = { on: 'ok', off: 'neutral', onUntrusted: 'warn', onChanged: 'danger', offChanged: 'danger', shadowed: 'neutral', broken: 'danger' };
 /** A row's mark says where the skill came from, as its From does. */
 const SOURCE_ICON: Record<SkillSource, IconName> = { bundled: 'logo', claude: 'claude', codex: 'openai', hub: 'market', project: 'files', here: 'skill', config: 'files', other: 'files' };
 const words = (r: SkillRow): readonly string[] => [r.name, r.description];
 const GROUPS = ['needs', 'rest'] as const;
 
-function Status({ row, t }: { row: SkillRow; t: T }) {
-  const s = statusOf(row);
-  return <StatusPill tone={STATUS_TONE[s]} dot>{t(`state.${s}`)}</StatusPill>;
+/** Opened from a message ("Manage skills" in its "/" list): the way back to it, where the draft still stands. */
+function BackToMessage({ to }: { to: string }) {
+  const t = useStrings(newStrings);
+  const go = useGo();
+  return <Band tone="neutral" actions={<Button size="sm" variant="secondary" onPress={() => go(to)}>{t('back')}</Button>}>{t('backLine')}</Band>;
 }
 
 /** Where a skill came from, in words: the address an install recorded, else what its folder says. */
@@ -88,7 +93,7 @@ function SkillsList({ at, computer }: { at: SkillsAt; computer: ShownComputer | 
         id: 'state',
         header: t('col.state'),
         meta: { width: '200px', priority: 1, list: 'status' },
-        cell: (c) => <Status row={c.row.original} t={t} />,
+        cell: (c) => <SkillStatusPill row={c.row.original} />,
       }),
       col.accessor((r) => fromWords(r, t), { id: 'from', header: t('col.from'), meta: { width: '220px', priority: 2, list: false } }),
     ],
@@ -117,13 +122,18 @@ function SkillsList({ at, computer }: { at: SkillsAt; computer: ShownComputer | 
   const current = rows?.find((r) => r.id === view.activeId);
   // The Skill Hub and Import drawers. "Open it" after an install shows that skill in this list.
   const [adding, setAdding] = useState<AddPanel | null>(null);
+  // The link pasted as a new skill's name, read by the link's own panel.
+  const [link, setLink] = useState('');
   const writer = useWriter(at);
   const openIt = (id: string) => { setAdding(null); view.open(id); };
   // An empty list offers it in its middle; while the list cannot be read the table shows the error there, so it stays here.
   const none = rows?.length === 0 && !skills.error;
+  const [from] = useSearchParam('from');
+  const back = chatBack(from);
   return (
     <>
     <ListDetailPage
+      {...(back ? { banner: <BackToMessage to={back} /> } : {})}
       faq={{ items, on: 'skills' }}
       storageKey="ai-skills"
       header={{
@@ -166,86 +176,17 @@ function SkillsList({ at, computer }: { at: SkillsAt; computer: ShownComputer | 
     />
     <SkillHub at={at} isOpen={adding === 'hub'} onOpenChange={(o) => setAdding(o ? 'hub' : null)} onOpen={openIt} />
     <SkillImport at={at} isOpen={adding === 'import'} onOpenChange={(o) => setAdding(o ? 'import' : null)} onOpen={openIt} />
+    {adding === 'own' && <NewSkill at={at} computer={computer?.name ?? ''} onClose={() => setAdding(null)} onMade={(m) => openIt(m.id)} onOpen={openIt} onLink={(text) => { setLink(text); setAdding('link'); }} />}
+    {adding === 'link' && <FromLink at={at} start={link} onClose={() => { setAdding(null); setLink(''); }} onAdded={(m) => { setLink(''); openIt(m.id); }} onOpen={(id) => { setLink(''); openIt(id); }} />}
     </>
   );
 }
 
-/** One skill, in the order a person decides: what it does (under its name), whether agents can use it, whether it is trusted with
- *  the commands that would allow, its files, and the technical facts in a fold. */
+/** One skill: what it does stands under its name, the rest is Detail.tsx. */
 function SkillDetail({ row, rows, at, computer }: { row: SkillRow; rows: readonly SkillRow[]; at: SkillsAt; computer: ShownComputer | undefined }) {
-  const t = useStrings(strings);
   return (
-    <DetailPage header={{ title: row.name, meta: <Status row={row} t={t} />, subtitle: row.description ? <bdi>{row.description}</bdi> : undefined }}>
-      <Stack gap={4}>
-        <Use row={row} rows={rows} at={at} t={t} />
-        <SkillTrust row={row} at={at} />
-        <SkillFiles row={row} at={at} computer={computer} />
-        <Disclosure title={t('facts.title')} description={t('facts.line')}>
-          <Facts items={factsOf(row, t)} layout="spec" columns={1} featured={0} />
-        </Disclosure>
-      </Stack>
+    <DetailPage header={{ title: row.name, meta: <SkillStatusPill row={row} />, subtitle: row.description ? <bdi>{row.description}</bdi> : undefined }}>
+      <SkillBody row={row} rows={rows} at={at} computer={computer} />
     </DetailPage>
-  );
-}
-
-function factsOf(row: SkillRow, t: T): Fact[] {
-  const list = (xs: readonly string[]) => (xs.length ? xs.join(', ') : t('none'));
-  const out: Fact[] = [{ label: t('fact.where'), value: t(`where.${row.root}`) }, { label: t('fact.folder'), value: row.id, copy: row.id, wide: true }];
-  // The parser's own text is never shown (Errors rule): a fixed sentence says it could not be read.
-  if (row.parseErr) out.push({ label: t('fact.error'), value: t('fact.errorValue'), wide: true });
-  else {
-    if (row.model) out.push({ label: t('fact.model'), value: row.model, mono: true });
-    out.push({ label: t('fact.tools'), value: list(row.allowedTools) });
-  }
-  return out;
-}
-
-/** The on/off switch (only the copy in use, parsed), its words, and the change's outcome. */
-function Use({ row, rows, at, t }: { row: SkillRow; rows: readonly SkillRow[]; at: SkillsAt; t: T }) {
-  const runner = useToggle(at, row.name);
-  const [asked, setAsked] = useState(false);
-  // The value the last press sent: "Turned on/off" names it, whatever the list shows while it is re-read.
-  const [last, setLast] = useState<boolean | null>(null);
-  const held = runner.outcome?.kind === 'pending';
-  if (!canSwitch(row)) {
-    const used = rows.find((r) => r.name === row.name && canSwitch(r));
-    const text = row.state === 'broken' ? t('use.broken') : t('use.shadowed', { where: used ? t(`where.${used.root}`) : t('where.other') });
-    return <SettingGroup label={t('use.title')}><SettingRow label={t('use.not')} help={text} /></SettingGroup>;
-  }
-  const on = row.disabled === false;
-  const waits = row.trust === 'untrusted' || row.trust === 'changed';
-  const sent = runner.held as { disabled?: unknown } | null;
-  const heldState = sent && typeof sent.disabled === 'boolean' ? t(sent.disabled ? 'use.off' : 'use.on') : '';
-  return (
-    <Stack gap={2}>
-      <SettingGroup label={t('use.title')}>
-        <SettingSwitch
-          label={t('use.switch')}
-          help={t(!waits ? 'use.note' : on ? 'use.untrustedOn' : 'use.untrustedOff')}
-          isSelected={on}
-          isDisabled={runner.busy || held}
-          onChange={(next) => { setLast(next); void runner.run({ ...at, name: row.name, disabled: !next }); }}
-        />
-      </SettingGroup>
-      <Outcome
-        outcome={runner.outcome}
-        onCheck={held ? runner.check : undefined}
-        doneText={t((last ?? on) ? 'use.done.on' : 'use.done.off')}
-        detail={held ? (runner.elsewhere ? t('use.heldElsewhere', { name: row.name }) : heldState ? t('use.held', { name: row.name, state: heldState }) : undefined) : undefined}
-        error={refusal(runner.outcome)}
-      />
-      {held && !runner.elsewhere && (
-        <Button size="sm" variant="ghost" onPress={() => setAsked(true)}>{t('use.dismiss')}</Button>
-      )}
-      <ConfirmDialog
-        overlayId="ai-skill-toggle-stop"
-        isOpen={asked}
-        onOpenChange={setAsked}
-        title={t('use.dismissTitle')}
-        body={t('use.dismissBody')}
-        confirmLabel={t('use.dismiss')}
-        onConfirm={() => { setAsked(false); void runner.dismiss(); }}
-      />
-    </Stack>
   );
 }

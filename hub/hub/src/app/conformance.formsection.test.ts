@@ -92,7 +92,9 @@ describe('form sections ratchet', () => {
       const rule = (counts[h.rule] ??= {});
       rule[key] = (rule[key] ?? 0) + 1;
     }
-  }, 180_000);
+    // Only against a hang: the scan waits up to 3 minutes for another process that makes the same one (scripts/lint/anatomy.cjs,
+    // SCAN_CACHE_WAIT_MS), and then makes it itself.
+  }, 600_000);
   const where = (rule: string, key: string) =>
     hits.filter((h) => h.rule === rule && `${h.file} ${h.scope}` === key).slice(0, 4).map((h) => `    ${h.file}:${h.line} ${h.msg}`).join('\n');
 

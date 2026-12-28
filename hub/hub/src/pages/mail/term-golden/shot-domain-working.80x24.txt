@@ -2,7 +2,7 @@
  Domains › ada.example.test
  ada.example.test  ● Working                                 [⋯]  [↻ Check now]
  ┌───────────────────────────────────────────────────────────────────────────┐█
- │ SETUP                               3 OF 3 DONE · LAST CHECK: 19 DAYS AGO │█
+ │ SETUP                 3 OF 3 DONE · 0 ADDRESSES · LAST CHECK: 19 DAYS AGO │█
  │ Working: every record is in place.                                        │█
  │ ━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━━━ │█
  └───────────────────────────────────────────────────────────────────────────┘█

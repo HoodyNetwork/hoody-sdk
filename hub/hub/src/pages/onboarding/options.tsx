@@ -101,7 +101,8 @@ export function Opportunities({ stage, picks = NO_PICKS }: { stage?: Stage; pick
           <LinkRows label={t(ready ? 'next.label' : 'do.title')} rows={rows} />
         </Stack>
       )}
-      {account && <InstallApp placement="home" />}
+      {/* Behind the same reads: standing there first, it was pushed down by the list. */}
+      {account && !waiting && <InstallApp placement="home" />}
     </>
   );
 }

@@ -1,5 +1,5 @@
-// The Copy drawer offers "New project in this realm" where a realm has no project for the copy; New project
-// then returns to the same computer's Copy, which reads the new list. A name the person typed is asked about first.
+// The Copy drawer offers "New project in this realm" where a realm has no project for the copy. New project opens over the Copy,
+// which stays with every word typed in it; the project made is picked there.
 import { fixtureWorld } from '@core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
@@ -57,7 +57,7 @@ describe('computers: a project for the copy, made from the Copy drawer', () => {
     expect(copySends).toHaveLength(1);
   }, 30000);
 
-  it('a project made in New project: the Copy comes back, lists it, and one copy is sent into it', async () => {
+  it('a project made in New project: it is picked in the Copy, and one copy is sent into it', async () => {
     await renderPage(page, { path: `/computers?sel=${encodeURIComponent(handleOf(c))}&tab=ports`, state: 'projectOutsideOnlyCreates' });
     await userEvent.click(await screen.findByRole('button', { name: strings['menu.actions'].replace('{{name}}', c.name) }, { timeout: 8000 }));
     await userEvent.click(await screen.findByRole('menuitem', { name: strings['menu.copy'] }));
@@ -68,8 +68,7 @@ describe('computers: a project for the copy, made from the Copy drawer', () => {
     await userEvent.click(within(p).getByRole('button', { name: strings['projd.create'] }));
     const back = await screen.findByRole('dialog', { name: copyTitle }, { timeout: 8000 });
     expect(projectSends.filter((x) => x.method === 'POST')).toHaveLength(1);
-    await userEvent.click(await within(back).findByRole('button', { name: new RegExp(`${strings['field.project']}$`) }, { timeout: 8000 }));
-    await userEvent.click(await screen.findByRole('radio', { name: /Copies/ }));
+    expect(await within(back).findByRole('button', { name: new RegExp(`Copies.*${strings['field.project']}$`) }, { timeout: 8000 })).toBeInTheDocument();
     await userEvent.click(within(back).getByRole('button', { name: strings['copyd.go'] }));
     await waitFor(() => expect(copySends).toHaveLength(1));
     expect((copySends[0] as { target_project_id?: string }).target_project_id).toBe(`e${'0'.repeat(23)}`);
@@ -85,16 +84,19 @@ describe('computers: a project for the copy, made from the Copy drawer', () => {
     expect(screen.queryByRole('button', { name: strings['create.newProject'] })).toBeNull();
   }, 30000);
 
-  it('a typed name is asked about before leaving; Cancel keeps the Copy and its name', async () => {
+  it('a typed name stays: New project opens over the Copy without a question, and closing it gives the Copy back as it was', async () => {
     const d = await openCopy();
     const field = within(d).getByRole('textbox', { name: strings['field.name'] });
     await userEvent.clear(field);
     await userEvent.type(field, 'my-copy');
     await userEvent.click(within(d).getByRole('button', { name: strings['create.newProject'] }));
-    const ask = await screen.findByRole('alertdialog', { name: strings['create.newProjectAskTitle'] });
-    expect(ask).toHaveTextContent(strings['copyd.newProjectAskBody'].replace('{{name}}', c.name));
-    await userEvent.click(within(ask).getByRole('button', { name: /cancel/i }));
-    expect(screen.queryByRole('dialog', { name: strings['projd.newTitle'] })).toBeNull();
-    expect(within(screen.getByRole('dialog', { name: copyTitle })).getByRole('textbox', { name: strings['field.name'] })).toHaveValue('my-copy');
-  });
+    expect(await screen.findByRole('dialog', { name: strings['projd.newTitle'] }, { timeout: 8000 })).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    // The Copy is still there under it, with the name.
+    expect(field).toHaveValue('my-copy');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['projd.newTitle'] })).toBeNull());
+    expect(within(await screen.findByRole('dialog', { name: copyTitle })).getByRole('textbox', { name: strings['field.name'] })).toBe(field);
+    expect(field).toHaveValue('my-copy');
+  }, 60000);
 });

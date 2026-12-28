@@ -8,6 +8,7 @@
   "discardAsk": "Değişiklikler atılsın mı?",
   "keepEditing": "Düzenlemeyi sürdür",
   "discard": "Vazgeç",
+  "unsavedLoss": "Bu sayfadaki kaydedilmemiş değişiklikleriniz kaybolur.",
   "busyHint": "Kapatmadan önce yanıtı bekleyin",
   "typeToConfirm": "Onaylamak için {{text}} yazın",
   "copied": "Kopyalandı",

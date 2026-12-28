@@ -89,6 +89,8 @@ export interface Snapshot {
   moreOlder: boolean;
   moreNewer: boolean;
   olderBusy: boolean;
+  /** Show newer was pressed and its lines are on their way. */
+  newerBusy?: boolean;
   /** Rows shown (not dividers) and whether more exist. */
   rows: number;
   moreRows: boolean;
@@ -143,7 +145,8 @@ export interface Logs {
   setStrip(closed: boolean): void;
   /** 'name' when the name is empty, 'kept' when the browser refused the write (nothing saved). */
   saveView(name: string): true | 'name' | 'kept';
-  clearViews(): boolean;
+  /** Removes the saved views of these names; one saved since they were read (in another tab) stays. */
+  clearViews(names: readonly string[]): boolean;
   startExport(o: { format: X.Format; all: boolean; ips: boolean }): void;
   cancelExport(): void;
   resetExport(): void;
@@ -204,6 +207,7 @@ export function createLogs(d: Deps): Logs {
   let chgFailed = false;
   let parts: R.Parts | null = null;
   let olderBusy = false;
+  let newerBusy = false;
   let progs: ProgramEntry[] | null = null;
   let programs: ProgramsState | null = null;
   // A program the opening view names (a link) is an explicit request: a missing one says so, never falls back silently.
@@ -302,7 +306,7 @@ export function createLogs(d: Deps): Logs {
     const view = v;
     win = R.createWindow();
     side = []; sideMore = false; sideCut = false; newestOnly = null; sidePage = 0; more = null; marks = []; outs = {};
-    stats = null; groups = null; spikeAt = null; err = null; parts = null; loading = true; slowed = false; slowUntil = null; tooBig = false; noDetails = false; chgFailed = false; olderBusy = false; asOf = null;
+    stats = null; groups = null; spikeAt = null; err = null; parts = null; loading = true; slowed = false; slowUntil = null; tooBig = false; noDetails = false; chgFailed = false; olderBusy = false; newerBusy = false; asOf = null;
     programs = view.source === 'programs' ? programs : null;
     ready = false;
     P = null;
@@ -457,18 +461,23 @@ export function createLogs(d: Deps): Logs {
   }
 
   function newer(): void {
-    if (!alive() || !win) return;
+    // One read at a time: a second press would ask for the same lines again.
+    if (!alive() || !win || newerBusy) return;
     const my = q, a = win.afterId(), at = win.newerFrom();
+    newerBusy = true;
+    emit();
     R.readPage((l) => kget('logs', 'list', R.kitPath(P as R.Predicate, { afterId: at as number }, l), (qac as AbortController).signal), PAGE).then((r) => {
-      if (!alive(my) || r.skipped) return;
+      if (!alive(my)) return;
+      if (r.skipped) { newerBusy = false; emit(); return; }
       const entries = R.entriesOf(r.reply);
       if (!entries) throw { code: 'failed' };
       const goOn = R.unfinishedAt(r.reply);
       if (goOn !== null && goOn <= (at as number)) throw { code: 'failed' };
       (win as R.LogWindow).newer(entries, { limit: r.limit, anchor: a, goOn });
       if ((r.reply as R.KitReply).dataOmitted === true) noDetails = true;
+      newerBusy = false;
       emit();
-    }).then(undefined, (e) => fail(my, e, true));
+    }).then(undefined, (e) => { if (alive(my)) { newerBusy = false; fail(my, e, true); } });
   }
 
   // ── programs, scripts, the AI helper ───────────────────────────────────────────────
@@ -831,7 +840,7 @@ export function createLogs(d: Deps): Logs {
     return {
       v, items, loading, waiting: loading && slowed && slowUntil === null && !err, waitUntil: loading && slowed && !err ? slowUntil : null, err, note, stats, groups, spike: spikeAt, tooBig, chgFailed, skippedChanges: !!(parts && parts.skipped.length),
       liveOn: liveOn || liveAfter === q, liveNote, held, asOf, newCount: waitingRows(),
-      moreOlder: !!(ws && ws.moreOlder) || sideMore, moreNewer: !!(ws && ws.moreNewer), olderBusy,
+      moreOlder: !!(ws && ws.moreOlder) || sideMore, moreNewer: !!(ws && ws.moreNewer), olderBusy, newerBusy,
       rows, moreRows: sideMore || !!(ws && ws.moreOlder),
       // A page of nothing but answered refusals is not "no problems" while older ones wait.
       unfinished: !!(ws && (ws.unfinished || (ws.moreOlder && !rows && !!win?.rows().length))), dataOmitted: noDetails, newestOnly,
@@ -906,7 +915,16 @@ export function createLogs(d: Deps): Logs {
       emit();
       return true;
     },
-    clearViews() { const p = prefs(); delete p.saved; const ok = savePrefs(p); if (ok) emit(); return ok; },
+    clearViews(names) {
+      const p = prefs();
+      const gone = new Set(names);
+      const left = (Array.isArray(p.saved) ? p.saved : []).filter((s) => { const n = R.storable(s as Record<string, unknown>).name; return !!n && !gone.has(n); });
+      if (left.length) p.saved = left;
+      else delete p.saved;
+      const ok = savePrefs(p);
+      if (ok) emit();
+      return ok;
+    },
     startExport,
     cancelExport() { if (exportAc) { exportAc.abort(); exportAc = null; } exporting = { status: 'idle' }; emit(); },
     resetExport() { if (exporting.status !== 'working') { exporting = { status: 'idle' }; emit(); } },

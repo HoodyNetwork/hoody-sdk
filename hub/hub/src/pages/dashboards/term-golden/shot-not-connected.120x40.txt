@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Shop of a friend
+ Computers             │
+ Files                 │  · Nothing is connected yet. Needs: orders of the shop · the server of the
+ Bots                1 │    shop · the restock script
+ Email                 │     Connect
+ Domains               │  ── Your Bots ─────────────────────────────────────────────────────────────────────── Open › ─
+ Board                 │  ! support-desk                                          Send the weekly mail? · Waits for you
+ Demo                  │  ✓ order-watch                                                                            Fine
+ Vault                 │  ✓ release-notes                                                                          Fine
+                       │
+On atlas ▾             │
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications       2 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

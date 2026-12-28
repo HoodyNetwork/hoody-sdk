@@ -1,19 +1,19 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ Senders                                            + Block a sender
- Computers             │     Mail                │  Blocked   Allowed   Unsubscribed
- Files                 │   @ Addresses           │ ━━━━━━━━━───────────────────────────────────────────────────────────
- Bots                  │     Domains             │
-▌Email               3 │     Forwarding          │ ── Block list ────────────────────────────────── [Show all realms] ─
- Domains               │     Webhooks            │ Rules for ada@hoody.email only. Show all realms to see the rules for
- Board                 │  ▌  Senders             │ every mailbox.
- Demo                  │     Usage               │ / Search             Filters ▾
- Vault                 │                         │ 0 senders  [↻ Refresh]  View options ▾
-                       │   Inboxes               │
-On atlas ▾             │   A ada@hoody.email  2  │ · No blocked senders
- Programs              │   A work@ada.hoody.… 1  │   Email from a blocked address or domain goes
- Schedules             │   O orders@hoodymail.…  │   straight to Spam.
- Scripts               │                         │
- Logs                  │                         │
+ Computers             │     Email               │ Block or allow people who write to you, and see who unsubscribed
+ Files                 │   @ Addresses           │ from your email.
+ Bots                  │     Domains             │  Blocked   Allowed   Unsubscribed
+▌Email               3 │     Forwarding          │ ━━━━━━━━━───────────────────────────────────────────────────────────
+ Domains               │     Webhooks            │
+ Board                 │  ▌  Senders             │ ── Block list ────────────────────────────────── [Show all realms] ─
+ Demo                  │     Usage               │ Rules for ada@hoody.email only. Show all realms to see the rules for
+ Vault                 │                         │ every mailbox.
+                       │   Inboxes               │ / Search             Filters ▾
+On atlas ▾             │   A ada@hoody.email  2  │ 0 senders  [↻ Refresh]  View options ▾
+ Programs & apps       │   A work@ada.hoody.… 1  │
+ Schedules             │   O orders@hoodymail.…  │ · No blocked senders
+ Scripts               │                         │   Email from a blocked address or domain goes
+ Logs                  │                         │   straight to Spam.
  Tunnels               │                         │
  Notes                 │                         │
  AI    Waiting for you │                         │

@@ -1,5 +1,5 @@
 // Presentation only. No routing host, rental id, subscription id or revision belongs in a label.
-import { formatMemory } from '../kit/format';
+import { formatMemory, keepUnits } from '../kit/format';
 import { makeT, shownInOrder } from '../kit/strings';
 import { routingNode } from './hosts';
 import words from './listing-facts.strings.en.json';
@@ -69,7 +69,7 @@ export function serverDisplay(f: ServerPresentation): ServerDisplay {
   const kind = f.kind ?? 'server';
   const plan = serverFragment(f.plan), city = serverFragment(f.city);
   const cpu = positive(f.cpu), ram = positive(f.ram);
-  const count = cpu ? t(kind === 'dedicated' ? 'server.dedicatedCores' : kind === 'server' ? 'server.cores' : 'server.vcpu', { count: cpu }) : '';
+  const count = cpu ? keepUnits(t(kind === 'dedicated' ? 'server.dedicatedCores' : kind === 'server' ? 'server.cores' : 'server.vcpu', { count: cpu })) : '';
   return { label: shownInOrder([plan || t(`server.${kind}`), city, count, ram ? formatMemory(ram) : ''].filter(Boolean).join(' · ')),
     named: false, includesCity: !!city, includesSize: !!(cpu || ram), includesPlan: !!plan };
 }

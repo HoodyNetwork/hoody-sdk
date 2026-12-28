@@ -95,13 +95,13 @@ const radio = (dialog: HTMLElement, name: string) => within(within(dialog).getBy
 
 /** The dialog on n12, Monthly picked, Confirm enabled. */
 async function ready() {
-  await renderPage(page, { state: 'subs-terms', path: `/billing?view=wallet&termSwitch=${N12}` });
+  const r = await renderPage(page, { state: 'subs-terms', path: `/billing?view=wallet&termSwitch=${N12}` });
   const dialog = await screen.findByRole('dialog', { name: strings['switch.title'] }, { timeout: 20000 });
   await waitFor(() => expect(radio(dialog, 'Yearly').checked).toBe(true), { timeout: 20000 });
   await userEvent.click(radio(dialog, 'Monthly'));
   const send = await within(dialog).findByRole('button', { name: strings['switch.confirm'] }, { timeout: 20000 });
   await waitFor(() => expect(send).not.toHaveAttribute('aria-disabled', 'true'), { timeout: 20000 });
-  return { dialog, send };
+  return { r, dialog, send };
 }
 
 describe('Change billing term, sends that overlap', () => {
@@ -121,6 +121,19 @@ describe('Change billing term, sends that overlap', () => {
     expect(ctl.c.runs).toBe(1);
   });
 
+  it('left for another view while the send is out: its answer does not lead back', async () => {
+    const { r, send } = await ready();
+    ctl.c.hold = true;
+    ctl.c.answer = { outcome: 'done' };
+    await userEvent.click(send);
+    await waitFor(() => expect(ctl.c.reads).toBe(1));
+    await act(async () => { await r.router.navigate({ href: '/billing?view=documents' } as never); });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['switch.title'] })).toBeNull(), { timeout: 20000 });
+    act(() => ctl.c.release?.());
+    await waitFor(() => expect(ctl.c.runs).toBe(1), { timeout: 20000 });
+    await act(async () => { await new Promise((done) => setTimeout(done, 200)); });
+    expect(r.router.state.location.search).toMatchObject({ view: 'documents' });
+  });
 });
 
 describe('Change billing term, offline', () => {

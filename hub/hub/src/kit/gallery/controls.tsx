@@ -18,7 +18,7 @@ import { ToolbarScopeSpecimen } from '../layouts/ToolbarScopeSpecimen';
 import { FieldRow, Stack } from '../layouts/Stack';
 import { StatusLine } from '../states/StatusLine';
 import { PanelFrame } from '../layouts/PanelFrame';
-import type { ToolbarSize } from '../layouts/PageHeader';
+import { ToolbarScope, type ToolbarSize } from '../layouts/PageHeader';
 import { useStrings } from '../strings';
 import s from './controls.module.css';
 import strings from './controls.strings.en.json';
@@ -245,18 +245,20 @@ export function ControlsTab() {
         </Stack>
       </AnatomySection>
       <AnatomySection id="controls-tabs-row" title={t('sec.tabsRow')} description={t('sec.tabsRowDesc')}>
-        <Tabs
-          label={t('label.tabs')}
-          value="list"
-          onChange={noop}
-          toolbarRow
-          before={<Button size="sm" literal>{t('label.button')}</Button>}
-          after={<IconButton icon="plus" label={t('label.icon')} size="sm" />}
-          items={[
-            { id: 'list', label: t('seg.list') },
-            { id: 'grid', label: t('seg.grid') },
-          ]}
-        />
+        <ToolbarScope size="32">
+          <Tabs
+            label={t('label.tabs')}
+            value="list"
+            onChange={noop}
+            toolbarRow
+            before={<Button size="toolbar" literal>{t('label.button')}</Button>}
+            after={<IconButton icon="plus" label={t('label.icon')} variant="secondary" size="toolbar" />}
+            items={[
+              { id: 'list', label: t('seg.list') },
+              { id: 'grid', label: t('seg.grid') },
+            ]}
+          />
+        </ToolbarScope>
       </AnatomySection>
       <AnatomySection id="controls-mixed" title={t('sec.mixed')} description={t('sec.mixedDesc')}>
         <MixedRowSpecimen labels={{ button: t('label.button'), icon: t('label.icon'), select: t('label.select'), search: t('label.search'), one: t('opt.one'), two: t('opt.two') }} />

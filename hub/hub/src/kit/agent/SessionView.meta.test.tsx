@@ -103,6 +103,18 @@ describe('the column', () => {
     expect(thread).toMatch(/margin-inline:\s*max\(\s*calc\(\(100% - min\(var\(--conv-col\), 100cqi - 2 \* var\(--conv-inset\)\)\) \/ 2\)/);
     expect(rule('.root')).toMatch(/container:\s*conv \/ inline-size/);
   });
+  it('your message whose text the page lost by a reload is its line alone: no empty bubble, nothing to copy; with text or a file the bubble is there', () => {
+    const NOTE = 'Reached the agent.';
+    const copies = (o: Record<string, unknown>) => {
+      const { container, unmount } = render(<SessionView source={source(snap({ blocks: [{ k: 'user', key: 'u', text: '', at: ASKED, note: { text: NOTE }, ...o }] as unknown as ConvSnapshot['blocks'] }))} size="l" />);
+      const out = { note: container.textContent?.includes(NOTE), copy: container.querySelectorAll('[data-message-copy]').length };
+      unmount();
+      return out;
+    };
+    expect(copies({})).toEqual({ note: true, copy: 0 });
+    expect(copies({ text: 'Also add a README' })).toEqual({ note: true, copy: 1 });
+    expect(copies({ files: [{ id: 'f1', name: 'notes.txt', kind: 'text' }] })).toEqual({ note: true, copy: 1 });
+  });
   it('the thread wraps every turn and gate inside the log', () => {
     const { container } = render(<SessionView source={source(snap())} size="l" />);
     const log = container.querySelector('[role="log"]') as HTMLElement;

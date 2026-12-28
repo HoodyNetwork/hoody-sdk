@@ -998,8 +998,11 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   // row. Nothing when the table has the focus and the person moved in it.
   const returnTo = pane.returnTo;
   const returned = useRef<number | undefined>(undefined);
+  // And no more once the person types in a field (the search): a row that comes later must not take the keys out of it.
+  const typing = useFocusControl();
   useEffect(() => {
     if (!returnTo || returned.current === returnTo.n) return;
+    if (typing.inField()) { returned.current = returnTo.n; return; }
     const i = rowItems.findIndex((r) => r.item.row.id === returnTo.id);
     if (i < 0) return; // not drawn yet (rows still loading): try again when they come
     returned.current = returnTo.n;

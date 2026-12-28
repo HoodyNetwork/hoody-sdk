@@ -13,7 +13,7 @@ import type { Host } from '../data';
 import { VmFilePath } from './VmFilePath';
 import { vmCode, type VmReady } from '../logic';
 import strings from '../strings.en.json';
-import { DISK_MAX_GIB, discProblem, discSlots, discsWith, diskGib, editBlock, growProblem, liveDiscBlock } from '../update-logic';
+import { DISK_MAX_GIB, discProblem, discSlots, diskGib, editBlock, growProblem, liveDiscBlock } from '../update-logic';
 import { type HeldOp, useVmChanges, type VmChanges } from '../update';
 import { heldKey, heldReason, type Key, portsBlockKey, refusalKey } from './Ports';
 import { isVmUnsure, useVmUnsure } from './unsure';
@@ -50,7 +50,9 @@ export function Storage({ vm, host }: { vm: VmReady; host: Host }) {
   const framed = isFramed();
   const [grow, setGrow] = useState(false);
   const [disc, setDisc] = useState<number | null>(null);
-  const [eject, setEject] = useState<number | null>(null);
+  /** The drive the eject question is about, and the disc it held when it was asked. */
+  const [ejectOf, setEject] = useState<{ slot: number; path: string } | null>(null);
+  const eject = ejectOf ? ejectOf.slot : null;
   // The reads on screen do not agree on which VM holds this name: no change is sent by name meanwhile.
   const unsure = useVmUnsure(vm.name);
   const unread: Key | null = unsure ? 'power.why.unread' : null;
@@ -67,9 +69,10 @@ export function Storage({ vm, host }: { vm: VmReady; host: Host }) {
   const driveItems = useMemo((): ItemProps[] => drives.map((d) => {
     const why = unread ?? discBlockKey(vm, ch, framed, d.slot);
     const off = why ? { isDisabled: true, disabledReason: t(why) } : {};
+    const path = d.path;
     const menu: MenuList = [
       { id: 'disc', label: t(d.path ? 'storage.disc.change' : 'storage.disc.insert'), opens: true, onAction: () => { ch.clearResult(); setDisc(d.slot); }, ...off },
-      ...(d.path ? [{ id: 'eject', label: t('storage.disc.eject'), opens: true, onAction: () => { ch.clearResult(); setEject(d.slot); }, ...off }] : []),
+      ...(path ? [{ id: 'eject', label: t('storage.disc.eject'), opens: true, onAction: () => { ch.clearResult(); setEject({ slot: d.slot, path }); }, ...off }] : []),
     ];
     const slot = t('storage.slot', { n: d.slot + 1 });
     const holds = d.path ?? t('storage.slot.empty');
@@ -107,16 +110,19 @@ export function Storage({ vm, host }: { vm: VmReady; host: Host }) {
       : []),
   ];
 
+  // The question is about the disc it was asked for: another one in that drive, or none, closes it.
+  const otherDisc = ejectOf !== null && vm.spec.cdroms[ejectOf.slot] !== ejectOf.path;
   const sendEject = () => {
-    if (eject === null) return;
-    // Asked at the press: the VM's screen may have lost the name since the question opened. Nothing is sent.
-    if (isVmUnsure(vm.name)) { setEject(null); return; }
-    if (live) ch.eject(eject);
-    else ch.update('discs', { cdroms: discsWith(vm.spec.cdroms, eject, null) });
+    if (!ejectOf) return;
+    // Asked at the press: the VM's screen may have lost the name since the question opened, or the drive holds another
+    // disc by now. Nothing is sent.
+    if (isVmUnsure(vm.name) || otherDisc) { setEject(null); return; }
+    if (live) ch.eject(ejectOf.slot);
+    else ch.disc(ejectOf.slot, ejectOf.path, null);
   };
   // The eject question closes once its send is out: what came back is the section's note.
   const ejecting = ch.sending === 'eject' || (ch.sending === 'discs' && eject !== null);
-  useEffect(() => { if (eject !== null && (held !== null || result !== null || unsure) && !ejecting) setEject(null); }, [eject, held, result, ejecting, unsure]);
+  useEffect(() => { if (eject !== null && (held !== null || result !== null || unsure || otherDisc) && !ejecting) setEject(null); }, [eject, held, result, ejecting, unsure, otherDisc]);
   // While the name is unsure, no editor stays open: the name may stand for another VM. The button says why.
   useEffect(() => { if (unsure) { setGrow(false); setDisc(null); } }, [unsure]);
 
@@ -209,6 +215,7 @@ function GrowDrawer({ vm, diskBytes, ch, free, onClose }: { vm: VmReady; diskByt
       size="sm" height="fit"
       dirty={typed}
       busy={sending}
+      {...(sending ? {} : { guardParams: ['tab'] })}
       footer={
         <FormFooter
           dirty={typed}
@@ -254,7 +261,7 @@ function DiscDrawer({ host, vm, ch, slot, live, onClose }: { host: Host; vm: VmR
     setTried(true);
     if (problem || !dirty || isVmUnsure(vm.name)) return;
     const p = path.trim();
-    const sent = live ? ch.swap(slot, p) : ch.update('discs', { cdroms: discsWith(vm.spec.cdroms, slot, p) });
+    const sent = live ? ch.swap(slot, p) : ch.disc(slot, vm.spec.cdroms[slot] || null, p);
     if (sent) setTried(false);
   };
   const currentHelp = `${t('storage.disc.currentHelp', { disc: vm.spec.cdroms[slot] || t('storage.slot.empty') })} ${t('storage.disc.path.help')}`;
@@ -269,6 +276,7 @@ function DiscDrawer({ host, vm, ch, slot, live, onClose }: { host: Host; vm: VmR
       size="md" height="fit"
       dirty={dirty}
       busy={sending}
+      {...(sending ? {} : { guardParams: ['tab'] })}
       footer={
         <FormFooter
           dirty={dirty}

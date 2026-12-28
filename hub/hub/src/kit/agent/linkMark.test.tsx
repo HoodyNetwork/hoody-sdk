@@ -10,6 +10,7 @@ import type * as CoreMod from '@core';
 import { computersByHandle, readLink } from '@core';
 import { setProxyDomain } from '../../core/hosts';
 import { ChatLinkHost, LinkHost, markOf, ownerOf, type HostComputer, type HostComputers, type LinkHostValue } from './linkHost';
+import { markLabel } from './markLabel';
 import { Prose } from './Reply';
 
 const core = vi.hoisted(() => ({ realm: 'global', all: vi.fn() }));
@@ -96,10 +97,16 @@ describe('markOf', () => {
     expect(m(on('cron', 1))).toMatchObject({ kind: 'kit', open: { k: 'hub', path: `/schedules?computer=${SEL}` } });
     expect(m(on('ssh', 1))).toMatchObject({ kind: 'kit', open: null });
   });
-  it("a Hub page opens for the mark's computer, never the top bar's; notifications are the account's", () => {
+  it("a computer's Notifications open their own page, by the address a browser finds, also from an old long one", () => {
+    for (const label of ['n', 'notifications']) {
+      const mark = m(`${on(label, 1)}/?display=2`)!;
+      expect(mark, label).toMatchObject({ kind: 'kit', what: { k: 'kit', kit: 'notifications' }, open: { k: 'tab', href: `${on('n', 1)}/?display=2` }, copy: `${on('n', 1)}/?display=2`, board: null });
+      expect(markLabel(mark, ((key: string, v?: { name?: string; kit?: string }) => (key === 'mark.kit' ? `${v?.name} · ${v?.kit}` : key)) as never), label).toBe('atlas · kit.notifications');
+    }
+  });
+  it("a Hub page opens for the mark's computer, never the top bar's", () => {
     expect(m(on('logs', 1))).toMatchObject({ open: { k: 'hub', path: `/logs?computer=${SEL}` } });
     expect(m(on('tunnel', 1))).toMatchObject({ open: { k: 'hub', path: `/tunnels?computer=${SEL}` } });
-    expect(m(on('notifications', 1))).toMatchObject({ open: { k: 'hub', path: '/notifications' } });
     // A computer without a name is named by the end of its id, which is what the page goes by.
     const bare = hostOf({ rows: [{ id: C, project_id: P, status: 'running' }], complete: true, failed: false });
     const open = markOf(readLink(on('cron', 1), env())!, bare)!.open as { path: string };
@@ -242,5 +249,42 @@ describe('a chat host', () => {
     const c = chat(`Terminal: ${on('terminal', 3)}`, 'd'.repeat(24));
     expect(core.all).not.toHaveBeenCalled();
     expect(c.textContent).toContain('Another computer');
+  });
+  it('while the page shows All realms, a chat of any realm names its own computer', () => {
+    core.realm = 'all';
+    for (const realm of ['global', 'd'.repeat(24)]) {
+      const c = chat(`Terminal: ${on('terminal', 3)}`, realm);
+      expect(screen.getByRole('button', { name: 'Open atlas · Terminal 3' })).toBeTruthy();
+      expect(c.textContent).not.toContain('Another computer');
+      unmount?.();
+    }
+  });
+  it("from All realms to the chat's own realm, it shows checking until that realm's list reports, never the rows of All realms", () => {
+    core.realm = 'all';
+    const text = `Terminal: ${on('terminal', 3)}`;
+    const host = () => (
+      <ChatLinkHost value={{ chat: atlas, realm: 'global', openHub: () => undefined }}>
+        <Prose text={text} marks />
+      </ChatLinkHost>
+    );
+    core.all.mockReturnValue({ rows: [{ id: C, project_id: P, name: 'atlas', status: 'running' }], complete: true, failed: false, retry: () => undefined });
+    const root = document.body.appendChild(document.createElement('div'));
+    const r = render(host(), { baseElement: root });
+    unmount = () => { r.unmount(); root.remove(); };
+    expect(screen.getByRole('button', { name: 'Open atlas · Terminal 3' })).toBeTruthy();
+    core.all.mockReturnValue({ rows: null, complete: false, failed: false, retry: () => undefined });
+    core.realm = 'global';
+    const seen: string[] = [];
+    const note = (m: MutationRecord) => {
+      m.addedNodes.forEach((n) => seen.push(n.textContent ?? ''));
+      if (m.type === 'characterData') seen.push(m.target.textContent ?? '');
+    };
+    const watch = new MutationObserver((rs) => rs.forEach(note));
+    watch.observe(root, { childList: true, subtree: true, characterData: true });
+    r.rerender(host());
+    watch.takeRecords().forEach(note);
+    watch.disconnect();
+    expect(seen.filter((x) => /atlas · Terminal 3(?! \(checking\))/.test(x))).toEqual([]);
+    expect(root.textContent).toContain('(checking)');
   });
 });

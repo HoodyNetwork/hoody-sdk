@@ -1,10 +1,10 @@
 // A file's preview: an image's thumbnail or a text file's first lines, in a drawer beside the list, with the ways on.
-// The foot holds Download and Open with… only; the other ways (the computer's viewer, its editor where changes are
-// allowed, the program that suits the file, an archive's Look inside and Extract here) sit in one button row under the
-// preview, with any shared disabled reason printed once below. Reads only. Each state says one thing (ro.data.ts
+// The foot holds Download only; the ways to open the file (the computer's viewer, its editor where changes are allowed, the
+// program that suits it, Open with…, an archive's Look inside and Extract here) sit in one row under the preview, with any
+// shared disabled reason printed once below. On a phone the preview takes all the room the drawer has left. Reads only. Each state says one thing (ro.data.ts
 // usePreview): a 403 on a thumbnail means thumbnails are off on this computer, so Download is the way to look. A text
 // preview is coloured by its kind (lang.ts).
-import { Button, CodeBlock, ComputerReads, Drawer, EmptyState, Row, RowNote, Skeleton, Stack, SubSection, formatBytes, useStrings } from '@kit';
+import { ActionMenu, Button, CodeBlock, ComputerReads, Drawer, EmptyState, Row, RowNote, Skeleton, Stack, SubSection, formatBytes, useIsPhone, useStrings } from '@kit';
 import { useId, type ReactNode } from 'react';
 import type { FilesComputer } from './data';
 import { previewLang } from './lang';
@@ -36,6 +36,7 @@ export function Preview({ c, file, canChange, whyNot, onClose, openWith, archive
 }) {
   const t = useStrings(strings);
   const tt = useStrings(archiveStrings);
+  const phone = useIsPhone();
   const { state, retry } = usePreview(c, file.path, file.name, true);
   const name = displayName(file.name);
   const download = fileLink(c, file.path, 'download');
@@ -52,8 +53,6 @@ export function Preview({ c, file, canChange, whyNot, onClose, openWith, archive
   const extractOff = archive?.extractOff ? t('preview.actionOff', { action: tt('action.extract'), why: archive.extractOff }) : null;
   // Open with… while the computer runs but this key can't start programs: shown, off, with its reason.
   const owOff = !choose && owWhy ? t('preview.actionOff', { action: t('ow.openWith'), why: owWhy }) : null;
-  // The foot's line: why Download or Open with… is off, else what pressing does.
-  const footOff = downloadOff ?? owOff;
 
   const body = state.kind === 'loading' ? <Skeleton variant="text" rows={6} />
     : state.kind === 'image' ? <PreviewImage url={state.url} alt={t('preview.alt', { name })} />
@@ -73,24 +72,22 @@ export function Preview({ c, file, canChange, whyNot, onClose, openWith, archive
       subtitle={file.size === null ? where : `${where} · ${formatBytes(file.size)}`}
       size="md"
       cancel={t('preview.close')}
-      {...(footOff ? { reasonIcon: 'warn' as const } : {})}
-      reason={footOff ?? t('preview.note')}
+      {...(downloadOff ? { reasonIcon: 'warn' as const } : {})}
+      reason={downloadOff ?? t('preview.note')}
       primary={<Button variant="primary" icon="download" isDisabled={!download} {...(downloadOff ? { disabledReason: downloadOff } : {})} onPress={() => openLink(download)}>{t('action.download')}</Button>}
-      secondary={
-        choose ? <Button variant="secondary" icon="programs" onPress={choose}>{t('ow.openWith')}</Button>
-          : owOff ? <Button variant="secondary" icon="programs" isDisabled disabledReason={owOff}>{t('ow.openWith')}</Button>
-            : undefined
-      }
     >
-      <div className={s.preview}>
-        {body}
+      <div className={phone ? `${s.preview} ${s.previewWhole}` : s.preview}>
+        <div className={s.previewBody}>{body}</div>
         <Ways
+          phone={phone}
           viewWhy={viewWhy}
           onView={view ? () => openLink(view) : null}
           canEdit={canChange}
           editWhy={editWhy}
           onEdit={edit ? () => openLink(edit) : null}
           top={top}
+          choose={choose}
+          chooseOff={owOff}
           onLook={archive ? archive.look : null}
           onExtract={archive ? archive.extract : null}
           extractOff={extractOff}
@@ -100,43 +97,60 @@ export function Preview({ c, file, canChange, whyNot, onClose, openWith, archive
   );
 }
 
-/** The ways on that are not in the foot, in one button row under one heading. When viewer and editor share a disabled
- *  reason it is printed once below and linked to both buttons; an empty `top` renders nothing. */
-function Ways({ viewWhy, onView, canEdit, editWhy, onEdit, top, onLook: look, onExtract: extract, extractOff }: {
-  viewWhy: string | null; onView: (() => void) | null; canEdit: boolean; editWhy: string | null; onEdit: (() => void) | null; top: ReactNode;
-  onLook: (() => void) | null; onExtract: (() => void) | null; extractOff: string | null;
+/** The ways to open the file, in one row under it: what suits this file as buttons, the rest in a menu. An archive's first ways are
+ *  to look inside and to extract it; on a phone only the program that suits the file and Open with… are buttons, so the text has the
+ *  room. A button that is off says why below the row, a menu's item in the menu; one reason for viewer and editor is said once. */
+function Ways({ phone, viewWhy, onView, canEdit, editWhy, onEdit, top, choose, chooseOff, onLook: look, onExtract: extract, extractOff }: {
+  phone: boolean; viewWhy: string | null; onView: (() => void) | null; canEdit: boolean; editWhy: string | null; onEdit: (() => void) | null; top: ReactNode;
+  choose: (() => void) | null; chooseOff: string | null; onLook: (() => void) | null; onExtract: (() => void) | null; extractOff: string | null;
 }) {
   const tt = useStrings(archiveStrings);
   const t = useStrings(strings);
   const baseId = useId();
+  const tucked = phone || !!look;
   const sameViewEdit = !!viewWhy && canEdit && !!editWhy && viewWhy === editWhy;
-  const sharedOff = sameViewEdit ? t('preview.viewEditOff', { view: t('action.view'), edit: t('action.edit'), why: viewWhy }) : null;
-  const viewOff = !sameViewEdit && viewWhy ? t('preview.actionOff', { action: t('action.view'), why: viewWhy }) : null;
-  const editOff = !sameViewEdit && editWhy ? t('preview.actionOff', { action: t('action.edit'), why: editWhy }) : null;
+  const sharedOff = !tucked && sameViewEdit ? t('preview.viewEditOff', { view: t('action.view'), edit: t('action.edit'), why: viewWhy }) : null;
+  const viewOff = !tucked && !sameViewEdit && viewWhy ? t('preview.actionOff', { action: t('action.view'), why: viewWhy }) : null;
+  const editOff = !tucked && !sameViewEdit && editWhy ? t('preview.actionOff', { action: t('action.edit'), why: editWhy }) : null;
   const sharedId = sharedOff ? `${baseId}-ve` : undefined;
   const viewId = sharedId ?? (viewOff ? `${baseId}-v` : undefined);
   const editId = sharedId ?? (editOff ? `${baseId}-e` : undefined);
   const extractId = extractOff ? `${baseId}-x` : undefined;
-
-  return (
-    <SubSection title={t('preview.ways')}>
-      <Stack gap={2}>
-        <Row gap={2} wrap>
-          <Button size="sm" variant="secondary" iconEnd="external" isDisabled={!onView} aria-describedby={viewId} onPress={() => onView?.()}>{t('action.view')}</Button>
-          {canEdit ? (
-            <Button size="sm" variant="secondary" iconEnd="external" isDisabled={!onEdit} aria-describedby={editId} onPress={() => onEdit?.()}>{t('action.edit')}</Button>
-          ) : null}
-          {top}
-          {look ? <Button size="sm" variant="secondary" icon="eye" onPress={look}>{tt('action.look')}</Button> : null}
-          {extract ? (
-            <Button size="sm" variant="secondary" icon="download" isDisabled={!!extractOff} aria-describedby={extractId} onPress={extract}>{tt('action.extract')}</Button>
-          ) : null}
-        </Row>
-        {sharedOff ? <div id={sharedId}><RowNote>{sharedOff}</RowNote></div> : null}
-        {viewOff ? <div id={viewId}><RowNote>{viewOff}</RowNote></div> : null}
-        {editOff ? <div id={editId}><RowNote>{editOff}</RowNote></div> : null}
-        {extractOff ? <div id={extractId}><RowNote>{extractOff}</RowNote></div> : null}
-      </Stack>
-    </SubSection>
+  const chooseId = chooseOff ? `${baseId}-o` : undefined;
+  // Viewer and editor once: as two buttons, or tucked into the menu.
+  const ways = tucked ? (
+    <ActionMenu size="sm" label={t('preview.ways')} items={[
+      { id: 'view', label: t('action.view'), icon: 'eye', external: true, isDisabled: !onView, ...(viewWhy ? { disabledReason: viewWhy } : {}), onAction: () => onView?.() },
+      ...(canEdit ? [{ id: 'edit', label: t('action.edit'), icon: 'pen' as const, external: true, isDisabled: !onEdit, ...(editWhy ? { disabledReason: editWhy } : {}), onAction: () => onEdit?.() }] : []),
+    ]} />
+  ) : (
+    <>
+      <Button size="sm" variant="secondary" iconEnd="external" isDisabled={!onView} aria-describedby={viewId} onPress={() => onView?.()}>{t('action.view')}</Button>
+      {canEdit ? (
+        <Button size="sm" variant="secondary" iconEnd="external" isDisabled={!onEdit} aria-describedby={editId} onPress={() => onEdit?.()}>{t('action.edit')}</Button>
+      ) : null}
+    </>
   );
+
+  const row = (
+    <Stack gap={2}>
+      <Row gap={2} wrap>
+        {tucked ? null : ways}
+        {look ? <Button size="sm" variant="secondary" icon="eye" onPress={look}>{tt('action.look')}</Button> : null}
+        {extract ? (
+          <Button size="sm" variant="secondary" icon="download" isDisabled={!!extractOff} aria-describedby={extractId} onPress={extract}>{tt('action.extract')}</Button>
+        ) : null}
+        {top}
+        {choose || chooseOff ? <Button size="sm" variant="secondary" icon="programs" isDisabled={!choose} aria-describedby={chooseId} onPress={() => choose?.()}>{t('ow.openWith')}</Button> : null}
+        {tucked ? ways : null}
+      </Row>
+      {sharedOff ? <div id={sharedId}><RowNote>{sharedOff}</RowNote></div> : null}
+      {viewOff ? <div id={viewId}><RowNote>{viewOff}</RowNote></div> : null}
+      {editOff ? <div id={editId}><RowNote>{editOff}</RowNote></div> : null}
+      {extractOff ? <div id={extractId}><RowNote>{extractOff}</RowNote></div> : null}
+      {chooseOff ? <div id={chooseId}><RowNote>{chooseOff}</RowNote></div> : null}
+    </Stack>
+  );
+  // On a phone the menu says the title's words, and the file has the room.
+  return phone ? row : <SubSection title={t('preview.ways')}>{row}</SubSection>;
 }

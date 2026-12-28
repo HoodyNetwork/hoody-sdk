@@ -652,7 +652,7 @@ const wordsUnder = (menu: Locator) =>
     return { words, under };
   });
 
-// Launch an app is a picker: a press on a row picks it and the drawer's one primary, Open app, opens it. A row draws no
+// Open an app: a press on a row opens it; Space picks it and the drawer's one primary, Open app, opens it. A row draws no
 // Open and no Options button; its ⋯ menu holds Options and stands inside the row (top, bottom and end), over none of the
 // row's words. Once a row is picked, Open app is whole and inside the drawer and the window.
 async function launcher(page: Page, what: string) {
@@ -688,11 +688,11 @@ async function launcher(page: Page, what: string) {
   });
   expect((await wordsUnder(first)).under, `${what}: a menu over the name is caught`).not.toEqual([]);
   await first.evaluate((el) => el.style.removeProperty('translate'));
-  // A press picks the row; only then is there an Open app, whole and inside the drawer and the window.
+  // Space picks the row; only then is there an Open app, whole and inside the drawer and the window.
   const open = d.getByRole('button', { name: apps['pick.open'], exact: true });
   await expect(open).toHaveCount(0);
   const htop = table.getByRole('row', { name: /htop/ });
-  await htop.click();
+  await htop.press(' ');
   await expect(htop).toHaveAttribute('aria-selected', 'true');
   await expect(d.getByText(apps['pick.picked'].replace('{{name}}', 'htop'))).toBeVisible();
   await whole(page, open, d, `${what} Open app`);

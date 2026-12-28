@@ -7,6 +7,7 @@
   "server": "Sunucunuzu alın",
   "server.below": "Nasıl alacağınızı aşağıdan seçin.",
   "server.waiting":"Bekleme listesinde",
+  "server.skip":"{{state}}. Beklemek istemiyor musunuz?",
   "server.ready": "Ücretsiz sunucunuz hazır. İlk bilgisayarınızı kurmaya başlamak için sunucunuzu alın.",
   "server.done": "Sunucunuz var",
   "computer": "Bilgisayarınızı açın",

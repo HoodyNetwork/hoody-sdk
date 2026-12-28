@@ -26,7 +26,13 @@ const EXCEPTIONS: Record<string, Partial<Record<number, 'strip-no-title' | 'no-s
   // Models & keys; none opens a folder's page (whose tabs belong to that one object) or a phone
   // Automations/Knowledge screen (tabs return on phones).
   ai: { 1440: 'no-strip', 390: 'no-strip' },
+  // The Feed's strip is its head: the Feeds themselves, one tab each, with nothing above them. A phone names the open one.
+  feed: { 1440: 'strip-no-title', 390: 'no-strip' },
 };
+
+/** Pages that lie on disk and that the router leaves out (the '!../pages/<id>/page.ts' lines of app/pages.ts): no address
+ *  shows them. */
+const HELD_BACK = new Set([...fs.readFileSync(path.join(SRC, 'app', 'pages.ts'), 'utf8').matchAll(/'!\.\.\/pages\/([\w-]+)\/page\.ts'/g)].map((m) => m[1]!));
 
 /** Fixture states that show a loading placeholder on purpose (kit Skeleton): the only ones a placeholder still drawn
  *  after open() is not reported for. */
@@ -34,6 +40,7 @@ const LOADING_STATE = /(^|-)loading$/;
 
 /** One URL's bounded waits in open() (heading 15 s, strip 2.5 s, placeholder 10 s) plus load, measure and scroll. */
 const PER_URL_MS = 45_000;
+const URLS_PER_PAGE = 6;
 
 /** Shot fields that only say what to open: a shot with any other field acts first, and is not a plain view. */
 const PASSIVE = new Set(['name', 'state', 'path', 'waitForText', 'noOutcome', 'extra']);
@@ -264,13 +271,13 @@ function collect(): { targets: Target[]; problems: string[] } {
   for (const id of fs.readdirSync(pages).sort()) {
     const dir = path.join(pages, id);
     const manifest = path.join(dir, 'page.ts');
-    if (!fs.existsSync(manifest) || !sourceHas(dir, /<Tabs\b|\btabs=\{/)) continue;
+    if (HELD_BACK.has(id) || !fs.existsSync(manifest) || !sourceHas(dir, /<Tabs\b|\btabs=\{/)) continue;
     const base = /\bpath:\s*(['"])(.*?)\1/.exec(fs.readFileSync(manifest, 'utf8'))?.[2];
     if (!base) {
       problems.push(`${manifest}: no path`);
       continue;
     }
-    // Every URL as written (tab= picks a branch: Programs' apps tab is another layout), each once; a fixture state
+    // Every URL as written (tab= picks a branch, which can be another layout), each once; a fixture state
     // only for a URL no stateless shot opens, the first state named for it.
     const urls = new Map<string, Url>([[base, { url: base, state: undefined, from: 'page.ts' }]]);
     const shotsFile = path.join(dir, 'shots.ts');
@@ -372,9 +379,10 @@ const measure = (page: Page): Promise<Measured> =>
     const { tab, head } = at;
     if (gone) return { strip: true, settled: false, lost: true, tab: tab.textContent?.trim() ?? '' };
     if (!head) return { strip: true, settled, tab: tab.textContent?.trim() ?? '', tabLeft: last, head: null };
-    // The header starts where its first item does: a control drawn before the title in the same header leads it.
+    // The header starts where its first item does: a control or a picture (the page's mark, a Bot's face) drawn before the
+    // title in the same header leads it.
     const box = head.closest('header') ?? head.parentElement;
-    const lead = box && Array.from(box.querySelectorAll('button, a[href], [role=button]')).find((c) => drawn(c) && !c.contains(head) && c.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const lead = box && Array.from(box.querySelectorAll('button, a[href], [role=button], svg, img')).find((c) => drawn(c) && !c.contains(head) && c.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING);
     const headLeft = lead ? Math.min(lead.getBoundingClientRect().left, textStart(head)) : textStart(head);
     const name = lead ? `${lead.getAttribute('aria-label') ?? lead.textContent?.trim()} (before "${head.textContent?.trim().slice(0, 30)}")` : head.textContent?.trim().slice(0, 40);
     return { strip: true, settled, tab: tab.textContent?.trim() ?? '', tabLeft: last, head: name ?? '', headLeft };
@@ -408,7 +416,8 @@ const scrollCheck = (page: Page): Promise<Scrolled> =>
     const main = document.getElementById('hub-main');
     const list = main && Array.from(main.querySelectorAll('[role=tablist]')).find(drawn);
     if (!main || !list) return none;
-    if (Array.from(document.querySelectorAll('[role=dialog], [role=alertdialog]')).some(drawn)) return none;
+    const overlaid = () => Array.from(document.querySelectorAll('[role=dialog], [role=alertdialog]')).some(drawn);
+    if (overlaid()) return none;
     let bar: HTMLElement | null = null;
     for (let el: HTMLElement | null = list as HTMLElement; el && el !== main && !bar; el = el.parentElement) if (getComputedStyle(el).position === 'sticky') bar = el;
     if (!bar) return none;
@@ -451,6 +460,11 @@ const scrollCheck = (page: Page): Promise<Scrolled> =>
     for (let y = from; y <= to; y = y === to ? to + 1 : Math.min(to, y + 16)) {
       scroller.scrollTop = y;
       await frame();
+      // A drawer whose code came only now.
+      if (overlaid()) {
+        scroller.scrollTop = from;
+        return none;
+      }
       const s = bar.getBoundingClientRect();
       const v = view();
       const at = Math.round(scroller.scrollTop);
@@ -518,27 +532,35 @@ const { targets: all, problems } = collect();
 
 test('the spec reads every page that draws a strip and every shot path that opens a view', () => {
   expect(problems).toEqual([]);
-  expect(all.map((t) => t.id)).toEqual(expect.arrayContaining(['board', 'bots', 'computers', 'keys', 'programs', 'scripts']));
+  expect(all.map((t) => t.id)).toEqual(expect.arrayContaining(['board', 'bots', 'computers', 'domains', 'scripts']));
   const urls = (id: string) => all.find((t) => t.id === id)?.urls.map((u) => u.url) ?? [];
   // A constant path, literal subroutes, a helper call with a default, tab= kept, and a passive shot after acting ones.
-  expect(urls('keys')).toEqual(expect.arrayContaining(['/keys?sel=hdy_9e37.3779b1', '/keys/ssh', '/keys/shared']));
+  expect(urls('domains')).toEqual(expect.arrayContaining(['/domains?show=all&page=2', '/domains/new']));
   expect(urls('board')).toEqual(expect.arrayContaining(['/board', '/board/open/nowhere.0000/terminal-1']));
   expect(urls('bots')).toEqual(expect.arrayContaining(['/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief', '/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief&tab=link']));
-  expect(urls('programs')).toEqual(expect.arrayContaining(['/programs?tab=apps', '/programs?tab=apps&appsel=a1b2c3']));
   expect(urls('scripts')).toEqual(expect.arrayContaining(['/scripts?sel=atlas.00a1~weather.ts&tab=code', '/scripts?sel=atlas.00a1~weather.ts&list=0']));
 });
 
 for (const width of [1440, 390]) {
   for (const t of all) {
     const exception = EXCEPTIONS[t.id]?.[width];
-    test(`${t.id} at ${width}: the first tab starts at its header's inset, and a stuck strip covers none of its actions`, async ({ page }) => {
+    test(`${t.id} at ${width}: the first tab starts at its header's inset, and a stuck strip covers none of its actions`, async ({ page: first }) => {
       test.setTimeout(30_000 + t.urls.length * PER_URL_MS);
+      let page = first;
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       let compared = 0;
       const strips: string[] = [];
       const titleless: string[] = [];
       const off: string[] = [];
-      for (const u of t.urls) {
+      for (const [i, u] of t.urls.entries()) {
+        // Loads follow each other faster than the browser frees the page before: some 100 MB each, and its process dies at
+        // about 1.7 GB. A page of its own for every few addresses gives it all back.
+        if (i > 0 && i % URLS_PER_PAGE === 0) {
+          const next = await page.context().newPage();
+          await page.close();
+          page = next;
+          await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+        }
         const loaded = await open(page, u);
         const at = `${u.url}${u.state ? ` (${u.state})` : ''}`;
         // Reported whether or not a strip drew: a view still loading after the wait is a placeholder (a Suspense fallback

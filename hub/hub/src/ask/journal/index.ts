@@ -16,7 +16,7 @@ import { Recover, type CapturedRead, type Checked, type CommandEvent, type GateC
 import { Records, recordId, type ClaimResult, type FirstState, type ForkClaim, type JRec, type K1Lookup, type PutOpts, type PutResult } from './records';
 import { Settler, type Settled } from './settle';
 import { dockLockAvailable, withDockLock, type ForkHold, type ForkRef, type OpScope } from './locks';
-import { currentAccount, isWatchedKey, legacyRead, type Tri } from './storage';
+import { currentAccount, isWatchedKey, legacyRead, readStore, STOPPED_KEY, updateStore, type Tri } from './storage';
 import type { Entry, NotSent, Op, Route } from './types';
 import type { Ticket } from '@core';
 
@@ -116,6 +116,21 @@ export class Journal {
       void persist().then(ok => { if (!ok) this.entries.owe(acct, persist); });
     } else return this.entries.remove(p) === 'done';
     return true;
+  }
+  /** Create keys the person stopped tracking, in this browser (the entries live only here too, so no other device knows the start). None
+   *  while the store cannot be read: such a start is then shown once more, never hidden on a guess. */
+  stoppedCreates(): ReadonlySet<string> {
+    const cur = readStore(STOPPED_KEY);
+    return new Set(cur.s === 'ok' && cur.v && typeof cur.v === 'object' && !Array.isArray(cur.v) ? Object.keys(cur.v) : []);
+  }
+  /** The person stopped tracking the start under `k`: remembered over a page load. The entry is not touched (nothing is read, retired or
+   *  removed). Keys whose entry is gone leave the list with the next one, so it never outgrows the entries. */
+  stopCreate(k: string): void {
+    const sc = this.entries.scan(), live = sc.s === 'ok' && sc.acct === currentAccount() ? new Set(sc.entries.map((e) => e.k)) : null;
+    updateStore(STOPPED_KEY, (cur) => {
+      const was = cur.s === 'ok' && cur.v && typeof cur.v === 'object' && !Array.isArray(cur.v) ? Object.entries(cur.v as Record<string, unknown>) : [];
+      return { set: Object.fromEntries([...was.filter(([x]) => x !== k && (!live || live.has(x))), [k, this.entries.clock()]]) };
+    });
   }
   owed(): number { return this.entries.owed(); }
   /** Retries the shown account's owed settlements (one at a time). Settles nothing from an entry alone: only work this page queued from a

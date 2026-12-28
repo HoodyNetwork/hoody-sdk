@@ -98,10 +98,10 @@ function rowOf(ev: Evidence | null, spec: string): PickRow | null {
   if (!ev || !spec) return null;
   const cat = ev.catalogue.state === 'ok' ? ev.catalogue.value.cat : null;
   const claude = isClaudeSpec(spec);
-  const efforts = ev.claude?.state === 'ok' ? ev.claude.value.efforts : undefined;
+  const plans = ev.claude?.state === 'ok' ? ev.claude.value : undefined;
   const ready = providers.readinessOf(ev, spec);
   const base = { spec, label: modelLabel(cat, spec, ''), providerId: '', providerLabel: '', ready: ready === 'gone' ? ('unknown' as const) : ready, source: claude ? ('claude_code' as const) : spec.startsWith('fusion/') ? ('fusion' as const) : ('provider' as const) };
-  return pickRows([base], cat, { claudeEfforts: efforts })[0] ?? null;
+  return pickRows([base], cat, { plans })[0] ?? null;
 }
 
 /** Show the current model and the options for changing it. */

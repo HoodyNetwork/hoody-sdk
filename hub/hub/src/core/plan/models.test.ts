@@ -1,6 +1,6 @@
 // A plan's models as rows of any list, and what picking one means for a Bot: the one mapping.
 import { describe, expect, it } from 'vitest';
-import { claudeName, leadOfSpec, planModelOf, planRows, planSpec, specOfLead } from './models';
+import { claudeName, leadOfSpec, planModelOf, planPick, planRows, planSpec, planStart, specOfLead } from './models';
 
 const M = (id: string, label = id) => ({ id, label });
 
@@ -18,6 +18,22 @@ describe('a picked model and what a Bot is made with', () => {
       expect(specOfLead(leadOfSpec(spec), 'hoody-ai/hoody-free')).toBe(spec);
     }
     expect(planSpec('claude', '')).toBe('claude-code');
+  });
+});
+
+describe('the model a plan starts on while the person has picked none', () => {
+  it('Claude: the newest Claude Opus, whatever the agent names first; without one the newest Claude Sonnet; else the first', () => {
+    expect(planStart('claude', [M('claude-haiku-5-5'), M('claude-opus-5-5'), M('claude-opus-5-6'), M('claude-sonnet-5-6')])).toBe('claude-code/claude-opus-5-6');
+    expect(planStart('claude', [M('claude-haiku-5-5'), M('claude-sonnet-5-6')])).toBe('claude-code/claude-sonnet-5-6');
+    expect(planStart('claude', [M('claude-haiku-5-5')])).toBe('claude-code/claude-haiku-5-5');
+    expect(planPick('claude-code', [M('claude-haiku-5-5'), M('claude-opus-5-6')])).toBe('claude-code/claude-opus-5-6');
+  });
+
+  it('Google: the first of its short list; and none is made up where none is named', () => {
+    const google = [M('gemini-3-pro', 'Gemini 3 Pro'), M('gemini-3-flash', 'Gemini 3 Flash')];
+    expect(planStart('antigravity', google)).toBe(planRows('antigravity', google, '').short[0]!.spec);
+    for (const no of [undefined, null, []]) expect(planStart('claude', no)).toBe('');
+    expect(planPick('claude-code', [])).toBe('claude-code');
   });
 });
 

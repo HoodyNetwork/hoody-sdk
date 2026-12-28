@@ -8,7 +8,7 @@
 //     error is a refusal before anything applied; any other is_error answer may have run in part, so it settles as
 //     unknown ('pending') and the caller reads the agent back before saying either way.
 //   - A change is sent once. A lost answer is 'pending', never 'failed'.
-import { api, defineRoute, errorInfo, isRecord, outcomeOf, type CallInput, type Route, type Target } from '@core';
+import { agent, api, defineRoute, errorInfo, isRecord, outcomeOf, type CallInput, type Route, type Target } from '@core';
 
 export const sourceRoutes = {
   get: defineRoute({ method: 'GET', path: '/agents/:name/source', scope: 'agent', realm: 'realm', timeoutMs: 20000 }),
@@ -29,6 +29,8 @@ export interface Refusal {
   /** The agent refused before changing anything (a listed refusal: revision_conflict, daemon_paused). */
   notApplied: boolean;
   currentRevision: string | null;
+  /** The model does not have the thinking level in the file; `efforts`: those it takes, where the agent named them. */
+  level?: { readonly efforts?: readonly string[] };
 }
 export type Settled = { ok: true; body: unknown } | { ok: false; err: Refusal };
 
@@ -44,11 +46,14 @@ function refusal(e: unknown, change: boolean): Refusal {
   const x = isRecord(e) ? e : {};
   const d = isRecord(x.details) ? x.details : {};
   const rev = d.current_revision;
+  // Only a code core knows or the route declares is kept (errorInfo's allowlist): whatever else the server wrote in its
+  // code (or `error`) field is dropped, so it can never reach a sentence.
+  const code = (errorInfo(e).code ?? '').toLowerCase();
+  const takes = agent.refusedLevel(code, d);
   return {
     kind: outcomeOf(e, change),
-    // Only a code core knows or the route declares is kept (errorInfo's allowlist): whatever else the server wrote in its
-    // code (or `error`) field is dropped, so it can never reach a sentence.
-    code: (errorInfo(e).code ?? '').toLowerCase(),
+    code,
+    ...(takes === undefined ? {} : { level: takes ? { efforts: takes } : {} }),
     status: typeof x.status === 'number' ? x.status : 0,
     retryAfterMs: typeof x.retryAfterMs === 'number' ? x.retryAfterMs : null,
     notApplied: x.notApplied === true,

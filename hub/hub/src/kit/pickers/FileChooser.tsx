@@ -401,7 +401,7 @@ function PreviewPane({ t, file, state, onRetry, sizeText }: { t: T; sizeText: (b
                   {state.more && <div className={s.under}>{t('fc.previewMore')}</div>}
                 </>
               ) : state.kind === 'none' ? <div className={s.note}>{state.why}</div>
-                : <ErrorState size="compact" title={t('fc.previewFailed')} error={state.error} onRetry={onRetry} />}
+                : <ErrorState size="compact" className={s.previewFailed} title={t('fc.previewFailed')} error={state.error} onRetry={onRetry} />}
         </>
       )}
     </div>

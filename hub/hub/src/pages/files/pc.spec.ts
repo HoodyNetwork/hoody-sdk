@@ -7,7 +7,7 @@ import { type Locator, type Page, expect, test } from '@playwright/test';
 import { gotoHub, noSideScroll } from '@app/e2e';
 import ps from './pc/pc.strings.en.json';
 
-const PC = '/files?a=atlas.00a1&ap=%2Fsrv%2Fapp&tab=pc';
+const PC = '/files?files=old&a=atlas.00a1&ap=%2Fsrv%2Fapp&tab=pc';
 /** atlas's whole id (core/world.ts); the page shows it masked, c0a7…00a1 (a spec runs in node, so it cannot import the world). */
 const ID = 'c0a7150000000000000000a1';
 async function axeClean(page: Page) {
@@ -29,6 +29,19 @@ test('use from your PC: mount and share commands, the id masked; axe finds nothi
   await expect(page.getByRole('figure', { name: 'More commands for atlas\'s files on your PC' })).toBeVisible();
   await expect(page.getByRole('region', { name: ps['atGlance.title'] })).toContainText('atlas');
   expect(await page.locator('#hub-main').innerText()).not.toContain(ID);
+  await axeClean(page);
+});
+
+test('a PC folder into the computer (way=share): axe finds nothing, no sideways scroll on a phone', async ({ page }) => {
+  test.setTimeout(120_000);
+  await gotoHub(page, `${PC}&way=share`);
+  await expect(page.getByRole('figure', { name: 'Commands that put a PC folder into atlas' })).toBeVisible({ timeout: 30_000 });
+  await axeClean(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const copy = page.getByRole('button', { name: new RegExp(`Copy.*${ps['share.readOnly']}`) });
+  await copy.scrollIntoViewIfNeeded();
+  await expect(copy).toBeInViewport();
+  await noSideScroll(page);
   await axeClean(page);
 });
 
@@ -72,7 +85,7 @@ test.describe('Copy from the keyboard', () => {
     await gotoHub(page, `${PC}&way=share`);
     const share = page.getByRole('figure', { name: 'Commands that put a PC folder into atlas' });
     await expect(share).toBeVisible({ timeout: 30_000 });
-    expect(await copyWithEnter(page, share.getByRole('button', { name: new RegExp(`Copy.*${ps['share.readOnly']}`) }))).toBe(`hoody -c ${ID} share ~/Projects/site --read-only`);
+    expect(await copyWithEnter(page, page.getByRole('button', { name: new RegExp(`Copy.*${ps['share.readOnly']}`) }))).toBe(`hoody -c ${ID} share ~/Projects/site --read-only`);
     expect(await page.locator('#hub-main').innerText()).not.toContain(ID);
   });
 });

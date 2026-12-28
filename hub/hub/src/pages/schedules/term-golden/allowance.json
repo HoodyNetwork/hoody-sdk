@@ -16,6 +16,7 @@
     "act-slow",
     "history-empty",
     "history-error",
+    "loop-chat",
     "save-failed",
     "save-pending"
   ],

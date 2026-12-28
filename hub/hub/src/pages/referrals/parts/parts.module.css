@@ -19,11 +19,16 @@
   }
 }
 
+/* Each level takes the width its words need, the rest is shared; a level's words break only when both do not fit. */
 .path {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: auto max-content auto;
   column-gap: var(--sp-3);
   align-items: start;
+}
+
+.path > * {
+  min-inline-size: 0;
 }
 
 .pathArrow {

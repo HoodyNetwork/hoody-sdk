@@ -61,6 +61,9 @@ export interface ConvHeaderProps {
   onDetails: () => void;
   /** Below 840 the conversation has a way back to the list. */
   onBack?: () => void;
+  /** Whose chat this is, with the way to it (the AI page: the Bot a chat belongs to), at the start of the line that says where
+   *  the chat runs. That line stands at its height as soon as this is given, whether it draws something yet or not. */
+  owner?: ReactNode;
   /** The host's own buttons (Add to Board, the ⋯ menu). */
   actions?: ReactNode;
   /** The capability line; absent while the host does not know (nothing is guessed). */
@@ -73,7 +76,7 @@ export interface ConvHeaderProps {
 }
 
 /** Keep the conversation identity and controls together. */
-export function ConvHeader({ size, title, meta, detailsOpen, onDetails, onBack, actions, capability, model, onModel }: ConvHeaderProps) {
+export function ConvHeader({ size, title, meta, detailsOpen, onDetails, onBack, owner, actions, capability, model, onModel }: ConvHeaderProps) {
   const t = useStrings(strings);
   const speedId = useId();
   // Keys hidden first, then cleaned and bounded, as Details shows the same fields.
@@ -92,8 +95,9 @@ export function ConvHeader({ size, title, meta, detailsOpen, onDetails, onBack, 
         {/* Allow two lines on small screens. The tooltip always has the full title. */}
         <h2 className={s.title} dir={latinDir(shown)} translate="no" title={shown}>{shown}</h2>
         {/* Where it runs, then the model chip at the end of the same row (one header row less than a chip on its own row). */}
-        {(meta || (model && onModel)) && (
+        {(meta || owner || (model && onModel)) && (
           <div className={s.where}>
+            {owner && <div className={s.owner}>{owner}</div>}
             {meta && (
               <ul className={s.meta} aria-label={t('head.meta')}>
                 {/* The computer as a chip (a label: it does nothing on a press), its state as a dot and in words for a screen

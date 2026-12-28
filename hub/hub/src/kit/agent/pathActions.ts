@@ -46,9 +46,9 @@ export function usePathPlace(): PathPlace {
   const target = c ? targetOf(c) : null;
   const none = (why: Extract<PathCheck, { k: 'none' }>['why']): PathCheck => ({ k: 'none', why });
   // Files opens the computer the link names by its exact id (cid), and drops the ask with "can't tell which computer" when
-  // that id is not a computer of this realm (pages/files). The chat's list of computers is a hint only: nothing in it
-  // refuses the menu, a twin with the same handle included, as the exact id tells them apart.
-  const pre = !c || !target ? none('noComputer') : host!.realm !== shown ? none('otherRealm') : null;
+  // that id is not a computer of the realm shown (pages/files); All realms holds every one. The chat's list of computers is a
+  // hint only: nothing in it refuses the menu, a twin with the same handle included, as the exact id tells them apart.
+  const pre = !c || !target ? none('noComputer') : shown !== 'all' && host!.realm !== shown ? none('otherRealm') : null;
   // Files' Hub path, named as the kit's other chat links name theirs (kit/agent reads no shell page table).
   return { computer: c, target, realm: host?.realm ?? '', files: FILES, pre };
 }

@@ -20,7 +20,7 @@
 //   - Copy link and ↗ use the share address (no Board options, no token); Export writes the Board only.
 import { botKeyOf, computerState, errorInfo, save, useBotsAwaitingDecision, useCurrentComputer, useRealms, realmLabel, type WatchedBot } from '@core';
 import {
-  Band, Button, ConfirmDialog, Dialog, Skeleton, TextField, showToast, useChromeHidden, openShortcutsSheet, useIsPhone, useMedia, usePageLink, useServedPageLink, usePageShortcuts,
+  Band, Button, ConfirmDialog, Dialog, Skeleton, TextField, showToast, useChromeHidden, openShortcutsSheet, useGateArm, useIsPhone, useMedia, usePageLink, useServedPageLink, usePageShortcuts,
   useSearchParam, ActionMenu, IconButton, MenuThumb, PRESS_HOLD_MS, Splitter, cx, followPageLink, hubLanguage, useGo, type MenuAction, type MenuEntry, type MenuList, type PageShortcut, type TabsEditHandle, lazyPanel,
   closeAskDockKeepingStart,
 } from '@kit';
@@ -109,7 +109,9 @@ const realmText = (id: string, t: T): string => {
 export { ADD_WAIT_MS, TAKEN_KEEP, useAddLinks } from './addLinks';
 
 
-export function BoardView() {
+/** `plainKeys` false: the Board stands inside another page (Home), where a letter meant for that page must not close or add a
+ *  tile. Then only Escape and the Ctrl+Alt keys work, and no other key is shown. Every action keeps its button or menu row. */
+export function BoardView({ plainKeys = true }: { plainKeys?: boolean } = {}) {
   const t = useT();
   const api = useBoards();
   const adds = useAddLinks();
@@ -134,7 +136,7 @@ export function BoardView() {
     renameOpen.current = open;
   }, []);
   if (!api.ready) return <Skeleton variant="card" />;
-  return <BoardReady key={api.lockGen} api={api} adds={adds} onRenaming={onRenaming} />; // a value that stops opening drops every dialog and drag (lockGen)
+  return <BoardReady key={api.lockGen} api={api} adds={adds} onRenaming={onRenaming} plainKeys={plainKeys} />; // a value that stops opening drops every dialog and drag (lockGen)
 }
 
 /**
@@ -150,8 +152,10 @@ const SHOW_WAIT_MS = 10_000;
 
 interface DragDivider { path: Path; ratio: number; div: Split }
 
-function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks; onRenaming: (open: boolean, gen?: number) => void }) {
+function BoardReady({ api, adds, onRenaming, plainKeys }: { api: BoardsApi; adds: AddLinks; onRenaming: (open: boolean, gen?: number) => void; plainKeys: boolean }) {
   const t = useT();
+  /** A menu row's key, shown only where that key works. */
+  const cap = (key: string) => (plainKeys ? { shortcut: key } : {});
   const { state, apply } = api;
   // Never the bare name `closed`: in a browser it is window.closed when out of scope.
   const closedBoards = useClosedBoards(api);
@@ -756,7 +760,7 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
     const view = 'program' in ref ? (opens ? opens.view : startView(CATALOG, ref.program)) : undefined;
     const tile: TileKind = 'program' in ref
       ? { project: c.project_id, computer: c.id, program: ref.program, session: ref.session, ...(view !== undefined ? { view } : {}), ...(opens ? { params: opens.params } : {}) }
-      : { project: c.project_id, computer: c.id, protocol: 'http', port: ref.port, ...(ref.path !== undefined ? { path: ref.path } : {}) };
+      : { project: c.project_id, computer: c.id, protocol: 'http', port: ref.port, ...(ref.path !== undefined ? { path: ref.path } : {}), ...(ref.page !== undefined ? { page: ref.page } : {}) };
     let at: string | null = null;
     // apply, not change(): change() says a refusal once per mount; each link hears its own.
     const refused = apply((st, held) => {
@@ -835,7 +839,8 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
     // On a Board that pages, the next tile of the page takes over, so closing a tile stays on its page.
     if (!onBoardOp((b) => closeSlot(b, slot, heirOf(b, slot)), empty ? t('undo.closeEmpty') : t('undo.close', { name: i?.name ?? '' }))) return;
     showToast({ title: empty ? t('tile.closedEmpty') : i?.state === 'live' ? t('tile.closed', { name: i.name, computer: i.computerName }) : t('tile.closedIdle'), action: undoToast() });
-    say(t('live.closed'));
+    // It names the key; without it the toast says that the tile is closed and holds Undo.
+    if (plainKeys) say(t('live.closed'));
   };
   const reload = (slot: string) => setReloads((r) => ({ ...r, [slot]: (r[slot] ?? 0) + 1 }));
   // A changed terminal (Change shell): every tile of the Board shown now that still is that terminal reloads; a
@@ -932,12 +937,12 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
       ...(prog ? [{ id: 'session', icon: 'terminal' as const, label: t('tile.changeSession'), opens: true, onAction: () => setChangeFor({ slot: i.slot, step: 'session' }) } as MenuEntry] : []),
       '-',
       ...others.map((o): MenuEntry => ({ id: 'swap-' + o.slot, icon: 'arrow-right', label: t('tile.swapWith', { label: o.label }), onAction: () => swapWith(i.slot, o.slot) })),
-      { id: 'split-r', icon: 'split-right' as const, label: t('tile.splitRight'), shortcut: 'S', isDisabled: full, disabledReason: full ? t('board.full') : undefined, onAction: () => split(i.slot, 'right') },
-      { id: 'split-d', icon: 'split-down' as const, label: t('tile.splitDown'), shortcut: 'V', isDisabled: full, disabledReason: full ? t('board.full') : undefined, onAction: () => split(i.slot, 'down') },
+      { id: 'split-r', icon: 'split-right' as const, label: t('tile.splitRight'), ...cap('S'), isDisabled: full, disabledReason: full ? t('board.full') : undefined, onAction: () => split(i.slot, 'right') },
+      { id: 'split-d', icon: 'split-down' as const, label: t('tile.splitDown'), ...cap('V'), isDisabled: full, disabledReason: full ? t('board.full') : undefined, onAction: () => split(i.slot, 'down') },
       { id: 'dup', icon: 'copy' as const, label: t(prog ? 'tile.duplicate' : 'tile.duplicateSame'), isDisabled: full, disabledReason: full ? t('board.full') : undefined, onAction: () => duplicateTile(i.slot) },
-      ...(i.tile ? [{ id: 'move', icon: 'board' as const, label: t('tile.moveTo'), shortcut: 'B', opens: true, onAction: () => openMove(i.slot) } as MenuEntry] : []),
+      ...(i.tile ? [{ id: 'move', icon: 'board' as const, label: t('tile.moveTo'), ...cap('B'), opens: true, onAction: () => openMove(i.slot) } as MenuEntry] : []),
       '-',
-      ...(prog ? [{ id: 'options', icon: 'sliders' as const, label: t('tile.options'), shortcut: 'O', opens: true, onAction: () => setOptionsFor(i.slot) } as MenuEntry] : []),
+      ...(prog ? [{ id: 'options', icon: 'sliders' as const, label: t('tile.options'), ...cap('O'), opens: true, onAction: () => setOptionsFor(i.slot) } as MenuEntry] : []),
       ...(i.shareUrl ? [{ id: 'copy', icon: 'link' as const, label: t('tile.copyLink'), copy: i.shareUrl, onAction: () => undefined } as MenuEntry] : []),
       ...browserViewMenu(i, t, (next) => saveOptions(i.slot, next)),
       ...terminalMenu(i, t),
@@ -945,7 +950,7 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
       ...(browserTarget(i) ? [{ id: 'devtools', icon: 'browser' as const, label: t('tile.devtools'), opens: true, onAction: () => setDevtoolsFor(browserTarget(i)) } as MenuEntry] : []),
       ...computerLinks(i.computer, power(i.computer)),
       '-',
-      { id: 'close', icon: 'x' as const, label: t('tile.close'), shortcut: 'X', onAction: () => close(i.slot) },
+      { id: 'close', icon: 'x' as const, label: t('tile.close'), ...cap('X'), onAction: () => close(i.slot) },
     ];
   };
 
@@ -956,8 +961,18 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
     if (r?.refused === 'NOT_KNOWN') showToast({ title: t('board.unknown'), tone: 'unknown' /* noDetails: the store was accepted and its answer not seen yet (data.ts NOT_KNOWN); there is no rejection */ });
     else if (r) showToast({ title: r.refused === 'NOT_ADDED' ? t('board.notAdded') : r.refused === 'BOARDS_FULL' ? full : refusalText(r), tone: 'info' });
   };
+  // One press makes one Board: none starts while the last is still being stored, nor in the first moment after it came (a
+  // double-click's second press). After a refusal the next press counts at once.
+  const making = useRef(false);
+  const [made, setMade] = useState(0);
+  const newArmed = useGateArm(`made:${made}`);
   const createNew = () => {
-    void api.applyLocked((st, r) => createBoard(st, r, t('board.numbered', { n: st.boards.length + 1 }))).then((r) => sayLocked(r, fullRealmText));
+    if (making.current || !newArmed()) return;
+    making.current = true;
+    void api.applyLocked((st, r) => createBoard(st, r, t('board.numbered', { n: st.boards.length + 1 }))).then((r) => {
+      if (r === null) setMade((n) => n + 1);
+      sayLocked(r, fullRealmText);
+    }).finally(() => { making.current = false; });
   };
   const duplicate = (id: string) => {
     void api.applyLocked((st, r, held) => {
@@ -1078,7 +1093,7 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
       select: 'one',
       name: t('boards'),
       current: 'b-' + board.id,
-      items: state.boards.map((b, i) => ({ id: 'b-' + b.id, label: labelOf(b) + ' · ' + t('board.tileCount', { count: filledCount(b) }), ...(phone || i > 8 ? {} : { shortcut: String(i + 1) }), onAction: () => switchTo((st) => setActiveBoard(st, b.id)) })),
+      items: state.boards.map((b, i) => ({ id: 'b-' + b.id, label: labelOf(b) + ' · ' + t('board.tileCount', { count: filledCount(b) }), ...(phone || i > 8 ? {} : cap(String(i + 1))), onAction: () => switchTo((st) => setActiveBoard(st, b.id)) })),
     },
     { id: 'make', items: [{ id: 'new', icon: 'plus' as const, label: t('board.new'), isDisabled: boardsFull, disabledReason: boardsFull ? fullRealmText : undefined, onAction: createNew }] },
     {
@@ -1162,8 +1177,8 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
     {
       id: 'tidy',
       items: [
-        { id: 'equalise', icon: 'columns' as const, label: t('layout.equalise'), shortcut: '=', onAction: () => onBoardOp(equaliseBoard, t('undo.equalise')) },
-        { id: 'undo', icon: 'reply' as const, label: api.undoLabel ? t('layout.undoWhat', { what: api.undoLabel }) : api.undoStale ? t('layout.undoStale') : t('layout.undo'), shortcut: 'U', isDisabled: !api.undoLabel, disabledReason: !api.undoLabel && !api.undoStale ? t('layout.nothingToUndo') : undefined, onAction: () => api.undo() },
+        { id: 'equalise', icon: 'columns' as const, label: t('layout.equalise'), ...cap('='), onAction: () => onBoardOp(equaliseBoard, t('undo.equalise')) },
+        { id: 'undo', icon: 'reply' as const, label: api.undoLabel ? t('layout.undoWhat', { what: api.undoLabel }) : api.undoStale ? t('layout.undoStale') : t('layout.undo'), ...cap('U'), isDisabled: !api.undoLabel, disabledReason: !api.undoLabel && !api.undoStale ? t('layout.nothingToUndo') : undefined, onAction: () => api.undo() },
       ],
     },
   ];
@@ -1439,10 +1454,11 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
     { ...tiles, palette: false, key: 'KeyB', mods: ['ctrl', 'alt'], whileTyping: true, label: t('key.leave'), run: () => { if (inside) { setInside(null); focusSurface(); } else enterTile(board.active); } },
     { ...tiles, key: 'Enter', label: t('key.enter'), run: () => enterTile(board.active) },
     { ...tiles, key: 'z', label: t('key.max'), run: () => toggleMaximise(board.active) },
-    { ...tiles, key: 'n', label: t('key.add'), run: addProgram },
-    { ...tiles, key: 's', label: t('key.splitRight'), enabled: !full, run: () => split(board.active, 'right') },
-    { ...tiles, key: 'v', label: t('key.splitDown'), enabled: !full, run: () => split(board.active, 'down') },
-    { ...tiles, key: 'x', label: t('key.close'), enabled: hasTile || boardSlots(board).length > 1, run: () => close(board.active) },
+    // Held down, a key that adds, splits or closes counts once: each repeat would take the next tile.
+    { ...tiles, key: 'n', label: t('key.add'), once: true, run: addProgram },
+    { ...tiles, key: 's', label: t('key.splitRight'), enabled: !full, once: true, run: () => split(board.active, 'right') },
+    { ...tiles, key: 'v', label: t('key.splitDown'), enabled: !full, once: true, run: () => split(board.active, 'down') },
+    { ...tiles, key: 'x', label: t('key.close'), once: true, enabled: hasTile || boardSlots(board).length > 1, run: () => close(board.active) },
     { ...tiles, key: 'r', label: t('key.reload'), enabled: hasTile, run: () => reload(board.active) },
     { ...tiles, key: 'b', label: t('key.moveTo'), enabled: hasTile, run: () => openMove(board.active) },
     { ...tiles, key: 'o', label: t('key.options'), enabled: isProgramTile(board.tiles[board.active]), run: () => setOptionsFor(board.active) },
@@ -1458,7 +1474,7 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
     { ...tiles, key: 'f', label: t('key.focus'), run: () => setFocus((f) => !f) },
     { ...tiles, palette: false, key: 'Escape', label: t('key.escape'), enabled: !!board.max && !focus, run: () => toggleMaximise(board.active) },
   ];
-  usePageShortcuts(keys);
+  usePageShortcuts(plainKeys ? keys : keys.filter((k) => k.key === 'Escape' || (k.mods?.includes('ctrl') && k.mods.includes('alt'))));
 
   // ---- render ----
   const tabItems = state.boards.map((b) => ({ id: b.id, label: labelOf(b) }));
@@ -1519,7 +1535,7 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
                 active={active}
                 hidden={hidden}
                 only={boardSlots(board).length === 1}
-                keys
+                keys={plainKeys}
                 addKey={i.slot === firstEmpty}
                 pickerOpen={pickerFor === i.slot}
                 onPickerOpen={(o) => { showPicker(o ? i.slot : null); if (!o) setSshPrefill(null); }}
@@ -1549,7 +1565,7 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
               reloadKey={reloads[i.slot] ?? 0}
               frameState={frameStates[i.slot] ?? 'loading'}
               frameRef={(f) => { frames.current.set(i.slot, f); }}
-              keys
+              keys={plainKeys}
               menu={tileMenu(i)}
               menuOpen={menuFor === i.slot}
               onMenuOpen={(o) => setMenuFor(o ? i.slot : null)}
@@ -1572,7 +1588,7 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
               onSession={isProgramTile(i.tile) ? () => setChangeFor({ slot: i.slot, step: 'session' }) : undefined}
               onLaunchPlaced={(place) => {
                 const tile = i.tile;
-                if (place.kind === 'port' && isPortTile(tile)) replaceTile(tile.tid, { ...tile, port: place.port, path: place.path });
+                if (place.kind === 'port' && isPortTile(tile)) { const { page: _page, ...plain } = tile; replaceTile(tile.tid, { ...plain, port: place.port, path: place.path }); }
                 if (place.kind !== 'port' && isProgramTile(tile)) replaceTile(tile.tid, { ...tile, program: place.kind, session: place.session });
               }}
               onOpenedConv={(ref, name) => replaceTile(i.tile?.tid, convTile(hubOrigin(), ref, name))}
@@ -1691,7 +1707,6 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
       )}
       {/* The strip is a bar only; the tile area stays in one place whether it shows or not (focus mode, phones), so
           toggling focus never remounts a frame. */}
-      {!(phone || focus) && <div className={s.stripAir} aria-hidden="true" />}
       {!(phone || focus) && (
         <Strip
           items={tabItems}
@@ -1713,6 +1728,7 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
           boardMenuOpen={boardMenu}
           onBoardMenuOpen={onBoardMenu}
           onFocus={() => setFocus(true)}
+          plainKeys={plainKeys}
           endSlot={castSlot}
           dropTarget={drag?.on ? drag.strip : null}
           add={filled === 0 && boardSlots(board).length === 1 ? null : { onPress: addProgram, reason: full && !boardSlots(board).some((x) => !board.tiles[x]) ? t('board.full') : null }}
@@ -1720,7 +1736,7 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
       )}
       <span ref={holdCast} hidden />
       {castNode && createPortal(<Broadcast computers={comps.rows} read={comps} area={areaRef} shown={!(phone || focus)} restoreFocus={focusSurface} />, castNode)}
-      <div className={cx(s.tabsPanel, !(phone || focus) && s.underStrip)}>{area}</div>
+      <div className={cx(s.tabsPanel, !(phone || focus) && s.underStrip, !(phone || focus) && board.mode !== 'scroll' && s.endRoom)}>{area}</div>
       {chips}
       <DockWatch onChange={onDock} />
       {/* A line said again (the same words for a newer gate) is a new node, so it is announced again (sayAgain). */}

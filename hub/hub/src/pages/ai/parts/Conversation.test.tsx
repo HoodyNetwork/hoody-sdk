@@ -335,7 +335,7 @@ describe('the open chat', () => {
     expect(read.target?.container.id).toBe(atlas.id);
   });
 
-  it('Details holds Session: opening it reads this chat\'s settings on its computer and the agents list once, and not before (the header reads the model once)', async () => {
+  it('Details holds Session: opening it reads this chat\'s settings on its computer and the agents list once, and not before (the header reads the model once, the message box the thinking level once)', async () => {
     provideActiveConversations(provider().p);
     await open(chat());
     await screen.findByText('Round the cart total half up, please.');
@@ -343,15 +343,15 @@ describe('the open chat', () => {
     const sessionTab = await screen.findByRole('tab', { name: /session/i });
     const settingsRead = (r: { method: string; path: string }) => r.method === 'GET' && r.path.endsWith(`/sessions/${SID}`);
     expect(sent.some((r) => r.method === 'GET' && /\/agents(\?|$)/.test(r.path))).toBe(false);
-    // Before Session opens, only the header's model chip has read the chat (once, while Details was closed).
-    await waitFor(() => expect(sent.filter(settingsRead)).toHaveLength(1));
+    // Before Session opens, only the header's model chip and the message box's thinking level have read the chat (each once, while Details was closed).
+    await waitFor(() => expect(sent.filter(settingsRead)).toHaveLength(2));
     fireEvent.click(sessionTab);
     expect(await screen.findByRole('group', { name: sessionStrings['st.title'] })).toBeInTheDocument();
     await waitFor(() => expect(sent.some((r) => r.method === 'GET' && r.path.endsWith(`/sessions/${SID}`) && r.target?.container.id === atlas.id)).toBe(true));
     await waitFor(() => expect(sent.filter((r) => r.method === 'GET' && /\/agents(\?|$)/.test(r.path))).toHaveLength(1));
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); }); // a later duplicate read would land here
     expect(sent.filter((r) => r.method === 'GET' && /\/agents(\?|$)/.test(r.path))).toHaveLength(1);
-    expect(sent.filter(settingsRead)).toHaveLength(3); // the header's model read, then the same route once for the settings (readSettings) and once for the live state (readLive); none repeated
+    expect(sent.filter(settingsRead)).toHaveLength(4); // the header's model read and the message box's level read, then the same route once for the settings (readSettings) and once for the live state (readLive); none repeated
     expect(sent.filter((r) => r.method !== 'GET')).toEqual([]); // reading changes nothing
   });
 
@@ -630,24 +630,26 @@ describe('a chat on another computer than the top bar\'s', () => {
     expect(screen.getByText('Round the cart total half up, please.')).toBeInTheDocument();
   });
 
-  it('a stopped computer whose server ended: the band offers no Start, only Open computer', async () => {
+  it('a stopped computer whose server ended: the band says why and offers no Start, only Open computer', async () => {
     const startComputer = vi.fn();
     const ended: ConvSnapshot = { ...SNAP, facts: { ...FACTS, reach: 'unreachable', state: 'loading', turn: false, gate: 'none' }, gates: [], computer: { k: 'stopped', expired: true } };
     const { p } = provider(ended, { more: { startComputer } });
     provideActiveConversations(p);
     await open(chat(CEDAR_HANDLE));
-    expect(await screen.findByText(fill(strings['conv.at.stopped'], { computer: 'cedar' }))).toBeInTheDocument();
+    expect(await screen.findByText(fill(strings['conv.at.expired'], { computer: 'cedar' }))).toBeInTheDocument();
+    expect(screen.queryByText(fill(strings['conv.at.stopped'], { computer: 'cedar' }))).toBeNull();
     expect(screen.getByRole('button', { name: strings['conv.at.open'] })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: fill(strings['conv.at.start'], { computer: 'cedar' }) })).toBeNull();
     expect(startComputer).not.toHaveBeenCalled();
   });
 
-  it('its server ended and nothing of the chat was read: the source\'s own line, never a promise that it shows once the computer answers', async () => {
-    const over = 'cedar has expired.';
+  it('its server ended and nothing of the chat was read: the band says why, once, and the chat that its messages can\'t be shown any more', async () => {
+    const over = fill(strings['conv.at.expired'], { computer: 'cedar' });
     const ended: ConvSnapshot = { ...SNAP, facts: { ...FACTS, reach: 'unreachable', state: 'loading', turn: false, gate: 'none' }, gates: [], computer: { k: 'stopped', expired: true }, blocks: [{ k: 'line', key: 'reach', text: over, tone: 'muted' }] };
     provideActiveConversations(provider(ended).p);
     await open(chat(CEDAR_HANDLE));
-    expect(await screen.findByText(over)).toBeInTheDocument();
+    expect(await screen.findByText(strings['conv.at.never'])).toBeInTheDocument();
+    expect(screen.getAllByText(over), 'said once, in the band').toHaveLength(1);
     expect(screen.queryByText(fill(strings['conv.at.later'], { computer: 'cedar' }))).toBeNull();
   });
 
@@ -713,6 +715,53 @@ describe('a chat on another computer than the top bar\'s', () => {
     fireEvent.click(screen.getByRole('button', { name: strings['conv.at.retry'] }));
     expect(reopen).toHaveBeenCalledTimes(1);
     expect(ops.send).not.toHaveBeenCalled();
+  });
+
+  // A chat that is not there is no new chat: its heading says it was not found, and there is no field to write in.
+  describe('the heading and the field of a chat that cannot be read', () => {
+    const away = (reach: CapFacts['reach'], more: Partial<ConvSnapshot> = {}): ConvSnapshot => ({ ...SNAP, facts: { ...FACTS, reach, state: 'loading', turn: false, gate: 'none' }, title: null, gates: [], blocks: [{ k: 'line', key: 'reach', text: 'why', tone: 'bad' }], ...more });
+    const missing = away('missing', { computer: { k: 'unreachable', chat: true } });
+    // The Bot's own chat is in no list, so no list row lends a title. A read of the chat's row answers "not found".
+    const NOT_THERE = 's-not-there';
+    const title = () => screen.getByRole('heading', { level: 2 }).textContent;
+
+    it('it is not there: "Chat not found", and no field to write in', async () => {
+      provideActiveConversations(provider(missing).p);
+      await open(chat(CEDAR_HANDLE, NOT_THERE));
+      expect(await screen.findByRole('heading', { level: 2, name: strings['conv.title.missing'] })).toBeInTheDocument();
+      expect(screen.queryByRole('textbox')).toBeNull();
+    });
+
+    it('its agent does not answer: not called new, and the field stays (it may be back)', async () => {
+      provideActiveConversations(provider(away('unreachable', { computer: { k: 'unreachable' } })).p);
+      await open(chat(CEDAR_HANDLE, NOT_THERE));
+      await screen.findByText(fill(strings['conv.at.unreachable'], { computer: 'cedar' }));
+      expect(title()).toBe(strings['conv.title.unread']);
+      expect(screen.getAllByRole('textbox').length).toBeGreaterThan(0);
+    });
+
+    it('a title that is known stands', async () => {
+      provideActiveConversations(provider({ ...missing, title: 'Draft reply to a reader' }).p);
+      await open(chat(CEDAR_HANDLE, NOT_THERE));
+      expect(await screen.findByRole('heading', { level: 2, name: 'Draft reply to a reader' })).toBeInTheDocument();
+    });
+
+    it('it was there a moment ago: the field and what is written in it stay', async () => {
+      const { p, set } = provider({ ...SNAP, facts: { ...FACTS, state: 'idle', turn: false, gate: 'none' }, gates: [] });
+      provideActiveConversations(p);
+      await open(chat(CEDAR_HANDLE, NOT_THERE));
+      const box = (await screen.findAllByRole('textbox'))[0]!;
+      await userEvent.type(box, 'half a word');
+      set(missing);
+      expect(await screen.findByText(fill(strings['conv.at.noSource'], { computer: 'cedar' }))).toBeInTheDocument();
+      expect(screen.getAllByRole('textbox')[0]!.textContent).toContain('half a word');
+    });
+
+    it('a chat that answers and has no title yet is a new chat, as before', async () => {
+      provideActiveConversations(provider({ ...SNAP, title: null }).p);
+      await open(chat(CEDAR_HANDLE, NOT_THERE));
+      expect(await screen.findByRole('heading', { level: 2, name: head['head.untitled'] })).toBeInTheDocument();
+    });
   });
 
   it('the top bar\'s own computer chat draws the same chip (its state from the list) and no recovery band', async () => {
@@ -1249,6 +1298,23 @@ describe('sending, stopping and deciding on /ai/c', () => {
     expect(h.ops.send.mock.calls[1]![0]).toEqual({ text: 'Now add a test for it.', inBox: expect.any(Function) });
     await waitFor(() => expect(box().value).toBe(''));
     expect(screen.queryByText(strings['conv.send.notSent'])).toBeNull();
+  });
+
+  it('after a refusal, Send it now is there only while the box holds that text: another message goes by Send alone', async () => {
+    const h = provider(IDLE, { ops: { send: vi.fn<Ops['send']>(async () => ({ k: 'refused', code: 'not_sent' })) } });
+    provideActiveConversations(h.p);
+    await open(chat());
+    await screen.findByText('Round the cart total half up, please.');
+    type('Now add a test for it.');
+    await act(async () => { fireEvent.click(sendButton()); });
+    expect(await screen.findByRole('button', { name: strings['conv.send.again'] })).toBeInTheDocument();
+    type('Something else.');
+    expect(screen.queryByRole('button', { name: strings['conv.send.again'] })).toBeNull();
+    // The line stays: that message did not go.
+    expect(screen.getByText(strings['conv.send.notSent'])).toBeInTheDocument();
+    type('Now add a test for it.');
+    expect(screen.getByRole('button', { name: strings['conv.send.again'] })).toBeInTheDocument();
+    expect(h.ops.send).toHaveBeenCalledTimes(1);
   });
 
   it('an unknown outcome says "may have gone through", offers only Stop tracking, and nothing can send that text again', async () => {
@@ -2215,7 +2281,7 @@ describe('Auto-approve this reply in the Send menu', () => {
     expect(h.ops.send).toHaveBeenCalledTimes(2);
     expect(h.ops.send.mock.calls[1]).toEqual([{ text: 'Fix the tests.', inBox: expect.any(Function) }, { autoApproveTurn: true }]);
   });
-  it('text edited after an auto refusal: Send it now sends it plain; auto is never inherited by other text', async () => {
+  it('text edited after an auto refusal: Send it now goes, and Send sends it plain; auto is never inherited by other text', async () => {
     const h = provider(IDLE, { ops: { send: vi.fn<Ops['send']>(async () => ({ k: 'refused', code: 'auto_turn_unavailable' })) } });
     provideActiveConversations(h.p);
     await open(chat());
@@ -2224,13 +2290,14 @@ describe('Auto-approve this reply in the Send menu', () => {
     await act(async () => { fireEvent.click(await pick()); });
     expect(await screen.findByText(strings['conv.send.notSent'])).toBeInTheDocument();
     type('Delete the database.');
+    expect(screen.queryByRole('button', { name: strings['conv.send.again'] })).toBeNull();
     h.ops.send.mockImplementation(async () => DONE);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: strings['conv.send.again'] })); });
+    await act(async () => { fireEvent.click(sendButton()); });
     expect(h.ops.send).toHaveBeenCalledTimes(2);
     expect(h.ops.send.mock.calls[1]![0]).toEqual({ text: 'Delete the database.', inBox: expect.any(Function) });
     expect(h.ops.send.mock.calls[1]![1], 'edited text goes plain').toBeUndefined();
   });
-  it('text edited while the auto send is pending, then refused: Send it now sends the new text plain', async () => {
+  it('text edited while the auto send is pending, then refused: no Send it now, and Send sends the new text plain', async () => {
     let refuse!: () => void;
     const h = provider(IDLE, { ops: { send: vi.fn<Ops['send']>(() => new Promise((r) => { refuse = () => r({ k: 'refused', code: 'auto_turn_unavailable' }); })) } });
     provideActiveConversations(h.p);
@@ -2243,8 +2310,9 @@ describe('Auto-approve this reply in the Send menu', () => {
     await act(async () => { refuse(); });
     expect(await screen.findByText(strings['conv.send.notSent'])).toBeInTheDocument();
     expect(box().value).toBe('Delete the database.');
+    expect(screen.queryByRole('button', { name: strings['conv.send.again'] })).toBeNull();
     h.ops.send.mockImplementation(async () => DONE);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: strings['conv.send.again'] })); });
+    await act(async () => { fireEvent.click(sendButton()); });
     expect(h.ops.send).toHaveBeenCalledTimes(2);
     expect(h.ops.send.mock.calls[1]![0]).toEqual({ text: 'Delete the database.', inBox: expect.any(Function) });
     expect(h.ops.send.mock.calls[1]![1], 'text written while pending goes plain').toBeUndefined();

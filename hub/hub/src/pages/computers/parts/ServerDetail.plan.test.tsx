@@ -73,7 +73,7 @@ const factOf = (list: HTMLElement, label: string): string | null => {
 /** No row or word of the host's hardware anywhere in the panel. */
 const expectNoHostHardware = () => {
   const text = document.body.textContent ?? '';
-  expect(text).not.toMatch(/Xeon|Processor|threads|Machine|Hardware|Addresses|IPv4|1 Gbps|unmetered|NVMe|256 GB|Disks/);
+  expect(text).not.toMatch(/Xeon|Processor|threads|Machine|Hardware|Addresses|IPv4|1 Gbps|unmetered|NVMe|256\sGB|Disks/);
 };
 
 beforeEach(() => {
@@ -93,8 +93,8 @@ describe('server panel: a shared plan is sized by its plan limits', () => {
     expect(labels).toEqual(['Computers', 'vCPU', 'Memory', 'Disk', 'Disk speed', 'Network', 'Snapshots per computer', 'Custom computer URLs', 'Bot URLs', 'Free AI']);
     expect(factOf(list, 'Computers')).toBe('8');
     expect(factOf(list, 'vCPU')).toBe('4');
-    expect(factOf(list, 'Memory')).toBe('8 GB');
-    expect(factOf(list, 'Disk')).toBe('80 GB');
+    expect(factOf(list, 'Memory')).toBe('8\u00a0GB');
+    expect(factOf(list, 'Disk')).toBe('80\u00a0GB');
     expect(factOf(list, 'Disk speed')).toBe('200 MiB/s read, 100 MiB/s write');
     expect(factOf(list, 'Network')).toBe('500 Mbps');
     expect(factOf(list, 'Free AI')).toBe('Plus 4×');

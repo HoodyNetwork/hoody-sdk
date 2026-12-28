@@ -17,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
-import { coreBarrelFor, hubDesignerFor, hubFixturesFor, hubReadyThemesFor } from './vite.modes';
+import { coreBarrelFor, hubBoardPairFor, hubDesignerFor, hubFixturesFor, hubReadyThemesFor } from './vite.modes';
 import { configDefaults } from 'vitest/config';
 import { creditedStylesheets } from './scripts/build-credits.ts';
 import { drawingProblems } from './scripts/build-drawings.ts';
@@ -189,6 +189,7 @@ export const KIT_IMPURE: readonly string[] = [
   'kit/theme/v3/text.ts',
   'kit/theme/v3/tiles.ts',
   'kit/theme/v3/walk.ts',
+  'kit/widgets/AgentHintParts.tsx',
   'kit/widgets/Chart.pure.ts',
   'kit/widgets/figures.pure.ts',
 ];
@@ -795,6 +796,8 @@ export default defineConfig(({ command, mode }) => {
     // The account's ready-made theme (Theme rows, the account's theme read and drawn): on (vite.modes.ts); off only for
     // a HUB_READY_THEMES=0 build, which draws the shell and account menu as a Hub without ready-made themes.
     __HUB_READY_THEMES__: JSON.stringify(hubReadyThemesFor(command, mode)),
+    // The switch board_pair (kit/boardPair.ts): off (vite.modes.ts); on only for a HUB_BOARD_PAIR=1 build or dev server.
+    __HUB_BOARD_PAIR__: JSON.stringify(hubBoardPairFor(command, mode)),
     __HUB_PAGE__: JSON.stringify(process.env.HUB_PAGE ?? ''),
   };
   // The module cache is opt-in: on only with HUB_FS_CACHE=1 and when its

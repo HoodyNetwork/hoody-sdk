@@ -9,11 +9,12 @@ import { FreePlanAvailability, useServerStep } from '@kit';
 // landed. Once Create is pressed the wizard is locked: no step changes, no second realm from the same press.
 // Switching to the new realm is the shell's (a ?realm= link): pages never switch realms.
 import {
-  AnatomySection, Band, Button, ComputerLetter, ComputerStatePill, ConfirmDialog, DataTable, DetailPage, ErrorDetails, ErrorState, errorSentence, useErrorInfo, Facts, Form, IconMark, InlineActions, LeaveGuard, NoAccessState, Outcome, ReasonButton, Row, RowNote, StatusPill,
+  AnatomySection, Band, Beside, Button, ComputerLetter, ComputerStatePill, ConfirmDialog, DataTable, DetailPage, ErrorDetails, ErrorState, errorSentence, useErrorInfo, Facts, Form, InlineActions, LeaveGuard, NoAccessState, Outcome, ReasonButton, Row, RowNote, StatusPill,
   Monogram, Stack, StepList, SubSection, TextField, WizardFooter, WizardPage, createColumnHelper, followPageLink, useDataView, useGo, useIsPhone, usePageLink, useServedPageLink, useShellData, useStrings, useWizardStep, type OutcomeLike,
 } from '@kit';
 import { REALM_LIMIT_CODE, REALM_PALETTE, computerShownState, foldRealmAlias, hostEnv, loadRealms, realmLabel, useCan, useRealmCap, useRealms, validateRealmAliases, type RealmColor } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNewComputer } from '../computers/links';
 import { liveIo, useAllComputers, useNames, useSetRealms } from './data';
 import { pageFaq } from './faq';
 import { computersIn } from './links';
@@ -119,7 +120,8 @@ export default function NewRealmPage() {
 
   const header = {
     title: t('title'), subtitle: t('subtitle'),
-    leading: check?.ok ? <Monogram name={check.alias} size="lg" tint={color} /> : <IconMark icon="realm" size="md" />,
+    // Once the realm has a name the head is about that one realm: its letter in its colour, in the same box as the page's picture.
+    ...(check?.ok ? { leading: <Monogram name={check.alias} size="lg" tint={color} /> } : {}),
   };
   const realmName = (id: string) => {
     const n = realmLabel(id);
@@ -146,6 +148,15 @@ export default function NewRealmPage() {
   const view = useDataView({ rows: picker.rows, columns, getRowId: (r: PickRow) => r.id, search: (r: PickRow) => [r.name, r.project, r.server, ...r.realms.map(realmName)], isLoading: picker.loading, error: picker.error ?? undefined });
   const rows = picker.rows;
   const chosen = useMemo(() => (rows ?? []).filter((r) => view.selected.has(r.id)), [rows, view.selected]);
+  // A computer made over step 2: the name, the colour and the picks stay, and it is picked as soon as the list has it.
+  const [made, setMade] = useState<string | null>(null);
+  const adding = useNewComputer((id) => { setMade(id); picker.refetch(); }, !run);
+  const { selected, setSelected } = view;
+  useEffect(() => {
+    if (made === null || !rows?.some((r) => r.id === made)) return;
+    setSelected(new Set([...selected, made]));
+    setMade(null);
+  }, [made, rows, selected, setSelected]);
   const colorsById = useMemo(() => new Map((rows ?? []).map((r) => [r.id, r.color])), [rows]);
 
   if (!account || realms.pinned !== null) {
@@ -249,7 +260,7 @@ export default function NewRealmPage() {
         icon: 'computer' as const,
         title: t('pick.emptyTitle'),
         body: t('pick.emptyBody'),
-        ...(computersPage ? { learn: { id: 'get-computer', label: t('pick.getComputer'), href: `${computersPage.href}?get=1` } } : {}),
+        ...(adding.add ? { action: { id: 'get-computer', label: t('pick.getComputer'), icon: 'plus' as const, onPress: adding.add.onPress } } : {}),
       }
     : READY;
   const computersStep = (
@@ -283,7 +294,12 @@ export default function NewRealmPage() {
           selectable="pick"
           fill={false}
           countLabel={(n) => t('pick.count', { count: n })}
-          {...(isBrowser && listed.length > 0 ? { toolbarEnd: <Button size="sm" onPress={toggleAll}>{view.isFiltered ? (allPicked ? t('pick.clearShown') : t('pick.selectShown')) : allPicked ? t('pick.clearAll') : t('pick.selectAll')}</Button> } : {})}
+          toolbarEnd={
+            <>
+              {isBrowser && listed.length > 0 ? <Button size="sm" onPress={toggleAll}>{view.isFiltered ? (allPicked ? t('pick.clearShown') : t('pick.selectShown')) : allPicked ? t('pick.clearAll') : t('pick.selectAll')}</Button> : null}
+              {adding.add ? <Button literal size="sm" icon="plus" onPress={adding.add.onPress}>{adding.add.label}</Button> : null}
+            </>
+          }
           sortParam={false}
           noViewMenu
         />
@@ -394,6 +410,7 @@ export default function NewRealmPage() {
         {current === 2 && reviewStep}
       </Form>
     </WizardPage>
+    <Beside panel={adding.panel} />
     </>
   );
 }

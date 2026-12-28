@@ -1,6 +1,6 @@
 // The summary above the full-width list: computers by state, servers, and the slots left (kit StatStrip, 56 px). The slots
 // item carries the room upgrade.
-import { Link, StatStrip as KitStatStrip, UpgradeLink, useStrings } from '@kit';
+import { keepUnits, Link, StatStrip as KitStatStrip, UpgradeLink, useStrings } from '@kit';
 import { links as billingLinks } from '../../billing/links';
 import { selOf, serverKey, stateGroup, stripSplit } from '../logic';
 import { links } from '../links';
@@ -30,11 +30,11 @@ export function StatStrip({ computers, servers }: { computers: Computer[]; serve
           status: 'danger' as const,
           label: t('filter.state.problems'),
           value: problems.length,
-          detail: <Link variant="nav" href={single ? links.item(selOf(single)) : `${links.list}?state=problems`}>
+          detail: <Link variant="nav" href={single ? links.item(selOf(single)) : links.problems}>
             {single ? t('strip.review', { name: single.name }) : t('strip.reviewAll')}
           </Link>,
         }] : []),
-        { icon: 'computer', label: t('strip.computers'), value: computers.length, detail: stripSplit(computers, t) },
+        { icon: 'computer', label: t('strip.computers'), value: computers.length, detail: keepUnits(stripSplit(computers, t)) },
         { icon: 'server', label: t('strip.servers'), value: names.size, detail: <Link variant="nav" href={links.servers}>{t('strip.viewServers')}</Link> },
         ...(slots.max > 0
           ? [

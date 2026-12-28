@@ -1,6 +1,7 @@
 // A half-written entry is never lost without a question: an address of this same page without the drawer (the command
-// palette's "Vault") asks "Discard changes?", as Close does, for New and for Replace. Nothing typed, a save under way
-// and a realm switch ask nothing, as before. The web only: a terminal's open drawer keeps Ctrl+K from the palette.
+// palette's "Vault") asks "Discard changes?", as Close does, for New and for Replace. During a save the drawer stays, so a
+// save that is refused keeps what was typed. Nothing typed and a realm switch ask nothing, as before. The web only: a
+// terminal's open drawer keeps Ctrl+K from the palette.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, reply } from '@core';
@@ -77,6 +78,36 @@ describe('an entry half written, and this page without the drawer', () => {
     await waitFor(noAsk, SLOW);
     await valueKept();
   });
+
+  it('while it is being saved: the drawer stays, and a save that was refused keeps name and value', { timeout: 60000 }, async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((res) => (release = res));
+    let on = false;
+    let reads = 0;
+    // The save's own fresh read of the list waits, then fails; the page's list is in by then.
+    const rule = reply(routes.list, async () => {
+      reads++;
+      await gate;
+      return answers.refused(503, 'SERVICE_UNAVAILABLE');
+    }, { when: () => on });
+    const r = await renderPage(page, { path: '/vault?edit=new', realm: REALM_A, rules: [rule] });
+    try {
+      await userEvent.type(await name(), NAME);
+      await userEvent.type(await value(), VALUE);
+      on = true;
+      await press(strings['edit.save']);
+      await waitFor(() => expect(reads).toBeGreaterThan(0), SLOW);
+      await go(r, '/vault');
+      expect(search(r)).toMatchObject({ edit: 'new' });
+      noAsk();
+    } finally {
+      release();
+    }
+    expect(await screen.findByText(strings['notSent.unread'], undefined, SLOW)).toBeInTheDocument();
+    expect(await name()).toHaveValue(NAME);
+    await valueKept();
+    expect(puts()).toEqual([]);
+  });
 });
 
 describe('what asks nothing, as before', () => {
@@ -86,32 +117,6 @@ describe('what asks nothing, as before', () => {
     await go(r, '/vault');
     await closed();
     noAsk();
-  });
-
-  it('a save under way: the drawer closes', { timeout: 60000 }, async () => {
-    let release!: () => void;
-    const gate = new Promise<void>((res) => (release = res));
-    let on = false;
-    let reads = 0;
-    // The save's own fresh read of the list waits; the page's list is in by then.
-    const rule = reply(routes.list, async () => {
-      reads++;
-      await gate;
-      return answers.ok({ statusCode: 200, data: [] });
-    }, { when: () => on && reads === 0 });
-    const r = await renderPage(page, { path: '/vault?edit=new', realm: REALM_A, rules: [rule] });
-    try {
-      await userEvent.type(await name(), NAME);
-      await userEvent.type(await value(), VALUE);
-      on = true;
-      await press(strings['edit.save']);
-      await waitFor(() => expect(reads).toBe(1), SLOW);
-      await go(r, '/vault');
-      await closed();
-      noAsk();
-    } finally {
-      release();
-    }
   });
 
   it('a realm switch: the drawer closes', { timeout: 60000 }, async () => {

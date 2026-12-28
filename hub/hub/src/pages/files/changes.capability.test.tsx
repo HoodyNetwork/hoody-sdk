@@ -28,11 +28,11 @@ describe('changes turned off between render and send', () => {
     await renderPage(page, { path: '/files?a=atlas.00a1&ap=%2Fhome%2Fada' });
     const pane = await screen.findByRole('region', { name: strings['pane.a'] });
     await within(pane).findByRole('table', { name: fill(strings['table.label'], { name: 'atlas' }) });
-    const newFolder = within(pane).getByRole('button', { name: strings['action.newFolder'] });
+    const newFolder = screen.getByRole('button', { name: strings['action.newFolder'] });
     expect(newFolder).toBeEnabled();
     expect(newFolder).not.toHaveAttribute('aria-disabled', 'true');
-    // New folder and Upload are as tall as the bar's other controls (32 px): never the small button.
-    for (const b of [newFolder, within(pane).getByRole('button', { name: 'Upload' })]) expect(b).not.toHaveClass('sm');
+    // New folder and Upload are as tall as the header's other controls: never the small button.
+    for (const b of [newFolder, screen.getByRole('button', { name: 'Upload' })]) expect(b).not.toHaveClass('sm');
     await userEvent.click(newFolder);
     const d = await screen.findByRole('dialog');
     await userEvent.type(within(d).getByRole('textbox', { name: strings['name.label'] }), 'drafts');

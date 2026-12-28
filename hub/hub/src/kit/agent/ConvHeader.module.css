@@ -38,6 +38,19 @@
   margin-block-start: var(--sp-half);
 }
 
+/* Whose chat it is (the host's own link): its words are cut before the row goes over the end. */
+.owner {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-inline-size: 100%;
+}
+
+.owner:empty { display: none; }
+
+/* A ghost link draws no box: its first letter stands where the title starts, not its unseen edge (Button.module.css, .xs). */
+.owner:has(> a) { margin-inline-start: calc(-1 * (var(--gap-dot) + var(--bw))); }
+
 .meta {
   display: flex;
   flex: 0 1 auto;
@@ -169,8 +182,21 @@
 .head[data-size='xs'] .cap { grid-column: 2 / -1; }
 
 .head[data-size='xs'] .folder { display: none; }
+
 .head[data-size='xs'] .where,
 .head[data-size='xs'] .meta { flex-wrap: nowrap; }
+
+/* A chat that belongs to someone has one line more there: whose it is, then where it runs and the model. Three in one line
+   left a letter or two of each. Each line is a whole press tall, so the two presses never meet, and the first one stands before
+   its words are known: the chat below doesn't move when they come. */
+.head[data-size='xs'] .where:has(> .owner) {
+  display: grid;
+  grid-template-columns: fit-content(70%) minmax(0, 1fr);
+  grid-auto-rows: minmax(var(--xs-press-h), auto);
+  row-gap: 0;
+}
+.head[data-size='xs'] .owner { display: flex; grid-column: 1 / -1; }
+.head[data-size='xs'] .where:has(> .owner) > .model { justify-self: start; max-inline-size: 100%; }
 
 .head[data-size='xs'] .meta li {
   overflow: hidden;

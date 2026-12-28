@@ -8,6 +8,7 @@ export default definePage({
   id: 'ai',
   path: '/ai',
   title: 'title',
+  art: 'chip',
   description: 'AI: chat with a model and let agents work on your computer. Models & keys: the default model, your connected accounts and API keys, Claude Code, and what AI has cost.',
   nav: { group: 'main', order: 5, icon: 'hoody-ai', label: 'nav' },
   // Settings: the shell's main scrolls (Models & keys and the other settings screens scroll #hub-main); the AI pane

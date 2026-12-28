@@ -5,6 +5,7 @@
    reduced motion and Performance mode show them at once. Kit tokens only. */
 .line {
   container: actline / inline-size;
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
@@ -173,6 +174,21 @@
   .time { display: none; }
 }
 
+/* Something waits on the person: a narrow line says that alone, whole. Two sentences side by side were both cut short
+   ("Working…", "1 task…") and said nothing. The words stay in the status region, out of sight. */
+@container actline (width < 480px) {
+  .line[data-more-first] .words {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+  }
+
+  .line[data-more-first] :is(.mark, .time, .gives, .left, .meta, .about) { display: none; }
+
+  .line[data-more-first] .more { flex-shrink: 1; }
+}
+
 /* A warning's mark (a class, not an attribute selector: the kit purity check and stylelint disagree on quoting one). */
 .markWarn { color: var(--hx-warn); }
 
@@ -186,6 +202,8 @@
   align-items: center;
   margin-inline-start: auto;
 }
+
+.about { display: flex; }
 
 @media (prefers-reduced-motion: no-preference) {
   .fade { animation: fade var(--dur-enter) var(--ease-out); }

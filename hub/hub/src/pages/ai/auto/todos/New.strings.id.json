@@ -6,7 +6,7 @@
   "new.mode.write": "Tulis sendiri",
   "new.mode.ask": "Minta agen",
   "f.title": "Judul",
-  "f.titleEx": "Contoh: perbarui banner liburan",
+  "f.titleEx": "Contoh: perbarui dependensi",
   "f.title.empty": "Beri judul.",
   "f.title.long": "Gunakan maksimal {{max}} karakter (saat ini {{n}}).",
   "f.details": "Detail",

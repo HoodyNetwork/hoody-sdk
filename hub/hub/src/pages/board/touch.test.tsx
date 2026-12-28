@@ -7,8 +7,8 @@ import { resetBoardsForTests } from './data';
 import page from './page';
 import { resetFixtureSessions } from './fixtures';
 import { findTile } from './parts/browse.testkit';
-// The worded Add a program (the empty slot's, or the strip's): the chips row's + carries the same name.
-const addWords = async () => (await screen.findAllByRole('button', { name: /Add a program/ })).find((b) => b.textContent?.includes('Add a program'))!;
+// The worded Add a tile (the empty slot's, or the strip's): the chips row's + carries the same name.
+const addWords = async () => (await screen.findAllByRole('button', { name: /Add a tile/ })).find((b) => b.textContent?.includes('Add a tile'))!;
 
 // The pointer is the kit's media question; tests answer it.
 let coarse = false;
@@ -61,7 +61,7 @@ describe('Board on a coarse pointer', () => {
     coarse = true;
     await renderPage(page);
     expect(await screen.findByText('Put your computers side by side')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /Add a program/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: /Add a tile/ }).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Press \? for keys/)).not.toBeInTheDocument();
   });
 
@@ -73,6 +73,7 @@ describe('Board on a coarse pointer', () => {
     await screen.findByTitle('terminal-1 on atlas');
     const g = tileGroup(/terminal-1/);
     await waitFor(() => expect(g.getAttribute('data-hub-keys')).toBe('frame'));
-    expect(within(g).getByText('Keys go to the program · Ctrl+Alt+B to leave')).toBeInTheDocument();
+    // Two parts: the way out is its own, so a short head can drop the words before it and never cuts it.
+    expect(within(g).getByText('Ctrl+Alt+B to leave').parentElement).toHaveTextContent('Keys go to the program · Ctrl+Alt+B to leave');
   });
 });

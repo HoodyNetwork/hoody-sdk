@@ -4,7 +4,7 @@
  ──────────────────────────────────────────────────────────────────────────────
                                                                               █
  Your request                                                                 █
- Explain who can open atlas                                                   █
+ Explain who can open this computer                                           █
  The Agent explains who can open this computer's programs and from where, what█
  is blocked, and anything risky. It changes nothing.                          █
  ▸ Exact instructions sent with it                                      [copy]█

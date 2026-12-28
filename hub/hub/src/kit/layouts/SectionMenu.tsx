@@ -10,9 +10,12 @@
 //   --section-menu-current-line  colour of a 2 px line under the current item (transparent). Both strips: --hx-selected-bar.
 // sectionmenu.hooks.test.ts holds the defaults and the callers to this list.
 import { type ComponentPropsWithRef, type ReactNode, useId } from 'react';
-import { Icon, type IconName } from '../icons';
+import { Focusable } from 'react-aria-components';
+import { Icon, type IconName, type IconTone } from '../icons';
 import { useRouter as useAriaRouter } from 'react-aria/private/utils/openLink';
 import { anchorProps, cx } from '../controls/Button';
+import { Monogram } from '../data/Display';
+import { Tooltip } from '../overlays/Popover';
 import s from './SectionMenu.module.css';
 
 /** The column of items; draws the rail. */
@@ -27,8 +30,23 @@ interface ItemLook {
   /** The section in view: the ink bar and semibold text. The caller still sets aria-current. */
   current?: boolean;
   /** False drops the current item's trailing chevron-right (a menu laid out as a horizontal strip, where the item is a
-   *  chip, not a row that leads on). The expand chevron of an item with aria-expanded stays. Default true. */
-  chevron?: boolean;
+   *  chip, not a row that leads on). The expand chevron of an item with aria-expanded stays. `always`: every item has it,
+   *  current or not, for a list that has the page to itself, where a row leads to another page (a phone). Default true. */
+  chevron?: boolean | 'always';
+  /** The icon's colour; muted by default. */
+  iconTone?: IconTone;
+  /** A letter tile in the icon's place, for a thing of the person's own that has no mark (Monogram: its name, and the key that
+   *  gives it the same tint everywhere). `icon` wins when both are given. */
+  monogram?: { name: string; tintKey: string };
+  /** Two or three quiet words at the row's end, drawn in `brief` alone: what the label does not say by itself. */
+  tail?: string;
+  /** An icon at the row's end that says the item needs a look. Decoration, as `tail`: `state` or `summary` says it in words. */
+  sign?: { icon: IconName; tone?: IconTone };
+  /** How much of the item is drawn. `full`: the label with its detail (`state`, else `summary`) under it. `brief`: one line, the
+   *  detail in a tip on hover and focus. `mark`: the icon or tile alone with `sign` on its corner (a folded rail), the label (a
+   *  string) and the detail in the tip. The name and the description a screen reader gets are the same in all three. A list that
+   *  changes between them gives it from the start, so an item keeps its element and its focus. Absent: `full`, with no tip. */
+  shown?: 'full' | 'brief' | 'mark';
   className?: string;
   children: ReactNode;
 }
@@ -40,25 +58,44 @@ export type SectionMenuItemProps =
 /** One section: a button (SettingsPage scrolls to it) or, given href, a link (the Guide's anchors). */
 export function SectionMenuItem(props: SectionMenuItemProps) {
   const detailId = useId();
-  const { current, className, children, icon, summary, state, chevron = true, ...rest } = props;
+  const { current, className, children, icon, summary, state, chevron = true, iconTone, monogram, tail, sign, shown, ...rest } = props;
   const detail = state || summary;
-  const detailed = !!(icon || detail);
-  const cls = cx(s.item, detailed && s.detailed, current && s.current, className);
+  const detailed = !!(icon || detail || monogram || sign || shown);
+  const mark = shown === 'mark';
+  const short = mark || shown === 'brief';
+  const words = shown === 'brief' ? tail : undefined;
+  const cls = cx(s.item, detailed && s.detailed, shown === 'brief' && s.brief, mark && s.mark, current && s.current, className);
   const describedBy = [rest['aria-describedby'], detail && detailId].filter(Boolean).join(' ') || undefined;
+  const label = mark && typeof children === 'string' ? children : undefined;
   const content = detailed ? (
     <>
-      {icon && <Icon name={icon} />}
-      <span className={s.words}>
-        <span>{children}</span>
-        {detail && <span id={detailId} data-summary={detail} aria-hidden="true" className={cx(s.detail, state && s.state)}>{detail}</span>}
-      </span>
-      {rest['aria-expanded'] !== undefined ? <Icon name={rest['aria-expanded'] ? 'chevron-up' : 'chevron-down'} size="sm" /> : current && chevron && <Icon name="chevron-right" size="sm" />}
+      {icon ? <Icon name={icon} {...(iconTone ? { tone: iconTone } : {})} /> : monogram && <Monogram {...monogram} />}
+      {/* Left out of sight, the detail still describes the item (aria-describedby reads a hidden element). */}
+      {mark ? (detail && <span id={detailId} hidden>{detail}</span>) : (
+        <span className={s.words}>
+          <span>{children}</span>
+          {detail && <span id={detailId} data-summary={detail} aria-hidden="true" hidden={short} className={cx(s.detail, state && s.state)}>{detail}</span>}
+        </span>
+      )}
+      {(words || sign) && (
+        <span className={s.end} aria-hidden="true" {...(sign ? { 'data-sign': sign.icon } : {})}>
+          {words && <span className={s.tail}>{words}</span>}
+          {sign && <Icon name={sign.icon} size="sm" {...(sign.tone ? { tone: sign.tone } : {})} />}
+        </span>
+      )}
+      {rest['aria-expanded'] !== undefined ? <Icon name={rest['aria-expanded'] ? 'chevron-up' : 'chevron-down'} size="sm" /> : (current || chevron === 'always') && chevron && !mark && <Icon name="chevron-right" size="sm" />}
     </>
   ) : children;
-  if (typeof rest.href === 'string') {
-    return <LinkItem {...rest} className={cls} aria-describedby={describedBy}>{content}</LinkItem>;
-  }
-  return <button {...rest} type="button" className={cls} aria-describedby={describedBy}>{content}</button>;
+  const more = { className: cls, 'aria-describedby': describedBy, ...(label !== undefined ? { 'aria-label': label } : {}), ...(shown ? { 'data-shown': shown } : {}) };
+  const item = typeof rest.href === 'string'
+    ? <LinkItem {...rest} {...more}>{content}</LinkItem>
+    : <button {...rest} type="button" {...more}>{content}</button>;
+  if (!shown) return item;
+  return (
+    <Tooltip content={label ?? detail ?? ''} lines={label !== undefined && detail ? [detail] : []} placement="end" isDisabled={!short || !(label ?? detail)}>
+      <Focusable>{item}</Focusable>
+    </Tooltip>
+  );
 }
 
 type LinkItemProps = ItemLook & Omit<ComponentPropsWithRef<'a'>, 'className' | 'children'> & { href: string };

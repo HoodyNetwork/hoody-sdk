@@ -81,7 +81,7 @@ describe('the form', () => {
     await userEvent.type(await website(), 'my shop');
     expect(screen.queryByText('Please answer this question.')).toBeNull();
     await pressAdd();
-    expect(await screen.findByText('Enter a full web address, for example https://shop.example')).toBeInTheDocument();
+    expect(await screen.findByText('Enter a full web address, for example https://my-app.example')).toBeInTheDocument();
     expect(await website()).toHaveValue('my shop');
     expect(sent).toHaveLength(0);
   });
@@ -114,7 +114,7 @@ describe('the form', () => {
   it('asks Backup Keeper’s folder and its computer in two fields and sends one line', async () => {
     await open(undefined, 'backup-keeper');
     const d = await drawer();
-    expect(await d.findByText('For example: /home/user/my-shop')).toBeInTheDocument();
+    expect(await d.findByText('For example: /home/user/my-cli')).toBeInTheDocument();
     await pressAdd();
     expect(await screen.findByText('Please answer this question.')).toBeInTheDocument();
     await userEvent.type(d.getByRole('textbox', { name: /^Which folder should it copy\?/ }), '/home/user/my-shop');
@@ -134,12 +134,14 @@ describe('the form', () => {
     expect(await screen.findByText('Not running: the Bot cannot copy from it.')).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     await userEvent.click(d.getByRole('button', { name: 'Get a computer' }));
-    await waitFor(() => expect(router.state.location.href).toMatch(/^\/computers/));
+    // Its form opens over this one, which keeps its answers.
+    expect(await screen.findByRole('dialog', { name: 'Get a computer' }, { timeout: 30000 })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/bots/ready/hoody/backup-keeper');
     unmount();
     await open('readyOtherRealm', 'backup-keeper');
     await userEvent.click(await (await drawer()).findByRole('button', { name: /On which computer is the folder\?/ }));
     expect(await screen.findByText('In another realm: the Bot cannot reach it.')).toBeInTheDocument();
-  });
+  }, 60_000);
 
   it('counts the characters only near the end, cuts nothing, and keeps what was typed when it is too long', async () => {
     await open(undefined, 'morning-brief');
@@ -239,6 +241,14 @@ describe('ready', () => {
     await fillAndAdd();
     expect(await screen.findByText('Site Guard is ready')).toBeInTheDocument();
     expect(screen.getByText('This computer does not have: pdftotext')).toBeInTheDocument();
+    expect(screen.queryByText(/helpers/i)).toBeNull();
+  });
+  it('an older agent that did not take the model for the helpers: said with the place to choose it', async () => {
+    answer = ends({ state: 'ready', botKey: 'c-atlas~global~site-guard', programsMissing: [], helpersUnset: true });
+    await open();
+    await fillAndAdd();
+    expect(await screen.findByText('Site Guard is ready')).toBeInTheDocument();
+    expect(screen.getByText('Its helpers may cost AI credit. Choose their model in the Bot\'s Settings → Helpers.')).toBeInTheDocument();
   });
 });
 

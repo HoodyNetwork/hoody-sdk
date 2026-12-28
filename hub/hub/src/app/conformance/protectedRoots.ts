@@ -74,7 +74,6 @@ export const PROTECTED_ROOTS: readonly ProtectedRoot[] = [
 export const RAW_ALERT_SITES: Readonly<Record<string, number>> = {
   'pages/ai/agents/Source.tsx': 2,
   'pages/ai/auto/workflows/Source.tsx': 2,
-  'pages/ai/knowledge/skills/Trust.tsx': 1,
   'pages/billing/parts/Bits.tsx': 1,
   'pages/billing/parts/CheckoutDrawer.tsx': 2,
   'pages/board/parts/TileCard.tsx': 1,

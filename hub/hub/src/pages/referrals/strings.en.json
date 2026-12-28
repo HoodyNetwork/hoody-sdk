@@ -240,7 +240,7 @@
   "link.notEarning": "Your codes don't refer anyone while this account isn't earning.",
   "first.paused.mark": "Paused",
   "first.paused.next": "Check back later.",
-  "create.placeholder": "for example, my-shop",
+  "create.placeholder": "for example, my-cli",
   "create.empty": "Type a code first.",
   "create.held": "Check the code you sent first: it may already be made.",
   "create.refused": "Change the code to try again."

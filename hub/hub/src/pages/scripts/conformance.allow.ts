@@ -44,7 +44,7 @@ export const allow: PageAllow = {
     'new/StepLive.tsx': 4, // 2 -> 4: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     // Each settings category is its own SubSection region, so the rule sees the per-category field map once more; same text, kit gap.
     'new/StepSettings.tsx': 4,
-    'new/StepWhere.tsx': 3, // 2 -> 3: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
+    'new/StepWhere.tsx': 4, // 2 -> 3: text the rule cannot read here (a list over data, a prop, a key chosen at run time); 3 -> 4: the computer field's line while a computer made from here starts
     'new/StepWrite.tsx': 1,
     'parts/AiDrawer.tsx overlay:scripts-ai': 3,
     'parts/DeletedDrawer.tsx overlay:scripts-deleted': 1,

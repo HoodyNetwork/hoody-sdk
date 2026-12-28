@@ -7,6 +7,7 @@
 // reload shows the chrome.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
+import { hostEnv } from '@core/host-env';
 import { IconButton } from '@kit/controls/Button';
 import { SR_ONLY } from '@kit/controls/SrOnly';
 import { useStrings } from '@kit/strings';
@@ -14,7 +15,7 @@ import { hiddenByPage } from './keygate';
 import strings from './strings.en.json';
 import s from './chrome.module.css';
 
-type Hider = { cb: { current: (() => void) | undefined }; lift: number };
+type Hider = { cb: { current: (() => void) | undefined }; lift: number; own: boolean };
 const hiders = new Map<symbol, Hider>();
 const listeners = new Set<() => void>();
 
@@ -55,7 +56,11 @@ export function restoreChrome(): void {
 
 /** How far above the bottom inset the restore button sits: the height of the page's own bottom
  *  row it must not cover (the Board's chips row on phones and in one-at-a-time view: 44). */
-export type ChromeHiddenOptions = { lift?: number };
+export type ChromeHiddenOptions = {
+  lift?: number;
+  /** The page draws its own way out, always in sight (kit FocusLine): the shell then draws no second one. Esc works as ever. */
+  ownWayOut?: boolean;
+};
 
 /**
  * Hide the shell chrome while `on` (focus mode). `onRestore` runs when the shell brings the chrome
@@ -65,22 +70,24 @@ export function useChromeHidden(on: boolean, onRestore?: () => void, options: Ch
   const cb = useRef(onRestore);
   cb.current = onRestore;
   const lift = Math.max(0, options.lift ?? 0);
+  const own = options.ownWayOut === true;
   const me = useRef<symbol | undefined>(undefined);
   useEffect(() => {
-    if (!on) return;
+    // A terminal draws its own shell, with nothing to hide, and has no page to ask for the focus.
+    if (!on || hostEnv().browserPage !== true) return;
     const id = Symbol('chrome-hidden');
     me.current = id;
     if (hiders.size === 0) {
       const el = document.activeElement;
       focusBefore = el instanceof HTMLElement && el !== document.body ? el : undefined;
     }
-    hiders.set(id, { cb, lift: 0 });
+    hiders.set(id, { cb, lift: 0, own });
     emit();
     return () => {
       me.current = undefined;
       if (hiders.delete(id)) emit();
     };
-  }, [on]);
+  }, [on, own]);
   useEffect(() => {
     const h = me.current === undefined ? undefined : hiders.get(me.current);
     if (!h || h.lift === lift) return;
@@ -123,7 +130,8 @@ export function ChromeRestore() {
   useEffect(() => {
     if (was.current === hidden) return;
     was.current = hidden;
-    setSaid(t(hidden ? 'chrome.announceOn' : 'chrome.announceOff'));
+    const own = [...hiders.values()].some((h) => h.own);
+    setSaid(t(!hidden ? 'chrome.announceOff' : own ? 'chrome.announceOwn' : 'chrome.announceOn'));
     if (!hidden) placeFocusAfterRestore();
   }, [hidden, t]);
 
@@ -155,7 +163,7 @@ export function ChromeRestore() {
       {said}
     </div>
   );
-  if (!hidden) return live;
+  if (!hidden || [...hiders.values()].some((h) => h.own)) return live;
   return (
     <>
       {live}

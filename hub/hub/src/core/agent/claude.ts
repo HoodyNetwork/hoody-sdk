@@ -19,20 +19,50 @@ function setOf(raw: unknown): Pick<ClaudeSet, 'models' | 'efforts'> {
   const out: Pick<ClaudeSet, 'models' | 'efforts'> = { models: [], efforts: [] };
   if (!obj(raw)) return out;
   const seen = new Set<string>();
-  const add = (id: unknown, name: unknown) => {
+  const add = (id: unknown, name: unknown, efforts?: unknown) => {
     if (typeof id !== 'string' || !ID_RE.test(id) || seen.has(id.toLowerCase()) || out.models.length >= MAX_MODELS) return;
     seen.add(id.toLowerCase());
-    out.models.push({ id, label: label(name) || id });
+    out.models.push({ id, label: label(name) || id, ...(Array.isArray(efforts) ? { efforts: levelsIn(efforts) } : {}) });
   };
   for (const m of Array.isArray(raw.models) ? raw.models : []) {
     if (typeof m === 'string') add(m, m);
-    else if (obj(m)) add(m.id, m.label ?? m.display_name);
+    else if (obj(m)) add(m.id, m.label ?? m.display_name, m.efforts);
   }
-  for (const a of Array.isArray(raw.aliases) ? raw.aliases : []) add(a, a);
-  // Only levels the session's effort route takes, in its order.
-  const said = new Set((Array.isArray(raw.efforts) ? raw.efforts : []).filter((e): e is string => typeof e === 'string'));
-  out.efforts = EFFORTS.filter((e: Effort) => said.has(e));
+  // An alias ("opus") stands in `aliases` as a plain word; its levels, where the agent says them, in `alias_models`.
+  const aliasLevels = new Map((Array.isArray(raw.alias_models) ? raw.alias_models : []).filter(obj).map((a) => [a.id, a.efforts] as const));
+  for (const a of Array.isArray(raw.aliases) ? raw.aliases : []) add(a, a, aliasLevels.get(a));
+  out.efforts = levelsIn(raw.efforts);
   return out;
+}
+
+/** The levels a list from the agent names: only those the session's effort route takes, in its order. */
+export function levelsIn(raw: unknown): Effort[] {
+  const said = Array.isArray(raw) ? (raw as readonly unknown[]) : [];
+  return EFFORTS.filter((e: Effort) => said.includes(e));
+}
+
+/** What claudeLevels reads of a ClaudeSet. */
+export interface ClaudeLevels {
+  readonly models: readonly { readonly id: string; readonly efforts?: readonly Effort[] }[];
+  readonly efforts: readonly Effort[];
+}
+
+/** The levels one of Claude's models takes ('' = Claude's default): its own where the agent says them ([] = none), else the plan's list. */
+export function claudeLevels(set: ClaudeLevels | null | undefined, model: string): Effort[] {
+  const id = model.toLowerCase();
+  return [...((id === '' ? undefined : set?.models.find((m) => m.id.toLowerCase() === id)?.efforts) ?? set?.efforts ?? [])];
+}
+
+const LEVEL_FIELDS: readonly unknown[] = ['effort', 'worker_thinking', 'worker_delegated_effort'];
+/**
+ * The agent's refusal of a thinking level the model does not have: the levels it takes ([] = none), null where the answer names none of
+ * them; undefined for any other answer. A chat answers 400 `unsupported_setting` and Claude's stored model `bad_request`, both with the
+ * levels; a Bot answers `bad_request` with the field alone.
+ */
+export function refusedLevel(code: string | undefined, details: { readonly field?: unknown; readonly efforts?: unknown } | null | undefined): readonly Effort[] | null | undefined {
+  if (code !== 'unsupported_setting' && code !== 'bad_request') return undefined;
+  if (Array.isArray(details?.efforts)) return levelsIn(details.efforts);
+  return LEVEL_FIELDS.includes(details?.field) ? null : undefined;
 }
 
 /** The settled GET /acp/agents read as a ClaudeSet. A failed read is 'unknown' with Claude's default only, unless the agent says it has no Claude Code (`noClaudeCode`). */
@@ -55,6 +85,33 @@ export function noClaudeCode(err: { status: number; code: string }): boolean {
   return err.status === 404 && err.code.toLowerCase() === 'unknown_agent';
 }
 
+/** The first Claude Code a Bot can run on: the agent stops it at the Bot's step limit and compacts for it only from here on (the
+ *  agent's own floor). Below it every turn of a Bot is refused before it starts; an ordinary chat runs. */
+export const BOT_CLAUDE = [2, 1, 306] as const;
+
+/** The version a claude row names ("2.1.220"), or null when it names none that can be read: that is never "too old". */
+export function claudeVersionOf(v: unknown): string | null {
+  const m = typeof v === 'string' ? /^v?(\d{1,6}\.\d{1,6}\.\d{1,6})(?![\d.])/.exec(v.trim()) : null;
+  return m ? m[1]! : null;
+}
+
+/** Whether a Bot cannot run on this version (claudeVersionOf's). */
+export function tooOldForBot(version: string | null): boolean {
+  if (version === null) return false;
+  const v = version.split('.').map(Number);
+  const i = BOT_CLAUDE.findIndex((n, at) => v[at] !== n);
+  return i >= 0 && v[i]! < BOT_CLAUDE[i]!;
+}
+
+/** Codes of a turn that was refused, before anything of it ran, because Claude Code there is too old for it (a Bot's, or a chat's whose
+ *  agent has a step limit): an update cures it. The first is a newer agent's one word for it (also its answer when a Bot is made on such
+ *  a one, or moved to it); the others are older agents'. */
+const CLAUDE_OLD: ReadonlySet<string> = new Set(['delegated_version_unsupported', 'step_limit_unavailable', 'owned_compaction_unavailable', 'prompt_replace_unavailable']);
+export const claudeTooOld = (code: string | undefined): boolean => code !== undefined && CLAUDE_OLD.has(code);
+
+/** The set as a Bot can use it: on a Claude Code too old for one the plan is not ready, like one that is only not switched on. */
+export const claudeForBot = (set: ClaudeSet): ClaudeSet => (set.old && set.state === 'ready' ? { ...set, state: 'setup' } : set);
+
 /** Reads the Claude setup state from the agent response. `ready` means it can answer: on, startable, and not signed out (a
  *  signed-out row can still read startable: a launch may be tried, and it fails). A row the agent lists and calls not
  *  installed is `setup`: choosing Claude installs it. */
@@ -69,7 +126,12 @@ export function claudeSetOf(r: Settled<unknown> | null): ClaudeSet {
   if (!row) return { state: 'absent', models: [], efforts: [] };
   const set = setOf(obj(r.body) ? r.body.claude_code : null);
   const state = row.enabled === true && row.startable === true && row.logged_in !== 'logged_out' ? 'ready' : typeof row.enabled === 'boolean' || typeof row.installed === 'boolean' ? 'setup' : 'unknown';
-  return { state, ...(row.logged_in === 'logged_in' ? { login: 'in' as const } : row.logged_in === 'logged_out' ? { login: 'out' as const } : {}), ...set };
+  const version = row.installed === false ? null : claudeVersionOf(row.version);
+  const old = tooOldForBot(version) || row.install_state === 'unsupported_version';
+  return {
+    state, ...(row.logged_in === 'logged_in' ? { login: 'in' as const } : row.logged_in === 'logged_out' ? { login: 'out' as const } : {}),
+    ...(version !== null ? { version } : {}), ...(old ? { old: true as const } : {}), ...set,
+  };
 }
 
 /** The picker spec of a Claude Code model ('' = Claude's default). */

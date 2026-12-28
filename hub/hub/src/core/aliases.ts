@@ -26,6 +26,7 @@
 //     every page: while one may have gone through, the other page's change of the same alias is refused (BUSY or
 //     READ_BACK_FIRST) and never sent. Creates keep their own identities under the same lock base (a port alias
 //     {computer, port, name}, a script alias {computer, target}) through aliasLock.lock with their own lockKey.
+import { programName } from './hosts';
 import { defineQuery } from './query';
 import { defineRoute } from './routes';
 import { recordOrUndefined as rec, stringOrEmpty as str } from './shape';
@@ -92,7 +93,7 @@ export function aliasRowsOf(raw: unknown, computer?: string): AliasRow[] {
     const index = x?.index;
     const target = x?.target_path;
     return {
-      id: str(x?.id), name: str(x?.alias), url: str(x?.url), port: typeof index === 'number' && Number.isFinite(index) ? index : 0, program: str(x?.program),
+      id: str(x?.id), name: str(x?.alias), url: str(x?.url), port: typeof index === 'number' && Number.isFinite(index) ? index : 0, program: programName(str(x?.program)),
       ...(typeof target === 'string' && target !== '' ? { target } : {}),
       ...(x?.allow_path_override === true ? { anyPath: true as const } : {}),
       createdAt: str(x?.created_at),

@@ -77,18 +77,20 @@ describe.skipIf(PROVIDERS === null)('provider-word census', () => {
     }
   });
 
-  it('keeps every brand refused, and every brand is an English word (else it needs no brand entry)', () => {
-    for (const b of BRANDS) {
-      expect(REFUSED_SINGLE.includes(b), b).toBe(true);
-      expect(english.has(b), b).toBe(true);
-    }
-  });
-
   it('pins the 25 short ids', () => {
     const short = Object.entries(EXEMPT).filter(([, r]) => r.startsWith('short-')).map(([id]) => id).sort();
     expect(short).toEqual(ids.filter((i) => isSingle(i) && i.length < 5).sort());
     expect(short.length).toBe(25);
   });
+});
+
+// From the Hub's own lists alone, so it runs in every checkout.
+it('keeps every brand refused, and every brand is an English word (else it needs no brand entry)', () => {
+  expect(BRANDS.length).toBeGreaterThan(0);
+  for (const b of BRANDS) {
+    expect(REFUSED_SINGLE.includes(b), b).toBe(true);
+    expect(english.has(b), b).toBe(true);
+  }
 });
 
 describe('vendorWord', () => {

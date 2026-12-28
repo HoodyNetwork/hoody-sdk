@@ -16,7 +16,7 @@ describe('upload limits in words', () => {
     expect(Number.isInteger(fileCap)).toBe(true);
     expect(Number.isInteger(batchCap)).toBe(true);
     // What the dialog shows beside the sentence for a file of exactly the limit.
-    expect(formatBytes(LIMITS.fileBytes)).toBe('11 GB');
+    expect(formatBytes(LIMITS.fileBytes)).toBe('11\u00a0GB');
   });
 
   it('a file over the limit is told the limit in GiB', () => {

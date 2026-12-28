@@ -3,7 +3,7 @@
 // once Add is pressed or the drawer closes. It lives in core's store for such trips (this tab, half an hour, gone at sign-out);
 // no code, link, key or consent is in it.
 import { capture, handoff } from '@core';
-import { usePathname, useSearch } from '@kit';
+import { usePathname, useSearch, type ThinkingLevel } from '@kit';
 import { useEffect, useRef } from 'react';
 import { hrefOf } from '../model-adapters';
 import { OTHER, freshSaid, helpFor, type AllSaid, type Said } from './asks';
@@ -13,6 +13,8 @@ export interface KeptForm {
   readonly computer: { readonly id: string; readonly name: string };
   readonly name: string | null;
   readonly model: string | null;
+  /** How hard it thinks; '': nothing was chosen. */
+  readonly level: ThinkingLevel;
   readonly said: AllSaid;
 }
 
@@ -43,7 +45,7 @@ export function useKeptForm(bot: ReadyBot, computers: readonly { readonly id: st
       .sort((a, b) => b.at - a.at);
     const d = last?.draft;
     if (!last || d?.kind !== 'readyBot' || d.bot !== bot.id) return;
-    take({ computer: { id: last.target.computer, name: last.target.name }, name: d.name, model: d.model, said: saidOf(bot, d.said) });
+    take({ computer: { id: last.target.computer, name: last.target.name }, name: d.name, model: d.model, level: d.level ?? '', said: saidOf(bot, d.said) });
   }, [computers]); // eslint-disable-line react-hooks/exhaustive-deps -- one look, when the computers are there
 
   const key = form && JSON.stringify(form);
@@ -55,7 +57,7 @@ export function useKeptForm(bot: ReadyBot, computers: readonly { readonly id: st
     handoff.writeHandoff({
       v: 1, id, at: Date.now(), scope: { account: account ?? '', realm, computer: computer.id, gen, boot: '' },
       origin: { page: 'bots', href, label, focus: '' }, target: { computer: computer.id, name: computer.name }, dest: 'claude',
-      draft: { kind: 'readyBot', bot: bot.id, name: rest.name, model: rest.model, said: rest.said },
+      draft: { kind: 'readyBot', bot: bot.id, name: rest.name, model: rest.model, ...(rest.level !== '' ? { level: rest.level } : {}), said: rest.said },
     });
     return () => {
       // Only its own: another trip may have been written for this computer since.

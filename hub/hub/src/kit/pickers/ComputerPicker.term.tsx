@@ -28,6 +28,7 @@ import { ControlRow } from '../forms/termField';
 import { useFieldLock } from '../forms/lock';
 import { Popover } from '../overlays/Popover';
 import { useShellData } from '../../shell/context';
+import { AddRow } from './AddRow';
 import { useStrings } from '../strings';
 import { PickerPanel, type PickerItem } from './PickerPanel';
 import { usePickerField } from './PickerField';
@@ -211,7 +212,7 @@ function Aside({ c, underRealm, columns }: { c: Web.ComputerChoice; underRealm?:
 }
 
 /** Terminal ComputerPicker — pick a computer without changing the shell selection. */
-export const ComputerPicker: typeof Web.ComputerPicker = ({ label, computers, value, onChange, placeholder, status, more, isDisabled: disabledProp }) => {
+export const ComputerPicker: typeof Web.ComputerPicker = ({ label, computers, value, onChange, placeholder, status, more, add, isDisabled: disabledProp }) => {
   const t = useStrings(strings);
   const isDisabled = useFieldLock(disabledProp);
   const failed = !!status?.error;
@@ -265,6 +266,7 @@ export const ComputerPicker: typeof Web.ComputerPicker = ({ label, computers, va
           keepOrder
           status={status?.error ? { error: status.error, onRetry: status.onRetry, title: t('failed') } : undefined}
           more={more}
+          {...(add ? { renderCreate: () => <AddRow add={add} close={close} isDisabled={isDisabled} /> } : {})}
           onChange={(ids) => {
             const id = ids[0];
             if (isDisabled) return;

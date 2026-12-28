@@ -8,7 +8,7 @@ import strings from './strings.en.json';
 import { findAsked } from './ro.fixtures';
 import { failListingWhile, loseListingWhile, seen } from './fixtures';
 
-const A = '/files?a=atlas.00a1';
+const A = '/files?files=old&a=atlas.00a1';
 const at = (p: string) => `${A}&ap=${encodeURIComponent(p)}`;
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => String(v[k] ?? ''));
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -56,6 +56,18 @@ describe('download and open', () => {
     expect(opened[0]).toMatch(/\/srv\/app\/server\.js\?view _blank noopener,noreferrer$/);
     expect(opened[1]).toMatch(/\/srv\/app\/server\.js\?edit _blank noopener,noreferrer$/);
     expect(opened.join(' ')).not.toMatch(/\/api\/v1\/files\/srv\/app\/server\.js\?(view|edit)/);
+  });
+
+  it('opens a PDF in the viewer as the file itself, from the row menu and from the preview', async () => {
+    await renderPage(page, { path: at('/home/ada') });
+    await openMenu(/report\.pdf/);
+    await userEvent.click(await item(strings['action.view']));
+    await openMenu(/report\.pdf/);
+    await userEvent.click(await item(strings['action.preview']));
+    const d = await screen.findByRole('dialog', { name: 'report.pdf' });
+    await userEvent.click(within(d).getByRole('button', { name: strings['action.view'] }));
+    expect(opened).toHaveLength(2);
+    for (const o of opened) expect(o).toMatch(/^https:\/\/[^/]+\/home\/ada\/report\.pdf _blank noopener,noreferrer$/);
   });
 
   it('turns actions off on a name the Hub cannot pass back exactly, and says why', async () => {

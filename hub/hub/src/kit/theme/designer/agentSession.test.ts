@@ -6,7 +6,7 @@ import type { ConvBlock, ConvSnapshot, SendOutcome } from '../../agent/source';
 import { dashboardExamples } from '../v3/examples';
 import type { Json } from '../v3/walk';
 import { HUB_DESIGNER, THEME_TOOL, turnText, wishOf, type DraftOfSession } from './agentDrafts';
-import { createAgentSession, type AgentDeps } from './agentSession';
+import { createAgentSession, type AgentDeps, type NewestChat } from './agentSession';
 import { plainWords, talkOf } from './agentTalk';
 import type { ComputerChoice, MessageOutcome } from './session';
 
@@ -40,7 +40,9 @@ function world() {
     onStart: { k: 'opened', ref: { computer: 'atlas.aaaa', realm: 'global', sid: 's1' }, from: 'designer' } as StartPhase,
     onSend: { k: 'done' } as SendOutcome,
     onCheck: null as StartPhase | null,
-    newest: null as { sid: string; spec: string | null } | null,
+    newest: null as NewestChat | null,
+    /** The levels a chat was set to, and whether it takes them. */
+    levels: [] as string[], takes: true,
     /** What the agent does with a message: it writes into the record. */
     agent: (() => {}) as (text: string) => void,
   };
@@ -89,6 +91,7 @@ function world() {
     models: async () => [{ spec: SPEC, label: 'Small', price: null }],
     runsWith: (spec) => ({ model: spec }),
     newest: async () => w.newest,
+    setLevel: async (_at, sid, level) => { w.levels.push(`${sid} ${level}`); return w.takes; },
     record: async () => { w.reads += 1; return { messages: structuredClone(w.record) }; },
     language: () => 'fr',
     show,
@@ -217,6 +220,28 @@ describe('the next wish', () => {
     expect(dataOf(w.starts[2]!.text)).toMatchObject({ turn: 1, current: null });
     expect(w.released).toBe(2);
   });
+  it('a thinking level goes with the start; another one is set in the chat before the wish, and only when it changed', async () => {
+    const { w, s } = world();
+    answers(w);
+    await s.send('my shop', SPEC, 'high');
+    expect(w.starts[0]!.o.effort).toBe('high');
+    await s.send('bigger', SPEC, 'high');
+    await s.send('smaller', SPEC);
+    expect(w.levels).toEqual([]);
+    await s.send('calmer', SPEC, '');
+    expect([w.levels, w.sends.length, w.starts.length]).toEqual([['s1 '], 3, 1]);
+  });
+  it('a chat that does not take the level is left: the wish goes to a new one that has it, with the design open', async () => {
+    const { w, s } = world();
+    answers(w);
+    await s.send('my shop', SPEC);
+    w.takes = false;
+    w.record = [];
+    await s.send('bigger', SPEC, 'max');
+    expect([w.levels, w.sends]).toEqual([['s1 max'], []]);
+    expect(w.starts[1]!.o).toMatchObject({ model: SPEC, effort: 'max' });
+    expect((dataOf(w.starts[1]!.text).current as O).name).toBe(SHOP.name);
+  });
   it('a design too long for one message: the agent changes its own last one, another one is refused', async () => {
     const { w, s } = world();
     const ids = Array.from({ length: 16 }, (_, i) => `tile-${i + 1}`);
@@ -318,7 +343,7 @@ describe('cancel, close and another scope', () => {
 
 describe('after a reload', () => {
   const kept = (w: ReturnType<typeof world>['w']) => {
-    w.newest = { sid: 's9', spec: SPEC };
+    w.newest = { sid: 's9', spec: SPEC, level: 'low' };
     w.record = [
       say(turnText({ wish: 'my shop', turn: 1, language: 'en', computer: PC.id, open: null })), ...made({ document: SHOP }), answer('One.'),
       say(turnText({ wish: 'call it blue', turn: 2, language: 'en', computer: PC.id, open: { document: SHOP as Record<string, Json>, place: 'home', bindings: [] } })), ...made(named('Blue')), answer('Two.'),
@@ -328,7 +353,7 @@ describe('after a reload', () => {
     const { w, s } = world();
     kept(w);
     const r = await s.resume?.();
-    expect(r).toMatchObject({ wish: 'call it blue', spec: SPEC, running: false });
+    expect(r).toMatchObject({ wish: 'call it blue', spec: SPEC, level: 'low', running: false });
     const out = card(await r!.outcome);
     expect([out.name, out.show]).toEqual(['Blue', undefined]);
     answers(w, () => named('Green'));
@@ -363,7 +388,7 @@ describe('after a reload', () => {
   it('a chat without a design, none at all, or a wish sent meanwhile: nothing is taken up', async () => {
     const a = world();
     expect(await a.s.resume?.()).toBeNull();
-    a.w.newest = { sid: 's9', spec: null };
+    a.w.newest = { sid: 's9', spec: null, level: null };
     a.w.record = [say('hello'), answer('Hi.')];
     expect(await a.s.resume?.()).toBeNull();
     expect(a.s.chat?.()).toBeNull();

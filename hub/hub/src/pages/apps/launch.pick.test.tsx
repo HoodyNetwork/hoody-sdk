@@ -1,9 +1,9 @@
-// Vitest: Launch an app (Programs' drawer) as a picker. A press on a row picks it and sends nothing; the footer's one
-// primary, Open app, appears once a row is picked and the reason line names it; with nothing picked the footer primary
-// and reason stay hidden, and for a pick that cannot open here the primary is off and the reason says why. Enter or a
-// double click on a row opens it at once. No row draws Open.
+// Vitest: Open an app (Programs' drawer). A press on a row, or Enter on it, opens it at once. Space only picks it and sends
+// nothing; the footer's one primary, Open app, appears once a row is picked and the reason line names it; with nothing
+// picked the footer primary and reason stay hidden, and for a pick that cannot open here the primary is off and the
+// reason says why. No row draws Open.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { harness as page } from './launch/harness';
 import { ops } from './parts/ops';
 import strings from './strings.en.json';
@@ -17,8 +17,13 @@ async function findRow(name: RegExp): Promise<HTMLElement> {
   return within(table).findByRole('row', { name });
 }
 const launched = (): string[] => ops.get().launches.map((l) => l.app ?? l.name);
+/** Space on a row: picks it, opens nothing. */
+async function pick(row: HTMLElement): Promise<void> {
+  act(() => row.focus());
+  await userEvent.keyboard(' ');
+}
 
-describe('Launch an app: pick a row, then open it', () => {
+describe('Open an app: a press opens a row, Space picks it', () => {
   beforeEach(() => ops.reset());
 
   it('the primary is hidden until a row is picked, then names the pick (and disables with a reason when unopenable)', async () => {
@@ -26,11 +31,11 @@ describe('Launch an app: pick a row, then open it', () => {
     const htop = await findRow(/htop/);
     expect(queryPrimary()).toBeNull();
     expect(within(drawer()).queryByText(strings['pick.none'])).toBeNull();
-    await userEvent.click(htop);
+    await pick(htop);
     expect(htop).toHaveAttribute('aria-selected', 'true');
     expect(primary()).not.toHaveAttribute('aria-disabled');
     expect(within(drawer()).getByText(fill(strings['pick.picked'], { name: 'htop' }))).toBeInTheDocument();
-    // A row that cannot be opened here can be picked: the primary stays off and says why.
+    // A row that cannot be opened here is only picked, by a press too: the primary stays off and says why.
     const webui = await findRow(/Open WebUI/);
     await userEvent.click(webui);
     expect(webui).toHaveAttribute('aria-selected', 'true');
@@ -41,10 +46,19 @@ describe('Launch an app: pick a row, then open it', () => {
     expect(launched()).toEqual([]);
   });
 
-  it('a press on a row only picks it; Open app opens the pick, closes the drawer and selects the new row', async () => {
+  it('a press on a row opens it at once, closes the drawer and selects the new row', async () => {
+    const { router } = await renderPage(page, { path: '/apps?launch=1' });
+    await userEvent.click(await findRow(/htop/));
+    await waitFor(() => expect(router.state.location.search).not.toHaveProperty('launch'));
+    expect(launched()).toEqual(['htop']);
+    const key = (router.state.location.search as Record<string, unknown>).appsel;
+    expect(ops.get().launches.find((l) => l.key === key)?.app).toBe('htop');
+  });
+
+  it('Space only picks a row; Open app opens the pick, closes the drawer and selects the new row', async () => {
     const { router } = await renderPage(page, { path: '/apps?launch=1' });
     const row = await findRow(/htop/);
-    await userEvent.click(row);
+    await pick(row);
     expect(row).toHaveAttribute('aria-selected', 'true');
     expect(within(row).queryByRole('radio')).toBeNull();
     // Picked, nothing sent: the drawer stays.
@@ -68,7 +82,7 @@ describe('Launch an app: pick a row, then open it', () => {
     expect(launched()).toEqual(['htop']);
   });
 
-  it('a double click on a row opens it at once', async () => {
+  it('a double click on a row opens it once', async () => {
     const { router } = await renderPage(page, { path: '/apps?launch=1' });
     const row = await findRow(/htop/);
     expect(row).not.toHaveAttribute('aria-selected', 'true');
@@ -88,7 +102,7 @@ describe('Launch an app: pick a row, then open it', () => {
     expect(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['act.options']}`) })).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     // New words start with no pick.
-    await userEvent.click(row);
+    await pick(row);
     expect(row).toHaveAttribute('aria-selected', 'true');
     expect(within(drawer()).getByText(fill(strings['pick.picked'], { name: 'jupyter/base-notebook' }))).toBeInTheDocument();
     await userEvent.type(within(drawer()).getByRole('searchbox', { name: strings['launch.search'] }), 'x');
@@ -100,7 +114,7 @@ describe('Launch an app: pick a row, then open it', () => {
     await renderPage(page, { path: '/apps?launch=1' });
     const recent = await within(drawer()).findByRole('table', { name: fill(strings['launch.recent'], { computer: 'atlas' }) });
     // A ready app: its place opens.
-    await userEvent.click(await within(recent).findByRole('row', { name: /JupyterLab/ }));
+    await pick(await within(recent).findByRole('row', { name: /JupyterLab/ }));
     expect(primary()).not.toHaveAttribute('aria-disabled');
     expect(within(drawer()).getByText(fill(strings['pick.picked'], { name: 'JupyterLab' }))).toBeInTheDocument();
     // One that needs a check: the primary is off and points at the row menu, which holds Check again.

@@ -4,6 +4,8 @@
 // banner asks the person to look at the conversation first, and offers only Stop tracking.
 // Files: offered only when the agent lists bot_files, the owner accepts files, and the Bot's current conversation was not
 // started before its lead had file tools (`leadFiles` 'off', BotPane's useLeadFiles: the composer says a restart turns them on).
+// "+" is there all the same. It and everything about the files is a part of its own (add/useFiles.tsx): this box puts it in, sends what
+// stands there and says what became of the send.
 // With the owner switch off, the composer names it. The agent's own 503 is a definite "not sent" that keeps the draft words
 // and files (the route's refuses); only a lost answer or another 5xx is held.
 // A message the Bot took is not said here: the box only tells the page (`onSent`), and the conversation's one line says that the
@@ -14,12 +16,12 @@
 // box, where its words still are, with Try again.
 // While the Bot's own approval waits, a message declines it (the agent does so when a person writes): the composer says so before Send.
 // Offline (the browser says so), Send waits and says why; the words stay editable.
-import { Band, Button, Composer, OutcomeBanner, RowNote, formatBytes, useStrings, useWipeOn, type ComposerNote } from '@kit';
-import { attach } from '@ask/io';
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { Band, Button, Composer, OutcomeBanner, RowNote, formatBytes, useStrings, type ComposerNote } from '@kit';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
+import { AttachDialogs } from '../../attach/links';
+import { AddBands, useFiles, type AddPage, type FileCap } from '../add/useFiles';
 import { useSay, type BotView, type LogRow, type SayAnswer, type SayCheck, type SayDropped } from '../data';
-import { FILE_COUNT, allowedFile, attachmentBytes, fileRefusalOf, kindCap, messageFits, messageFitsBytes, type FilePolicy, type LeadFiles } from '../files.logic';
-import { prepareFile, type DraftFile, type FileRefusal } from '../files.read';
+import { fileRefusalOf, type FilePolicy, type LeadFiles } from '../files.logic';
 import { messageText, TASK_MESSAGE_MAX } from '../logic';
 import { useJoinDraft, useSayDraft, type SayRefusal, type Unsent } from '../sayDrafts';
 import strings from '../strings.en.json';
@@ -34,7 +36,9 @@ import s from './pane.module.css';
 interface Props {
   bot: BotView;
   botKey: string;
-  fileCap?: boolean;
+  fileCap?: FileCap;
+  /** What only the page knows for "+" (useAdd). */
+  adds?: AddPage;
   /** Whether the Bot's current conversation takes files (useLeadFiles): 'off' hides attachments; null or absent: not known. */
   leadFiles?: LeadFiles | null;
   /** The thread's rows as read now; absent while the thread is unread. */
@@ -52,6 +56,8 @@ interface Props {
   openingOver?: MutableRefObject<string>;
   /** The message the Bot has taken, while no read says its turn is over; null for none. */
   onSent?: (sent: SentNow | null) => void;
+  /** How hard the Bot thinks (BotThink), in the row beside Talk; absent: nothing to choose. */
+  think?: ReactNode;
 }
 
 /** A message the Bot has taken: `posted` (it works on it) or `queued` (it waits for the current turn to end). */
@@ -72,8 +78,6 @@ type Told = { t: 'answer'; answer: SayAnswer | null; text: string; found: boolea
 type Shown = Told | SayRefusal | null;
 
 const noop = () => undefined;
-/** The same files, also when one was taken away and chosen again (a draft file's id is new then). */
-const filesKey = (files: readonly DraftFile[]): string => files.map((f) => `${f.manifest.sha256} ${f.manifest.name}`).join('\n');
 const FILE_FAILURES: ReadonlyMap<string, 'files.server.disabled' | 'files.server.type' | 'files.server.large' | 'files.server.full' | 'files.server.invalid' | 'files.server.busy'> = new Map([
   ['files_not_accepted', 'files.server.disabled'], ['file_type_refused', 'files.server.type'],
   ['file_too_large', 'files.server.large'], ['bot_files_full', 'files.server.full'], ['file_invalid', 'files.server.invalid'],
@@ -116,64 +120,22 @@ export const answeredIn = (rows: readonly LogRow[] | undefined, id: string): boo
 
 const newestOf = (rows: readonly LogRow[] | undefined): number => rows?.reduce((m, r) => Math.max(m, r.seq), -1) ?? -1;
 
-export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView, onOpenVoiceSettings, stale = false, openingOver, onSent }: Props) {
+export function Say({ bot, botKey, fileCap, adds, leadFiles, rows, viewAt, onReadView, onOpenVoiceSettings, stale = false, openingOver, onSent, think }: Props) {
   const t = useStrings(strings);
   const say = useSay(botKey, bot.uid);
   const online = useOnline();
   const talk = useTalkSlots(bot, botKey, rows, onReadView ?? noop, onOpenVoiceSettings ?? noop, stale);
-  const { text, setText, now, unsure, arrived, refusal, setRefusal } = useSayDraft(botKey, bot.uid);
+  const { text, setText, now, unsure, stillThose, arrived, refusal, setRefusal } = useSayDraft(botKey, bot.uid);
   const join = useJoinDraft(botKey, bot.uid);
-  const [files, setFiles] = useState<DraftFile[]>([]);
-  /** The files of the message whose answer was lost, with its words: back in the box when it is to be written again (giveBack). */
-  const lost = useRef<{ words: string; files: DraftFile[] } | null>(null);
-  const [refusals, setRefusals] = useState<{ name: string; reason: FileRefusal }[]>([]);
-  const [reading, setReading] = useState(false);
-  const readId = useRef(0);
-  const readingNow = useRef(false);
+  const clean = text.trim();
+  // The files of this box, from "+" to the send (add/useFiles.tsx). Those of a message whose answer was lost are kept under its send, and
+  // stand in the box again when it is to be written again (giveBack). A change in whether files can be sent now (a capability or session
+  // read) never drops them: they stay, Send says why it waits, and the person removes them or waits.
+  const files = useFiles({ bot, botKey, cap: fileCap ?? null, lead: leadFiles ?? null, held: say.held, page: adds, words: clean });
   const sendingNow = useRef(false);
   const policy = bot.files;
-  // A conversation started before the lead had file tools takes no files until it is restarted.
-  const leadOff = fileCap === true && policy?.accept_owner === true && leadFiles === 'off';
   // The agent takes files but the owner switch is off: a drop or paste does nothing, so the composer names the switch.
   const ownerOff = fileCap === true && policy?.accept_owner === false;
-  const canAttach = fileCap === true && policy?.accept_owner === true && !leadOff;
-  // A draft's files belong to this Bot (key and uid). A change in whether files can be sent now (a capability or session
-  // read) never drops them: they stay, Send says why it waits, and the person removes them or waits.
-  const fileContext = `${botKey}:${bot.uid}`;
-  useWipeOn(() => {
-    readId.current++;
-    readingNow.current = false;
-    setReading(false);
-    setFiles([]);
-    lost.current = null;
-    setRefusals([]);
-  }, fileContext);
-  useEffect(() => () => { readId.current++; }, []);
-  const add = async (selected: readonly File[]) => {
-    if (!canAttach || !policy || readingNow.current || sendingNow.current || say.held || !selected.length) return;
-    const run = ++readId.current;
-    readingNow.current = true;
-    setReading(true);
-    const added = [...files];
-    const refused: typeof refusals = [];
-    for (const file of selected) {
-      if (run !== readId.current) return;
-      if (added.length >= Math.min(FILE_COUNT, policy.max_files_per_message)) {
-        const name = attach.safeName(file.name, t('files.unnamed'));
-        refused.push({ name, reason: 'count' });
-        continue;
-      }
-      const result = await prepareFile(file, policy, t('files.unnamed'));
-      if ('reason' in result) refused.push(result);
-      else if (!messageFits('', [...added.map((f) => f.wire), result.file.wire])) refused.push({ name: result.file.manifest.name, reason: 'body' });
-      else added.push(result.file);
-    }
-    if (run !== readId.current) return;
-    setFiles(added);
-    setRefusals(refused);
-    readingNow.current = false;
-    setReading(false);
-  };
   const inputRef = useRef<HTMLTextAreaElement>(null);
   /** Puts `words` into the box while nothing stands there; false: something does, and it stays. Asked of the draft, not of this
    *  box: a send answered late may find the box closed, opened again and written in. */
@@ -204,23 +166,13 @@ export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView,
     setRefusal(not);
     setTold(next !== null && !('unsent' in next) ? next : null);
   };
-  const clean = text.trim();
   // Characters, as the kit's counter and the words count them; the body budget (bytes) is messageFits' own check.
   const tooLong = [...text].length > TASK_MESSAGE_MAX;
   const locked = say.held || say.sending;
-  const wires = files.map((f) => f.wire);
-  const drafted = files;
-  // The files' part of the body is megabytes of base64: measured once per set of files, only the words on each keystroke.
-  const filesBytes = useMemo(() => attachmentBytes(files.map((f) => f.wire)), [files]);
-  const fileProblem = files.length === 0 ? undefined : leadOff ? t('files.leadOff')
-    : fileCap !== true || !policy ? t('files.whyUnavailable')
-    : !canAttach ? t('files.whyDisabled')
-    : files.length > policy.max_files_per_message ? t('files.whyCount')
-    : files.some((f) => !allowedFile(f.kind, policy) || f.manifest.size > kindCap(f.kind, policy)) ? t('files.whyPolicy')
-    : !messageFitsBytes(clean, filesBytes) ? t('files.whyBody') : undefined;
+  const fileProblem = files.why;
   // Offline (the browser says so) before out of date, which it causes: the person can write, and Send says why it waits.
-  const whyNot = locked ? t('say.whyHeld') : !online ? t('say.whyOffline') : stale ? t('bot.stale') : reading ? t('files.reading') : tooLong ? t('say.whyLong') : fileProblem
-    ?? (clean === '' && files.length === 0 ? t('say.whyEmpty') : undefined);
+  const whyNot = locked ? t('say.whyHeld') : !online ? t('say.whyOffline') : stale ? t('bot.stale') : files.reads ? t('files.reading') : tooLong ? t('say.whyLong') : fileProblem
+    ?? (clean === '' && files.count === 0 ? t('say.whyEmpty') : undefined);
   // The draft stays editable while a message is sending or held (kit Composer), so a finished send clears the box only while it
   // still holds the words that were sent: anything typed since is kept (sayDrafts `arrived`, also when the Bot was closed meanwhile).
   // When the send answered (a done send or a found message refreshes the Bot's read first, so any read stamped later was asked
@@ -263,34 +215,28 @@ export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView,
    *  False: they did not go, and other words stand in the box, so whoever gave them keeps them. */
   const send = async (words?: string): Promise<boolean> => {
     const own = words === undefined;
-    if (sendingNow.current || readingNow.current || (own ? whyNot !== undefined : locked || !online || stale)) return !own && intoBox(words);
+    if (sendingNow.current || files.readsNow() || (own ? whyNot !== undefined : locked || !online || stale)) return !own && intoBox(words);
     const clean = own ? text.trim() : words;
-    const files = own ? drafted : [];
-    const unsent: Unsent = { words: clean.trim(), files: filesKey(files) };
+    const going = own && files.count > 0 ? files.going() : null;
+    const unsent: Unsent = { words: clean.trim(), files: going?.key ?? '' };
     sendingNow.current = true;
     // What is said of the message before stays while this one is on its way: this send's own outcome replaces it. Taking it away
     // here and saying it again on the answer made the page flicker on every message sent while the Bot worked.
     setRefusal(null);
     setTold((cur) => (cur?.t === 'answer' ? cur : null));
-    lost.current = null;
+    files.settled();
     sentAt.current = null;
     const after = newestOf(rows);
     askedAt.current = after;
     try {
-      const r = await (files.length ? say.send(clean, wires, files.map((f) => f.manifest)) : say.send(clean));
+      const r = await (going ? say.send(clean, going.wires, going.manifest) : say.send(clean));
       const data = r.outcome === 'done' ? (r.data as SayAnswer | SayDropped | null | undefined) ?? null : null;
       const kept = own || (data?.state !== 'dropped' && (r.outcome === 'done' || r.outcome === 'pending')) || intoBox(clean);
       // Dropped undelivered: the draft (words and files) stays, for a new send under a new key when the person chooses.
       if (data?.state === 'dropped') setShown({ t: 'dropped', dropped: data, unsent });
       else {
-        if (own && (r.outcome === 'done' || r.outcome === 'pending')) {
-          setFiles([]);
-          setRefusals([]);
-        }
-        if (r.outcome === 'pending') {
-          unsure(own ? clean : null);
-          if (own) lost.current = { words: unsent.words, files };
-        }
+        if (going && (r.outcome === 'done' || r.outcome === 'pending')) files.went(going, r.outcome === 'pending' ? r.hold : undefined);
+        if (r.outcome === 'pending') unsure(own ? clean : null);
         if (r.outcome === 'done') {
           if (own) arrived(clean);
           answered(data, clean, after);
@@ -304,17 +250,13 @@ export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView,
   };
   sendAgain.current = send;
   /** The files of a message that is to be written again stand beside its words, as they did before it was sent: never beside other
-   *  words. A box that was closed since has none to give back. */
-  const giveBack = () => {
-    const had = lost.current;
-    lost.current = null;
-    if (had !== null && had.files.length > 0 && now().trim() === had.words) setFiles((cur) => (cur.length > 0 ? cur : had.files));
-  };
+   *  words (they are named then). Asked while its words are still known (before `unsure`). */
+  const giveBack = () => files.back(say.hold, stillThose(), (say.heldFiles ?? []).map((f) => f.name));
   /** `press`: the person asked. Else only an answer that no later one can change is taken; no other is said. */
   const check = async (press = true) => {
     const r = await say.check();
     if (r.t === 'found') {
-      lost.current = null;
+      files.settled();
       arrived();
       // Found later: the thread may already hold it, and its answer, which names it.
       answered(r.answer, '', newestOf(rows), true);
@@ -339,17 +281,16 @@ export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView,
   // Sends what the box holds now, as Send does (never a message whose outcome is not known: Send waits then). Not while a card
   // waits: a message answers it, and only Send says so first. Nor where the box holds other words or files than the ones that did
   // not go (the person wrote on meanwhile, or since): Try again would send those in their place.
-  const inBox = shown !== null && 'unsent' in shown && shown.unsent.words === clean && shown.unsent.files === filesKey(files);
+  const inBox = shown !== null && 'unsent' in shown && shown.unsent.words === clean && shown.unsent.files === files.going().key;
   const again = bot.gate || !inBox ? undefined : <Button size="sm" isDisabled={whyNot !== undefined} disabledReason={whyNot} onPress={() => void send()}>{t('action.tryAgain')}</Button>;
   // Draft-over-limit stays attached to the field; the waiting-gate note sits cleanly as helper text under the composer.
   // noDetails: draft validation is local and no request has been sent.
   const notes: ComposerNote[] = [
     ...(tooLong ? [{ key: 'long', text: t('task.msgTooLong', { max: String(TASK_MESSAGE_MAX) }), warn: true, describes: true, attached: true }] : []),
-    ...(reading ? [{ key: 'reading', text: t('files.reading'), busy: true }] : []),
-    ...(leadOff && files.length === 0 ? [{ key: 'lead-files', text: t('files.leadOff') }] : []),
+    ...(files.reading ? [{ key: 'reading', text: t('files.reading'), busy: true }] : []),
+    ...(files.leadOff && files.count === 0 ? [{ key: 'lead-files', text: t('files.leadOff') }] : []),
     ...(ownerOff ? [{ key: 'owner-files', text: t('files.server.disabled') }] : []),
-    ...refusals.map(({ name, reason }, i) => ({ key: `file-${i}`, text: t(`files.refuse.${reason}`, { name }), warn: true, describes: true, status: true })),
-    ...(fileProblem ? [{ key: 'file-policy', text: fileProblem, warn: true, describes: true }] : []),
+    ...(fileProblem ? [{ key: 'file-policy', text: fileProblem, warn: true, describes: true, end: files.wayOut }] : []),
     ...talk.notes,
   ];
   // A card that arrived while the person was writing held their first send back (kit gateSend): said in place of the standing note.
@@ -369,7 +310,7 @@ export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView,
       if (cur.length > 0) el.setAttribute('aria-describedby', cur.join(' '));
       else el.removeAttribute('aria-describedby');
     };
-  }, [gateNote, gateNoteId, tooLong, fileProblem, refusals]);
+  }, [gateNote, gateNoteId, tooLong, fileProblem]);
 
   return (
     <div className={s.say}>
@@ -385,8 +326,8 @@ export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView,
           attempt={say.hold}
           onDismiss={() => void say.stopTracking().then((ok) => {
             if (!ok) return;
-            unsure(null);
             giveBack();
+            unsure(null);
             setShown(null);
           })}
         />
@@ -398,6 +339,7 @@ export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView,
       {shown?.t === 'dropped' && <OutcomeBanner kind="failed" /* noDetails: the Bot's answer names its reason, and the words say it */ title={voiceWords('textDropped', shown.dropped.reason)} />}
       {shown?.t === 'notSent' && <Band size="table" actions={again}>{t('say.notSent')}</Band>}
       {talk.band}
+      <AddBands of={files.bands} bot={bot} />
       <Composer
         draft={text}
         setDraft={setText}
@@ -412,19 +354,20 @@ export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView,
         sendWhy={whyNot}
         sendQuiet={!!bot.gate}
         notes={notes}
+        tools={think ?? undefined}
         mic={talk.mic}
         talk={talk.talk}
         captions={talk.captions}
-        attachments={files.map((f) => ({
-          id: f.id, name: f.manifest.name, kind: f.kind === 'image' ? 'image' : 'text',
-          meta: f.resized ? t('files.resized', { size: formatBytes(f.manifest.size) }) : formatBytes(f.manifest.size),
-        }))}
-        attachLabel={t('files.attach')}
-        // Kept while a pick is read (add() ignores a second one), so the focused attach control is not unmounted.
-        onAddFiles={canAttach && !locked ? (picked) => void add(picked) : undefined}
-        // Not offered where the owner's settings take no pictures from them: a pasted one is refused there too.
-        show={policy && allowedFile('image', policy) ? { chat: fileContext, room: Math.min(FILE_COUNT, policy.max_files_per_message) - files.length, busy: reading } : false}
-        onRemoveAttachment={(id) => { if (!readingNow.current && !sendingNow.current) setFiles((all) => all.filter((f) => f.id !== id)); }}
+        attachments={files.chips}
+        attachLabel={files.attachLabel}
+        onAddFiles={files.take}
+        onPathRefused={files.pathRefused}
+        pathMax={files.pathMax}
+        addOff={files.addOff}
+        uploadLabel={files.uploadLabel}
+        addMenu={files.addMenu}
+        show={files.show}
+        onRemoveAttachment={(id) => { if (!sendingNow.current) files.remove(id); }}
         flash={false}
         // A gate arriving never takes focus from this box: BotPane's keyboardHeld (the shell's typing rule) covers it.
         onTyping={noop}
@@ -432,6 +375,7 @@ export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView,
         inline
         flush
       />
+      <AttachDialogs show={files.shown} />
       {gateNote && <div id={gateNoteId} role="status" /* it stands under the box, where the kit's own note has no place; says what Send does to the waiting request, or that Send was held back for it */><RowNote>{gateNote}</RowNote></div>}
     </div>
   );

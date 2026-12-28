@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Shop counter
+ Computers             │
+ Files                 │  ── Orders today ────────────────────────────────────────────────────────────────────────────█
+ Bots                1 │  42                                                                                          █
+ Email                 │  ▲ 5 more than before                                                                        █
+ Domains               │  ▆▅▇▇█▇█                                                                                     █
+ Board                 │                                                                                              █
+ Demo                  │  ── Sales today ─────────────────────────────────────────────────────────────────────────────█
+ Vault                 │  €1,893.40                                                                                   █
+                       │                                                                                              █
+On atlas ▾             │  ── Shop server ──────────────────────────────────────────────────────────────────── Open › ─█
+ Programs              │  ✓ Running                                                                                   █
+ Schedules             │                                                                                              █
+ Scripts               │  ── Disk ─────────────────────────────────────────────────────────────────────────── Open › ─█
+ Logs                  │  65 GB of 86 GB                                                                              █
+ Tunnels               │  █████████████████████████████████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░ !█
+ Notes                 │  ! 76.3%, high                                                                               █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  ── Orders this week ────────────────────────────────────────────────────────────────── [⋯] ─█
+                       │  ██████████           31 Fri                                                                 █
+                       │  █████████            28 Sat                                                                 █
+                       │  █████████████        40 Sun                                                                 █
+                       │  ████████████         35 Mon                                                                 █
+                       │  ███████████████      44 Tue                                                                 █
+                       │  ████████████         37 Wed                                                                 ▀
+Account                │  ██████████████       42 Thu
+ Plans & Billing       │
+ Referrals             │  ── Do it now ───────────────────────────────────────────────────────────────────────────────
+ Keys and tokens       │  [Run shop/restock on atlas]
+ API                   │  [Restart atlas]
+ Notifications       2 │  [Files of atlas]
+ Account               │
+                       │  ── Latest orders ───────────────────────────────────────────────────────────────────────────
+ + Rent servers        │  1043
+ Guide                 │  Total  €59.90
+ Support             2 │  State  ✓ Fine
+                       │
+hub.example.test       │  1042
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

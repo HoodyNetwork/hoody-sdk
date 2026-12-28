@@ -21,6 +21,7 @@
 // - installHostEnv is for the process start: once an env is resolved it throws.
 import { idbVault, type Vault } from './crypt/vault';
 import type { BrowserEnv } from './alerts.pure';
+import { answerBrowserPage } from './browserPage';
 
 export interface KeyValueStore {
   getItem(k: string): string | null;
@@ -352,6 +353,8 @@ export function registrationGroup<T>(fn: () => T, onError?: (e: unknown) => void
 // The load window closes when the task that evaluated this module ends: a host installs before that (its pre-install is
 // the first import), and a web page with none gets the browser path with nothing missed in between.
 if (typeof queueMicrotask === 'function') queueMicrotask(() => { resolve(); });
+
+answerBrowserPage(() => resolve().browserPage === true);
 
 /** The process's one env. Call before anything reads it; a second call, or one after the env resolved, throws. */
 export function installHostEnv(env: HostEnv): void {

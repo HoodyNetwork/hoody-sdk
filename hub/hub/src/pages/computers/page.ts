@@ -7,6 +7,7 @@ export default definePage({
   id: 'computers',
   path: '/computers',
   title: 'title',
+  art: 'computer',
   description: 'Your computers: start and stop them, open a terminal, run a command, see programs and ports, and manage SSH access.',
   nav: { group: 'main', order: 20, icon: 'hoody-virtual-server', label: 'nav' },
   layout: 'list-detail',

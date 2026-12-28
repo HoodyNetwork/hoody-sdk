@@ -47,20 +47,25 @@ export function useRowPrimaryWidth(t: Apps['t']): { width: number | null; probe:
 const NOT_IN_PLACE: ReadonlySet<Action> = new Set(['stop', 'stopAgain', 'remove']);
 
 /** The action a row's cell draws: its primary, or, when that is a place with no address yet (an app that stopped with an
- *  error, whose terminal has no address), the first of its other actions that can be drawn and doesn't end the app. */
-export function cellActionOf(r: OpenApp, v: Pick<LaunchView, 'primary' | 'more'>): Action | null {
-  const drawable = (x: Action | null): x is Action => !!x && x !== 'wait' && (!LINK_ACTIONS.has(x) || !!hrefFor(r, x));
+ *  error, whose terminal has no address), the first of its other actions that can be drawn and doesn't end the app.
+ *  `seeOpen` (useApps): null when no app is open, so "See open apps" is not drawn. */
+export function cellActionOf(r: OpenApp, v: Pick<LaunchView, 'primary' | 'more'>, seeOpen?: Apps['seeOpen']): Action | null {
+  const drawable = (x: Action | null): x is Action => !!x && x !== 'wait' && !(x === 'apps' && seeOpen === null) && (!LINK_ACTIONS.has(x) || !!hrefFor(r, x));
   if (!v.primary || v.primary === 'wait') return null;
   if (drawable(v.primary)) return v.primary;
   return v.more.find((x) => drawable(x) && !NOT_IN_PLACE.has(x)) ?? null;
 }
+
+/** The key of an action's word. Where no list of open apps is behind the row, See open apps and Switch to it have nowhere to go:
+ *  a press shows the row's reason instead, and the word is "Details". */
+export const actionKey = (a: Pick<Apps, 'seeOpen'>, act: Action) => ((act === 'apps' || act === 'switch') && a.seeOpen === 'row' ? 'act.details' : ACTION_KEY[act]) as 'act.open';
 
 /** The control carries data-row-primary: the row's own action, found by tests in any presentation (table cell or list line).
  *  A row with nothing to press while busy leaves the action slot empty so the row status dot+word carries the state once. */
 export function RowPrimary({ a, r }: { a: Apps; r: OpenApp }) {
   const { t, rows, snap } = a;
   const v = launchOf(r, rows);
-  const act = cellActionOf(r, v);
+  const act = cellActionOf(r, v, a.seeOpen);
   const inList = useCellPlace() === 'list';
   if (!act) return null;
   const label = t(ACTION_KEY[act] as 'act.open');
@@ -74,7 +79,7 @@ export function RowPrimary({ a, r }: { a: Apps; r: OpenApp }) {
     </LinkButton>
   ) : (
     <Button {...LOOK} busy={snap.patches.get(r.key)?.busy !== undefined} onPress={() => a.latest.current.act(r, act)} data-row-primary="">
-      {t(ACTION_KEY[act] as 'act.open')}
+      {t(actionKey(a, act))}
     </Button>
   );
 }

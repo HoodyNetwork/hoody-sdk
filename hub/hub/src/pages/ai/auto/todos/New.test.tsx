@@ -21,6 +21,7 @@ import { resetKeptForTests } from '../kept';
 import { resetLedgerForTests } from './create';
 import { TITLE_MAX } from './create';
 import { TodosList } from './List';
+import kit from '@kit/strings.en.json';
 import strings from './New.strings.en.json';
 import chat from '../../new/NewChat.strings.en.json';
 
@@ -493,5 +494,53 @@ describe('New TODO: asking the agent', () => {
     expect(within(step).getByText(strings['ask.unknown'])).toBeInTheDocument();
     expect(within(step).getByRole('radio', { name: strings['new.mode.write'] }), 'unknown: the form waits').toBeDisabled();
     expect(within(step).getByRole('radio', { name: strings['new.mode.ask'] })).toBeChecked();
+  });
+});
+
+// Closing drops everything the drawer holds, so it asks first whenever the person put something in, on either side.
+describe('New TODO: closing', () => {
+  const asks = () => screen.queryByText(kit['drawer.discardAsk']);
+  const leave = async () => { await userEvent.keyboard('{Escape}'); await flush(); };
+  it('an untouched form closes at once, also with the folder the page put there', async () => {
+    await show();
+    expect(folder(await openDrawer())).toHaveTextContent('/home/ada/shop');
+    await leave();
+    expect(asks()).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+  it('asks before a chosen folder is dropped', async () => {
+    await show();
+    await pick(await openDrawer(), '/srv/data');
+    await leave();
+    expect(asks()).toBeInTheDocument();
+  });
+  it('asks before a changed priority is dropped', async () => {
+    await show();
+    const d = await openDrawer();
+    await userEvent.click(within(d).getByRole('button', { name: new RegExp(strings['f.priority']) }));
+    await userEvent.click(await screen.findByRole('option', { name: strings['f.prio.0'] }));
+    await flush();
+    await leave();
+    expect(asks()).toBeInTheDocument();
+  });
+  it('asks on one side for the words written on the other', async () => {
+    setAskForFixtures(true);
+    await show();
+    const d = await openDrawer();
+    await userEvent.type(field(d, strings['f.title']), 'Rotate the keys');
+    await userEvent.click(within(d).getByRole('radio', { name: strings['new.mode.ask'] }));
+    await flush();
+    await leave();
+    expect(asks(), 'the form\'s title, from the ask side').toBeInTheDocument();
+    cleanup();
+    await show();
+    await openDrawer();
+    await userEvent.click(within(drawer()).getByRole('radio', { name: strings['new.mode.ask'] }));
+    await flush();
+    await userEvent.type(screen.getByRole('textbox', { name: strings['ask.what'] }), 'renew the certificate');
+    await userEvent.click(screen.getByRole('radio', { name: strings['new.mode.write'] }));
+    await flush();
+    await leave();
+    expect(asks(), 'the ask\'s words, from the form').toBeInTheDocument();
   });
 });

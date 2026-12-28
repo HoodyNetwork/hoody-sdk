@@ -190,7 +190,7 @@ describe('sizes of the real contract (the prompt cap)', () => {
     // MESSAGES_MAX_SCHEMA_BYTES, so it keeps $defs/$ref: whether Messages takes $ref has not been checked live
     // (until then a Messages model gets plain text: client.ts MESSAGES_SCHEMA_LIVE_CHECKED). Exact, so a contract change
     // shows up here (then update the numbers).
-    expect({ prompt: byteLength(prompt), schema: byteLength(schema), messages: byteLength(wire) }).toEqual({ prompt: 49135, schema: 37167, messages: 22123 });
+    expect({ prompt: byteLength(prompt), schema: byteLength(schema), messages: byteLength(wire) }).toEqual({ prompt: 49216, schema: 37336, messages: 22123 });
   });
   it('asks for example numbers wherever a tile shows the person’s own data, and shows them in its worked dashboard', () => {
     expect(prompt).toContain('- "example" of values and computer: always small made-up values, with every field or word the tiles read');

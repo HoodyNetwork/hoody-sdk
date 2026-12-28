@@ -70,7 +70,7 @@ describe('the email line on the plan offers', () => {
     (await within(fact(free)).findByRole('button', { name: /3 mailboxes/ })).focus();
     await userEvent.keyboard('{Enter}');
     expect(await tipRows()).toEqual([
-      ['Addresses', 'you@hoody.email'], ['Sending', 'Up to 5 emails a day'], ['Storage', expect.stringMatching(/^\d+ MB per mailbox$/)],
+      ['Addresses', 'you@hoody.email'], ['Sending', 'Up to 5 emails a day'], ['Storage', expect.stringMatching(/^\d+\u00a0MB per mailbox$/)],
       ['Own domains', 'Not included'], ['Forwarding', 'No'], ['Mail kept', '180 days'],
     ]);
   });
@@ -120,7 +120,7 @@ describe('the email line on the plan offers', () => {
     await userEvent.click(await within(fact(plus)).findByRole('button', { name: /10 mailboxes/ }));
     // Plus sends up to 50 a day from the start (its ramp starts at its limit): no second line under it.
     expect(await tipRows()).toEqual([
-      ['Addresses', 'you@hoody.email'], ['Sending', 'Up to 50 emails a day'], ['Storage', '2 GB per mailbox'],
+      ['Addresses', 'you@hoody.email'], ['Sending', 'Up to 50 emails a day'], ['Storage', '2\u00a0GB per mailbox'],
       ['Own domains', '1'], ['Forwarding', 'Yes'], ['Mail kept', 'Until you delete it'],
     ]);
     expect(screen.getByRole('link', { name: strings['plans.emailUsage'] })).toHaveAttribute('href', expect.stringMatching(/\/mail\/usage$/));

@@ -3,7 +3,7 @@
 // base host answered 404 under the session the check began in, and that session is still alive and unchanged. A Bot
 // made on a deleted computer went with it, so freeing the hold loses nothing a read-back could still prove. Without
 // this the hold stayed in Home's Needs-you list and the sign-out count until a warned sign-out: its New Bot can never
-// open again, and createBot has no read that proves it.
+// open again, and the read that can prove createBot is that computer's own list, which no longer comes.
 // Anything else keeps the hold: the computer still there (200), a refusal (403), a lost read, a context that moved,
 // and every token session (its calls go to its pinned realm's host, whose 404 proves nothing on the base host). The
 // held rows are taken before the read and only they are freed (dismissShown: identity and hold token), so a hold

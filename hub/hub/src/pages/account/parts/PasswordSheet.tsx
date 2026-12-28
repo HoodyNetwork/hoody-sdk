@@ -153,6 +153,7 @@ export function PasswordSheet({ open, onClose, onChanged, onUnsure }: PasswordSh
       size="sm"
       height="fit"
       dirty={!held && !noPassword && Boolean(current || next || again)}
+      {...(change.running ? {} : { guardParams: ['sheet'] })}
       busy={change.running}
       footer={
         held ? (

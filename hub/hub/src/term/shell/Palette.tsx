@@ -10,7 +10,7 @@
 // filtered as well, where the web filters typed results only. While a reader loads, fails or answers null, nothing of
 // its page is left out.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { hidesTail, type PageManifest, type SearchHide } from '@kit/page';
+import { hidesTail, type PageManifest, type SearchFound, type SearchHide } from '@kit/page';
 import { makeT, useStrings } from '@kit/strings';
 import { lockNow, lockSettings } from '@core/shell';
 import { askOn } from '@kit/ask';
@@ -21,7 +21,8 @@ import { servesPath } from '../../shell/pageLinks';
 import { prepare, search, type Prepared, type SearchKind } from '../../shell/search/match';
 import { loadDeep } from '../../shell/search/deep';
 import { SearchHideProbes } from '../../shell/search/hide';
-import { NavItemsProbes, type NavItem } from '../../shell/navCount';
+import { SearchFindProbes } from '../../shell/search/find';
+import { NavItemsProbes } from '../../shell/navCount';
 import type { DeepEntry } from '../../shell/search/types';
 import shellStrings from '../../shell/strings.en.json';
 import strings from './strings.en.json';
@@ -57,6 +58,8 @@ export interface Recents { ids: string[] }
 const RECENT = 'recent:';
 /** The id prefix of a page's named thing (its navCount reader's items), never kept in Recent. */
 const ITEM = 'item:';
+/** After ITEM: a page's finds for the typed words (its searchFind reader's), never kept in Recent either. */
+const FOUND = 'found:';
 
 export interface PaletteProps {
   pages: readonly PageManifest[];
@@ -107,8 +110,8 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
   }, []);
 
   // The named things each page's navCount reader holds now, by page id (shell/navCount.tsx NavItemsProbes).
-  const [navItems, setNavItems] = useState<Readonly<Record<string, readonly NavItem[]>>>({});
-  const onItems = useCallback((page: string, list: readonly NavItem[] | null) => {
+  const [navItems, setNavItems] = useState<Readonly<Record<string, readonly SearchFound[]>>>({});
+  const onItems = useCallback((page: string, list: readonly SearchFound[] | null) => {
     setNavItems((prev) => {
       if (list === null) {
         if (!(page in prev)) return prev;
@@ -119,13 +122,18 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
       return JSON.stringify(prev[page]) === JSON.stringify(list) ? prev : { ...prev, [page]: list };
     });
   }, []);
+  // What each page's searchFind reader finds for the typed words (an app of the computer shown), beside its named things.
+  const onFound = useCallback((page: string, found: readonly SearchFound[] | null) => onItems(FOUND + page, found), [onItems]);
   const itemPrepared = useMemo(
     () =>
-      pages.flatMap((p) =>
-        (navItems[p.id] ?? []).flatMap((it) =>
+      pages.flatMap((p) => [
+        ...(navItems[p.id] ?? []).flatMap((it) =>
           servesPath(pages, it.to) ? [prepare<Entry>({ id: `${ITEM}${p.id}:${it.id}`, kind: 'command', label: it.label, to: it.to, keywords: '', under: makeT(p.strings)(p.title), where: makeT(p.strings)(p.title) })] : [],
         ),
-      ),
+        ...(navItems[FOUND + p.id] ?? []).flatMap((it) =>
+          servesPath(pages, it.to) ? [prepare<Entry>({ id: `${ITEM}${FOUND}${p.id}:${it.id}`, kind: 'command', label: it.label, to: it.to, keywords: '', ...(it.where ? { where: it.where } : {}) })] : [],
+        ),
+      ]),
     [pages, navItems],
   );
 
@@ -249,6 +257,7 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
       {/* Draw nothing: they read what each page's view leaves out now. */}
       <SearchHideProbes pages={pages} onHide={onHide} />
       {typed !== '' && <NavItemsProbes pages={pages} onItems={onItems} />}
+      {typed !== '' && <SearchFindProbes pages={pages} query={typed} onFound={onFound} />}
       <Modal onKey={onKey} title={t('palette.label')} width={76} onClose={onClose} footer={items.length > 0 ? tt('palette.hint') : undefined}>
         <LineView edit={edit} placeholder={t('palette.placeholder')} />
         {items.length === 0 ? <Text colour="muted">{'  ' + t('palette.empty')}</Text> : <PickList items={items} active={at} onPick={runAt} onHover={setActive} rows={Math.max(3, Math.min(16, height - 8 - MODAL_HEAD_ROWS))} />}

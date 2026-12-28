@@ -5,6 +5,9 @@
 //
 // One confirmed plan sends once. The press freezes what the person approved (title, lines, the typed words): from
 // then on the dialog shows only that frozen plan and its outcome, never a later read, and Delete stays off for good.
+// The one exception: an item that had changed since it was chosen was refused here, before anything left. A second press, in words of
+// its own ("as it is now"), takes that one item by its name and kind alone and goes on with the
+// same plan; an item after it that had changed too stops it again, so nothing goes that the dialog did not speak of.
 // A run that stops says so: the item it stopped at keeps its own outcome (a lost answer stays "may have gone through",
 // never "not sent"); only the items after it are counted as not sent. What is left is chosen again from a fresh
 // listing in a new dialog, after checking that outcome, never sent from this one.
@@ -12,12 +15,13 @@
 import { ConfirmDialog, Dialog, ErrorDetails, TextField, useStrings, type OutcomeLike } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 export { useDeleteCheck } from './DeletePlanner.pure';
-import { readBackShown, useCanChange, useFilesChange, useHeldOn, usePlanReads, useRealPaths, type FilesComputer } from './data';
+import { CHANGED, matchOf, readBackShown, useCanChange, useFilesChange, useHeldOn, usePlanReads, useRealPaths, type FilesComputer } from './data';
 import { displayName, parentOf } from './logic';
 import { planDelete, type DeleteItem } from './plan';
 import { shownOutcome } from './changes';
 import { useShares } from './shares/data';
 import { sharesUiOn } from './shares/flag';
+import again from './again.strings.en.json';
 import strings from './strings.en.json';
 
 type Result = { kind: OutcomeLike['kind']; code?: string } | null;
@@ -26,8 +30,9 @@ interface Sent { readonly lines: readonly string[]; readonly typed: string | nul
 interface PlannerProps { c: FilesComputer; items: readonly DeleteItem[]; onClose: () => void; onOpenStorage?: () => void }
 /** What the plan knows of the folders this computer shares: their paths (and where each resolves), still being read, or
  *  a read that failed or came back with rows it could not read (`unresolved`: where a shared folder leads could not be
- *  read, so a link to it cannot be told apart). */
-type SharesKnown = { readonly paths: readonly string[] } | 'reading' | { readonly failed: true; readonly unresolved?: true; readonly error: unknown; readonly retry: () => void };
+ *  read, so a link to it cannot be told apart; `blocked`: a shared folder whose path the Hub cannot send, so no read
+ *  will ever answer while it is shared). */
+type SharesKnown = { readonly paths: readonly string[] } | 'reading' | { readonly failed: true; readonly unresolved?: true; readonly blocked?: string; readonly error: unknown; readonly retry: () => void };
 
 /** The folders this computer shares are always read before a plan is offered, whether or not this Hub draws the Shared
  *  folders section: deleting one, or anything in it, takes it from the other computer too, so the plan says so and
@@ -51,7 +56,7 @@ function SharedPlanner(p: PlannerProps & { sharesUi: boolean }) {
   const shares: SharesKnown = fresh && (q.isError || (q.data !== undefined && q.data.dropped > 0))
     ? { failed: true, error: q.isError ? q.error : undefined, retry: () => void refetch() }
     : !whole || resolved === undefined ? 'reading'
-    : 'failed' in resolved ? { failed: true, unresolved: true, error: resolved.error, retry: resolved.retry }
+    : 'failed' in resolved ? { failed: true, unresolved: true, ...(resolved.blocked?.[0] !== undefined ? { blocked: resolved.blocked[0] } : {}), error: resolved.error, retry: resolved.retry }
     : { paths: [...new Set([...sources, ...resolved.real.values()])] };
   return <Planner c={p.c} items={p.items} onClose={p.onClose} {...(p.onOpenStorage ? { onOpenStorage: p.onOpenStorage } : {})} shares={shares} sharesUi={p.sharesUi} />;
 }
@@ -60,11 +65,13 @@ function SharedPlanner(p: PlannerProps & { sharesUi: boolean }) {
  *  applies; only the words differ: with it off they name no sharing control, since this Hub shows none. */
 function Planner({ c, items, onClose, onOpenStorage, shares, sharesUi }: PlannerProps & { shares: SharesKnown; sharesUi: boolean }) {
   const t = useStrings(strings);
+  const ta = useStrings(again);
   const del = useFilesChange('delete');
   const paths = items.map((i) => i.path);
   const reads = usePlanReads(c, paths, true);
   const [sent, setSent] = useState<Sent | null>(null);
   const once = useRef(false);
+  const going = useRef(false);
   const [typedText, setTypedText] = useState('');
   // Read live: a token's capabilities can drop while the dialog is open (the send checks again).
   const canChange = useCanChange();
@@ -117,6 +124,16 @@ function Planner({ c, items, onClose, onOpenStorage, shares, sharesUi }: Planner
     // Still reading, or a read failed (the shared folders not read whole included): nothing can be judged yet, so
     // nothing can be sent. Check again only reads.
     const sharesFailed = shares !== 'reading' && 'failed' in shares ? shares : null;
+    const refusedTitle = items.length === 1 ? t('delete.refusedTitleOne', { name: displayName(items[0]!.name) }) : t('delete.refusedTitleMany');
+    const toStorage = onOpenStorage && (() => { onClose(); onOpenStorage(); });
+    // A shared folder the Hub cannot read: reading again changes nothing, so its name and the way to where the sharing ends.
+    if (!reads.failed && sharesFailed?.blocked !== undefined) {
+      return (
+        <Dialog centered isOpen overlayId="files-delete-blocked" onOpenChange={close} title={refusedTitle} role="alertdialog"
+          body={t('delete.sharesBlocked', { folder: displayName(sharesFailed.blocked) })} cancelLabel={t('action.close')}
+          {...(toStorage && sharesUi ? { primaryLabel: t('delete.openStorage'), onPrimary: toStorage } : {})} />
+      );
+    }
     if (reads.failed || sharesFailed || reads.mounts === undefined || !reads.real || shares === 'reading') {
       const retry = reads.failed ? reads.retry : sharesFailed?.retry;
       return (
@@ -132,8 +149,7 @@ function Planner({ c, items, onClose, onOpenStorage, shares, sharesUi }: Planner
     const plan = planDelete(items, (p) => real.get(p) ?? p, reads.mounts, 'paths' in shares ? shares.paths : []);
     if (plan.refused) {
       const why = plan.refused === 'root' ? t('delete.root') : plan.refused === 'shareRoot' ? t(sharesUi ? 'delete.shareRoot' : 'delete.shareRootNoUi') : plan.refused === 'mountsUnknown' ? t('delete.mountsUnknown') : t('delete.holdsMount', { name: plan.refused.mount || t('delete.aStorage') });
-      const refusedTitle = items.length === 1 ? t('delete.refusedTitleOne', { name: displayName(items[0]!.name) }) : t('delete.refusedTitleMany');
-      const offerStorage = !!onOpenStorage && (typeof plan.refused === 'object' || (plan.refused === 'shareRoot' && sharesUi));
+      const offerStorage = toStorage && (typeof plan.refused === 'object' || (plan.refused === 'shareRoot' && sharesUi));
       return (
         <Dialog
           centered
@@ -144,7 +160,8 @@ function Planner({ c, items, onClose, onOpenStorage, shares, sharesUi }: Planner
           role="alertdialog"
           body={why}
           cancelLabel={t('action.close')}
-          {...(offerStorage ? { primaryLabel: t('delete.openStorage'), onPrimary: () => { onClose(); onOpenStorage(); } } : {})}
+          {...(offerStorage ? { primaryLabel: t('delete.openStorage'), onPrimary: toStorage }
+            : plan.refused === 'mountsUnknown' ? { primaryLabel: t('action.checkAgain'), onPrimary: reads.retry } : {})}
         />
       );
     }
@@ -173,27 +190,33 @@ function Planner({ c, items, onClose, onOpenStorage, shares, sharesUi }: Planner
     };
   }
 
-  const armed = !sent && canChange && (view.typed === null || typedText === view.typed);
+  // Stopped at an item that had changed: a second press deletes it as it is now, then goes on with those after it.
+  const changed = !!sent && !sent.running && sent.result?.code === CHANGED;
+  const armed = (!sent || changed) && canChange && (view.typed === null || typedText === view.typed);
   const run = async () => {
     // Single use: a second press, a retry after a partial run or a re-render never sends this plan again.
-    if (once.current || !armed) return;
+    if ((once.current && !changed) || going.current || !armed) return;
     once.current = true;
+    going.current = true;
     const frozen = { lines: view.lines, typed: view.typed };
-    setSent({ ...frozen, done: 0, running: true, result: null });
-    let done = 0;
+    let done = sent?.done ?? 0;
+    setSent({ ...frozen, done, running: true, result: null });
     let last: Result = null;
-    for (const it of items) {
-      const r = await del.run({ c, path: it.path, dir: it.dir, size: it.size, modified: it.modified });
+    const first = changed ? done : -1;
+    for (const [i, it] of items.entries()) {
+      if (i < done) continue;
+      const r = await del.run({ c, path: it.path, dir: it.dir, size: it.size, modified: it.modified, match: i === first ? 'name' : matchOf(it.dir, reads.real?.get(it.path), reads.mounts) });
       last = { kind: r.outcome, ...(r.code ? { code: r.code } : {}) };
       if (r.outcome !== 'done') break;
       done += 1;
     }
+    going.current = false;
     setSent({ ...frozen, done, running: false, result: last });
   };
   // A run that stopped: the item it stopped at was sent, and its outcome (failed, or may have gone through) is shown
-  // below, so it is never counted as not sent; only the items after it never left.
+  // below, so it is never counted as not sent; only the items after it never left. One of several that had changed was not sent either.
   const stopped = !!sent && !sent.running && sent.done < items.length;
-  const unsent = stopped ? items.length - sent.done - 1 : 0;
+  const unsent = stopped ? items.length - sent.done - (changed && items.length > 1 ? 0 : 1) : 0;
   const consequences = [
     ...view.lines.slice(1),
     ...(stopped && sent.done > 0 ? [t('delete.partial', { done: sent.done, count: items.length })] : []),
@@ -210,7 +233,7 @@ function Planner({ c, items, onClose, onOpenStorage, shares, sharesUi }: Planner
       consequences={consequences}
       consequenceIcons={consequences.map((line) => line === t('delete.noTrash') ? 'trash' : 'info')}
       confirmIcon="trash"
-      confirmLabel={t('action.delete')}
+      confirmLabel={changed && sent ? ta(items.length - sent.done > 1 ? 'deleteOn' : 'delete') : t('action.delete')}
       onConfirm={() => void run()}
       confirmDisabled={!armed}
       busy={!!sent?.running}

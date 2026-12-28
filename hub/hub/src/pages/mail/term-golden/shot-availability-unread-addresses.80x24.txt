@@ -1,6 +1,8 @@
  ≡  ▐━┓ HOODY                   ◆ All realms ▾  No computers yet ▾  [A]  ^K · ?
  │ Addresses ▾
  Addresses
+ Every address you receive email at. Aliases and throwaways deliver to
+ one of your mailboxes.
  │ i A subdomain isn't part of your plan.
  Mailboxes    Aliases    Throwaways    Storage limit
  0 of 1       4          61 of 300     10 GB
@@ -9,8 +11,6 @@
  · No addresses yet
    Create a mailbox to get your first address.
     + Create mailbox
-
-
 
 
 

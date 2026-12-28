@@ -173,7 +173,8 @@ describe('computers: Only these IPs (Permissions tab)', () => {
   it('from people or keys to the list: the confirm says the people and keys are removed', async () => {
     const d = await openOn(THIRD, strings['acc.now.anyone']);
     await confirmInAdd(await startAdd(d, 'acc.p.addPerson', 'Ana Lopez'));
-    await within(document.body).findByText(strings['acc.now.people'], undefined, SLOW);
+    // Three steps, each with a fresh read: over 8 s on a slow test machine.
+    await within(document.body).findByText(strings['acc.now.people'], undefined, { timeout: 30000 });
     const done = () => screen.getByRole('button', { name: strings['acc.p.secretDone'] });
     await waitFor(() => expect(done()).not.toHaveAttribute('aria-disabled', 'true'), SLOW);
     await userEvent.click(done());

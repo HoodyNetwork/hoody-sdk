@@ -31,8 +31,9 @@ export function ChatGptSection() {
     const used: Login = a.api_key_stored !== true || a.default === 'oauth' ? 'in' : a.default === 'api_key' ? 'inKey' : 'unread';
     setLogin(a.oauth_stored === true ? used : a.oauth_stored === false ? 'out' : 'unread');
   }, [api]);
-  // Read again when the page's accounts were (a sign-in in the drawer, a disconnect under Accounts).
-  const at = m.bundle.at;
+  // Read again when the page's accounts were (a sign-in in the drawer, a disconnect under Accounts), also when that read failed: this
+  // one can still answer, and if not, the row says so with Check again.
+  const at = m.bundle.ended;
   useEffect(() => {
     if (device !== true) return;
     void read();

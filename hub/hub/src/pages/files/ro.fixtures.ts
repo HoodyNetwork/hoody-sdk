@@ -1,11 +1,12 @@
 // Fake files-program answers for the read-only actions, spread into fixtures.ts's states. Thumbnails
-// are off (403) unless a state says otherwise; `thumbs: 'on'` answers TINY_GIF, the one kind of picture the fake
-// transport carries whole (it sends a text answer as UTF-8, so every byte must be below 0x80).
+// are off (403) unless a state says otherwise; `thumbs: 'on'` answers TINY_GIF for a preview (a text answer goes out as UTF-8,
+// so every byte of it is below 0x80) and a drawn photo for a row's small tile (thumbs.fixtures.ts).
 // A text preview answers the file's first lines (JSON text for package.json, so it reads as itself; real text for the
 // files in TEXTS, so each kind's colours show). A search walks the fake tree below the folder, as the program does,
 // and answers paths from the top.
 import { answers, reply, type FixtureRequest, type FixtureRule } from '@core';
 import { findRoutes, linesRoutes, thumbRoutes } from './ro.routes';
+import { samplePhoto } from './thumbs.fixtures';
 
 // The sample line names the environment variable through ENV_PORT: the source text itself never holds an env-read token,
 // so the test result cache does not take this fixture for code that reads the environment (the test cache's environment rule).
@@ -59,15 +60,19 @@ export const findAsked = { n: 0 };
 /** A 1×1 GIF with no colour table: header, screen, one image of one pixel, trailer. Every byte is below 0x80. */
 const TINY_GIF = 'GIF89a\x01\x00\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;';
 
-export function roRules(treeOf: (r: FixtureRequest) => Record<string, Node>, o: { thumbs?: 'off' | 'broken' | 'on'; find?: 'off' | 'down' } = {}): FixtureRule[] {
+export function roRules(treeOf: (r: FixtureRequest) => Record<string, Node>, o: { thumbs?: 'off' | 'broken' | 'on' | 'drawn'; find?: 'off' | 'down' } = {}): FixtureRule[] {
   const fileIn = (r: FixtureRequest, path: string): number | null => {
     const at = path.lastIndexOf('/');
     const n = treeOf(r)[path.slice(0, at) || '/'];
     const f = n?.files?.find(([name]) => name === path.slice(at + 1));
     return f ? f[1] : null;
   };
+  const photoAt = (r: FixtureRequest) => Number(/(\d+)\.\w+$/.exec(pathOf(r))?.[1] ?? 1) - 1;
   const thumb = (r: FixtureRequest) => {
     if (fileIn(r, pathOf(r)) === null) return answers.refused(404, 'NOT_FOUND');
+    // A row's tile asks for a small one: a drawn sample photo, by the number in the file's name.
+    if (o.thumbs === 'drawn' && Number(r.query.size) > 256) return answers.bytes(samplePhoto(photoAt(r), 360), 'image/png');
+    if ((o.thumbs === 'on' || o.thumbs === 'drawn') && Number(r.query.size) <= 256) return answers.bytes(samplePhoto(photoAt(r)), 'image/png');
     if (o.thumbs === 'on') return { ...answers.text(TINY_GIF), headers: { 'content-type': 'image/gif' } };
     return o.thumbs === 'broken' ? answers.ok({ not: 'an image' }) : answers.refused(403, 'ACCESS_FORBIDDEN');
   };

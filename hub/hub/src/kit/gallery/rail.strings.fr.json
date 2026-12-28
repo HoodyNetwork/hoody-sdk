@@ -18,6 +18,8 @@
   "foot.gear": "Réglages du volet",
   "foot.reset": "Réinitialiser la largeur",
   "resize": "Ajuster la largeur",
+  "grip.least": "Réduire la barre",
+  "focus.leave": "Quitter le mode focus",
   "main.title": "Barre latérale",
   "main.subtitle": "La barre latérale gauche commune contient un en-tête, des rubriques avec une liste de pages imbriquée, une liste défilante, un pied de barre et une poignée. Largeur de la barre : {{rail}} px sur {{room}} px.",
   "fold.title": "Actions repliables",

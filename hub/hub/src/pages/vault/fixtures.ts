@@ -177,6 +177,11 @@ export function fixtureAdd(state: string, partition: string, key: string, value:
   m.set(key, { value, metadata: null, created_at: T0, updated_at: at });
 }
 
+/** Tests: delete an entry from a state's vault behind the page's back, as another tab or tool would. */
+export function fixtureRemove(state: string, partition: string, key: string): void {
+  vaultsByState.get(state)?.().get(partition)?.delete(key);
+}
+
 /** Each named state's vault, for tests that change an entry behind the page's back (fixtureEntry). */
 const vaultsByState = new Map<string, () => Vault>();
 

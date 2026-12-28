@@ -395,7 +395,7 @@ describe('attachments: edge cases (1)', () => {
     expect(calls(t.agent, 'turn')[0]![1][3]).toHaveLength(1);
   });
 
-  it('files that arrive after New conversation, the panel closing or the engine ending are let go, never added', async () => {
+  it('files that arrive after New conversation or the engine ending are let go, never added', async () => {
     const t = await setup();
     const a = t.eng.beginRead();
     t.eng.newConversation();
@@ -403,20 +403,15 @@ describe('attachments: edge cases (1)', () => {
     t.eng.attach([image('late.png')], '', a);
     expect(t.snap().att.items).toEqual([]);
     expect(t.revoked).toHaveLength(1);
-    t.eng.attach([image('kept.png')], '');
+    t.eng.attach([image('last.png'), textFile('last.log', 'x\n')], '');
     const b = t.eng.beginRead();
-    t.eng.suspend();
-    expect(t.snap().att).toMatchObject({ items: [], dropped: 'ask.attDroppedClosed', reading: false });
+    t.eng.end();
+    expect(t.snap().phase).toBe('ended');
+    expect(t.snap().att.items).toEqual([]);
     expect(t.revoked).toHaveLength(2);
     t.eng.attach([image('later.png')], '', b);
     expect(t.snap().att.items).toEqual([]);
     expect(t.revoked).toHaveLength(3);
-    t.eng.resume();
-    t.eng.attach([image('last.png'), textFile('last.log', 'x\n')], '');
-    t.eng.end();
-    expect(t.snap().phase).toBe('ended');
-    expect(t.snap().att.items).toEqual([]);
-    expect(t.revoked).toHaveLength(4);
   });
 
   it('a message with files a reload lost: its key never takes the retyped text alone, and nothing else goes first', async () => {
@@ -591,9 +586,10 @@ describe('attachments: smaller cases', () => {
     expect(retry).toBeDefined();
     expect(t.eng.takeBack(retry.id)).toBe('inspect');
     expect(t.snap().att.items.map((x: any) => x.url)).toEqual([url]);
-    t.eng.suspend();                                   // closing the panel lets the draft go
+    t.eng.suspend();                                   // closing the panel keeps the draft and the message
     expect(t.revoked).not.toContain(url);
     t.eng.resume();
+    expect(t.snap().att.items.map((x: any) => x.url)).toEqual([url]);
     expect(users(t.snap())[0].imgs[0].url).toBe(url);  // the original still shows it
     t.eng.newConversation();
     expect(t.revoked).not.toContain(url);
@@ -654,17 +650,22 @@ describe('attachments: smaller cases', () => {
     expect(history.users.map(u => [u.imgs, u.pics?.length ?? 0])).toEqual([[undefined, 0], [undefined, 1], [undefined, 0]]);
   });
 
-  it('closing the panel while picked files are still being read says they went, and a second close keeps the note', async () => {
+  it('closing the panel keeps the attached files and the ones still being read: opened again, they go with the message', async () => {
     const t = await setup();
+    t.eng.attach([image('shot.png')], 'Look');
     const r = t.eng.beginRead();
     t.eng.suspend();
-    expect(t.snap().att).toMatchObject({ items: [], dropped: 'ask.attDroppedClosed', reading: false });
+    expect(t.snap().att).toMatchObject({ dropped: '', reading: true });
+    t.eng.attach([textFile('build.log', 'x\n')], 'Look', r);
     t.eng.resume();
-    t.eng.attach([image('late.png')], '', r);
+    expect(t.snap().att).toMatchObject({ dropped: '', reading: false });
+    expect(t.snap().att.items.map((x: any) => x.name)).toEqual(['shot.png', 'build.log']);
+    expect(t.revoked).toEqual([]);
+    expect(t.eng.send('Look')).toBe(true);
+    await t.flush(2000);
+    expect(users(t.snap())[0].imgs.map((x: any) => x.name)).toEqual(['shot.png']);
+    expect(users(t.snap())[0].files.map((x: any) => x.name)).toEqual(['build.log']);
     expect(t.snap().att.items).toEqual([]);
-    expect(t.revoked).toHaveLength(1);
-    t.eng.suspend();
-    expect(t.snap().att.dropped).toBe('ask.attDroppedClosed');
   });
 });
 

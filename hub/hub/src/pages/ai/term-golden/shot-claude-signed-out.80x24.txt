@@ -7,8 +7,8 @@
  ‹ 2   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
  ─────━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────
  ── Your own plans ───────────────────────────────────────────────────────────
- Sign in with your own Claude, Google or ChatGPT account. Its models then
- answer on your own plan, not on Hoody AI credit.                             ▄
+ Sign in with your own Claude, Google or ChatGPT account. Its models can
+ then answer on your own plan, not on Hoody AI credit.                        ▄
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               ▀
  Claude on this computer            [Open a terminal to sign in] Do it myself

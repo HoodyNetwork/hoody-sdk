@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Logs                                  [Use with your agent]   See what failed
+ 1 event failed in the last hour.
+ │ Everything ▾                                                        [More ▾]
+ │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
+                                                     [□ off] Live [Refresh] [⋯]
+ [› 1 kind of problem]
+   Time     Result   From   What happened                                 Took
+ ▌ 08:30:00 ✗ Failed Visits POST 500 Agent: tried to send …/messages/    900 ms
+   08:21:00 ● OK     Visits GET 200 Files: opened /list                   25 ms
+   08:20:00 ● OK     Visits GET 200 Files: opened /list                   24 ms
+   08:19:00 ● OK     Visits GET 200 Files: opened /list                   23 ms
+   08:18:00 ● OK     Visits GET 200 Files: opened /list                   22 ms
+   08:17:00 ● OK     Visits GET 200 Files: opened /list                   21 ms
+   08:16:00 ● OK     Visits GET 200 Files: opened /list                   20 ms
+   08:15:00 ● OK     Visits GET 200 Files: opened /list                   19 ms
+   08:14:00 ● OK     Visits GET 200 Files: opened /list                   18 ms
+   08:13:00 ● OK     Visits GET 200 Files: opened /list                   17 ms
+   08:12:00 ● OK     Visits GET 200 Files: opened /list                   16 ms
+   08:11:00 ● OK     Visits GET 200 Files: opened /list                   15 ms
+   08:10:00 ● OK     Visits GET 200 Files: opened /list                   14 ms
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -121,7 +121,8 @@ describe('Apps, Opened apps: the Action column is its widest control', () => {
   it('keeps the kit floor until the fonts are in, then takes the measure', async () => {
     let settle = () => {};
     const ready = new Promise<void>((r) => (settle = r));
-    Object.defineProperty(document, 'fonts', { configurable: true, value: { status: 'loading', ready } });
+    // forEach as on every real FontFaceSet: the page header's row counts the loaded faces (kit/media.ts lettersMark).
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { status: 'loading', ready, forEach: () => {} } });
     wide = { [strings['act.screen']]: 400 };
     await renderPage(harness, { path: '/apps' });
     await waitFor(() => expect(actionCol()).toBe('120px'), { timeout: 4000 });

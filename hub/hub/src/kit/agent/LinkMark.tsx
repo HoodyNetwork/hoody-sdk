@@ -2,17 +2,18 @@
 // named "Open atlas · port 3000" (its tooltip says the same, on hover and focus), and ⋯ with Copy and, where the host allows, Put on
 // Board (a tray on phones, the ActionMenu's own). A bare address is replaced by the label; a labelled link keeps the agent's words
 // and gains the icon button after them. A script opens its Hub page, never its address ("Run it in a new tab" is in ⋯, on your
-// own computer only); a kit host opens its Hub page; a Hub link opens by the router; an https port is Copy only. "Another
+// own computer only); a kit host opens its Hub page (Notifications: its own, in a new tab); a Hub link opens by the router; an https port is Copy only. "Another
 // computer" opens in a new tab (its script: the Scripts page only), never on a Board. A local address reads as the port on the computer the chat runs on, its tooltip naming what was
 // written; Open shows LocalPort's card, which checks that computer's listeners before it offers the address.
 import type { ReactElement, ReactNode } from 'react';
 import { IconButton, cx } from '../controls/Button';
 import { TextButton } from '../controls/Link';
 import { Icon, type IconName } from '../icons';
-import { ActionMenu, Tooltip, type MenuAction } from '../overlays/Overlays';
+import { ActionMenu, type MenuAction } from '../overlays/Overlays';
 import { Popover } from '../overlays/Popover';
 import { openOutside } from '../states/openOutside';
 import { useStrings } from '../strings';
+import { AddressCard } from './AddressCard';
 import { useLinkHost, type LocalOpen, type Mark } from './linkHost';
 import { LocalPort } from './LocalPort';
 import { markLabel } from './markLabel';
@@ -70,11 +71,11 @@ export function LinkMark({ mark, children }: { mark: Mark; children?: ReactNode 
       <Icon name={ICONS[mark.kind]} size="sm" className={s.markIcon} />
       {open || local ? (
         checked(
-          <Tooltip content={openName}>
+          <AddressCard href={mark.copy} tip={openName} mark={mark}>
             <TextButton {...(open ? { onPress: open } : {})} aria-label={openName} literal className={s.markOpen}>
               {label}
             </TextButton>
-          </Tooltip>,
+          </AddressCard>,
         )
       ) : (
         <span>{label}</span>

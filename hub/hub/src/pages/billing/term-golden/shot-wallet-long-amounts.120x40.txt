@@ -25,16 +25,16 @@ On atlas ▾             │  │   $1,234,567.89                           │ 
                        │
                        │  Your servers                                                          How to cancel a server
 Account                │  Auto-renew is free to turn on. With it on, a plan renews from your wallet, never your card.
-▌Plans & Billing       │  If it is off or the balance is too low, the server stops on the date shown.
- Referrals             │
- Keys and tokens       │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
- API                   │
- Notifications      26 │    DE Bright Lynx                                          ✗ On hold                [Pay now]
- Account               │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+▌Plans & Billing       │  If it is off or the balance is too low, a paid plan's server stops one day after the paid
+ Referrals             │  period ends.
+ Keys and tokens       │
+ API                   │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
+ Notifications      26 │
+ Account               │    DE Bright Lynx                                          ✗ On hold                [Pay now]
+                       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+ + Rent servers        │
+ Guide                 │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
+ Support             2 │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
                        │
- + Rent servers        │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
- Guide                 │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
- Support             2 │
-                       │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
-hub.example.test       │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on
+hub.example.test       │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

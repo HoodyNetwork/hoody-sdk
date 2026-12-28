@@ -1,32 +1,29 @@
-// The New and Edit drawer: step 1 chooses what to create, step 2 is the form (or, for an agent timer or loop, the words for the
-// agent). The command is never loaded on edit (empty keeps the saved one). The preview is computed from the fields themselves
-// (logic.nextRuns), so it can never disagree with them; the kit is asked only for what that cannot read.
+// The Edit drawer of a saved schedule (a new one has its own window: New.tsx). The command is never loaded (empty keeps the saved
+// one). The preview is computed from the fields themselves (logic.nextRuns), so it can never disagree with them; the kit is asked
+// only for what that cannot read.
 import {
-  Band, Button, ConfirmDialog, useWipeOn, Drawer, Form, FormFooter, FormSection, Facts, NumberField, PickCard, Row, RowNote, SegmentedControl, Select, Stack, SubSection, TextButton, TextField, TimeField, When, normalizeTime, useStrings,
-  type AskStartOutcome, type OutcomeLike, type Option, type StringKey,
+  Band, ConfirmDialog, useWipeOn, Drawer, Form, FormFooter, FormSection, Facts, NumberField, Row, RowNote, Select, Stack, SubSection, TextButton, TextField, TimeField, When, normalizeTime, useStrings,
+  type OutcomeLike, type Option, type StringKey,
 } from '@kit';
-import scheduleAsk from '@kit/scheduleAsk.strings.en.json';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useDescribe } from '../data';
 import {
-  type Draft, EVERY, MAX_COMMAND, MAX_NAME, type Kit, type Preset, type Preview, type SchedRow, badExpr, draftExpr, draftFrom, emptyDraft, nextRuns, problem, storedName,
+  type Draft, EVERY, MAX_COMMAND, MAX_NAME, type Kit, type Preset, type Preview, type SchedRow, badExpr, draftExpr, draftFrom, nextRuns, problem, storedName,
 } from '../logic';
 import strings from '../strings.en.json';
 import { DayPicker } from './DayPicker';
 import s from './Editor.module.css';
-import { type Zone, exprText, labelText, pad, runFact } from './words';
+import { type Zone, exprText, labelText, pad, ruleZone, runFact } from './words';
 
 type Key = StringKey<typeof strings>;
 const NO_CODES = ['exists', 'disabled', 'expired', 'invalid', 'inProgress', 'tooMany', 'didntStart', 'changed', 'gone'] as const;
 
 export interface EditorProps {
-  /** 'new' opens the chooser; a row edits that row. */
-  target: 'new' | SchedRow;
+  target: SchedRow;
   now: number;
   zone: Zone;
   busy: boolean;
-  /** Why it can't be saved now (deleted meanwhile, its computer does not run), as the page's Band: shown in every step, Save
-   *  off, the text kept. */
+  /** Why it can't be saved now (deleted meanwhile, its computer does not run), as the page's Band: Save off, the text kept. */
   lost?: ReactNode;
   outcome: OutcomeLike | undefined;
   /** Check again; none for an earlier save no read can confirm. */
@@ -36,38 +33,14 @@ export interface EditorProps {
   stuck?: boolean;
   /** An earlier send of this save's lock is held (READ_BACK_FIRST): Check can't confirm it, so the person may release it.
    *  For a cron edit that is this entry's lock (a save or turning it on or off); for a web request's time, an earlier
-   *  save of it; for a new one, any create on the computer, this same one included. */
+   *  save of it. */
   earlier?: boolean;
   /** Releases exactly the held save `held` named when the question was opened (nothing when another took its place). */
   onForget?: (held: unknown) => void;
   /** The held save shown now (any value naming it: the page's record of that send); a change closes an open question. */
   held?: unknown;
-  onSave: (draft: Draft, expr: string, row: SchedRow | null) => void;
+  onSave: (draft: Draft, expr: string, row: SchedRow) => void;
   onClose: () => void;
-  onScripts?: () => void;
-  onChat?: () => void;
-  /** Only while Ask is on (both or neither): the agent choice is the drawer's own step. Send starts a NEW Agent conversation
-   *  with the words and tells each outcome change to `onStart`, which answers whether this drawer still showed it (false
-   *  once it closed: the page then says a start that did not leave). The other puts the words in the Agent panel's composer,
-   *  not sent. Without them the agent choice opens this computer's Bots (onChat), the only way to the agent then. */
-  onAskSend?: (text: string, onStart: (o: AskStartOutcome) => boolean) => void;
-  onAskPanel?: (text: string) => void;
-  /** The web request choice opens Programs. Its text never names a stopped Curl: adding a web-request schedule starts it. */
-  onPrograms?: () => void;
-}
-
-/** The example asks under the agent step's box (the shared table AI's New chat reads too): "Schedule " and its words. */
-export const ASK_EXAMPLES = ['backups', 'disk', 'logs'] as const;
-
-/** An example after the words there, once: an untouched start (empty or just the prompt) becomes the example, and so does a
- *  last paragraph that is just the prompt; other words stay and the example follows on a new paragraph. */
-export function withAsk(text: string, prompt: string, example: string): string {
-  const full = `${prompt}${example}`;
-  if (text.includes(full)) return text;
-  const kept = text.replace(/\s+$/, '');
-  const last = kept.split(/\n[ \t]*\n/).pop() ?? '';
-  if (last.trim() === '' || last.trim() === prompt.trim()) return kept.slice(0, kept.length - last.length) + full;
-  return `${kept}\n\n${full}`;
 }
 
 const KINDS: Preset['k'][] = ['every', 'hourly', 'daily', 'weekdays', 'weekly', 'monthly', 'reboot', 'custom'];
@@ -75,23 +48,16 @@ const KINDS: Preset['k'][] = ['every', 'hourly', 'daily', 'weekdays', 'weekly', 
 type Shown = { kind: 'runs'; runs: number[]; never: boolean } | { kind: 'error'; text: string } | { kind: 'text'; text: string } | { kind: 'wait' } | null;
 
 /** Edit the schedule and preview upcoming runs in the computer’s time zone. */
-export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checking, stuck, earlier, onForget, held, onSave, onClose, onScripts, onChat, onAskSend, onAskPanel, onPrograms }: EditorProps) {
+export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checking, stuck, earlier, onForget, held, onSave, onClose }: EditorProps) {
   const t = useStrings(strings);
-  const sa = useStrings(scheduleAsk);
   // The row as it was when the editor opened: the draft starts from it and the save names its revision, so a poll that
   // brings a newer revision (someone else's edit) never authorizes this draft over it. A newer revision shows a band and
   // stops Save (`changed`); the person closes and opens the editor again to edit the new version.
-  const [opened] = useState<SchedRow | null>(() => (target === 'new' ? null : target));
-  const row = opened;
-  const latest = target === 'new' ? null : target;
-  const rev = (r: SchedRow | null): string => (r && typeof r.ref.revision === 'string' ? r.ref.revision : '');
+  const [row] = useState<SchedRow>(() => target);
+  const rev = (r: SchedRow): string => (typeof r.ref.revision === 'string' ? r.ref.revision : '');
   // A row opened without a revision is changed as soon as a read gives it one (the draft was made without it, and its save
   // could not name it), and, while neither has one, when its schedule, name or stored command read differently.
-  const changed = !!row && !!latest && (rev(latest) !== rev(row) || (rev(row) === '' && (latest.sched.expr !== row.sched.expr || storedName(latest) !== storedName(row) || (latest.ref.cmd ?? null) !== (row.ref.cmd ?? null))));
-  const [step, setStep] = useState<'pick' | 'form' | 'agent'>(row ? 'form' : 'pick');
-  // The agent step's words live here, so Back to the chooser and in again keeps them; the start's outcome is this drawer's.
-  const [words, setWords] = useState(() => sa('prompt'));
-  const [sent, setSent] = useState<AskStartOutcome | 'sending' | null>(null);
+  const changed = rev(target) !== rev(row) || (rev(row) === '' && (target.sched.expr !== row.sched.expr || storedName(target) !== storedName(row) || (target.ref.cmd ?? null) !== (row.ref.cmd ?? null)));
   // Allowing another save lets the held one go: asked once more (the band's text is the warning, the question the second step).
   // The question keeps the held save it was opened for; it closes when that save is no longer the one shown (cleared, or another
   // took its place), so a confirm never lets a later send go.
@@ -101,56 +67,20 @@ export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checki
   useEffect(() => {
     setAllowAsk((a) => (a && (!showsBand || a.held !== shownHeld) ? null : a));
   }, [showsBand, shownHeld]);
-  // The start's unknown-outcome line in the footer (one object per outcome, so the kit's outcome hooks see a change only when it changes).
-  const agentOutcome = useMemo<OutcomeLike | undefined>(
-    () => (sent === 'notSent' ? { kind: 'not_sent', message: t('new.agentNotSent') } : sent === 'unknown' ? { kind: 'pending', message: t('new.agentUnknown') } : undefined),
-    [sent, t],
-  );
-  const asks = !!onAskSend && !!onAskPanel;
-  // A start's later word reaches this drawer only while it is open (a closed one never closes the drawer opened after it).
-  const live = useRef(true);
-  useEffect(() => {
-    live.current = true;
-    return () => { live.current = false; };
-  }, []);
-  // Focus follows the step: the box on entering the agent step (caret at the end), Name on entering a new schedule's form,
-  // the choice the person came from on Back.
-  const box = useRef<HTMLTextAreaElement>(null);
   const nameBox = useRef<HTMLInputElement>(null);
   const cmdBox = useRef<HTMLInputElement>(null);
   const exprBox = useRef<HTMLInputElement>(null);
-  const isNew = !row;
-  const cmdChoice = useRef<HTMLButtonElement>(null);
-  const agentChoice = useRef<HTMLButtonElement>(null);
-  const backFrom = useRef<'form' | 'agent' | null>(null);
-  const back = () => {
-    backFrom.current = step === 'agent' ? 'agent' : 'form';
-    setStep('pick');
-  };
-  const kit: Kit = row?.src === 'curl' ? 'curl' : 'cron';
+  const kit: Kit = row.src === 'curl' ? 'curl' : 'cron';
   // The stored name only: an unnamed entry's label (its command's basename) is not a name, and saving it would give one.
-  const name0 = row ? storedName(row) : '';
-  const initial = useMemo(() => (row ? draftFrom(row, name0) : emptyDraft()), [row, name0]);
+  const name0 = storedName(row);
+  const initial = useMemo(() => draftFrom(row, name0), [row, name0]);
   const [draft, setDraft] = useState<Draft>(initial);
   // Opened with its expression out of range (the list marks it Invalid schedule): read once, at open.
-  const [openedBroken] = useState(() => !!row && initial.kind === 'custom' && badExpr(initial.custom));
+  const [openedBroken] = useState(() => initial.kind === 'custom' && badExpr(initial.custom));
   useEffect(() => {
-    if (step === 'agent') {
-      const el = box.current;
-      if (el) {
-        el.focus();
-        el.setSelectionRange(el.value.length, el.value.length);
-      }
-    } else if (step === 'form' && isNew) {
-      nameBox.current?.focus();
-    } else if (step === 'form' && openedBroken) {
-      // A saved line the computer can never run opens on the field that says why, not on its valid name.
-      exprBox.current?.focus();
-    } else if (step === 'pick' && backFrom.current) {
-      (backFrom.current === 'agent' ? agentChoice : cmdChoice).current?.focus();
-      backFrom.current = null;
-    }
-  }, [step, isNew, openedBroken]);
+    // A saved line the computer can never run opens on the field that says why, not on its valid name.
+    if (openedBroken) exprBox.current?.focus();
+  }, [openedBroken]);
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   // The typed command may hold a secret: a context end clears it.
   useWipeOn(() => setDraft((d) => ({ ...d, command: '' })));
@@ -161,30 +91,15 @@ export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checki
   const [commandEdited, setCommandEdited] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const expr = draftExpr(kit, draft);
-  const problemKey = problem(kit, draft, !row);
+  const problemKey = problem(kit, draft, false);
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
   // The form holds work: its fields, or a time typed but not yet a time (kept apart from the draft until it reads as one).
   const formWork = dirty || timeText !== time0;
-  // The agent step holds work once its words go past the prompt.
-  const empty = words.trim() === '' || words.trim() === sa('prompt').trim();
-  // One thing is made here: going into one step while the other holds work asks first, and going on
-  // drops that work, so a step that closes the drawer when it is done (sent, the Agent panel, Create) never drops the other's.
-  const [leaving, setLeaving] = useState<'form' | 'agent' | null>(null);
-  const enter = (to: 'form' | 'agent') => {
-    if (to === 'agent' ? formWork : !empty) setLeaving(to);
-    else setStep(to);
-  };
   const discardForm = () => {
     setDraft(initial);
     setTimeText(time0);
     setCommandEdited(false);
     setSubmitted(false);
-  };
-  const leave = () => {
-    if (leaving === 'agent') discardForm();
-    else { setWords(sa('prompt')); setSent(null); }
-    setStep(leaving ?? 'pick');
-    setLeaving(null);
   };
   const pending = outcome?.kind === 'pending';
   const locked = busy || pending;
@@ -236,8 +151,8 @@ export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checki
   // A typed expression in words ("Every 15 minutes"), above its next runs; none for shapes it cannot name.
   // A preset says itself the same way ("Every Monday at 03:30"), so the plate never just repeats its own heading.
   const said = draft.kind === 'custom' ? draft.custom : (expr ?? '');
-  const meaning = said ? exprText(t, kit, said) : null;
-  const title = row ? t('ed.title.edit', { name: labelText(t, row.label) }) : t('ed.title.new');
+  const meaning = said ? exprText(t, kit, said, ruleZone(zone, row, now)) : null;
+  const title = t('ed.title.edit', { name: labelText(t, row.label) });
   const kindOptions: Option<Preset['k']>[] = KINDS.filter((k) => !(k === 'reboot' && kit === 'curl')).map((k) => ({ value: k, label: t(`ed.k.${k}`) }));
   const needsTime = draft.kind === 'daily' || draft.kind === 'weekdays' || draft.kind === 'weekly' || draft.kind === 'monthly';
   // A field's error waits for a change or a submit press. Command also stays marked once typed and erased.
@@ -269,67 +184,7 @@ export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checki
   const failedDetail = outcome?.kind === 'failed'
     ? ((NO_CODES as readonly string[]).includes(saveCode) ? t(`no.${saveCode}` as Key) : t('no.generic'))
     : undefined;
-  const showEditFooter = !row || formWork || busy || !!outcome;
-
-  // The steps before the form say it too. The agent's Send stays on: a start may wait for a computer that is starting.
-  const lostLine = lost ?? null;
-  const picker = (
-    <Stack gap={2}>
-      <RowNote>{t('new.pick')}</RowNote>
-      {/* Each way to start is a kit PickCard, its name first and one quiet sentence; one that opens another page of the Hub
-          says where in its end words. Every card goes on, so every card has the go mark. */}
-      <PickCard ref={cmdChoice} title={t('new.cmd')} note={t('new.cmdBody')} endIcon="chevron-right" onPress={() => enter('form')} />
-      {onPrograms && <PickCard title={t('new.web')} note={t('new.webBody')} end={t('new.webGo')} endIcon="chevron-right" onPress={onPrograms} />}
-      {onScripts && <PickCard title={t('new.script')} note={t('new.scriptBody')} end={t('new.scriptGo')} endIcon="chevron-right" onPress={onScripts} />}
-      {asks ? (
-        <PickCard ref={agentChoice} title={t('new.agent')} note={t('new.agentBody', { example: sa('prompt') + sa('ex.backups') })} endIcon="chevron-right" onPress={() => enter('agent')} />
-      ) : (
-        onChat && <PickCard title={t('new.agent')} note={t('new.agentBody', { example: sa('prompt') + sa('ex.backups') })} end={t('new.agentGoBots')} endIcon="chevron-right" onPress={onChat} />
-      )}
-    </Stack>
-  );
-
-  // Send: one start at a time; 'sent' closes the drawer (the panel shows the conversation beside the list); 'notSent' keeps the
-  // words; 'unknown' may have reached the agent: the kit's pending line locks the footer, and its Check again opens the panel
-  // on that conversation, never a second start. The drawer is never held while the start waits for the Agent panel (it may wait
-  // minutes on a computer starting): Send says "Sending…", Back is gone, and closing is the person's (the page then tells a
-  // start that did not leave). Back is gone while it may have reached the agent too, so the drawer stays on its line, and the
-  // words it may have sent stay as sent (read-only, still copyable): closing then drops nothing the person typed after it.
-  const send = () => {
-    if (!onAskSend || empty || sent === 'sending' || sent === 'unknown') return;
-    setSent('sending');
-    onAskSend(words, (o) => {
-      if (!live.current) return false;
-      setSent(o);
-      if (o === 'sent') onClose();
-      return true;
-    });
-  };
-  const agent = (
-    <Form onSubmit={send} busy={sent === 'sending'}>
-      <Stack gap={4}>
-        {lostLine}
-        <TextField
-          label={t('new.agentWhat')}
-          description={t('new.agentKinds')}
-          value={words}
-          onChange={(v) => { setWords(v); if (sent === 'notSent') setSent(null); }}
-          multiline
-          rows={4}
-          isDisabled={sent === 'sending'}
-          isReadOnly={sent === 'unknown'}
-          inputRef={box}
-        />
-        {/* Home's Ask idea plates: a sentence that wraps inside its plate, so a long example never runs off a phone. */}
-        <Row wrap gap={2}>
-          {ASK_EXAMPLES.map((id) => (
-            <Button key={id} variant="bubble" literal isDisabled={sent === 'sending' || sent === 'unknown'} onPress={() => setWords((w) => withAsk(w, sa('prompt'), sa(`ex.${id}`)))}>{sa(`ex.${id}`)}</Button>
-          ))}
-        </Row>
-        {sent !== 'unknown' && <TextButton isDisabled={sent === 'sending'} onPress={() => onAskPanel?.(empty ? sa('prompt') : words)}>{t('new.agentPanel')}</TextButton>}
-      </Stack>
-    </Form>
-  );
+  const showEditFooter = formWork || busy || !!outcome;
 
   const form = (
     <Form onSubmit={submitForm} busy={busy} lockFields={false} {...(outcome ? { outcome } : {})} {...(onCheck ? { onCheck } : {})}>
@@ -337,11 +192,11 @@ export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checki
           ends the form keeps an empty line for its error, which is most of that room already. */}
       <Stack gap={needsTime && draft.kind !== 'weekly' ? 2 : 6}>
         <Stack gap={2}>
-          {!pending && lostLine}
+          {!pending && (lost ?? null)}
           {changed && !lost && !pending && <Band tone="warn" size="table" /* noDetails: a newer revision read by the poll, not a rejection; Save stays off until the editor is reopened */>{t('ed.changed')}</Band>}
           {(stuck || earlier) && onForget && (
             <Band tone="warn" size="table" actions={<TextButton onPress={() => setAllowAsk({ held: shownHeld })}>{t('ed.stuck.go')}</TextButton>}>
-              {t(earlier ? (!row ? 'ed.earlierNew' : kit === 'curl' ? 'ed.earlierCurl' : 'ed.earlier') : 'ed.stuck')}
+              {t(earlier ? (kit === 'curl' ? 'ed.earlierCurl' : 'ed.earlier') : 'ed.stuck')}
             </Band>
           )}
           <FormSection label={title}>
@@ -349,30 +204,16 @@ export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checki
             {kit === 'cron' && (
               <TextField
                 label={t('e.cmd')}
-                description={row ? t('e.cmdKeep') : t('e.cmdHelp')}
+                description={t('e.cmdKeep')}
                 value={draft.command}
                 onChange={(v) => { setCommandEdited(true); set({ command: v }); }}
-                placeholder={row ? t('e.keepCmd') : t('ed.cmd.ph')}
+                placeholder={t('e.keepCmd')}
                 mono
                 maxLength={MAX_COMMAND + 1}
                 isDisabled={busy}
                 isReadOnly={pending}
                 inputRef={cmdBox}
                 errorMessage={err('command')}
-              />
-            )}
-            {kit === 'cron' && !row && (
-              <SegmentedControl
-                label={t('e.user')}
-                value={draft.runAs}
-                onChange={(v) => set({ runAs: v as Draft['runAs'] })}
-                isDisabled={locked}
-                info={t('e.userTip')}
-                description={draft.runAs === 'root' ? t('e.userRootHelp') : t('e.userMainHelp')}
-                items={[
-                  { id: 'user', label: t('e.userMain') },
-                  { id: 'root', label: t('ed.runAsRoot') },
-                ]}
               />
             )}
           </FormSection>
@@ -453,58 +294,36 @@ export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checki
     <Drawer resizeKey="schedules-editor"
       isOpen
       onOpenChange={(o) => !o && onClose()}
-      title={step === 'pick' ? t('new.title') : step === 'agent' ? t('new.agentTitle') : title}
-      {...(step === 'form' ? { subtitle: kit === 'curl' ? t('ed.sub.curl') : t('ed.sub.cron') } : {})}
-      height={step === 'pick' ? 'fit' : 'full'}
+      title={title}
+      subtitle={kit === 'curl' ? t('ed.sub.curl') : t('ed.sub.cron')}
+      height="full"
       size="md"
-      // Closing asks while it would drop words: the form's, or the agent step's kept across Back (not ones on their way).
-      dirty={formWork || (!empty && sent !== 'sending')}
-      busy={step === 'agent' ? false : busy}
-      {...((step === 'form' && !row) || (step === 'agent' && sent !== 'sending' && sent !== 'unknown') ? { onBack: back, backLabel: t('new.back') } : {})}
-      {...(step === 'form' && showEditFooter
+      // Closing asks while it would drop what was typed.
+      dirty={formWork}
+      {...(busy || checking ? {} : { guardParams: ['edit'] })}
+      busy={busy}
+      {...(showEditFooter
         ? {
             footer: (
               <FormFooter
                 dirty={formWork}
                 requireDirty={false}
-                {...(row ? { onDiscard: discardForm } : {})}
-                submitDisabled={row ? !canSave : !!lost}
+                onDiscard={discardForm}
+                submitDisabled={!canSave}
                 busy={busy}
                 {...(outcome ? { outcome } : {})}
                 {...(failedDetail ? { failedDetail } : {})}
                 pendingDetail={t('ed.pendingDetail')}
                 {...(onCheck ? { onCheck } : {})}
                 checking={checking}
-                submitLabel={
-                  outcome?.kind === 'failed'
-                    ? (row ? t('ed.saveAgain') : t('ed.createAgain'))
-                    : (row ? t('ed.save') : t('ed.create'))
-                }
+                submitLabel={outcome?.kind === 'failed' ? t('ed.saveAgain') : t('ed.save')}
                 onSubmit={submitForm}
               />
             ),
           }
-        : step === 'agent'
-          ? {
-              footer: (
-                <FormFooter
-                  dirty={!empty && sent !== 'sending'}
-                  requireDirty={false}
-                  submitDisabled={empty || sent === 'sending'}
-                  {...(agentOutcome ? { outcome: agentOutcome } : {})}
-                  // The panel holds the conversation and says how it went: its Check again goes there, and closing the drawer
-                  // leaves no toast (the panel keeps the unknown).
-                  // noDetails: a start's outcome carries no rejection (sent, notSent or unknown, kit startAgentConversation).
-                  onCheck={() => onAskPanel?.('')}
-                  toastOnLeave={false}
-                  submitLabel={sent === 'sending' ? t('new.agentSending') : t('new.agentSend')}
-                  onSubmit={send}
-                />
-              ),
-            }
-          : {})}
+        : {})}
     >
-      {step === 'pick' ? <Stack gap={2}>{lostLine}{picker}</Stack> : step === 'agent' ? agent : form}
+      {form}
       <ConfirmDialog overlayId="schedules-allow-again" confirmIcon="x"
         isOpen={allowAsk !== null && !!onForget && showsBand && allowAsk.held === shownHeld}
         onOpenChange={(o) => !o && setAllowAsk(null)}
@@ -517,15 +336,6 @@ export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checki
           setAllowAsk(null);
           if (a) onForget?.(a.held);
         }}
-      />
-      <ConfirmDialog overlayId="schedules-leave-step" confirmIcon="trash"
-        isOpen={leaving !== null}
-        onOpenChange={(o) => !o && setLeaving(null)}
-        title={t(leaving === 'agent' ? 'new.leaveCmd' : 'new.leaveAgent')}
-        body={t(leaving === 'agent' ? 'new.leaveCmdBody' : 'new.leaveAgentBody')}
-        confirmLabel={t(leaving === 'agent' ? 'new.leaveCmdGo' : 'new.leaveAgentGo')}
-        tone="danger"
-        onConfirm={leave}
       />
     </Drawer>
   );

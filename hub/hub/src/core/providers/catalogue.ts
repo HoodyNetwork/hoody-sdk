@@ -118,7 +118,8 @@ export function rows<T = Obj>(body: unknown, key?: string): T[] {
 
 // ── capabilities ─────────────────────────────────────────────────────────────────────────
 
-export const CAPS = { device: 'provider_oauth_device', jevRealm: 'jev_realm_settings', acpDefault: 'acp_default' } as const;
+/** `sessionEffort`: a chat takes its thinking level when it is made (POST /sessions `effort`), and one on a Hoody model keeps it. */
+export const CAPS = { device: 'provider_oauth_device', jevRealm: 'jev_realm_settings', acpDefault: 'acp_default', sessionEffort: 'session_effort' } as const;
 const CODE_RE = /^[a-z0-9_]{1,48}$/;
 
 /** Only an ABSENT capability selects the older path; one the agent reports unavailable counts as absent. */

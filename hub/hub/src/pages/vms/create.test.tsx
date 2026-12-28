@@ -3,6 +3,7 @@
 // and settled by a read of the VM list; a refusal says why and keeps the form; a Hub shown inside another page sends
 // nothing.
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { pressOffline } from '@app/testing.offline';
 import { fixtureWorld, heldChanges } from '@core';
 import { setTarget } from '@core/ctx';
 import kitStrings from '@kit/strings.en.json';
@@ -193,6 +194,13 @@ describe('New VM: the create', () => {
     expect(await within(d).findByText(strings['create.preflight.listUnread'], undefined, WAIT)).toBeInTheDocument();
     expect(createLog).toEqual([]);
     expect(heldChanges(CREATE_LOCK)).toEqual([]);
+  });
+
+  it('Create pressed without a connection: refused at once, and no VM is made when the connection is back', async () => {
+    const d = await fill('create-ok', 'new-6');
+    const said = await pressOffline(() => userEvent.click(createButton(d)), () => within(d).queryAllByText(strings['create.preflight.listUnread']).length);
+    expect(createLog).toEqual([]);
+    expect(said).toBeGreaterThan(0);
   });
 
   it('"was not created" about one computer is gone once another computer is shown', async () => {

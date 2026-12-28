@@ -7,10 +7,10 @@
  │                                    │  │ Next renewals and end dates       │█
  │    Available balance               │  │                                   │█
  │   $0.01                            │  │   Swift Otter                     │█
- │                                    │  │ S Monthly · runs until Nov 13,    │█
- │   Pays for servers and domains.    │  │   2026, then stops                │█
+ │                                    │  │ S Monthly · paid until Nov 13,    │█
+ │   Pays for servers and domains.    │  │   2026, then stops a day later    │█
  │   Bonus and Referral credit        │  │                                   │█
- │   normally pay for servers only.   │  │ Manage servers and renewals       │█
+ │   normally pay for servers only.   │  │ Manage servers and renewals       │▀
  │   Review AI usage                  │  │                                   │
  │                                    │  │                                   │
  │   Your reservations                │  │                                   │
@@ -19,6 +19,6 @@
 
  Your servers                                           How to cancel a server
  Auto-renew is free to turn on. With it on, a plan renews from your wallet,
- never your card. If it is off or the balance is too low, the server stops on
- the date shown.
+ never your card. If it is off or the balance is too low, a paid plan's server
+ stops one day after the paid period ends.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

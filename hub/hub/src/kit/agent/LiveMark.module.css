@@ -14,10 +14,12 @@
 .md { --live-n: 10; }
 .lg { --live-n: 14; }
 
-/* Left to right inside, mirrored as a whole on a right-to-left page, as a Bot's mark is. */
+/* Left to right inside, mirrored as a whole on a right-to-left page, as a Bot's mark is. A pixel's box walks out of the plate
+   (the pixel itself never does): clipped, or a mark at the end of a log would lengthen its scroll and let it go, over and over. */
 .track {
   position: absolute;
   inset: 0;
+  overflow: clip;
   direction: ltr;
   pointer-events: none;
 }

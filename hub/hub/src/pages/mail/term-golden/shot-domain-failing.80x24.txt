@@ -2,7 +2,7 @@
  Domains › ada.example.test
  ada.example.test  ● Check failing                           [⋯]   ↻ Check now
  ┌───────────────────────────────────────────────────────────────────────────┐█
- │ SETUP                                                         2 OF 3 DONE │█
+ │ SETUP                                           2 OF 3 DONE · 0 ADDRESSES │█
  │ The last check failed on Oct 23, 2026, 8:00 AM. Email may stop            │█
  │ arriving until the records are back.                                      │█
  │ Next: fix step 3, Receive email.                                          │█

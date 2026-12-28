@@ -499,7 +499,7 @@
   "faq.lockProtects.q": "¿Qué protege el bloqueo con código?",
   "faq.lockProtects.a": "Con el Hub bloqueado, **solo se ve la pantalla de bloqueo**.\n\n- Un programa del tablero puede retrasar el bloqueo hasta 15 minutos.\n- Un teléfono puede mostrar una vista previa en su selector de apps.\n- No cifra tu inicio de sesión: quien pueda leer el almacenamiento de este navegador puede usar esa sesión.",
   "faq.lockScope.q": "¿Dónde se aplica el código y cómo lo quito?",
-  "faq.lockScope.a": "Solo en **este navegador**. Se conserva al cerrar sesión. Para quitarlo, elige Quitar en el menú junto a Bloquear ahora.\n\nOlvidar este navegador y 10 códigos incorrectos también cierran tu sesión y borran otros datos del Hub guardados aquí.",
+  "faq.lockScope.a": "Solo en **este navegador**. Se conserva al cerrar sesión. Para quitarlo, elige Quitar en el menú junto a Bloquear ahora.\n\nTanto Olvidar este navegador como 10 códigos incorrectos cierran además tu sesión y borran otros datos del Hub guardados aquí.",
   "faq.removeLocal.q": "¿Qué hace Eliminar todos los datos locales?",
   "faq.removeLocal.a": "Cierra tu sesión y olvida todo lo que el Hub guarda en este navegador, **incluidos los borradores**, de todas las cuentas que lo usaron. No se puede deshacer.",
   "faq.emailChange.q": "¿Qué pasa cuando cambio mi dirección de correo?",

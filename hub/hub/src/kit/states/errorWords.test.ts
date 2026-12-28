@@ -50,6 +50,21 @@ describe('errorWords', () => {
     expect(words['err.computerNameInUse']).toMatch(/already has a computer with that name/);
     expect(words['err.projectDeleting']).toMatch(/already being deleted/);
   });
+  // A start on a server whose rental ended (409 RENTAL_ON_HOLD): that the rental is the reason and what starts it again,
+  // read from the API's answer itself, so a code missing from the published list fails here too.
+  it('a start refused because the rental of the server ended names the rental, in every language', () => {
+    const answer = errorInfo({ outcome: 'failed', status: 409, code: 'RENTAL_ON_HOLD' });
+    expect(answer.code).toBe('RENTAL_ON_HOLD');
+    expect(errorWords(answer).key).toBe('err.rentalOnHold');
+    // Any other 409, named or not, keeps the general sentence.
+    expect(errorWords(errorInfo({ outcome: 'failed', status: 409, code: 'NOT_A_KNOWN_CODE' })).key).toBe('err.conflict');
+    expect(errorWords(errorInfo({ outcome: 'failed', status: 409 })).key).toBe('err.conflict');
+    const files = import.meta.glob<Record<string, string>>('./strings.*.json', { eager: true, import: 'default' });
+    expect(Object.keys(files)).toHaveLength(12);
+    for (const [file, words] of Object.entries(files)) expect(words['err.rentalOnHold'], file).toBeTruthy();
+    expect((strings as Record<string, string>)['err.rentalOnHold']).toMatch(/rental has ended.*Once the rental is extended/);
+  });
+
   // A restore refused because the computer gives a shared folder (409 COMPUTER_SHARES_FOLDERS): that nothing was
   // restored, why, and both ways on, never "it changed in the meantime"; a pending outcome still wins. The code is
   // put in here as core keeps it once a route declares it (the snapshots tab's restore does).

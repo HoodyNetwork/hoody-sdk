@@ -33,7 +33,7 @@
   "count_other": "{{count}} TODO",
   "noMatch": "Tidak ada TODO yang cocok.",
   "empty.title": "Belum ada TODO",
-  "empty.body": "Cocok untuk tugas nanti, misalnya: perbarui banner liburan. Catat sendiri atau minta agen. Saat waktunya tiba, tekan Jalankan: agen mengerjakannya.",
+  "empty.body": "Cocok untuk tugas nanti, misalnya: perbarui dependensi. Catat sendiri atau minta agen. Saat waktunya tiba, tekan Jalankan: agen mengerjakannya.",
   "empty.open": "Tidak ada lagi yang perlu dikerjakan",
   "empty.waiting": "Tidak ada yang menunggu Anda",
   "empty.running": "Tidak ada agen yang sedang mengerjakan TODO",

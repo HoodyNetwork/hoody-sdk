@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { exportZone, heldRecordLine, invalidate, useLimits, useRecords, useWrite, type RecordAddVars, type RecordRemoveVars, type RecordSetVars, type RecordsReplaceVars, type WriteResult } from '../data';
 import {
   RECORD_TYPES, TTL_DEFAULT, abuseHeld, addableTypes, priorityRange, type PriorityRange, byHandle, canonicalRecord, diffRecordSets, dnsEditable, inputOf, needsPriority, needsWeightPort, ownRecords, parseRecordLines, recordData,
-  recordHandle, recordKey, recordLine, recordName, recordProblem, rowRef, sameRecordSet, ttlRule, ttlUnit, type DnsRecord, type Domain, type RecordInput, type RecordType, type TtlRule,
+  looksElsewhere, recordHandle, recordKey, recordLine, recordName, recordProblem, rowRef, sameRecordSet, shortName, ttlRule, ttlUnit, type DnsRecord, type Domain, type RecordInput, type RecordType, type TtlRule,
 } from '../logic';
 
 import strings from '../strings.en.json';
@@ -474,10 +474,10 @@ function RecordDrawer({ domain, types, range, ttl, pin, now, gone, latestEtag, r
     const latest = now ? inputOf(now, ttl) : null;
     if (latest && now) {
       const next = { type: latest.type, name: latest.name, value: latest.value, priority: latest.priority ?? 10, weight: latest.weight ?? 0, port: latest.port ?? 0, ttl: latest.ttl ?? def };
-      // A name is compared as it is sent (`recordName`): '@' cleared to '' is no change of the person's own, so a rename
+      // A name is compared as it is sent (`shortName`): '@' cleared to '' is no change of the person's own, so a rename
       // made elsewhere is taken, never undone.
       const mine = {
-        type: type !== opened.type, name: recordName(name) !== recordName(opened.name), value: value !== opened.value, priority: priority !== opened.priority, weight: weight !== opened.weight, port: port !== opened.port,
+        type: type !== opened.type, name: shortName(name, domain) !== recordName(opened.name), value: value !== opened.value, priority: priority !== opened.priority, weight: weight !== opened.weight, port: port !== opened.port,
         ttl: ttlValue !== opened.ttl,
       };
       if (!mine.type) setType(next.type);
@@ -528,8 +528,8 @@ function RecordDrawer({ domain, types, range, ttl, pin, now, gone, latestEtag, r
   };
   const rec: RecordInput = {
     type,
-    // An empty name is the domain itself: sent as '@'.
-    name: recordName(name),
+    // An empty name is the domain itself: sent as '@'. A name typed in full, as Email shows it, is sent as its short one.
+    name: shortName(name, domain),
     // A TXT value is kept as written (the API stores it verbatim, spaces at its ends included); other values are trimmed.
     value: type === 'TXT' ? value : value.trim(),
     ...(needsPriority(type) ? { priority } : {}),
@@ -537,8 +537,16 @@ function RecordDrawer({ domain, types, range, ttl, pin, now, gone, latestEtag, r
     // The cache time only where this domain's DNS takes one.
     ...(ttl ? { ttl: mxKept ? startTtl : ttlValue } : {}),
   };
-  const problem = recordProblem(rec, domain, range, ttl);
-  const words = { domain, min: range.min, max: range.max, ttlMin: ttl?.min ?? 0, ttlMax: ttl?.max ?? 0 };
+  // A name of another domain is refused, except the one the record has already: it was saved so, and its other fields
+  // can still be changed.
+  const elsewhere = rec.name !== opened.name && looksElsewhere(name, domain);
+  const problem = elsewhere ? { field: 'name', key: 'dns.problem.nameOther' } : recordProblem(rec, domain, range, ttl);
+  // The name with the domain, as it will answer.
+  const fullName = rec.name === '@' ? domain : `${rec.name.replace(/\.$/, '')}.${domain}`;
+  // Said under the field when the domain was cut off, and for a name with a dot in it: "www.other.eu" can't be told from
+  // a name like "api.staging", so the person sees where it will answer.
+  const sayName = rec.name !== recordName(name) || /^[^.].*\..*[^.]$/.test(rec.name);
+  const words = { domain, full: fullName, min: range.min, max: range.max, ttlMin: ttl?.min ?? 0, ttlMax: ttl?.max ?? 0 };
   const err = (f: string) => (shown && problem?.field === f ? t(problem.key as never, words) : undefined);
   // Lines are compared with the cache time written out (`def` 0 never matches one), so a TTL change alone is a change.
   const dirty = recordLine(rec, 0) !== recordLine(start ?? blank, 0);
@@ -565,6 +573,7 @@ function RecordDrawer({ domain, types, range, ttl, pin, now, gone, latestEtag, r
       title={pin.record ? t('dns.editTitle') : t('dns.addTitle')}
       subtitle={t('dns.recordSub', { domain })}
       dirty={dirty}
+      {...(busy ? {} : { guardParams: ['record'] })}
       busy={busy}
       reason={offWhy}
       primary={
@@ -598,7 +607,7 @@ function RecordDrawer({ domain, types, range, ttl, pin, now, gone, latestEtag, r
         {latestLine !== null ? <Facts layout="spec" label={t('dns.latest')} items={[{ label: t('dns.latest'), value: latestLine, mono: true }]} /> : null}
         <FormSection>
           <Select label={t('dns.f.type')} options={typeChoices} value={type} onChange={pickType} />
-          <TextField label={t('dns.f.name')} description={t('dns.f.nameHelp', { domain })} value={name} onChange={setName} errorMessage={err('name')} autoComplete="off" />
+          <TextField label={t('dns.f.name')} description={sayName ? t('dns.f.nameCut', { name: rec.name, full: fullName }) : t('dns.f.nameHelp', { domain })} value={name} onChange={setName} errorMessage={err('name')} autoComplete="off" />
           <TextField label={t(`dns.f.value.${type}`)} description={t(`dns.f.valueHelp.${type}`)} value={value} onChange={setValue} errorMessage={err('value')} autoComplete="off" />
           {needsPriority(type) && (
             <NumberField label={t('dns.f.priority')} description={t('dns.f.priorityHelp')} value={priority} onChange={setPriority} minValue={range.min} maxValue={range.max} step={1} formatOptions={WHOLE} errorMessage={err('priority')} />
@@ -762,6 +771,7 @@ function TextDrawer({ domain, types, range, ttl, pin, kept, latestEtag, reading,
       subtitle={t('text.sub', { domain })}
       // What was typed before a Start again stays only in the read-only box: closing still asks first.
       dirty={dirty || earlier !== null}
+      {...(busy ? {} : { guardParams: ['records'] })}
       busy={busy}
       reason={offWhy}
       primary={

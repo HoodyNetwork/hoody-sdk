@@ -32,14 +32,14 @@ describe('computers: one computer\'s snapshot in parts', () => {
   it('joined by a line break the parts are the snapshot, character for character; sentences first, then the documents', () => {
     const r = rulesFrom(RULES)!;
     for (const project of ['yes', 'no', 'unknown'] as const) {
-      const { text } = snapshotOf({ name: 'blog: "x"', rules: r, project });
+      const { text } = snapshotOf({ rules: r, project });
       const parts = snapshotParts(text);
       expect(parts.map((p) => p.k)).toEqual(['how', 'documents']);
       expect(parts.map((p) => p.text).join('\n')).toBe(text);
       expect(parts[1]!.text.startsWith('Computer document:\n')).toBe(true);
     }
     // Cut before its documents: one listing part, as before.
-    const cut = snapshotOf({ name: 'blog', rules: r, project: 'no' }, 400).text;
+    const cut = snapshotOf({ rules: r, project: 'no' }, 400).text;
     expect(snapshotParts(cut)).toEqual([{ k: 'documents', text: cut }]);
     // Other snapshots have no "Computer document:" line of their own at the start of a line before their documents.
     expect(snapshotParts(realmSnapshotOf([{ name: 'a', rules: r, project: 'no' }]).text)).toHaveLength(1);
@@ -62,7 +62,7 @@ describe('computers: one computer\'s snapshot in parts', () => {
     const how = within(list).getByRole('figure', { name: strings['acc.agent.partHow'] });
     expect(how.querySelector('pre')).toBeNull();
     const paragraphs = [...how.querySelectorAll('p')].map((p) => p.textContent ?? '');
-    expect(paragraphs[0]).toMatch(/^Access rules of computer /);
+    expect(paragraphs[0]).toMatch(/^Access rules of this computer /);
     expect(paragraphs[1]).toMatch(/^The Hub reads this as: /);
     expect(paragraphs.at(-1)).toMatch(/^Logs: /);
     // Copy of this fold (in its row; the text holds no other button).

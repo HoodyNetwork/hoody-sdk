@@ -1441,6 +1441,12 @@ describe('subs: sortSubs, validSub, hostLabel', () => {
     expect(sortSubs(input).map((x) => x.id)).toEqual(['c', 'd', 'e', 'b', 'g', 'f', 'a']);
     expect(input.map((x) => x.id)).toEqual(before);
   });
+  it('an active one whose computers stop soon is not shown as Active: past due in the list and in its words, no Pay now', () => {
+    const soon = sub({ id: 's', hold_stop_at: '2026-11-02T18:20:00Z' });
+    expect(sortSubs([sub({ id: 'a' }), soon, sub({ id: 'p', state: 'provisioning' }), sub({ id: 'c', state: 'held' })]).map((x) => x.id)).toEqual(['c', 's', 'p', 'a']);
+    expect(cardView(soon)).toEqual({ tone: 'warn', text: 'Payment due', pay: null });
+    expect(cardView(sub({ hold_stop_at: null })).tone).toBe('ok');
+  });
   it('sortSubs is stable within a state', () => {
     expect(sortSubs([sub({ id: 'x' }), sub({ id: 'y' }), sub({ id: 'z' })]).map((s) => s.id)).toEqual(['x', 'y', 'z']);
   });

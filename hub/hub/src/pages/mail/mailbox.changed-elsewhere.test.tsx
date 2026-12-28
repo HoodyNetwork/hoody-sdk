@@ -955,7 +955,8 @@ describe('auto-reply', () => {
     await waitFor(() => noSave(sec), WAIT);
   });
 
-  it('leaving the screen while it is read again saves nothing, and says so', T, async () => {
+  /** Types, presses Save and leaves while the auto-reply is read again before it. `answer` lets that read in. */
+  async function leaveWhileRead(change: Row) {
     const { s, rules } = arServer();
     let open!: () => void;
     const gate = new Promise<void>((r) => { open = r; });
@@ -965,14 +966,53 @@ describe('auto-reply', () => {
     const sec = await section(strings['ar.title']);
     await userEvent.type(await field(sec, strings['compose.subject']), '!');
     s.slow = true;
-    s.saved = { ...first, body_text: 'Back in June' };
+    s.saved = { ...first, ...change };
     await userEvent.click(save(sec));
     await waitFor(() => expect(out).toBe(1), WAIT);
-    await act(async () => { await router.navigate({ to: '/mail/addresses' as never }); });
-    await waitFor(() => expect(screen.queryByRole('heading', { name: strings['ar.title'] })).toBeNull(), WAIT);
-    await act(async () => { open(); await gate; });
-    await waitFor(() => expect(log.errors).toEqual([{ outcome: 'not_sent' }]), WAIT);
+    // Held until the read is in: the step ends when the save is out, or with the answer to the question.
+    await act(async () => { void router.navigate({ to: '/mail/addresses' as never }); });
+    expect(sec).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    return { s, sec, answer: () => act(async () => { open(); await gate; }) };
+  }
+
+  it('leaving the screen while it is read again waits for the save to go out, and needs no answer', T, async () => {
+    const { s, sec, answer } = await leaveWhileRead({});
+    await answer();
+    await waitFor(() => expect(sec).not.toBeInTheDocument(), WAIT);
+    await waitFor(() => expect(s.puts).toHaveLength(1), WAIT);
+    expect(s.puts[0]).toMatchObject({ enabled: true, subject: 'Away!', body_text: 'Back soon' });
+    expect(log.errors).toEqual([]);
+  });
+
+  it('leaving while it is read again, and it was changed elsewhere: asked about, the edits kept, nothing saved', T, async () => {
+    const { s, sec, answer } = await leaveWhileRead({ body_text: 'Back in June' });
+    await answer();
+    const ask = await screen.findByRole('alertdialog', { name: kit['drawer.discardAsk'] }, WAIT);
+    await userEvent.click(within(ask).getByRole('button', { name: kit['drawer.keepEditing'] }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), WAIT);
+    expect(within(sec).getByText(strings['box.changed'])).toBeInTheDocument();
+    expect(await field(sec, strings['compose.subject'])).toHaveValue('Away!');
     expect(s.puts).toEqual([]);
+  });
+
+  it('text typed after a save whose answer was lost: leaving asks first; without it, leaving is free', T, async () => {
+    const { s, rules } = arServer();
+    const { router } = await renderPage(page, { path: PATH, rules: [lostFirst(s), ...rules] });
+    const sec = await section(strings['ar.title']);
+    const subject = await field(sec, strings['compose.subject']);
+    await userEvent.type(subject, '!');
+    await userEvent.click(save(sec));
+    expect(await screen.findByText(strings['held.setting'], undefined, WAIT)).toBeInTheDocument();
+    await userEvent.type(subject, '?');
+    await act(async () => { void router.navigate({ to: '/mail/addresses' as never }); });
+    const ask = await screen.findByRole('alertdialog', { name: kit['drawer.discardAsk'] }, WAIT);
+    await userEvent.click(within(ask).getByRole('button', { name: kit['drawer.keepEditing'] }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), WAIT);
+    expect(subject).toHaveValue('Away!?');
+    await userEvent.type(subject, '{Backspace}');
+    await act(async () => { await router.navigate({ to: '/mail/addresses' as never }); });
+    await waitFor(() => expect(sec).not.toBeInTheDocument(), WAIT);
   });
 });
 

@@ -40,6 +40,11 @@ export interface ActivityLineProps {
   /** A control that belongs to the words, right after them ("2 tasks", which opens their list). Drawn whenever given: the host
    *  decides whether it shows without words. */
   more?: ReactNode;
+  /** `more` matters more than the words (something waits on the person): on a narrow line it stands there alone, whole. The
+   *  words stay for a screen reader. A terminal draws its row as ever. */
+  moreFirst?: boolean;
+  /** An info button about what the words name, before `end`. It goes with the words where `moreFirst` puts them out of sight. */
+  about?: ReactNode;
   /** The host's controls (its Stop), at the far end of the line, so they keep one place whatever the line says. Drawn whenever
    *  given, also while the line says nothing: a control the person may be about to press does not come and go with the words. A
    *  frameless button's word ends on the line's edge. */
@@ -47,12 +52,12 @@ export interface ActivityLineProps {
 }
 
 /** The in-flight line of a conversation (see the head of this file). */
-export function ActivityLine({ words, name, tone = 'busy', mark, since, left, meta, more, end }: ActivityLineProps) {
+export function ActivityLine({ words, name, tone = 'busy', mark, since, left, meta, more, moreFirst, about, end }: ActivityLineProps) {
   const on = words !== null && words !== '';
   const facts = metaParts(meta);
   const runs = on && since !== null && since !== undefined;
   return (
-    <div className={s.line} data-activity-line="" data-tone={on ? tone : undefined}>
+    <div className={s.line} data-activity-line="" data-tone={on ? tone : undefined} data-more-first={(moreFirst && !!more) || undefined}>
       <span className={on && tone === 'warn' ? `${s.mark} ${s.markWarn}` : s.mark} aria-hidden="true">
         {on && (tone === 'warn' ? <Icon name="warn" size="sm" /> : mark ?? (tone === 'wait' ? <Icon name="clock" size="sm" /> : <HoodyLoader size="md" />))}
       </span>
@@ -73,7 +78,7 @@ export function ActivityLine({ words, name, tone = 'busy', mark, since, left, me
         {runs && left ? <span className={s.gives}><RunTime since={since} /><span className={s.apart} aria-hidden="true">{' ·'}</span></span> : null}
         {on && left ? <span className={s.left}>{left}</span> : null}
       </span>
-      {end ? <span className={s.end}>{end}</span> : null}
+      {about || end ? <span className={s.end}>{about ? <span className={s.about}>{about}</span> : null}{end}</span> : null}
     </div>
   );
 }

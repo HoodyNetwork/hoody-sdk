@@ -6,6 +6,7 @@
 //   change applies.
 // - The helper lists' options: the Bot computer's catalogue with its readiness, ready models only.
 import { agent, providers } from '@core';
+import { saidLevels } from '@kit';
 import type { BotView, ModelRow } from './data';
 import { leadNow } from './logic';
 import strings from './strings.en.json';
@@ -129,6 +130,12 @@ const fallbackRow = (spec: string, label: string, ready: ModelRow['ready'], held
   ...(heldOnly ? { heldOnly: true } : {}),
 });
 
+/** What the catalogue says of a model's thinking: whether it thinks, and the levels it takes (absent: the list does not say). */
+const thinkingOf = (cat: Parameters<typeof saidLevels>[0], spec: string): Pick<ModelRow, 'reasoning' | 'efforts'> => {
+  const efforts = saidLevels(cat, spec);
+  return { reasoning: (cat?.bySpec[spec] as { reasoning?: unknown } | undefined)?.reasoning === true, ...(efforts ? { efforts } : {}) };
+};
+
 /**
  * The helper model and tier lists' options: the Bot computer's catalogue (the evidence the Model tab judges by), ready
  * models only, never an ensemble (the agent refuses one as a helper or tier model). The held models always stay, with
@@ -155,12 +162,12 @@ export function helperOptions(ev: Evidence | null, held: string | readonly strin
       source: 'provider',
       ready: 'ready',
       computerDefault: false,
-      reasoning: (cat.bySpec[m.spec] as { reasoning?: unknown } | undefined)?.reasoning === true,
+      ...thinkingOf(cat, m.spec),
     }));
   for (const h of helds.reverse()) {
     if (rows.some((m) => m.spec === h)) continue;
     const r = readyOf(ev, h);
-    rows.unshift(fallbackRow(h, providers.labelOf(h, cat) || specLabel(h), r === 'gone' ? 'unknown' : r, true));
+    rows.unshift({ ...fallbackRow(h, providers.labelOf(h, cat) || specLabel(h), r === 'gone' ? 'unknown' : r, true), ...thinkingOf(cat, h) });
   }
   return rows;
 }

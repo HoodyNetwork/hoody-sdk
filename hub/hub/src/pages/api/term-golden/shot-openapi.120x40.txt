@@ -11,7 +11,7 @@
                        │  │ Call AI from your computers, no key │
 On atlas ▾             │  └─────────────────────────────────────┘
  Programs              │  ── Set up the Hoody skill ───────────────────────────────────────────────── [Skills guide] ─
- Schedules             │  For Claude Code, Codex, Cursor or Antigravity.
+ Schedules             │  For Claude Code, Codex, Grok Build or Antigravity.
  Scripts               │   1  Install in your project with Node.js 22.20+
  Logs                  │
  Tunnels               │                                                                                       [copy] ▄

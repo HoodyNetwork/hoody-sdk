@@ -10,6 +10,7 @@ import postcss from 'postcss';
 import stylelint from 'stylelint';
 import { describe, expect, it } from 'vitest';
 import { lintMs } from './conformance/budget';
+import { realConfig } from './conformance/stylelintConfig';
 
 const HUB = path.resolve(__dirname, '..', '..');
 const SRC = path.join(HUB, 'src');
@@ -31,7 +32,6 @@ const squash = (s: string) => s.replace(/\s+/g, ' ').trim();
 const keyOf = (r: Pick<Row, 'file' | 'at' | 'selector' | 'prop' | 'value'>) => [r.file, squash(r.at ?? ''), squash(r.selector), r.prop, squash(r.value)].join('|');
 
 const pluginFile = async () => (await import(path.join(HUB, 'scripts', 'lint', 'stylelint-hub.mjs'))) as { default: object[]; controlSizeKey: (file: string, decl: postcss.Declaration) => string };
-const realConfig = async () => (await import(path.join(HUB, 'stylelint.config.mjs'))).default as object;
 /** How many declarations the rule reports in a stylesheet; `debt: false` reports the rows too. */
 async function hits(code: string, file = KIT_FILE, opts: object = { debt: false }): Promise<number> {
   const { results } = await stylelint.lint({ code, codeFilename: file, config: { plugins: (await pluginFile()).default, rules: { [RULE]: [true, opts] } } });

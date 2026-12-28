@@ -5,7 +5,7 @@ import { StateRow } from './StateRow';
 
 export default [
   scenarios('StateRow', StateRow, {
-    ignored: {},
+    ignored: { picture: 'a terminal draws no picture: the row keeps its icon, which says the kind' },
     unsupported: {},
     cases: [
       {
@@ -19,6 +19,12 @@ export default [
         props: (s) => ({ icon: 'key', name: 'Website', state: 'Waiting', tone: 'warn', action: { id: 'go', label: 'Review', onPress: s.fn('onPress') } }),
         steps: [{ press: { role: 'button', name: 'Review' } }],
         expect: { calls: { onPress: 1 } },
+      },
+      {
+        name: 'a row with a picture says the same words',
+        props: { icon: 'file-image', picture: null, name: 'banner.png', facts: ['1 hour ago'] },
+        steps: [],
+        expect: { nodes: [{ target: { text: /banner\.png/ } }, { target: { text: /1 hour ago/ } }] },
       },
       {
         name: 'without a state the facts stand alone',

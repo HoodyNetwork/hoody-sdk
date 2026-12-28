@@ -13,9 +13,9 @@
 //     (the shell's realm switch) and Open Board. Never a frame for a computer outside the selected realm.
 //   - A link is called missing ("doesn't match a computer here", "not in <realm>") only from a list that answered: a
 //     failed first read, or a failed read over the empty list an earlier read left, says the read failed (Try again).
-import { useRealms, realmLabel } from '@core';
+import { boardPairOn, useRealms, realmLabel } from '@core';
 import {
-  ActionMenu, Button, CanvasPage, closeToast, Dialog, ErrorState, IconButton, LinkButton, Skeleton, showToast, Tooltip, useChromeHidden, useGo, useIsPhone, usePageShortcuts,
+  ActionMenu, Button, CanvasPage, closeToast, Dialog, ErrorState, IconButton, LinkButton, Skeleton, showToast, Tooltip, useChromeHidden, useGateArm, useGo, useIsPhone, usePageShortcuts,
   useShellData, usePageLink, useServedPageLink, followPageLink, lazyPanel, type MenuEntry,
 } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -24,7 +24,7 @@ import { useBoards, type LockedRefusal, type UPDATING } from '../data';
 import { links, programViewPath, type ViewRef } from '../links';
 import {
   activeBoard, addTile, boardSlots, createBoard, isRefusal, MAX_BOARDS, MAX_SLOTS, onActive, pushRecent, setActiveBoard,
-  isProgramTile, isPortTile, clearRecents, dropRecent, restoreRecents, type Board, type RealmBoards, type Refusal, type Tile as TileKind,
+  isProgramTile, isPortTile, portPageOf, clearRecents, dropRecent, restoreRecents, type Board, type RealmBoards, type Refusal, type Tile as TileKind,
 } from '../model/boards';
 import { hiddenSenderHold, useComputerLinks, useHeldFromLinks } from './computerLinks';
 import { useBoardPower } from './lifecycle';
@@ -101,7 +101,7 @@ export function ProgramView({ target }: { target: ViewRef }) {
   const view = !prog ? undefined : opts ? opts.view : startView(CATALOG, prog.program);
   const tile: TileKind | null = !computer ? null
     : prog ? { project: computer.project_id, computer: computer.id, program: prog.program, session: prog.session, ...(view !== undefined ? { view } : {}), ...(opts && Object.keys(opts.params).length ? { params: opts.params } : {}) }
-    : 'protocol' in target ? { project: computer.project_id, computer: computer.id, protocol: target.protocol, port: target.port, ...(target.path !== undefined ? { path: target.path } : {}) }
+    : 'protocol' in target ? { project: computer.project_id, computer: computer.id, protocol: target.protocol, port: target.port, ...(target.path !== undefined ? { path: target.path } : {}), ...(target.page !== undefined ? { page: target.page } : {}) }
     : null;
   const targetKey = JSON.stringify(target);
   // The same realm projection as the Board: the tile's stripe and mark are the computer's, its realm a chip in All realms.
@@ -118,7 +118,8 @@ export function ProgramView({ target }: { target: ViewRef }) {
   const sameAs = (x: TileKind | null): boolean => {
     if (!tile || !x) return false;
     if (isProgramTile(tile)) return isProgramTile(x) && x.computer === tile.computer && x.program === tile.program && x.session === tile.session;
-    return isPortTile(tile) && isPortTile(x) && x.computer === tile.computer && x.protocol === tile.protocol && x.port === tile.port && (x.path ?? '') === (tile.path ?? '');
+    return isPortTile(tile) && isPortTile(x) && x.computer === tile.computer && x.protocol === tile.protocol && x.port === tile.port
+      && (boardPairOn() ? portPageOf(x) === portPageOf(tile) : (x.path ?? '') === (tile.path ?? ''));
   };
   const already = !!board && Object.values(board.tiles).some(sameAs);
   // The Open Board toasts this view showed, closed when a kept Board hides (effect cleanups run on a hide); the choice
@@ -148,6 +149,10 @@ export function ProgramView({ target }: { target: ViewRef }) {
   }, []);
 
   const realmName = (id: string) => { const n = realmLabel(id); return n.kind === 'alias' || n.kind === 'short' ? n.text : n.kind === 'all' ? t('view.allRealms') : t('realm.global'); };
+  // Adding is done at once, and the same program may be added again on purpose: the button takes no press in the first moment
+  // after one that added, so a double-click adds one tile.
+  const [added, setAdded] = useState(0);
+  const addArmed = useGateArm(`added:${added}`);
   const addTo = (id: string | 'new') => {
     if (!tile) return;
     let target: Board | null = null;
@@ -170,6 +175,7 @@ export function ProgramView({ target }: { target: ViewRef }) {
       if (r?.refused === 'NOT_ADDED') { showToast({ title: t('board.notAdded'), tone: 'info' }); return; }
       if (r?.refused === 'BOARDS_FULL') { showToast({ title: realms.selected === 'all' ? t('board.fullAll') : t('board.fullRealm', { realm: realmName(realms.selected) }), tone: 'info' }); return; }
       if (r || !b) { showToast({ title: board ? t(phone ? 'view.fullPhone' : 'view.full', { board: boardName(board) }) : t('board.full'), tone: 'info' }); return; }
+      setAdded((n) => n + 1);
       // A kept Board that hid meanwhile closes its Added toasts (above): one that lands now would offer an Open Board a
       // hidden Board cannot follow, so it is not shown. Not kept, the page unloaded and Open Board still works.
       if (keptNow.current && !shownNow.current) return;
@@ -186,7 +192,7 @@ export function ProgramView({ target }: { target: ViewRef }) {
     { key: 'KeyB', mods: ['ctrl', 'alt'], whileTyping: true, label: t('key.leave'), run: () => { if (inside) { (document.activeElement as HTMLElement | null)?.blur(); setInside(false); } else frame.current?.focus(); } },
     { key: 'r', label: t('key.reload'), enabled: !!info?.url, run: () => setReload((n) => n + 1) },
     { key: 'f', label: t('key.focus'), run: () => setFocus((f) => !f) },
-    { key: 'a', label: t('key.addToBoard'), enabled: !!tile && !!board, run: () => { if (board) addTo(board.id); } },
+    { key: 'a', label: t('key.addToBoard'), enabled: !!tile && !!board, once: true, run: () => { if (board) addTo(board.id); } },
     { key: 'o', label: t('key.options'), enabled: isProgramTile(tile), run: () => setOptionsOpen(true) },
   ]);
 
@@ -249,7 +255,7 @@ export function ProgramView({ target }: { target: ViewRef }) {
   const full = !!board && boardFull(board);
   const addLabel = phone ? t(already ? 'view.addAgain' : 'view.addShort') : api.state.boards.length > 1 || board ? t('view.add', { board: board ? boardName(board) : '' }) : t('view.addShort');
   const addButton = (
-    <Button variant={cardShows ? 'secondary' : 'primary'} size="sm" aria-keyshortcuts="A" isDisabled={full} aria-label={full && board ? t(phone ? 'view.fullPhone' : 'view.full', { board: boardName(board) }) : undefined} onPress={() => board && addTo(board.id)}>
+    <Button variant={cardShows ? 'secondary' : 'primary'} size="sm" aria-keyshortcuts="A" isDisabled={full} aria-label={full && board ? t(phone ? 'view.fullPhone' : 'view.full', { board: boardName(board) }) : undefined} onPress={() => { if (board && addArmed()) addTo(board.id); }}>
       {addLabel}
     </Button>
   );

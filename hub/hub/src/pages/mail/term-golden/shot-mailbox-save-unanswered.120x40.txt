@@ -16,7 +16,7 @@ On atlas ▾             │   A ada@hoody.email  2  │ │ Ada                
  Logs                  │                         │ ───────────────────────────────────────────────────────────────────█
  Tunnels               │                         │                                                                    █
  Notes                 │                         │ Plus addressing                                            [■ on ] █
- AI    Waiting for you │                         │ Add +anything before the @ (you+shop@…) and the email              ▀
+ AI    Waiting for you │                         │ Add +anything before the @ (you+github@…) and the email            ▀
  VMs                   │                         │ still reaches you, tagged so you can filter it.
                        │                         │
                        │                         │ ◷ May have gone through                                Check again

@@ -1,0 +1,11 @@
+{
+  "gone": "{{computer}} 指明的主目录是 {{home}}，但它不存在。改为显示：{{folder}}。",
+  "refused": "{{computer}} 指明的主目录是 {{home}}，但无法读取。改为显示：{{folder}}。",
+  "last.gone": "你上次所在的 {{last}} 已不存在。改为显示：{{folder}}。",
+  "last.refused": "你上次所在的 {{last}} 目前无法读取。改为显示：{{folder}}。",
+  "silent": "{{computer}} 尚未说明主目录是哪一个。暂时显示：{{folder}}。",
+  "said": "{{computer}} 的主目录是 {{home}}。",
+  "open": "打开主目录",
+  "top": "根文件夹",
+  "waits": "仍在打开 {{folder}}。"
+}

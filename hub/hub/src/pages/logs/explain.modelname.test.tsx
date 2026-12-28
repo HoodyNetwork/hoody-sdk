@@ -13,12 +13,12 @@ const t = ((k: string, o?: Record<string, unknown>) => (table[k] ?? k).replace(/
 
 function flowOf(over: Partial<ExplainView>): ExplainFlow {
   const v: ExplainView = {
-    subject: 's', name: null, text: 'x', system: 'y', fewer: null, loading: false, rows: [], pick: null, label: '', ready: null,
+    subject: 's', name: null, text: 'x', system: 'y', fewer: null, loading: false, rows: [], pick: null, levels: [], level: '', label: '', ready: null,
     choice: null, rules: providers.rulesFor('explain'), defaultSpec: null,
     cost: null, note: null, picker: false, busy: false, asked: false, out: null, closed: false, ...over,
   };
   return {
-    get: () => v, subscribe: () => () => {}, start() {}, choose() {}, consent() {}, setEvidence() {}, costOf: () => ['cost.unknown'], togglePicker() {}, ask() {}, close() {},
+    get: () => v, subscribe: () => () => {}, start() {}, choose() {}, setLevel() {}, consent() {}, setEvidence() {}, costOf: () => ['cost.unknown'], togglePicker() {}, ask() {}, close() {},
     session: {} as never,
   };
 }

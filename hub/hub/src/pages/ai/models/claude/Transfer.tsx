@@ -26,11 +26,12 @@
 //     settles through the agent's store (its settle), so a drawer gone before its answer changes nothing.
 //   - The drawers belong to the top bar's computer and one realm: another computer or realm starts them over.
 import {
-  Band, Button, Checkbox, CodeBlock, ComputerPicker, DataTable, Drawer, EmptyState, HeldBand, Outcome, PathField, RadioGroup, ReasonButton, SettingGroup, SettingRow,
+  Band, Beside, Button, Checkbox, CodeBlock, ComputerPicker, DataTable, Drawer, EmptyState, HeldBand, Outcome, PathField, RadioGroup, ReasonButton, SettingGroup, SettingRow,
   createColumnHelper, formatBytes, listedChoice, maskId, useShellData, useStrings, type ComputerChoice, type OutcomeLike,
 } from '@kit';
 import { useCurrentComputer } from '@core';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useNewComputer } from '../../../computers/links';
 import { useAiRealm } from '../../aiRealm';
 import strings from './Transfer.strings.en.json';
 import {
@@ -119,7 +120,7 @@ export function ClaudeTransfer({ agent = 'claude' }: { agent?: CopyAgent } = {})
 interface Ends { from: string; to: string | undefined }
 
 /** From and To: From is this computer (the default) or another; To is any other computer of the list but From. */
-function useEnds(at: CopyAt, t: T) {
+function useEnds(at: CopyAt, t: T, onPicked: () => void) {
   const shell = useShellData();
   const here = at.target.container.id;
   const hereName = shell.computers.find((c) => c.id === here)?.name ?? maskId(here);
@@ -132,7 +133,9 @@ function useEnds(at: CopyAt, t: T) {
   const nameOf = (id: string | undefined) => (id ? all.find((c) => c.id === id)?.name ?? maskId(id) : '');
   // Listed computers win; with none to offer, a list still loading or not read is never "no other computer".
   const toRead = toChoices.length ? undefined : shell.computersRead;
-  return { ends, setEnds, fromChoices, toChoices, source, nameOf, toRead, retry: shell.retryComputers };
+  // A new computer to copy to; its form stands beside the drawer (`adding.panel`).
+  const adding = useNewComputer((id) => { setEnds((now) => ({ ...now, to: id })); onPicked(); });
+  return { ends, setEnds, fromChoices, toChoices, source, nameOf, toRead, retry: shell.retryComputers, adding };
 }
 
 function EndPickers({ e, onChange, t, isDisabled }: { e: ReturnType<typeof useEnds>; onChange: () => void; t: T; isDisabled: boolean }) {
@@ -142,9 +145,9 @@ function EndPickers({ e, onChange, t, isDisabled }: { e: ReturnType<typeof useEn
       <ComputerPicker label={t('from')} computers={e.fromChoices} value={e.ends.from} isDisabled={isDisabled}
         onChange={(id) => set({ from: id, to: e.ends.to === id ? undefined : e.ends.to })} />
       {e.toChoices.length === 0 && !e.toRead ? (
-        <EmptyState size="sm" icon="computer" title={t('to.none')} />
+        <EmptyState size="sm" icon="computer" title={t('to.none')} {...(e.adding.add ? { action: <Button literal isDisabled={isDisabled} onPress={e.adding.add.onPress}>{e.adding.add.label}</Button> } : {})} />
       ) : (
-        <ComputerPicker label={t('to')} placeholder={t('to.placeholder')} computers={e.toRead ? undefined : e.toChoices} value={e.ends.to} isDisabled={isDisabled}
+        <ComputerPicker label={t('to')} add={e.adding.add} placeholder={t('to.placeholder')} computers={e.toRead ? undefined : e.toChoices} value={e.ends.to} isDisabled={isDisabled}
           status={e.toRead === 'unknown' ? { error: true, ...(e.retry ? { onRetry: () => void e.retry?.() } : {}) } : undefined}
           onChange={(id) => set({ ...e.ends, to: id })} />
       )}
@@ -313,7 +316,7 @@ function UnknownCopies({ list, store, nameOf, t }: { list: readonly CopyRecord[]
 // ── the sign-in ──────────────────────────────────────────────────────────────────────────────────
 
 function LoginDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: Copies; isOpen: boolean; onClose: () => void; t: T }) {
-  const e = useEnds(at, t);
+  const e = useEnds(at, t, () => drop());
   const alive = useAlive();
   const c = useCopyState();
   const unknown = unknownOf(copies);
@@ -381,6 +384,7 @@ function LoginDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: C
     <Button variant={plan || c.note || mine.length ? 'secondary' : 'primary'} busy={busy === 'preview'} isDisabled={!to || busy !== null} onPress={() => void preview()}>{t(plan || c.note || mine.length ? 'preview.again' : 'preview')}</Button>
   );
   return (
+    <>
     <Drawer resizeKey="ai-claude-login-copy" overlayId="claude-copy-login" isOpen={isOpen} onOpenChange={(o) => { if (!o) onClose(); }} title={t(words.title)} subtitle={t('login.subtitle')}
       size="sm" height="fit" busy={busy !== null} primary={primary}
       outcome={<FooterOutcome note={c.note} />}>
@@ -411,6 +415,8 @@ function LoginDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: C
         </>
       )}
     </Drawer>
+    {isOpen && <Beside panel={e.adding.panel} />}
+    </>
   );
 }
 
@@ -437,7 +443,7 @@ function CopyPath({ at, here, kind, path, onChange, isDisabled, t }: {
 }
 
 function FilesDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: Copies; isOpen: boolean; onClose: () => void; t: T }) {
-  const e = useEnds(at, t);
+  const e = useEnds(at, t, () => drop());
   const alive = useAlive();
   const [what, setWhat] = useState<'settings' | 'path'>('settings');
   const [kind, setKind] = useState<'dir' | 'file'>('file');
@@ -522,6 +528,7 @@ function FilesDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: C
     <Button variant={plan || c.note || mine.length ? 'secondary' : 'primary'} busy={busy === 'preview'} isDisabled={!to || !askOk || busy !== null} onPress={() => void preview()}>{t(plan || c.note || mine.length ? 'preview.again' : 'preview')}</Button>
   );
   return (
+    <>
     <Drawer resizeKey="ai-claude-files-copy" overlayId="claude-copy-files" isOpen={isOpen} onOpenChange={(o) => { if (!o) onClose(); }} title={t('files.title')} subtitle={t('files.subtitle')}
       size="md" busy={busy !== null} primary={primary}
       outcome={<FooterOutcome note={c.note} />}>
@@ -563,5 +570,7 @@ function FilesDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: C
         </>
       )}
     </Drawer>
+    {isOpen && <Beside panel={e.adding.panel} />}
+    </>
   );
 }

@@ -21,20 +21,20 @@ On atlas ▾             │ │ Server      Swift Otter                        
                        │ └────────────────────────────────────────────────────────────────────┘
                        │  Your servers                                                          How to cancel a server
                        │  Auto-renew is free to turn on. With it on, a plan renews from your wallet, never your card.
-                       │  If it is off or the balance is too low, the server stops on the date shown.
+                       │  If it is off or the balance is too low, a paid plan's server stops one day after the paid
+                       │  period ends.
                        │
-                       │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
-Account                │
-▌Plans & Billing       │    DE Bright Lynx                                          ✗ On hold                [Pay now]
- Referrals             │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
- Keys and tokens       │
- API                   │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
- Notifications      26 │    Plus plan · Renews monthly on Dec 11, 2026 ($10.00) · $10.00/mo · [■ on ] Auto-renew on
- Account               │
-                       │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
- + Rent servers        │    Plus plan · Singapore · Renews yearly on Nov 22, 2026 ($100.00) · $100.00/yr
- Guide                 │     · [■ on ] Auto-renew on · Add $57.50 before this renewal.
- Support             2 │
-                       │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯
-hub.example.test       │    Pro plan · Singapore · Switches to yearly billing ($250.00) on Dec 5, 2026
+Account                │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
+▌Plans & Billing       │
+ Referrals             │    DE Bright Lynx                                          ✗ On hold                [Pay now]
+ Keys and tokens       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+ API                   │
+ Notifications      26 │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
+ Account               │    Plus plan · Renews monthly on Dec 11, 2026 ($10.00) · $10.00/mo · [■ on ] Auto-renew on
+                       │
+ + Rent servers        │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
+ Guide                 │    Plus plan · Singapore · Renews yearly on Nov 22, 2026 ($100.00) · $100.00/yr
+ Support             2 │     · [■ on ] Auto-renew on · Add $57.50 before this renewal.
+                       │
+hub.example.test       │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯
  Page shortcuts paused

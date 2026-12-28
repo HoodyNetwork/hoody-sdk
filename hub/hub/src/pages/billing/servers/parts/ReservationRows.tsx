@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { commerce } from '@core';
 import {
   CellLines, CountryFlag, MarkCell, RowNote, StatusPill, When,
-  createColumnHelper, formatDate, formatMemory, formatNumber, formatStorage, useDataView, useStrings,
+  createColumnHelper, formatDate, formatMemory, formatNumber, formatStorage, keepUnits, useDataView, useStrings,
 } from '@kit';
 import type { useReservations } from '../data';
 import { money, overdue, type Reservation } from '../logic';
@@ -29,7 +29,7 @@ export function reservationPlace(r: Reservation) {
 export function reservationSpecs(t: T, r: Reservation) {
   return r.cores === null || r.ramGb === null || r.diskGb === null
     ? null
-    : t('res.specs', { cores: r.cores, ram: formatMemory(r.ramGb), disk: formatStorage(r.diskGb) });
+    : keepUnits(t('res.specs', { cores: r.cores, ram: formatMemory(r.ramGb), disk: formatStorage(r.diskGb) }));
 }
 
 /** A missed deadline replaces the pending label until the order reaches a final state. */

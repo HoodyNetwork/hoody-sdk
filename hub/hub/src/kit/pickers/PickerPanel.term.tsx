@@ -281,7 +281,13 @@ export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-de
             onChange={(v) => { changeQuery(v); setBlocked(false); }}
             isDisabled={isDisabled}
             inputRef={search}
-            onKeyDown={(e) => { if (e.key === 'ArrowDown' && stops.length) { e.preventDefault(); focusStop(tab); } }}
+            // No row matches: the way down goes on to the create slot ("New ...").
+            onKeyDown={(e) => {
+              if (e.key !== 'ArrowDown' || (!stops.length && !renderCreate)) return;
+              e.preventDefault();
+              if (stops.length) focusStop(tab);
+              else focusSlot();
+            }}
             // One row left by what is typed: Enter picks it from the search too.
             onSubmit={() => { const only = searching && shown.length === 1 ? shown[0] : undefined; if (mode === 'single' && only) press(only); }}
           />

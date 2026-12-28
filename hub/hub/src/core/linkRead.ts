@@ -15,7 +15,7 @@
 // ACTING_NAMES is kept by hand on purpose and is not the catalogue's refused list: that list mixes danger with "the builder
 // owns this choice" (terminal_id), and the catalogue accepts `panel` and `iframe_url`, which frame any site. A test sorts
 // every catalogue parameter, so a new one cannot arrive unread.
-import { familyDomains } from './hosts';
+import { familyDomains, programName } from './hosts';
 
 export const LINK_PROGRAMS: readonly string[] = ['terminal', 'display', 'files', 'browser', 'code', 'sqlite', 'notes'];
 /** Kit hosts: a link to one is a plain kit link, never a program. The agent's own page is one (a conversation with it is
@@ -45,6 +45,18 @@ const ACTION_PATHS: readonly string[] = ['/api/v1/browser/restart', '/api/v1/bro
 /** A Hub page's query keeps only what selects something. `open_realm`, `add`, `cid`, `do`, `drawer`, `edit`, `new`, `connect`,
  *  `share`, `settings` and anything else are gone. */
 const HUB_KEEP: readonly string[] = ['b', 'computer', 'idend', 'realm', 'sel'];
+/** The two sections a link leads to: the Aliases of one computer (pages/computers links.aliases) and its list of websites open to everyone
+ *  (links.openSites), all of it or none. The page is written as the Hub writes it, and the computer is named for certain (core computerSel:
+ *  its name and the last twelve characters of its id). `port`: a port number may go along; it fills a field in and saves nothing. */
+const SECTIONS = {
+  page: '/computers',
+  computer: /^[^\p{Cc}]{1,200}\.[0-9a-f]{12}$/u,
+  places: [
+    { keys: [['tab', 'ports'], ['at', 'aliases']], port: false },
+    { keys: [['tab', 'permissions'], ['at', 'open']], port: true },
+  ],
+} as const;
+const PORT = /^[1-9]\d{0,4}$/;
 const HUB_PAGE = '/auth/home';
 /** The other addresses the server answers with the Hub, keeping the fragment: its `.html` and retired-Hub redirects. */
 const HUB_ALIASES: readonly string[] = [HUB_PAGE, '/auth/home.html', '/auth/home-legacy.html'];
@@ -63,7 +75,7 @@ export interface LinkRead {
   /** The real host: lower case, no trailing dot. */
   readonly host: string;
   readonly href: string;
-  /** From the host label, when it has that shape. `name` is the program, kit, `http`, `https` or `exec`; the `t` alias reads `terminal`. */
+  /** From the host label, when it has that shape. `name` is the program, kit, `http`, `https` or `exec`; the short names `t` and `n` read `terminal` and `notifications`. */
   readonly project?: string;
   readonly computer?: string;
   readonly name?: string;
@@ -82,7 +94,7 @@ export interface LinkRead {
 // The local hosts, read on the URL parser's host (an IPv4 address is always four dotted numbers there, `127.1` included):
 // loopback 127/8, localhost and its subdomains, 0.0.0.0 and [::1]. `127.evil.example` is a name, not loopback.
 const LOCAL = (h: string) => h === 'localhost' || h.endsWith('.localhost') || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h) || h === '0.0.0.0' || h === '[::1]';
-const NAMES = ['http', 'https', 'exec', 't', ...LINK_PROGRAMS, ...LINK_KIT_HOSTS].join('|');
+const NAMES = ['http', 'https', 'exec', 't', 'n', ...LINK_PROGRAMS, ...LINK_KIT_HOSTS].join('|');
 const LABEL = new RegExp(`^(.+)-([^-]+)-(${NAMES})-(\\d+)$`);
 const SHAPED = new RegExp(`^([0-9a-f]{24})-([0-9a-f]{24})-(${NAMES})-(\\d+)$`);
 const MAX_NESTING = 3;
@@ -107,8 +119,8 @@ function pairs(query: string): [string, string][] {
   return out;
 }
 
-/** The query of a URL, and of its fragment when that holds name=value pairs: a page can read either. */
-function allPairs(u: URL): [string, string][] {
+/** The query of a URL, and of its fragment when that holds name=value pairs: a page can read either (linkPage.ts reads them too). */
+export function linkPairs(u: URL): [string, string][] {
   const hash = u.hash.slice(1);
   const q = hash.indexOf('?');
   const inHash = q >= 0 ? hash.slice(q + 1) : hash.includes('=') ? hash : '';
@@ -153,13 +165,13 @@ const hostIdentity = (host: string, proxy: string): Pick<LinkRead, 'family' | 'p
   const domain = familyDomains(proxy).find((d) => host.endsWith('.' + d));
   if (!domain && host !== '' && !familyDomains(proxy).includes(host)) {
     const m = SHAPED.exec(host.split('.')[0] ?? '');
-    return m ? { family: 'shaped', project: m[1], computer: m[2], name: m[3] === 't' ? 'terminal' : m[3], n: m[4], server: host.split('.').slice(1).join('.') } : { family: 'outside' };
+    return m ? { family: 'shaped', project: m[1], computer: m[2], name: programName(m[3] as string), n: m[4], server: host.split('.').slice(1).join('.') } : { family: 'outside' };
   }
   if (!domain) return { family: 'alias' };
   const labels = host.slice(0, -domain.length - 1).split('.');
   const m = labels.length >= 2 ? LABEL.exec(labels[0] as string) : null;
   if (!m) return { family: 'alias' };
-  const name = m[3] === 't' ? 'terminal' : (m[3] as string);
+  const name = programName(m[3] as string);
   const family: LinkFamily = name === 'http' || name === 'https' ? 'port' : name === 'exec' ? 'script' : LINK_PROGRAMS.includes(name) ? 'program' : 'kit';
   return { family, project: m[1], computer: m[2], name, n: m[4], server: labels.slice(1).join('.') };
 };
@@ -194,6 +206,14 @@ function hubHref(u: URL, origin: string): string {
   if (!/^(?:\/[\w.~%:@-]+)+\/?$/.test(page)) return base;
   const keep = new URLSearchParams();
   for (const [k, v] of pairs(q >= 0 ? hash.slice(q + 1) : '')) if (HUB_KEEP.includes(k) && !keep.has(k)) keep.set(k, v);
+  if (page === SECTIONS.page && SECTIONS.computer.test(keep.get('sel') ?? '')) {
+    const asked = pairs(hash.slice(q + 1));
+    const first = (key: string) => asked.find(([name]) => name === key)?.[1];
+    const place = SECTIONS.places.find((p) => p.keys.every(([k, v]) => first(k) === v));
+    for (const [k, v] of place?.keys ?? []) keep.set(k, v);
+    const port = place?.port ? (first('port') ?? '') : '';
+    if (PORT.test(port) && Number(port) <= 65_535) keep.set('port', port);
+  }
   const query = keep.toString();
   return `${base}#${page}${query ? '?' + query : ''}`;
 }
@@ -220,7 +240,7 @@ function read(raw: string, env: LinkEnv, depth: number): LinkRead | null {
     api = (id.family === 'program' || (id.family === 'kit' && programLike)) && /^\/api(?:\/|$)/.test(path);
     const onProgram = id.name !== undefined && (LINK_PROGRAMS.includes(id.name) || programLike);
     const onTerminalPort = id.name === 'http' || id.name === 'https' ? id.n === TERMINAL_PORT : id.family === 'local' && u.port === TERMINAL_PORT;
-    for (const [k, v] of allPairs(u)) {
+    for (const [k, v] of linkPairs(u)) {
       const name = normalName(k);
       if (acting === null && (onList(ACTING_NAMES, name) || (onProgram && PROGRAM_ACTING_NAMES.includes(name)) || (onTerminalPort && TERMINAL_PORT_NAMES.includes(name)))) acting = name;
       const inner = nestedAddress(v);

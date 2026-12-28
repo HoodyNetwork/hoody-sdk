@@ -7,8 +7,8 @@
  ── Snapshots ─────────────────────────────────────────── [+ Take a snapshot] ─
  A snapshot keeps the VM's disk as it is now, so you can go back to it.
  · No snapshots yet
-   Take one before a risky change.
-
+   Hoody takes none by itself. Take one before a
+   big change, so you can go back to it.
 
 
 

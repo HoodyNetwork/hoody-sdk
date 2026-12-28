@@ -1,6 +1,8 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  │ Senders ▾
  Senders                                                      + Block a sender
+ Block or allow people who write to you, and see who unsubscribed from
+ your email.
   Blocked   Allowed   Unsubscribed
  ━━━━━━━━━─────────────────────────────────────────────────────────────────────
  ── Block list ──────────────────────────────────────────── [Show all realms] ─
@@ -10,8 +12,6 @@
  · No blocked senders
    Email from a blocked address or domain goes
    straight to Spam.
-
-
 
 
 

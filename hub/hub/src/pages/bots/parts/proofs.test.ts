@@ -93,6 +93,17 @@ describe('saveSettings of the Helpers section', () => {
     expect(judge('saveSettings', p, at5({ ...ok, known: false }))).toBeUndefined();
     expect(judge('saveSettings', p, view({ guardrailRevision: 4, workers: ok }))).toBeUndefined();
   });
+  it('a thinking level alone: applied once the view shows it, also taken away; unknown while it differs or the view carries none', () => {
+    const o = (over: Record<string, unknown> = {}) => w({ follows: true, options: { model: '', thinking: '', effort: '', ...over } });
+    expect(judge('saveSettings', press({ worker_delegated_effort: 'high' }), at5(o({ effort: 'high' })))).toBe('applied');
+    expect(judge('saveSettings', press({ worker_thinking: 'low' }), at5(o({ thinking: 'low' })))).toBe('applied');
+    expect(judge('saveSettings', press({ worker_thinking: '' }), at5(o()))).toBe('applied');
+    expect(judge('saveSettings', press({ worker_delegated_effort: 'high' }), at5(o({ effort: 'low' })))).toBeUndefined();
+    expect(judge('saveSettings', press({ worker_delegated_effort: 'high' }), at5(w()))).toBeUndefined();
+    // Beside another field both have to stand.
+    expect(judge('saveSettings', press({ worker_model: 'x/two', worker_thinking: '' }), at5(o({ model: 'x/one' })))).toBeUndefined();
+    expect(judge('saveSettings', press({ worker_model: 'x/two', worker_thinking: '' }), at5(o({ model: 'x/two' })))).toBe('applied');
+  });
 });
 
 describe('saveSettings (the Guardrails section too: the PATCH and the rules)', () => {

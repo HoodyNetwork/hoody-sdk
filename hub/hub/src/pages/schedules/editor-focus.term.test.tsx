@@ -1,10 +1,10 @@
-// Schedules, New schedule in the terminal (a flow read as correct and pinned here): the editor's focus
-// follows its step (parts/Editor.tsx :107-119). Choosing Command puts the keyboard in Name (TextField's inputRef: the
-// terminal field's element-like handle, kit/forms/fields.term.tsx :51); the drawer's Back ("‹ New schedule") returns it
-// to the Command card the person came from (PickCard.term's ref, standalone card). Nothing is sent on the way.
+// Schedules, New schedule in the terminal: the keyboard starts in the window's one box, and choosing another answer to "Who does it"
+// puts it in that kind's box (parts/NewParts.tsx What: each kind's field takes the focus as it comes). The steps of what will happen
+// stand below. Nothing is sent on the way.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { act, focusedNode, queryAllByRole, semanticsOf } from '../../term/prim/semantics';
+import strings from './strings.en.json';
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
@@ -18,25 +18,20 @@ async function until(ok: (f: string) => boolean, ms = 20_000): Promise<string> {
 }
 
 for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
-  test(`${cols}x${rows}: Command puts the keyboard in Name; Back hands it to the Command card`, async () => {
+  test(`${cols}x${rows}: the keyboard starts in the box, and choosing Command puts it in the command`, async () => {
     s = await renderPage({ page: 'schedules', path: '/schedules?edit=new', cols, rows, settleMs: 2000 });
-    await until((f) => f.includes('What should run?'));
-    // The card is named by its title; its sentence describes it.
-    const [command] = queryAllByRole(tree(), 'button', { name: 'Command' });
+    await until(() => focused() === strings['nw.ai.what']);
+    expect(focused()).toBe(strings['nw.ai.what']);
+    const [who] = queryAllByRole(tree(), 'button', { name: new RegExp(`^${strings['nw.kind']}`) });
+    expect(who, s.frame).toBeDefined();
+    act(who!, 'press');
+    await s.settle();
+    const [command] = queryAllByRole(tree(), 'menuitemradio', { name: strings['kind.cron'] });
     expect(command, s.frame).toBeDefined();
-    expect(command!.description).toMatch(/^Run a command/);
     act(command!, 'press');
     await s.settle();
-    await until(() => focused() === 'Name');
-    expect(focused()).toBe('Name');
-    // The drawer's Back sits before Name in its head: Shift-Tab reaches it inside the drawer (a modal layer).
-    // Its name says where it leads ("Back to New schedule"; drawn "‹ Back to New schedule").
-    for (let i = 0; i < 12 && focused() !== 'Back to New schedule'; i++) await s.keys.press('tab', { shift: true });
-    expect(focused()).toBe('Back to New schedule');
-    await s.keys.press('return');
-    await s.settle();
-    await until((f) => f.includes('What should run?'));
-    expect(focused()).toBe('Command');
+    await until(() => focused() === strings['nw.cmd']);
+    expect(focused()).toBe(strings['nw.cmd']);
     expect(s.trapsAt).toEqual([]);
     expect(s.failures).toEqual([]);
     expect(s.frame).not.toContain('could not be drawn');

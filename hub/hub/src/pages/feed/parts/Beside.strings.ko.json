@@ -12,9 +12,8 @@
   "with": "함께하는 Bot: {{bots}}",
   "visitors": "{{bot}} Bot은 피드에 넣을 수 없어요",
   "visitorsBody": "이 Bot은 방문자가 켜져 있어서, 방문자들이 내 대화 하나를 함께 쓰게 돼요. 나만 쓰는 Bot만 피드에 넣을 수 있어요.",
-  "notStarted": "{{feed}} 피드는 아직 시작하지 않았어요",
-  "notStartedBody": "“시작”을 누르기 전까지는 비용이 들지 않아요. 무엇을 하는지, 비용을 누가 내는지는 피드 페이지에 나와 있어요.",
-  "openFeed": "{{feed}} 피드 열기",
+  "toBot": "Bot으로 돌아가기",
+  "toBotNamed": "{{bot}} 대화로 돌아가기",
   "backTo": "{{feed}} 피드로 돌아가기",
   "openPage": "피드 열기"
 }

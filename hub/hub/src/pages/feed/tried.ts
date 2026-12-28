@@ -14,7 +14,15 @@ export function noteGoOn(feed: Feed): void {
 }
 /** The person goes to mend it: afterwards Go on is worth a try again. */
 export const noteMending = (feed: Feed): void => { tried.delete(feed.id); };
-export const forgetTried = (): void => tried.clear();
+export const forgetTried = (): void => {
+  tried.clear();
+  signIns.clear();
+};
+
+/** The messages a Bot could not answer for want of a sign-in, once the person went to mend that: from then on "Send again" helps. */
+const signIns = new Set<string>();
+export const noteBotSignIn = (news: string): void => { signIns.add(news); };
+export const wasBotSignIn = (news: string): boolean => signIns.has(news);
 
 /** The same trouble began anew after a Go on, and nothing was changed since. */
 export function wasInVain(feed: Feed): boolean {

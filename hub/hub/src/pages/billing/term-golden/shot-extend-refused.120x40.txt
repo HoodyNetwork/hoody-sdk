@@ -17,24 +17,24 @@ On atlas ▾             │ │ Rental ends: Nov 12, 2026                      
  Tunnels               │ │     $99.00 · until Feb 10, 2027                                    │                      │█
  Notes                 │ │                                                                    │enewals               │█
  AI    Waiting for you │ │ New end date                                          Dec 12, 2026 │──────────────────────┘█
- VMs                   │ │ Charged now, at most                                      ⓘ $35.00 │                       █
+ VMs                   │ │ Charged now, at most                                      ⓘ $35.00 │                       ▀
                        │ │ Wallet balance                                              $42.50 │
                        │ │                                                                    │ How to cancel a server
                        │ │ ✗ This didn't go through                                           │llet, never your card.
-                       │ │ The price changed since you opened this. Nothing was charged.      │shown.
+                       │ │ The price changed since you opened this. Nothing was charged.      │e day after the paid
                        │ │ Check the new price, then extend again.                            │
-                       │ │                                                                    │ 6 servers  [↻ Refresh]
-Account                │ │                                                                    │
-▌Plans & Billing       │ │                                           [Close]   Extend rental  │              [Pay now]
- Referrals             │ └────────────────────────────────────────────────────────────────────┘mo
- Keys and tokens       │
- API                   │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
- Notifications      26 │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
- Account               │
-                       │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
- + Rent servers        │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on
- Guide                 │
- Support             2 │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯
-                       │    Pro plan · Singapore · Runs until Dec 5, 2026, then stops · $25.00/mo
-hub.example.test       │     · [□ off] Auto-renew off
+                       │ │                                                                    │
+Account                │ │                                                                    │ 6 servers  [↻ Refresh]
+▌Plans & Billing       │ │                                           [Close]   Extend rental  │
+ Referrals             │ └────────────────────────────────────────────────────────────────────┘              [Pay now]
+ Keys and tokens       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+ API                   │
+ Notifications      26 │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
+ Account               │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
+                       │
+ + Rent servers        │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
+ Guide                 │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on
+ Support             2 │
+                       │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯
+hub.example.test       │    Pro plan · Singapore · Paid until Dec 5, 2026, then stops a day later · $25.00/mo
  Page shortcuts paused

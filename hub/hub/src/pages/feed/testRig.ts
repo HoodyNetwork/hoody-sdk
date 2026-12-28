@@ -36,7 +36,18 @@ export async function cardStands(): Promise<void> {
   for (let i = 0; i < 200 && document.querySelector('[data-early]'); i++) await new Promise((r) => { setTimeout(r, 10); });
 }
 
-export type LineState = 'ok' | 'down' | 'answer_lost';
+/** The card on the screen of a Feed that runs; null while there is none. */
+export const onScreen = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-now] [data-feed-card]');
+/** Its one button for everything else. */
+export const moreButton = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-feed-run] button[aria-haspopup]');
+
+/** The one line over the cards, without its buttons; '' while there is none. */
+export const lineSays = (): string => document.querySelector('[data-feed-line] [data-literal]')?.textContent ?? '';
+/** What can be pressed in it. */
+export const lineOffers = (): string[] => [...document.querySelectorAll('[data-feed-line] button')].map((x) => x.textContent ?? '');
+
+/** `refused`: the agent takes nothing for now (Feeds are switched off, say), and books nothing. */
+export type LineState = 'ok' | 'down' | 'answer_lost' | 'refused';
 
 export interface Rig {
   clock: Clock;
@@ -50,7 +61,7 @@ export interface Rig {
   news(): void;
   current(): Card;
   /** Another deck on the same engine: a second device, or this one after a reload. */
-  again(saved: Saved | null): Deck;
+  again(saved: Saved | null, more?: Pick<DeckPorts, 'mayGo'>): Deck;
 }
 
 export function rig(o: { start?: boolean } = {}): Rig {
@@ -80,6 +91,7 @@ export function rig(o: { start?: boolean } = {}): Rig {
     send: async (out: Outgoing) => {
       sent.push({ type: out.type, key: out.key, card: out.card.id, kind: out.type === 'answer' ? out.press.kind : '' });
       if (line.state === 'down') return { ok: false, lost: true };
+      if (line.state === 'refused') return { ok: false, lost: false, status: 409, code: 'feeds_off' };
       if (out.type === 'undo') return answer(() => engine.undo(feed, out.key));
       return answer(() => engine.answer(feed, out.card.id, out.key, { kind: out.press.kind, choice: out.press.choice, text: out.press.text }));
     },
@@ -98,7 +110,7 @@ export function rig(o: { start?: boolean } = {}): Rig {
       if (s?.type !== 'card') throw new Error(`no card: ${JSON.stringify(s)}`);
       return s.card;
     },
-    again: (s) => createDeck(ports, s),
+    again: (s, more) => createDeck({ ...ports, ...more }, s),
   };
   if (o.start !== false) r.news();
   return r;

@@ -1,0 +1,16 @@
+{
+  "group": "Also copy",
+  "group.now": "Also copy (as set now, not as in the snapshot)",
+  "firewall": "Firewall rules",
+  "firewall.on": "Blocked internet access stays blocked on the copy, or it fails.",
+  "firewall.off": "What the firewall blocks is open on the copy, internet access too.",
+  "firewall.cannot": "This sign-in can't copy firewall rules: what they block is open.",
+  "network": "Network setting (proxy or block)",
+  "network.on": "Autostart is off until you turn it on. If the setting fails, the copy won't start.",
+  "network.off": "The copy goes online directly.",
+  "network.cannot": "This sign-in can't copy a proxy or block: the copy has none.",
+  "failed.again": "If it fails again",
+  "failed.why": "The firewall rules may be the reason: you can copy without them, but then nothing is blocked on the copy until you set it there.",
+  "reading": "Loading the network setting…",
+  "leave": "What you changed here is not kept. After the new project, this form opens again to copy {{name}}."
+}

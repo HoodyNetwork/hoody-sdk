@@ -16,9 +16,11 @@ import { busyUntil, fieldError, refusalWords } from './words';
 
 type Composed = Omit<ReturnType<typeof serverRequest>, 'draft'> & { readonly draft: { readonly category: string; readonly subject: string; readonly body: string } };
 
+/** The held or released text, for the account and realm it was written under: another one never sees it, and it is back after a
+ *  switch and back. A sign-out forgets it (data.pure.ts, the auth purge). */
 function inputFor<P>(draft: Draft | undefined, origin: OneFieldOrigin, ctx: Ctx): OneFieldInput<P> | undefined {
   const input = draft?.[origin] as OneFieldInput<P> | undefined;
-  return input?.gen === ctx.gen && input.account === ctx.account ? input : undefined;
+  return input && input.account === ctx.account && input.realm === ctx.realm ? input : undefined;
 }
 
 function waitUntil(result: SendResult, at: number) {
@@ -29,6 +31,7 @@ function waitUntil(result: SendResult, at: number) {
 }
 
 const LEAVES = ['new', 'sel'] as const;
+const METAL_LEAVES = ['view', 'tab', 'sel'] as const;
 const NO_PARAMS: readonly string[] = [];
 
 interface OneFieldOptions<P> {
@@ -42,7 +45,7 @@ interface OneFieldOptions<P> {
 export function useOneField<P>({ ctx, origin, place, compose }: OneFieldOptions<P>) {
   const t = useStrings(strings);
   const support = usePageLink('support');
-  const [input, setInput] = useState<OneFieldInput<P>>(() => ({ text: '', place: place(), account: ctx.account, gen: ctx.gen }));
+  const [input, setInput] = useState<OneFieldInput<P>>(() => ({ text: '', place: place(), account: ctx.account, realm: ctx.realm }));
   const [answer, setAnswer] = useState<{ result: SendResult; at: number } | null>(null);
   const [sending, setSending] = useState(false);
   const pressed = useRef(false);
@@ -126,7 +129,6 @@ export function useOneField<P>({ ctx, origin, place, compose }: OneFieldOptions<
     chars: size.chars,
     text: shown.text,
     dirty: !mine && !ticket && input.text !== '',
-    written: input.text !== '',
     blocked: locked || waiting || !!problem,
     unwritten: !locked && empty,
     first, mine, ticket, result, field, issue, busy, locked, words, duplicate, elsewhere, limits, fieldRef, type, submit,
@@ -150,13 +152,13 @@ export interface OneFieldProps {
   /** The title and the line once the ticket exists. */
   sentTitle: string;
   sent: string;
-  /** The link to a ticket still being sent, and a move to another ticket on the same page, drop the written text without a
-   *  question (Bare metal). Without it, they ask first. */
-  leaveFreely?: boolean;
+  /** Drawn on Bare metal: another part of Billing, the reservations or an opened server take the form away, so they ask
+   *  first. While the request is being sent they don't wait: its answer finds the form again (useUnclaimed). */
+  onMetal?: boolean;
   onClose: () => void;
 }
 
-export function OneField({ form, overlayId, resizeKey, title, subtitle, label, placeholder, help, note, send, sentTitle, sent, leaveFreely = false, onClose }: OneFieldProps) {
+export function OneField({ form, overlayId, resizeKey, title, subtitle, label, placeholder, help, note, send, sentTitle, sent, onMetal = false, onClose }: OneFieldProps) {
   const t = useStrings(strings);
   const { first, mine, ticket, result, field, busy, locked, words, duplicate, elsewhere } = form;
   const reason = form.unwritten ? t('new.need.message') : undefined;
@@ -172,14 +174,14 @@ export function OneField({ form, overlayId, resizeKey, title, subtitle, label, p
       onOpenChange={(open) => { if (!open) onClose(); }}
       dirty={form.dirty}
       // On Support itself a ticket or New ticket opens on the same page: that counts as leaving too.
-      guardParams={leaveFreely ? NO_PARAMS : LEAVES}
+      guardParams={!onMetal ? LEAVES : busy ? NO_PARAMS : METAL_LEAVES}
       busy={busy}
       cancel={ticket ? t('server.done') : true}
       reason={reason}
       primary={ticket ? (
         <LinkButton variant="primary" href={links.ticket(ticket.id)}>{t('server.view')}</LinkButton>
       ) : elsewhere ? (
-        <LinkButton leaveDrawer={leaveFreely && form.written} href={links.newTicket}>{t('cmd.open')}</LinkButton>
+        <LinkButton href={links.newTicket}>{t('cmd.open')}</LinkButton>
       ) : first && !busy ? undefined : (
         <Button literal variant="primary" icon="send" busy={busy} isDisabled={form.blocked} disabledReason={reason} onPress={() => void form.submit()}>
           {send}

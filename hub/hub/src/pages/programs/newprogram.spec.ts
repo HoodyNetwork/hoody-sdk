@@ -24,7 +24,8 @@ for (const [label, viewport] of [
       const add = page.getByRole('button', { name: strings['np.new'], exact: true });
       await expect(add).toBeVisible();
       await expect(add).toHaveAttribute('data-variant', 'primary');
-      await expect(page.getByRole('button', { name: programs['runApp'], exact: true })).toHaveCount(0);
+      // The other way in stands beside it, quieter (behind the header's ⋯ where a phone has no room for two).
+      for (const b of await page.getByRole('button', { name: programs['runApp'], exact: true }).all()) await expect(b).not.toHaveAttribute('data-variant', 'primary');
       await noSideScroll(page);
       await shot(page, `${label}-header`);
 
@@ -35,7 +36,7 @@ for (const [label, viewport] of [
       const ports = dlg.getByRole('radiogroup', { name: strings['np.ports'] });
       const portMenu = dlg.getByRole('button', { name: new RegExp(strings['np.ports']) });
       await expect(ports.or(portMenu)).toBeVisible();
-      await expect(dlg.getByText(strings['np.ports.help'])).toBeVisible();
+      await expect(dlg.getByText(strings['np.ports.help'].replace('{{none}}', strings['np.ports.none']))).toBeVisible();
       if (await ports.isVisible()) await expect(ports.getByRole('radio', { name: strings['np.ports.none'] })).toBeChecked();
       else await expect(portMenu).toContainText(strings['np.ports.none']);
       await expect(dlg.getByRole('switch', { name: new RegExp(strings['np.boot']) })).toBeVisible();
@@ -46,13 +47,15 @@ for (const [label, viewport] of [
       await dlg.locator('label').filter({ has: page.getByRole('radio', { name: new RegExp(`^${strings['np.mode.once']}`) }) }).click();
       await expect(ports.or(portMenu)).toHaveCount(0);
       await expect(dlg.getByRole('switch', { name: new RegExp(strings['np.boot']) })).toHaveCount(0);
-      await expect(dlg.getByRole('button', { name: strings['np.run'], exact: true })).toBeVisible();
+      // Run once names the form for what it then does, so its title never says the opposite.
+      const once = page.getByRole('dialog', { name: strings['np.titleOnce'] });
+      await expect(once.getByRole('button', { name: strings['np.run'], exact: true })).toBeVisible();
       await noSideScroll(page);
       await shot(page, `${label}-once`);
 
       // Fields left empty: nothing is sent, the footer says what to fix.
-      await dlg.getByRole('button', { name: strings['np.run'], exact: true }).click();
-      await expect(dlg.getByText(strings['np.fixFirst'])).toBeVisible();
+      await once.getByRole('button', { name: strings['np.run'], exact: true }).click();
+      await expect(once.getByText(strings['np.fixFirst'])).toBeVisible();
       await shot(page, `${label}-fix`);
     });
   });

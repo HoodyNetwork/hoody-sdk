@@ -157,6 +157,15 @@ test('a workflow with a long name: its line ends in "…" and Stop stays whole a
   expect(short).toContain('[Stop]');
 });
 
+test('your message whose text the page lost by a reload is its line alone, right under who wrote it: no empty row', async () => {
+  const under = async (text: string) => {
+    const rows = await drawnWith({ blocks: [{ k: 'user', key: 'u', text, at: 1000, note: { text: 'Reached the agent.' } }] });
+    return rows.findIndex((r) => r.includes('Reached the agent.')) - rows.findIndex((r) => r.includes('You'));
+  };
+  expect(await under('')).toBe(1);
+  expect(await under('Also add a README')).toBe(2);
+});
+
 test('a line that leads somewhere has its button beside it, under it only where both do not fit', async () => {
   const line = (text: string) => ({ k: 'line', key: 'r1', tone: 'muted', run: true, text, link: { label: 'Open run', href: '/ai/auto/workflows?view=runs&runsel=r1' } });
   const of = async (text: string) => { const rows = await drawnWith({ blocks: [line(text)] }); return [rows.findIndex((r) => r.includes('Workflow')), rows.findIndex((r) => r.includes('Open run'))]; };

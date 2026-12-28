@@ -1,0 +1,16 @@
+{
+  "group": "Copier aussi",
+  "group.now": "Copier aussi (état actuel, pas celui du snapshot)",
+  "firewall": "Règles du pare-feu",
+  "firewall.on": "Un accès à Internet bloqué reste bloqué sur la copie, sinon la copie échoue.",
+  "firewall.off": "Ce que le pare-feu bloque est ouvert sur la copie, y compris l’accès à Internet.",
+  "firewall.cannot": "La connexion actuelle ne permet pas de copier les règles du pare-feu : ce qu’elles bloquent est ouvert sur la copie.",
+  "network": "Réglage réseau (proxy ou blocage)",
+  "network.on": "Le démarrage automatique est désactivé : activez-le une fois la copie en marche. Si le réglage ne peut pas être copié, la copie ne démarre pas.",
+  "network.off": "La copie accède directement à Internet.",
+  "network.cannot": "La connexion actuelle ne permet pas de copier un proxy ou un blocage : la copie n’en a pas.",
+  "failed.again": "Si elle échoue encore",
+  "failed.why": "Les règles du pare-feu peuvent en être la cause : vous pouvez copier sans elles, mais rien n’est alors bloqué sur la copie tant que vous ne l’y avez pas configuré.",
+  "reading": "Chargement du réglage réseau…",
+  "leave": "Vos modifications ici ne seront pas conservées. Après la création du projet, ce formulaire se rouvrira pour copier {{name}}."
+}

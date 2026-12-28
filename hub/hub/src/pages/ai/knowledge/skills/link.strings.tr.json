@@ -1,0 +1,22 @@
+{
+  "title": "Bağlantıdan beceri",
+  "way": "Veya bir becerinin bağlantısını yapıştırın (GitHub, skills.sh veya bir web sitesi)",
+  "get": "Beceriyi bu bağlantıdan al",
+  "field": "Bağlantı",
+  "show": "Beceriyi göster",
+  "need": "Önce bir bağlantı yapıştırın.",
+  "bad.none": "Bu, bir becerinin bağlantısı değil. GitHub'dan, skills.sh'den veya bir web sitesinden bağlantı yapıştırın.",
+  "bad.host": "{{host}} üzerinden beceri alınamıyor. SKILL.md dosyasını açın, metni kopyalayın ve onunla yeni bir beceri oluşturun.",
+  "bad.file": "Bu bağlantı başka bir dosyaya gidiyor. Becerinin klasörünün veya SKILL.md dosyasının bağlantısını yapıştırın.",
+  "bad.page": "Bu sayfa bir beceri değil. Becerinin deposunu veya sayfasını açıp o bağlantıyı yapıştırın.",
+  "missing": "Beceri Hub'ı {{source}} kaynağından {{name}} becerisini alamıyor",
+  "missing.why": "Gizli, yeni, çok büyük veya bir arşiv olabilir ya da orada başka bir adı olabilir.",
+  "none": "Beceri Hub'ı {{source}} kaynağından beceri tanımıyor. SKILL.md dosyasını açın, metni kopyalayın ve onunla yeni bir beceri oluşturun.",
+  "pick": "{{source}} kaynağındaki beceriler",
+  "offline": "Çevrimdışısınız. Bağlantı geri gelince okunur.",
+  "branch": "{{branch}} dalı: Beceri Hub'ında başka bir kopya olabilir.",
+  "folder": "Bağlantınızdakinden başka bir klasörden okundu: {{folder}}.",
+  "add": "Beceri ekle",
+  "help": "Hemen açılır. Siz güvenene kadar ajanlar yalnızca adını görür.",
+  "replaceBody": "{{folder}} klasöründeki beceri silinir ve yerine bu gelir, henüz güvenilir değildir. Bu geri alınamaz."
+}

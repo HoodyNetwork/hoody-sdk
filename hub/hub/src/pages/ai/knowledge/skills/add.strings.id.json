@@ -1,5 +1,9 @@
 {
   "add": "Tambah skill",
+  "way.own": "Tulis sendiri",
+  "way.own.line": "Nama, kegunaannya, dan instruksinya.",
+  "way.link": "Tempel tautan",
+  "way.link.line": "Ke skill di GitHub, skills.sh, atau situs web. Anda membacanya sebelum menambahkannya.",
   "way.hub": "Cari di Skill Hub",
   "way.hub.line": "Skill yang diterbitkan orang lain. Anda membacanya sebelum menginstal.",
   "way.import": "Ambil dari Claude atau Codex",

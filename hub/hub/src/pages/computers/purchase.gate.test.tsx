@@ -80,14 +80,15 @@ describe('Computers offers a purchase only to a session that may buy', () => {
 
   it('zero state, all servers full: a shared plan and a whole machine for a session that may buy both', async () => {
     await renderPage(page, { state: 'emptyCapacity', realm: R1 });
-    expect(await screen.findByRole('link', { name: offer['offer.shared.go'] }, { timeout: 8000 })).toBeInTheDocument();
+    // Once, at its offer: none beside the state's own controls.
+    expect(await screen.findAllByRole('link', { name: offer['offer.shared.go'] }, { timeout: 8000 })).toHaveLength(1);
     expect(screen.getByRole('link', { name: offer['offer.metal.go'] })).toBeInTheDocument();
   }, 30000);
 
   it('zero state, all servers full, plans not allowed: the machine shows, the shared plan does not', async () => {
     gate.purchase = false;
     await renderPage(page, { state: 'emptyCapacity', realm: R1 });
-    expect(await screen.findByRole('link', { name: offer['offer.metal.go'] }, { timeout: 8000 })).toBeInTheDocument();
+    expect(await screen.findAllByRole('link', { name: offer['offer.metal.go'] }, { timeout: 8000 })).toHaveLength(1);
     expect(screen.queryByRole('link', { name: offer['offer.shared.go'] })).toBeNull();
   }, 30000);
 

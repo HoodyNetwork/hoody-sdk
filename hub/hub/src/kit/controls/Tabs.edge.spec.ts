@@ -51,6 +51,19 @@ async function settled(page: Page): Promise<Strip> {
   return now;
 }
 
+/** Presses New Board until `more` Boards have come, one after the other: a press while one is being made, or in the first
+ *  moment after it came (a double-click's second press), makes none. */
+async function newBoards(page: Page, more: number) {
+  const tabs = strip(page).getByRole('tab');
+  const add = page.getByRole('button', { name: board['board.new'], exact: true });
+  for (let had = await tabs.count(), end = had + more; had < end; had++) {
+    await expect(async () => {
+      if ((await tabs.count()) === had) await add.click();
+      await expect(tabs).toHaveCount(had + 1, { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+  }
+}
+
 async function press(page: Page, side: 'start' | 'end'): Promise<Strip> {
   // The pointer off the strip, so no hover state rides along.
   await page.mouse.move(page.viewportSize()!.width / 2, 790);
@@ -67,8 +80,7 @@ for (const theme of ['light', 'dark'] as const)
       await gotoHub(page, '/board', { theme });
       await expect(strip(page).getByRole('tab', { name: new RegExp(board['board.main']) })).toBeVisible({ timeout: 30_000 });
       if (rtl) await page.evaluate(() => void (document.documentElement.dir = 'rtl'));
-      const add = page.getByRole('button', { name: board['board.new'], exact: true });
-      for (let i = 0; i < 8; i++) await add.click();
+      await newBoards(page, 8);
       const tabs = strip(page).getByRole('tab');
       await expect(tabs).toHaveCount(9, { timeout: 15_000 });
       // One width for every tab, settled on the strip as drawn (the scroller hugs its tabs and takes the room it has):
@@ -92,7 +104,11 @@ for (const theme of ['light', 'dark'] as const)
         }
         throw new Error(`no tab width overflows the strip by 30-50 px: ${x} px, ${sc.scrollWidth - sc.clientWidth} over`);
       });
-      await tabs.nth(0).click(); // the first Board: the strip back at its start
+      // The first Board is opened from the Boards menu, which brings the strip back to its start: its tab is cut at the
+      // edge now, and a cut tab takes no press.
+      await page.getByRole('button', { name: board.boards, exact: true }).click();
+      await page.getByRole('menuitemradio', { name: new RegExp(`^${board['board.main']} · `) }).click();
+      await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true');
       await page.mouse.move(330, 790);
       await page.keyboard.press('Escape');
 
@@ -139,8 +155,7 @@ for (const rtl of [false, true])
     await gotoHub(page, '/board', { theme: 'light' });
     await expect(strip(page).getByRole('tab', { name: new RegExp(board['board.main']) })).toBeVisible({ timeout: 30_000 });
     if (rtl) await page.evaluate(() => void (document.documentElement.dir = 'rtl'));
-    const add = page.getByRole('button', { name: board['board.new'], exact: true });
-    for (let i = 0; i < 8; i++) await add.click();
+    await newBoards(page, 8);
     await expect(strip(page).getByRole('tab')).toHaveCount(9, { timeout: 15_000 });
     await page.addStyleTag({ content: '[role="tablist"] [role="tab"] { min-width: 120px !important; }' });
     await page.mouse.move(330, 790);

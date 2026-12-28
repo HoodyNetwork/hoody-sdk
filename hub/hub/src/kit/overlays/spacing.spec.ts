@@ -22,10 +22,10 @@ interface Surface {
 
 const SURFACES: Surface[] = [
   {
-    name: 'Board "Add a program" picker',
+    name: 'Board "Add a tile" picker',
     path: '/board',
-    open: (page) => page.getByRole('button', { name: 'Add a program' }).first().click(), // the empty board's own; the toolbar's icon button shares the name
-    box: (page) => page.getByRole('dialog', { name: 'Add a program' }),
+    open: (page) => page.getByRole('button', { name: 'Add a tile' }).first().click(), // the empty board's own; the toolbar's icon button shares the name
+    box: (page) => page.getByRole('dialog', { name: 'Add a tile' }),
   },
   {
     name: 'command palette',

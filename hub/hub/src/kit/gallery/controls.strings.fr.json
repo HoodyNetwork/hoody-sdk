@@ -34,7 +34,7 @@
   "label.radio": "Offre",
   "label.tabs": "Sections",
   "sec.tabsRow": "Onglets sur une rangée de commandes de barre d’outils",
-  "sec.tabsRowDesc": "toolbarRow : les onglets reposent sur la ligne. Les contrôles qui les encadrent se trouvent 8 px plus haut, au niveau du libellé de l’onglet ouvert.",
+  "sec.tabsRowDesc": "toolbarRow : les onglets et les contrôles qui les encadrent ont la même hauteur et sont alignés.",
   "frame.title": "Taille des commandes",
   "frame.meta": "Modifiez la taille de toute la ligne. Les deux tailles conservent la même surface tactile.",
   "frame.regular": "Normale",

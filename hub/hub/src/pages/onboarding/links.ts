@@ -7,5 +7,5 @@ export const links = {
 export { Arrival, WaitDetails, sceneFor } from './arrival';
 export { Opportunities, useStepWords } from './options';
 export { GetServer, useSells } from './GetServer';
-export { BuyServer, Offers, OrInvite, useOfferWays, useOfferWords, useOnSale } from './Offers';
+export { BuyServer, Offers, OrInvite, useFirstOffer, useOfferWays, useOfferWords, useOnSale } from './Offers';
 export type { Stage } from './logic';

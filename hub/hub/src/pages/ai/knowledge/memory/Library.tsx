@@ -241,7 +241,13 @@ function Records({ at, project, row, status, header, band, fold, realm, projects
   });
   // Delete selected: the rows picked on the shown page of a store that deletes by id, in a store the page writes to.
   const canDeleteMany = writable(at) && deletesMany(kind) && current !== null;
-  const deleteMany = useDeleteSelected(at, project, kind, canDeleteMany, () => view.setSelected(new Set()));
+  // The rows can be picked while it is out: only the ones it was about leave the selection, in the list shown by then.
+  const viewNow = useRef(view);
+  viewNow.current = view;
+  const deleteMany = useDeleteSelected(at, project, kind, canDeleteMany, (ids) => {
+    const { selected, setSelected: keep } = viewNow.current;
+    if (ids.some((id) => selected.has(id))) keep(new Set([...selected].filter((id) => !ids.includes(id))));
+  });
   const open = view.activeId;
   // On a phone the rows have no column headers, so what the shown kind is stands under the search instead of in a tip.
   const phone = useIsPhone();

@@ -387,7 +387,7 @@ test('a focused Board frame crossing the lock: the frame hides (screen and print
   // A program page that answers: a frame with a text field of its own.
   await context.route(/fixture\.invalid/, (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>prog</title><input id="in" aria-label="program field">' }));
   const p = await openAt(context, '/board', 1350);
-  await p.getByRole('button', { name: /^Add a program/ }) /* the Board's own string (with its key hint); the shell never imports a page */.click();
+  await p.getByRole('button', { name: /^Add a tile/ }) /* the Board's own string (with its key hint); the shell never imports a page */.click();
   await p.getByRole('row', { name: /^atlas/ }).click();
   await p.getByRole('row', { name: /^Terminal/ }).click();
   await p.getByRole('row', { name: /^terminal-1/ }).click();

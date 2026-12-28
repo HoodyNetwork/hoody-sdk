@@ -6,7 +6,7 @@
   "login.subtitle": "Le fichier est copié tel quel. Seul son propriétaire peut le lire. Vous voyez ce qui changera avant toute écriture.",
   "login.subject": "la copie de la connexion vers {{to}}",
   "files.row": "Paramètres sur d’autres ordinateurs",
-  "files.help": "Copiez les paramètres, agents, commandes et Skills de Claude vers un autre ordinateur de cet espace. Les connexions et les chats ne sont jamais copiés.",
+  "files.help": "Copiez les paramètres, agents, commandes et Skills de Claude vers un autre ordinateur de cet espace. Le fichier de connexion et les chats restent ici. Une clé écrite dans un fichier de paramètres, un hook ou un Skill est copiée aussi.",
   "files.open": "Copier les paramètres…",
   "files.title": "Copier les paramètres de Claude",
   "files.subtitle": "200 fichiers et 8 MiB maximum. Vous choisissez les fichiers existants à remplacer.",

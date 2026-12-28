@@ -46,6 +46,14 @@
   min-inline-size: 0;
 }
 
+/* Beside the list: the note's text starts under the pane's title, clear of the grip that folds the list (its press reaches
+   18 px into the pane; a note keeps 16 px of its own). */
+@container content (width >= 846px) {
+  .frameBox {
+    padding-inline-start: var(--sp-1);
+  }
+}
+
 .frame {
   flex: 1 1 auto;
   inline-size: 100%;

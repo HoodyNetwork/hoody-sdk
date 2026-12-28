@@ -2,6 +2,7 @@
 // again come back beside its words, and beside no others; a refusal is said also when it came while the box was closed; a message sent
 // from the thread's card takes nothing out of the box; and a Bot made anew under an old name waits for no message to the one before.
 import { CoreQueryProvider, heldChanges, queryClient } from '@core';
+import { reloadChangesForTests } from '@core/changes';
 import { bump } from '@core/ctx';
 import { boot, calls, onFetch, type Call, type Reply } from '@core/test/env';
 import kitStates from '@kit/states/strings.en.json';
@@ -64,6 +65,27 @@ beforeEach(() => {
 });
 
 describe('the files of a message whose answer was lost', () => {
+  it('are named when the page was loaded again since: the next message does not go without them unasked', async () => {
+    answers((c) => ((c.body as { attachments?: unknown[] }).attachments ? LOST : POSTED), dropped('file_unavailable', receipt));
+    const before = open();
+    write('Make a chart');
+    await choose(before.container);
+    await send();
+    await again();
+    before.unmount();
+    // Loaded again: what is only in memory is gone, the message on its way is read from its store.
+    act(() => bump('account'));
+    reloadChangesForTests();
+    open();
+    await userEvent.click(await again());
+    expect(await screen.findByText(/^Not added: notes\.txt\. The page was loaded again/, undefined, SLOW)).toBeInTheDocument();
+    write('Make a chart');
+    await send();
+    expect(posts()).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Go on without notes.txt' }));
+    await send();
+    await waitFor(() => expect(posts()).toHaveLength(2), SLOW);
+  });
   it('stand beside its words again when the Bot says it was not delivered: Send sends both', async () => {
     let first = true;
     answers(() => { const r = first ? LOST : POSTED; first = false; return r; }, dropped('file_unavailable', receipt));

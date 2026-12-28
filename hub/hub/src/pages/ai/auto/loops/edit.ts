@@ -250,9 +250,13 @@ export interface LoopNow {
   expiresAt: string;
 }
 
+/** Whether change `a` also starts a loop in this state again, beside what it says: a new end time on an expired one (SetExpiry), a
+ *  run now on one paused after errors (RunNow). */
+export const startsLoop = (a: Action, state: string): boolean => (a === 'extend' && state === 'expired') || (a === 'runNow' && state === 'error');
+
 /** What change `a` would act on in this read of the chat's loops: loop `loopId` while it is listed and its state offers
- *  `a`, with what the change means there, or null. A new end time on an expired loop starts it again (SetExpiry), so
- *  that meaning is part of it; a start again keeps the limits the loop has, so they are part of it (limitsOf); states that keep the meaning (running and firing for a pause) are not, so a loop firing
+ *  `a`, with what the change means there, or null. One that starts the loop again (startsLoop) has
+ *  that meaning as part of it; a start again keeps the limits the loop has, so they are part of it (limitsOf); states that keep the meaning (running and firing for a pause) are not, so a loop firing
  *  meanwhile does not refuse it. A confirm captures it at its open (confirm.ts) and the store compares it again just
  *  before the send. */
 export function identOf(a: Action, loopId: string | null, items: readonly Rec[]): string | null {
@@ -261,7 +265,7 @@ export function identOf(a: Action, loopId: string | null, items: readonly Rec[])
   if (!loop || !actionsFor(state).includes(a)) return null;
   if (a === 'restart') return `loop\n${loopId}\n${a}\n${limitsOf(loop)}`;
   if (a === 'replace') return `loop\n${loopId}\n${a}\n${boundsOf(loop)}`;
-  return `loop\n${loopId}\n${a}${a === 'extend' && state === 'expired' ? '\nstarts' : ''}`;
+  return `loop\n${loopId}\n${a}${startsLoop(a, state) ? '\nstarts' : ''}`;
 }
 
 /** A loop's limits as one key (spending in dollars, running time in ms; 0: none): what a start again keeps. */
@@ -277,11 +281,11 @@ export function boundsOf(l: { max_cost_usd?: unknown; max_wall_ms?: unknown; exp
 }
 
 /** Whether a read identity means what the confirm was opened for: `pid` is the meaning taken from the row the person
- *  saw ('starts' for an end time on an expired loop, the limits for a start again (limitsOf), what bounds the loop for a
+ *  saw ('starts' for one that starts the loop again (startsLoop), the limits for a start again (limitsOf), what bounds the loop for a
  *  replace (boundsOf), else ''). A read that disagrees is never adopted. */
 export function agrees(a: Action, pid: string, ident: string): boolean {
   if (a === 'restart' || a === 'replace') return ident.endsWith(`\n${a}\n${pid}`);
-  return ident.endsWith('\nstarts') === (a === 'extend' && pid === 'starts');
+  return ident.endsWith('\nstarts') === ((a === 'extend' || a === 'runNow') && pid === 'starts');
 }
 
 /** The chat's loops a lost create may have made: the same prompt and interval, made since it was sent. Newest first. */
@@ -423,7 +427,7 @@ export interface ChangeStore {
   subscribe(fn: () => void): () => void;
   /** Sends one change; refused while another is out or unsure. Reads the chat's loops first and sends nothing unless
    *  the loop still offers it with identity `expect` (identOf at the confirm's open; null: whatever it offers now, for
-   *  an unconfirmed resume or run now). `guarded`: the agent has LOOP_PRECOND_CAP, so a PATCH carries guardOf the loop as
+   *  an unconfirmed resume or run now, but no run now that would start the loop again). `guarded`: the agent has LOOP_PRECOND_CAP, so a PATCH carries guardOf the loop as
    *  that read showed it. */
   run(a: Exclude<Action, 'replace'>, i: Intent | undefined, expect: string | null, guarded?: boolean): Promise<void>;
   /** Delete, then (only once the delete is proven) create `draft` in the same chat. With an old loop, its delete is
@@ -498,7 +502,9 @@ export function createChangeStore(o: { api: LoopsApi; loopId: string | null; key
     const id = identOf(a, loopId, r.items);
     // Clearing the end (Never) is not offered on an expired loop: it would start it again with no end.
     const neverStarts = a === 'extend' && intent?.k === 'extend' && intent.expiresIn === '' && id?.endsWith('\nstarts');
-    if (id === null || (expect !== null && id !== expect) || neverStarts) return set({ phase: 'refused', notSent: 'changed' }), null;
+    // A run now nobody was asked about only runs the loop: one that failed since the row was read would be turned back on by it.
+    const unasked = a === 'runNow' && expect === null && id?.endsWith('\nstarts');
+    if (id === null || (expect !== null && id !== expect) || neverStarts || unasked) return set({ phase: 'refused', notSent: 'changed' }), null;
     return r.items.find((l) => str(l.id) === loopId) ?? null;
   };
   const settle = (r: Settled, done: Partial<ChangeView> = {}) => {

@@ -7,7 +7,7 @@
 //     whose field no row carries (images, tools until the agent sends them) is absent (its facet count is null);
 //   - readiness is the caller's (the evidence's), never re-judged here;
 //   - one pass over the index answers a keystroke: the matches, the order and every facet count.
-import { providers } from '@core';
+import { agent, plan, providers } from '@core';
 import { fold as kitFold } from '../data/DataTableViewLogic';
 import { shownSpec } from './modelIndex';
 
@@ -59,10 +59,8 @@ const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFi
 const strs = (v: unknown): string[] | null => (Array.isArray(v) && v.every((x) => typeof x === 'string') ? (v as string[]) : null);
 
 export interface PickRowsOptions {
-  /** Claude Code's efforts (its ClaudeSet), for Claude Code rows. */
-  claudeEfforts?: readonly string[];
-  /** The same of Google's plan (its GoogleSet), for its rows. */
-  googleEfforts?: readonly string[];
+  /** What the agent says of the person's plans (its ClaudeSet, Google's beside it), for the levels of their rows. */
+  plans?: agent.ClaudeLevels & { readonly google?: { readonly efforts?: readonly string[] } };
 }
 
 /**
@@ -80,7 +78,7 @@ export function pickRows(base: readonly PickBase[], cat: providers.Catalogue | n
     if (!b.spec || seen.has(b.spec)) continue;
     seen.add(b.spec);
     if (b.source === 'claude_code' || b.source === 'google_plan') {
-      const efforts = (b.source === 'claude_code' ? o.claudeEfforts : o.googleEfforts) ?? [];
+      const efforts = b.source === 'claude_code' ? agent.claudeLevels(o.plans, plan.planModelOf(b.spec)?.model ?? '') : o.plans?.google?.efforts ?? [];
       out.push({ ...b, window: null, priceIn: null, priceOut: null, reasoning: efforts.length > 0 ? true : null, images: null, tools: null, efforts: efforts.length ? efforts : null, members: null, at: extra++ });
       continue;
     }

@@ -33,6 +33,8 @@ test('"Open firewall rules": the Network tab opens on the firewall, nothing keep
   // The tab changes, then the section lands (Network.tsx asks again every 100 ms until it is drawn).
   for (let i = 0; i < 8 && !firewall(); i++) await s.settle();
   await s.settle();
+  // A firewall row can hold the focus for a moment while the section still moves into place. What counts is where it comes to rest.
+  for (let i = 0; i < 15 && focusedNode(tree()); i++) await s.settle();
   const sec = firewall();
   expect(sec, 'the Firewall section').toBeDefined();
   expect(all('button', perm['perm.fw.open']).length).toBe(0);

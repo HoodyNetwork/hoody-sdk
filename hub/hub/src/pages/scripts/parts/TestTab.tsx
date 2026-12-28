@@ -41,6 +41,14 @@ type Shown = { m: 'GET' | 'POST'; r: string; b: string | null; as?: BodyKind; ho
 /** The request typed in the form of script `of` (itemKey). The detail keeps it in memory while another of its tabs is shown.
  *  `typed`: the person changed it since it was last sent, so nothing else is put in its place. */
 export interface TestForm { of: string; method: 'GET' | 'POST'; route: string; body: string; bodyAs: BodyKind | undefined; name: string; typed?: boolean }
+/** The forms of every script opened while Scripts is open, by script (itemKey). In memory only: a body may hold a secret. */
+export type TestForms = Map<string, { current: TestForm | null }>;
+/** The place of one script's form, made at its first opening. */
+export function formIn(forms: TestForms, key: string): { current: TestForm | null } {
+  const at = forms.get(key) ?? { current: null };
+  forms.set(key, at);
+  return at;
+}
 
 /** Send a test request, inspect the answer or save the request for reuse. */
 export function TestTab({ item, comp, focusSend = 0, onSendFocused, form }: { item: ScriptItem; comp: CompScripts; focusSend?: number; onSendFocused?: () => void; form?: { current: TestForm | null } }) {
@@ -240,7 +248,11 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused, form }: { it
     // The send's body rule (useLiveRunTest): a body with text, or an empty one whose kind is set (empty text stays empty text).
     const c: TestCase = { id: `t${Date.now().toString(36)}`, name: name.trim(), method, route, ...(method === 'POST' && (body !== '' || bodyAs !== undefined) ? { body: savedOf(body, bodyAs ?? typedBodyKind(body)) } : {}) };
     const r = await writeCases([...tests.data.cases, c], t('test.savedToast'));
-    if (r?.outcome === 'done') setName('');
+    if (r?.outcome !== 'done') return;
+    // The field stays open while it saves: a name typed meanwhile is the next test's and stays.
+    setName((n) => (n === name ? '' : n));
+    // Saved while another tab or script shows: the kept form lets the name go too.
+    if (form?.current?.of === of && form.current.name === name) form.current = { ...form.current, name: '' };
   };
 
   // The answer as shown (already scrubbed when stored), coloured as JSON when it is JSON, plain otherwise (the text never changes).

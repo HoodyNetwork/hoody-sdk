@@ -18,6 +18,8 @@
   "foot.gear": "Impostazioni barra laterale",
   "foot.reset": "Ripristina larghezza",
   "resize": "Ridimensiona barra",
+  "grip.least": "Restringi barra",
+  "focus.leave": "Esci dalla modalità focus",
   "main.title": "Disposizione della barra laterale",
   "main.subtitle": "La barra sinistra condivisa ha un'intestazione, sezioni con un elenco di schermate al loro interno, un elenco scorrevole, un piè di pagina e una maniglia. La barra occupa {{rail}} px su {{room}} px.",
   "fold.title": "Azioni che si raggruppano",

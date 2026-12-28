@@ -12,6 +12,8 @@
   "pause.title": "要暂停此循环吗？",
   "pause.effect": "继续后，循环才会重新运行。",
   "pause.note": "如果没人打开该聊天，它可能会被关闭，循环也会因此结束。",
+  "run.title": "要立即运行此循环吗？",
+  "run.effect": "这也会重新开启循环。",
   "delete.title": "要删除此循环吗？",
   "delete.effect": "循环会停止并被移除，聊天会保留。",
   "extend.title": "更改此循环的结束时间",

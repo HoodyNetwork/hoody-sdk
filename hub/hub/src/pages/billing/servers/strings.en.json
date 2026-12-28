@@ -117,7 +117,7 @@
   "term.days": "{{n}} days",
   "term.from": "{{amount}}",
   "term.hold_one": "Held {{count}} day after the term. After the hold the server is released and its data is deleted.",
-  "term.hold_other": "Held {{count}} days after the term. After the hold the server is released and its data is deleted.",
+  "term.hold_other": "Held {{count}} days after the term. Its computers run for the first 24 hours, then they are stopped until you extend the rental. After the hold the server is released and its data is deleted.",
   "term.hold.none": "Not held after the term: when it ends, the server is released and its data is deleted.",
   "term.after": "After the term",
   "delivery.line.hours": "Delivered within {{n}} hours of payment.",

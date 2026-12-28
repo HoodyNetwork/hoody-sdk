@@ -53,7 +53,7 @@ describe('Answer panel: what shows at once', () => {
     expect(a.textContent).toContain(`${strings['test.ok']} · 200`);
     expect(a.textContent).toContain('12 ms');
     expect(fact(a, strings['test.contentType'])).toBe('application/json; charset=utf-8');
-    expect(fact(a, strings['test.size'])).toBe('2 KB');
+    expect(fact(a, strings['test.size'])).toBe('2\u00a0KB');
     await act(async () => { fireEvent.click(within(a).getByRole('button', { name: 'Headers (2)' })); await flush(); });
     const hs = within(a).getByLabelText(strings['test.headers']);
     expect(fact(hs, 'content-type')).toBe('application/json; charset=utf-8');
@@ -66,7 +66,7 @@ describe('Answer panel: what shows at once', () => {
     world.data = { status: 204, ms: 3, body: '', headers: [], size: 0 };
     const a = await open();
     expect(fact(a, strings['test.contentType'])).toBe(strings['test.noType']);
-    expect(fact(a, strings['test.size'])).toBe('0 B');
+    expect(fact(a, strings['test.size'])).toBe('0\u00a0B');
     expect(a.textContent).toContain(strings['test.noHeaders']);
   });
 

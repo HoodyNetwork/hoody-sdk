@@ -110,6 +110,9 @@ export interface ConvComposer {
   held: boolean;
   /** Send could take the typed text now (files aside: the page ANDs its own reasons). */
   canSendText: boolean;
+  /** The last message was not sent and the box still holds its text: only then may the page offer Send it now (its files are the
+   *  page's to compare). Another text goes by Send alone. */
+  notSentInBox: boolean;
   /** A Stop of the running turn is unresolved: Stop is held for that turn. */
   stopHeld: boolean;
   /** The transcript itself says a Stop's answer never came (a `stop` line): the page adds no Stop note of its own beside it. */
@@ -134,6 +137,7 @@ export function useConvComposer(source: ActiveSource, target: string, files?: Co
   // An earlier message of this chat may have gone through: Send waits until the person has checked and dismissed it.
   const held = a.send?.k === 'unknown';
   const canSendText = cap.ok && !sending && !held && plain.trim() !== '' && composerCount(plain) <= CONV_MAX;
+  const notSentInBox = a.send?.k === 'notSent' && sendText(plain) === a.send.text;
   const stopCap = source.can('stopTurn');
   // The running turn as the agent named it (the source's turn id; a transcript row's key is no turn identity).
   const turnNow = snap.turnId ?? null;
@@ -215,5 +219,5 @@ export function useConvComposer(source: ActiveSource, target: string, files?: Co
   }, [target, source, turnNow, certain]);
 
   const dismiss = useCallback(() => { setAttempts(target, (x) => ({ ...x, send: { k: 'dismissed' } })); }, [target]);
-  return { attempts: a, facts: f, action, cap, stopCap, plain, sending, held, canSendText, stopHeld: !!stopHeld, stopShown, setDraft, send, stop, dismiss };
+  return { attempts: a, facts: f, action, cap, stopCap, plain, sending, held, canSendText, notSentInBox, stopHeld: !!stopHeld, stopShown, setDraft, send, stop, dismiss };
 }

@@ -1,0 +1,22 @@
+{
+  "title": "Skill da un link",
+  "way": "Oppure incolla un link a una skill (GitHub, skills.sh o un sito web)",
+  "get": "Prendi la skill da questo link",
+  "field": "Link",
+  "show": "Mostra la skill",
+  "need": "Prima incolla un link.",
+  "bad.none": "Questo non è un link a una skill. Incollane uno di GitHub, skills.sh o di un sito web.",
+  "bad.host": "Non si possono prendere skill da {{host}}. Apri il suo SKILL.md, copia il testo e crea una nuova skill.",
+  "bad.file": "Questo link porta a un altro file. Incolla il link alla cartella della skill o al suo SKILL.md.",
+  "bad.page": "Questa pagina non è una skill. Apri il repository o la pagina della skill e incolla quel link.",
+  "missing": "Lo Skill Hub non può prendere {{name}} da {{source}}",
+  "missing.why": "Può essere privata, nuova, troppo grande, un archivio o avere un altro nome lì.",
+  "none": "Lo Skill Hub non conosce skill da {{source}}. Apri il SKILL.md, copia il testo e crea una nuova skill.",
+  "pick": "Skill da {{source}}",
+  "offline": "Sei offline. Il link viene letto appena torna la connessione.",
+  "branch": "Branch {{branch}}: lo Skill Hub può avere un’altra copia.",
+  "folder": "Letta da una cartella diversa da quella del tuo link: {{folder}}.",
+  "add": "Aggiungi skill",
+  "help": "Subito attiva. Gli agenti ne vedono solo il nome finché non le accordi fiducia.",
+  "replaceBody": "La skill ora in {{folder}} viene eliminata e questa ne prende il posto, non ancora attendibile. Non si può annullare."
+}

@@ -1,5 +1,5 @@
 // Vitest: each web Server subscriptions row says what the server costs and when it renews: its plan, the renewal
-// sentence ("Renews …", "Unpaid since …", "Runs until …, then stops"), the price and the auto-renew setting in words.
+// sentence ("Renews …", "Unpaid since …", "Paid until …, stops a day later"), the price and the auto-renew setting in words.
 import { renderPage, screen, waitFor, within } from '@app/testing';
 import { describe, expect, it } from 'vitest';
 import page from './page';
@@ -33,11 +33,11 @@ describe('Server subscriptions rows on the web', () => {
     expect(renew.closest('label')).toHaveTextContent(strings.on);
   });
 
-  it('a row with auto-renew off says it runs until its date, then stops, with "Auto-renew off"', async () => {
+  it('a row with auto-renew off says until when it is paid and that it stops a day later, with "Auto-renew off"', async () => {
     await renderPage(page, { path: '/billing?view=wallet' });
     const row = await rowOf('Calm Falcon');
     expect(row).toHaveTextContent('Pro');
-    expect(row).toHaveTextContent(new RegExp(`${DATE('Runs until ').source}, then stops`));
+    expect(row).toHaveTextContent(new RegExp(`${DATE('Paid until ').source}, then stops a day later`));
     expect(row).toHaveTextContent('$25.00/mo');
     const renew = within(row).getByRole('switch', { name: /Calm Falcon/ });
     expect(renew).not.toBeChecked();

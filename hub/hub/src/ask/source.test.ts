@@ -236,6 +236,19 @@ describe('blocksOf: each engine block in the dock’s words', () => {
     expect(o('agent_error')).not.toHaveProperty('link');
     expect(o('rate_limit')).not.toHaveProperty('link');
   });
+
+  it('a failure on the plan the chat runs on carries its way on (signIn), Claude Code too old for the chat among them; no other does', () => {
+    const o = (code: string) => blocksOf([{ k: 'outcome', key: 'o', state: 'failed', code, retryAt: null, effects: false, retry: null }])[0];
+    for (const code of ['auth', 'delegated_not_enabled', 'delegated_version_unsupported', 'step_limit_unavailable']) expect(o(code), code).toMatchObject({ signIn: true });
+    for (const code of ['agent_error', 'rate_limit', '']) expect(o(code), code).not.toHaveProperty('signIn');
+    expect(o('delegated_version_unsupported')).toMatchObject({ text: w('ask.planOff.claude') });
+  });
+
+  it('a step limit the program cannot keep to is said without naming a program: a Gemini chat has that failure, too', () => {
+    const [line] = blocksOf([{ k: 'outcome', key: 'o', state: 'failed', code: 'step_limit_unavailable', retryAt: null, effects: false, retry: null }]);
+    expect(line).toMatchObject({ text: w('ask.stepLimit') });
+    expect(w('ask.stepLimit')).not.toMatch(/Claude|Gemini|Antigravity/);
+  });
 });
 
 describe('gatesOf: a card keeps the gate it was drawn for', () => {

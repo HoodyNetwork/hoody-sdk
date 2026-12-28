@@ -4,6 +4,7 @@
    never reorder them. */
 .wrap {
   --band-flush-pad: var(--sp-4);
+  --cut-clear: var(--table-cut-clear); /* as the look has it: the scroll box adds its bar's room to it (data-rest) */
 
   position: relative;
   display: flex;
@@ -644,6 +645,72 @@ button.tbWords {
 /* An embedded table grows by whole pages. Only a deliberately capped region scrolls vertically. */
 .wrap:not([data-fill]) > .scroll:not(.capped) {
   flex: none;
+}
+
+/* A table that scrolls its rows keeps the bar's room always: its columns do not move when the rows come to need a bar. The
+   rows end at that room; a header that is drawn runs on over it, its fill and the line under it, in the colours and at the
+   height it has below (.thead th, .ledger, a header holding a tip), and so does the ground cards lie on (.cards > tbody).
+   High contrast has no fill there, and the header's line ends with the rows' lines. A rail's rows run to its edge: it asks
+   for the room itself (reserveGutter). Where the page scrolls and never the table, the layout takes the room away
+   (--table-gutter, --table-room: Layouts.module.css, ListDetailPage.module.css); a capped table scrolls by itself anywhere.
+   With nothing to scroll (data-rest, DataTable.tsx) the rows run to the frame, their fills and lines with them, and the same
+   room stands inside their last cell (--end-room): every column keeps its place when the bar comes. */
+.wrap > .scroll {
+  --keep-room: 0px;
+  --end-room: 0px;
+  --head-h: var(--th-h);
+  --head-bg: var(--hx-table-head-bg);
+  --head-line: var(--hx-panel-line);
+}
+
+.wrap[data-fill]:not(.rail) > .scroll {
+  --keep-room: var(--table-room, var(--bar-room));
+
+  scrollbar-gutter: var(--table-gutter, stable);
+}
+
+.wrap:not(.rail) > .scroll.capped {
+  --keep-room: var(--bar-room);
+
+  scrollbar-gutter: stable;
+}
+
+.wrap:not(.rail) > .scroll[data-rest] {
+  --end-room: var(--keep-room);
+  --table-cut-clear: calc(var(--cut-clear) + var(--end-room));
+
+  scrollbar-gutter: auto;
+}
+
+.scroll[data-rest] > table {
+  --actions-pad-end: calc(var(--dt-actions-end, var(--sp-4)) + var(--end-room));
+}
+
+.scroll[data-rest] > .table:is(.cards, .icons) {
+  padding-inline-end: var(--end-room);
+}
+
+.scroll:has(> .ledger) {
+  --head-bg: var(--hx-ledger-head-bg);
+  --head-line: var(--hx-ledger-head-line);
+}
+
+.scroll:has(> .table > .thead .thTip) {
+  --head-h: max(var(--th-h), calc(max(var(--sp-6), var(--touch-min)) + 2 * var(--sp-1)));
+}
+
+@media (forced-colors: none) {
+  .wrap[data-fill]:not(.rail) > .scroll:has(> .table > .thead:not(.srOnlyHead)),
+  .wrap:not(.rail) > .capped:has(> .table > .thead:not(.srOnlyHead)) {
+    background:
+      linear-gradient(var(--head-line) 0 0) repeat-x 0 calc(var(--head-h) - var(--bw)) / var(--sp-10) var(--bw),
+      linear-gradient(var(--head-bg) 0 0) repeat-x 0 0 / var(--sp-10) var(--head-h);
+  }
+}
+
+.wrap[data-fill]:not(.rail) > .scroll:has(> .cards),
+.wrap:not(.rail) > .capped:has(> .cards) {
+  background: var(--hx-bg);
 }
 
 /* Leave the real column header clear when focus moves back up through the rows. */
@@ -1487,7 +1554,7 @@ button.tbWords {
 /* The row height is a minimum (a table row grows): a primary cell with badges under the name
    adds a third line instead of overlapping line 2. */
 .listCell {
-  padding-inline: var(--dt-first-inset, var(--sp-4)) var(--dt-actions-end, var(--sp-2));
+  padding-inline: var(--dt-first-inset, var(--sp-4)) calc(var(--dt-actions-end, var(--sp-2)) + var(--end-room, 0px));
 
   /* Even above and below: the row's first line (its icon) and its last (line 2's buttons) stand the same `--sp-3` from
      the row's edges, so a title never sits tight under the border while the row has room to spare under its words. */
@@ -1835,6 +1902,11 @@ button.tbWords {
    the field's edge. The actions that fold here fit their field (partsactions.spec.ts checks that none hangs past it). */
 .listMeta:has(button, a[href], [role='button']) > .listItem.listItem:has(button, a[href], [role='button']) {
   overflow: visible;
+}
+
+/* A short fixed word the cell marks data-meta-whole ("No realm") is never cut: the line's longer fields give way. */
+.listMeta > .listItem:has([data-meta-whole]) {
+  flex-shrink: 0;
 }
 
 /* A field that fills the rest of line 2 (column meta listFill) starts from no width and grows into what the fields
@@ -2329,6 +2401,7 @@ button.tbWords {
   grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); /* 300px: a long name has room */
   gap: var(--sp-4);
   padding: var(--sp-3) var(--pad-card) var(--pad-card);
+  padding-inline-end: max(0px, calc(var(--pad-card) - var(--keep-room))); /* the bar's room stands in it: both sides stay equal */
   background: var(--hx-bg);
 }
 
@@ -2360,6 +2433,7 @@ button.tbWords {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-track-min, 420px)), 1fr));
   gap: var(--sp-3);
   padding: var(--sp-3) var(--pad-surface) var(--pad-surface);
+  padding-inline-end: max(0px, calc(var(--pad-surface) - var(--keep-room)));
 }
 
 /* A picked or open card keeps a visible mark: the selected bar's colour around it (it has no fill of its own). */
@@ -2787,6 +2861,7 @@ button.tbWords {
   grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
   gap: var(--sp-2);
   padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  padding-inline-end: max(0px, calc(var(--sp-4) - var(--keep-room)));
 }
 
 /* A tile grid with word actions needs a separate line for those controls.
@@ -3490,6 +3565,7 @@ button.tbWords {
 
   .cards > tbody {
     padding: var(--sp-2);
+    padding-inline-end: max(0px, calc(var(--sp-2) - var(--keep-room)));
     gap: var(--sp-2);
   }
 }
@@ -3609,13 +3685,17 @@ button.tbWords {
 
 .sheet .cards .cardBody {
   flex: 2;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: var(--sp-2);
 }
 
 /* A small name and its value stand on one line of writing. */
 .sheet .cards .cardItem {
   align-items: baseline;
+}
+
+/* The least width of a name: rows of short names start their values on one edge. */
+.sheet .cards .cardItem > .listLabel {
+  min-inline-size: 5.5em;
 }
 
 .sheet .cards .cardValue {
@@ -3655,4 +3735,14 @@ button.tbWords {
   font: var(--t-small);
   color: var(--hx-muted);
   overflow-wrap: anywhere;
+}
+
+/* What stands for a row's file (its kind's sign, or the photo itself): on the quiet fill, with the small corners. In an Icons
+   tile the kit's own plate is behind it, so only the photo's corners are cut. */
+.table [data-file-tile] {
+  border-radius: var(--r-2);
+}
+
+.table [data-file-tile]:not([data-file-tile='art']) {
+  background: var(--hx-fill);
 }

@@ -9,13 +9,26 @@ import strings from './strings.en.json';
 
 const step = async (page: Page) => Number(await page.locator('[data-strip-step]').getAttribute('data-strip-step'));
 
+/** Presses New Board until `more` Boards have come, one after the other: a press while one is being made, or in the first
+ *  moment after it came (a double-click's second press), makes none. */
+async function newBoards(page: Page, more: number) {
+  const tabs = page.getByRole('tab');
+  const add = page.getByRole('button', { name: strings['board.new'], exact: true });
+  for (let had = await tabs.count(), end = had + more; had < end; had++) {
+    await expect(async () => {
+      if ((await tabs.count()) === had) await add.click();
+      await expect(tabs).toHaveCount(had + 1, { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+  }
+}
+
 test.use({ viewport: { width: 1024, height: 768 } });
 
 test('a slot that narrows with the same masked words steps the row back up', async ({ page }) => {
   test.setTimeout(120_000);
   await gotoHub(page, '/board');
-  const add = page.getByRole('button', { name: strings['board.new'], exact: true });
-  for (let i = 0; i < 4; i++) await add.click();
+  await expect(page.getByRole('tab', { name: strings['board.main'] })).toBeVisible();
+  await newBoards(page, 4);
   await expect(page.getByRole('tab')).toHaveCount(5);
   await page.mouse.move(512, 760);
   await expect.poll(() => step(page)).toBe(0);

@@ -50,7 +50,7 @@ describe('the Email row\'s value', () => {
 describe('the Email row\'s tip: one fact a row', () => {
   it('is the address, sending, storage, own domains, forwarding and how long mail is kept, in that order', () => {
     expect(emailTip(base, t)).toEqual([
-      { label: 'Addresses', value: 'you@hoody.email' }, { label: 'Sending', value: 'Up to 40 emails a day' }, { label: 'Storage', value: '100 MB per mailbox' },
+      { label: 'Addresses', value: 'you@hoody.email' }, { label: 'Sending', value: 'Up to 40 emails a day' }, { label: 'Storage', value: '100\u00a0MB per mailbox' },
       { label: 'Own domains', value: 'Not included' }, { label: 'Forwarding', value: 'No' }, { label: 'Mail kept', value: '30 days' },
     ]);
   });
@@ -139,7 +139,7 @@ describe('the Email row\'s tip: storage, own domains, forwarding, mail kept', ()
 
   it('says each value of a paid plan', () => {
     expect(said({ storage_per_mailbox_mb: 2048, custom_domains_allowed: true, max_custom_domains: 5, forwarding_allowed: true, retention_days_max: 'none' }))
-      .toMatchObject({ Storage: '2 GB per mailbox', 'Own domains': '5', Forwarding: 'Yes', 'Mail kept': 'Until you delete it' });
+      .toMatchObject({ Storage: '2\u00a0GB per mailbox', 'Own domains': '5', Forwarding: 'Yes', 'Mail kept': 'Until you delete it' });
   });
 
   it('own domains: not included when not allowed or 0; "none" is no limit; "none" storage is no limit; one day is singular', () => {

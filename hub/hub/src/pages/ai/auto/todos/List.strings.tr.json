@@ -35,7 +35,7 @@
   "count_other": "{{count}} görev",
   "noMatch": "Eşleşen görev yok.",
   "empty.title": "Henüz görev yok",
-  "empty.body": "Sonraya kalan işler için, örneğin: yılbaşı afişini güncelle. Yazın veya bir ajana yazdırın. Zamanı gelince Çalıştır'a basın: işi bir ajan yapar.",
+  "empty.body": "Sonraya kalan işler için, örneğin: bağımlılıkları güncelle. Yazın veya bir ajana yazdırın. Zamanı gelince Çalıştır'a basın: işi bir ajan yapar.",
   "empty.open": "Yapılacak bir şey kalmadı",
   "empty.waiting": "Sizi bekleyen görev yok",
   "empty.running": "Şu anda bir görev üzerinde çalışan ajan yok",

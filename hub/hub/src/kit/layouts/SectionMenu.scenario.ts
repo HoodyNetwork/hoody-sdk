@@ -8,9 +8,11 @@ const HTML = 'an HTML attribute or element event of the underlying <ul>/<button>
 const DESCRIBED = 'a description or id reference for assistive tech: the terminal semantics carry the name (aria-label or the text) only';
 const LINK = 'an <a> attribute (download, ping, rel, target...): the terminal never opens the address itself (href is unsupported)';
 const FORM = 'a <button> form attribute: a section item submits no form';
+const RAIL = 'the look of a web rail that folds (a letter tile, an icon at the end, one line or an icon alone, a tip on hover): the terminal draws the label and its state on every item';
 
 const item = scenarios('SectionMenuItem', loose(SectionMenuItem), {
   ignored: {
+    iconTone: RAIL, monogram: RAIL, shown: RAIL, sign: RAIL, tail: RAIL,
     about: HTML, accessKey: HTML, autoCorrect: HTML, autoSave: HTML, color: HTML, content: HTML, contentEditable: HTML, contextMenu: HTML,
     dangerouslySetInnerHTML: HTML, datatype: HTML, draggable: HTML, exportparts: HTML, hidden: HTML, id: HTML, inert: HTML, inlist: HTML, is: HTML,
     'item*': HTML, nonce: HTML, part: HTML, popover: HTML, 'popoverTarget*': HTML, prefix: HTML, property: HTML, radioGroup: HTML, ref: HTML,

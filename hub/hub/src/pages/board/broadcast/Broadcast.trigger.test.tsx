@@ -15,13 +15,13 @@ const mount = async () => {
 };
 
 describe('the Broadcast button', () => {
-  it('is named Broadcast, drawn as the kit video icon with no words beside it, and quiet (ghost)', async () => {
+  it('is named Broadcast, drawn as the kit video icon with no words beside it, and framed as its neighbours', async () => {
     const b = await mount();
     expect(b).toHaveAccessibleName('Broadcast');
     expect(b.textContent).toBe('');
     expect(b.className).toMatch(/iconOnly/);
-    expect(b.className).toMatch(/ghost/);
-    expect(b.className).not.toMatch(/primary|secondary/);
+    expect(b.className).toMatch(/secondary/);
+    expect(b.className).not.toMatch(/primary|ghost/);
     // The video icon: a camera body and its lens, not the share glyph.
     const svg = b.querySelector('svg');
     expect(svg).not.toBeNull();

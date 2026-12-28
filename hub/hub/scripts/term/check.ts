@@ -23,7 +23,8 @@
 //   (g) icons   the icon test (src/kit/icons.term.test.tsx)
 //
 // --affected runs (e) only for pages whose last green run loaded a changed file (goldens.ts); --jobs N runs N pages at
-// once (default 1; frames are identical for any N, goldens-identity.ts). --page limits (e) to one page and skips (a)-(d),(f),(g) unless --only names them. --update writes new frames and
+// once (default 1; frames are identical for any N, goldens-identity.ts), and one page (--page) in N parts at once
+// (goldens-parts.ts). --page limits (e) to one page and skips (a)-(d),(f),(g) unless --only names them. --update writes new frames and
 // shrinks allowances; review the diff. Children run with NODE_ENV=test and no .env.
 //
 // --changed [a,b]: only what a change touches (changed.ts): the files given, else those whose content differs from the
@@ -282,7 +283,7 @@ if (!pageIds || pageIds.length) await gate('pages', async () => {
   const { runGoldenPages, summaryRow } = await import('./goldens');
   const ids = pageIds ?? [];
   const jobs = Math.max(1, Number(arg('jobs') ?? 1) || 1);
-  const r = await runGoldenPages(ids, { jobs, update, quiet: true });
+  const r = await runGoldenPages(ids, { jobs, update, quiet: true, ...(page ? { parts: Math.min(jobs, 99) } : {}) });
   pageResults.push(...r.results);
   const problems: Problem[] = [...r.died, ...r.results.flatMap((x) => x.problems)];
   for (const res of r.results) process.stdout.write(`     ${summaryRow(res)}${Object.keys(res.crashes).length ? `  crashes ${Object.keys(res.crashes).join(', ')}` : ''}\n`);

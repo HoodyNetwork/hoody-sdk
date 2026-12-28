@@ -12,6 +12,13 @@
   overflow-y: auto;
 }
 
+/* What scrolls down keeps its bar's room always, and a gap beside it (--bar-gap, kit/base.css): the text does not move when
+   the bar comes, and never touches it. A region with an end padding of its own (its className) keeps that one. */
+:where(.block, .both) {
+  padding-inline-end: var(--bar-gap);
+  scrollbar-gutter: stable;
+}
+
 .inline {
   overflow-x: auto;
   overflow-y: hidden;

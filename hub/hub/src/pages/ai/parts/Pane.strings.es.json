@@ -1,5 +1,6 @@
 {
   "pane.label": "IA",
+  "pane.lead": "Dale una tarea a un agente en esta computadora o conversa con un modelo.",
   "pane.newChat": "Nuevo chat",
   "pane.resize": "Redimensionar la lista de chats",
   "pane.search": "Buscar chats",

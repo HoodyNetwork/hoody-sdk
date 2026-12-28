@@ -9,7 +9,7 @@
 // with long values), fromBot (a Bot's own question), days (Questions a day: 0, 5, no limit), early and rests ("Answer by
 // itself" not yet, and resting), nothingNew (the model has nothing more to ask), refusing (answers refused for a while),
 // clash (another file lies where a draft goes), away (back after six days, with a draft nobody has opened) and awayNothing (after nine, with nothing new), since (four matters were decided after a draft was ordered), suggesting and noSuggestion ("Not sure" is answered at once, and 1.5 s later
-// brings a suggested answer, or none), proposed (it brings one to start with, since nothing the person said points to one), checksOut (the quick checks of the day are used up), busy (no question came back, asked again by itself), askFailed (the same, and only
+// brings a suggested answer, or none), chief (the told story to try the Feed with, sample/chief/fixtures.ts), proposed(it brings one to start with, since nothing the person said points to one), checksOut (the quick checks of the day are used up), busy (no question came back, asked again by itself), askFailed (the same, and only
 // Start asks again), draftFailed (a draft that is tried again, and one that is not any more), idea, draftCard
 // (a finished draft), noBots (a Feed without a Bot), tooMany (the Map is full), strange (a
 // problem this page has no word for), needs, needsMany and needsUnread (what waits at the Bots), needsIdea, needsDraft,
@@ -18,8 +18,14 @@
 // read), agentOut (the computer's agent is not signed in to Hoody).
 import { defineFixtures } from '@app/fixtures';
 import { agentSignInRoutes, aliasRoutes, answers, botsListRoute, chatListRoutes, fixtureWorld, reply, versionRoute, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
+import { forgetInTab } from './keep';
+import { Chief } from './sample/chief/fixtures';
+import { Workshop, cardsOf, olderCard } from './sample/cards/fixtures';
+import { laidOf, type Laid } from './sample/laid/fixtures';
 import { EngineError, SAMPLE_CHOICES, SAMPLE_MODELS, SampleEngine, type SampleFeed } from './sampleEngine';
 import { botUrlsRoute } from './bots';
+import { keyOut } from './data';
+import { keepTyped } from './own';
 import { routes } from './routes';
 
 interface Server {
@@ -37,7 +43,7 @@ const servers = new Map<string, Server>();
 /** Ends every wait for news that is still out (a test's page is gone). */
 let era = 0;
 
-const CANDLES = { name: 'Candle shop', goal: 'Bring January to life', folder: '/home/user/candle-shop', models: SAMPLE_MODELS.auto };
+const LAUNCH = { name: 'CLI launch', goal: 'More people install my-cli', folder: '/home/user/my-cli', models: SAMPLE_MODELS.auto };
 
 function serverOf(name: string, lead: Lead): Server {
   let s = servers.get(name);
@@ -57,7 +63,7 @@ const pass = (s: Server, ms: number): void => {
 };
 const started = (s: Server): SampleFeed => {
   s.back = 3_600_000;
-  const id = String(s.engine.create(CANDLES).id);
+  const id = String(s.engine.create(LAUNCH).id);
   s.engine.start(id);
   return s.engine.feed(id);
 };
@@ -95,7 +101,7 @@ const longAgo = (s: Server, days: number): SampleFeed => {
   const back = days * 86_400_000;
   const earlier = (iso: string, by: number): string => new Date(Date.parse(iso) - by).toISOString();
   for (const p of f.places) p.at = earlier(p.at, back);
-  for (const m of f.made) Object.assign(m, m.file === 'refills.html' ? { at: earlier(m.at, back - 86_400_000), seen: false, judged: false } : { at: earlier(m.at, back), seen: true });
+  for (const m of f.made) Object.assign(m, m.file === 'landing.html' ? { at: earlier(m.at, back - 86_400_000), seen: false, judged: false } : { at: earlier(m.at, back), seen: true });
   s.engine.bump(f);
   return f;
 };
@@ -130,20 +136,52 @@ const front = (s: Server, f: SampleFeed, kind: string): void => {
 
 /** Bots besides those of the sample: a Feed takes eight. */
 const named = (names: readonly string[]): { id: string; name: string }[] => names.map((name) => ({ id: name.toLowerCase().replace(/[^a-z]+/gu, '-'), name }));
-const MORE_BOTS = named(['Order desk', 'Newsletter', 'Shop photos', 'Bookkeeping', 'Market days']);
-const LONG_BOTS = named(['Customer questions and returns', 'Newsletter for regular customers', 'Orders and delivery times', 'Photos and texts for the shop', 'Prices and refill campaigns', 'Bookkeeping and invoices', 'Market days and events', 'Suppliers of wax and glass']);
+const MORE_BOTS = named(['Issue desk', 'Newsletter', 'Screenshots', 'Bookkeeping', 'Docs search']);
+const LONG_BOTS = named(['Questions and bug reports', 'Newsletter for early adopters', 'Releases and changelogs', 'Screenshots and texts for the page', 'Prices and paid plans', 'Bookkeeping and invoices', 'Meetups and conference talks', 'Packages the tool depends on']);
 
 const twoFeeds: Lead = (s) => {
   played(s);
-  s.engine.create({ name: 'Reading club', goal: 'Find twelve books for next year', models: SAMPLE_MODELS.auto });
+  s.engine.create({ name: 'API docs', goal: 'Every endpoint of acme-api has an example', models: SAMPLE_MODELS.auto });
   const second = s.engine.feeds[1]!;
   second.script = second.script.filter((x) => x.kind === 'idea');
   s.engine.start(second.wire.id);
 };
 
+const withChief = (s: Server, name: string, goal: string): SampleFeed => {
+  const id = String(s.engine.create({ ...LAUNCH, name, goal, bots: ['chief'] }).id);
+  s.engine.start(id);
+  return s.engine.feed(id);
+};
+const chief = (s: Server): SampleFeed => {
+  const f = withChief(s, 'my-cli', 'More people use my-cli');
+  s.engine.tell(f, new Chief(), true);
+  return f;
+};
+const workshop = (s: Server): SampleFeed => withChief(s, 'Bicycle workshop', 'More people bring their old bicycles');
+/** One moment, laid out by hand. */
+const lay = (s: Server, laid: Laid): void => {
+  s.engine.lay(chief(s), laid);
+  if (laid.typed !== undefined && typeof laid.card?.id === 'string') keepTyped(laid.card.id, laid.typed);
+};
+
+/** One Feed of three Bots with one waiting card for each name in `bots`, and no more to come: whose they are is all that counts. */
+const waitingFor = (s: Server, bots: readonly string[]): void => {
+  const f = played(s);
+  stock(s, f, bots.length);
+  (f.wire.bots as string[]).splice(0, 9, 'support-desk', 'release-notes', 'scout');
+  const asking = f.cards.filter((c) => c.state === 'waiting' && c.kind === 'question');
+  for (const c of f.cards) if (c.state === 'waiting' && !asking.slice(0, bots.length).includes(c)) c.state = 'skipped';
+  asking.slice(0, bots.length).forEach((c, i) => { c.bot = bots[i]!; });
+  f.script = [];
+  f.jobs = [];
+  s.engine.bump(f);
+};
+
 const leads = {
   none: () => undefined,
-  new: (s) => { s.engine.create(CANDLES); },
+  /** The story to try the Feed with (sample/chief/fixtures.ts): one Bot, new cards without an end, and each answer leads to something. */
+  chief: (s) => { chief(s); },
+  new: (s) => { s.engine.create(LAUNCH); },
   running: (s) => { started(s); },
   played: (s) => { played(s); },
   writing: (s) => {
@@ -152,7 +190,7 @@ const leads = {
     f.jobs = [];
     f.skips = 0;
     s.back = 0;
-    f.jobs.push({ kind: 'cards', title: 'New questions', made: '', since: Date.now(), until: Date.now() + 3_600_000 }, { kind: 'draft', title: 'Your refill page', made: 'refills.html', since: Date.now(), until: Date.now() + 3_600_000 });
+    f.jobs.push({ kind: 'cards', title: 'New questions', made: '', since: Date.now(), until: Date.now() + 3_600_000 }, { kind: 'draft', title: 'Your landing page', made: 'landing.html', since: Date.now(), until: Date.now() + 3_600_000 });
     s.engine.bump(f);
   },
   usedUp: stopped('used_up', at2140),
@@ -180,12 +218,12 @@ const leads = {
   waiting: (s) => { stock(s, started(s), 6); },
   refusing: (s) => { stock(s, started(s), 6); },
   rejected: (s) => {
-    const m = played(s).made.find((x) => x.file === 'refills.html');
+    const m = played(s).made.find((x) => x.file === 'landing.html');
     if (m) m.state = 'rejected';
   },
   stale: (s) => {
     const f = played(s);
-    s.engine.decide(f.wire.id, 'scent', 'Lavender');
+    s.engine.decide(f.wire.id, 'install', 'Homebrew');
   },
   two: twoFeeds,
   /** Beside a Bot: two Feeds, and "Not sure" finds an answer to the first question too. */
@@ -193,11 +231,15 @@ const leads = {
     twoFeeds(s);
     const f = s.engine.feeds[0]!;
     const first = f.cards.find((c) => c.state === 'waiting');
-    if (first) f.hints.set(first.id, { choice: 'a', reason: 'Three people asked for a refill in December.', source: 'orders.csv' });
+    if (first) f.hints.set(first.id, { choice: 'a', reason: 'Three people asked for one in December.', source: 'installs.csv' });
   },
+  /** Beside Support desk: two of its own, and one each of two others. */
+  besideOthers: (s) => { waitingFor(s, ['support-desk', 'scout', 'support-desk', 'release-notes']); },
+  /** Beside Support desk: none of its own, three of others. */
+  besideQuiet: (s) => { waitingFor(s, ['scout', 'release-notes', 'scout']); },
   manyFeeds: (s) => {
     played(s);
-    for (const name of ['Reading club', 'Garden before summer', 'Rowing club party', 'My website', 'Trip to the lake', 'Winter market', 'Choir evening']) s.engine.create({ name, goal: 'An example', models: SAMPLE_MODELS.auto });
+    for (const name of ['API docs', 'Move to Postgres 17', 'Faster CI builds', 'My website', 'Dark mode for all', 'Status page', 'Fewer open issues']) s.engine.create({ name, goal: 'An example', models: SAMPLE_MODELS.auto });
   },
   suggested: (s) => {
     const f = started(s);
@@ -215,7 +257,7 @@ const leads = {
   },
   forYou: (s) => {
     s.back = 3_600_000;
-    const f = s.engine.feed(String(s.engine.create(CANDLES).id));
+    const f = s.engine.feed(String(s.engine.create(LAUNCH).id));
     f.match = { same: 9, of: 10 };
     // Switched on before the start, so the small questions of the first cards are answered as well.
     s.engine.patch(f.wire.id, { suggestions: 'by_itself' });
@@ -240,8 +282,8 @@ const leads = {
   /** The card that says a draft is ready, with the agent's warning in it. */
   draftCard: (s) => {
     const f = played(s);
-    const page = f.made.find((m) => m.file === 'refills.html');
-    s.engine.finish(f, { title: 'Your refill page', made: page?.id ?? 'refills.html' }, true);
+    const page = f.made.find((m) => m.file === 'landing.html');
+    s.engine.finish(f, { title: 'Your landing page', made: page?.id ?? 'landing.html' }, true);
     front(s, f, 'result');
   },
   /** A Feed without a Bot is a normal one: its cards name none, and the Feed's own name stands above them. */
@@ -282,7 +324,7 @@ const leads = {
   /** One draft that is tried again by itself, and one that failed for the third time. */
   draftFailed: (s) => {
     const f = played(s);
-    const whys: Record<string, string> = { 'refills.html': 'It names a delivery day nobody decided. It is tried again by itself.', 'clean-the-glass.md': 'It names a tool that is in none of your notes.' };
+    const whys: Record<string, string> = { 'landing.html': 'It names a release day nobody decided. It is tried again by itself.', 'quick-start.md': 'It names a command that is in none of your notes.' };
     for (const m of f.made) if (whys[m.file]) Object.assign(m, { state: 'not_finished', why: whys[m.file], seen: true });
     for (const c of f.cards) if (c.kind === 'result' && c.state === 'waiting') c.state = 'skipped';
     s.engine.bump(f);
@@ -293,16 +335,16 @@ const leads = {
   /** A question in an area of eight, with values a third longer than the English ones. */
   eight: (s) => {
     const f = started(s);
-    const x = f.script.find((c) => c.place === 'scent');
+    const x = f.script.find((c) => c.place === 'install');
     if (x) s.engine.put(f, x);
-    const c = f.cards.find((k) => k.place === 'scent' && k.state === 'waiting');
+    const c = f.cards.find((k) => k.place === 'install' && k.state === 'waiting');
     if (c) f.cards = [c, ...f.cards.filter((k) => k !== c)];
-    const area = f.places.find((p) => p.id === 'scent')?.area ?? '';
+    const area = f.places.find((p) => p.id === 'install')?.area ?? '';
     const long: [string, string, string][] = [
-      ['Versandkostenpauschale für Nachfüllpackungen', 'decided', 'Ab drei Nachfüllpackungen versandkostenfrei'], ['Verpackungsmaterial', 'decided', 'Baumwollbeutel mit Zugband'],
-      ['Liefergeschwindigkeit', 'open', ''], ['Aufbewahrungshinweise', 'for_you', 'Kühl und trocken'], ['Geschenkverpackung', 'open', ''], ['Rücknahme leerer Gläser', 'open', ''],
+      ['Installationsanleitung für Windows-Rechner', 'decided', 'Paketmanager zuerst, danach Direktdownload'], ['Programmbeispiele', 'decided', 'Drei kurze Terminalbefehle'],
+      ['Ladegeschwindigkeit', 'open', ''], ['Aktualisierungshinweise', 'for_you', 'Einmal im Monat'], ['Versionsnummerierung', 'open', ''], ['Verweis auf den Quelltext', 'open', ''],
     ];
-    f.places = f.places.filter((p) => p.area !== area || p.id === 'scent' || p.id === 'price');
+    f.places = f.places.filter((p) => p.area !== area || p.id === 'install' || p.id === 'price');
     long.forEach(([question, state, value], i) => f.places.push({ id: `long-${i}`, area, question, state, value, bot: 'support-desk', card: '', rests_on: [], at: new Date(Date.now() - 60_000 * (i + 1)).toISOString(), earlier: [] }));
     s.engine.bump(f);
   },
@@ -336,20 +378,20 @@ const leads = {
   /** Decided while the draft was being written: the agent names all four. Everything else was decided before it. */
   since: (s) => {
     const f = played(s);
-    const page = f.made.find((m) => m.file === 'refills.html')!;
+    const page = f.made.find((m) => m.file === 'landing.html')!;
     page.at = new Date(Date.now() - 120_000).toISOString();
     for (const p of f.places) if (p.at) p.at = new Date(Date.now() - 600_000).toISOString();
     page.since = [
-      { id: 'since-4', place: 'days', question: 'Which packing days send refill orders?', value: 'Monday and Thursday', short: 'Monday and Thursday' },
-      { id: 'since-3', place: 'polish', question: 'Does the polish go in too?', value: 'Leave the polish out of the parcel for now', short: 'Leave the polish out' },
-      { id: 'since-2', place: 'gift', question: 'Do you wrap gifts?', value: 'Yes, in brown paper', short: 'Yes, in brown paper' },
-      { id: 'since-1', place: 'abroad', question: 'Do you send abroad?', value: 'Only inside the EU', short: 'Only inside the EU' },
+      { id: 'since-4', place: 'days', question: 'On which days do you release my-cli?', value: 'Monday and Thursday', short: 'Monday and Thursday' },
+      { id: 'since-3', place: 'config', question: 'Does the config file go in too?', value: 'Leave the config file out of the page for now', short: 'Leave the config file out' },
+      { id: 'since-2', place: 'badge', question: 'Do you show the build badge?', value: 'Yes, beside the name', short: 'Yes, beside the name' },
+      { id: 'since-1', place: 'support', question: 'Do you answer by email?', value: 'Only for the paid plan', short: 'Only for the paid plan' },
     ];
   },
   /** Decided after the draft was finished, and the agent names none of it: `since` stays empty. */
   later: (s) => {
     const f = played(s);
-    f.made.find((m) => m.file === 'refills.html')!.at = new Date(Date.now() - 120_000).toISOString();
+    f.made.find((m) => m.file === 'landing.html')!.at = new Date(Date.now() - 120_000).toISOString();
     f.places.filter((p) => p.state === 'decided').forEach((p, i) => { p.at = new Date(Date.now() - (i < 2 ? 60_000 : 600_000)).toISOString(); });
   },
   /** Back after six days: the page was finished a day after the last answer, and nobody has opened it. */
@@ -367,22 +409,23 @@ const leads = {
   /** Made again while the version before lies in the folder. */
   newer: (s) => {
     const f = played(s);
-    const page = f.made.find((m) => m.file === 'refills.html')!;
+    const page = f.made.find((m) => m.file === 'landing.html')!;
     s.engine.content(f.wire.id, page.id);
     s.engine.putIn(f.wire.id, page.id);
     s.engine.finish(f, { title: page.title, made: page.id });
   },
   tenWishes: (s) => {
     const f = started(s);
-    for (let i = 1; i <= 10; i++) s.engine.addWish(f.wire.id, `Ask me more about shelf ${i}`);
+    for (let i = 1; i <= 10; i++) s.engine.addWish(f.wire.id, `Ask me more about issue ${i}`);
   },
   clash: (s) => {
     played(s);
-    s.engine.lying.set('refills.html', '<h1>Refill service</h1>\n<p>Written by hand in September.</p>\n');
+    s.engine.lying.set('landing.html', '<h1>my-cli, the first page</h1>\n<p>Written by hand in September.</p>\n');
   },
 } as const satisfies Record<string, Lead>;
 
-const version = (feeds: boolean): FixtureRule => reply(versionRoute, answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null, capabilities: feeds ? [{ name: 'feeds', supported: true, available: true }] : [] }));
+/** `caps`: what this agent names of a Feed (parse.ts feedsCapOf). */
+const version = (...caps: readonly ('feeds' | 'feed_effort')[]): FixtureRule => reply(versionRoute, answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null, capabilities: caps.map((name) => ({ name, supported: true, available: true })) }));
 
 type Row = Record<string, unknown>;
 /** The two Bots of the sample, and one that is in no Feed, in every realm of the fixture world. `more`: what else their rows say;
@@ -392,9 +435,9 @@ const botsNow = (more: Record<string, Row> = {}, others: readonly { id: string; 
     .map((b) => ({ ...b, realm: r.id, pending_gate: null, ...more[b.id] }))),
 });
 const botsOf = (more: Record<string, Row> = {}, others: readonly { id: string; name: string }[] = []): FixtureRule => reply(botsListRoute, botsNow(more, others));
-/** Whoever sees the Feed for the first time is asked by a Bot of the shop that the first answer is about. */
-const SHOP_BOTS: FixtureRule = reply(botsListRoute, answers.ok({
-  items: fixtureWorld.realms.flatMap((r) => [{ id: 'shop-helper', name: 'Shop helper' }, { id: 'release-notes', name: 'Release notes' }].map((b) => ({ ...b, realm: r.id, pending_gate: null }))),
+/** Whoever sees the Feed for the first time is asked by a Bot of the project that the first answer is about. */
+const FIRST_BOTS: FixtureRule = reply(botsListRoute, answers.ok({
+  items: fixtureWorld.realms.flatMap((r) => [{ id: 'cli-helper', name: 'CLI helper' }, { id: 'release-notes', name: 'Release notes' }].map((b) => ({ ...b, realm: r.id, pending_gate: null }))),
 }));
 const GATE: Row = { pending_gate: { gate_id: 'gate-1', tool: 'send_email' } };
 /** The public addresses of the account's Bots: those named here are open to visitors. */
@@ -411,7 +454,7 @@ const chatsNow = (): FixtureAnswer => {
   const items = [
     chat('t-1', '/home/user', 1), chat('t-2', '/home/user/.config/tool', 2), chat('t-3', '/home/user/api-keys', 3),
     chat('t-4', '/home/user/other-client', 4, { realm: other!.id }), chat('t-5', '/home/user/bots/scout', 5, { origin: { kind: 'bot', bot_id: 'scout', bot_uid: 'u-scout', realm: here!.id } }),
-    chat('t-6', '/home/user/candle-shop', 26), chat('t-7', '/home/user/candle-shop', 40), chat('t-8', '/home/user/spring-market', 96),
+    chat('t-6', '/home/user/my-cli', 26), chat('t-7', '/home/user/my-cli', 40), chat('t-8', '/home/user/acme-api', 96),
   ];
   return answers.ok({ items, meta: { total: items.length } });
 };
@@ -420,7 +463,7 @@ const thingsOf = (any: boolean): FixtureRule[] => [
   reply(chatListRoutes.sessions, () => (any ? chatsNow() : answers.ok({ items: [], meta: { total: 0 } }))),
   reply(aliasRoutes.list, answers.ok({ data: { aliases: any ? [
     { id: 'al-term', alias: 'desk', url: 'https://desk.hoody.link/', index: 1, program: 'terminal', created_at: new Date(Date.now() - 50 * HOUR).toISOString() },
-    { id: 'al-web', alias: 'candles', url: 'https://candles.hoody.link/', index: 3000, program: 'http', created_at: new Date(Date.now() - 26 * HOUR).toISOString() },
+    { id: 'al-web', alias: 'acme-docs', url: 'https://acme-docs.hoody.link/', index: 3000, program: 'http', created_at: new Date(Date.now() - 26 * HOUR).toISOString() },
   ] : [] } })),
 ];
 
@@ -437,6 +480,8 @@ interface Around {
   choices?: unknown;
   /** false: a computer with nothing on it yet. */
   things?: boolean;
+  /** An agent that has Feeds and finishes nothing in them yet. */
+  isOlder?: boolean;
 }
 
 function rulesOf(name: string, lead: Lead, how: How = 'ok', enabled = true, around: Around = {}): FixtureRule[] {
@@ -467,7 +512,7 @@ function rulesOf(name: string, lead: Lead, how: How = 'ok', enabled = true, arou
   const again = (card: string): void => { server().rounds.set(card, (server().rounds.get(card) ?? 0) + 1); };
 
   return [
-    version(true),
+    around.isOlder ? version('feeds') : version('feeds', 'feed_effort'),
     around.bots ?? botsOf(),
     ...thingsOf(around.things ?? true),
     around.open === null ? reply(botUrlsRoute, answers.pending5xx(503)) : urlsOf(around.open ?? []),
@@ -503,12 +548,12 @@ function rulesOf(name: string, lead: Lead, how: How = 'ok', enabled = true, arou
       };
       while (mine === era && !gone() && Date.now() < until && !news()) await wait(200);
       if (gone()) return answers.lost();
-      return run(req, (e, id) => e.cards(id, Number(req.query.ahead ?? 5), since));
+      return run(req, (e, id) => e.cards(id, Number(req.query.ahead ?? 5), since, typeof req.query.bot === 'string' ? req.query.bot : undefined));
     }),
     lost(on(routes.answer, (e, id, req) => {
       const card = part(req, 4);
       const was = e.feed(id).cards.find((c) => c.id === card)?.state;
-      const out = e.answer(id, card, keyOf(req), bodyOf(req));
+      const out = e.answer(id, card, keyOf(req), bodyOf(req), keyOut(card));
       // Asked again later (a skipped question comes back): its next answer is a new one.
       if (was === 'waiting' && bodyOf(req).kind === 'skip') again(card);
       return out;
@@ -519,6 +564,11 @@ function rulesOf(name: string, lead: Lead, how: How = 'ok', enabled = true, arou
       if (last) again(last.card);
       return out;
     })),
+    on(routes.file, (e, id, req) => e.file(id, part(req, 6), part(req, 7))),
+    on(routes.measured, (e, id, req) => e.measured(id, part(req, 4), part(req, 6), part(req, 7), bodyOf(req))),
+    on(routes.sendNow, (e, id) => e.sendNow(id)),
+    on(routes.tellMaking, (e, id, req) => e.tellMaking(id, bodyOf(req).point, bodyOf(req).text)),
+    on(routes.making, (e, id, req) => e.making(id, part(req, 4))),
     on(routes.map, (e, id) => e.map(id)),
     on(routes.decide, (e, id, req) => e.decide(id, part(req, 4), String(bodyOf(req).value ?? ''))),
     on(routes.takeBack, (e, id, req) => e.takeBack(id, part(req, 4))),
@@ -546,16 +596,33 @@ const with_ = (name: string, lead: Lead, around: Around, how: How = 'ok') => ({ 
 /** The same state while one approval waits at a Bot of the Feed. */
 const waits_ = (name: string, lead: Lead, how?: How) => with_(name, lead, { bots: botsOf({ 'support-desk': GATE }) }, how);
 
+const CHIEF = botsOf({}, [{ id: 'chief', name: 'Chief' }]);
+
 export default defineFixtures({
   default: 'running',
   states: {
     running: state('running'),
+    chief: with_('chief', leads.chief, { bots: CHIEF }),
+    // The same with "Send my answers to the Bot" off, as every Feed is that an older agent has made.
+    onlyAsks: with_('onlyAsks', (s) => { s.engine.patch(chief(s).wire.id, { dispatch: 'off' }); }, { bots: CHIEF }),
+    // What the Bot can say about its work, one state each (sample/laid/fixtures.ts): outPage, outPicture, outText, outNothing,
+    // outNotDone, outSaid, outThree, outChanged, outGone, outFrame, outLink, outNoAnswer, outAsks, outWorks, outStill, outHelps, outStopped, outSignedOut,
+    // outLimit, outFailed, noCardFell, noCardNothing, noCardFailed, coming, goesOn.
+    // The sheets of a workshop (sample/cards/fixtures.ts): cards plays all of it; cardLook, cardChanged, cardFill, cardFilled, cardFillLong,
+    // cardWaits, cardWaitsNoSheet and cardWaitsFirst are its moments, one state each. In cardGoesBack the slip is finished with words
+    // that run over its edge: the page finds that out by itself, and it comes when it is right. cardFillAlone: nobody says where the gap is.
+    // cardWords: a question with nothing to show. cardText: what is finished is a short text. cardSend: a letter on a question, with
+    // cardSendLong and cardSendGone for a long one and one whose file is gone.
+    cards: with_('cards', (s) => { s.engine.tell(workshop(s), new Workshop()); }, { bots: CHIEF }),
+    ...Object.fromEntries(Object.entries({ ...laidOf, ...cardsOf }).map(([name, laid]) => [name, with_(name, (s) => { lay(s, laid()); }, { bots: CHIEF })])),
     off: { rules: rulesOf('off', leads.none, 'ok', false) },
-    unread: { rules: [version(true), reply(routes.switch, answers.ok({ enabled: false, unread: true }))] },
-    old: { rules: [version(false)] },
+    /** An agent from before finished cards: the page says why less is here. */
+    olderAgent: with_('olderAgent', (s) => { lay(s, olderCard()); }, { bots: CHIEF, isOlder: true }),
+    unread: { rules: [version('feeds', 'feed_effort'), reply(routes.switch, answers.ok({ enabled: false, unread: true }))] },
+    old: { rules: [version()] },
     none: state('none'),
     /** The same in a whole Hub: there `none` also means "no computer", which another page answers. */
-    firstFeed: with_('none', leads.none, { bots: SHOP_BOTS }),
+    firstFeed: with_('none', leads.none, { bots: FIRST_BOTS }),
     /** The first Feed on a computer with nothing on it yet: no folder, no address, no Bot. */
     firstEmpty: with_('firstEmpty', leads.none, { bots: reply(botsListRoute, answers.ok({ items: [] })), things: false }),
     noModel: with_('noModel', leads.none, { choices: NONE_READY }),
@@ -631,10 +698,14 @@ export default defineFixtures({
     // Beside a Bot's conversation. The Bots page has states of the same names with the same Bots, so a whole Hub shows both: Support
     // desk in two Feeds, Release notes, Scout in none, Front desk open to visitors; and the same without any Feed.
     beside: with_('beside', leads.beside, { bots: botsOf({}, [{ id: 'front-desk', name: 'Front desk' }]), open: ['front-desk'] }),
+    besideOthers: with_('besideOthers', leads.besideOthers, {}),
+    besideQuiet: with_('besideQuiet', leads.besideQuiet, {}),
     besideNone: with_('besideNone', leads.none, { bots: botsOf({}, [{ id: 'front-desk', name: 'Front desk' }]), open: ['front-desk'] }),
-    failed: { rules: [version(true), reply(routes.switch, answers.ok({ enabled: true })), reply(routes.list, answers.pending5xx(503))] },
+    /** The same while the agent is not signed in to Hoody: no Bot can be put into a Feed until it is. */
+    besideOut: with_('besideOut', (s) => { s.engine.agentOut = true; }, { bots: botsOf({}, []) }),
+    failed: { rules: [version('feeds', 'feed_effort'), reply(routes.switch, answers.ok({ enabled: true })), reply(routes.list, answers.pending5xx(503))] },
     /** The agent has lost its Hoody sign-in: it answers, and refuses every read that needs a realm. */
-    agentOut: { rules: [version(true), reply(routes.switch, answers.ok({ enabled: true })), reply(routes.list, answers.refused(503, 'restriction_unknown', { cause: 'login_refused' })), reply(agentSignInRoutes.status, answers.ok({ auth_active: false }))] },
+    agentOut: { rules: [version('feeds', 'feed_effort'), reply(routes.switch, answers.ok({ enabled: true })), reply(routes.list, answers.refused(503, 'restriction_unknown', { cause: 'login_refused' })), reply(agentSignInRoutes.status, answers.ok({ auth_active: false }))] },
   },
 });
 
@@ -645,4 +716,5 @@ export const engineOf = (name: string): SampleEngine | undefined => servers.get(
 export function resetFixtureServer(): void {
   era++;
   servers.clear();
+  forgetInTab();
 }

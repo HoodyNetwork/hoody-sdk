@@ -233,7 +233,7 @@
   "peers.log.answerInNamed": "Risposta a {{name}}",
   "peers.log.askedOutNamed": "Domanda a {{name}}",
   "peers.log.mark": "Da un Bot, non da una persona",
-  "peers.private": "Privato: solo i tuoi altri Bot che hai autorizzato possono fare domande a questo Bot, perché i visitatori sono disattivati sul suo link. Puoi attivarli nella sua scheda «Link e chiavi».",
+  "peers.private": "I visitatori sono disattivati sul link di questo Bot: solo i tuoi altri Bot che hai autorizzato possono fargli domande da lì. Puoi attivarli nella sua scheda «Link e chiavi».",
   "peers.end.answererPrivate": "{{answerer}} è privato: solo i tuoi Bot che hai autorizzato possono fargli domande. Per far entrare anche i visitatori, attiva i visitatori nella sua scheda Link e chiavi.",
   "peers.end.linkOffDone": "Abbinamento completato.",
   "peers.end.linkOffRestart": "Riavvia la conversazione di {{name}} per avviare la messaggistica (Riavvia ora, nella pagina di quel Bot).",

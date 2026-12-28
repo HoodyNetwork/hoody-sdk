@@ -87,12 +87,14 @@ export function settingsOf(id: string, s: Settled<unknown>, a: Settled<unknown> 
   // off runs Antigravity's lowest level, so it shows as Low. Claude Code's and native chats' controls read as they always did.
   const fixed = agy ? fixedEffortOf(row) : null;
   const fixedEffort = fixed === 'off' ? 'low' : fixed;
+  const applied = effort ? (row.effort_applied === '' ? '' as const : oneOf(EFFORTS, row.effort_applied)) : null;
   return {
     id,
     fresh: row.started === false,
     backend: agy ? 'antigravity' : claude ? 'claude_code' : 'hoody',
     model,
     effort,
+    ...(applied !== null ? { applied } : {}),
     ...(fixedEffort !== null ? { fixedEffort } : {}),
     verbosity: oneOf(VERBOSITY, row.verbosity),
     // The approval read through its one parser (a malformed or contradictory answer: unknown).

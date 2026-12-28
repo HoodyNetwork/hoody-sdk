@@ -88,7 +88,9 @@ describe('Network > Firewall: the Agent', () => {
     expect(d?.start).toBe(true);
     expect(d?.computer).toBe(C.id);
     expect(d?.source).toBe('Firewall');
-    expect(d?.text).toMatch(/^Explain the firewall of atlas/);
+    // The chat starts on this very computer: it is "this computer" there, never its name.
+    expect(d?.text).toMatch(/^Explain the firewall of this computer /);
+    expect(d?.text).not.toContain(C.name);
     expect(d?.text).toContain('Block TCP port 22 from 203.0.113.5');
     expect(d?.text).toContain('No SSH from there');
     expect(d?.text).not.toContain(C.id);
@@ -116,7 +118,7 @@ describe('Network > Firewall: the Agent', () => {
     const dlg = await openAsk();
     const reads = () => within(dlg).getByRole('figure', { name: ask['aa.reads'] }).textContent ?? '';
     const explainGuide = strings['fw.agent.explainGuide'];
-    const tellGuide = strings['fw.agent.tellGuide'].replace('{{name}}', C.name);
+    const tellGuide = strings['fw.agent.tellGuide'];
     expect(reads()).toContain(explainGuide);
     await userEvent.type(await boxOf(), 'block outbound mail');
     expect(reads()).toContain(tellGuide.slice(0, 60));

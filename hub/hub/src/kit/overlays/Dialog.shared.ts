@@ -5,6 +5,7 @@
 // document.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
+import { useUnsavedLoss } from './unsavedLoss';
 
 type Ask = { kind: 'close' } | { kind: 'nav'; proceed: () => void; reset: () => void };
 
@@ -43,6 +44,7 @@ export function useDirtyAsk({ isOpen, dirty, busy, close }: { isOpen: boolean; d
   const asks = isOpen && dirty && !busy;
   const asksRef = useRef(asks);
   asksRef.current = asks;
+  useUnsavedLoss(asks);
   const holds = isOpen && dirty && busy;
   const holdsRef = useRef(holds);
   holdsRef.current = holds;

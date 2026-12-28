@@ -1,0 +1,7 @@
+{
+  "delete": "Supprimer dans son état actuel",
+  "deleteOn": "Supprimer dans son état actuel, puis le reste",
+  "rename": "Renommer dans son état actuel",
+  "move": "Déplacer dans son état actuel",
+  "moveOn": "Le déplacer tel qu’il est maintenant, puis le reste"
+}

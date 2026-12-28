@@ -20,6 +20,9 @@ export const allow: PageAllow = {
     'files.module.css': 3,
   },
   'layout.explain': {
+    'places/PlacePage.tsx overlay:files-place-close': 1, // the Storage tab's own sentence, as in its files-storage-close-confirm
+    'places/PlacePage.tsx overlay:files-place-remove': 1, // the same, as in its files-storage-remove-confirm
+    'Preview.tsx overlay:files-preview': 2, // the reasons a way is off, one line each; the row is counted twice (with its title, and without it on a phone)
     'Several.tsx overlay:files-several': 6,
     'Transfer.tsx overlay:files-transfer': 12, // 6 -> 12: more text in one place than the rule allows
     'Upload.tsx overlay:files-upload-progress': 2,
@@ -36,16 +39,20 @@ export const allow: PageAllow = {
     'DeletePlanner.tsx overlay:files-delete': 2,
     'Extract.tsx overlay:files-extract': 1,
     'Find.tsx overlay:files-find': 1,
-    'Preview.tsx overlay:files-preview': 7,
-    'Several.tsx overlay:files-several': 7,
+    'Preview.tsx overlay:files-preview': 8, // 7 -> 8: the same row, with its title and without it on a phone
+    'Several.tsx overlay:files-several': 6,
     'Upload.tsx overlay:files-upload-progress': 2,
     'link/LinkDialog.tsx overlay:files-link-download': 2,
     'storage/StorageTab.tsx': 4,
     'storage/StorageTab.tsx overlay:files-storage-connect': 6, // 4 -> 6: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
-    'storage/StorageTab.tsx overlay:files-storage-pending-files': 2,
+    'storage/StorageTab.tsx overlay:files-storage-pending-files': 4, // 2 -> 4: the page of one place and the page of everything that waits draw it too (places/PlacePage.tsx WaitingFiles)
+    'places/AddPage.tsx': 1, // text the rule cannot read here (a prop: why nothing can be added now)
+    'places/PlacePage.tsx': 1, // text the rule cannot read here (a property: why this place can't be opened)
+    'places/PlacesList.tsx': 2, // text the rule cannot read here (a property: a place's own line; the rows of the other computers)
+    'places/PlacesPage.tsx': 4, // text the rule cannot read here (the Files page handed in, and its parts)
     'transfers/Transfers.tsx': 2, // 1 -> 2: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
-    'view.tsx': 8, // 5 -> 8: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
-    'Transfer.tsx overlay:files-transfer': 4, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
+    'view.tsx': 9, // 8 -> 9: the page with the places list, whose code is a part of its own
+    'Transfer.tsx overlay:files-transfer': 5, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'shares/SharesSection.tsx': 6, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'shares/SharesSection.tsx overlay:files-shares-ask': 2, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
   },
@@ -66,6 +73,7 @@ export const allow: PageAllow = {
     'view.tsx': 3, // 2 -> 3: own markup in a kit place
   },
   'layout.state': {
+    'places/PlacesPage.tsx': 1, // a place of a stopped computer: the folder's own state with its Start button (view.tsx)
     'Archive.tsx': 4,
     'Find.tsx': 8, // +1: the failed top read (ComputerReads) replaces the content; no kit holder with state yet (a Drawer has no Section state renderer)
     'Preview.tsx': 4,

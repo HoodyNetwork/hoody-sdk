@@ -95,5 +95,6 @@
   "row.unread": "Bağlandı. {{computer}} hangi modellerin hazır olduğunu söyleyemedi.",
   "row.look": "Tekrar bak",
   "row.why.unread": "Bu bilgisayar {{name}} kullanıp kullanamayacağını bildirmedi. Yeniden bakmak için basın.",
-  "row.why.none": "Bu bilgisayardaki ajan henüz {{name}} sunmuyor."
+  "row.why.missing": "{{name}} için gereken program bu bilgisayarda henüz yüklü değil.",
+  "row.why.none":"Bu bilgisayardaki ajan henüz {{name}} sunmuyor."
 }

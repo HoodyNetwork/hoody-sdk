@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { HUB, termResolver } from './resolve';
 import { transformContext } from './loader';
+import { KEPT_NAMES_SOURCE } from './build/kept-names';
 import { NATIVE_ENTRY_SOURCE, isDevOnly, newLedger, termBuildPlugin, type StyleTableFiles } from './build/plugin';
 import { outsideHeaders, shipHeaders, verifyArtifact, type ArtifactReport } from './build/verify';
 import { fixtureGraph } from './build/fixture-graph';
@@ -229,7 +230,7 @@ async function writeNodeSide(outdir: string, libs: readonly NodeLib[], minify: b
       '// Written by scripts/term/build.ts --runtime node: the launcher of the Node build (build/node-runtime.ts).',
       `import { nodeHub } from ${JSON.stringify(path.join(import.meta.dirname, 'build', 'node-runtime.ts'))};`,
       `export const hub = nodeHub(import.meta.dirname, ${JSON.stringify(manifest)});`,
-      '',
+      KEPT_NAMES_SOURCE,
     ].join('\n'));
     const r = await Bun.build({
       entrypoints: [entry], outdir, target: 'node', format: 'esm', naming: { entry: NODE_LAUNCHER_FILE },

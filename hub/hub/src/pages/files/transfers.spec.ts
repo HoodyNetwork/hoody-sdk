@@ -8,7 +8,7 @@ import strings from './strings.en.json';
 import ls from './link/link.strings.en.json';
 import xs from './transfers/transfers.strings.en.json';
 
-const TMP = '/files?a=atlas.00a1&ap=%2Ftmp';
+const TMP = '/files?files=old&a=atlas.00a1&ap=%2Ftmp';
 const paneA = (page: Page) => page.getByRole('region', { name: strings['pane.a'] });
 async function axeClean(page: Page) {
   const r = await new AxeBuilder({ page }).include('#hub-main').analyze();

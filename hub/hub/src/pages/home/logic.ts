@@ -1,6 +1,7 @@
 // Pure functions of the home page (no React, no I/O): easy to unit-test.
 import { computerBeingMade, computerSel, computerState, isRecord, type ComputerDisplayState, type ComputerState } from '@core';
 import { logsLinkFor } from '../logs/links';
+import { seenOf, type Seen } from './away/visit';
 import type { Overview, SetupKind } from './data';
 
 /** Setup states poll for a new computer every POLL_MS, at most POLLS times, then say they stalled. */
@@ -337,8 +338,8 @@ export function survivorAfter(oldOrder: readonly string[], gone: string, now: re
 export interface NeedsInput {
   /** Bots of the shown realm waiting for a person, as the shell last read them; undefined = not known. */
   botsWaiting: number | undefined;
-  /** The shown realm's computers with their state bucket. */
-  computers: readonly { name: string; handle: string; state: ComputerState }[];
+  /** The shown realm's computers that need a look (Overview.needLook); undefined = not known yet. */
+  computers: readonly { name: string; handle: string }[] | undefined;
   /** Changes and attempts of this account held (sent, outcome not known), named, oldest first. */
   held: readonly HeldLine[];
   /** Changes and attempts of this account whose send is out now. */
@@ -352,7 +353,7 @@ export interface NeedsInput {
  */
 export function needsItems(i: NeedsInput): NeedItem[] {
   const out: NeedItem[] = [];
-  const look = i.computers.filter((c) => c.state === 'attention');
+  const look = i.computers ?? [];
   if (look.length > 0) {
     const one = look.length === 1 ? look[0] : undefined;
     out.push({ key: 'computers', count: look.length, scope: 'realm', tone: 'warn', ...(one ? { name: one.name, handle: one.handle } : {}) });
@@ -436,7 +437,15 @@ export interface Prefs {
   starHidden?: boolean;
   /** The id of the computer the person last opened. Core writes it (computerOpened.ts); kept here through every change. */
   opened?: string;
+  /** Up to when Home showed what happened, and since when (away/visit.ts). */
+  seen?: Seen;
+  /** The program Home showed last in its middle: it is open again on the next visit. */
+  tool?: HomeTool;
 }
+
+/** What Home's middle can show of a computer, in the order of its list. */
+export const HOME_TOOLS = ['terminal', 'desktop', 'files', 'browser', 'code', 'board'] as const;
+export type HomeTool = (typeof HOME_TOOLS)[number];
 
 export type PrefFlag = 'checklistHidden' | 'welcomed' | 'asked' | 'onboarding' | 'introHidden' | 'toured' | 'botMade' | 'starHidden';
 const FLAGS: readonly PrefFlag[] = ['checklistHidden', 'welcomed', 'asked', 'onboarding', 'introHidden', 'toured', 'botMade', 'starHidden'];
@@ -546,7 +555,9 @@ export function parsePrefs(raw: unknown): Prefs {
   const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, PREF_KEYS) : []);
   const shown = list(r.shown);
   const opened = typeof r.opened === 'string' && /^[0-9a-f]{24}$/.test(r.opened) ? { opened: r.opened } : {};
-  const out: Prefs = { order: list(r.order), hidden: list(r.hidden), ...(shown.length > 0 ? { shown } : {}), ...opened };
+  const seen = seenOf(r.seen);
+  const tool = HOME_TOOLS.find((x) => x === r.tool);
+  const out: Prefs = { order: list(r.order), hidden: list(r.hidden), ...(shown.length > 0 ? { shown } : {}), ...opened, ...(seen ? { seen } : {}), ...(tool ? { tool } : {}) };
   return FLAGS.reduce<Prefs>((p, f) => (r[f] === true ? { ...p, [f]: true } : p), out);
 }
 

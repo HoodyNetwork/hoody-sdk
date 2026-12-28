@@ -8,6 +8,7 @@ import { Band, Dialog, TextButton, TextField, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { useCanChange, type FilesComputer } from '../data';
 import { displayName, partsOf } from '../logic';
+import { useWriteOff } from '../places/off';
 import { forget, send, useKitReady, type SendResult } from './data';
 import { defaultName, linkProblem, usableName } from './logic';
 import strings from './link.strings.en.json';
@@ -28,6 +29,7 @@ export function unsentWords(t: T, r: SendResult, computer: string): string {
 export function LinkDialog({ c, folder, onClose }: { c: FilesComputer; folder: string; onClose: () => void }) {
   const t = useStrings(strings);
   const canChange = useCanChange();
+  const off = useWriteOff(c)(folder);
   const kit = useKitReady(c, true);
   const [link, setLink] = useState('');
   const [name, setName] = useState('');
@@ -37,7 +39,7 @@ export function LinkDialog({ c, folder, onClose }: { c: FilesComputer; folder: s
   const shownName = named ? name : link.trim() ? defaultName(link) : '';
   const problem = link.trim() ? linkProblem(link, proxyDomain()) : null;
   const nameBad = !!shownName && !usableName(shownName);
-  const ready = canChange && kit.ready === true && !!link.trim() && !problem && !!shownName && !nameBad && !busy;
+  const ready = canChange && off === null && kit.ready === true && !!link.trim() && !problem && !!shownName && !nameBad && !busy;
   const where = folder === '/' ? c.name : displayName(partsOf(folder).at(-1) ?? folder);
 
   const go = async () => {
@@ -104,7 +106,7 @@ export function LinkDialog({ c, folder, onClose }: { c: FilesComputer; folder: s
         mono
       />
       {kitNote}
-      {!canChange ? <Band size="table">{t('result.CHANGES_OFF')}</Band> : null}
+      {!canChange ? <Band size="table">{t('result.CHANGES_OFF')}</Band> : off ? <Band size="table">{off}</Band> : null}
     </Dialog>
   );
 }

@@ -1,0 +1,80 @@
+/* The slim line of Focus mode: one row, 48 px. */
+.line {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  min-block-size: 48px;
+  padding-inline: var(--sp-4);
+  border-block-end: var(--bw) solid var(--hx-line);
+  background: var(--hx-card);
+}
+
+/* A phone's page scrolls as one: the line stays at its top, from edge to edge. */
+@container content (width < 600px) {
+  .line {
+    position: sticky;
+    z-index: calc(var(--z-raised) + 3);
+    inset-block-start: 0;
+    margin-inline: calc(-1 * var(--pad-page));
+  }
+}
+
+.title {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  outline: none;
+}
+
+.title > [data-hub-heading] {
+  margin: 0;
+  overflow: hidden;
+  color: var(--hx-ink);
+  font: var(--t-section);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title:focus-visible {
+  border-radius: var(--r-1);
+  box-shadow: var(--focus-ring);
+}
+
+@media (forced-colors: active) {
+  .title:focus-visible {
+    outline: var(--bw-2) solid Highlight;
+  }
+}
+
+.status {
+  flex: none;
+}
+
+/* Who else waits: a long name ends in an ellipsis before the way out would leave the screen. */
+.waiting {
+  min-inline-size: 0;
+}
+
+/* A button's line is as high as its letters: the space above and below keeps the tails of "g" and "y" inside the cut. */
+.words {
+  display: block;
+  max-inline-size: 240px;
+  padding-block: var(--sp-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container content (width < 600px) {
+  .words {
+    max-inline-size: 84px;
+  }
+}
+
+.end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-inline-start: auto;
+}

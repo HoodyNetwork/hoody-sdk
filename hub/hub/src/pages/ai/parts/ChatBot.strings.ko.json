@@ -1,0 +1,9 @@
+{
+  "chat": "{{bot}}의 채팅",
+  "chatUnnamed": "Bot의 채팅",
+  "task": "{{bot}}의 작업",
+  "taskUnnamed": "Bot의 작업",
+  "gone": "이 채팅의 Bot은 삭제됐어요",
+  "unread": "지금은 이 채팅의 Bot을 읽을 수 없어요",
+  "elsewhere": "이 채팅의 Bot은 다른 렐름에 있어요"
+}

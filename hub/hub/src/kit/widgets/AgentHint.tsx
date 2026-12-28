@@ -32,7 +32,7 @@ import {
   type AgentHintPage,
   type AgentKind,
 } from './agentHints';
-import { CapabilityGroups, HintTip, useAgentChoice, useReopen } from './AgentHintParts';
+import { CapabilityGroups, HintTip, useAgentChoice, useHintOffered, useReopen } from './AgentHintParts';
 import { PromptsTab } from './AgentHintPrompts';
 import { AgentRenew } from './AgentRenew';
 import s from './AgentHint.module.css';
@@ -50,6 +50,11 @@ export interface AgentHintProps {
   buying?: boolean;
   /** Match a neighbouring action in a header. */
   size?: 'sm' | 'md';
+  /** Given: the page opens the drawer itself, from an entry of its ⋯ menu. There is no button then, so no tip on it and
+   *  nothing to hide, and a hint hidden earlier opens all the same. */
+  isOpen?: boolean;
+  /** With `isOpen`: the drawer closes, or opens again after a trip it sent the person on. */
+  onOpenChange?: (open: boolean) => void;
 }
 
 /** The "Use with your agent" control for one page; a person can hide it per page (remembered in this browser when
@@ -61,14 +66,18 @@ export function AgentHint(props: AgentHintProps) {
 
 type TabId = 'prompts' | 'setup' | 'access' | 'can';
 
-function PageHint({ page, facts, buying = false, size = 'sm' }: AgentHintProps) {
+function PageHint({ page, facts, buying = false, size = 'sm', isOpen, onOpenChange }: AgentHintProps) {
   const t = useStrings(strings);
   const [hidden, setHidden] = useState(() => readHiddenHints().has(page));
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
   const [tab, setTab] = useState<TabId>('prompts');
   const choice = useAgentChoice(page, facts);
+  const byPage = isOpen !== undefined;
+  const open = byPage ? isOpen : own;
+  const setOpen = (o: boolean) => { if (byPage) onOpenChange?.(o); else setOwn(o); };
   useReopen(page, facts, () => setOpen(true));
-  if (hidden) return null;
+  const offered = useHintOffered(page, facts);
+  if (!offered || (hidden && !byPage)) return null;
   const close = () => setOpen(false);
   const hide = () => {
     hideHint(page);
@@ -77,10 +86,14 @@ function PageHint({ page, facts, buying = false, size = 'sm' }: AgentHintProps) 
   };
   return (
     <>
-      <HintTip page={page} buying={buying} />
-      <Button variant="ghost" size={size} icon="agent" className={s.trigger} onPress={() => setOpen(true)}>
-        {t('hint.label')}
-      </Button>
+      {byPage ? null : (
+        <>
+          <HintTip page={page} buying={buying} />
+          <Button variant="ghost" size={size} icon="agent" className={s.trigger} onPress={() => setOpen(true)}>
+            {t('hint.label')}
+          </Button>
+        </>
+      )}
       <Drawer
         isOpen={open}
         onOpenChange={setOpen}
@@ -90,7 +103,7 @@ function PageHint({ page, facts, buying = false, size = 'sm' }: AgentHintProps) 
         resizeKey="agent-hint"
         overlayId="agent-hint"
         topNote={tab}
-        actions={<IconButton icon="eye-off" label={t('hint.hide')} onPress={hide} />}
+        {...(byPage ? {} : { actions: <IconButton icon="eye-off" label={t('hint.hide')} onPress={hide} /> })}
         cancel={false}
         outcome={
           <Link href={SKILLS_GUIDE_HREF} variant="nav" onPress={close}>

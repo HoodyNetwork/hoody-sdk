@@ -3,7 +3,7 @@
 // (DetailActions, the page's ListDetailPage `detailFooter`); on Code, where the code can be written, the detail's own save bar
 // (Discard, Save) holds them instead.
 import { Band, Button, CodeBlock, ComputerLink, DetailFooter, DetailPage, EmptyState, InfoTip, RestartLine, RowNote, Stack, usePageShortcuts, useSearchParam, useStrings } from '@kit';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useFailures, useScriptsTarget } from '../data';
 import { pageFaq } from '../faq';
 import { itemKey, writable } from '../logic';
@@ -17,7 +17,7 @@ import { OwnerHeld } from './OwnerHeld';
 import { RunIt } from './RunIt';
 import { useRunScript } from './runScript';
 import { SettingsTab } from './SettingsTab';
-import { TestTab, type TestForm } from './TestTab';
+import { TestTab, formIn, type TestForm, type TestForms } from './TestTab';
 import { AiDrawer } from './AiDrawer';
 import { canWriteCode, useEditor, type DraftStore, type UnsavedCode } from './useEditor';
 import s from './parts.module.css';
@@ -31,6 +31,8 @@ export interface DetailProps {
   onDeleted: () => void;
   /** The page's kept drafts: a changed script keeps its text while another one is open. */
   drafts?: DraftStore;
+  /** The page's kept Test requests, the same way. */
+  forms?: TestForms;
   /** Told what this script's code would lose if the page were left (the page's leave question). */
   onUnsaved?: (key: string, now: UnsavedCode | null) => void;
   /** Try it and the assistant's drawer, shared with the pane footer the page draws (useDetailAsks). */
@@ -92,7 +94,7 @@ export function DetailActions({ item, comp, asks }: { item: ScriptItem; comp: Co
 }
 
 /** Show the selected script and keep edits with the script they belong to. */
-export function Detail({ item, comp, onChanged, onDeleted, drafts, onUnsaved, asks: given }: DetailProps) {
+export function Detail({ item, comp, onChanged, onDeleted, drafts, forms, onUnsaved, asks: given }: DetailProps) {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
   const [tabParam, setTab] = useSearchParam('tab');
@@ -128,8 +130,9 @@ export function Detail({ item, comp, onChanged, onDeleted, drafts, onUnsaved, as
     }
   }, [delParam, setDelParam, setTab]);
   const ed = useEditor(item, comp, onChanged, t as never, drafts, onUnsaved);
-  // The Test tab's typed request, kept while another tab is shown (only the open tab is drawn).
-  const testForm = useRef<TestForm | null>(null);
+  // The Test tab's typed request, kept while another tab is shown (only the open tab is drawn), and by the page while another
+  // script is. A detail drawn alone keeps its own.
+  const [testForm] = useState<{ current: TestForm | null }>(() => (forms ? formIn(forms, itemKey(item)) : { current: null }));
   const failures = useFailures(item.id, !!comp.caps?.executions && item.status === 'failing');
   const w = writable(item, comp.caps);
   const canAi = w === 'ok' && comp.agent.writer;
@@ -193,7 +196,7 @@ export function Detail({ item, comp, onChanged, onDeleted, drafts, onUnsaved, as
         ]}
         notice={w === 'managed' ? <Band size="table">{t('notice.managed', { template: item.managed?.template ?? '' })}</Band> : w === 'old' && comp.instances !== null ? <Band size="table"><RestartLine computer={comp} onReady={onChanged}>{t('notice.old')}</RestartLine></Band> : w === 'old' || w === 'unknown' ? <OwnerHeld comp={comp} onChanged={onChanged} old={w === 'old'} /> : undefined}
         tabs={[
-          { id: 'overview', label: t('tab.overview'), content: <Stack gap={4}><OverviewTab item={item} comp={comp} onChanged={onChanged} linkFaq={byId.publicLink} onSetSchedule={openSchedule} onRunNow={() => runScript(item)} runShown={runShown} /><RunIt item={item} comp={comp} /></Stack> },
+          { id: 'overview', label: t('tab.overview'), content: <Stack gap={4}><OverviewTab item={item} comp={comp} onChanged={onChanged} linkFaq={byId.publicLink} onSetSchedule={openSchedule} onOpenSettings={w === 'ok' ? () => setTab('settings', { replace: true }) : undefined} onRunNow={() => runScript(item)} runShown={runShown} /><RunIt item={item} comp={comp} /></Stack> },
           { id: 'code', label: t('tab.code'), content: <CodeTab item={item} comp={comp} ed={ed} /> },
           { id: 'test', label: t('tab.test'), content: <TestTab key={itemKey(item)} item={item} comp={comp} focusSend={tryIt} onSendFocused={asks.sendFocused} form={testForm} /> },
           { id: 'settings', label: t('tab.settings'), content: <SettingsTab key={itemKey(item)} item={item} comp={comp} onChanged={onChanged} onDeleted={() => { ed.forget(); onDeleted(); }} askDelete={deleteAsk} onAsked={() => setDeleteAsk(0)} secretsFaq={byId.secrets} settingsFaq={byId.settingsAtTop} focusSchedule={schedAsk} onScheduleFocused={() => setSchedAsk(0)} /> },

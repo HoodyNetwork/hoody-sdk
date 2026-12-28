@@ -82,6 +82,7 @@
   "computer.open": "Buka di Komputer",
   "computer.openAccess": "Buka izinnya",
   "err.computerSharesFolders": "Tidak ada yang dipulihkan: komputer ini membagikan folder, atau akses berbagi masih dalam proses penonaktifan. Buat komputer baru dari snapshot itu. Atau nonaktifkan akses berbagi, tunggu beberapa menit, ambil snapshot baru untuk menyimpan file terbaru, lalu pulihkan snapshot yang lebih awal.",
+  "err.rentalOnHold": "Masa sewa server ini sudah berakhir, jadi komputernya dihentikan. Setelah sewa diperpanjang, komputer yang sebelumnya berjalan akan menyala lagi dengan sendirinya.",
   "err.computerQuarantined": "Komputer ini ditahan untuk ditinjau dan tidak dapat diubah.",
   "err.computerBusy": "Masih ada proses lain yang berjalan di komputer ini, misalnya mulai ulang. Tunggu sebentar, lalu coba lagi.",
   "err.computerNameInUse": "Proyek ini sudah memiliki komputer dengan nama itu. Pilih nama lain.",

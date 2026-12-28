@@ -6,7 +6,7 @@
 import { computerShownState, isRealmLimit, realmLabel, reinstalledOffers, sendProved, suggestName, useFreePlanStatus, useRealms as useCoreRealms, useSetupState } from '@core';
 import { FormStateProvider } from '@kit/forms/lock';
 import { useWipeOn } from '@kit/forms/Secret';
-import { FreePlanAvailability, Button, ColorPicker, ConfirmDialog, Disclosure, Drawer, FormFooter, IconButton, PickerField, PickerPanel, ProjectPicker, RadioGroup, randomPresetColor, SettingGroup, SettingRow, SettingSwitch, showToast, Stack, TextField, Why, useComputerStateWord, useComputerStateWords, useStrings, type ListMore, type OutcomeLike, Form, PRESET_COLORS, ownerStep } from '@kit';
+import { FreePlanAvailability, Beside, Button, ColorPicker, ConfirmDialog, Disclosure, Drawer, FormFooter, IconButton, PickerField, PickerPanel, ProjectPicker, RadioGroup, randomPresetColor, SettingGroup, SettingRow, SettingSwitch, showToast, Stack, TextField, Why, useComputerStateWord, useComputerStateWords, useStrings, type ListMore, type OutcomeLike, Form, PRESET_COLORS, ownerStep } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_FORM, type Created, type CreateForm, changed, check, keyNotInstalled, kvmLeftOff, kvmShared, noRamdisk } from '../create-logic';
 import { SSH_KEY_TEXT_MAX, checkSshKey, isBlankSshKeyText, secretLike } from '../ssh-logic';
@@ -66,13 +66,12 @@ export function CreateDrawer({
   computers,
   counted,
   canCopy,
-  startFrom,
   startProject,
   projectsMore,
   projectsError,
   projectsBusy,
   onProjectsRetry,
-  onNewProject,
+  onMade,
 }: {
   isOpen: boolean;
   servers: Server[] | undefined;
@@ -90,8 +89,6 @@ export function CreateDrawer({
   counted?: readonly Computer[] | undefined;
   /** This login may copy computers: the form offers "A copy of one of yours". */
   canCopy?: boolean;
-  /** Opens already copying this computer (back from New project, which the copy opened). */
-  startFrom?: Computer;
   /** The project the person pressed "Add a computer" at: the form (a copy too) stays on it until they pick another, never
    *  on the default one, and with it gone from the list nothing is sent. */
   startProject?: string;
@@ -104,9 +101,8 @@ export function CreateDrawer({
   /** Reads the projects list again (joining a read in flight); resolves with that read's result (TanStack's refetch),
    *  which tells a project made here from a list read that answered without it. */
   onProjectsRetry?: () => unknown;
-  /** A copy's New project (this realm's), with the computer being copied: the drawer reads the list again when it
-   *  comes back. A new computer's project is made inside this drawer (NewProject). */
-  onNewProject?: (from?: Computer) => void;
+  /** The id of the computer just made (a new one or a copy), when the answer names it: a form that opened this one picks it. */
+  onMade?: (id: string) => void;
 }) {
   const t = useStrings(strings);
   const stateWord = useComputerStateWord();
@@ -267,10 +263,6 @@ export function CreateDrawer({
     // One of the swatches the Colour row shows (COLORS: the palette's first ones, so they fit one line).
     const color = randomPresetColor(() => (Math.random() * COLORS.length) / PRESET_COLORS.length);
     setForm((f) => ({ ...f, name: first, suggestion: first, color, colorStart: color, project: f.project || defaultProjectOf(projects ?? []) }));
-    if (startFrom && canCopy) {
-      setFrom('copy');
-      setSrc(startFrom);
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
   // The default follows the list (a paid server read after the drawer opened becomes it) until the person picks a
@@ -350,9 +342,7 @@ export function CreateDrawer({
     onClose,
     onDone,
     onCancel: onClose,
-    alsoLost: edited,
-    ...(source ? { newProjectAskBody: t('create.copyNewProjectAskBody', { name: source.name }) } : {}),
-    ...(onNewProject ? { onNewProject: () => onNewProject(source ?? undefined) } : {}),
+    onMade,
   });
   /** The project the copy is filed under, as its form has it now. */
   const copyProject = (projects ?? []).find((x) => x.id === copy.project);
@@ -397,6 +387,7 @@ export function CreateDrawer({
         // The same for virtual machines that were asked for and are off: where to turn them on.
         if (kvmLeftOff(r.body, got)) showToast({ tone: 'warn' /* noDetails: the create answered done; what it lacks is its own fact, not a rejection */, title: t('create.kvmLeftOff'), body: t('create.kvmLeftOffBody') }, WITHOUT_NOTE_MS);
         onDone();
+        if (got?.id) onMade?.(got.id);
         onClose();
         void afterProof(made, t);
         return;
@@ -439,7 +430,8 @@ export function CreateDrawer({
   const pending = kind === 'paidReserved' || (gone && setup.data?.reserved === true);
   const theirs = pending ? 'paidReserved' : gone && setup.data?.reservedUnread === true ? 'reservedUnread' : kind === 'paidSetup' || kind === 'owned' ? kind : null;
   const untouched = !edited && !newDraft;
-  const answered = setup.isFetched && (availability.status || (theirs && (theirs !== 'reservedUnread' || untouched)) || (availability.failed && untouched));
+  // Reservations that could not be read say nothing about what is next, whatever the free server answered.
+  const answered = setup.isFetched && (untouched || theirs !== 'reservedUnread') && (availability.status || theirs || (availability.failed && untouched));
   const next = noPlace && availability.active && !anyServer && answered ? ownerStep(availability.status) : null;
   // `empty`, or a reinstalled server beside one that takes a computer: a server is ready although the list does not show
   // it yet, so the form stays.
@@ -495,6 +487,7 @@ export function CreateDrawer({
   const draftDirty = !create.held && (edited || newDraft);
 
   return (
+    <>
     <Drawer overlayId="computers-create" resizeKey="computers-create"
       isOpen={isOpen}
       onOpenChange={(o) => !o && onClose()}
@@ -748,7 +741,6 @@ export function CreateDrawer({
         </>
         )}
       </Stack>
-      {copy.dialogs}
       <ConfirmDialog overlayId="computers-create-kit-off"
         isOpen={kitAsk}
         onOpenChange={(o) => !o && setKitAsk(false)}
@@ -765,6 +757,8 @@ export function CreateDrawer({
       </FormStateProvider>
       )}
     </Drawer>
+    <Beside panel={copy.panel} />
+    </>
   );
 }
 

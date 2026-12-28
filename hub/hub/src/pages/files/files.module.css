@@ -58,7 +58,10 @@
   flex: 1;
 }
 
+/* As tall as one row of its controls from the start: beside the places list it holds none while its folder is read. */
 .bar {
+  box-sizing: border-box;
+  min-block-size: calc(var(--tb-ctl-h) + 2 * var(--sp-2));
   padding-block: var(--sp-2);
   display: flex;
   align-items: center;
@@ -153,7 +156,7 @@
   padding-inline-end: var(--sp-1);
 }
 
-.crumbs li:first-child > svg {
+.crumbs:not([data-named-root]) li:first-child > svg {
   display: none;
 }
 
@@ -176,7 +179,25 @@
 .name {
   display: inline-flex;
   align-items: center;
+  vertical-align: middle; /* not on the line of what comes first in it: a photo there would lift the whole name */
   gap: var(--sp-2);
+  min-width: 0;
+}
+
+/* A name with a sentence after it (why it can't be opened): on the name's line where there is room, else under it. */
+.nameOdd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-2);
+  min-width: 0;
+}
+
+/* Why it can't be opened, with its warning sign: on a line of its own as soon as it does not fit beside the name. */
+.nameWhy {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
   min-width: 0;
 }
 
@@ -211,6 +232,22 @@
   flex-direction: column;
   gap: var(--sp-4);
   min-width: 0;
+}
+
+.previewBody {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* On a phone the drawer is the whole screen: the text (or the picture's place) takes what the row of buttons under it leaves. */
+.previewWhole {
+  min-height: 100%;
+}
+
+.previewWhole > .previewBody,
+.previewWhole > .previewBody > figure {
+  flex: 1 0 auto;
 }
 
 .previewImage {

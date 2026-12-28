@@ -21,8 +21,8 @@ import { useSyncExternalStore } from 'react';
 import { hostEnv, type HostLifecycleEvent } from './host-env';
 import { noteLossesConfirmed, switchLosses } from './switch-guard';
 
-/** What runs: uploads, copies and deletes on one computer, publish steps, queued pulls. */
-export type LeaveKind = 'upload' | 'copy' | 'delete' | 'publish' | 'pull';
+/** What runs: uploads, copies and deletes on one computer, publish steps, queued pulls, firewall changes of several steps. */
+export type LeaveKind = 'upload' | 'copy' | 'delete' | 'publish' | 'pull' | 'rules';
 
 /** One arming of the unload prompt: its listener answers only while `live`, so a listener the host failed to remove is inert. */
 interface Arm { live: boolean; off: () => void }

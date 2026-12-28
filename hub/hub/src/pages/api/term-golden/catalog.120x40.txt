@@ -34,7 +34,7 @@ Account                │  └────────────────�
                        │  │ Call AI from your computers, no key │
  + Rent servers        │  └─────────────────────────────────────┘
  Guide                 │  ── Set up the Hoody skill ───────────────────────────────────────────────── [Skills guide] ─
- Support             2 │  For Claude Code, Codex, Cursor or Antigravity.
+ Support             2 │  For Claude Code, Codex, Grok Build or Antigravity.
                        │   1  Install in your project with Node.js 22.20+
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

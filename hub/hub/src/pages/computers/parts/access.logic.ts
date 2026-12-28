@@ -10,12 +10,15 @@
 //     take ports only); false or an empty list is none; any other value is unknown, never shown as denied.
 //   - modeOf(rules, projectRules): 'anyone' only for the plain open document (no groups, no grants, default
 //     allow, proxy on, no hooks); 'private' only for the shut one (the same, default deny: nobody gets in by
-//     address); 'myIp' only for the exact document the drawer writes (one group MY_IP_GROUP of
-//     one IPv4 /32, allowed everything and logs, default deny); 'ips' ("Only these IPs") for a document whose every
+//     address); 'myIp' for one group of one IPv4 /32, allowed everything and logs, default deny, whatever its name (except
+//     the name the Hub gives an address of "Only these IPs"); 'ips' ("Only these IPs") for a document whose every
 //     group is one IPv4 range, each allowed everything and logs, default deny, whatever the groups are named (a
 //     list made elsewhere is read, and its names are kept: ipsOf); 'people' only for a document of the drawer's own
 //     person and key-link groups (access.picked.ts peopleOf, finished or cut short); anything else, or any rule on the computer's
-//     project (or not knowing), is 'advanced': shown, never changed here, so nothing set elsewhere is lost.
+//     project (or not knowing), is 'advanced': shown, and only ever replaced as a whole when the person asks for that
+//     (replaceBody), so nothing set elsewhere is lost unseen.
+//   - Beside each choice that closes, a group of every address may open some http and https ports: "Also open to everyone"
+//     (access.sites.ts). It is read by what it does, never by its name, and is part of the choice (`sites`).
 //   - The proxy merges the project's document under the computer's (the computer's wins, groups add up), so a
 //     project rule can let more people in than the computer's choice says: the drawer only offers its choices
 //     when the project has none.
@@ -23,6 +26,7 @@
 import { ALLOWLIST_MAX, ipv4Problem, type IpProblemCode, maskAddress, parseAllowlist } from '@core';
 import { shownText } from '@kit';
 import { type Entry, peopleOf } from './access.picked';
+import { EVERYONE_RANGE, isEveryone, RESERVED_NAMES, sameSites, type Site, siteKeys, sitePorts, sitesFromKeys, sitesGroups, splitOpen } from './access.sites';
 
 export const MY_IP_GROUP = 'hub-my-ip';
 /** The name the Hub gives a group it adds for "Only these IPs": the prefix, then the range with "-" for "." and "/". */
@@ -66,12 +70,17 @@ export interface AccessRules {
 
 export type ProjectRules = 'yes' | 'no' | 'unknown';
 export type AdvancedWhy = 'proxyOff' | 'hooks' | 'rules' | 'project' | 'projectUnknown';
-export type AccessMode = { kind: 'anyone' } | { kind: 'private' } | { kind: 'myIp'; ip: string } | { kind: 'ips'; entries: IpEntry[] } | { kind: 'people'; entries: Entry[]; unfinished: boolean; open: boolean; myIp: boolean; listLeft?: true } | { kind: 'advanced'; why: AdvancedWhy[] };
+/** `sites`: the websites open to everyone beside the choice, only when there are some. `group`: the address's group when it
+ *  has another name than the Hub's own. */
+export type AccessMode = { kind: 'anyone' } | { kind: 'private'; sites?: Site[] } | { kind: 'myIp'; ip: string; group?: string; sites?: Site[] } | { kind: 'ips'; entries: IpEntry[]; sites?: Site[] } | { kind: 'people'; entries: Entry[]; unfinished: boolean; open: boolean; myIp: boolean; listLeft?: true; sites?: Site[] } | { kind: 'advanced'; why: AdvancedWhy[] };
 
 type Raw = Record<string, unknown>;
 const rec = (v: unknown): Raw | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : null);
 const KINDS = ['ip', 'password', 'jwt', 'token'] as const;
 const V4_32 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}\/32$/;
+
+/** An IPv4 range ending in /0 holds every address, whatever stands before it ("10.0.0.0/0"). */
+const everyAddress = (range: unknown): boolean => typeof range === 'string' && /^[\d.]+\/0$/.test(range);
 
 function grantOf(v: unknown): Grant['rule'] {
   if (v === true || v === '*') return 'all';
@@ -88,9 +97,10 @@ export function rulesFrom(answer: unknown): AccessRules | null {
   if (version === null) return null;
   const groups: AccessRules['groups'] = Object.entries(rec(d.groups) ?? {}).map(([name, g]) => {
     const one = rec(g);
-    if (!one) return { name, kind: Array.isArray(g) ? 'mixed' : 'other' };
+    // Several sign-ins in one group: any of them is enough, so one address entry of everyone makes it everyone's.
+    if (!one) return Array.isArray(g) ? { name, kind: 'mixed', ...(g.some((x) => rec(x)?.type === 'ip' && everyAddress(rec(x)?.range)) ? { range: EVERYONE_RANGE } : {}) } : { name, kind: 'other' };
     const kind = one.type === 'hoody-identity' ? 'identity' : (KINDS as readonly unknown[]).includes(one.type) ? (one.type as (typeof KINDS)[number]) : 'other';
-    return kind === 'ip' && typeof one.range === 'string' ? { name, kind, range: one.range } : { name, kind };
+    return kind === 'ip' && typeof one.range === 'string' ? { name, kind, range: everyAddress(one.range) ? EVERYONE_RANGE : one.range } : { name, kind };
   });
   const grants = Object.entries(rec(d.permissions) ?? {}).map(([group, p]) => ({
     group,
@@ -220,13 +230,14 @@ export function coversIp(ranges: readonly string[], ip: string): boolean {
   });
 }
 
-/** Group names the Hub never writes as a key: `__proto__` set on an object changes its prototype instead of adding
- *  an entry, so the group would vanish from the saved document, and the proxy skips a group with any of the three.
- *  The API still keeps an old group so named. */
-const RESERVED_NAMES: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
+/** A group may open everything: every program and logs. A program named beside "*" and allowed whole says nothing new; one
+ *  refused, or allowed in part, makes it less than everything. */
+function opensAll(programs: readonly Grant[]): boolean {
+  return programs.every((x) => x.rule === 'all') && programs.some((x) => x.program === '*') && programs.some((x) => x.program === 'logs');
+}
 
 /** The entries when the document is "Only these IPs": one group or more (at most IPS_MAX), every one a single IPv4
- *  range the Hub can take (rangeOk), no range twice, each allowed exactly everything and logs, no rule for a missing
+ *  range the Hub can take (rangeOk), no range twice, each allowed everything and logs (opensAll), no rule for a missing
  *  group, everyone else kept out. The groups' names are whatever their author gave them, except a reserved name
  *  (RESERVED_NAMES): that document stays Advanced. Null for any other
  *  document. (The proxy switch and hooks are judged by the caller, as for every choice.) */
@@ -236,8 +247,7 @@ export function ipsOf(r: AccessRules): IpEntry[] | null {
   for (const g of r.groups) {
     if (g.kind !== 'ip' || RESERVED_NAMES.has(g.name) || !rangeOk(g.range) || entries.some((e) => e.group === g.name || e.range === g.range)) return null;
     const grant = r.grants.filter((x) => x.group === g.name);
-    const p = grant[0]?.programs ?? [];
-    if (grant.length !== 1 || p.length !== 2 || !p.every((x) => (x.program === '*' || x.program === 'logs') && x.rule === 'all') || p[0]?.program === p[1]?.program) return null;
+    if (grant.length !== 1 || !opensAll(grant[0]?.programs ?? [])) return null;
     entries.push({ group: g.name, range: g.range });
   }
   return entries;
@@ -277,31 +287,39 @@ export function modeOf(rules: AccessRules, project: ProjectRules): AccessMode {
   if (project === 'unknown') why.push('projectUnknown');
   if (r.proxyOff) why.push('proxyOff');
   if (r.hooks > 0) why.push('hooks');
-  const bare = r.groups.length === 0 && r.grants.length === 0;
-  const open = bare && r.allowByDefault === true;
-  const shut = bare && r.allowByDefault === false;
-  const g = r.groups[0];
-  const p = r.grants[0];
-  const mine = r.groups.length === 1 && r.grants.length === 1 && g?.name === MY_IP_GROUP && g.kind === 'ip' && typeof g.range === 'string'
-    && V4_32.test(g.range) && p?.group === MY_IP_GROUP && r.allowByDefault === false
-    && p.programs.length === 2 && p.programs.every((x) => (x.program === '*' || x.program === 'logs') && x.rule === 'all')
-    && p.programs[0]?.program !== p.programs[1]?.program;
-  const people = peopleOf(r);
-  // One "Only my IP" group alone is that choice; any other list of ranges is "Only these IPs".
-  const ips = mine ? null : ipsOf(r);
-  if (!open && !shut && !mine && !ips && !people) why.push('rules');
+  // The websites open to everyone come off first; what is left is one of the choices, or this page's choices can't hold it.
+  const split = splitOpen(r);
+  const x = split?.rest ?? r;
+  const open = x.groups.length === 0 && x.grants.length === 0 && r.allowByDefault === true && split?.sites.length === 0;
+  const shut = x.groups.length === 0 && x.grants.length === 0 && r.allowByDefault === false;
+  const g = x.groups[0];
+  const p = x.grants[0];
+  // One address alone is "Only my IP" whatever its group is called, except under the name the Hub gives an address of
+  // "Only these IPs": there the person typed it as a list.
+  const mine = x.groups.length === 1 && x.grants.length === 1 && g?.kind === 'ip' && typeof g.range === 'string'
+    && V4_32.test(g.range) && p?.group === g.name && r.allowByDefault === false && !RESERVED_NAMES.has(g.name)
+    && g.name !== ipGroupName(g.range) && opensAll(p.programs);
+  const people = split ? peopleOf(r) : null;
+  const ips = mine ? null : ipsOf(x);
+  if (!split || (!open && !shut && !mine && !ips && !people)) why.push('rules');
   if (why.length) return { kind: 'advanced', why };
-  if (people) return { kind: 'people', ...people };
-  if (mine && g?.range) return { kind: 'myIp', ip: g.range.slice(0, -3) };
-  if (ips) return { kind: 'ips', entries: ips };
-  return shut ? { kind: 'private' } : { kind: 'anyone' };
+  const sites = split?.sites.length ? { sites: split.sites } : {};
+  if (people) return { kind: 'people', ...people, ...sites };
+  if (mine && g?.range) return { kind: 'myIp', ip: g.range.slice(0, -3), ...(g.name === MY_IP_GROUP ? {} : { group: g.name }), ...sites };
+  if (ips) return { kind: 'ips', entries: ips, ...sites };
+  return shut ? { kind: 'private', ...sites } : { kind: 'anyone' };
 }
+
+/** The ranges a mode lets in when it is one of the two address choices; none otherwise. */
+export const rangesIn = (m: AccessMode | null): string[] => (m?.kind === 'ips' ? m.entries.map((e) => e.range) : m?.kind === 'myIp' ? [`${m.ip}/32`] : []);
+/** The websites a choice leaves open to everyone. */
+export const sitesIn = (m: AccessMode): Site[] => ('sites' in m && m.sites ? m.sites : []);
 
 // ---- the plain summary the drawer shows (no AI), and the snapshot an Agent conversation is started with ----
 
 /** One summary sentence: a strings key (AccessDrawer.strings.en.json `sum.*`) and its values. */
 export interface SumLine {
-  key: 'sum.ownLead' | 'sum.anyone' | 'sum.anyoneGroups' | 'sum.only' | 'sum.nobody' | 'sum.noDefault' | 'sum.off' | 'sum.offProject' | 'sum.projectToo' | 'sum.projectUnknown' | 'sum.hooks';
+  key: 'sum.ownLead' | 'sum.anyone' | 'sum.anyoneGroups' | 'sum.only' | 'sum.nobody' | 'sum.sites' | 'sum.restIps' | 'sum.restGroups' | 'sum.restNobody' | 'sum.mixed' | 'sum.noDefault' | 'sum.off' | 'sum.offProject' | 'sum.projectToo' | 'sum.projectUnknown' | 'sum.hooks';
   vars?: Record<string, string | number>;
 }
 
@@ -319,7 +337,19 @@ export function summaryOf(r: AccessRules, project: ProjectRules, subject: 'compu
   if (computer && project !== 'no') out.push({ key: 'sum.ownLead' });
   if (r.proxyOff) out.push({ key: computer ? 'sum.off' : 'sum.offProject' });
   else if ((computer ? defaultOf(r, project) : r.allowByDefault) === true) out.push({ key: r.groups.length ? 'sum.anyoneGroups' : 'sum.anyone' });
-  else if (r.allowByDefault === false) {
+  else if (r.allowByDefault === false && r.groups.some((g) => g.range === EVERYONE_RANGE)) {
+    // Somebody is everyone: never "only members of ... everyone else is kept out". A choice with open websites says both
+    // halves; any other such document is read in its rows.
+    const m = modeOf({ ...r, hooks: 0 }, 'no');
+    const sites = sitesIn(m);
+    if (sites.length === 0) out.push({ key: 'sum.mixed' });
+    else {
+      out.push({ key: 'sum.sites', vars: { ports: sites.map(sitePorts).join(', ') } });
+      out.push(m.kind === 'myIp' || m.kind === 'ips' ? { key: 'sum.restIps', vars: { ips: rangesIn(m).map(shownRange).join(', ') } }
+        : m.kind === 'people' ? { key: 'sum.restGroups', vars: { groups: r.groups.filter((g) => !isEveryone(g)).map((g) => maskAddress(g.name)).join(', ') } }
+        : { key: 'sum.restNobody' });
+    }
+  } else if (r.allowByDefault === false) {
     const names = r.groups.map((g) => maskAddress(g.name));
     out.push(names.length ? { key: 'sum.only', vars: { groups: names.join(', '), count: names.length } } : { key: 'sum.nobody' });
   } else out.push({ key: 'sum.noDefault' });
@@ -362,7 +392,7 @@ function docLines(r: AccessRules): string[] {
   for (const g of r.groups) {
     const grant = r.grants.find((x) => x.group === g.name);
     const opens = !grant ? 'nothing granted' : grant.programs.length ? grant.programs.map(grantText).join('; ') : 'nothing';
-    lines.push(`  group ${q(g.name)}: ${KIND_TEXT[g.kind]}${g.kind === 'ip' && g.range ? ` ${q(g.range)}` : ''}; may open: ${opens}`);
+    lines.push(`  group ${q(g.name)}: ${KIND_TEXT[g.kind]}${g.range ? ` ${q(g.range)}` : ''}; may open: ${opens}`);
   }
   for (const grant of r.grants) {
     if (!r.groups.some((g) => g.name === grant.group)) lines.push(`  rule for undefined group ${q(grant.group)}: ${grant.programs.map(grantText).join('; ') || 'nothing'}`);
@@ -389,9 +419,10 @@ const MODE_TEXT: Record<AccessMode['kind'], string> = {
   anyone: 'Anyone with the address', myIp: 'Only my IP', ips: 'Only these IPs (the address ranges listed in the document)', private: 'Private (nobody by address)', people: 'Only people or key links picked in the Permissions tab (password sign-in, or a key in the link)', advanced: 'Rules set outside the Hub',
 };
 
+const modeText = (m: AccessMode): string => MODE_TEXT[m.kind] + (sitesIn(m).length ? `, and open to everyone: ${sitesIn(m).map((s) => `${s.program} ${sitePorts(s)}`).join(', ')}` : '');
+
+/** One computer's access, for a chat that starts on that computer: it is "this computer" there, never its name. */
 export interface SnapshotOf {
-  /** The computer's shown name (author text: quoted, ids masked). */
-  name: string;
   rules: AccessRules;
   project: ProjectRules;
   /** The project's own document when it was read; undefined when not read. */
@@ -402,8 +433,8 @@ export interface SnapshotOf {
 export function snapshotOf(x: SnapshotOf, max = SNAPSHOT_MAX): { text: string; left: number } {
   const mode = modeOf(x.rules, x.project);
   const head = [
-    `Access rules of computer ${q(x.name)} (who can open its programs, such as terminal, files and screen, through their web addresses).`,
-    `The Hub reads this as: ${MODE_TEXT[mode.kind]}.`,
+    `Access rules of this computer (who can open its programs, such as terminal, files and screen, through their web addresses).`,
+    `The Hub reads this as: ${modeText(mode)}.`,
     ...HOW_RULES,
     'Computer document:',
   ];
@@ -433,7 +464,7 @@ const OWN_TEXT: Record<ProjectSnapshotComputer['own'], string> = {
 export function projectSnapshotOf(name: string, rules: AccessRules, computers: readonly ProjectSnapshotComputer[], max = SNAPSHOT_MAX): { text: string; left: number } {
   const lines = [
     `Access rules of project ${q(name)}: every computer in it inherits them, now and later, in every realm.`,
-    `The Hub reads this as: ${MODE_TEXT[modeOf({ ...rules, hooks: 0 }, 'no').kind]}.`,
+    `The Hub reads this as: ${modeText(modeOf({ ...rules, hooks: 0 }, 'no'))}.`,
     ...HOW_RULES,
     'Project document:',
     ...projectDocLines(rules),
@@ -459,7 +490,7 @@ export function realmSnapshotOf(items: readonly RealmItem[], skipped = 0, max = 
       lines.push(`Computer ${q(it.name)}: rules could not be read.`);
       continue;
     }
-    lines.push(`Computer ${q(it.name)}: ${MODE_TEXT[modeOf(it.rules, it.project).kind]}; project rules: ${it.project === 'yes' ? 'yes' : it.project === 'no' ? 'no' : 'unknown'}`, ...docLines(it.rules));
+    lines.push(`Computer ${q(it.name)}: ${modeText(modeOf(it.rules, it.project))}; project rules: ${it.project === 'yes' ? 'yes' : it.project === 'no' ? 'no' : 'unknown'}`, ...docLines(it.rules));
   }
   // Said outside the cut, so a long document never hides how many computers were not read at all.
   return bounded(lines, skipped > 0 ? [`${skipped} more computer${skipped === 1 ? '' : 's'} not read (left out to keep this short).`] : [], max);
@@ -669,31 +700,109 @@ export function changeStart(request: string, x: SnapshotOf, room: number): Agent
 
 // ---- the write: only from a document the drawer can read whole, and proved by a fresh read ----
 
-/** What the drawer can write: the documents it understands. `ranges`: canonical IPv4 CIDR (parseIps). */
-export type Want = { kind: 'anyone' } | { kind: 'private' } | { kind: 'myIp'; ip: string } | { kind: 'ips'; ranges: string[] };
+/** What the drawer can write: the documents it understands. `ranges`: canonical IPv4 CIDR (parseIps). `sites`: the websites
+ *  that stay open to everyone. 'people': the same people and key links, with another list of websites. 'restore': the
+ *  rules from before a replacement, named by what they read as (rulesPrint). */
+export type Want = { kind: 'anyone' } | { kind: 'private'; sites?: Site[] } | { kind: 'myIp'; ip: string; sites?: Site[] } | { kind: 'ips'; ranges: string[]; sites?: Site[] } | { kind: 'people'; sites: Site[] } | { kind: 'restore'; print: string };
+/** The choices that close the computer (or a project's computers) and are written from the choice alone. */
+export type ClosingWant = Extract<Want, { kind: 'private' | 'myIp' | 'ips' }>;
 /** One IPv4 address (the only kind an access rule can take for Only my IP). */
 export const V4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
 
 /** The whole document to PUT for `want`, or null when the drawer must not write: the current document is not one
- *  of its own three (anything set elsewhere would be lost: groups, grants, hooks, the proxy off, any project
+ *  of its own (anything set elsewhere would be lost: groups, grants, hooks, the proxy off, any project
  *  rule), it names no project, or the address is not one IPv4 address. The stored enable_proxy is kept as is
- *  (unset stays unset). Never a credential: the three documents carry none. */
-export function bodyFor(r: AccessRules, mode: AccessMode, want: Want, container: string): Record<string, unknown> | null {
+ *  (unset stays unset). Never a credential, except for 'people': its groups' passwords and keys are in `stored`, the
+ *  API's own answer read for this one write, and are sent back as they came. */
+export function bodyFor(r: AccessRules, mode: AccessMode, want: Want, container: string, stored?: unknown): Record<string, unknown> | null {
   // The people-and-keys document may hold many groups: every one is the drawer's own (peopleOf), so none is lost.
-  // "Only these IPs" likewise: every group is one of its ranges (ipsOf), shown in the list the person edits.
-  if (mode.kind === 'advanced' || r.hooks > 0 || r.proxyOff || (mode.kind !== 'people' && mode.kind !== 'ips' && (r.groups.length > 1 || r.grants.length > 1)) || !r.project) return null;
-  if (!/^[0-9a-f]{24}$/.test(container)) return null;
-  if (want.kind === 'myIp' && !V4.test(want.ip)) return null;
+  // "Only these IPs" likewise: every group is one of its ranges (ipsOf), shown in the list the person edits. So are the
+  // groups that open websites to everyone (splitOpen).
+  const split = splitOpen(r);
+  if (mode.kind === 'advanced' || r.hooks > 0 || r.proxyOff || !split || (mode.kind !== 'people' && mode.kind !== 'ips' && (split.rest.groups.length > 1 || split.rest.grants.length > 1)) || !r.project) return null;
+  if (!/^[0-9a-f]{24}$/.test(container) || want.kind === 'restore') return null;
   const head = { project: r.project, computer: container, ...(r.proxy === true ? { enable_proxy: true } : {}) };
-  if (want.kind === 'ips') {
-    const g = ipsGroups(r, want.ranges);
-    return g ? { ...head, ...g, default: 'deny' } : null;
+  if (want.kind === 'people') return mode.kind === 'people' && !mode.unfinished ? peopleBody(r, want.sites, head, stored) : null;
+  if (want.kind === 'anyone') return { ...head, groups: {}, permissions: {}, default: 'allow' };
+  return closedBody(r, want, head, mode.kind === 'myIp' && mode.ip === (want.kind === 'myIp' ? want.ip : null) ? mode.group : undefined);
+}
+
+/** The document of a choice that closes, over rules `r` (whose group names it keeps where it holds the same thing), under
+ *  `head`; null when an address, a range or a port is not one a rule can name. `keep`: the name of the group that already
+ *  holds the address of Only my IP. */
+export function closedBody(r: AccessRules, want: ClosingWant, head: Record<string, unknown>, keep: string = MY_IP_GROUP): Record<string, unknown> | null {
+  if (want.kind === 'myIp' && !V4.test(want.ip)) return null;
+  // '*' never covers logs at the edge, so the drawer's own rule names logs too.
+  const base = want.kind === 'ips' ? ipsGroups(r, want.ranges)
+    : want.kind === 'myIp' ? { groups: { [keep]: { type: 'ip', range: `${want.ip}/32` } }, permissions: { [keep]: { '*': true, logs: true } } }
+    : { groups: {}, permissions: {} };
+  const open = base && sitesGroups(r, want.sites ?? [], Object.keys(base.groups));
+  return base && open ? { ...head, groups: { ...base.groups, ...open.groups }, permissions: { ...base.permissions, ...open.permissions }, default: 'deny' } : null;
+}
+
+/** The people document with another list of open websites, from the API's own answer `stored`: null unless that answer
+ *  reads as exactly the rules `r` the person was shown, at the same version. */
+function peopleBody(r: AccessRules, sites: readonly Site[], head: Record<string, unknown>, stored: unknown): Record<string, unknown> | null {
+  const d = rec(stored);
+  const read = rulesFrom({ data: d });
+  if (!d || !read || read.version !== r.version || rulesPrint(read) !== rulesPrint(r)) return null;
+  const kept = new Set(r.groups.filter((g) => !isEveryone(g)).map((g) => g.name));
+  const open = sitesGroups(r, sites, [...kept]);
+  if (!open) return null;
+  const only = (v: unknown) => Object.fromEntries(Object.entries(rec(v) ?? {}).filter(([name]) => kept.has(name)));
+  return { ...head, groups: { ...only(d.groups), ...open.groups }, permissions: { ...only(d.permissions), ...open.permissions }, default: 'deny' };
+}
+
+/** "Replace these rules": the choice alone, over rules this page's choices can't hold. Nothing of them is kept, their group
+ *  names included; addresses that were switched off are on again. Null as for closedBody, or for a kind no
+ *  replacement offers. */
+export function replaceBody(r: AccessRules, want: Want, ids: { project: string; computer?: string }): Record<string, unknown> | null {
+  const head = { ...ids, ...(r.proxyOff || r.proxy === true ? { enable_proxy: true } : {}) };
+  if (want.kind === 'anyone') return { ...head, groups: {}, permissions: {}, default: 'allow' };
+  if (want.kind === 'people' || want.kind === 'restore') return null;
+  return closedBody({ ...r, groups: [], grants: [] }, want, head);
+}
+
+/** A stored document as it goes back by PUT: whole, credentials and hooks included, without the fields the API sets itself.
+ *  Null when the answer holds none. */
+export function restoreBody(stored: unknown): Record<string, unknown> | null {
+  const d = rec(stored);
+  if (!d || !rec(d.groups) || !rec(d.permissions)) return null;
+  return Object.fromEntries(['project', 'computer', 'groups', 'permissions', 'default', 'enable_proxy', 'hooks'].filter((k) => d[k] !== undefined && d[k] !== null).map((k) => [k, d[k]]));
+}
+
+/** What rules read as, as a short print: the same for the same groups, rules, default, switch and hooks at any version. It
+ *  names nothing and holds no credential. */
+export function rulesPrint(r: AccessRules): string {
+  const text = JSON.stringify([r.groups.map((g) => [g.name, g.kind, g.range ?? null]).sort(), r.grants.map((g) => [g.group, g.programs.map((p) => [p.program, p.rule, p.spec ?? null]).sort()]).sort(), r.allowByDefault, r.inherits === true, r.proxy, r.hooks]);
+  let a = 0x811c9dc5;
+  let b = 0x01000193;
+  for (let i = 0; i < text.length; i++) {
+    a = Math.imul(a ^ text.charCodeAt(i), 0x01000193) >>> 0;
+    b = Math.imul(b + text.charCodeAt(i), 0x85ebca6b) >>> 0;
   }
-  if (want.kind === 'myIp') {
-    // '*' never covers logs at the edge, so the drawer's own rule names logs too.
-    return { ...head, groups: { [MY_IP_GROUP]: { type: 'ip', range: `${want.ip}/32` } }, permissions: { [MY_IP_GROUP]: { '*': true, logs: true } }, default: 'deny' };
-  }
-  return { ...head, groups: {}, permissions: {}, default: want.kind === 'anyone' ? 'allow' : 'deny' };
+  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
+}
+
+/** A choice as readsAs compares it. */
+export function asRead(w: Exclude<Want, { kind: 'restore' }> | { kind: 'none' }): { kind: string; ip?: string; ips?: readonly string[]; sites?: readonly Site[] } {
+  return {
+    kind: w.kind,
+    ...(w.kind === 'myIp' ? { ip: w.ip } : {}),
+    ...(w.kind === 'ips' ? { ips: w.ranges } : {}),
+    ...('sites' in w && w.sites ? { sites: w.sites } : {}),
+  };
+}
+
+/** What a held write records of its choice (never a credential): the kind, and what tells it from another of its kind. */
+export function wantIdentity(w: Exclude<Want, { kind: 'restore' }> | { kind: 'restore'; print: string } | { kind: 'none' }): Record<string, unknown> {
+  return {
+    want: w.kind,
+    ...(w.kind === 'myIp' ? { ip: w.ip } : {}),
+    ...(w.kind === 'ips' ? { ips: [...w.ranges].sort() } : {}),
+    ...(w.kind === 'restore' ? { print: w.print } : {}),
+    ...('sites' in w && w.sites?.length ? { sites: siteKeys(w.sites) } : {}),
+  };
 }
 
 /** One write's variables (data.ts `access`): the computer, what was asked, the version it was made against and
@@ -750,6 +859,10 @@ export interface WriteIdentity {
   ip?: string;
   /** "Only these IPs": the ranges sent, sorted. */
   ips?: string[];
+  /** The websites left open to everyone (siteKeys); absent when there are none. */
+  sites?: string[];
+  /** 'restore': what the rules put back read as (rulesPrint). */
+  print?: string;
   from: number;
 }
 
@@ -758,13 +871,16 @@ export function heldRanges(v: unknown): string[] | null {
   return Array.isArray(v) && v.every((x) => typeof x === 'string') ? (v as string[]) : null;
 }
 
-/** The rules read as what a write asked for: the same choice, and for the two address choices the same address or
- *  exactly the same set of ranges (one more or one fewer is not what was asked). */
-export function readsAs(m: AccessMode, want: { kind: string; ip?: string | undefined; ips?: readonly string[] | null | undefined }): boolean {
-  if (m.kind !== want.kind) return false;
-  if (m.kind === 'myIp') return m.ip === want.ip;
-  if (m.kind === 'ips') return !!want.ips && sameRanges(m.entries.map((e) => e.range), want.ips);
-  return true;
+/** The rules read as what a write asked for: the same choice, for the two address choices the same address or
+ *  exactly the same set of ranges (one more or one fewer is not what was asked; one address alone is the same thing in
+ *  either choice), and the same websites open to everyone. */
+export function readsAs(m: AccessMode, want: { kind: string; ip?: string | undefined; ips?: readonly string[] | null | undefined; sites?: readonly Site[] | null | undefined }): boolean {
+  if (m.kind === 'advanced' || !sameSites(sitesIn(m), want.sites ?? [])) return false;
+  if (want.kind === 'myIp' || want.kind === 'ips') {
+    const ranges = want.kind === 'ips' ? want.ips : want.ip === undefined ? null : [`${want.ip}/32`];
+    return (m.kind === 'myIp' || m.kind === 'ips') && !!ranges && sameRanges(rangesIn(m), ranges);
+  }
+  return m.kind === want.kind;
 }
 
 /**
@@ -799,5 +915,5 @@ export function writeVerdict(identity: unknown, answers: readonly (readonly unkn
   if (!r) return undefined;
   const want = i.want;
   const rules = r;
-  return ifMatchVerdict(i.from, rules.version, () => typeof want === 'string' && readsAs(modeOf(rules, 'no'), { kind: want, ip: i.ip, ips: heldRanges(i.ips) }));
+  return ifMatchVerdict(i.from, rules.version, () => typeof want === 'string' && (want === 'restore' ? rulesPrint(rules) === i.print : readsAs(modeOf(rules, 'no'), { kind: want, ip: i.ip, ips: heldRanges(i.ips), sites: sitesFromKeys(i.sites ?? []) })));
 }

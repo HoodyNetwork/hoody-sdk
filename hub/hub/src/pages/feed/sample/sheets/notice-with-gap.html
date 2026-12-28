@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" data-sheet>
+<head>
+<meta charset="utf-8">
+<title>Bicycle workshop</title>
+<style>
+  html { margin: 0; padding: 0; background: #888; }
+  body {
+    margin: 0;
+    width: 794px;
+    height: 1123px;
+    box-sizing: border-box;
+    padding: 48px 52px;
+    overflow: hidden;
+    background: #f6ecd6;
+    color: #1d2a44;
+    font-family: Arial, Helvetica, sans-serif;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .top {
+    background: #d8402a;
+    color: #f6ecd6;
+    margin: -48px -52px 0;
+    padding: 48px 52px 148px;
+    box-sizing: border-box;
+    position: relative;
+  }
+  h1 {
+    margin: 0;
+    font-size: 112px;
+    line-height: 0.88;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -2px;
+    width: 690px;
+  }
+  .sub {
+    margin: 22px 0 0;
+    font-size: 24px;
+    font-weight: bold;
+    width: 310px;
+    line-height: 1.15;
+  }
+  svg.art {
+    position: absolute;
+    right: 20px;
+    bottom: 16px;
+    width: 400px;
+    height: 250px;
+  }
+  .prices {
+    margin-top: 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 5px solid #1d2a44;
+    padding-bottom: 4px;
+  }
+  .row .n { font-size: 38px; font-weight: bold; white-space: nowrap; }
+  .row .p { font-size: 74px; font-weight: 900; color: #d8402a; line-height: 1; white-space: nowrap; text-align: right; }
+  .row .p small { font-size: 22px; color: #1d2a44; font-weight: bold; display: block; white-space: nowrap; text-align: right; }
+  .guar {
+    margin-top: 22px;
+    background: #1d2a44;
+    color: #f6ecd6;
+    padding: 14px 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .guar span { font-size: 38px; font-weight: bold; width: 380px; line-height: 1.05; }
+  mark {
+    background: #f2b632;
+    color: #1d2a44;
+    font-size: 120px;
+    font-weight: 900;
+    line-height: 1;
+    padding: 0 40px;
+    border-radius: 12px;
+  }
+  .info {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    font-size: 21px;
+    line-height: 1.35;
+  }
+  .info b { font-size: 24px; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <h1>Bicycle workshop</h1>
+    <p class="sub">Old bicycles repaired. Bring yours.</p>
+    <svg class="art" viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="80" cy="170" r="65" fill="none" stroke="#f6ecd6" stroke-width="14"/>
+      <circle cx="320" cy="170" r="65" fill="none" stroke="#f6ecd6" stroke-width="14"/>
+      <circle cx="80" cy="170" r="10" fill="#f2b632"/>
+      <circle cx="320" cy="170" r="10" fill="#f2b632"/>
+      <path d="M80 170 L160 170 L130 90 Z M160 170 L250 90 L130 90 M250 90 L320 170 M160 170 L250 90" fill="none" stroke="#1d2a44" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M250 90 L240 55 M215 50 L265 50 M130 90 L122 65 M105 62 L145 62" fill="none" stroke="#1d2a44" stroke-width="14" stroke-linecap="round"/>
+      <circle cx="160" cy="170" r="20" fill="#f2b632" stroke="#1d2a44" stroke-width="8"/>
+    </svg>
+  </div>
+
+  <div class="prices">
+    <div class="row"><span class="n">Tune-up</span><span class="p">45 euro</span></div>
+    <div class="row"><span class="n">Flat tyre</span><span class="p">12 euro</span></div>
+    <div class="row"><span class="n">Chain and sprocket</span><span class="p">38 euro <small>plus parts</small></span></div>
+  </div>
+
+  <div class="guar">
+    <span>Guarantee on repairs:</span>
+    <mark>?</mark>
+  </div>
+
+  <div class="info">
+    <div>
+      <b>Tuesday to Friday</b> 14:00 to 18:00<br>
+      <b>Saturday</b> 10:00 to 13:00
+    </div>
+    <div style="text-align:right; width:280px;">
+      <b>Hafen street 12,</b><br>in the yard behind the bakery
+    </div>
+  </div>
+</body>
+</html>

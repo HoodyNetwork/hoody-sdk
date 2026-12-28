@@ -1,0 +1,52 @@
+/* PictureTiles (data/PictureTiles.tsx): tiles of one size, as many per line as fit (two on a phone); the picture's box keeps one
+   shape whether it holds a picture or an icon, so the names of one line stand level. */
+.grid {
+  display: grid;
+
+  /* auto-fill: tiles keep one size; spare tracks keep one or two pictures from stretching across the row. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  gap: var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  display: grid;
+  gap: var(--sp-1);
+  align-content: start;
+  justify-items: start;
+  min-inline-size: 0;
+  font: var(--t-small);
+}
+
+.face {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  aspect-ratio: 3 / 2;
+  overflow: clip;
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-1);
+  background: var(--hx-fill);
+  color: var(--hx-muted);
+}
+
+.face > img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.name {
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
+  overflow-wrap: anywhere;
+}
+
+/* A name that is a press breaks as any other name: a text button by itself keeps its words on one line. */
+.name > [data-text-button] {
+  text-align: start;
+  white-space: normal;
+}

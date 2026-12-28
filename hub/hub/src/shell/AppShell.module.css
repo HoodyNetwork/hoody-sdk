@@ -71,6 +71,9 @@
 .main {
   --shell-fab-room: 0px;
 
+  /* For a page that scrolls nothing itself but has parts that end where the top bar ends (the Board): the same room. */
+  --shell-scrollbar-room: stable;
+
   position: relative;
   grid-area: main;
   min-width: 0;
@@ -90,6 +93,11 @@
      look says their size, their repeat and whether they scroll with the page. They take no room: nothing on the page
      moves with them or without them. The page's ground (.shell) shows until the picture has loaded. */
   background: var(--page-wallpaper);
+}
+
+/* A detail alone in the window (kit ListDetailPage `focused`) scrolls inside itself: no room is kept beside it. */
+.main:has([data-detail-alone]) {
+  scrollbar-gutter: auto;
 }
 
 .main:focus-visible {
@@ -346,6 +354,7 @@
     /* With a fixed page action at its full width, stop the scrollport at its top edge. End padding
        alone lets the button cover actions halfway through a collection. */
     --shell-fab-room: var(--shell-fab-reserve, 0px);
+    --shell-scrollbar-room: auto;
 
     /* No kept scrollbar room on a phone-width window (the shell's phone layout, AppShell.tsx `phone`): the stable
        gutter of the base rule lines the top bar's end up with the content's on the desktop layout, but here the bar's
@@ -420,6 +429,14 @@
 
   /* Nothing scrolls here, so no scrollbar room either: the canvas runs edge to edge. */
   scrollbar-gutter: auto;
+}
+
+/* A canvas page that is no canvas to look at but a page with edges (data-canvas-edges, the Feed) keeps that room as every
+   other page does, so its end is the top bar's end. Not on a phone, where no page keeps it (.main above). */
+@media (width >= 768px) {
+  .canvas:has([data-canvas-edges]) {
+    scrollbar-gutter: stable;
+  }
 }
 
 /* Printed on paper narrower than a tablet from a wider window: Firefox prints a copy in which no script runs, so the

@@ -30,10 +30,10 @@ Account                │                                         ✗ Letters, 
  Keys and tokens       │ Where it runs                             (•) SG Singapore · 16 dedicated cores · 64 GB RAM… █
  API                   │                                               Swift Otter                                    █
  Notifications      26 │                                                                                              █
- Account               │ Project and realm                        │ █ Home base ▾                                     █
-                       │ Project access rules apply.              [+ New project in this realm]                       █
- + Rent servers        │                                          Realm  █   Personal                                 █
- Guide                 │                                                 Added automatically                          █
+ Account               │ Project and realm                        │ █ Home base ▾                                     ▀
+                       │ Project access rules apply.              [+ New project in this realm]
+ + Rent servers        │                                          Realm  █   Personal
+ Guide                 │                                                 Added automatically
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ Check the computer name                                                   [Cancel]  Make copy

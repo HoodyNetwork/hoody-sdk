@@ -6,6 +6,7 @@ export default definePage({
   id: 'account',
   path: '/account',
   title: 'title',
+  art: 'shield',
   description:
     'Your account: your name and email address, sign-in sessions and security history, two-factor sign-in, SSH keys and the passcode lock of this browser.',
   nav: { group: 'account', order: 50, icon: 'hoody-account', label: 'nav' },

@@ -34,4 +34,8 @@ describe('definePage searchHide', () => {
   it('refuses one without', () => {
     expect(() => definePage({ ...base, searchHide: { load: 'nope' } } as never)).toThrow(/bad searchHide/);
   });
+  it('takes a searchFind with a load function, and refuses one without', () => {
+    expect(definePage({ ...base, searchFind: { load: async () => ({ default: () => null }) } }).searchFind).toBeDefined();
+    expect(() => definePage({ ...base, searchFind: { load: 'nope' } } as never)).toThrow(/bad searchFind/);
+  });
 });

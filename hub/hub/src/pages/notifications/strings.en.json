@@ -201,7 +201,7 @@
   "faq.email.q": "Will I be told when the Hub is closed?",
   "faq.email.a": "Only by email, to your **verified address**. Get notified shows which notices are emailed; some have a switch on the Account page.",
   "faq.iphone.q": "How do I get alerts on an iPhone or iPad?",
-  "faq.iphone.a": "Try the Hub as a web app (**iOS 16.4 or newer**):\n\n1. In Safari, tap Share, then Add to Home Screen.\n2. Turn on Open as Web App if shown. Tap Add.\n3. Open the Hub from its new icon.\n4. Press Turn on browser alerts.",
+  "faq.iphone.a": "Try the Hub as a web app (**iOS 16.4 or newer**):\n\n1. In Safari, tap Share (if you don't see it, open the menu beside the address first), then Add to Home Screen (if you don't see it, tap View More first).\n2. Turn on Open as Web App if shown. Tap Add.\n3. Open the Hub from its new icon.\n4. Press Turn on browser alerts.",
   "faq.android.q": "How do I get alerts on Android?",
   "faq.android.a": "Chrome on Android **can't show alerts** from the Hub, installed or not.",
   "an.lead": "Notices Hoody sent you about one of your servers. Read them and reply here.",

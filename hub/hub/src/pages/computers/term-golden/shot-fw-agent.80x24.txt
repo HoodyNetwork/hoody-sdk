@@ -11,14 +11,14 @@
                                                                               █
  What the Agent reads                                                         █
                                                                        [copy]
-  This is about the firewall of atlas; its rules are below. Change rules only
-  with your tools, which ask me to approve each change. A rule has no id: it
-  is named by its fields, and the first rule that matches is the one changed.
-  A block on a Hoody port can cut atlas off from the Hub: say so before
-  suggesting one. SSH from Hoody does not pass through this firewall. If you
-  are not sure what I mean, ask.
+  This is about the firewall of this computer; its rules are below. Change
+  rules only with your tools, which ask me to approve each change. A rule has
+  no id: it is named by its fields, and the first rule that matches is the
+  one changed. A block on a Hoody port can cut this computer off from the
+  Hub: say so before suggesting one. SSH from Hoody does not pass through
+  this firewall. If you are not sure what I mean, ask.
 
-  Firewall of the computer atlas. Evaluation (from the Hoody API): drop
-  (Block) and reject (Refuse) rules apply before allow rules whatever their
+  Firewall of this computer. Evaluation (from the Hoody API): drop (Block)
+  and reject (Refuse) rules apply before allow rules whatever their order,
  ──────────────────────────────────────────────────────────────────────────────
                                                  [Close]   ✦ Send to the Agent

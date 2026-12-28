@@ -23,8 +23,9 @@
 // so a chat opened from All realms reads and changes its settings in its own realm.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { agent, capture, onBump, providers, type Target } from '@core';
+import { onLiveEnded } from './useLiveSession';
 
-export type FieldState = { kind: 'running' | 'done' | 'pending' | 'failed' | 'not_sent'; code?: string; change: agent.FieldValue } | null;
+export type FieldState = { kind: 'running' | 'done' | 'pending' | 'failed' | 'not_sent'; code?: string; details?: providers.Outcome['details']; change: agent.FieldValue } | null;
 
 export interface AgentData {
   /** loading: the reads are out; failed: the catalogue read failed (rows show what is known). */
@@ -135,8 +136,11 @@ const EMPTY: State = {
 };
 
 /** `session`: the conversation, or null for a draft. `realm`: the conversation's realm as its link names it ('global' or
- *  its id, never a display name): every agent call carries it, and it is part of an unproven change's key. */
-export function useAgentSettings(target: Target | null, session: string | null, claudeCode: boolean, realm = ''): AgentData {
+ *  its id, never a display name): every agent call carries it, and it is part of an unproven change's key.
+ *  `level`: only the conversation's thinking level is wanted (the message box, on every open chat). The conversation is read first, then
+ *  only what the levels of its model stand on: the computer's plans for a chat on one, else the catalogue, and not even that when the host
+ *  has it already ('given'). */
+export function useAgentSettings(target: Target | null, session: string | null, claudeCode: boolean, realm = '', level?: 'read' | 'given'): AgentData {
   const where = target ? `${target.project.id}|${target.container.id}|${target.container.server_name ?? ''}` : '';
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `where` and the realm are the target's identity
   const apis = useMemo(() => (target ? { p: providers.providersApi(target), a: agent.agentApi(target, realm || undefined) } : null), [where, realm]);
@@ -200,12 +204,13 @@ export function useAgentSettings(target: Target | null, session: string | null, 
   const read = (force = false) => {
     if (!apis || (running.current && !force)) return;
     const g = start(claudeCode || !!session);
-    setSt((x) => ({ ...x, phase: 'loading', catalogueReading: true }));
-    const catalogue = apis.p.catalogue().then((r) => {
+    setSt((x) => ({ ...x, phase: 'loading', catalogueReading: level === undefined }));
+    const readCatalogue = () => apis.p.catalogue().then((r) => {
       if (current(g)) setSt((x) => ({ ...x, phase: r.ok ? 'done' : 'failed', cat: r.ok ? r.body : null, catError: r.ok ? null : r.err, catalogueReading: false }));
     });
+    const catalogue = level === undefined ? readCatalogue() : null;
     const others: Promise<unknown>[] = [];
-    if (claudeCode) others.push(readClaudeSet(g));
+    if (claudeCode && level === undefined) others.push(readClaudeSet(g));
     // A read that began before the conversation's attempt changed (another mount's change settled meanwhile) may show
     // the value from before it: it is read again once this operation ends, never shown.
     const k = keyRef.current;
@@ -217,6 +222,9 @@ export function useAgentSettings(target: Target | null, session: string | null, 
         if (!current(g) || r.stale) return;
         if (epochOf(k) !== ep) again = true;
         else setSt(settingsFrom(r));
+        if (level === undefined || again || !r.settings) return;
+        if (r.settings.backend !== 'hoody') return readClaudeSet(g);
+        return level === 'read' ? readCatalogue() : undefined;
       }));
     }
     // Without the catalogue the operation is no longer holding what does not depend on it.
@@ -228,6 +236,8 @@ export function useAgentSettings(target: Target | null, session: string | null, 
       const changed = epochOf(k) !== ep;
       unwatch();
       end(g);
+      // Without the catalogue's read nothing else ends the loading.
+      if (mineNow && level !== undefined) setSt((x) => (x.phase === 'loading' ? { ...x, phase: 'done' } : x));
       if (mineNow && (again || changed) && keyRef.current === k) read();
     };
     void Promise.all([catalogue, ...others]).then(done, done);
@@ -254,7 +264,7 @@ export function useAgentSettings(target: Target | null, session: string | null, 
       claudeGen.current += 1;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read is this render's; the Api, conversation and account decide
-  }, [apis, session, claudeCode, account]);
+  }, [apis, session, claudeCode, account, level]);
 
   // A change another mount had in flight was settled (its read-back or its refusal): read the conversation again. One
   // this mount runs settles itself (`mine`: the key and operation it runs under), but only while that operation is still
@@ -272,6 +282,17 @@ export function useAgentSettings(target: Target | null, session: string | null, 
     if (!running.current) read();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read is this render's; it follows the store's attempt
   }, [inFlight]);
+
+  // The chat's model was changed (Details → Session): the levels in the message box are the new model's. A read that is out then may
+  // still show the old one, so it is told, and reads once more at its end. Details reads again by itself.
+  const readNow = useRef(read);
+  readNow.current = read;
+  useEffect(() => (level === undefined ? undefined : onLiveEnded((k) => {
+    if (k !== keyRef.current) return;
+    const out = epochs.get(k);
+    if (running.current && out) out.n = ++epochSeq;
+    else readNow.current();
+  })), [level]);
 
   const setField = (field: agent.Field, fs: FieldState) => setSt((x) => ({ ...x, fields: { ...x.fields, [field]: fs } }));
 
@@ -323,7 +344,7 @@ export function useAgentSettings(target: Target | null, session: string | null, 
         // A definite refusal: nothing changed, the attempt is settled.
         settle(k, a, null);
         if (!here(g, k)) return;
-        setField(change.field, { kind: r.err.kind === 'not_sent' ? 'not_sent' : 'failed', code: r.err.code, change });
+        setField(change.field, { kind: r.err.kind === 'not_sent' ? 'not_sent' : 'failed', code: r.err.code, details: r.err.details, change });
         end(g);
         return;
       }

@@ -120,7 +120,7 @@ describe('claudeFailOf: the Claude Code failure of a Bot\'s [error] row, by its 
     const next = (code: string) => claudeFailOf(code, true)?.next;
     expect(next('auth')).toBe('login');
     expect(next('delegated_connect_timeout')).toBe('login');
-    for (const c of ['step_limit_unavailable', 'prompt_replace_unavailable', 'system_prompt_empty', 'owned_compaction_unavailable', 'claude_surface_mismatch', 'prompt_replace_incapable']) expect(next(c), c).toBe('update');
+    for (const c of ['step_limit_unavailable', 'prompt_replace_unavailable', 'system_prompt_empty', 'owned_compaction_unavailable', 'claude_surface_mismatch', 'prompt_replace_incapable', 'delegated_version_unsupported']) expect(next(c), c).toBe('update');
     expect(next('claude_changed')).toBe('changed');
     expect(next('claude_version_unreadable')).toBe('checkRuns');
     expect(next('step_hold_missing')).toBe('updateClaude');

@@ -7,6 +7,7 @@
   "server": "서버 받기",
   "server.below": "아래에서 받는 방법을 고르세요.",
   "server.waiting":"대기 명단 등록됨",
+  "server.skip":"{{state}}. 기다리고 싶지 않으세요?",
   "server.ready": "무료 서버가 준비됐어요. 서버를 받아 첫 컴퓨터 설정을 시작하세요.",
   "server.done": "서버가 있어요",
   "computer": "컴퓨터 열기",

@@ -28,6 +28,8 @@ export const routes = {
   // The computer's own access rules (who can open its programs). The answer holds the groups' credentials in
   // clear: secret, and the page keeps only parts/access.logic.ts's projection of it.
   accessRules: defineRoute({ method: 'GET', path: '/computers/:id/proxy/permissions', scope: 'realm', secret: true }),
+  // The computer's schedules, as the Schedules page reads them: the Permissions tab asks only whether there is one.
+  cronEntries: defineRoute({ method: 'GET', path: '/api/v1/cron/entries', scope: 'kit', kit: 'cron', index: 1, query: ['page', 'limit'], framed: false, maxBytes: 4 * 1048576 }),
   // The address this page's Hoody API sees (the access drawer's "Only my IP").
   myIp: myIpRoute,
   // changes (never retried, never resent: a lost answer is read back)
@@ -39,7 +41,7 @@ export const routes = {
   // (412 REALM_IDS_CHANGED, nothing saved), and refuses the check on a stored set it cannot read (409 REALM_IDS_UNREADABLE).
   setRealms: defineRoute({ method: 'PUT', path: '/computers/:id', scope: 'base', body: ['realm_ids', 'expected_realm_ids'], codes: [REALM_LIMIT_CODE] }),
   setSshKey: defineRoute({ method: 'PUT', path: '/computers/:id', scope: 'realm', body: ['ssh_public_key'] }),
-  copy: defineRoute({ method: 'POST', path: '/computers/:id/copy', scope: 'realm', body: ['name', 'target_project_id', 'target_server_id'] }),
+  copy: defineRoute({ method: 'POST', path: '/computers/:id/copy', scope: 'realm', body: ['name', 'target_project_id', 'target_server_id', 'copy_firewall_rules', 'copy_network_rules'] }),
   // A live default is refused (403 COMPUTER_IS_DEFAULT), and so is the last live computer on the account's free server
   // (409 LAST_COMPUTER_ON_FREE_SERVER): declared, so core keeps the codes and the dialog says which.
   remove: defineRoute({ method: 'DELETE', path: '/computers/:id', scope: 'realm', codes: DELETE_CODES }),

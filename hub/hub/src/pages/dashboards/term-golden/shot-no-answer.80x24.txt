@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ My shop
+
+ ── Orders this week ─────────────────────────────────────────────────────────█
+ ✗ The script reports an error                                                █
+   It answered with the code 503. Its log says more.                          █
+   [Try again]                                                                █
+ ── Orders today ─────────────────────────────────────────────────────────────█
+ ✗ The script reports an error                                                █
+   It answered with the code 503. Its log says more.                          █
+   [Try again]                                                                █
+ ── Sales today ──────────────────────────────────────────────────────────────█
+ ✗ The script reports an error                                                █
+   It answered with the code 503. Its log says more.                          █
+   [Try again]                                                                █
+ ── Shop server ───────────────────────────────────────────────────── Open › ─█
+ ✓ Running                                                                    █
+ ── Last orders ──────────────────────────────────────────────────────────────█
+ ✗ The script reports an error                                                █
+   It answered with the code 503. Its log says more.                          █
+   [Try again]                                                                █
+ ── My Bots ───────────────────────────────────────────────────────── Open › ─
+ ! support-desk                          Send the weekly mail? · Waits for you
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

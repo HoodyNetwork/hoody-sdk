@@ -39,6 +39,7 @@ import { ShellDataProvider, type ShellData } from '../shell/context';
 import { PagesProvider } from '../shell/pageLinks';
 import { dockConvRef, Header, useOpenInAi, type HeaderProps } from './AskPanel';
 import type { ConvRef } from '@kit/agent/source';
+import { resetApproversForTests } from '@kit/agent/approver-live';
 import type { AskEngine } from './engine';
 import type { FakeAgent } from './fake';
 import { useSnapshot } from './registry';
@@ -52,6 +53,8 @@ afterEach(async () => {
   cleanup();
   const R = await import('./registry');
   R.resetRegistryForTests();
+  // The page's one approver manager outlives a test; the next world resets the tickets, and a Strict start would get none from it.
+  resetApproversForTests();
   vi.restoreAllMocks();
   w?.dispose();
   w = null;
@@ -175,6 +178,24 @@ describe('Open in AI', () => {
     expect(sent('and a chart'), 'the message was not sent exactly once').toBe(1);
     expect(states(eng).every((x) => x === 'sent')).toBe(true);
     h.release();
+  });
+
+  it('a start that belongs to a chat of its own stands in this one for good: the dock closes over it and keeps its words', async () => {
+    const { eng } = await dock();
+    (fake() as any).o.createRefuse = { status: 400, code: 'bad_request' };
+    eng.queueStart('look at the shop', () => {}, { cwd: '/home/user/shop', strict: true } as any);
+    await vi.waitFor(() => expect(states(eng)).toEqual(['notSent']), { timeout: 5000 });
+    expect(eng.send('What is running?')).toBe(true);
+    await vi.waitFor(() => expect(eng.quiet(true), 'the typed message did not settle').toBe(true), { timeout: 15000 });
+    // A hand-off would still drop the words, so to the registry this engine is not quiet.
+    expect(eng.quiet()).toBe(false);
+    expect(eng.letGo()).toBe(false);
+    const onClose = vi.fn();
+    const router = await mount(eng, onClose);
+    await act(async () => { button().click(); });
+    await vi.waitFor(() => expect(where(router)).toContain(`/ai/c/${eng.session()}`), { timeout: 5000 });
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1), { timeout: 5000 });
+    expect(Object.values(eng.getSnapshot().conv.users).map((u) => [u.text, u.state])).toContainEqual(['look at the shop', 'notSent']);
   });
 
   it('after a rename the link names the computer by its current name, so the AI page finds it', async () => {

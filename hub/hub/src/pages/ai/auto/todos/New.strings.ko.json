@@ -6,7 +6,7 @@
   "new.mode.write": "직접 작성하기",
   "new.mode.ask": "에이전트에게 부탁하기",
   "f.title": "제목",
-  "f.titleEx": "예: 연말 배너 업데이트하기",
+  "f.titleEx": "예: 의존성 업데이트하기",
   "f.title.empty": "제목을 입력하세요.",
   "f.title.long": "{{max}}자 이내로 입력하세요(현재 {{n}}자).",
   "f.details": "세부 정보",

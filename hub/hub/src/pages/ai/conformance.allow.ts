@@ -21,7 +21,11 @@ export const allow: PageAllow = {
     'knowledge/memory/Create.tsx': { 'runner.dismiss()': 'core useRunner with a lock: frees only the hold its band shows (vars + that hold token), never core\'s no-argument dismiss' },
     'knowledge/skills/Hub.tsx': { 'run.dismiss()': 'core useRunner with a lock: frees only the hold its band shows (vars + that hold token), never core\'s no-argument dismiss' },
     'knowledge/skills/Import.tsx': { 'run.dismiss()': 'core useRunner with a lock: frees only the hold its band shows (vars + that hold token), never core\'s no-argument dismiss' },
-    'knowledge/skills/List.tsx': { 'runner.dismiss()': 'core useRunner with a lock: frees only the hold its band shows (vars + that hold token), never core\'s no-argument dismiss' },
+    'knowledge/skills/Detail.tsx': { 'runner.dismiss()': 'core useRunner with a lock: frees only the hold its band shows (vars + that hold token), never core\'s no-argument dismiss' },
+    'knowledge/skills/NewSkill.tsx': {
+      'create.dismiss()': 'core useRunner with a lock: frees only the hold its band shows (vars + that hold token), never core\'s no-argument dismiss',
+      'write.dismiss()': 'core useRunner with a lock: frees only the hold its band shows (vars + that hold token), never core\'s no-argument dismiss',
+    },
     'knowledge/skills/Trust.tsx': { 'runner.dismiss()': 'core useRunner with a lock: frees only the hold its band shows (vars + that hold token), never core\'s no-argument dismiss' },
     'settings/rules/Features.tsx': { 'run.dismiss()': 'core useRunner with a lock: frees only the hold its band shows (vars + that hold token), never core\'s no-argument dismiss' },
     'settings/connections/Accounts.tsx': {
@@ -73,7 +77,7 @@ export const allow: PageAllow = {
     'folders/Commit.tsx': 1,
     'folders/Repository.tsx': 1,
     'knowledge/instructions/InstructionsView.tsx overlay:ai-instructions-abandon': 3,
-    'knowledge/skills/Trust.tsx overlay:ai-skill-trust': 5, // Scoped to this overlay by its literal overlayId.
+    'knowledge/skills/Trust.tsx overlay:ai-skill-trust': 4, // two for what trusting does, counted at both places that draw it: the skill's page and beside a message (Beside.tsx)
     'parts/Default.tsx overlay:ai-default-model-impact': 2, // Scoped to this overlay by its literal overlayId.
     'safety.tsx': 1, // the Pause row's help (the kit's pause description, usePauseDescription) counts as authored text
     'settings/connections/Accounts.tsx': 3, // the section's own words: subtitle, place help, the table's empty state
@@ -94,6 +98,7 @@ export const allow: PageAllow = {
     'auto/loops/Edit.tsx overlay:ai-loops-delete': 1,
     'auto/loops/Edit.tsx overlay:ai-loops-extend': 2,
     'auto/loops/Edit.tsx overlay:ai-loops-pause': 1,
+    'auto/loops/Edit.tsx overlay:ai-loops-run': 1, // Run now on a loop paused after errors asks first: the same spread of its open state as the other confirms here
     'auto/loops/Edit.tsx overlay:ai-loops-restart': 2, // the Start again confirm body is one joined sentence list, as the end-time confirm (the same kit gap)
     'auto/todos/Actions.tsx overlay:ai-todos-approve': 1,
     'auto/todos/Actions.tsx overlay:ai-todos-cancel-run': 1,
@@ -109,7 +114,7 @@ export const allow: PageAllow = {
     'folders/Repository.tsx': 1,
     'knowledge/memory/Detail.tsx': 2,
     'knowledge/memory/Memory.tsx': 2,
-    'knowledge/skills/Import.tsx overlay:ai-skill-import': 1, // Scoped to this overlay by its literal overlayId.
+    'knowledge/skills/Import.tsx overlay:ai-skill-import': 2, // the list of found skills, counted at both places that draw this panel: the Skills page and beside a message (Beside.tsx)
     'models/claude/Transfer.tsx': 1, // the rule counts a spread or member component it cannot read
     'new/AgentPicker.tsx': 1, // the picker body is the Popover's render function (its close), read as a spread
     'parts/Advanced.tsx': 5, // the rule counts a spread or member component it cannot read
@@ -121,7 +126,7 @@ export const allow: PageAllow = {
     'parts/DeleteDialog.tsx overlay:ai-chat-delete': 1,
     'parts/GptStep.tsx': 1,
     'parts/Pane.tsx': 7, // All computers with no row names each computer's gap above the empty state (GroupNotes notes, a list built by flatMap the rule cannot read)
-    'parts/PlanEnded.tsx': 1, // the plan's sign-in (kit PlanSignIn): its spread of what is known about the sign-in, as parts/Summary.tsx
+    'parts/PlanEnded.tsx': 1, // the one part per failure (Ended) gets every prop in one spread, which the rule cannot read
     'parts/raw.tsx': 1, // the raw view's one explain gap
     'parts/RenameDialog.tsx overlay:ai-chat-rename': 2,
     'safety.tsx': 2, // the rule reads usePauseDescription as the kit's pause description; the rest are the page's own lines
@@ -130,11 +135,15 @@ export const allow: PageAllow = {
     'settings/connections/Mcp.tsx overlay:ai.mcp.server': 1,
     'settings/rules/Features.tsx': 1,
     'settings/rules/HookEdit.tsx overlay:ai-hook-edit': 1, // measured with the page's place provider read through (Place.tsx)
-    'settings/rules/Hooks.tsx': 5,
+    'settings/rules/Hooks.tsx': 4,
     'settings/rules/Rules.tsx': 3, // Stop tracking's confirm counts on the page root (safety.tsx); the card's state words are one gap
     'settings/rules/Where.tsx': 1, // the section's choose-a-folder words in state=, the same gap as Rules.tsx
     'parts/Summary.tsx': 1, // the plan's sign-in (kit PlanSignIn): its spread of what is known about the sign-in, a call the rule does not measure
-    'tab.tsx': 30, // the AI tab's own gaps (Conversation's main/source/composer/usage/activityExtra/session/top props, Pane, Summary, the tab's routed views, New chat's model list and the open chat's sign-in); the header's capability line is read as text (anatomy literalText ConversationView.capability)
+    // 30 -> 31: New chat's sign-in is handed the step it is at from the shared hook usePlanStep, which the rule cannot follow, and how hard the model
+    // thinks (the `think` props: the levels, the chosen one and what a pick does); no text in either
+    // 31 -> 32: whose chat it is (the `owner` prop, parts/ChatBot.tsx): one short link or tag
+    // 32 -> 34: the panel a skill opens in beside the message, in a chat and in New chat (parts/slashSkills.tsx): loaded when first opened, which the rule cannot follow
+    'tab.tsx': 34, // the AI tab's own gaps (Conversation's main/source/owner/composer/usage/activityExtra/session/top props, Pane, Summary, the tab's routed views, New chat's model list and the open chat's sign-in); the header's capability line is read as text (anatomy literalText ConversationView.capability)
   },
   'layout.heading': {
     'agents/Source.tsx': 1,
@@ -197,10 +206,10 @@ export const allow: PageAllow = {
     'models/claude/Transfer.tsx': 1,
     'new/AgentPicker.tsx': 1, // Popover children as a function: the body needs the popover's close for Use agent and Cancel (kit slot table gap)
     'new/NewChat.tsx': 3,
-    'new/NewChat.tsx overlay:ai.new.model': 2, // the kit's ChatModelDrawer takes the chosen model's own setting and the failed read's line, and is not in the kit slot table
+    'new/NewChat.tsx overlay:ai.new.model': 1, // the kit's ChatModelDrawer takes the failed read's line, and is not in the kit slot table
     'parts/Accounts.tsx': 1,
     'parts/ChatList.tsx': 8, // a value written directly in a slot that takes no text must be one the check can read, and the agent sign-in box (app/AgentSignIn) sits in DataTable's empty slot for a signed-out agent; the kit has no empty-slot part for it; 7 -> 8: own markup in a kit place
-    'parts/Conversation.tsx': 5, // a value written directly in a slot that takes no text must be one the check can read; ConversationView.signIn is not in the kit slot table
+    'parts/Conversation.tsx': 6, // a value written directly in a slot that takes no text must be one the check can read; ConversationView.signIn and ConversationView.owner (the Bot's link) are not in the kit slot table
     'parts/Default.tsx overlay:ai-default-model-impact': 3, // the confirm's body is a PanelSummary of the change's effects, its value is the impact head (label and count), and the model's speed marks stand beside it (SpeedBars)
     'parts/Pane.tsx': 1, // a value written directly in a slot that takes no text must be one the check can read
     'parts/Spending.tsx': 1,
@@ -220,7 +229,7 @@ export const allow: PageAllow = {
     'auto/todos/Thread.tsx': 2,
     'auto/workflows/Graph.tsx': 1,
     'auto/workflows/List.tsx': 2,
-    'auto/workflows/Runs.tsx': 1, // the All runs table's `empty` prop holds an EmptyState (the DataTable empty slot; the kit state renderer is a Section's)
+    'auto/workflows/Runs.tsx': 2, // the All runs table's `empty` prop holds an EmptyState (the DataTable empty slot; the kit state renderer is a Section's); a run's steps that could not be read: ErrorState with Try again
     'auto/workflows/Source.tsx': 2,
     'folders/FolderPage.tsx': 5,
     'folders/PRs.tsx': 7,
@@ -256,7 +265,7 @@ export const allow: PageAllow = {
     'folders/Repository.tsx': 5,
     'knowledge/memory/Admin.tsx': 3,
     'knowledge/memory/Memory.tsx': 1,
-    'knowledge/skills/Trust.tsx overlay:ai-skill-trust': 5, // Scoped to this overlay by its literal overlayId.
+    'knowledge/skills/Trust.tsx overlay:ai-skill-trust': 3, // Scoped to this overlay by its literal overlayId.
     'LaneReading.tsx': 1, // the limit's percent beside its meter
     'new/NewChat.tsx': 8,
     'parts/ChatList.tsx': 3, // the chat list's own text styling, until the kit has a part for it
@@ -282,7 +291,7 @@ export const allow: PageAllow = {
     'auto/workflows/Source.module.css': 15,
     'folders/Repository.module.css': 8,
     'knowledge/memory/Admin.module.css': 2,
-    'new/NewChat.module.css': 24, // the ways-to-start strip's own look (DESIGN-AI-CHAT: three cut-frame starter cards, selected bar and check, the agent picker); the Options and Runs-on rules and the picker footer's hairline (kit PopoverFooter) are gone; 22 -> 24: own font, colour or fill set by the page
+    'new/NewChat.module.css': 21, // the ways-to-start strip's own look (DESIGN-AI-CHAT: three cut-frame starter cards, selected bar and check, the agent picker); the Options and Runs-on rules, the picker footer's hairline (kit PopoverFooter) and the head's emblem (24 -> 21: the page head's own object) are gone
     'parts/Conversation.module.css': 1,
     'parts/Pane.module.css': 10,
     'parts/parts.module.css': 5,

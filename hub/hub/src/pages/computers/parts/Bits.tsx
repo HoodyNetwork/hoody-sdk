@@ -75,7 +75,8 @@ export function RealmButton({ color, label, mono, aria, onPress }: { color: stri
 /** `plain` (a rail row's quiet line 2): each realm as its dot and name, no box, as RealmButton draws it. */
 export function RealmChips({ ids, realms, max = 2, open, plain }: { ids: readonly string[]; realms: readonly Realm[] | undefined; max?: number; open?: { name: string; onPress: () => void }; plain?: boolean }) {
   const t = useStrings(strings);
-  if (!ids.length) return <span className={s.faint}>{t('realm.none')}</span>;
+  // The word is short and fixed, so a rail row's line 2 shows it whole and the longer fields after it give way.
+  if (!ids.length) return <span className={s.faint} data-meta-whole={plain ? '' : undefined}>{t('realm.none')}</span>;
   const shown = ids.slice(0, max);
   return (
     <span className={s.realmChips}>
@@ -175,8 +176,9 @@ const ACCESS_PILL: Readonly<Record<ReturnType<typeof access>['state'], { tone: T
  *  2.5.3 label in name): the long name when the word is the long state or has no letters ("—", where axe compares
  *  nothing), else the word then the state's own sentence ("Access not known. We could not tell who can reach cedar."), so
  *  the name still says what the state means. With no rules the popover's action reads "Set access rules" for a sign-in
- *  that may set them. */
-export function AccessLock({ computer, onView, worded, className }: { computer: Computer; onView?: () => void; worded?: boolean; className?: string }) {
+ *  that may set them. `line`: what the rules read as in one line (AccessSites.tsx useAccessLine, which reads the cache,
+ *  so the caller asks for it and this stays plain drawing). */
+export function AccessLock({ computer, onView, worded, className, line }: { computer: Computer; onView?: () => void; worded?: boolean; className?: string; line?: string }) {
   const t = useStrings(strings);
   const a = access(computer);
   const label = t(`access.${a.state}`);
@@ -206,6 +208,7 @@ export function AccessLock({ computer, onView, worded, className }: { computer: 
       <div className={s.popBody}>
         <strong>{label}</strong>
         <p>{a.state === 'set' ? t(`access.set.${a.scope}.body`, { name: computer.name }) : t(`access.${a.state}.body`, { name: computer.name })}</p>
+        {line ? <p>{line}</p> : null}
         <p className={s.help}>{t('access.how')}</p>
         {onView ? (
           <Button size="sm" onPress={onView}>

@@ -72,6 +72,14 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
   const live = useRef({ at, running: settleRunning });
   live.current = { at, running: settleRunning };
   const runningAt = (forAt: string, started: boolean) => (live.current.at === forAt ? live.current.running : started);
+  // False once this panel is left: a Re-apply still reading then sends nothing.
+  const isHere = useRef(true);
+  useEffect(() => {
+    isHere.current = true;
+    return () => {
+      isHere.current = false;
+    };
+  }, []);
 
   const hold = saved ? sandboxHold(row.id, target) : undefined;
   const unclear = shown?.outcome.kind === 'unclear' ? shown : null;
@@ -116,7 +124,12 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
     const from = again.seq;
     const sess = noteSession();
     setBusy(true);
-    const got = await readStatusFresh(row.id, target);
+    const got = await readStatusFresh(row.id, target, { own: true });
+    // The page was left, or shows another program: nothing is sent, and the failed save's note keeps its Re-apply.
+    if (!isHere.current || live.current.at !== at) {
+      setBusy(false);
+      return;
+    }
     const stored = got?.status?.configured ?? null;
     if (!got || !got.status || !stored || !restricts(stored) || fingerprint(stored) !== again.sentFp || blockedNow()) {
       setBusy(false);

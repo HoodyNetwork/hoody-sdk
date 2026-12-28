@@ -1,16 +1,19 @@
-// The panel's model. Two parts, both over the kit's own ones:
+// The panel's model. Three parts, all over the kit's own ones:
 //   - PanelModel: the name of the model a NEW conversation of the panel runs on, and the one list behind it (ChatModelDrawer). The
 //     pick is modelPick.ts; none picked, the computer's default answers. An open conversation keeps its model.
+//   - PanelThink: how hard it thinks, in the message box: for a new conversation held beside the model (modelPick.ts), for an open one the
+//     conversation's own setting (kit useChatThinking), as on the AI page.
 //   - PlanRow: a message that was not sent because nobody is signed in to the person's own plan: one sentence, one button. The
 //     sign-in stands right there (kit PlanSignIn), and once it is done, or another model is picked, the message goes again with
 //     one press. Edit brings its words back to the box.
 // Opening either changes nothing on the computer: a plan is switched on or signed in only by a press.
-import { plan } from '@core';
-import { ChatModelDrawer, PlanSignIn, Stack, TextButton, cx, modelName, planStands, startPlan, useModelCatalogue, usePlanJob, usePlanNaming, usePlanView, useStrings } from '@kit';
+import { plan, providers, type agent } from '@core';
+import { ChatModelDrawer, PlanSignIn, Stack, TextButton, ThinkLevel, cx, modelLevels, modelName, planStands, startPlan, useChatThinking, useModelCatalogue, usePlanJob, usePlanNaming, usePlanStep, usePlanView, useStrings, type ChatThinking, type ThinkingLevel } from '@kit';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps } from 'react';
 import type * as C from './conv';
-import { targetOf, type AskEngine, type PlansNow } from './engine';
-import { pickedModel, pickModel, subscribePick } from './modelPick';
+import { targetOf, type AskEngine, type PlansNow, type Snapshot } from './engine';
+import { capOn } from './logic';
+import { pickedLevel, pickedModel, pickLevel, pickModel, subscribePick } from './modelPick';
 import strings from './strings.en.json';
 import s from './Ask.module.css';
 
@@ -53,11 +56,42 @@ export function PanelModel({ eng, onPress }: { eng: AskEngine; onPress: () => vo
   return <TextButton literal aria-label={t('ask.modelChange', { name })} onPress={onPress}><span className={s.modelName}>{name}</span></TextButton>;
 }
 
+/** How hard the model of the panel's conversation thinks: the open one's own setting, or what a new one starts with. */
+export function PanelThink({ eng, snap }: { eng: AskEngine; snap: Snapshot }) {
+  const target = useEngineTarget(eng);
+  const kept = capOn(snap.version, providers.CAPS.sessionEffort);
+  const sid = snap.conv.sid;
+  return sid
+    ? <OpenThink target={target} session={sid} realm={realmOf(eng)} waits={snap.gates.length > 0} kept={kept} />
+    : <NewThink eng={eng} takes={kept} />;
+}
+
+function OpenThink(p: ChatThinking) {
+  const { levels, value, runs, onPick, why, busy, failed, refused } = useChatThinking(p);
+  return <ThinkLevel bare levels={levels} value={value} runs={runs} onPick={onPick} why={why} busy={busy} failed={failed} refused={refused} />;
+}
+
+/** What a new conversation starts with, held beside its model. `takes`: the agent takes a level with a new conversation on Claude or a
+ *  Hoody model. Antigravity's own needs none. */
+function useStartLevel(eng: AskEngine, { mc, plans, value }: Pick<ReturnType<typeof usePanelModel>, 'mc' | 'plans' | 'value'>, takes: boolean) {
+  const { account } = eng.slot;
+  const read = () => pickedLevel(account, value);
+  const held = useSyncExternalStore(subscribePick, read, read);
+  const levels: readonly agent.Effort[] = plan.planModelOf(value)?.member === 'antigravity' ? plans?.agy.info?.efforts ?? [] : takes ? modelLevels(mc.evidence, value) : [];
+  const now: ThinkingLevel = levels.find((l) => l === held) ?? '';
+  return { of: 'start' as const, levels, value: now, onPick: (l: ThinkingLevel) => { if (l !== 'off' && l !== 'on') pickLevel(account, value, l); } };
+}
+
+function NewThink({ eng, takes }: { eng: AskEngine; takes: boolean }) {
+  return <ThinkLevel bare {...useStartLevel(eng, usePanelModel(eng, true), takes)} />;
+}
+
 /** The list itself, over the panel. */
-export function PanelModelDrawer({ eng, open, onOpenChange: setOpen }: { eng: AskEngine; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function PanelModelDrawer({ eng, snap, open, onOpenChange: setOpen }: { eng: AskEngine; snap?: Snapshot | null; open: boolean; onOpenChange: (open: boolean) => void }) {
   const t = useStrings(strings);
   const { account, name: computer, project, computer: id, server } = eng.slot;
   const { target, realm, mc, plans, read, value: inUse } = usePanelModel(eng, open);
+  const think = useStartLevel(eng, { mc, plans, value: inUse }, snap != null && capOn(snap.version, providers.CAPS.sessionEffort));
   // The plan alone was pressed ("Claude"): the panel keeps the model it has until one of the plan's is picked.
   const [alone, setAlone] = useState('');
   useEffect(() => { if (!open) setAlone(''); }, [open]);
@@ -66,14 +100,20 @@ export function PanelModelDrawer({ eng, open, onOpenChange: setOpen }: { eng: As
   const job = usePlanJob(member ?? 'claude', member && open ? target : null, realm);
   const of = (m: plan.PlanMember) => (m === 'claude' ? plans?.claude : plans?.agy) ?? null;
   const cc = member && of(member);
-  const view = usePlanView(job, cc && plan.planAnswers(cc) === false ? plans?.at : null);
+  const answersNow = cc ? plan.planAnswers(cc) : null;
+  const view = usePlanView(job, plans && cc ? { from: plans.from, can: answersNow } : null);
+  // Signed in here: that stands, whatever a read says that does not know of it yet.
   const doneAt = view?.at === 'done' ? view.doneAt : null;
-  const stands = member === null || (doneAt !== null && (plans?.at ?? 0) <= doneAt) ? 'ready' : planStands(of(member));
+  const stands = member === null || doneAt !== null ? 'ready' : planStands(of(member));
   const signing = view !== null && (view.at === 'working' || view.at === 'link' || view.at === 'problem');
   // The list closes by itself once the plan that was picked or signed in here can answer.
   const asked = useRef(false);
   const readAgain = () => { read(); mc.retry(); };
-  const naming = usePlanNaming(mc, alone || null, stands === 'ready');
+  // Both reads know of the plan: the one its state comes from, and the one its models come from.
+  const known = member !== null && answersNow === true && mc.evidence !== null && providers.readinessOf(mc.evidence, plan.planSpec(member, '')) === 'ready';
+  const naming = usePlanNaming(mc, alone || null, stands === 'ready' && (doneAt === null || known));
+  // From the code sent until the models stand there.
+  const step = usePlanStep({ member: open ? member : null, view, known, models: alone !== '' && naming !== 'named' && naming !== 'none', read: readAgain });
   useEffect(() => {
     if (doneAt === null || !asked.current) return;
     asked.current = false;
@@ -83,14 +123,14 @@ export function PanelModelDrawer({ eng, open, onOpenChange: setOpen }: { eng: As
   }, [doneAt]);
   const pick = (spec: string) => {
     const p = plan.planModelOf(spec);
-    const ready = !p || planStands(of(p.member)) === 'ready';
+    const ready = !p || (p.member === member ? stands : planStands(of(p.member))) === 'ready';
     // No model named: nothing is chosen yet. Pressed again once the plan names none, it is the plan's own choice.
     const only = p?.model === '' && !(ready && alone === spec && naming === 'none');
     setAlone(only ? spec : '');
     if (!only) pickModel(account, spec);
     if (ready) return only ? undefined : setOpen(false);
     asked.current = true;
-    startPlan(plan.planJob({ target, realm }, p.member));
+    startPlan(plan.planJob({ target, realm }, p.member), false, plans?.from);
   };
   return (
     <ChatModelDrawer
@@ -111,9 +151,11 @@ export function PanelModelDrawer({ eng, open, onOpenChange: setOpen }: { eng: As
       status={naming}
       stands={stands}
       signing={signing}
+      step={step}
       onPick={pick}
       onReady={readAgain}
       screen={PlanScreen}
+      think={alone === '' ? think : null}
     />
   );
 }
@@ -138,7 +180,7 @@ export function PlanRow({ msg, eng, member, onEdit }: { msg: C.UserMsg; eng: Ask
       <p className={cx(s.userState, s.bad)}>
         <span>{t('ask.notSent')}</span>
         <span aria-hidden="true">·</span>
-        {done ? <TextButton onPress={() => { if (signedIn) job?.reset(); eng.resend(msg.id); }}>{t('ask.sendAgain')}</TextButton> : <span>{t(msg.reason as 'ask.planOut.claude')}</span>}
+        {done ? <TextButton onPress={() => eng.resend(msg.id)}>{t('ask.sendAgain')}</TextButton> : <span>{t(msg.reason as 'ask.planOut.claude')}</span>}
         {/* Not a start's row: from the box its words would go without the choices it was started with (engine canTakeBack). */}
         {onEdit && !msg.ownChoices && <><span aria-hidden="true">·</span><TextButton onPress={() => onEdit(msg.id)}>{t('ask.attEdit')}</TextButton></>}
       </p>

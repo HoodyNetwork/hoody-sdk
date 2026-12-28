@@ -3,7 +3,7 @@
 // check, and its facts answer every write `read_only`: sending is activated only through activateSource (ask/active.ts). The
 // words are the dock's (Column.tsx), so one step, outcome or note reads the same in the dock and the page; a send or a
 // step whose outcome is unknown is never shown as done or failed.
-import { CHAT_SESSION_PAGE, computerHandle } from '@core';
+import { agent, CHAT_SESSION_PAGE, computerHandle } from '@core';
 import { makeT } from '@kit';
 import { chatTitle } from '@kit/ask';
 import { can, gateBlockOf, type CapFacts } from '@kit/agent/capability';
@@ -21,7 +21,7 @@ import { loadPhase } from './loadPhase';
 import type { AskEngine, CardView, Snapshot } from './engine';
 import { failureKey } from './logic';
 import { forgetConversation, openRef, sessionsFor } from './registry';
-import { actionsOf, queuedWords, requestOf, retryFor, retryOutcome, retryWaits } from './rowActions';
+import { actionsOf, queuedWords, requestOf, retryFor, retryOutcome, retryWaits, withoutWentAgain } from './rowActions';
 import { flowLine, runLine, runningWords, runsElsewhere } from './runLine';
 import strings from './strings.en.json';
 import { savedOf } from './saved';
@@ -89,10 +89,11 @@ function failureLink(code: string): { link?: { label: string; href: string } } {
 /** The failure is the model's limit (a used-up plan or a busy minute): the page may offer another model for the conversation. */
 const limitOf = (code: string): { limit?: true } => (failureKey(code) === 'ask.rateLimited' ? { limit: true } : {});
 
-/** The turn failed on the sign-in of the plan it runs on, or the plan is not on or not there (the codes a Bot's chat asks for a
- *  sign-in on, pages/bots/logic.ts claudeFailOf): a page with a chat on such a plan draws the sign-in under it. */
+/** The turn failed on the sign-in of the plan it runs on, or the plan is not on, not there or its program too old for this chat (the
+ *  codes a Bot's chat asks for a sign-in or an update on, pages/bots/logic.ts claudeFailOf): a page with a chat on such a plan draws
+ *  the way on under it. */
 const SIGN_IN_CODES: ReadonlySet<string> = new Set(['auth', 'delegated_not_enabled', 'delegated_not_installed', 'delegated_connect_timeout', 'acp_stalled']);
-const signInOf = (code: string): { signIn?: true } => (SIGN_IN_CODES.has(code) ? { signIn: true } : {});
+const signInOf = (code: string): { signIn?: true } => (SIGN_IN_CODES.has(code) || agent.claudeTooOld(code) ? { signIn: true } : {});
 
 /** The engine's column as kit blocks. */
 export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?: number; gate?: boolean; switchHref?: string; retryChecking?: string; visitRunning?: boolean; realm?: string; away?: boolean } = {}): ConvBlock[] {
@@ -102,7 +103,7 @@ export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?
   let heldTrail: Extract<ConvBlock, { k: 'steps' }> | undefined;
   const last = retryOutcome(bs);
   const retryUid = !ctx.visitRunning && last && last.k === 'outcome' && !retryWaits(last, ctx.now ?? Date.now()) ? retryFor(last, true) : null;
-  for (const b of bs) {
+  for (const b of withoutWentAgain(bs)) {
     const start = out.length;
     switch (b.k) {
       case 'user': out.push({
@@ -401,12 +402,21 @@ export function workOf(s: Snapshot): { work?: 'compacting' | 'thinking'; workOn?
   return { work: 'thinking', ...(on ? { workOn: on } : {}) };
 }
 
+/** When a turn ended (epoch ms), {} where the agent did not say. The computer's clock may not be this browser's: a turn that began on this
+ *  page ended as long after its start here as the computer says it ran. Only for another one the computer's own time stands. */
+function failedAtOf(t: C.TurnBlock | undefined): { failedAt?: number } {
+  const end = t?.s.terminal;
+  if (!t || end?.endedAt === undefined) return {};
+  return { failedAt: t.startedAt && !t.recovered && end.ran !== undefined ? t.startedAt + end.ran : end.endedAt };
+}
+
 /** Project a single engine snapshot into the conversation view. */
 export function convSnapshot(s: Snapshot, host: Host, now: number, at?: string | ChatRef, away = false): ConvSnapshot {
   const handle = typeof at === 'string' ? at : at?.computer;
   const switchHref = at && typeof at !== 'string' ? chatLink(at, 'model') : undefined;
   const blocks = blocksOf(C.blocks(s.conv, now), { createKey: s.createKey, now, gate: !!s.gate, switchHref, away, ...(at && typeof at !== 'string' ? { realm: at.realm } : {}),
     retryChecking: s.retryChecking, visitRunning: s.status !== null || s.gates.length > 0 });
+  for (const b of blocks) if (b.k === 'line' && b.signIn && b.operation) Object.assign(b, failedAtOf(s.conv.turns.find((x) => x.s.turnId === b.operation)));
   if (s.conv.memory && !s.savedCuts) for (const block of blocks) if (block.k === 'reply') delete block.turn;
   const trim = blocks.find(b => b.key === 'ask.trimUnknown');
   if (trim) trim.trimHold = s.conv.trimUnknown;
@@ -448,7 +458,7 @@ export interface EngineSource extends ConversationSource {
 }
 
 /** Follow an engine handle across swaps and release it when the consumer closes. */
-export function engineSource(handle: { current(): AskEngine; release(): void; onSwap?(fn: () => void): () => void; watch?(level: Watch, rank?: WatchRank): void }, ref: ConvRef, host: () => Host): EngineSource {
+export function engineSource(handle: { current(): AskEngine; release(): void; again?(): void; copied?(): void; onSwap?(fn: () => void): () => void; watch?(level: Watch, rank?: WatchRank): void }, ref: ConvRef, host: () => Host): EngineSource {
   const subs = new Set<() => void>();
   let cache: { eng: AskEngine; snap: Snapshot; host: Host; away: boolean; view: ConvSnapshot } | null = null;
   let stale = false;
@@ -456,6 +466,7 @@ export function engineSource(handle: { current(): AskEngine; release(): void; on
   let saved: { blocks: ConvBlock[]; at: number } | null = null;
   let older: ConvBlock[] = [];
   let answered = false;
+  let standsIn = false;
   const snapshot = (): ConvSnapshot => {
     const eng = handle.current();
     const s = eng.getSnapshot();
@@ -463,15 +474,19 @@ export function engineSource(handle: { current(): AskEngine; release(): void; on
     if (cache && !stale && cache.eng === eng && cache.snap === s && cache.away === away) return cache.view;
     const h = host();
     let view = convSnapshot(s, h, Date.now(), { ...ref, id: eng.slot.computer }, away);
-    // A reachability failure is not an answer. A fresh empty record is.
+    // A reachability failure is not an answer. A fresh empty record is. What is said on this visit is one too, unless the copy stands in.
     if (s.conv.observed || s.conv.saved || s.conv.rewritePending || s.phase === 'ended' ||
-        (!s.conv.memory && s.phase === 'ready') || s.conv.turns.length || s.conv.loose.length || s.gates.length) {
+        (!s.conv.memory && s.phase === 'ready') || (!standsIn && (s.conv.turns.length || s.conv.loose.length || s.gates.length))) {
       answered = true;
       saved = null;
     }
-    if (saved && !answered && view.blocks.every(b => b.key === 'reach' || b.key === 'dormant')) {
-      view = { ...view, blocks: [...view.blocks, ...saved.blocks], saved: { at: saved.at },
-        facts: { ...view.facts, state: 'loading', completedTurns: 0 } };
+    const lines = view.blocks.filter(b => b.key === 'reach' || b.key === 'dormant');
+    if (saved && !answered && (standsIn || lines.length === view.blocks.length)) {
+      // The session itself answered (its /state) and only its saved history did not: the copy stands in for the history until that is
+      // read, above what is said meanwhile, and the chat goes on.
+      if (view.facts.reach === 'ok' && s.stateTurn !== undefined) standsIn = true;
+      view = { ...view, blocks: [...lines, ...saved.blocks, ...view.blocks.filter(b => !lines.includes(b))], saved: { at: saved.at },
+        facts: standsIn ? view.facts : { ...view.facts, state: 'loading', completedTurns: 0 } };
     }
     if (older.length && s.phase !== 'ended') view = { ...view, older };
     cache = { eng, snap: s, host: h, away, view };
@@ -488,6 +503,7 @@ export function engineSource(handle: { current(): AskEngine; release(): void; on
         const blocks = blocksOf(C.blocks({ ...C.emptyConv(ref.sid), saved: record }, c.at), { realm: ref.realm, away: runsElsewhere(handle.current().slot?.computer) });
         for (const b of blocks) if (b.k === 'reply') delete b.turn;
         saved = { blocks, at: c.at };
+        if (c.transcript.messages.length) handle.copied?.();
       }
     }
     stale = true;
@@ -498,6 +514,7 @@ export function engineSource(handle: { current(): AskEngine; release(): void; on
     ref,
     stopTrackingTrim: attempt => { if (!released) handle.current().stopTrackingTrim(attempt); },
     refreshHistory: () => { if (!released) handle.current().checkOutcome(); },
+    again: () => { if (!released) handle.again?.(); },
     validateTrim: (turn, version) => released ? Promise.resolve(false) : handle.current().validateTrim(turn, version),
     async removeEarlier() {
       if (released || !older.length || !await removeEarlier(ref)) return false;

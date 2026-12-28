@@ -116,7 +116,8 @@
   opacity: var(--ctl-off-opacity);
 }
 
-.detailed svg {
+/* Under :where(), so an icon's own tone (iconTone, sign) wins over the muted rest. */
+:where(.detailed) svg {
   color: var(--hx-muted);
   flex-shrink: 0;
 }
@@ -138,6 +139,60 @@
 .state {
   color: var(--hx-warn);
   font-weight: var(--fw-semibold);
+}
+
+/* The mark at the row's end: a few quiet words give way before the label does. */
+.end {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+  font: var(--t-small);
+  color: var(--hx-muted);
+  white-space: nowrap;
+}
+
+/* One line: the label is cut at its end, the detail stands in the item's tip. */
+.item.brief,
+.item.brief:has(.detail) {
+  min-block-size: max(var(--section-row-h), var(--touch-min));
+  padding-block: var(--sp-1);
+}
+
+.brief .words {
+  flex: 1 1 auto;
+}
+
+.brief .end {
+  flex-shrink: 100;
+}
+
+.tail {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+}
+
+.brief .words > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The icon alone, its mark on the corner: the rows of a folded rail. */
+.item.mark {
+  justify-content: center;
+  min-inline-size: max(var(--ctl-h), var(--touch-min));
+  min-block-size: max(var(--ctl-h), var(--touch-min));
+  padding: 0;
+}
+
+.mark .end {
+  position: absolute;
+  inset-block-start: var(--sp-half);
+  inset-inline-end: var(--sp-half);
 }
 
 /* Forced colors (Windows high contrast) drop box-shadow, so the focus ring above would vanish: a solid outline in the

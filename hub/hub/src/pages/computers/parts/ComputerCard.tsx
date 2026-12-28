@@ -37,6 +37,8 @@ export interface ComputerCardProps {
   server?: Server;
   /** The access popover's "View access rules": opens the access drawer; absent when this session may not see the rules. */
   onAccess?: () => void;
+  /** The rules in one line, for the same popover (AccessLock's `line`). */
+  accessLine?: string;
   onAction: (c: Computer, a: ComputerAction) => void;
   /** The kit row's own pieces: its selection checkbox and its row menu (Row actions). */
   check: ReactNode;
@@ -47,8 +49,20 @@ export interface ComputerCardProps {
 function storageParts(gb: number | null): { value: string; unit: string } {
   if (gb === null) return { value: '', unit: '' };
   const text = formatMemory(gb);
-  const at = text.lastIndexOf(' ');
+  const at = text.search(/\s\S*$/);
   return at < 0 ? { value: text, unit: '' } : { value: text.slice(0, at), unit: text.slice(at + 1) };
+}
+
+/** One fact of a server on its own piece of line, and the dot after it when another follows: a line ends after the dot. */
+function Fact({ more, children }: { more: boolean; children: ReactNode }) {
+  return <><span className={s.fact}>{children}{more ? ' ·' : null}</span>{more ? ' ' : null}</>;
+}
+
+/** A server's label, whole: one made of facts ("Plus · Detroit · 3 vCPU · 6 GB") breaks between them only. A name of one
+ *  piece breaks where it must, since a saved one can be longer than the card. */
+function facts(label: string): ReactNode {
+  const parts = label.split(' · ');
+  return parts.length === 1 ? label : parts.map((fact, i) => <Fact key={i} more={i < parts.length - 1}>{fact}</Fact>);
 }
 
 /** Match a change's outcome to its kit tone. */
@@ -131,7 +145,7 @@ export function ComputerCard(p: ComputerCardProps) {
                 <>
                   <Tag className={s.chip}>
                     <RealmDot color={first?.color} />
-                    <span title={first?.name ?? t('realm.unnamed')}>{first?.name ?? t('realm.unnamed')}</span>
+                    <span className={s.realmName} title={first?.name ?? t('realm.unnamed')}><bdi>{first?.name ?? t('realm.unnamed')}</bdi></span>
                   </Tag>
                   {ids.length > 1 ? <MoreRealms className={s.more} names={ids.slice(1).map((id) => realmOf(id)?.name ?? t('realm.unnamed'))} all={ids.map((id) => ({ id, realm: realmOf(id) }))} /> : null}
                 </>
@@ -144,8 +158,8 @@ export function ComputerCard(p: ComputerCardProps) {
                 {where.place ? <SrOnly>{t('card.location')}</SrOnly> : null}
                 <Flag cc={where.cc}>
                   <span>
-                    {saysPlace ? <><bdi>{where.place}</bdi>{' · '}</> : null}
-                    <bdi>{where.name || where.place}</bdi>
+                    {saysPlace ? <Fact more><bdi>{where.place}</bdi></Fact> : null}
+                    <bdi>{facts(where.name || where.place)}</bdi>
                   </span>
                 </Flag>
               </div>
@@ -204,7 +218,7 @@ export function ComputerCard(p: ComputerCardProps) {
           ) : null}
         </div>
         <div className={s.foot} data-part="foot">
-          <AccessLock computer={c} worded className={s.access} {...(p.onAccess ? { onView: p.onAccess } : {})} />
+          <AccessLock computer={c} worded className={s.access} {...(p.onAccess ? { onView: p.onAccess } : {})} {...(p.accessLine ? { line: p.accessLine } : {})} />
           <div className={s.acts}>
             {b === 'running' && !held && !c.server_expired ? (
               <OpenTerminal computer={c} onAction={p.onAction} />

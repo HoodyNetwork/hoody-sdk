@@ -12,9 +12,8 @@
   "with": "Dengan {{bots}}",
   "visitors": "{{bot}} tidak bisa ada di Feed",
   "visitorsBody": "Pengunjung diaktifkan untuk Bot ini, dan mereka akan berbagi satu percakapan dengan Anda. Hanya Bot milik Anda sendiri yang bisa ada di Feed.",
-  "notStarted": "{{feed}} belum dimulai",
-  "notStartedBody": "Gratis sampai Anda menekan “Mulai”. Halamannya menunjukkan apa yang akan dilakukan dan siapa yang membayarnya.",
-  "openFeed": "Buka {{feed}}",
+  "toBot": "Kembali ke Bot",
+  "toBotNamed": "Kembali ke {{bot}}",
   "backTo": "Kembali ke {{feed}}",
   "openPage": "Buka Feed"
 }

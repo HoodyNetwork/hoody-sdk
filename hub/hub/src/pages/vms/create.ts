@@ -38,8 +38,8 @@ export const useTemplates = (enabled: boolean) => templatesQ.use(undefined, { en
 export const CREATE_LOCK = 'vm.create';
 
 /** The current computer's VM list, read now for a create about to be sent (never the cache): the ids already under
- *  the name are this create's baseline. Null: no fresh answer (failed, cancelled, or only the cache answered). */
-export const freshVmList = (): Promise<{ data: VmRow[] } | null> => vmsQ.readFresh().catch(() => null);
+ *  the name are this create's baseline. Null: no fresh answer (failed, cancelled, no connection, or only the cache answered). */
+export const freshVmList = (): Promise<{ data: VmRow[] } | null> => vmsQ.readFresh(undefined, { own: true }).catch(() => null);
 
 export interface CreateVars {
   /** The computer the VM is made inside, taken at the press. */

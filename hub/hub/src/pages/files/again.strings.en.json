@@ -1,0 +1,7 @@
+{
+  "delete": "Delete it as it is now",
+  "deleteOn": "Delete it as it is now, then the rest",
+  "rename": "Rename it as it is now",
+  "move": "Move it as it is now",
+  "moveOn": "Move it as it is now, then the rest"
+}

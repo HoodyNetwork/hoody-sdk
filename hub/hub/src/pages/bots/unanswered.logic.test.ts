@@ -1,7 +1,7 @@
 // What waits for an answer at the end of a failed thread (logic unansweredOf): the owner's own words only. What came from a chat
 // app, a key or a call is another sender's; given out here, the plan card would send it in the owner's name.
 import { describe, expect, it } from 'vitest';
-import { unansweredOf } from './logic';
+import { unansweredOf, updatedSince, withoutWentAgain } from './logic';
 
 type Row = NonNullable<Parameters<typeof unansweredOf>[0]>[number];
 const user = (seq: number, text: string, sender: Row['sender'] = null, files?: readonly unknown[]): Row => ({ seq, kind: 'user', text, sender, ...(files ? { files } : {}) });
@@ -52,5 +52,50 @@ describe('unansweredOf', () => {
 
   it('another sender\'s message that was answered is nobody\'s now', () => {
     expect(unansweredOf([user(1, 'theirs', { via: 'telegram', who: 'Ana' }), bot(2), failed(3)])).toMatchObject({ text: '', foreign: false });
+  });
+});
+
+describe('updatedSince', () => {
+  const refused = (seq: number, errorCode: string): Row => ({ seq, kind: 'error', text: 'no', errorCode });
+
+  it('Claude Code was too old, and the Bot has answered since: that row asks for nothing any more', () => {
+    expect(updatedSince([user(1, 'a'), refused(2, 'delegated_version_unsupported'), user(3, 'b'), refused(4, 'step_limit_unavailable'), user(5, 'c'), bot(6)])).toEqual([2, 4]);
+  });
+
+  it('not answered since, or another failure: nothing changes', () => {
+    expect(updatedSince([bot(1), user(2, 'a'), refused(3, 'delegated_version_unsupported'), user(4, 'b')])).toEqual([]);
+    expect(updatedSince([user(1, 'a'), failed(2), user(3, 'b'), refused(4, 'child_lost'), user(5, 'c'), bot(6)])).toEqual([]);
+  });
+});
+
+// A refused message that went again: the thread keeps the one that counts.
+describe('withoutWentAgain', () => {
+  const refused = (seq: number, errorCode = 'step_limit_unavailable'): Row => ({ seq, kind: 'error', text: 'no', errorCode });
+  const task = (seq: number): Row => ({ seq, kind: 'report', text: 'done' });
+  const left = (rows: readonly Row[]) => withoutWentAgain(rows).map((r) => r.seq);
+
+  it.each(['step_limit_unavailable', 'delegated_version_unsupported', 'auth', 'delegated_not_enabled', 'delegated_not_installed'])('%s, and the same words again: the refused pair goes', (code) => {
+    expect(left([bot(1), user(2, 'hi'), refused(3, code), user(4, 'hi'), bot(5)])).toEqual([1, 4, 5]);
+  });
+
+  it('refused twice: only the last one stays', () => {
+    expect(left([user(1, 'hi'), refused(2), user(3, 'hi'), refused(4)])).toEqual([3, 4]);
+  });
+
+  it('a task\'s news between the refusal and the words sent again changes nothing', () => {
+    expect(left([user(1, 'hi'), refused(2), task(3), user(4, 'hi')])).toEqual([3, 4]);
+  });
+
+  it.each<[string, Row[]]>([
+    ['nothing went again', [user(1, 'hi'), refused(2)]],
+    ['other words came after it', [user(1, 'hi'), refused(2), user(3, 'and now?'), bot(4)]],
+    ['a limit, which is not the plan\'s sign-in or version', [user(1, 'hi'), failed(2), user(3, 'hi')]],
+    ['a failure without a code', [user(1, 'hi'), { seq: 2, kind: 'error', text: 'no' }, user(3, 'hi')]],
+    ['the turn had begun work', [user(1, 'hi'), task(2), refused(3), user(4, 'hi')]],
+    ['it carried a file', [user(1, 'hi', null, [{}]), refused(2), user(3, 'hi')]],
+    ['another sender wrote the first', [user(1, 'hi', { via: 'telegram', who: 'Ana' }), refused(2), user(3, 'hi')]],
+    ['another sender wrote the second', [user(1, 'hi'), refused(2), user(3, 'hi', { via: 'telegram', who: 'Ana' })]],
+  ])('all of it stays: %s', (_n, rows) => {
+    expect(withoutWentAgain(rows)).toBe(rows);
   });
 });

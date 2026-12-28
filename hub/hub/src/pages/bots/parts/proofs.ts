@@ -200,6 +200,8 @@ interface ViewFacts {
   role: string;
   instructions: string;
   model: string;
+  /** How hard the Bot itself thinks ('' = the model's own setting); absent when the view does not say. */
+  effort?: string;
   yolo: boolean;
   guardrailCheck: string;
   allowedComputers: string[] | null;
@@ -212,8 +214,9 @@ interface ViewFacts {
   /** WIRING: the Bot's own session id (GET /bots/:id `session_id`); null while it has none. */
   sessionId: string | null;
   /** The worker policy of the view; null when the view carries none (an agent that does not report it proves nothing about it).
-   *  `parallel`: helpers inside a task ('' / null = unset), absent when the view could not read it. */
-  workers: { backend: string; allowed: string[]; agent: string; model: string; parallel?: { mode: string; max: number | null }; follows?: boolean } | null;
+   *  `parallel`: helpers inside a task ('' / null = unset), absent when the view could not read it. `options`: a helper's own model and
+   *  its thinking levels ('' = unset), absent when the view carries none. */
+  workers: { backend: string; allowed: string[]; agent: string; model: string; options?: { model: string; thinking: string; effort: string }; parallel?: { mode: string; max: number | null }; follows?: boolean } | null;
   /** What the Bot's own conversation runs on (backend, delegated_model); null when the view carries none this Hub can read. */
   lead: { backend: string; delegatedModel: string; delegatedAgent?: 'antigravity' } | null;
 }
@@ -233,6 +236,7 @@ function viewOf(v: unknown): ViewFacts | null {
     role: v.role,
     instructions: v.instructions,
     model: v.model,
+    ...(typeof v.effort === 'string' ? { effort: v.effort } : {}),
     yolo: v.yolo,
     guardrailCheck: v.guardrailCheck,
     allowedComputers: v.allowedComputers as string[] | null,
@@ -264,7 +268,9 @@ function workersFacts(w: unknown): ViewFacts['workers'] {
   const parallel = p && (p.mode === '' || p.mode === 'auto' || p.mode === 'off') && (p.max === null || (typeof p.max === 'number' && Number.isInteger(p.max) && p.max >= 0 && p.max <= 16))
     ? { mode: p.mode, max: p.max as number | null }
     : undefined;
-  return { backend: w.backend, allowed: w.allowed, agent: w.agent, model: w.model, ...(parallel ? { parallel } : {}), ...(typeof w.follows === 'boolean' ? { follows: w.follows } : {}) };
+  const o = w.options;
+  const options = isObj(o) && typeof o.model === 'string' && typeof o.thinking === 'string' && typeof o.effort === 'string' ? { model: o.model, thinking: o.thinking, effort: o.effort } : undefined;
+  return { backend: w.backend, allowed: w.allowed, agent: w.agent, model: w.model, ...(options ? { options } : {}), ...(parallel ? { parallel } : {}), ...(typeof w.follows === 'boolean' ? { follows: w.follows } : {}) };
 }
 
 /** The view of this Bot from reads[i]: its own id and uid must be the Bot's. An empty uid names no incarnation: no view. */
@@ -572,7 +578,16 @@ interface SettingsIdentity extends Rec {
   parallelMax?: number | 'unset' | null;
   /** The save took every choice for the helpers away (worker_backend sent as null): they follow the Bot. Absent: not sent. */
   workerFollow?: true | null;
+  /** The settings of OPTIONS the save sent, by their name in the PATCH, with what each was set to ('' = taken away). Absent: none sent. */
+  options?: Readonly<Record<string, string>> | null;
 }
+/** A helper's own model and the thinking levels a save can send, and where a view shows each. */
+const OPTIONS: Readonly<Record<string, (v: ViewFacts) => string | undefined>> = {
+  effort: (v) => v.effort,
+  worker_model: (v) => v.workers?.options?.model,
+  worker_thinking: (v) => v.workers?.options?.thinking,
+  worker_delegated_effort: (v) => v.workers?.options?.effort,
+};
 const rulesKey = (lines: readonly string[]): string => digest(lines.map((l) => l.trim()).filter((l) => l !== '').join('\n'));
 
 /**
@@ -590,6 +605,7 @@ const saveSettings = entry<SettingsIdentity, ViewFacts>({
     const patch = isObj(v.patch) ? v.patch : {};
     const has = (k: string): boolean => Object.prototype.hasOwnProperty.call(patch, k) && patch[k] !== undefined;
     const set = (k: string): boolean => has(k) && patch[k] !== null;
+    const options = Object.keys(OPTIONS).filter(set);
     return {
       ...idOf(v),
       revision: isCount(v.revision) ? v.revision : null,
@@ -613,10 +629,11 @@ const saveSettings = entry<SettingsIdentity, ViewFacts>({
       ...(has('delegated_agent') ? { leadAgent: str(patch.delegated_agent).trim() } : {}),
       ...(has('parallel_helpers') ? { parallelMode: patch.parallel_helpers === 'auto' || patch.parallel_helpers === 'off' ? patch.parallel_helpers : '' } : {}),
       ...(has('max_parallel_helpers') ? { parallelMax: typeof patch.max_parallel_helpers === 'number' ? patch.max_parallel_helpers : 'unset' as const } : {}),
+      ...(options.length > 0 ? { options: Object.fromEntries(options.map((k) => [k, str(patch[k]).trim()])) } : {}),
     };
   },
   validate: (answers, i) => {
-    const touched = [i.name, i.role, i.instructions, i.model, i.yolo, i.guardrailCheck, i.allowedComputers, i.allowedAgents, i.rules, i.workerBackend, i.workerAllowed, i.workerAgent, i.workerModel, i.leadBackend, i.leadModel, i.leadAgent, i.parallelMode, i.parallelMax, i.workerFollow].some((x) => x !== null && x !== undefined);
+    const touched = [i.name, i.role, i.instructions, i.model, i.yolo, i.guardrailCheck, i.allowedComputers, i.allowedAgents, i.rules, i.workerBackend, i.workerAllowed, i.workerAgent, i.workerModel, i.leadBackend, i.leadModel, i.leadAgent, i.parallelMode, i.parallelMax, i.workerFollow, i.options].some((x) => x !== null && x !== undefined);
     return touched && typeof i.revision === 'number' ? pickView(answers, 0, i.botKey, i.uid) : null;
   },
   judge: (i, v) => {
@@ -641,6 +658,8 @@ const saveSettings = entry<SettingsIdentity, ViewFacts>({
       if (i.workerModel !== null && w.model !== i.workerModel) return undefined;
     }
     if (i.workerFollow === true && v.workers?.follows !== true) return undefined;
+    // A view that does not carry an option proves nothing about it, nor does a name this page does not know.
+    if (Object.entries(i.options ?? {}).some(([k, sent]) => OPTIONS[k]?.(v) !== sent)) return undefined;
     // Helpers inside a task: the pair as the view reads it ('' / null = unset). A view that could not read it proves nothing.
     const pMode = i.parallelMode ?? null;
     const pMax = i.parallelMax ?? null;

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as C from './conv';
-import { actionsOf, canEdit, canResend, fileCount, requestOf, retryFor, retryWaits, RETRY_NEVER } from './rowActions';
+import { actionsOf, canEdit, canResend, fileCount, requestOf, retryFor, retryWaits, RETRY_NEVER, withoutWentAgain } from './rowActions';
 import { blocksOf } from './source';
 
 const STATES: C.SendState[] = ['sending', 'queued', 'sent', 'unknown', 'notSent', 'refused', 'superseded'];
@@ -27,6 +27,13 @@ describe('Send again and Edit are offered only on a Not sent row', () => {
   it('a row without text offers neither (nothing to send again or give back)', () => {
     expect(canResend(user({ text: '' }))).toBe(false);
     expect(canEdit(user({ text: '', reason: 'ask.handedOff' }))).toBe(false);
+  });
+  it('a refused "/clear" has no Send again: that press would ask nothing; words after it are a message like any other', () => {
+    expect(canResend(user({ text: '/clear', reason: 'ask.busy' }))).toBe(false);
+    expect(canResend(user({ text: '/clear  ', reason: 'ask.busy' }))).toBe(false);
+    expect(actionsOf(user({ text: '/clear' }), null)).toEqual([]);
+    expect(canResend(user({ text: '/clear the cache folder' }))).toBe(true);
+    expect(canResend(user({ text: '/clear\nand go on' }))).toBe(true);
   });
   it('a refusal about the attachments is not fixed by sending again', () => {
     expect(canResend(user({ reason: 'ask.attRefused' }))).toBe(false);
@@ -113,6 +120,34 @@ describe('the kit block carries the same answer', () => {
   it('a history row (no key) names no request and offers nothing', () => {
     const b = blocksOf(C.blocks(conv([user({ key: '', state: 'sent' })]), 0)).find((x) => x.k === 'user');
     expect(b && b.k === 'user' ? b.req : 'x').toBeUndefined();
+  });
+});
+
+describe('a message refused on the plan that went again: only the one that counts stays', () => {
+  const said = (n: number, over: Partial<C.UserMsg> = {}): C.Block => ({ k: 'user', key: `ub${n}`, msg: user({ id: `u${n}`, key: `k${n}`, state: 'sent', ...over }) });
+  const reply = (key: string, text: string): C.Block => ({ k: 'reply', key, text, streaming: false, cut: false, cost: null, at: null, final: true });
+  const keys = (bs: readonly C.Block[]) => withoutWentAgain(bs).map((b) => b.key);
+
+  it.each(['auth', 'delegated_not_enabled', 'delegated_not_installed', 'step_limit_unavailable', 'delegated_version_unsupported'])('%s: the refused message and its failure go, live and as a reopened chat holds them', (code) => {
+    const end = reply('r2', 'done');
+    expect(keys([said(1), outcome({ key: 'o1', code }), said(2), end])).toEqual(['ub2', 'r2']);
+    expect(keys([said(1), reply('m1', `[response failed: ${code}]`), outcome({ key: 'o1', code }), said(2), end])).toEqual(['ub2', 'r2']);
+    expect(keys([said(1), reply('m1', `[response failed: ${code}]`), said(2), end])).toEqual(['ub2', 'r2']);
+    // The page's blocks are the same ones.
+    expect(blocksOf([said(1), outcome({ key: 'o1', code }), said(2), end]).map((b) => b.key)).toEqual(['ub2', 'r2']);
+  });
+  it('refused twice: the last one stays, with its failure', () => {
+    expect(keys([said(1), outcome({ key: 'o1', code: 'auth' }), said(2), outcome({ key: 'o2', code: 'auth' })])).toEqual(['ub2', 'o2']);
+  });
+  it.each<[string, C.Block[]]>([
+    ['nothing went again', [said(1), outcome({ code: 'auth' })]],
+    ['other words came after it', [said(1), outcome({ code: 'auth' }), said(2, { text: 'and now?' })]],
+    ['another failure', [said(1), outcome({ code: 'rate_limit' }), said(2)]],
+    ['it may have done something', [said(1), outcome({ code: 'auth', effects: true }), said(2)]],
+    ['it had written something', [said(1), reply('r1', 'I start'), outcome({ code: 'auth' }), said(2)]],
+    ['it carried a picture', [said(1, { imgs: [img] }), outcome({ code: 'auth' }), said(2)]],
+  ])('all of it stays: %s', (_n, bs) => {
+    expect(withoutWentAgain(bs)).toBe(bs);
   });
 });
 

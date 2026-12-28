@@ -25,7 +25,7 @@ import * as L from './logic';
 import { newAsk } from './logic';
 import { suggestionsFor, type SKey } from './suggest';
 import { claimDraft, draftFresh, draftGet, draftSet, draftWithTaken, dropUntouchedPrefill, dropUntouchedPrefills, markDraftFresh, notePrefill, oweFreshForDraft, purgeDrafts, startTellFor, subscribeDrafts } from './drafts';
-import { PanelModel, PanelModelDrawer } from './ModelChoice';
+import { PanelModel, PanelModelDrawer, PanelThink } from './ModelChoice';
 import { hideWelcome, useWelcomeHidden } from './welcome';
 import type { AskEngine, Snapshot } from './engine';
 import type { ClearOutcome, ClearPlan } from './recentClear';
@@ -259,7 +259,9 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
       dropUntouchedPrefill(k);
       const tell = startTellFor(k, told);
       if (!text.trim()) { tell('notSent'); return; }
-      eng.queueStart(text, tell);
+      // The AI chosen on the asking page, for this conversation only.
+      const { model, level } = raw as { model?: unknown; level?: unknown };
+      eng.queueStart(text, tell, undefined, undefined, typeof model === 'string' && model ? { spec: model, level: typeof level === 'string' ? level : '' } : undefined);
       return;
     }
     if (!text) return;
@@ -287,9 +289,15 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
   // A prefilled draft kept from an earlier engine of this slot (a realm switch and back) still goes to a new one.
   useEffect(() => { oweFreshForDraft(k, eng); }, [eng, k]);
   // A switched computer whose task still runs: a note row for 10 s with the way back.
+  // A suggestion goes after what is typed, on a new line; the next one pressed takes the place of the one before.
+  const filled = useRef<{ before: string; whole: string } | null>(null);
   const fill = (text: string) => {
-    setDraft(text);
-    nextFrame(() => { const el = input.current; if (el) { el.focus(); el.setSelectionRange(text.length, text.length); } });
+    const cur = draftGet(k) ?? '';
+    const before = filled.current?.whole === cur ? filled.current.before : cur;
+    const next = before.trim() ? before.replace(/\s+$/, '') + '\n' + text : text;
+    filled.current = { before, whole: next };
+    setDraft(next);
+    nextFrame(() => { const el = input.current; if (el) { el.focus(); el.setSelectionRange(next.length, next.length); } });
   };
   // What the composer's switch shows (Composer.tsx `auto`), so the greeting never says another thing than the switch below it.
   const empty = <FirstUse computer={computer} path={path} allowsAll={snap.auto.cap ? eng.autoShown() : null} onPick={fill} t={t} />;
@@ -339,7 +347,7 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
         </Band>
       )}
       {snap.phase !== 'blocked' && (
-        <div className={s.dockComposer}><DraftComposer k={k} eng={eng} snap={snap} computer={computer} note={note} onDismissNote={() => setNote(null)} flash={flash} inputRef={input} onTyping={setTyping} /></div>
+        <div className={s.dockComposer}><DraftComposer k={k} eng={eng} snap={snap} computer={computer} ended={expired} note={note} onDismissNote={() => setNote(null)} flash={flash} inputRef={input} onTyping={setTyping} think={<PanelThink eng={eng} snap={snap} />} /></div>
       )}
     </>
   );
@@ -381,7 +389,7 @@ export function useOpenInAi(eng: AskEngine, conv: ConvRef | null, snap: Snapshot
     }
     // Left the chat's page before it settled: the dock stays, as the person now wants it.
     if (!atChat) { setMoving(null); return; }
-    if (eng.session() !== moving.sid || eng.quiet()) { setMoving(null); onClose(); }
+    if (eng.session() !== moving.sid || eng.quiet(true)) { setMoving(null); onClose(); }
   }, [moving, snap, path, eng, onClose]);
   if (!aiServed) return undefined;
   const chat = conv;
@@ -515,7 +523,7 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
     </Row>,
   );
   // The list stays when the popover that named the model closes.
-  return <>{head}{eng && modelOpen !== null && <PanelModelDrawer eng={eng} open={modelOpen} onOpenChange={setModelOpen} />}</>;
+  return <>{head}{eng && modelOpen !== null && <PanelModelDrawer eng={eng} snap={snap} open={modelOpen} onOpenChange={setModelOpen} />}</>;
 }
 
 const ROW_TONE: Record<string, Tone> = { Running: 'ok', Waiting: 'accent', Failed: 'danger', Unknown: 'warn' };

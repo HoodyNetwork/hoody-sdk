@@ -334,6 +334,21 @@
   max-width: 100%;
 }
 
+/* A value shown short: its words stand and break as the plain value's do, short or whole. */
+.factValue .factShort,
+.cellValue .factShort {
+  max-width: 100%;
+  font-weight: inherit;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.spec .factValue .factShort,
+.specPairs .factValue .factShort {
+  text-align: end;
+}
+
 .factChevron {
   flex: none;
   color: var(--hx-faint);
@@ -734,6 +749,20 @@
   border-inline-start: var(--bw) solid var(--hx-line);
 }
 
+/* On one row the cells are equal while each holds its words. A longer caption takes room the others leave free, and breaks
+   only when the row has none left. The least width keeps the dividers near their equal places. */
+@container (width >= 600px) {
+  .ss:not(.balance) {
+    display: grid;
+    grid-auto-columns: auto;
+    grid-auto-flow: column;
+  }
+
+  .ss:not(.balance) .ssItem {
+    min-inline-size: calc(85cqi / var(--stats, 1));
+  }
+}
+
 .ssLabel {
   /* A block, with the dot or icon inline before the words: an ellipsis does nothing on a flex box, so a long label would
      be cut through a letter. */
@@ -797,6 +826,9 @@
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   letter-spacing: var(--tracking-head);
+
+  /* The tight spacing ends the box inside the last figure; without this room its edge is cut off. */
+  padding-inline-end: calc(-1 * var(--tracking-head));
 }
 
 /* A note wraps rather than clip: on a phone a cell is half the strip, and a note can hold a control (Computers' upgrade link). */
@@ -911,6 +943,13 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  /* A label wraps rather than end in an ellipsis: nothing on a phone shows the rest of it. */
+  .ssLabel {
+    overflow: visible;
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+
   /* The first cell of each row has no divider before it; every row after the first has one above it. */
   .ssItem:nth-child(2n + 1) {
     border-inline-start: 0;
@@ -927,7 +966,9 @@
 
   .ss[data-narrow=rows] .ssItem {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+
+    /* The label takes the room its words need, up to more than half the row; the caption breaks beside it. */
+    grid-template-columns: fit-content(60%) minmax(0, 1fr);
     align-items: center;
     column-gap: var(--sp-3);
     padding-block: var(--sp-3);
@@ -1286,7 +1327,7 @@
 
 @container (width < 600px) {
   .ss:not(.balance, .quietLedger) .ssItem {
-    gap: var(--sp-half);
+    row-gap: var(--sp-half); /* never the column's: one stat per row keeps its own room beside the label */
     padding: var(--sp-2) var(--sp-3);
   }
 

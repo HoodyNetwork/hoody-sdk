@@ -6,10 +6,10 @@
 // fallback lines became Facts rows, a Section note or a Section state.
 import { RenameServer } from './RenameServer';
 import { serverDisplay, useCore, commerceRules, listingRules, useCan, hostEnv } from '@core';
-import { CardScope, CopyButton, IdChip, maskId, Row, hubLocale, usePageLink, AnatomySection, Button, Drawer, Facts, InfoTip, Meter, NotifyHint, Stack, formatMemory, formatStorage, StatusPill, UpgradeLink, useStrings, PanelSummary, Verdict, VerdictMark, type Fact, type SectionState } from '@kit';
+import { CardScope, CopyButton, IdChip, maskId, Row, hubLocale, usePageLink, AnatomySection, Button, Drawer, Facts, InfoTip, Meter, NotifyHint, Stack, formatMemory, formatStorage, keepUnits, StatusPill, UpgradeLink, useStrings, PanelSummary, Verdict, VerdictMark, type Fact, type SectionState } from '@kit';
 import { links as billingLinks } from '../../billing/links';
 import { links as support, putPrefill } from '../../support/links';
-import { serverPresentation, coresText, cpuKind, nextRenewalFact, pctText, scheduledTerm, serverFull, subOf, subView, unpaidSince } from '../logic';
+import { serverPresentation, coresText, cpuKind, nextRenewalFact, pctText, scheduledTerm, serverFull, stopSoon, subOf, subView, unpaidSince } from '../logic';
 import { links } from '../links';
 import pageStrings from '../strings.en.json';
 import type { Computer, Server, Subscription } from '../types';
@@ -97,7 +97,7 @@ export function ServerDetailDrawer({ server, rentalId, computers, whole = false,
   const isVm = (f?.free ?? server.free) ? true : f && f.isVm !== null ? f.isVm : server.kind === 'subserver' ? true : server.kind === 'metal' ? false : null;
   const kind = isVm === null ? null : t(isVm ? 'sd.kindSlice' : 'sd.kindMetal');
   // While owed: the one word this page uses for it (the Billing pill below and the Servers table say the same).
-  const status = owes ? t('sub.stPastDue') : stKey ? t(stKey) : null;
+  const status = owes || commerceRules.stopAhead(sub) ? t('sub.stPastDue') : stKey ? t(stKey) : null;
   // One line from every known part (place, kind, status), in that order; nothing known, no line.
   const line = place
     ? kind && status
@@ -230,13 +230,13 @@ export function ServerDetailBody({
   // says keeps the plain cores.
   const hwKind = free ? 'shared' : cpuKind(f?.isVm === true ? 'subserver' : f?.isVm === false ? 'metal' : server.kind);
   const hardware = [
-    cores !== null ? (hwKind === 'unknown' ? t('srv.cpu', { count: cores }) : coresText(cores, hwKind, t)) : null,
+    cores !== null ? (hwKind === 'unknown' ? keepUnits(t('srv.cpu', { count: cores })) : coresText(cores, hwKind, t)) : null,
     ram !== null ? t('srv.ram', { size: formatMemory(ram) }) : null,
     disk !== null ? t('srv.disk', { size: formatStorage(disk) }) : null,
   ].filter(Boolean);
   const network = [
     f?.bandwidth || null,
-    f?.trafficUnlimited ? t('sd.trafficUnlimited') : f?.trafficTb != null ? t('sd.traffic', { tb: f.trafficTb }) : null,
+    f?.trafficUnlimited ? t('sd.trafficUnlimited') : f?.trafficTb != null ? keepUnits(t('sd.traffic', { tb: f.trafficTb })) : null,
   ].filter(Boolean);
   const addresses = [f?.ipv4Count != null ? t('sd.ipv4', { count: f.ipv4Count }) : null].filter(Boolean);
 
@@ -249,12 +249,16 @@ export function ServerDetailBody({
   // is not yet the server's to give.
   const settingUp = sub?.state === 'provisioning';
   const overdue = commerceRules.owesPayment(sub);
+  const soon = sub ? stopSoon(sub) : null;
   const verdict = facts.isError ? (
     <VerdictMark tone="warn">{t('sd.basic')}</VerdictMark>
   ) : facts.isSuccess && !f ? (
     <VerdictMark tone="warn">{t('sd.missing')}</VerdictMark>
   ) : overdue ? null : stKey && stKey !== 'sd.status.active' ? (
     <VerdictMark tone="warn">{t('sd.lineKindStatus', { kind: t(free ? 'srv.free' : 'srv.paid'), status: t(stKey) })}</VerdictMark>
+  ) : soon ? (
+    // Not renewed, its computers still running: when they stop comes before the room left (it takes no new computer now).
+    soon.k === 'sub.stopSoonDelete' ? t('sub.stopSoonDelete', soon.v) : soon.k === 'sub.stopSoonOff' ? t('sub.stopSoonOff', soon.v) : t('sub.stopSoon', soon.v)
   ) : full && !settingUp ? (
     <VerdictMark tone="warn">{t('srv.capFull')}</VerdictMark>
   ) : cap && !settingUp ? (
@@ -278,6 +282,8 @@ export function ServerDetailBody({
     },
     ...(commerceRules.owesPayment(sub)
       ? [{ label: t('sd.status'), value: <StatusPill tone="danger" dot>{t('sub.stPastDue')}</StatusPill> }]
+      : commerceRules.stopAhead(sub)
+      ? [{ label: t('sd.status'), value: <StatusPill tone="warn" dot>{t('sub.stPastDue')}</StatusPill> }]
       : stKey
         ? [{ label: t('sd.status'), value: <StatusPill tone={stKey === 'sd.status.active' ? 'ok' : stKey === 'sd.status.hold' ? 'warn' : 'danger'} dot>{t(stKey)}</StatusPill> }]
         : []),
@@ -291,7 +297,7 @@ export function ServerDetailBody({
       ? [
           {
             label: t('sd.cpuModel'),
-            value: f.threads !== null && f.cores !== null ? `${f.cpuModel} (${t('sd.threads', { cores: f.cores, threads: f.threads })})` : f.cpuModel,
+            value: f.threads !== null && f.cores !== null ? `${f.cpuModel} (${keepUnits(t('sd.threads', { cores: f.cores, threads: f.threads }))})` : f.cpuModel,
           },
         ]
       : []),
@@ -516,6 +522,8 @@ function Billing({
   const v = sub ? subView(sub) : null;
   const scheduled = sub ? scheduledTerm(sub) : null;
   const nextRenewal = sub ? nextRenewalFact(sub, date(sub.paid_through) ?? '') : null;
+  // Not renewed, its computers still running: when they stop and what to do before it.
+  const soon = sub ? stopSoon(sub) : null;
   const unpaid = sub ? unpaidSince(sub, date(sub.paid_through) ?? '') : null;
   // Where Change billing term closes back to: this server's panel (this page's own link; no router read, so the panel
   // renders outside one too).
@@ -549,12 +557,14 @@ function Billing({
           // What the next renewal bills. A row that owes a payment renews nothing: it says since when it is unpaid,
           // with the plan's monthly price that Pay now charges (unpaidSince; the date alone when the price is not known).
           // Said once: when the panel's footer says it beside Pay now, this row is left out.
-          // Otherwise the date, under the label that fits it: "Ends" with auto-renew off, else "Renews".
+          // Otherwise the date, under the label that fits it: "Stops one day after" with auto-renew off, else "Renews".
           ...(date(sub.paid_through)
             ? unpaid
               ? unpaidInFooter
                 ? []
                 : [{ label: t('sub.fact.unpaidSince'), value: unpaid.price === null ? unpaid.date : t('sub.fact.unpaidSinceValue', { date: unpaid.date, price: unpaid.price }) }]
+              : soon
+              ? [{ label: t('sub.fact.nextRenewal'), value: t(soon.k, soon.v) }]
               : nextRenewal
               ? [{ label: t('sub.fact.nextRenewal'), value: t(nextRenewal.k, nextRenewal.v) }]
               : [{ label: t(sub.auto_renew === false ? 'sub.fact.ends' : 'sub.fact.renews'), value: date(sub.paid_through) ?? '' }]

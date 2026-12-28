@@ -16,21 +16,20 @@ import { findDialog } from '@app/testing.either';
 import { act } from '@testing-library/react';
 import { CHANGE_STORE_KEY, nextVersion, readChanges, writeChanges } from '@core/change-store';
 import { complete, holdOfLock, lockBase, pendingOf, release } from '@core/changes';
-import { addFile, removeItem, seen as asks, resetFiles, skipInListingWhile, slowListingOnce } from './fixtures';
+import { addFile, removeItem, seen as asks, resetFiles, skipInListingOnceGone, skipInListingWhile, slowListingOnce } from './fixtures';
 import { FILES_LOCK } from './data';
 import page from './page';
 import strings from './strings.en.json';
 
 const ADA = '/files?a=atlas.00a1&ap=%2Fhome%2Fada';
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '');
-const paneA = () => screen.getByRole('region', { name: strings['pane.a'] });
 const table = async () => within(await screen.findByRole('region', { name: strings['pane.a'] })).findByRole('table', { name: fill(strings['table.label'], { name: 'atlas' }) });
 const dialog = () => findDialog();
 const SLOW = { timeout: 20_000 };
 // How many listings of /home/ada on atlas were asked so far (a read-back's re-read is one).
 const adaAsked = () => asks.filter((x) => x === 'atlas:/home/ada').length;
 const newFolder = async (name: string) => {
-  await userEvent.click(within(paneA()).getByRole('button', { name: strings['action.newFolder'] }));
+  await userEvent.click(screen.getByRole('button', { name: strings['action.newFolder'] }));
   const d = await dialog();
   await userEvent.type(within(d).getByRole('textbox', { name: strings['name.label'] }), name);
   return d;
@@ -140,7 +139,7 @@ describe('the change dialog\'s Check again closes only on a proof', () => {
     addFile('/home/ada/lost');
     await renderPage(page, { path: ADA });
     await table();
-    const stop = skipInListingWhile('/home/ada', 'lost');
+    const stop = skipInListingOnceGone('/home/ada', 'lost');
     await rowAction(/\blost\b/, strings['action.delete']);
     const d = await dialog();
     await userEvent.click(within(d).getByRole('button', { name: strings['action.delete'] }));
@@ -184,7 +183,7 @@ describe('the change dialog\'s Check again closes only on a proof', () => {
     addFile('/home/ada/lost');
     await renderPage(page, { path: ADA });
     await table();
-    const stop = skipInListingWhile('/home/ada', 'lost');
+    const stop = skipInListingOnceGone('/home/ada', 'lost');
     await rowAction(/\blost\b/, strings['action.delete']);
     const d = await dialog();
     await userEvent.click(within(d).getByRole('button', { name: strings['action.delete'] }));
@@ -245,7 +244,7 @@ describe('the change dialog\'s Check again closes only on a proof', () => {
     addFile('/home/ada/lost');
     await renderPage(page, { path: ADA });
     await table();
-    const stop = skipInListingWhile('/home/ada', 'lost');
+    const stop = skipInListingOnceGone('/home/ada', 'lost');
     await rowAction(/\blost\b/, strings['action.delete']);
     const d = await dialog();
     await userEvent.click(within(d).getByRole('button', { name: strings['action.delete'] }));

@@ -142,7 +142,9 @@ const ALLOW: Record<string, readonly [number, string]> = {
   'kit/forms/CodeEditor.module.css|.problem': [1, "a problem line in the editor's problem list: a list row that jumps to the line, not a ghost button"],
   'kit/layouts/Faq.module.css|.toggle': [1, "the page's questions, closed: one row across their card (chevron, name, count) that opens the list; the fill is the row's, not a ghost action's"],
   'kit/layouts/Layouts.module.css|.stepBtn': [1, 'a wizard step button in the layouts step rail: a list row with its own fill'],
-  'kit/pickers/FileChooser.module.css|.sideLink': [1, "a place in the file chooser's side list: a list row that opens a folder and carries the selected fill and bar when it is the one shown, not a ghost action"],
+  'kit/layouts/PaneStrip.module.css|.row': [1, "a row of the folded list, drawn as its picture: a list row that opens its item and carries the selected fill and bar when it is the one shown, not a ghost action. The kit's ListItemButton does not fit: it always draws its name, its box for a mark is 16 px, and it has no state for the open row"],
+  'kit/pickers/AddRow.module.css|.row': [2, 'the "New ..." line at the end of a picker\'s list: a row like the ones above it, with their hover and press fill, not a ghost action'],
+  'kit/pickers/FileChooser.module.css|.sideLink':[1, "a place in the file chooser's side list: a list row that opens a folder and carries the selected fill and bar when it is the one shown, not a ghost action"],
   'kit/pickers/PickerPanel.module.css|.foldToggle': [1, "a picker group's fold toggle, drawn as a heading row across the panel: a row fill, not a ghost action"],
 };
 

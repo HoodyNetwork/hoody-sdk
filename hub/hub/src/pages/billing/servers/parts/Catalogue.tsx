@@ -1,7 +1,7 @@
 // Bare metal benefits and the catalogue's machine cards.
 import { type ReactNode } from 'react';
 import { listingRules, PLAN_REALMS, useFreePlanStatus } from '@core';
-import { CutFrame, FeaturePlate, formatNumber, Icon, type IconName, InfoTip, PlateSentence, Row, RowNote, Stack, StatusPill, SR_ONLY, useContainerNarrow, useStrings } from '@kit';
+import { CutFrame, FeaturePlate, formatNumber, Icon, type IconName, InfoTip, keepUnits, PlateSentence, Row, RowNote, Stack, StatusPill, SR_ONLY, useContainerNarrow, useStrings } from '@kit';
 import { links as mailLinks } from '../../../mail/links';
 import { Rack } from '../../concept/Rack';
 import { useMailPlans, usePlans } from '../../data';
@@ -218,7 +218,7 @@ export function MachineCard({ listing: l }: { listing: Listing }) {
   const eta = deliveryCell(t, delivery(l.deliveryHours));
   const memory = listingRules.ramLine(facts);
   const specs = [
-    [t('stat.cpu'), l.cores !== null && l.threads === null ? t('cores.n', { n: l.cores }) : listingRules.coresLine(facts)],
+    [t('stat.cpu'), l.cores !== null && l.threads === null ? keepUnits(t('cores.n', { n: l.cores })) : listingRules.coresLine(facts)],
     [t('stat.memory'), memory && !l.ramType ? t('show.ram', { size: memory }) : memory],
     [t('stat.storage'), listingRules.disksLine(facts)],
     [t('stat.bandwidth'), l.bandwidthMbps !== null ? listingRules.bandwidthLine(l.bandwidthMbps) : ''],

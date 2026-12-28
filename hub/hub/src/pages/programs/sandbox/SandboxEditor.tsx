@@ -17,7 +17,7 @@ import {
   useStrings,
   type StringKey,
 } from '@kit';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { canonical, fingerprint, owesInbound, type HostSupport, type SandboxBlock } from './block';
 import { save, readFacts, readStatusFresh, type SaveOutcome } from './data';
 import {
@@ -96,6 +96,15 @@ export function SandboxEditor({ isOpen, onOpenChange, name, id, target, stored, 
     };
   }, [id, target]);
 
+  // The drawer is still open: a send asks it after its read (the page was left, or shows another program by then).
+  const isOpenNow = useRef(true);
+  useEffect(() => {
+    isOpenNow.current = true;
+    return () => {
+      isOpenNow.current = false;
+    };
+  }, []);
+
   const known = facts === 'loading' ? null : facts;
   const problems = useMemo(() => check(form, known), [form, known]);
   const block = toBlock(form);
@@ -127,7 +136,9 @@ export function SandboxEditor({ isOpen, onOpenChange, name, id, target, stored, 
     const sess = noteSession();
     // The daemon replaces the block as a unit and has no compare-and-swap: read the stored block first, and when
     // another change replaced the one this opening started from, show it and send nothing (the next Save goes).
-    const got = await readStatusFresh(id, target);
+    const got = await readStatusFresh(id, target, { own: true });
+    // Nobody is here to see what it does: nothing is sent.
+    if (!isOpenNow.current) return;
     if (!got || !got.status) {
       setBusy(false);
       setPre({ kind: 'readFailed' });
@@ -172,6 +183,7 @@ export function SandboxEditor({ isOpen, onOpenChange, name, id, target, stored, 
       size="lg"
       dirty={dirty}
       busy={busy}
+      {...(busy ? {} : { guardParams: ['sel', 'tab'] })}
       outcome={refusal ? <RefusalBanner t={t} out={refusal} /> : pre ? <Outcome outcome={pre.kind === 'changed' ? 'stale' : 'not_sent'} title={pre.kind === 'changed' ? t('sb.ed.changed', { lines: pre.lines }) : t('sb.ed.readFailed')} wrap /> : showErrors && problems.length > 0 ? <Outcome outcome="not_sent" title={t('sb.ed.fixFirst')} wrap /> : undefined}
       primary={
         <Button variant="primary" onPress={onSave} isDisabled={!canSend || !dirty || !restrictsNow}>

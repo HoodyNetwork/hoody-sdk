@@ -8,15 +8,17 @@ import { delegatedOf } from './acp';
 import type { ToggleResult } from './flows-claude';
 import type { Outcome, Settled } from './types';
 
-/** What GET /acp/default says of the default agent's own model: '' is its own default. `models`: what Claude offers here. */
-export interface PlanDefault { model: string; effort: string; models: readonly { id: string; label: string }[] }
+/** What GET /acp/default says of the default agent's own model: '' is its own default. `models` and
+ *  `efforts`: what Claude offers here (a model's levels: agent.claudeLevels). */
+export interface PlanDefault { model: string; effort: string; models: readonly { id: string; label: string; efforts?: readonly agent.Effort[] }[]; efforts: readonly agent.Effort[] }
 
 /** The stored model and effort, or null when the answer does not say them (an older agent, a failed read). */
 export function planDefaultOf(def: Settled<unknown> | null, acp: Settled<unknown> | null): PlanDefault | null {
   if (!def || !def.ok || delegatedOf(def.body) === null) return null;
   const { model, effort } = def.body as { model?: unknown; effort?: unknown };
   if (typeof model !== 'string' || typeof effort !== 'string') return null;
-  return { model, effort, models: agent.claudeSetOf(acp).models };
+  const { models, efforts } = agent.claudeSetOf(acp);
+  return { model, effort, models, efforts };
 }
 
 /** The spec the default row shows while Claude is the default, else null. */
@@ -28,8 +30,8 @@ export function planNameOf(spec: string, d: PlanDefault | null | undefined): str
   return p ? plan.planModelName(spec, d?.models.find((m) => m.id === p.model)?.label ?? '') : null;
 }
 
-/** What the change sends. `on`: Claude is the default already, so only its model changes; `effort`: the stored one, sent along
- *  because the setting is written whole. */
+/** What the change sends. `on`: Claude is the default already, so only its model or its thinking level changes. The setting is
+ *  written whole: the one that does not change goes along as it is stored. */
 export interface PlanPick { v: string; on: boolean; effort: string }
 
 /** `kept`: Claude is not the default and new chats still use what they used (the first answer was lost before anything in use
@@ -48,13 +50,13 @@ export async function setPlanDefault(api: Pick<Api, 'acpModelPut' | 'acpDefaultP
     if (isStale(on)) return { state: 'stale' };
     if (!on.ok && !isUnknown(on)) return { state: 'kept', err: on.err };
   }
-  return confirmPlanDefault(api, realm, c.v);
+  return confirmPlanDefault(api, realm, c);
 }
 
-/** Check again: one read, nothing sent. Saved only when the agent says Claude is the default, on this model. */
-export async function confirmPlanDefault(api: Pick<Api, 'acpDefault'>, realm: string, model: string): Promise<ToggleResult> {
+/** Check again: one read, nothing sent. Saved only when the agent says Claude is the default, on this model with this level. */
+export async function confirmPlanDefault(api: Pick<Api, 'acpDefault'>, realm: string, c: Pick<PlanPick, 'v' | 'effort'>): Promise<ToggleResult> {
   const back = await api.acpDefault(realm);
   if (isStale(back)) return { state: 'stale' };
   const now = back.ok && delegatedOf(back.body) === 'claude' ? planDefaultOf(back, null) : null;
-  return now !== null && now.model === model ? { state: 'saved' } : { state: 'not_confirmed' };
+  return now !== null && now.model === c.v && now.effort === c.effort ? { state: 'saved' } : { state: 'not_confirmed' };
 }

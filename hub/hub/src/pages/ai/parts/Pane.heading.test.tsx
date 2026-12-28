@@ -64,6 +64,14 @@ describe('the AI tab names its chat list screen', () => {
     expect(await screen.findByRole('navigation', { name: strings['pane.label'] })).toBeInTheDocument();
     expect(layoutTitle()).not.toBeNull();
   });
+  it('the list as the whole screen says what the page is for; beside the page New chat says it', async () => {
+    await open('/ai', 390);
+    expect(await screen.findByText(strings['pane.lead'])).toBeInTheDocument();
+    cleanup();
+    await open('/ai', PANE_MIN_PAGE);
+    expect(await screen.findByRole('navigation', { name: strings['pane.label'] })).toBeInTheDocument();
+    expect(screen.queryByText(strings['pane.lead'])).toBeNull();
+  });
   it('beside the page (side by side) the layout adds no h1', async () => {
     await open('/ai', PANE_MIN_PAGE);
     expect(await screen.findByRole('navigation', { name: strings['pane.label'] })).toBeInTheDocument();

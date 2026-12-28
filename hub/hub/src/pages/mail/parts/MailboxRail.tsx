@@ -31,9 +31,10 @@ function Inbox({ address, name, unread, href, current }: { address: string; name
     <Tooltip content={address} isolate placement="end" isDisabled={!cut}>
       <Link className={s.mailbox} variant="plain" href={href} aria-current={current ? 'page' : undefined}
         aria-label={unread ? t('navCount.label', { name: address, count: unread }) : address}>
-        <MailIdentity small address={address} name={name} />
+        {/* The mark's letter and the count are drawings here: the link's name says the address and how many are unread. */}
+        <span className={s.mailboxMark} aria-hidden="true"><MailIdentity small address={address} name={name} /></span>
         <bdi ref={shown} className={s.mailboxName}>{address}</bdi>
-        {unread > 0 && <bdi className={s.number}>{formatNumber(unread)}</bdi>}
+        {unread > 0 && <bdi className={s.number} aria-hidden="true">{formatNumber(unread)}</bdi>}
       </Link>
     </Tooltip>
   );

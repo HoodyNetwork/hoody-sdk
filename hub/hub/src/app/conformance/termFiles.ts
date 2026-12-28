@@ -41,6 +41,7 @@ export const TERMINAL_ONLY_MODULES: Readonly<Record<string, string>> = Object.fr
   'kit/data/listRow.ts': 'where a two-line list row\'s name text starts (terminal DataTable), imported only by DataTable.term.tsx and cells.term.tsx',
   'kit/overlays/popFooterSlot.ts': 'the box a terminal popover draws its pinned footer in, imported only by Popover.term.tsx and PopoverParts.term.tsx',
   'kit/overlays/termDiscardAsk.tsx': 'the "Discard changes?" row of a dialog and a side panel, imported only by Dialog.term.tsx and Drawer.term.tsx',
+  'kit/pickers/termBodyFocus.ts': 'the keeper of the focus in a terminal picker body, imported only by ModelPickBody.term.tsx and pickerFocus.web.term.ts',
   'kit/pickers/termStop.tsx': 'the terminal side of the pickers, imported only by PickerPanel.term.tsx and ModelListbox.term.tsx',
   'kit/states/termCopy.ts': 'copy to the terminal clipboard with a short-lived result, imported only by .term files and their tests',
 });

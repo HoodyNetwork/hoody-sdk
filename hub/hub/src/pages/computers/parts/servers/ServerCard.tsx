@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { serverFragment, useCore } from '@core';
-import { ComputerRows, CutFrame, Disclosure, Icon, InfoTip, Link, Meter, Monogram, RowNote, StatusPill, TextButton, UpgradeLink, formatMemory, formatStorage, hubLocale, useStrings } from '@kit';
+import { ComputerRows, CutFrame, Disclosure, Icon, InfoTip, Link, Meter, Monogram, RowNote, StatusPill, TextButton, UpgradeLink, formatMemory, formatStorage, hubLocale, keepUnits, useStrings } from '@kit';
 import { links as billingLinks } from '../../../billing/links';
 import { coresText, renewsLine, serverFull, subServerId, subView, type CpuKind } from '../../logic';
 import { links } from '../../links';
@@ -123,7 +123,7 @@ export function Billing({ entry, actions }: Props & { actions?: ReactNode }) {
 
 function specs(size: Entry['size'], kind: CpuKind, t: T) {
   return [
-    size.cpu !== null && (kind === 'unknown' ? t('srv.cpu', { count: size.cpu }) : coresText(size.cpu, kind, t)),
+    size.cpu !== null && (kind === 'unknown' ? keepUnits(t('srv.cpu', { count: size.cpu })) : coresText(size.cpu, kind, t)),
     size.ram !== null && t('srv.ram', { size: formatMemory(size.ram) }),
     size.disk !== null && t('srv.disk', { size: formatStorage(size.disk) }),
   ].filter(Boolean).join(' · ');

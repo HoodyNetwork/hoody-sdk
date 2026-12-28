@@ -28,6 +28,8 @@ export interface NewChatOpts extends ChatRuleOpts {
   claude?: { installed?: boolean; logged_in?: 'logged_in' | 'logged_out'; enabled?: boolean; startable?: boolean } | null;
   /** GET /acp/default's delegated agent ('claude' or ''); undefined: the agent reports no acp_default capability. */
   acpDefault?: string;
+  /** An agent too old to take a thinking level with a new chat. */
+  noLevel?: boolean;
   acpFails?: boolean;
 }
 
@@ -57,7 +59,8 @@ export function newChatRules(o: NewChatOpts = {}): FixtureRule[] {
     }),
     reply(providers.providerRoutes.version, (r) => {
       see(r);
-      return answers.ok({ capabilities: o.acpDefault === undefined ? [] : [{ name: providers.CAPS.acpDefault, supported: true, available: true }] });
+      const caps = [...(o.acpDefault === undefined ? [] : [providers.CAPS.acpDefault]), ...(o.noLevel ? [] : [providers.CAPS.sessionEffort])];
+      return answers.ok({ capabilities: caps.map((name) => ({ name, supported: true, available: true })) });
     }),
     reply(routes.acp, (r) => {
       see(r);

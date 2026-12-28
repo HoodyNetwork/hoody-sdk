@@ -213,8 +213,11 @@ describe('the Closed Boards dialog', () => {
     await closedTwo(user, 6); // 9 Boards, 2 closed: 7 open
     await act(async () => { await user.click(screen.getByRole('button', { name: /New Board/ })); });
     await screen.findByRole('tab', { name: /Board 8/ });
-    await act(async () => { await user.click(screen.getByRole('button', { name: /New Board/ })); });
-    await screen.findByRole('tab', { name: /Board 9/ });
+    // In the first moment after a new Board the button takes no press (page.twice.test.tsx): pressed until it counts.
+    await waitFor(async () => {
+      await act(async () => { await user.click(screen.getByRole('button', { name: /New Board/ })); });
+      expect(screen.getByRole('tab', { name: /Board 9/ })).toBeInTheDocument();
+    }, { timeout: 5000 });
     await settle();
     const dialog = await openDialog(user);
     const restore = within(dialog).getByRole('button', { name: /^Restore Start/ });

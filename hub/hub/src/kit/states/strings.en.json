@@ -85,6 +85,7 @@
   "computer.open": "Open in Computers",
   "computer.openAccess": "Open its permissions",
   "err.computerSharesFolders": "Nothing was restored: this computer shares a folder, or sharing is still being turned off. Make a new computer from the snapshot. Or turn off sharing, wait a few minutes, take a new snapshot to keep the latest files, then restore the earlier one.",
+  "err.rentalOnHold": "This server's rental has ended, so its computers are stopped. Once the rental is extended, the computers that were running start again by themselves.",
   "err.computerQuarantined": "This computer is held for review and can't be changed.",
   "err.computerBusy": "Something else is still running on this computer, such as a restart. Wait a moment, then try again.",
   "err.computerNameInUse": "This project already has a computer with that name. Choose a different one.",

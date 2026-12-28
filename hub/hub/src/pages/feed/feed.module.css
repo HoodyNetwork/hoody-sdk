@@ -18,12 +18,10 @@
   --say-h: 120px;
   --answer-h: 60px; /* an answer with its small words below it has room in it, so it is as high as one without */
   --answers-h: calc(3 * var(--answer-h) + 2 * var(--sp-2));
-  --place-h: 44px;
   --foot: var(--sp-5);
   --frame-pad: var(--sp-6);
 
-  /* The line of small text that may take two lines, and of a line that shares its height with a mark. */
-  --line-small: 18px;
+  /* A line that shares its height with a mark. */
   --line-mark: 22px;
 
   position: relative;
@@ -35,14 +33,19 @@
   container: feedpage / size;
 }
 
+/* Its head stands as far under the top bar as every page's head. */
 .page[data-wide] {
-  padding: var(--sp-6);
+  padding: var(--sp-4) var(--sp-6) var(--sp-6);
+}
+
+/* A started Feed scrolls (parts/Run.module.css): its scroll area reaches to the page's edges, and so does its scrollbar. */
+.page:has(> .shown > [data-feed-run] > [data-feed-cards]) {
+  padding: 0;
 }
 
 .page[data-wide][data-low] {
   --say-h: 112px;
   --answer-h: 48px;
-  --place-h: 36px;
   --foot: var(--sp-4);
   --frame-pad: var(--sp-4);
 }
@@ -186,7 +189,7 @@
   block-size: 16px;
 }
 
-/* All realms: one line over the page, and the page has the room below it. */
+/* One line over the page (All realms; the way back to a Bot), and the page has the room below it. */
 .all {
   display: flex;
   flex-direction: column;
@@ -242,22 +245,34 @@
   min-block-size: 0;
 }
 
+/* A view stands in the card's place (Panel.tsx Instead). */
+.frames[data-away] {
+  display: none;
+}
+
+.instead {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.instead:has(> .panel > .panelHead) > .panelHead {
+  display: none;
+}
+
 .page[data-wide] .frames,
 .page[data-wide] .begin {
   margin-block-start: var(--sp-4);
 }
 
-.left,
-.right {
+.left {
   display: flex;
+  flex: 1;
   flex-direction: column;
   box-sizing: border-box;
   min-inline-size: 0;
   min-block-size: 0;
-}
-
-.left {
-  flex: 1;
   background: var(--hx-card);
 }
 
@@ -271,39 +286,10 @@
 }
 
 .page[data-wide] .left,
-.page[data-wide] .begin,
-.right {
+.page[data-wide] .begin {
   overflow: clip;
   border: var(--bw) solid var(--hx-line);
   border-radius: var(--r-2);
-}
-
-.right {
-  flex: 1;
-  background: var(--hx-bg);
-}
-
-.tabs {
-  --tabs-h: var(--note-h);
-
-  flex: 1;
-  min-block-size: 0;
-}
-
-/* The bar of the views: the same height as the note beside it. */
-.tabs > :first-child {
-  flex: none;
-  padding-inline: var(--edge);
-  background: var(--hx-card);
-}
-
-.view {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-block-size: 0;
-  margin: 0;
-  padding: 0;
 }
 
 .now {
@@ -333,255 +319,11 @@
   overflow-wrap: anywhere;
 }
 
-.work {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--sp-4);
-  min-block-size: 0;
-  padding: var(--frame-pad);
-}
-
-/* ── a part of the Map, or a draft ── */
-.part {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  box-sizing: border-box;
-  min-block-size: 0;
-  padding: var(--sp-5) var(--part-edge);
-  border: var(--bw) solid var(--hx-line);
-  border-radius: var(--r-2);
-  background: var(--hx-card);
-
-  --part-edge: var(--sp-6);
-}
-
-.page[data-low] .part {
-  padding-block: var(--sp-3);
-
-  --part-edge: var(--sp-5);
-}
-
-/* Its rows go from edge to edge, so their lines and the ground of the question's row end together, and their words begin under
-   its title. */
-.part :is(.rows, .others) {
-  margin-inline: calc(-1 * var(--part-edge));
-}
-
-.part :is(.row, .rowAll, .other) {
-  padding-inline: var(--part-edge);
-}
-
-/* The beginning of the newest draft: the first thing in the frame, and always as high, so the places below it keep still. */
-.part[data-beginning] {
-  flex: none;
-  block-size: clamp(168px, 100cqh - 620px, 280px);
-}
-
-/* Little height: its title and two lines, so the question's own place below it stays whole. */
-.page[data-low] .part[data-beginning] {
-  block-size: 120px;
-}
-
-/* All the room beside the question; the part of the Map in it ends with its content. */
-.partRoom {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-block-size: 0;
-}
-
-.part[data-ends] {
-  position: relative;
-  flex: 0 1 auto;
-  overflow: hidden;
-}
-
-.part[data-ends] .partBody {
-  flex: none;
-}
-
-.partArt {
-  flex: none;
-  padding-block: var(--sp-2) var(--sp-4);
-}
-
-.partHead {
-  display: flex;
-  flex: none;
-  align-items: baseline;
-  gap: var(--sp-3);
-  padding-block-end: var(--sp-2);
-}
-
-.partName {
-  flex: 1;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-}
-
-.partCount {
-  flex: none;
-  color: var(--hx-muted);
-  font: var(--t-small);
-}
-
-.partBody {
-  position: relative;
-  flex: 1;
-  min-block-size: 0;
-}
-
-/* All rows once more, unseen: how many have room is counted with their heights. */
-.rows.probe,
-.areas.probe {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  block-size: 0;
-  overflow: hidden;
-  visibility: hidden;
-}
-
 .rows,
-.others,
 .items {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-/* The ring, the name, and the answer with its Change at the end edge. A long name or answer takes a second line, then it ends
-   with "…"; the answer never takes more than half. */
-.row {
-  display: grid;
-  grid-template-columns: 12px minmax(0, 1fr) fit-content(48%) auto;
-  align-items: center;
-  gap: var(--sp-3);
-  box-sizing: border-box;
-  min-block-size: var(--place-h);
-  padding-block: var(--sp-1);
-  border-block-start: var(--bw) solid var(--hx-line);
-  font: var(--t-body);
-  line-height: var(--lh-box-body);
-}
-
-.page[data-low] .row {
-  padding-block: 0;
-}
-
-.row > .rowValue:last-child {
-  grid-column: 3 / -1;
-}
-
-.row[data-now] {
-  background: var(--hx-fill);
-  font-weight: var(--fw-semibold);
-}
-
-/* The new answer lights up once, where it landed. The soft accent is grey in the Hub's own look, so the yellow is the accent
-   itself on the card's ground; its words stay readable on it in light and dark. */
-.row[data-fresh] {
-  animation: feed-fresh 900ms var(--ease-out);
-}
-
-@keyframes feed-fresh {
-  0%,
-  40% {
-    background: color-mix(in srgb, var(--hx-acc) 35%, var(--hx-card));
-  }
-}
-
-.ring {
-  flex: none;
-  justify-self: center;
-  box-sizing: border-box;
-  inline-size: 10px;
-  block-size: 10px;
-  border: var(--bw) solid var(--hx-btn-line);
-  border-radius: var(--r-round);
-}
-
-.ring[data-full] {
-  border-color: var(--hx-ink);
-  background: var(--hx-ink);
-}
-
-.row[data-now] .ring {
-  outline: calc(2 * var(--bw)) solid var(--hx-focus);
-  outline-offset: 2px;
-}
-
-.rowName,
-.rowValue {
-  display: -webkit-box;
-  min-inline-size: 0;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.rowValue {
-  color: var(--hx-muted);
-  font-size: var(--fs-sm);
-  line-height: var(--line-small);
-  text-align: end;
-}
-
-/* What the row would say: only while a mouse moves over an answer. */
-.rowValue[data-peek] {
-  padding-inline: var(--sp-2);
-  border-radius: var(--r-1);
-  outline: var(--bw) solid var(--hx-btn-line);
-  outline-offset: -1px;
-  opacity: 0.64;
-}
-
-.rowNote {
-  display: block;
-  color: var(--hx-muted);
-  font-weight: var(--fw-regular);
-}
-
-.rowValue[data-set],
-.row[data-now] .rowValue {
-  color: var(--hx-ink);
-}
-
-.rowAll {
-  display: flex;
-  align-items: center;
-  block-size: 44px;
-  border-block-start: var(--bw) solid var(--hx-line);
-}
-
-/* The other areas of the Map: each its name with its number, and its places in the same rows as above. */
-.areas {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-5);
-  margin: 0;
-  padding: var(--sp-5) 0 0;
-  list-style: none;
-}
-
-.areas > li {
-  flex: none;
-}
-
-.otherLine {
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-3);
-  padding-block-end: var(--sp-2);
-  color: var(--hx-muted);
-  font: var(--t-small);
-}
-
-:is(.otherLine, .other) > .otherName {
-  font: var(--t-body-strong);
 }
 
 /* ── the Map as a view ── */
@@ -609,79 +351,6 @@
 .mapValue {
   color: var(--hx-muted);
   font: var(--t-small);
-}
-
-/* An area that keeps only its number: one row each, right under the rows above, a line between them. */
-.other {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  box-sizing: border-box;
-  block-size: var(--place-h);
-  border-block-start: var(--bw) solid var(--hx-line);
-  color: var(--hx-muted);
-  font: var(--t-small);
-}
-
-.otherName {
-  flex: 1;
-  min-inline-size: 0;
-  overflow: hidden;
-  color: var(--hx-ink);
-  font-weight: var(--fw-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.draftBody {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-block-size: 0;
-}
-
-/* A text that is longer than its place fades out at the lower edge: no line is cut through its middle. At its end the free
-   space below it lies in the fade, so the last line is whole. */
-.fill {
-  flex: 1;
-  min-block-size: 0;
-  padding-block-end: var(--sp-7);
-  overflow-y: auto;
-  mask-image: linear-gradient(to bottom, var(--hx-ink) calc(100% - var(--sp-7)), transparent);
-}
-
-/* ── below the card of a phone ── */
-
-/* All the room the card and the note leave: how far the Map is, and the beginning of the newest draft. What is free lies at the
-   page's end. */
-.strip {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  box-sizing: border-box;
-  min-block-size: 44px;
-  overflow: hidden;
-  padding-inline: var(--edge);
-  border-block-start: var(--bw) solid var(--hx-line);
-  container: feedstrip / size;
-}
-
-.strip .part {
-  flex: 0 1 280px;
-  block-size: auto;
-  margin-block-end: var(--sp-4);
-  overflow: hidden;
-  padding: var(--sp-2) var(--sp-4) 0;
-  background: var(--hx-bg);
-}
-
-.strip .partName,
-.strip .partName :is(h2, h3) {
-  overflow: hidden;
-  font: var(--t-body-strong);
-  letter-spacing: normal;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* A Feed that stands still until somebody does something says so in dark words with a dot before them; where something is wrong,
@@ -720,37 +389,6 @@
   font-weight: var(--fw-regular);
 }
 
-/* On a phone its ground goes from edge to edge right below the card, and what is decided stays at the end of the page. */
-.strip:has(> .stand[data-look='stopped']) {
-  padding-inline: 0;
-}
-
-.strip:has(> .stand[data-look='stopped']) > * {
-  padding-inline: var(--edge);
-}
-
-/* No height for a line of the draft below its name: the name and the way to it stay, whole; with less height they go too. */
-@container feedstrip (height < 176px) {
-  .strip .part {
-    flex: none;
-    padding-block: var(--sp-2);
-  }
-
-  .strip .partHead {
-    padding-block-end: 0;
-  }
-
-  .strip .draftBody {
-    display: none;
-  }
-}
-
-@container feedstrip (height < 116px) {
-  .strip .part {
-    display: none;
-  }
-}
-
 /* The Bot is in no Feed: the panel beside its conversation scrolls by itself. */
 .besideNone {
   box-sizing: border-box;
@@ -780,10 +418,8 @@
   }
 }
 
-/* Hardly any height: the lines below the card go, unless they say what stands still or what the last press led to. The Map is in
-   the menu at the top, and there one changes what is decided. */
+/* Hardly any height: the line below the card goes, unless it says what the last press led to. */
 @container feedpage (height < 420px) {
-  .strip:not(:has(> .stand)),
   .note:has(> [data-stands]) {
     display: none;
   }
@@ -802,8 +438,7 @@
   }
 }
 
-/* What stands still, and what is decided: one line each. */
-.decidedLine,
+/* What stands still: one line. */
 .stand {
   display: flex;
   flex: none;
@@ -813,24 +448,12 @@
   font: var(--t-small);
 }
 
-.decidedLine {
-  box-sizing: border-box;
-  min-block-size: var(--note-h);
-  color: var(--hx-muted);
-}
-
-/* Its button and the line over it: with less the card would push the button half out of the page. */
-.page[data-low] .strip {
-  min-block-size: calc(44px + var(--bw));
-}
-
 .standText {
   flex: 1;
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 
-/* Above a card that stands alone it has no strip around it that would give it the page's edge. */
 .left > .stand {
   padding-inline: var(--edge);
   border-block-end: var(--bw) solid var(--hx-line);
@@ -935,94 +558,11 @@
   box-shadow: var(--focus-ring-inset);
 }
 
-.move,
-.leaving {
+.move {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-block-size: 0;
-}
-
-.leaving {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-/* One movement: the card that was answered stands 160 ms (useLeaving.ts), then both glide. */
-.move[data-from='below'] {
-  animation: feed-from-below var(--dur-3) var(--ease-out) both;
-}
-
-.move[data-from='above'] {
-  animation: feed-from-above var(--dur-3) var(--ease-out) both;
-}
-
-.leaving[data-to='above'] {
-  animation: feed-to-above var(--dur-3) var(--ease-out) both;
-}
-
-.leaving[data-to='below'] {
-  animation: feed-to-below var(--dur-3) var(--ease-out) both;
-}
-
-.move[data-late],
-.leaving[data-late] {
-  animation-delay: var(--dur-2);
-}
-
-@keyframes feed-from-below {
-  from {
-    transform: translateY(100%);
-  }
-}
-
-@keyframes feed-from-above {
-  from {
-    transform: translateY(-100%);
-  }
-}
-
-@keyframes feed-to-above {
-  to {
-    transform: translateY(-100%);
-  }
-}
-
-@keyframes feed-to-below {
-  to {
-    transform: translateY(100%);
-  }
-}
-
-/* The first card on its way (parts/ComingCard.tsx): the card's own boxes, with lines where its words will stand. They keep
-   still: the words above them say what is going on. */
-.comingLine {
-  display: block;
-  inline-size: 70%;
-  block-size: 12px;
-  margin-block: var(--sp-2);
-  border-radius: var(--r-1);
-  background: color-mix(in srgb, var(--hx-ink) 12%, transparent);
-}
-
-.comingLine[data-of='question'] {
-  inline-size: 90%;
-  block-size: 20px;
-}
-
-.comingLine[data-short] {
-  inline-size: 50%;
-}
-
-.comingAnswer {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  block-size: var(--answer-h);
-  padding-inline: var(--sp-4);
-  border: var(--bw) solid var(--hx-line);
-  border-radius: var(--r-1);
 }
 
 .card {
@@ -1111,19 +651,6 @@
   overflow-y: auto;
   overflow-wrap: anywhere;
   touch-action: pan-x pinch-zoom;
-}
-
-/* A drawing over the words, for the cards that say that nothing is asked now; only where there is height for it. */
-.sayArt {
-  display: none;
-  flex: none;
-  padding-block-end: var(--sp-2);
-}
-
-@container feedpage (height >= 720px) {
-  .sayArt {
-    display: block;
-  }
 }
 
 .page[data-low] .say {
@@ -1250,6 +777,7 @@
   background: var(--hx-fill);
 }
 
+.card .answers .choice[aria-pressed='true'],
 .card .answers .plate[data-picked] {
   border-color: var(--hx-ink);
   background: var(--hx-fill);
@@ -1405,11 +933,6 @@
   overflow-y: auto;
 }
 
-/* The card after a while away has two answers and a question of three comes next: they begin on the same line. */
-.page[data-flat] .answers[data-three] {
-  min-block-size: calc(var(--answers-h) + 2 * var(--sp-1));
-}
-
 /* The answer that opened a field stands below the question, the field where the answers were. */
 .page[data-flat] .answers:has(+ .answers) {
   grid-area: 2 / 1;
@@ -1420,14 +943,9 @@
   grid-area: 3 / 1;
 }
 
-/* Only what stands still is there, as high as its line: the rest is the card's. */
-.page[data-flat] .strip {
-  flex: none;
-}
-
 /* ── the keyboard of a phone lies over the page ──
    The question, the field and its buttons share what is left; what stands around them is there again after it. */
-.page[data-typing] :is(.head, .feeds, .top, .whatLine, .note, .strip) {
+.page[data-typing] :is(.head, .feeds, .top, .whatLine, .note) {
   display: none;
 }
 
@@ -1437,6 +955,11 @@
 
 .page[data-typing='tight'] .who {
   display: none;
+}
+
+/* Two lines of one's own words: on a phone held sideways three would end under the keyboard. */
+.page[data-typing='tight'] .answers {
+  --field-textarea-min-h: 64px;
 }
 
 /* "Not sure" after its press: filled with ink, like a pressed answer in the drawing. */
@@ -1493,7 +1016,9 @@
   flex: 1;
   min-block-size: 0;
   padding: var(--frame-pad) var(--edge);
+  padding-inline-end: max(var(--sp-2), calc(var(--edge) - var(--bar-room))); /* the bar's room is kept in it: the text stands still */
   overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 .panelFoot {
@@ -1589,33 +1114,30 @@
   font: var(--t-body);
 }
 
-.frame {
+.pagePicture {
   display: block;
-  box-sizing: border-box;
-  block-size: 60vh;
   inline-size: 100%;
-  border: var(--bw) solid var(--hx-line);
   background: var(--hx-paper);
 }
 
-.frame[data-fill] {
-  flex: 1;
-  block-size: auto;
-  min-block-size: 0;
+/* A sheet is looked over here, out of sight and as large as paper is. Not `display: none`: nothing would be laid out in it. */
+.measure {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: -200vw;
   border: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
-/* ── the row on Home ── */
-.homeRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1) var(--sp-3);
+/* ── the rows on Home ── */
+.homeRows {
+  grid-column: 1 / -1; /* as wide as "Ask your agent" above it */
   min-inline-size: 0;
 }
 
-.homeText {
-  flex: 1;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
+/* What the press opens, beside the words: the whole row is the link, this only looks like one. */
+.homeGo {
+  color: var(--hx-link);
+  font-weight: var(--fw-medium);
 }

@@ -1,0 +1,53 @@
+/* PageArt (PageArt.tsx): the website's drawn objects, one file each for both grounds. The black ones have a second file for the
+   dark ground, at the end: the same drawing with a thin light edge (scripts/page-art.ts), as on the website's shield. */
+.pageArt {
+  display: block;
+  background: center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.bot {
+  background-image: url("./pageart/bot.webp");
+}
+
+.chain {
+  background-image: url("./pageart/chain.webp");
+}
+
+.chip {
+  background-image: url("./pageart/chip.webp");
+}
+
+.computer {
+  background-image: url("./pageart/computer.webp");
+}
+
+.disk {
+  background-image: url("./pageart/disk.webp");
+}
+
+.folder {
+  background-image: url("./pageart/folder.webp");
+}
+
+.plane {
+  background-image: url("./pageart/plane.webp");
+}
+
+.shield {
+  background-image: url("./pageart/shield.webp");
+}
+
+.toolbox {
+  background-image: url("./pageart/toolbox.webp");
+}
+
+/* stylelint-disable selector-attribute-quotes -- PageArt.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
+:root[data-hx-theme=dark] .bot {
+  background-image: url("./pageart/bot.dark.webp");
+}
+
+:root[data-hx-theme=dark] .disk {
+  background-image: url("./pageart/disk.dark.webp");
+}
+/* stylelint-enable selector-attribute-quotes */

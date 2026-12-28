@@ -10,6 +10,7 @@ import {
   capture,
   heldAttempts,
   holdAttempt,
+  isOffline,
   useAttemptsVersion,
   type Ctx,
   type HeldAttempt,
@@ -297,11 +298,15 @@ export function useMintFlow(
   const run = useCallback(
     async (input: StartInput) => {
       setBanner(null);
+      if (isOffline()) {
+        setBanner({ kind: "not_sent", code: "OFFLINE" });
+        return { code: "OFFLINE" };
+      }
       setPhase({ kind: "sending" });
       const now = Date.now();
       // The context the person acted under: a realm change during the read below ends the send unsent.
       const ctx = capture();
-      const snap = await read();
+      const snap = await read({ own: true });
       if (!mounted.current || !alive(ctx)) {
         onChanged();
         return undefined;

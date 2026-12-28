@@ -3,7 +3,7 @@
 // `<kit>-1` on the computer; kit reads carry no credentials, the agent's own rows do (core decides).
 import { defineRoute, providers } from '@core';
 import { FILTER_KEYS } from './rules';
-import { completionOk } from './explain';
+import { completionOk, LIMITS } from './explain';
 
 const KIB = 1024;
 const MIB = 1024 * KIB;
@@ -64,7 +64,13 @@ export const routes = {
   agents: defineRoute({ method: 'GET', path: '/agents', scope: 'agent', realm: 'realm', maxBytes: 4 * MIB }),
   complete: defineRoute({
     method: 'POST', path: '/completions', scope: 'agent', realm: 'none',
-    body: ['model', 'system', 'messages', 'settings', 'timeout_ms'], maxBytes: 256 * KIB, timeoutMs: 65000,
+    body: ['model', 'system', 'messages', 'settings', 'timeout_ms'], maxBytes: 256 * KIB, timeoutMs: LIMITS.timeoutMs + 5000,
+    guard: (req) => completionOk({ body: req.body }),
+  }),
+  // The same call with a thinking level: it takes longer, so more time is waited for it.
+  completeThinking: defineRoute({
+    method: 'POST', path: '/completions', scope: 'agent', realm: 'none',
+    body: ['model', 'system', 'messages', 'settings', 'timeout_ms'], maxBytes: 256 * KIB, timeoutMs: LIMITS.thinking.timeoutMs + 5000,
     guard: (req) => completionOk({ body: req.body }),
   }),
 } as const;

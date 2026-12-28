@@ -13,10 +13,21 @@
   margin-block-start: var(--sp-4);
 }
 
+/* On a phone with room whoever asks says with the first question what a Feed is, in two lines. That room is kept through all three, so
+   the first tap moves no answer. */
+.flow:not([data-low] *) {
+  --say-h: 132px;
+}
+
 /* Just high enough for two frames: the answers are as high as on any low page, or the last row would be cut. */
 @container feedpage (height < 620px) {
   .pair {
     --answer-h: 48px;
+  }
+
+  /* Beside a Bot on a laptop, with the draft above: just the question and its one line, so the last row is not cut. */
+  .flow {
+    --say-h: 90px;
   }
 }
 
@@ -157,35 +168,19 @@
   border-block-start: var(--bw) solid var(--hx-line);
 }
 
-/* The last line of the sheet: the draft goes into the folder, and only by this press. The words can be read; the button is as
-   faint as all that is still to come. */
-.put {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  min-block-size: 48px;
-  border-block-start: var(--bw) solid var(--hx-line);
-  color: var(--hx-muted);
-  font: var(--t-body);
-}
-
-.putIn {
-  flex: none;
-  opacity: 0.4;
-}
-
-/* Little height: the question and its answers come first. */
-[data-low] .put {
-  display: none;
-}
-
 /* The line below the questions: what these names are and what it costs. It ends the card. */
 .under {
   margin-block-start: auto;
   padding: var(--sp-2) var(--edge);
   border-block-start: var(--bw) solid var(--hx-line);
+}
+
+/* A low phone, or a very low window: the line at the foot would lie over the last row. "Question 1 of 3" says there how long it takes.
+   The panel beside a Bot is as low on a laptop, but wider, so there it has room. */
+@container feedpage ((height < 560px) and (width < 400px)) or (height < 500px) {
+  .long {
+    display: none;
+  }
 }
 
 /* What the Feed starts with, one framed list on the card that asks for Start. */
@@ -247,6 +242,11 @@
    scrolls as one, and what ends it stays in sight: the line below the answers, or Start. */
 .column {
   overflow-y: auto;
+}
+
+/* What a Bot waits for stands on the edge of the sheet below it. */
+.waits {
+  padding: var(--sp-3) var(--sp-4) 0;
 }
 
 .flow {
@@ -344,8 +344,21 @@
   display: none;
 }
 
-.above .put {
-  min-block-size: 44px;
-  margin-block-start: var(--sp-2);
-  font: var(--t-small);
+/* Beside a Bot on a laptop: the draft in less space, so the answers and their last row stand whole below it. */
+@container feedpage (height < 620px) {
+  .above {
+    padding-block: var(--sp-2);
+  }
+
+  .above .sheet {
+    padding-block: var(--sp-1) var(--sp-2);
+  }
+
+  .above .top {
+    padding-block-end: var(--sp-1);
+  }
+
+  .above .words {
+    padding-block-start: var(--sp-1);
+  }
 }

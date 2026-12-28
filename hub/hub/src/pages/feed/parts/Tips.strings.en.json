@@ -1,9 +1,6 @@
 {
   "feed": "A Feed is one thing you want to get better, with its questions and drafts. You can have several.",
   "views": "Map, Made and Learned",
-  "answers": "Not sure and Skip",
-  "unsure": "You get a suggested answer if there is one. You decide.",
-  "skip": "The question stays open, and the next one comes.",
   "putIn": "Put in saves this draft as a file in your folder. You can take it out again.",
   "improve": "Say what should be different",
   "things": "Everything made from your answers",

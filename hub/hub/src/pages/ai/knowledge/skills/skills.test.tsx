@@ -147,11 +147,11 @@ describe('adding a skill', () => {
     await show({}, undefined, undefined, undefined, [agents('general')]);
     await within(await screen.findByRole('table', { name: strings.title })).findByText('pdf-tools');
     const ways = await menuOf();
-    expect(ways).toHaveLength(2);
-    expect(ways[0]).toContain(add['way.hub']);
-    expect(ways[0]).toContain(add['way.hub.line']);
-    expect(ways[1]).toContain(add['way.import']);
-    expect(ways[1]).toContain(add['way.import.line']);
+    expect(ways).toHaveLength(4);
+    for (const [i, way] of (['own', 'link', 'hub', 'import'] as const).entries()) {
+      expect(ways[i]).toContain(add[`way.${way}`]);
+      expect(ways[i]).toContain(add[`way.${way}.line`]);
+    }
     expect(sent.filter((r) => r.method !== 'GET')).toHaveLength(0);
   });
 
@@ -160,8 +160,8 @@ describe('adding a skill', () => {
     await within(await screen.findByRole('table', { name: strings.title })).findByText('pdf-tools');
     await waitFor(() => expect(agentCalls.some((c) => c.path === '/agents')).toBe(true));
     const ways = await menuOf();
-    expect(ways).toHaveLength(3);
-    expect(ways[2]).toContain(add['way.write.line']);
+    expect(ways).toHaveLength(5);
+    expect(ways[4]).toContain(add['way.write.line']);
     await userEvent.click(screen.getByRole('menuitem', { name: new RegExp(add['way.write']) }));
     await waitFor(() => expect(router.state.location.href).toBe('/ai/new?agent=skills-editor'));
   });

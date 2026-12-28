@@ -241,10 +241,10 @@ describe('menuOf: the grouped menu', () => {
     const items = menuOf({ builtins: [], skills: [{ name: 'a', description: '' }, { name: 'b', description: '' }], join: list([row('a', { trust: { level: 'untrusted' } }), row('b', { trust: { level: 'trusted' } })]) }, t);
     expect(items.map((c) => [c.name, c.untrusted === true])).toEqual([['a', true], ['b', false]]);
   });
-  it('hints: sent built-ins by name or by shape; a skill takes words; a built-in taking nothing has none', () => {
+  it('hints: sent built-ins by name or by shape; nothing is said behind a skill; a built-in taking nothing has none', () => {
     const items = menuOf({ builtins: [bi('compact', { args: 'optional' }), bi('skills'), bi('rename', { args: 'required' }), bi('x', { args: 'optional' })], skills: [{ name: 'pdf', description: '' }], join: undefined }, t);
     expect(items.map((c) => [c.name, c.hint])).toEqual([
-      ['compact', S['slash.hint.compact']], ['skills', undefined], ['rename', S['slash.hint.required']], ['x', S['slash.hint.optional']], ['pdf', S['slash.hint.skill']],
+      ['compact', S['slash.hint.compact']], ['skills', undefined], ['rename', S['slash.hint.required']], ['x', S['slash.hint.optional']], ['pdf', undefined],
     ]);
   });
   it('a terminal-only built-in is listed for a host that can say so: picking or sending it tells the host and sends nothing; no host, not listed', () => {

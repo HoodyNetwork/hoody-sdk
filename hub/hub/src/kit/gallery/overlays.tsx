@@ -21,6 +21,7 @@ import { FieldRow, Row, Stack } from '../layouts/Stack';
 import { useSearchParam } from '../nav';
 import { ActionMenu, ConfirmDialog, DangerConfirm, Dialog, Drawer, InfoTip, MenuThumb, Popover, Tooltip, menuFooterSectionClass, menuSearchClass } from '../overlays/Overlays';
 import { PopoverBody, PopoverFooter } from '../overlays/PopoverParts';
+import { HoverCard, HoverCardBody } from '../overlays/HoverCard';
 import { FormFooter } from '../forms/Form';
 import ms from '../overlays/Menu.module.css';
 import overlayStrings from '../overlays/strings.en.json';
@@ -251,6 +252,10 @@ export function OverlaysTab() {
             <StatusPill tone="warn" dot tip={t('infotip.uncheckedText')}>
               {t('infotip.unchecked')}
             </StatusPill>
+            {/* A HoverCard: facts beside the words, after a short rest of the pointer. */}
+            <HoverCard card={() => <HoverCardBody title={t('infotip.realmValue')} about={t('infotip.realmText')} facts={[{ label: t('infotip.tools'), value: t('infotip.system') }]} />}>
+              {t('infotip.realmValue')}
+            </HoverCard>
           </Row>
         </Stack>
       </Panel>

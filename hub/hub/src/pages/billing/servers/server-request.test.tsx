@@ -4,7 +4,7 @@ import { useSearchParam } from '@kit';
 import { resetAttempts } from '@core/attempts';
 import { resetChanges } from '@core/changes';
 import { ATTEMPT_PREFIX, CHANGE_STORE_KEY, readChanges, writeChanges, setChangeStoreAdapter } from '@core/change-store';
-import { bump, identity, resetCore, setIdentity, startLoggingOut } from '@core/ctx';
+import { bump, identity, realm, resetCore, setIdentity, setRealm, startLoggingOut } from '@core/ctx';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadSupportView, requestLog, supportFixtures, supportRoutes, T_OPEN } from '../../support/fixtures.links';
 import { links, putPrefill } from '../../support/links';
@@ -184,22 +184,30 @@ describe('the one-field drawer', () => {
     }
     expect(writes()).toHaveLength(0);
   });
-  it('leaves a held request locked without exposing its old input after a context change', async () => {
+  it('leaves a held request locked without exposing its input in another realm, and shows it again back in its own', async () => {
     const { box } = await browse('sendUnknown');
+    const own = realm();
     await submit(box);
     await screen.findByText(/Your message may have been sent/);
     const held = heldAttempts(lock)[0]!;
-    act(() => { bump('switch'); });
+    act(() => { setRealm('b'.repeat(24)); bump('switch'); });
     await waitFor(() => expect(box).not.toBeInTheDocument());
     const reopened = await open();
     expect(reopened.box).toHaveValue('');
     expect(reopened.box).toHaveAttribute('readonly');
     expect(screen.getByRole('link', { name: 'Open Support' })).toBeVisible();
+    act(() => { setRealm(own); bump('switch'); });
+    await waitFor(() => expect(reopened.box).not.toBeInTheDocument());
+    const back = await open();
+    expect(back.box).toHaveValue(message);
+    expect(back.box).toHaveAttribute('readonly');
+    expect(screen.getByText(/Your message may have been sent/)).toBeVisible();
     expect(heldAttempts(lock)[0]?.id).toBe(held.id);
     expect(writes()).toHaveLength(1);
   });
-  it('opens Support from a dirty drawer without asking to discard or releasing another hold', async () => {
+  it('asks before Open Support drops a written message, and releases no other hold', async () => {
     const { box, router } = await browse();
+    const before = router.state.location.href;
     type(box, message);
     await act(async () => {
       const got = await holdAttempt(lock, { by: lock, meta: { category: 'servers', ticket: null } });
@@ -210,9 +218,35 @@ describe('the one-field drawer', () => {
     expect(box).toHaveAttribute('readonly');
     expect(screen.queryByText('Stop tracking')).toBeNull();
     await userEvent.click(link);
+    await screen.findByText('Discard changes?');
+    expect(router.state.location.href).toBe(before);
+    expect(box).toHaveValue(message);
+    await userEvent.click(button('Discard'));
     await waitFor(() => expect(router.state.location.href).toBe(links.newTicket));
-    expect(screen.queryByText('Discard changes?')).toBeNull();
     expect(heldAttempts(lock)).toHaveLength(1);
+    expect(writes()).toHaveLength(0);
+  });
+  it.each([
+    ['another part of Billing', '/billing'],
+    ['the reservations', path + '&tab=reservations'],
+    ['an opened server', path + '&sel=l01'],
+  ])('a written message: %s asks first and Keep editing keeps it; nothing written goes at once', async (_what, href) => {
+    const { box, router } = await browse();
+    // A held step ends only with the answer, so it is never waited for.
+    const go = () => act(async () => {
+      void router.navigate({ href } as never);
+      await new Promise((done) => setTimeout(done, 50));
+    });
+    type(box, message);
+    await go();
+    await screen.findByText('Discard changes?');
+    await userEvent.click(button('Keep editing'));
+    await waitFor(() => expect(screen.queryByText('Discard changes?')).toBeNull());
+    expect(box).toHaveValue(message);
+    type(box, '');
+    await go();
+    await waitFor(() => expect(box).not.toBeInTheDocument());
+    expect(screen.queryByText('Discard changes?')).toBeNull();
     expect(writes()).toHaveLength(0);
   });
 });

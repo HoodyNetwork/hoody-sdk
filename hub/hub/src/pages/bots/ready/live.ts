@@ -2,11 +2,11 @@
 // handed in. Each call is one declared route sent through core's api(). What fails is told to the helper the way it reads
 // it: { status (0 = no answer), code, retryAfterMs }. The helper repeats what may be repeated and reads back what is
 // there, so no call of it shows a notice of its own.
-import { alive, api, botGetRoute, botsListRoute, capture, defineRoute, isRecord, plan, type CallInput, type Ctx, type Route } from '@core';
-import { ROUTES, computerTarget, newBotRealm } from '../data';
+import { agent, alive, api, botGetRoute, botsListRoute, capture, defineRoute, isRecord, plan, type CallInput, type Ctx, type Route } from '@core';
+import { ROUTES, computerTarget, helpersElsewhere, helpersOnBot, newBotRealm } from '../data';
 import { DEFAULT_MODEL, botKey, parseBotKey } from '../logic';
 import { inTheirLanguage } from './add.logic';
-import type { AddResult, CreateBotFromTemplate } from './create';
+import type { AddResult, CreateBotFromTemplate, RefusedLevel } from './create';
 import { BotTemplateError, botTemplateStatus, createBotFromTemplate, removeBotFromTemplate, type BotTemplateBot, type BotTemplateCallContext, type BotTemplateCalls } from './templates.helper';
 import { loadTemplate } from './texts';
 
@@ -25,7 +25,8 @@ const RUN_SECONDS = 60;
 /** One argument of a command is at most 128 KB on Linux, and a file goes there as base64 in one. */
 export const FILE_MAX_BYTES = 90_000;
 
-interface CallFailed { status: number; code?: string; retryAfterMs?: number }
+/** `level`: the Bot's model does not have the thinking level (the levels it takes, where the agent named them). */
+interface CallFailed { status: number; code?: string; retryAfterMs?: number; level?: RefusedLevel }
 const noAnswer = (code?: string): CallFailed => ({ status: 0, ...(code === undefined ? {} : { code }) });
 
 /** What core's api() threw, as the helper reads it. */
@@ -37,15 +38,17 @@ function callFailed(e: unknown, ctx: Ctx): CallFailed {
   // The Hub itself refused to send it: the same call would be refused again.
   if (x.notSent === true && typeof x.status !== 'number' && code !== undefined) return noAnswer('REQUEST_REFUSED');
   const wait = typeof x.retryAfterMs === 'number' ? x.retryAfterMs : typeof x.retryAfter === 'number' ? x.retryAfter * 1000 : undefined;
-  return { status: typeof x.status === 'number' ? x.status : 0, ...(code === undefined ? {} : { code }), ...(wait === undefined ? {} : { retryAfterMs: wait }) };
+  const takes = agent.refusedLevel(code, isRecord(x.details) ? x.details : null);
+  return { status: typeof x.status === 'number' ? x.status : 0, ...(code === undefined ? {} : { code }), ...(wait === undefined ? {} : { retryAfterMs: wait }), ...(takes === undefined ? {} : { level: takes ? { efforts: takes } : {} }) };
 }
 
 const bytesOf = (b64: string): Uint8Array => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 const base64 = (bytes: Uint8Array): string => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
 const quoted = (text: string): string => `'${text.replace(/'/g, "'\\''")}'`;
 
-/** The helper's calls to one computer, all under the context the Add began in. `seen` is told every Bot that is read. */
-export function callsTo(computerId: string, ctx: Ctx, seen: (bot: BotTemplateBot) => void = () => undefined): BotTemplateCalls {
+/** The helper's calls to one computer, all under the context the Add began in. `seen` is told every Bot that is read; a Bot made
+ *  here has its helpers on `model` too, as New Bot has it. */
+export function callsTo(computerId: string, ctx: Ctx, seen: (bot: BotTemplateBot) => void = () => undefined, model = ''): BotTemplateCalls {
   const target = computerTarget(computerId);
   // Where a new Bot goes, as New Bot decides it. Once the Bot is there the helper names its realm.
   const first = newBotRealm(ctx.realm);
@@ -91,7 +94,13 @@ export function callsTo(computerId: string, ctx: Ctx, seen: (bot: BotTemplateBot
       const raw = await ofBot(botsListRoute, { query: { limit: 1 } }, o);
       return isRecord(raw) && typeof raw.suspended_count === 'number' ? raw.suspended_count : 0;
     },
-    createBot: async (bot, o) => botIn(await ofBot(ROUTES.create, { body: bot }, o)),
+    createBot: async (bot, o) => {
+      const made = botIn(await ofBot(ROUTES.create, { body: bot }, o));
+      const theirs = helpersOnBot({ ...made }, model);
+      // Refused or unanswered, the Bot stays as that agent made it; what is read back at the end says so (helpersElsewhere).
+      if (theirs) await ofBot(ROUTES.patch, { params: { id: bot.id }, query: { expect_uid: made.uid }, body: theirs }, made.realm === undefined ? o : { ...o, realm: made.realm }).catch(() => undefined);
+      return made;
+    },
     updateBot: (id, changes, uid, o) => ofBot(ROUTES.patch, { params: { id }, query: { expect_uid: uid }, body: changes }, o),
     deleteBot: (id, uid, o) => ofBot(ROUTES.remove, { params: { id }, query: { expect_uid: uid } }, o),
     getEntry: async (user, entry, o) => {
@@ -159,11 +168,12 @@ export async function tidyOf(v: { botKey: string; uid: string }): Promise<() => 
 
 /** The picked model as the Bot is made with it, as New Bot does it: a plan's model (Claude's sign-in) is what the Bot runs on,
  *  and its own `model` beside it only writes titles and does small checks: Hoody Free. */
-export function runsOn(spec: string): { model?: string; bot?: Record<string, unknown> } {
+export function runsOn(spec: string, effort?: string): { model?: string; bot?: Record<string, unknown> } {
   const lead = plan.leadOfSpec(spec);
-  if (lead.backend !== 'acp') return spec === '' ? {} : { model: spec };
+  const level = effort ? { effort } : {};
+  if (lead.backend !== 'acp') return spec === '' ? {} : { model: spec, ...(effort ? { bot: level } : {}) };
   const model = lead.model.trim();
-  return { model: DEFAULT_MODEL, bot: { backend: 'acp', ...(lead.agent ? { delegated_agent: lead.agent } : {}), ...(model === '' ? {} : { delegated_model: model }) } };
+  return { model: DEFAULT_MODEL, bot: { backend: 'acp', ...level,...(lead.agent ? { delegated_agent: lead.agent } : {}), ...(model === '' ? {} : { delegated_model: model }) } };
 }
 
 /** Adds one ready-made Bot. Rejects only when no answer came or it was ended from outside; every other end is a result. */
@@ -176,19 +186,21 @@ export const createLive: CreateBotFromTemplate = async (input, onStep, signal, g
   // Part of the Bot's address in the Hub: where it is sent to, until an answer names it.
   const wanted = newBotRealm(ctx.realm) ?? ctx.realm;
   let realm = wanted;
-  const calls = callsTo(input.computerId, ctx, (bot) => { realm = bot.realm ?? realm; });
+  let read: BotTemplateBot | undefined;
+  const calls = callsTo(input.computerId, ctx, (bot) => { realm = bot.realm ?? realm; read = bot; }, input.model);
   try {
     const r = await createBotFromTemplate(goesOn ? calls : onlyNew(calls, wanted), { ...template, first_message: inTheirLanguage(template.first_message) }, {
-      id: input.botId, name: input.name, answers: { ...input.answers }, ...runsOn(input.model), start: true, signal, onStep,
+      id: input.botId, name: input.name, answers: { ...input.answers }, ...runsOn(input.model, input.effort), start: true, signal, onStep,
     });
     const key = r.missing.includes('bot') ? null : botKey(input.computerId, realm, r.id);
+    const helpers = key !== null && helpersElsewhere({ ...read }, input.model) ? { helpersUnset: true as const } : {};
     // `ready` also when nobody will ever know whether the first message arrived: then the person is told so, not that an answer comes.
-    if (r.ready && r.messageState !== 'unknown' && key !== null) return { state: 'ready', botKey: key, programsMissing: r.programsMissing };
-    const why = isRecord(r.reason) || r.reason instanceof Error ? (r.reason as { status?: unknown; code?: unknown }) : {};
+    if (r.ready && r.messageState !== 'unknown' && key !== null) return { state: 'ready', botKey: key, programsMissing: r.programsMissing, ...helpers };
+    const why = isRecord(r.reason) || r.reason instanceof Error ? (r.reason as { status?: unknown; code?: unknown; level?: RefusedLevel }) : {};
     return {
       state: 'unfinished', botKey: key, checked: r.checked, missing: r.missing, programsMissing: r.programsMissing,
-      firstMessage: { text: r.firstMessage, state: r.messageState },
-      ...(typeof why.status === 'number' ? { status: why.status } : {}), ...(typeof why.code === 'string' ? { code: why.code } : {}),
+      firstMessage: { text: r.firstMessage, state: r.messageState }, ...helpers,
+      ...(typeof why.status === 'number' ? { status: why.status } : {}), ...(typeof why.code === 'string' ? { code: why.code } : {}), ...(why.level ? { level: why.level } : {}),
     };
   } catch (e) {
     if (e instanceof BotTemplateError) return { state: 'refused', code: e.code, ...(e.field === undefined ? {} : { field: e.field }) };

@@ -6,6 +6,7 @@ import { dayName, type Last } from '../away';
 import { sinceThen } from '../back';
 import type { FeedBots } from '../bots';
 import { useChecksOut } from '../checksOut';
+import { useNewFeeds } from '../data';
 import type { DeckState, Outgoing, Press, Seen } from '../deck';
 import type { FeedSheet } from '../links';
 import { money } from '../money';
@@ -19,6 +20,7 @@ import { hasNewer, newestFor } from '../versions';
 import strings from '../strings.en.json';
 import s from '../feed.module.css';
 import { BetaTag } from './BetaTag';
+import first from './First.strings.en.json';
 import { Said } from './Said';
 import tips from './Tips.strings.en.json';
 import { Faces } from './What';
@@ -29,9 +31,10 @@ export interface HeadProps {
   feeds: readonly Feed[];
   current: string;
   onFeed: (id: string) => void;
-  onNewFeed: () => void;
-  /** A Feed is being made: it has its tab already, and that one is open. */
-  making?: boolean;
+  /** `bot`: goes on with the new Feed that is begun for this Bot. */
+  onNewFeed: (bot?: string) => void;
+  /** The new Feed whose questions are open, by the Bot it is begun for ('' for none): it has its tab already. */
+  making?: string;
   /** The names of the Bots, for their marks on the tabs. */
   bots?: FeedBots | undefined;
   /** What the open Feed does, under the page's name (What.tsx). */
@@ -39,10 +42,14 @@ export interface HeadProps {
   children?: ReactNode;
 }
 
-const MAKING = '~new';
+/** Before a Bot's id: the tab of the new Feed that is begun for it. */
+const MAKING = '~new~';
 
 export function Head({ feeds, current, onFeed, onNewFeed, making, bots, what, children }: HeadProps) {
   const t = useStrings(strings);
+  const tf = useStrings(first);
+  const begun = useNewFeeds();
+  const news = making === undefined || begun.some((b) => b.bot === making) ? begun : [...begun, { bot: making, said: [] }];
   const badge = (f: Feed): ReactNode => (f.state === 'new' ? <span className={s.small}>{t('top.notStarted')}</span> : f.bots.length > 0 && bots ? <Faces feed={f} bots={bots} /> : null);
   return (
     <>
@@ -57,13 +64,13 @@ export function Head({ feeds, current, onFeed, onNewFeed, making, bots, what, ch
       <div className={s.feeds}>
         <Tabs
           label={t('top.feeds')}
-          value={making ? MAKING : current}
-          onChange={(id) => { if (id !== MAKING) onFeed(id); }}
+          value={making === undefined ? current : `${MAKING}${making}`}
+          onChange={(id) => { if (id.startsWith(MAKING)) onNewFeed(id.slice(MAKING.length)); else onFeed(id); }}
           items={[
             ...feeds.map((f) => ({ id: f.id, label: f.name, ...(badge(f) ? { badge: badge(f) } : {}) })),
-            ...(making ? [{ id: MAKING, label: t('top.newFeed'), badge: <span className={s.small}>{t('top.notStarted')}</span> }] : []),
+            ...news.map(({ bot, said }) => ({ id: `${MAKING}${bot}`, label: t('top.newFeed'), badge: <span className={s.small}>{said.length > 0 ? tf('begun', { n: said.length }) : t('top.notStarted')}</span> })),
           ]}
-          {...(making ? {} : { after: <IconButton icon="plus" label={t('top.newFeed')} onPress={onNewFeed} /> })}
+          {...(making === undefined ? { after: <IconButton icon="plus" label={t('top.newFeed')} onPress={() => onNewFeed()} /> } : {})}
         />
       </div>
     </>
@@ -81,7 +88,10 @@ export interface TopLineProps {
   others: readonly Feed[];
   onSheet: (sheet: FeedSheet) => void;
   onFeed: (id: string) => void;
-  onNewFeed: () => void;
+  /** `bot`: goes on with the new Feed that is begun for this Bot. */
+  onNewFeed: (bot?: string) => void;
+  /** Beside a Bot: a new Feed is begun for it, and only that one is named here. */
+  forBot?: string | undefined;
   onPause: () => void;
   onGoOn: () => void;
 }
@@ -93,8 +103,10 @@ const nameNeed: RowNeed = (el) => {
   return el.scrollWidth + Math.max(0, ...words.map((x) => Math.min(x.scrollWidth, NAME_LEAST) - x.clientWidth));
 };
 
-export function TopLine({ feed, needs, things, others, onSheet, onFeed, onNewFeed, onPause, onGoOn }: TopLineProps) {
+export function TopLine({ feed, needs, things, others, onSheet, onFeed, onNewFeed, forBot, onPause, onGoOn }: TopLineProps) {
   const t = useStrings(strings);
+  const tf = useStrings(first);
+  const begun = useNewFeeds().filter((b) => forBot === undefined || b.bot === forBot);
   const tip = useStrings(tips);
   // "1 needs you" on a small phone leaves the name little room: then the name keeps all of it. The menu says BETA there too.
   const name = useRef<HTMLSpanElement>(null);
@@ -107,7 +119,8 @@ export function TopLine({ feed, needs, things, others, onSheet, onFeed, onNewFee
     { id: 'settings', label: t('top.settings'), icon: 'settings', onAction: () => onSheet('settings') },
     '-',
     ...others.map((f): MenuEntry => ({ id: `feed-${f.id}`, label: f.name, icon: 'page-feed', onAction: () => onFeed(f.id) })),
-    { id: 'new', label: t('top.newFeed'), icon: 'plus', onAction: onNewFeed },
+    ...begun.map(({ bot, said }): MenuEntry => ({ id: `begun-${bot}`, label: tf('begunNew', { n: said.length }), icon: 'plus', onAction: () => onNewFeed(bot) })),
+    ...(begun.some((b) => b.bot === (forBot ?? '')) ? [] : [{ id: 'new', label: t('top.newFeed'), icon: 'plus' as const, onAction: () => onNewFeed() }]),
     ...(needsStart(feed) ? [{ id: 'go-on', label: t('top.goOn'), icon: 'play' as const, onAction: onGoOn }]
       : feed.state === 'running' ? [{ id: 'pause', label: t('top.pause'), icon: 'pause' as const, onAction: onPause }] : []),
   ];
@@ -274,12 +287,6 @@ export function NowLine({ feed, standing, page, first, onOpen }: { feed: Feed; s
   );
 }
 
-/** On a phone, below the card: how far the Map is, in one line that ends in the way to it. */
-export function DecidedLine({ onMap, children }: { onMap: () => void; children: string }) {
-  const t = useStrings(strings);
-  return <div className={s.decidedLine} data-feed-decided=""><span className={s.otherName}>{children}</span><Button size="sm" chip={false} aria-label={t('part.all')} onPress={onMap}>{t('top.map')}</Button></div>;
-}
-
 // ── the note below the card ──────────────────────────────────────────────────────
 
 export interface NoteProps {
@@ -373,6 +380,11 @@ function wishKey(feed: Feed, state: DeckState): 'line.readKept' | 'line.readNow'
   if (!state.connected || feed.state !== 'running' || (problem !== null && problem.code !== 'busy')) return 'line.readKept';
   return feed.working.some((x) => x.kind === 'cards') ? 'line.readNow' : 'line.read';
 }
+/** What the line says once a wish was taken. `preset`: the key of one of the ready ones, null for own words. */
+export function wishWords(feed: Feed, state: DeckState, { text, preset }: { text: string; preset: string | null }, t: T): string {
+  const ready = WISHES.find((w) => w.key === preset);
+  return ready ? t('line.wish', { wish: lower(t(ready.key)) }) : t(wishKey(feed, state), { wish: text });
+}
 
 /** A message to a Bot that is still here: null once the agent took it, and for the moment it is on its way. */
 function heldKey({ press, key }: { press: Press; key: string }, { outbox, connected }: DeckState): 'line.repairKept' | 'line.repairAgain' | null {
@@ -413,8 +425,7 @@ function noteRows({ feed, state, places, canUndo, onUndo, onUndoItem, onChange, 
   }
   if (line?.type === 'undone') out.push({ key: 'undone', strong: t('undone.plain'), text: undoneText(line.undone, line.all, t) });
   if (line?.type === 'wish') {
-    const preset = WISHES.find((w) => w.key === line.preset);
-    out.push({ key: 'wish', text: preset ? t('line.wish', { wish: lower(t(preset.key)) }) : t(wishKey(feed, state), { wish: line.text }), ...(line.id !== '' ? { action: undo } : {}) });
+    out.push({ key: 'wish', text: wishWords(feed, state, line, t), ...(line.id !== '' ? { action: undo } : {}) });
   }
   if (note?.type === 'undone') out.push({ key: 'note', strong: t('undone.plain'), text: undoneText(note.undone, 0, t) });
   else if (note?.type === 'dropped' && note.open && places?.find((x) => x.id === note.open?.place)?.state === 'open') {

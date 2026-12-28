@@ -35,7 +35,7 @@ describe('mapping coverage: every catalogue id has its Hub place', () => {
         expect((m!.commands ?? []).map((c) => c.id), id).toContain(at!.command);
       }
     }
-    expect([navs, commands]).toEqual([25, 42]);
+    expect([navs, commands]).toEqual([25, 44]);
   });
   it('every block’s page is a catalogue page; every Home widget block names a page that contributes that widget', () => {
     let widgets = 0;

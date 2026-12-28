@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  My shop
+ Computers             │
+ Files                 │  ── Orders this week ────────────────────────────────────────────────────────────────── [⋯] ─█
+ Bots                1 │  ██████████           31 Fri                                                                 █
+ Email                 │  █████████            28 Sat                                                                 █
+ Domains               │  █████████████        40 Sun                                                                 █
+ Board                 │  ████████████         35 Mon                                                                 █
+ Demo                  │  ███████████████      44 Tue                                                                 █
+ Vault                 │  ████████████         37 Wed                                                                 █
+                       │  ██████████████       42 Thu                                                                 █
+On atlas ▾             │                                                                                              █
+ Programs              │  ── Orders today ────────────────────────────────────────────────────────────────────────────█
+ Schedules             │  42                                                                                          █
+ Scripts               │  ▲ 5 more than before                                                                        █
+ Logs                  │                                                                                              █
+ Tunnels               │  ── Sales today ─────────────────────────────────────────────────────────────────────────────█
+ Notes                 │  €1,893.40                                                                                   █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  ── Shop server ──────────────────────────────────────────────────────────────────── Open › ─█
+                       │  ✓ Running                                                                                   █
+                       │                                                                                              █
+                       │  ── Last orders ─────────────────────────────────────────────────────────────────────────────▀
+                       │  1043
+                       │  Total  €59.90
+                       │  Time   08:56 AM
+Account                │
+ Plans & Billing       │  1042
+ Referrals             │  Total  €120.00
+ Keys and tokens       │  Time   08:49 AM
+ API                   │
+ Notifications       2 │  1041
+ Account               │  Total  €18.50
+                       │  Time   08:34 AM
+ + Rent servers        │
+ Guide                 │  1040
+ Support             2 │  Total  €34.00
+                       │  Time   08:19 AM
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -43,7 +43,10 @@ describe('computers zero state: the ways out', () => {
   ] as const)('%s, no server at all: its title, both paid offers, one accent', async (state, title, main) => {
     await renderPage(page, { state, realm: R1 });
     expect(await screen.findByText(strings[title], undefined, { timeout: 8000 })).toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: offer['offer.shared.go'] }, { timeout: 8000 })).toHaveAttribute('href', '#/billing?view=plans');
+    // One button for each offer, on its card; none in the row of the state's own controls.
+    const plans = await screen.findAllByRole('link', { name: offer['offer.shared.go'] }, { timeout: 8000 });
+    expect(plans.map((x) => x.getAttribute('href'))).toEqual(['#/billing?view=plans']);
+    expect(plans.findIndex((x) => x.getAttribute('data-variant') === 'primary')).toBe(main === 'offer' ? 0 : -1);
     expect(screen.getByRole('link', { name: offer['offer.metal.go'] })).toHaveAttribute('href', '#/billing?view=servers');
     expect(primaries()).toEqual([main === 'offer' ? offer['offer.shared.go'] : strings['zero.home']]);
   }, 30000);

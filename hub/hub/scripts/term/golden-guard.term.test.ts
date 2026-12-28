@@ -1,6 +1,6 @@
 // A crash or stopped frame is never stored as a golden, a stored one fails until refreshed, and a frame holding a
 // fixture secret is refused (golden-guard.ts). Drives the real page gate on the `api` page
-// (one case, two sizes) in a scratch golden directory.
+// (its first case only) in a scratch golden directory.
 import { afterAll, describe, expect, test } from 'bun:test';
 // This file pins the fixture clock (freezeClock in a test): it gives the real clock back to the next file of the process.
 afterAll(async () => { (await import('./clock')).thawClock(); });
@@ -41,21 +41,22 @@ test('the page gate never stores a crash frame and fails a stored one', async ()
     if (crash) Object.defineProperty(s, 'frame', { value: CRASH, configurable: true });
     return s;
   };
+  const cases = [first!];
   // --update with the page crashing: nothing stored, the crash goes to the allowance.
-  const up = await runPageGoldens('api', { update: true, strict: false, render, dir });
+  const up = await runPageGoldens('api', { update: true, strict: false, render, dir, cases });
   expect(files.map((f) => fs.existsSync(f))).toEqual([false, false]);
   expect(Object.keys(up.crashes)).toContain(first!.name);
   // A crash frame stored by hand (as the old goldens are) fails the check, whether the page crashes or draws.
   for (const f of files) fs.writeFileSync(f, CRASH);
-  const red = await runPageGoldens('api', { update: false, strict: false, render, dir });
+  const red = await runPageGoldens('api', { update: false, strict: false, render, dir, cases });
   expect(red.problems.filter((p) => p.rule === 'golden-crash-stored').length).toBe(2);
   crash = false;
-  const drawn = await runPageGoldens('api', { update: false, strict: false, render, dir });
+  const drawn = await runPageGoldens('api', { update: false, strict: false, render, dir, cases });
   expect(drawn.problems.filter((p) => p.rule === 'golden-crash-stored').length).toBe(2);
   // Refreshed: the page frame replaces it and the check is clean of it.
-  await runPageGoldens('api', { update: true, strict: false, render, dir });
+  await runPageGoldens('api', { update: true, strict: false, render, dir, cases });
   for (const f of files) expect(crashShown(fs.readFileSync(f, 'utf8'))).toBeNull();
-  const green = await runPageGoldens('api', { update: false, strict: false, render, dir });
+  const green = await runPageGoldens('api', { update: false, strict: false, render, dir, cases });
   expect(green.problems.filter((p) => p.rule.startsWith('golden'))).toEqual([]);
 }, 600_000);
 
@@ -64,7 +65,8 @@ test('an unsettled case fails naming what is pending; a declared loading state d
   const { renderPage } = await import('./render');
   const dir = path.join(TMP, 'api-loading');
   fs.mkdirSync(dir, { recursive: true });
-  const names = (await casesOf('api')).map((c) => c.name);
+  const cases = (await casesOf('api')).slice(0, 1);
+  const names = cases.map((c) => c.name);
   let settled = false;
   const render: Parameters<typeof runPageGoldens>[1]['render'] = async (o) => {
     const s = await renderPage(o);
@@ -72,14 +74,14 @@ test('an unsettled case fails naming what is pending; a declared loading state d
     Object.defineProperty(s, 'pendingText', { value: 'query ["api","catalog"] (fetching)', configurable: true });
     return s;
   };
-  const a = await runPageGoldens('api', { update: true, strict: false, render, dir, loading: [] });
+  const a = await runPageGoldens('api', { update: true, strict: false, render, dir, cases, loading: [] });
   const un = a.problems.filter((p) => p.rule === 'unsettled');
   expect(un.length).toBeGreaterThanOrEqual(2);
   expect(un[0]!.message).toStartWith('unsettled: query ["api","catalog"] (fetching)');
-  const b = await runPageGoldens('api', { update: true, strict: false, render, dir, loading: names });
+  const b = await runPageGoldens('api', { update: true, strict: false, render, dir, cases, loading: names });
   expect(b.problems.filter((p) => p.rule === 'unsettled' || p.rule === 'loading-settled')).toEqual([]);
   settled = true;
-  const c = await runPageGoldens('api', { update: false, strict: false, render, dir, loading: names });
+  const c = await runPageGoldens('api', { update: false, strict: false, render, dir, cases, loading: names });
   expect(c.problems.filter((p) => p.rule === 'loading-settled').length).toBe(un.length);
 }, 600_000);
 

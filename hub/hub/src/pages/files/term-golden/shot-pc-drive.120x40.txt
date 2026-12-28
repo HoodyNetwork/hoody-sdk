@@ -15,8 +15,8 @@ On atlas ▾             │      Nothing to install: Finder, File Explorer or G
  Scripts               │      The folder shows up inside atlas while a command runs on your PC. Needs the Hoody CLI.  █
  Logs                  │  ( ) Do it from your code                                                                    █
  Tunnels               │      Mount atlas's files from JavaScript or TypeScript with the Hoody SDK.                   █
- Notes                 │  SFTP, scp and SSH forwarding don't work over Hoody's SSH address. For files, use one of     █
- AI    Waiting for you │  these ways.                                                                                 █
+ Notes                 │  scp, sftp and rsync work with the computer's SSH address and your SSH key. SSH forwarding   █
+ AI    Waiting for you │  doesn't.                                                                                    █
  VMs                   │                                                                                              █
                        │                                                                                              █
                        │  ── Open atlas's files as a network drive ───────────────────────────────────────────────────█

@@ -133,7 +133,9 @@ describe('computers: Ports & addresses tab', () => {
     await renderPage(page, { path: `${SEL}&tab=ports` });
     // The computer's own tabs: the page's view tabs (Computers, Servers, Projects) are another tab list.
     const views = await screen.findByRole('tablist', { name: strings['views.label'] }, { timeout: 8000 });
-    const tabs = (await screen.findAllByRole('tab', undefined, { timeout: 8000 })).filter((x) => !views.contains(x));
+    // The view tabs stand there first: the computer's own come with its panel.
+    await screen.findByRole('tab', { name: strings['tab.ports'] }, { timeout: 8000 });
+    const tabs = screen.getAllByRole('tab').filter((x) => !views.contains(x));
     const names = tabs.map((x) => x.textContent?.trim());
     expect(names.indexOf(strings['tab.ports'])).toBe(3);
     expect(names.slice(0, 3)).toEqual([strings['tab.overview'], strings['tab.connect'], strings['tab.permissions']]);

@@ -104,13 +104,14 @@ function Meter({ segments, state }: { segments: readonly Web.VerdictSegment[]; s
 export const Verdict: typeof Web.Verdict = ({ tone = 'calm', label, children, next, segments, count, slot, facts, framed = true }) => {
   const marks = useRef<MarkCounter>({ n: 0, label, told: false }).current;
   marks.label = label;
+  const said = count === undefined || typeof count === 'string' ? count : count.join(' · ');
   return (
     <MarkCount.Provider value={marks}>
       <Box dir="column" border={framed} borderColour={tone === 'state' ? 'lineStrong' : 'line'} padX={framed ? 1 : 0} shrink={0} sem={{ role: 'group', name: label }}>
         <Box dir="row" wrap justify="between" gapX={2} shrink={0}>
           {/* Capitals are the frame's title; with no frame it is a heading among the page's others, as written. */}
           <Text colour="muted" shrink={1}>{framed ? label.toUpperCase() : label}</Text>
-          {count != null && <Text colour="muted" shrink={1}>{framed ? count.toUpperCase() : count}</Text>}
+          {said != null && <Text colour="muted" shrink={1}>{framed ? said.toUpperCase() : said}</Text>}
         </Box>
         <Run colour="ink" bold>{children}</Run>
         {next != null && <Run colour="muted">{next}</Run>}

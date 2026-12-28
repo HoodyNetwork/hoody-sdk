@@ -11,6 +11,7 @@ import { CodeBlock, ConfirmDialog, Disclosure, Drawer, EmptyState, ErrorState, I
 import { refusal } from '@core';
 import { useState } from 'react';
 import { type SkillsAt, useImport, useImportScan, usePress, useSkills } from './data';
+import { useListBeforeSend } from './beforeSend';
 import { fromImport, importable, installTimes, newSince, recordedRow, rootOf, takenIn, WRITE_ROOT, type ImportEntry, type ImportResult, type ImportSource } from './logic';
 import strings from './strings.en.json';
 
@@ -64,16 +65,17 @@ function Entry({ at, e, t, onOpen }: { at: SkillsAt; e: ImportEntry; t: T; onOpe
   // As an install: the folder's install times are read fresh at the press, from a whole list; anything less sends nothing.
   const [readFailed, setReadFailed] = useState(false);
   const [notTaken, setNotTaken] = useState(false);
+  const { reading, readList } = useListBeforeSend(list);
   // This folder's last press from this page, kept across switching tools or leaving (data.ts usePress).
   const [press, setPress] = usePress(at, 'import', e.destRelDir);
   const send = async (overwrite: boolean) => {
     setReadFailed(false);
     setNotTaken(false);
-    const fresh = await list.refetch();
-    if (fresh.error || !fresh.data?.complete) { setReadFailed(true); return; }
+    const fresh = await readList();
+    if (!fresh?.complete) { setReadFailed(true); return; }
     // A Replace confirmed on an older list: the folder must still hold a skill, else nothing is sent (it may now be other files).
-    if (overwrite && !takenIn(fresh.data, e.destRelDir)) { setNotTaken(true); return; }
-    const before = installTimes(fresh.data, e.destRelDir);
+    if (overwrite && !takenIn(fresh, e.destRelDir)) { setNotTaken(true); return; }
+    const before = installTimes(fresh, e.destRelDir);
     setPress({ before, unknown: false });
     const r = await run.run({ ...at, source: e.source, relDir: e.relDir, dest: e.destRelDir, overwrite, before });
     // Answered without this skill's result: unknown, recorded here (the press store outlives this entry, so an answer that comes
@@ -88,7 +90,7 @@ function Entry({ at, e, t, onOpen }: { at: SkillsAt; e: ImportEntry; t: T; onOpe
   const proved = !!press && !held && !run.busy && (run.outcome === undefined || result === null) && newSince(row, press.before);
   // Unknown until proved or the person stops waiting: nothing more is sent for this folder meanwhile.
   const unknown = !proved && (result === null || press?.unknown === true);
-  const busy = run.busy || held || unknown || list.data === undefined;
+  const busy = run.busy || held || unknown || reading || list.data === undefined;
   const answered: ImportResult | undefined = result ? result : proved ? { ok: true, name: '', kind: '' } : undefined;
   const row0 = list.data?.items.find((r) => r.root === WRITE_ROOT && r.relDir === e.destRelDir && !r.origin?.tampered && r.origin?.provider === e.source && r.origin.refSource === e.relDir);
   // Its one state: cannot be read, then what to check before importing, then built into Codex. A plain skill has none.

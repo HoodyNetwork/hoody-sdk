@@ -233,7 +233,7 @@
   "peers.log.answerInNamed": "{{name}}에게 보낸 답변",
   "peers.log.askedOutNamed": "{{name}}에게 한 질문",
   "peers.log.mark": "사람이 아닌 Bot이 보냄",
-  "peers.private": "비공개: 이 Bot의 링크에서 방문자가 꺼져 있어서 허용한 내 다른 Bot만 이 Bot에게 질문할 수 있어요. '링크 및 키' 탭에서 켤 수 있어요.",
+  "peers.private": "이 Bot의 링크에서 방문자가 꺼져 있어요. 링크로는 허용한 내 다른 Bot만 질문할 수 있어요. '링크 및 키' 탭에서 켤 수 있어요.",
   "peers.end.answererPrivate": "{{answerer}}은(는) 비공개예요. 허용한 내 Bot만 질문할 수 있어요. 방문자도 들어오게 하려면 해당 Bot의 링크 및 키 탭에서 방문자를 켜세요.",
   "peers.end.linkOffDone": "페어 설정을 완료했어요.",
   "peers.end.linkOffRestart": "메시지를 주고받으려면 {{name}}의 대화를 다시 시작하세요(해당 Bot 페이지의 지금 다시 시작).",

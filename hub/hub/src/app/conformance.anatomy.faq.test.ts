@@ -1297,5 +1297,5 @@ describe('page FAQ conformance: the source tree', () => {
   });
   it('every page FAQ keeps the contract', () => {
     expect(faqProblems(A.readTree(SRC))).toEqual([]);
-  }, 120_000);
+  }, 600_000); // only against a hang: it parses every source file, 20 s here and over two minutes on a busy test computer
 });

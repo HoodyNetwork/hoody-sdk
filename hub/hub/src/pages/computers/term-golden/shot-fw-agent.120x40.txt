@@ -13,13 +13,13 @@ On atlas ▾             │                                                    
  Programs              │                                                                                              █
  Schedules             │ What the Agent reads                                                                         █
  Scripts               │                                                                                       [copy] █
- Logs                  │  This is about the firewall of atlas; its rules are below. Change rules only with your       █
- Tunnels               │  tools, which ask me to approve each change. A rule has no id: it is named by its fields,    █
- Notes                 │  and the first rule that matches is the one changed. A block on a Hoody port can cut atlas   █
- AI    Waiting for you │  off from the Hub: say so before suggesting one. SSH from Hoody does not pass through this   █
- VMs                   │  firewall. If you are not sure what I mean, ask.                                             █
+ Logs                  │  This is about the firewall of this computer; its rules are below. Change rules only with    █
+ Tunnels               │  your tools, which ask me to approve each change. A rule has no id: it is named by its       █
+ Notes                 │  fields, and the first rule that matches is the one changed. A block on a Hoody port can cut █
+ AI    Waiting for you │  this computer off from the Hub: say so before suggesting one. SSH from Hoody does not pass  █
+ VMs                   │  through this firewall. If you are not sure what I mean, ask.                                █
                        │                                                                                              █
-                       │  Firewall of the computer atlas. Evaluation (from the Hoody API): drop (Block) and reject    █
+                       │  Firewall of this computer. Evaluation (from the Hoody API): drop (Block) and reject         █
                        │  (Refuse) rules apply before allow rules whatever their order, and unmatched traffic is      █
                        │  allowed in both directions. So allow rules alone restrict nothing.                          █
                        │  4 rules, at most 500 on this computer.                                                      █

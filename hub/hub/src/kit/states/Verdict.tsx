@@ -60,10 +60,11 @@ type Progress =
   | {
       /** One segment per step, in the track's order. */
       segments: readonly VerdictSegment[];
-      /** The same in words, in mono caps ("3 of 5 · 2 optional left"): required with segments, so colour is never the only signal. */
-      count: string;
+      /** The same in words, in mono caps ("3 of 5 · 2 optional left"): required with segments, so colour is never the only signal.
+       *  As a list, its parts: a middot stands between two on one line, and a narrow plate breaks only between them. */
+      count: string | readonly string[];
     }
-  | { segments?: never; count?: string };
+  | { segments?: never; count?: string | readonly string[] };
 
 type Tone =
   | {
@@ -91,11 +92,13 @@ export type VerdictProps = Progress & Tone & {
   children: ReactNode;
   /** The next action, one muted line ("Next: turn privacy off in @BotFather"). Leave it out when nothing is left. */
   next?: ReactNode;
+  /** The sentence has two halves: on a narrow plate it takes one type step less, so that it stays a few lines. */
+  long?: boolean;
   /** Extra class for the component root. */
   className?: string;
 };
 
-function VerdictRoot({ tone = 'calm', label, children, next, segments, count, slot, facts, framed = true, className }: VerdictProps) {
+function VerdictRoot({ tone = 'calm', label, children, next, long, segments, count, slot, facts, framed = true, className }: VerdictProps) {
   const labelId = useId();
   const marks = useRef<MarkCounter>({ n: 0, label, told: false }).current;
   marks.label = label;
@@ -105,9 +108,13 @@ function VerdictRoot({ tone = 'calm', label, children, next, segments, count, sl
         <span id={labelId} className={s.label}>
           {label}
         </span>
-        {count != null && <span className={s.count}>{count}</span>}
+        {typeof count === 'string' ? <span className={s.count}>{count}</span> : count !== undefined && (
+          <span className={cx(s.count, s.parts)}>
+            {count.map((part, i) => <span key={i}>{i > 0 && <span className={s.dot}>{' · '}</span>}{part}</span>)}
+          </span>
+        )}
       </div>
-      <p className={s.sentence}>{children}</p>
+      <p className={cx(s.sentence, long && s.long)}>{children}</p>
       {next != null && <p className={s.next}>{next}</p>}
       {slot != null && <div className={s.slot}>{slot}</div>}
       {facts != null && <div className={s.facts}>{facts}</div>}

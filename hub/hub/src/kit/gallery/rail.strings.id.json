@@ -18,6 +18,8 @@
   "foot.gear": "Setelan bilah samping",
   "foot.reset": "Reset lebar",
   "resize": "Ubah lebar bilah samping",
+  "grip.least": "Persempit bilah samping",
+  "focus.leave": "Keluar dari mode fokus",
   "main.title": "Tata letak bilah samping",
   "main.subtitle": "Bilah kiri bersama berisi bagian atas, daftar lokasi dengan daftar layar bertingkat, daftar yang dapat digulir, bagian bawah, dan pegangan pengubah lebar. Lebar bilah {{rail}} px dari {{room}} px.",
   "fold.title": "Tindakan yang masuk ke menu",

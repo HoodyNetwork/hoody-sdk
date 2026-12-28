@@ -57,7 +57,7 @@ export const DERIVED = {
   /** The type scale (sizes and the shorthands built on them) and the heading and text faces (mono stays Geist Mono). */
   type: [
     '--fs-2xl', '--fs-bubble', '--fs-lg', '--fs-md', '--fs-sm', '--fs-tag', '--fs-xl', '--fs-xs', '--t-body', '--t-body-strong', '--t-display', '--t-group',
-    '--t-heading', '--t-label', '--t-mono', '--t-price', '--t-readout', '--t-section', '--t-small', '--t-stat', '--t-title', '--font-head', '--font-text',
+    '--t-heading', '--t-hour', '--t-label', '--t-mono', '--t-price', '--t-readout', '--t-section', '--t-small', '--t-stat', '--t-title', '--font-head', '--font-text',
   ],
   /** Density: the paddings and gaps inside a surface that a shipped look varies (never the page gutter, the spacing
    *  scale, or a padding or gap the shell's frame reads). */
@@ -136,7 +136,7 @@ export const KEPT = {
     '--content-max', '--content-max-centered', '--ctl-h', '--ctl-h-compact', '--ctl-h-md', '--ctl-h-sm', '--ctl-h-xs', '--detail-head-h', '--detail-min',
     '--dialog-w', '--drawer-foot-h', '--drawer-head-h', '--drawer-lg', '--drawer-md', '--drawer-sm', '--fab-h', '--field-pad-x', '--flow-aside-w',
     '--flow-block-max', '--form-max', '--group-control-h', '--head-row-h', '--hit-narrow', '--icon-md', '--icon-sm', '--lh-box-body', '--lh-box-heading',
-    '--lh-box-small', '--pad-page', '--pane-list-min', '--pop-row-h', '--popover-w', '--popover-w-lg', '--popover-w-sm', '--rail-gap', '--rail-lead',
+    '--lh-box-small', '--pad-page', '--pane-grip-h', '--pane-grip-w', '--pane-list-min', '--pane-strip-row', '--pop-row-h','--popover-w', '--popover-w-lg', '--popover-w-sm', '--rail-gap', '--rail-lead',
     '--rail-pad', '--rail-w', '--row-h', '--safe-bottom', '--savebar-h', '--section-bar-w', '--section-rail-w', '--section-row-h', '--sidebar-w',
     '--sidebar-w-collapsed', '--sp-0', '--sp-1', '--sp-10', '--sp-2', '--sp-3', '--sp-4', '--sp-5', '--sp-6', '--sp-7', '--sp-8', '--sp-9', '--sp-half',
     '--stepper-w', '--summary-w', '--surface-inset', '--table-row-h', '--tag-h', '--tb-ctl-h', '--ticket-owner-edge', '--toolbar-h', '--topbar-account-pad-end',

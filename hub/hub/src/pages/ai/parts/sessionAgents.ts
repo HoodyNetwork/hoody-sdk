@@ -17,6 +17,8 @@ const source = coreSource('ai-session-agents', {
 export interface SessionAgents {
   /** The names offered without the product's own; undefined while the first read runs; null when the read failed (never a shorter list). */
   names: string[] | null | undefined;
+  /** Reads the list again (Try again after a failed read). */
+  retry: () => void;
 }
 
 /** The names a chat may switch to from one GET /agents answer: the product's own agents are out; an answer that is not a list is null
@@ -28,7 +30,8 @@ export function namesOffered(answer: unknown): string[] | null {
 
 export function useSessionAgents(target: Target, realm: string): SessionAgents {
   const q = source.useQuery<unknown, { target: Target; realm: string }>('list', { target, realm });
-  if (q.error) return { names: null };
-  if (q.data === undefined) return { names: undefined };
-  return { names: namesOffered(q.data) };
+  const retry = () => { void q.refetch(); };
+  if (q.error) return { names: null, retry };
+  if (q.data === undefined) return { names: undefined, retry };
+  return { names: namesOffered(q.data), retry };
 }

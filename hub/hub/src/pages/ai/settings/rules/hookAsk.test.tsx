@@ -159,6 +159,25 @@ describe('hooks: write it with the Agent', () => {
     expect(within(dlg).getByText(overlayWords.discardAsk)).toBeInTheDocument();
   });
 
+  it('stopped in another window: the words stay in the field, and the line says where the chat shows', async () => {
+    const dlg = await show(FOLDER);
+    await userEvent.type(ask(dlg), 'Log every shell command');
+    await userEvent.click(start(dlg));
+    await flush();
+    setPhase({ k: 'unknown' });
+    setPhase({ k: 'none', stopped: true });
+    await flush();
+    expect(ask(dlg)).toHaveValue('Log every shell command');
+    expect(ask(dlg)).toBeEnabled();
+    expect(within(dlg).getByText(strings['start.untracked'])).toBeInTheDocument();
+    expect(within(dlg).queryByRole('button', { name: strings.check })).toBeNull();
+    // A new press sends again, and the line goes.
+    await userEvent.click(start(dlg));
+    await flush();
+    expect(starts).toHaveLength(2);
+    expect(within(dlg).queryByText(strings['start.untracked'])).toBeNull();
+  });
+
   it('a start of another form under way, with nothing typed here: the dialog can be closed', async () => {
     const dlg = await show(FOLDER);
     setPhase({ k: 'starting' });

@@ -35,7 +35,7 @@
   "ext.freeTitle": "Uzatılacak bir şey yok",
   "ext.free": "Ücretsiz sunucunun bitiş tarihi yoktur ve uzatılacak bir şey yoktur.",
   "ext.sliceTitle": "Abonelikle yenilenir",
-  "ext.slice": "Burada yalnızca Bare metal sunucu kiralaması uzatılır. Ücretli sunucular abonelikleri üzerinden yenilenir.",
+  "ext.slice": "Burada yalnızca fiziksel sunucu kiralaması uzatılır. Ücretli sunucular abonelikleri üzerinden yenilenir.",
   "ext.endedTitle": "Kiralama sona erdi",
   "ext.ended": "Bu kiralama sona erdi, bu yüzden artık uzatılamaz.",
   "ext.noPriceTitle": "Uzatma fiyatı kullanılamıyor",

@@ -148,7 +148,7 @@
   "fact.countValue": "{{services}} serviste {{ops}}",
   "computer.mine": "Mevcut bilgisayar",
   "agent.title": "Hoody becerisini kurun",
-  "agent.desc": "Claude Code, Codex, Cursor veya Antigravity için.",
+  "agent.desc": "Claude Code, Codex, Grok Build veya Antigravity için.",
   "agent.install": "Hoody becerisini ekleyin",
   "agent.guide": "Beceriler kılavuzu",
   "spec.title": "OpenAPI tanımı",

@@ -4,7 +4,7 @@
 import { Button, CutFrame, Icon, MessageRowBody, Skeleton, StatusPill, cx, formatNumber, useBusyMark } from '@kit';
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Snapshot } from '../controller';
-import { durationOf, isData, leadOf, outcomeOf, sourceHasVisitor, sourceOf, titleOf, toneOf, visitorOf, type DataItem, type ListItem } from '../logic';
+import { broughtBy, durationOf, isData, leadOf, outcomeOf, seenRow, sourceHasVisitor, sourceOf, titleOf, toneOf, visitorOf, withSeen, type DataItem, type ListItem, type Presses } from '../logic';
 import { IpBadge } from './IpBadge';
 import s from './Logs.module.css';
 import { rowIcon } from './rowIcon';
@@ -38,9 +38,47 @@ export function cursorKeyOf(active: string | undefined, data: readonly { k: stri
   return active !== undefined && data.some((x) => x.k === active) ? active : undefined;
 }
 
+/** Where every item starts and where the last one ends, from the known heights (a guess for a row never drawn). Counted from
+ *  the start of what scrolls, as scrollTop is: `lead` is the height of what stands above the rows (Show newer). */
+interface Offsets { items: readonly ListItem[]; at: number[]; total: number; lead: number; revision: number }
+
+/** A place in the list: the view starts `gap` px below the start of the row `key` (less than 0: above it). */
+interface Place { key: string; gap: number }
+
+/** A height with its fractions: rounded ones add up to a box some pixels short of its rows when the page is zoomed. */
+const heightOf = (el: HTMLElement): number => el.getBoundingClientRect().height || el.offsetHeight;
+
+/** The place of a view that starts at `y` and is `height` high: its first row that is still in the list keeps its spot. Where
+ *  no row in view is left, the nearest one that is, before the view or after it, comes to its start. */
+function placeAt(was: Offsets, now: Offsets, y: number, height: number): Place | null {
+  let first = 0;
+  while (first < was.items.length - 1 && (was.at[first + 1] ?? 0) <= y) first++;
+  const left = was.items === now.items ? null : new Set(now.items.map((it) => it.k));
+  const stays = (i: number): string | null => {
+    const it = was.items[i];
+    return it && isData(it) && (!left || left.has(it.k)) ? it.k : null;
+  };
+  let after = first;
+  while (after < was.items.length && stays(after) === null) after++;
+  const next = stays(after);
+  const below = (was.at[after] ?? 0) - y;
+  if (next !== null && below < height) return { key: next, gap: -below };
+  let before = first - 1;
+  while (before >= 0 && stays(before) === null) before--;
+  const last = stays(before);
+  const above = y - (was.at[before + 1] ?? 0);
+  if (last !== null && (next === null || above < below)) return { key: last, gap: 0 };
+  return next === null ? null : { key: next, gap: 0 };
+}
+
 /** Render the windowed log stream as compact body-font rows with day and live dividers. */
-export function LogList({ t, snap, selected, onSelect, onOlder, onNewer, onJump, onReading, active, onActive }: LogListProps) {
+export function LogList({ t, snap: given, selected, onSelect, onOlder, onNewer, onJump, onReading, active, onActive }: LogListProps) {
   const tx = asTx(t);
+  // Show newer was pressed: a mark stands above the row that was the first then, and `bring` waits for the lines to show.
+  const [presses, setPresses] = useState<Presses>({});
+  const bring = useRef(false);
+  const items = useMemo(() => withSeen(given.items, seenRow(given.items, presses)), [given.items, presses]);
+  const snap = { ...given, items };
   const box = useRef<HTMLDivElement>(null);
   const [top, setTop] = useState(0);
   const [height, setHeight] = useState(640);
@@ -48,84 +86,187 @@ export function LogList({ t, snap, selected, onSelect, onOlder, onNewer, onJump,
   const pendingFocus = useRef<string | null>(null);
 
   const rowHeight = !width ? ROW : width <= 640 ? 60 : 52;
-  const measured = useMemo(() => ({ width, heights: new Map<string, number>() }), [width]);
+  // The last known height of every row, by key, and the list's width it was read at. Never thrown away for a new width: a
+  // row that is drawn is measured again there, and one that is not drawn keeps what it had, nearer than the guess.
+  const [measured] = useState(() => new Map<string, { size: number; width: number }>());
   const [revision, setRevision] = useState(0);
-  const offsets = useMemo(() => {
+  // The heights of Show newer above the rows and of Show older below them (0: not there).
+  const newerEdge = useRef<HTMLDivElement>(null);
+  const olderEdge = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ newer: 0, older: 0 });
+  const offsets = useMemo<Offsets>(() => {
     const out: number[] = [];
-    let y = 0;
-    for (const it of snap.items) { out.push(y); y += it.kind === 'div' ? DIV : measured.heights.get(it.k) ?? rowHeight; }
-    return { at: out, total: y, revision };
-  }, [snap.items, rowHeight, measured, revision]);
+    let y = edges.newer;
+    for (const it of snap.items) { out.push(y); y += it.kind === 'div' ? DIV : measured.get(it.k)?.size ?? rowHeight; }
+    return { items: snap.items, at: out, total: y, lead: edges.newer, revision };
+  }, [snap.items, rowHeight, measured, revision, edges.newer]);
 
   // The loading skeleton has no scroller: the list is measured (and watched) again once the scroller mounts.
   const skeleton = snap.loading && !snap.items.length;
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
-    const read = () => { setHeight(el.clientHeight || 640); setWidth(el.clientWidth); };
+    // The outer width, the scrollbar's room included. The list's height follows its rows (--stream-fit), so its own
+    // scrollbar comes and goes with them: a width that counted the scrollbar would answer the list's own change with
+    // another one, without end.
+    const read = () => { setHeight(el.clientHeight || 640); setWidth(el.offsetWidth || el.clientWidth); };
     read();
     if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(read);
     ro.observe(el);
     return () => ro.disconnect();
   }, [skeleton]);
+  // The two edges are measured before the paint in which one comes or goes, and watched: a button takes two lines in a
+  // narrow list or in another language.
+  useLayoutEffect(() => {
+    const read = () => {
+      const newer = newerEdge.current ? heightOf(newerEdge.current) : 0;
+      const older = olderEdge.current ? heightOf(olderEdge.current) : 0;
+      setEdges((was) => (was.newer === newer && was.older === older ? was : { newer, older }));
+    };
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(read);
+    for (const el of [newerEdge.current, olderEdge.current]) if (el) ro.observe(el);
+    return () => ro.disconnect();
+  }, [snap.moreNewer, snap.moreOlder, snap.liveOn, skeleton]);
 
-  // "Jump to newest" scrolls to the top.
-  useEffect(() => { if (snap.jump && box.current) { box.current.scrollTop = 0; setTop(0); } }, [snap.jump]);
+  // Everything that scrolls the list from here goes through the three refs below and one effect, so nothing here pulls it
+  // against anything else here: the scroll position last known, the place the reader has (null: read it from that
+  // position), and the row the keys brought into view, for as long as nobody scrolls away from it.
+  const seenTop = useRef(0);
+  const place = useRef<Place | null>(null);
+  const following = useRef<string | undefined>(undefined);
+  const onScroll = (y: number): void => {
+    // The list's own scrolling is known already; another position is the person's.
+    if (Math.abs(y - seenTop.current) >= 1) { place.current = null; following.current = undefined; bring.current = false; }
+    seenTop.current = y;
+    setTop(y);
+  };
   // Reading means scrolled away from the top or a row is open: Live rows wait behind the pill.
   useEffect(() => { onReading(top > ROW || selected !== undefined); }, [top, selected, onReading]);
-  useEffect(() => {
-    const el = box.current;
-    if (!el || !active) return;
-    const i = snap.items.findIndex((x) => x.k === active);
-    if (i < 0) return;
-    const y = offsets.at[i] ?? 0;
-    const bottom = offsets.at[i + 1] ?? offsets.total;
-    if (el.scrollHeight <= el.clientHeight + 1) { if (y < top - rowHeight || y > top + height) setTop(y); return; }
-    if (y < el.scrollTop + ROW) el.scrollTop = Math.max(0, y - ROW);
-    else if (bottom > el.scrollTop + el.clientHeight) el.scrollTop = bottom - el.clientHeight;
-    else return;
-    setTop(el.scrollTop);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- follows the active row and the rows only
-  }, [active, snap.items, rowHeight]);
 
   let from = 0;
   while (from < snap.items.length - 1 && (offsets.at[from + 1] ?? 0) < top - OVER * rowHeight) from++;
   let to = from;
   while (to < snap.items.length && (offsets.at[to] ?? 0) < top + height + OVER * rowHeight) to++;
   const slice = snap.items.slice(from, to);
-  const before = offsets.at[from] ?? 0;
+  const before = (offsets.at[from] ?? offsets.lead) - offsets.lead;
   const after = Math.max(0, offsets.total - (to < snap.items.length ? (offsets.at[to] ?? offsets.total) : offsets.total));
 
+  // The drawn rows are measured before the paint, so the box has its rows' height in the first frame it shows. Only a row
+  // that has no height at this width yet: each is read once per width here, so this can never answer itself. What changes
+  // later (a country that arrives, a font) is told by the observer.
   useLayoutEffect(() => {
-    if (!box.current || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver((entries = []) => {
+    const rows = box.current?.querySelectorAll<HTMLElement>('[data-key]');
+    if (!rows) return;
+    const take = (els: Iterable<HTMLElement>) => {
       let changed = false;
-      for (const entry of entries) {
-        const el = entry.target as HTMLElement;
+      for (const el of els) {
         const key = el.dataset.key;
-        const size = el.offsetHeight;
-        if (!key || !size || (measured.heights.get(key) ?? rowHeight) === size) continue;
-        measured.heights.set(key, size);
-        changed = true;
+        const size = heightOf(el);
+        if (!key || !size) continue;
+        const known = measured.get(key);
+        measured.set(key, { size, width });
+        if ((known?.size ?? rowHeight) !== size) changed = true;
       }
       if (changed) setRevision((n) => n + 1);
-    });
-    for (const el of box.current.querySelectorAll('[data-key]')) observer.observe(el);
+    };
+    take([...rows].filter((el) => measured.get(el.dataset.key ?? '')?.width !== width));
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver((entries = []) => take(entries.map((entry) => entry.target as HTMLElement)));
+    for (const el of rows) observer.observe(el);
     return () => observer.disconnect();
-  }, [from, to, measured, rowHeight, snap.items]);
+  }, [from, to, measured, rowHeight, snap.items, width]);
   // Drop heights of events removed by a refresh or the live buffer limit.
   useEffect(() => {
     const keys = new Set(snap.items.map((it) => it.k));
-    for (const key of measured.heights.keys()) if (!keys.has(key)) measured.heights.delete(key);
+    for (const key of measured.keys()) if (!keys.has(key)) measured.delete(key);
   }, [measured, snap.items]);
 
-  // The active row holds focus when the keys (j/k, the shell's) moved it: Enter, Home, End act on it.
+  // The reading place: once the person has scrolled away from the newest line, the first row in view keeps its spot
+  // whatever happens above it by itself (lines that come in, a gap mark, a row that turns out taller than guessed, a new
+  // width). The browser's own scroll anchoring gives up when the room above the drawn rows changes, and Safari has none, so
+  // it is off here (Logs.module.css .list) and this is the only one.
+  const drawnAt = useRef<Offsets | null>(null);
+  const activeSeen = useRef<string | undefined>(undefined);
+  const jumped = useRef(snap.jump);
+  useLayoutEffect(() => {
+    const el = box.current;
+    const was = drawnAt.current;
+    drawnAt.current = offsets;
+    // A key or a press moved the active row: that brings it into view, once. The same row in a list built anew does not.
+    if (active !== activeSeen.current) following.current = active;
+    activeSeen.current = active;
+    const jump = jumped.current !== snap.jump;
+    jumped.current = snap.jump;
+    // A new search draws a new box, at its top.
+    if (!el) { seenTop.current = 0; place.current = null; return; }
+    const go = (y: number): void => {
+      if (Math.abs(y - el.scrollTop) >= 1) el.scrollTop = y;
+      seenTop.current = el.scrollTop;
+      setTop(seenTop.current);
+    };
+    const { mark, none } = bring.current ? broughtBy(offsets.items, presses, given) : { mark: -1, none: false };
+    if (jump || none) {
+      // "Jump to newest": the top, whatever was read or active. So does Show newer when the newest line is here already.
+      place.current = null;
+      following.current = undefined;
+      bring.current = false;
+      go(0);
+    } else if (mark > 0) {
+      // The lines Show newer asked for: they fill the pane down to the mark and the row that was the first, which stays at
+      // the pane's end while the rows above it are measured. Fewer lines than that: from the top.
+      bring.current = false;
+      following.current = undefined;
+      const start = offsets.at[mark + 1] ?? 0;
+      const y = (offsets.at[mark + 2] ?? offsets.total) - (el.clientHeight || height);
+      place.current = y > 0 ? { key: offsets.items[mark + 1]!.k, gap: y - start } : null;
+      go(Math.max(0, y));
+    } else if (was && was !== offsets) {
+      const now = el.scrollTop;
+      // A list that got shorter than the reader was far down: the browser has cut the position by the time it is read here.
+      const cut = now < seenTop.current && now >= el.scrollHeight - el.clientHeight - 1;
+      let y = cut ? seenTop.current : now;
+      if (y <= ROW && was.lead === 0) {
+        // At the newest line, that line is the place: what comes in stands above the rows, and nothing scrolls.
+        place.current = null;
+        go(now);
+      } else {
+        if (Math.abs(y - seenTop.current) >= 1) place.current = null;
+        const kept = place.current;
+        if (kept) {
+          // Asked for again from where the row wanted to be, which the end of the list may have cut short.
+          const i = was.items.findIndex((it) => it.k === kept.key);
+          if (i >= 0) y = (was.at[i] ?? 0) + kept.gap;
+        }
+        if (!kept || !offsets.items.some((it) => it.k === kept.key)) place.current = placeAt(was, offsets, y, el.clientHeight || height);
+        const to = place.current;
+        go(to ? Math.max(0, (offsets.at[offsets.items.findIndex((it) => it.k === to.key)] ?? 0) + to.gap) : now);
+      }
+    }
+    // The row the keys are on stays whole in the pane until the person scrolls: its own height, or that of the rows before
+    // it, may be known only now that they are drawn.
+    const i = active !== undefined && following.current === active ? offsets.items.findIndex((it) => it.k === active) : -1;
+    if (i < 0) return;
+    const start = offsets.at[i] ?? 0;
+    const end = offsets.at[i + 1] ?? offsets.total;
+    if (el.scrollHeight <= el.clientHeight + 1) { if (start < top - rowHeight || start > top + height) setTop(start); return; }
+    let y = el.scrollTop;
+    if (end > y + el.clientHeight) y = end - el.clientHeight;
+    if (start < y + ROW) y = Math.max(0, start - ROW);
+    go(y);
+    place.current = { key: active as string, gap: seenTop.current - start };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- answers to the rows, the active one, a jump and the pane's height; `top` is what it sets
+  }, [offsets, active, height, snap.jump, snap.moreNewer]);
+
+  // The active row holds focus when the keys (j/k, the shell's) moved it: Enter, Home, End act on it. Where the list stands is
+  // not the focus's to say: coming near the row again by scrolling must not pull the list to it.
   useEffect(() => {
     if (!active) return;
     const row = Array.from(box.current?.querySelectorAll<HTMLElement>('[data-key]') ?? []).find((el) => el.dataset.key === active);
     const at = document.activeElement;
-    if (row && at !== row && (at === document.body || box.current?.contains(at))) row.focus();
+    if (row && at !== row && (at === document.body || box.current?.contains(at))) row.focus({ preventScroll: true });
   }, [active, from, to]);
 
   const move = (e: KeyboardEvent, it: ListItem) => {
@@ -145,13 +286,7 @@ export function LogList({ t, snap, selected, onSelect, onOlder, onNewer, onJump,
   useBusyMark(box, snap.loading);
   // The list's own height when it is short: its rows plus the Show newer / Show older edges (measured), so the frame ends
   // with the last row; a longer list is bounded by the pane and scrolls inside (Logs.module.css .stream).
-  const [edges, setEdges] = useState(0);
-  useLayoutEffect(() => {
-    let h = 0;
-    for (const el of box.current?.querySelectorAll<HTMLElement>(':scope > .' + s.edge) ?? []) h += el.offsetHeight;
-    setEdges(h);
-  }, [snap.moreNewer, snap.moreOlder, snap.liveOn, skeleton]);
-  const fit = offsets.total > 0 ? { '--stream-fit': `calc(${Math.ceil(offsets.total + edges)}px + var(--sp-2))` } as CSSProperties : undefined;
+  const fit = snap.items.length > 0 ? { '--stream-fit': `calc(${Math.ceil(offsets.total + edges.older)}px + var(--sp-2))` } as CSSProperties : undefined;
 
   if (skeleton) {
     return <div className={s.stream}><CutFrame><Skeleton variant="table" rows={10} columns={3} immediate /></CutFrame></div>;
@@ -159,7 +294,7 @@ export function LogList({ t, snap, selected, onSelect, onOlder, onNewer, onJump,
 
   return (
     <div className={s.stream} style={fit}><CutFrame>
-    <div className={s.list} ref={box} onScroll={(e) => setTop(e.currentTarget.scrollTop)} data-rows={snap.items.filter(isData).length} data-visitor={visitor ? 'on' : 'off'} role="region" aria-label={t('list')}>
+    <div className={s.list} ref={box} onScroll={(e) => onScroll(e.currentTarget.scrollTop)} data-rows={snap.items.filter(isData).length} data-visitor={visitor ? 'on' : 'off'} role="region" aria-label={t('list')}>
       {snap.newCount > 0 && (
         <div className={s.pill}>
           <Button size="sm" variant="primary" icon="arrow-up" onPress={onJump}>
@@ -168,10 +303,10 @@ export function LogList({ t, snap, selected, onSelect, onOlder, onNewer, onJump,
         </div>
       )}
       {snap.moreNewer && !snap.liveOn && (
-        <div className={s.edge}><Button size="sm" variant="secondary" onPress={onNewer}>{t('act.newer')}</Button></div>
+        <div ref={newerEdge} className={s.edge}><Button size="sm" variant="secondary" busy={!!snap.newerBusy} onPress={() => { setPresses({ now: given.items.find(isData)?.k, was: seenRow(given.items, presses) }); bring.current = true; onNewer(); }}>{t('act.newer')}</Button></div>
       )}
       {/* The virtual window: the rows not drawn above and below it are its block padding (the measured heights). */}
-      <div className={s.window} style={{ '--win-before': `${before}px`, '--win-after': `${after}px` } as CSSProperties}>
+      <div className={s.window} style={{ '--win-before': `${before}px`, '--win-after': `${after}px`, '--win-all': `${offsets.total - offsets.lead}px` } as CSSProperties}>
         {slice.map((it) => {
           if (it.kind === 'div') {
             return (
@@ -202,7 +337,7 @@ export function LogList({ t, snap, selected, onSelect, onOlder, onNewer, onJump,
               data-level={tone}
               data-active={active === it.k ? 'true' : undefined}
               tabIndex={active === it.k || (!active && it === snap.items.find(isData)) ? 0 : -1}
-              ref={(el) => { if (el && pendingFocus.current === it.k) { pendingFocus.current = null; el.focus(); } }}
+              ref={(el) => { if (el && pendingFocus.current === it.k) { pendingFocus.current = null; el.focus({ preventScroll: true }); } }}
               onClick={() => { onActive(it.k); onSelect(it); }}
               onKeyDown={(e) => move(e, it)}
               title={new Date(it.t).toISOString()}
@@ -222,7 +357,7 @@ export function LogList({ t, snap, selected, onSelect, onOlder, onNewer, onJump,
         })}
       </div>
       {snap.moreOlder && (
-        <div className={s.edge}>
+        <div ref={olderEdge} className={s.edge}>
           <Button size="sm" variant="secondary" busy={snap.olderBusy} onPress={onOlder}>{t('act.older')}</Button>
         </div>
       )}

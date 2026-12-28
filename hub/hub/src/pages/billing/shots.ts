@@ -246,6 +246,10 @@ export default [
   // Wallet: each subscription's next renewal (its charge and period, a switch or a fall back to monthly tagged).
   // Brought into view by a hover (on a phone the list is below the wallet): its prices, tags and dates.
   { name: 'subs-terms', state: 'subs-terms', path: '?view=wallet#subscriptions', scrolled: true, act: [{ hover: 'css=#subscriptions' }], extra: ['390-dark'] },
+  // Renewals not paid, the computers still running: when they stop and what to do before it.
+  { name: 'subs-stop-soon', state: 'subs-stop-soon', path: '?view=wallet#subscriptions', scrolled: true, act: [{ hover: 'css=#subscriptions' }], extra: ['390-dark'] },
+  // The same day in Change billing term: the renewal is due now, so no "Charged now" row.
+  { name: 'term-switch-due', state: 'subs-stop-soon', path: '?view=wallet&termSwitch=a1b2c3d4e5f60718293a4b01', act: [{ waitFor: 'role=dialog >> text=Billing term' }, { click: 'role=dialog >> text="Monthly"' }, { waitFor: 'role=dialog >> text=Renewal due now' }] },
   // The row whose term is no longer sold, brought into view (on a phone it is below the wallet).
   { name: 'subs-terms-fallback', state: 'subs-terms-fallback', path: '?view=wallet#subscriptions', scrolled: true, act: [{ hover: 'text=Monthly next' }] },
   // Change billing term: n12 is on yearly billing (it opens on its current term: one quiet line, no ledger); picking
@@ -287,8 +291,8 @@ export default [
   { name: 'extend-de', path: EXTEND, lang: 'de', act: [{ waitFor: 'role=dialog >> role=radiogroup' }] },
   { name: 'extend-ar', path: EXTEND, lang: 'ar', act: [{ waitFor: 'role=dialog >> role=radiogroup' }] },
   // Long and right-to-left languages: German plans, French checkout, Arabic wallet.
-  { name: 'plans-terms-yearly-de', state: 'plans-terms', path: '?term=12', lang: 'de', waitForText: 'Bare metal' },
-  { name: 'plans-terms-yearly-ar', state: 'plans-terms', path: '?term=12', lang: 'ar', waitForText: 'Bare metal' },
+  { name: 'plans-terms-yearly-de', state: 'plans-terms', path: '?term=12', lang: 'de', waitForText: 'Physischer Server' },
+  { name: 'plans-terms-yearly-ar', state: 'plans-terms', path: '?term=12', lang: 'ar', waitForText: 'خادم مادي مخصص' },
   { name: 'checkout-buy-yearly-fr', state: 'plans-terms', path: `${BUY}&term=12`, lang: 'fr' },
   { name: 'term-switch-de', state: 'subs-terms', path: '?view=wallet&termSwitch=a1b2c3d4e5f60718293a4b01', lang: 'de' },
   { name: 'subs-terms-ar', state: 'subs-terms', path: '?view=wallet#subscriptions', scrolled: true, lang: 'ar', act: [{ hover: 'css=#subscriptions' }] },

@@ -133,5 +133,6 @@ export function useStoppedHere(id: string, computer: string, handle: string, rea
   if (says === 'settingUp') return { k: 'provisioning', computer, handle };
   if (mine !== 'sending' && onItsWay) return { k: 'starting', computer, handle };
   if (says !== 'stopped') return null;
-  return { k: 'stopped', computer, handle, start: standing === 'expired' ? null : start, starting: mine === 'sending', refused: mine === 'refused' };
+  const expired = standing === 'expired';
+  return { k: 'stopped', computer, handle, start: expired ? null : start, starting: mine === 'sending', refused: mine === 'refused', expired };
 }

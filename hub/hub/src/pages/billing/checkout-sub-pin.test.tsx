@@ -63,6 +63,23 @@ describe('an open pay checkout keeps its subscription', () => {
     expect(within(d).getByText(strings.payMissing)).toBeInTheDocument();
   });
 
+  it('a list read after the payment comes without the server: the receipt stays, never "not in your account"', async () => {
+    const { queryClient } = await renderPage(page, { path: '/billing?view=wallet&checkout=pay&sub=a1b2c3d4e5f60718293a4b02' });
+    const d = await screen.findByRole('dialog');
+    await within(d).findByRole('button', { name: strings['subs.payConfirm'] }, { timeout: 10_000 });
+    await userEvent.click(await within(d).findByRole('checkbox', { name: /^I understand/ }, { timeout: 10_000 }));
+    await userEvent.click(within(d).getByRole('button', { name: strings['subs.payConfirm'] }));
+    expect((await within(d).findAllByText(strings['subs.payDoneTitle'], {}, { timeout: 10_000 })).length).toBeGreaterThan(0);
+    const listed = fx.first.subs.length;
+    fx.swap = { ...fx.first, subs: fx.first.subs.filter((s: any) => s.id !== 'a1b2c3d4e5f60718293a4b02'), partial: { shown: listed - 1, total: listed } };
+    expect(fx.swap.subs).toHaveLength(listed - 1);
+    // Any read of the page draws the drawer again, with the shorter list.
+    await act(async () => { await queryClient.invalidateQueries(); await new Promise((r) => setTimeout(r, 100)); });
+    expect(within(d).getAllByText(strings['subs.payDoneTitle']).length).toBeGreaterThan(0);
+    expect(within(d).queryByText(strings.payUnlisted)).toBeNull();
+    expect(within(d).queryByText(strings.payMissing)).toBeNull();
+  });
+
   it('regression pin: the opened server leaves the list and clash-1, with the same ending, has a kept payment: neither its recovery nor its resend is offered', async () => {
     fx.unknowns = [{ key: 'kept-pay', title: 'Build 1', target: { kind: 'pay', item: null, sub: 'deadbeef', subId: C1, days: null } }];
     await renderPage(page, { state: 'held-clash-gone', path: `/billing?view=wallet&checkout=pay&sub=${C2}` });

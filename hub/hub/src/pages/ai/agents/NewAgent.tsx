@@ -2,17 +2,18 @@ import { useRef, useState } from 'react';
 import { alive, capture, providers, refusal, useRunner, type HeldChange, type Target } from '@core';
 import {
   Button, Checkbox, CheckboxGroup, ConfirmDialog, Drawer, FormSection, ModelChooser, Outcome,
-  RestartLine, SettingRow, TextField, useClaudePlan, useModelCatalogue, useShellData, useStrings,
+  RestartLine, SettingRow, TextField, ThinkLevelRow, levelFor, modelLevels, useClaudePlan, useModelCatalogue, useShellData, useStrings,
 } from '@kit';
 import { DECIDE, idText } from '../logic';
 import { agentCreateBody, agentNameValid, AGENT_CREATE_LOCK, type AgentCreate, type AgentDraft } from './create';
 import { agentsSource } from './data';
+import { isLevel } from './modelLevels';
 import { useCatalogue } from './toolsData';
 import strings from './strings.en.json';
 import toolStrings from './Tools.strings.en.json';
 import nameStrings from './toolNames.strings.en.json';
 
-const blank: AgentDraft = { name: '', description: '', instructions: '', model: '', tools: '' };
+const blank: AgentDraft = { name: '', description: '', instructions: '', model: '', effort: '', tools: '' };
 const modelRules = providers.rulesFor('agent', { inherit: true });
 const rules: providers.JudgeRules = {
   ...modelRules,
@@ -36,6 +37,7 @@ export function NewAgent({ target, realm, taken, onClose, onCreated, onRefresh }
   const [toolOpen, setToolOpen] = useState(false);
   const [choice, setChoice] = useState<providers.Choice | null>(null);
   const models = useModelCatalogue(modelOpen || draft.model ? target : null);
+  const levelsOf = (spec: string) => (spec ? modelLevels(models.evidence, spec) : []);
   const tools = useCatalogue(toolOpen || !!draft.tools);
   const hasClaudePlan = useClaudePlan(modelOpen ? target : null, realm);
   const shell = useShellData();
@@ -137,6 +139,7 @@ export function NewAgent({ target, realm, taken, onClose, onCreated, onRefresh }
           }>
             {draft.model ? <code>{idText(draft.model)}</code> : t('ov.modelInherits')}
           </SettingRow>
+          <ThinkLevelRow label={t('ov.effort')} levels={levelsOf(draft.model)} value={isLevel(draft.effort) ? draft.effort : ''} onPick={set('effort')} isDisabled={locked} />
           <SettingRow label={t('create.tools')} info={t('create.toolsHelp')} actions={
             // While the computer's tools are read the button works (its busy mark); the list opens under the row when they are in.
             <Button size="sm" onPress={() => setToolOpen((open) => !open)} isDisabled={locked} busy={toolOpen && tools.isPending} aria-expanded={toolOpen}>{t('create.chooseTools')}</Button>
@@ -165,7 +168,9 @@ export function NewAgent({ target, realm, taken, onClose, onCreated, onRefresh }
           offer={{ endpoint: false, claude: false }} hasClaudePlan={hasClaudePlan}
           onChoose={(picked) => {
             setChoice(picked);
-            set('model')(picked.kind === 'model' ? picked.spec : '');
+            const spec = picked.kind === 'model' ? picked.spec : '';
+            set('model')(spec);
+            set('effort')(levelFor(draft.effort, levelsOf(spec)));
             setModelOpen(false);
           }} />}
       </Drawer>

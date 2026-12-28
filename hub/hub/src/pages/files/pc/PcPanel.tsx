@@ -16,6 +16,7 @@ import { AddressText, AnatomySection, Band, Button, ChoiceCards, CodeBlock, Comp
 import { hostEnv, maskAddress } from '@core';
 import { useMemo, useState } from 'react';
 import { DriveSection, MountDialog } from '../Mount';
+import { useComputerById } from '../byId';
 import { filesAddress, useCanChange, type FilesComputer, type FilesComputers } from '../data';
 import { mountFolderName, mountPathOk, paneNamed, panesOf, partsOf } from '../logic';
 import mountStrings from '../Mount.strings.en.json';
@@ -57,11 +58,16 @@ export function PcPanel({ computers, first = 'only' }: { computers: FilesCompute
   const search = useSearch();
   const canChange = useCanChange();
   const [wayParam, setWay] = useSearchParam('way');
-  const c = paneNamed(computers, panesOf(search).a);
+  // The computer pane A shows, found as Browse finds it: a link may name one by id that is not among the rows Files read.
+  const url = panesOf(search).a;
+  const listed = paneNamed(computers, url);
+  const byId = useComputerById(url.id && !listed && computers.rows !== null ? url.id : null);
+  const c = listed ?? byId.computer ?? undefined;
   const wayOptions = useMemo(
     () => WAYS.map((w) => ({ value: w, icon: WAY_ICON[w], name: t(`way.${w}`, { name: c?.name ?? '' }), line: t(`way.${w}.what`, { name: c?.name ?? '' }) })),
     [t, c?.name],
   );
+  if (!c && url.id && !byId.settled) return <AnatomySection id="files-pc-way" title={t('way.title')} state={{ kind: 'loading', rows: 4 }}>{null}</AnatomySection>;
   if (!c) return <AnatomySection id="files-pc-pick" title={t('pick.title')} description={first === 'left' ? t('pick.bodyLeft') : first === 'from' ? t('pick.bodyFrom') : t('pick.body')} />;
   const address = filesAddress(c);
   const way = wayOf(typeof wayParam === 'string' ? wayParam : undefined);
@@ -241,8 +247,10 @@ function ShareLines({ c, canChange }: { c: FilesComputer; canChange: boolean }) 
   const id = c.id, m = maskId(c.id);
   const start = cmd(t('share.start'), `hoody -c ${m} share ~/Projects/site`, `hoody -c ${id} share ~/Projects/site`);
   const readOnly = cmd(t('share.readOnly'), `hoody -c ${m} share ~/Projects/site --read-only`, `hoody -c ${id} share ~/Projects/site --read-only`);
-  const lines: CodeLine[] = [
-    ...(canChange ? [start, readOnly] : [readOnly, start]),
+  // One of the two shares runs, never both: each has a box of its own, so no Copy all puts the writable one after the
+  // read-only one.
+  const [first, second] = canChange ? [start, readOnly] : [readOnly, start];
+  const after: CodeLine[] = [
     { caption: t('share.list'), code: 'hoody share list' },
     { caption: t('share.stop'), code: 'hoody share stop site' },
   ];
@@ -255,7 +263,9 @@ function ShareLines({ c, canChange }: { c: FilesComputer; canChange: boolean }) 
     >
       <Stack gap={2}>
         {canChange ? null : <RowNote>{t('share.signIn', { name: c.name })}</RowNote>}
-        <CodeBlock lang="shell" label={t('share.label', { name: c.name })} lines={lines} />
+        <CodeBlock lang="shell" label={t('share.label', { name: c.name })} lines={[first]} />
+        <CodeBlock lang="shell" lines={[second]} />
+        <CodeBlock lang="shell" lines={after} />
       </Stack>
     </AnatomySection>
   );

@@ -59,6 +59,7 @@
   "notice.old": "Cet ordinateur exécute une ancienne version du programme Scripts. Vous pouvez lire et tester ce script. Pour le modifier, mettez l’ordinateur à jour.",
   "overview.last24": "Dernières 24 h",
   "overview.openLogs": "Voir les échecs dans journaux",
+  "overview.openSettings": "Ouvrir les paramètres",
   "overview.noUsage": "Aucune statistique sur cet ordinateur",
   "overview.noUsageBody": "Le comptage des appels nécessite une version plus récente d’Exec. Mettez l’ordinateur à jour pour voir ces données.",
   "overview.noCalls": "Aucun appel",

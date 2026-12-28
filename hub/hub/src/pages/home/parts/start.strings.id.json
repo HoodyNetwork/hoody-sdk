@@ -7,6 +7,7 @@
   "server": "Klaim server Anda",
   "server.below": "Pilih caranya di bawah.",
   "server.waiting":"Di daftar tunggu",
+  "server.skip":"{{state}}. Tidak mau menunggu?",
   "server.ready": "Server gratis Anda sudah siap. Klaim untuk mulai menyiapkan komputer pertama Anda.",
   "server.done": "Server Anda sudah ada",
   "computer": "Buka komputer Anda",

@@ -29,8 +29,8 @@ Account                │
  Referrals             │
  Keys and tokens       │
  API                   │  ── Your own plans ───────────────────────────────────────────────────────────────────────
- Notifications         │  Sign in with your own Claude, Google or ChatGPT account. Its models then
- Account               │  answer on your own plan, not on Hoody AI credit.
+ Notifications         │  Sign in with your own Claude, Google or ChatGPT account. Its models can
+ Account               │  then answer on your own plan, not on Hoody AI credit.
                        │  ─────────────────────────────────────────────────────────────────────────────────────────
  + Rent servers        │
  Guide                 │  Claude on this computer                        [Open a terminal to install] Do it myself

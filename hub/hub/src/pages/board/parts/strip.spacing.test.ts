@@ -1,7 +1,7 @@
-// Vitest: the room around the Board strip. Air above the strip row (a box of its own, so the row stays one control row
-// high), and under the strip the tile area set in from the page: a gap under the strip's line, and the sides so far in
-// that the tiles' visible edge stands on the strip's inline inset. Without the strip (focus mode, phones) the area runs
-// edge to edge. jsdom has no layout: the CSS and the two class sites are pinned here.
+// Vitest: the room around the Board strip. The strip's controls have the same --sp-2 over and under them, the strip's
+// line in the lower one, and under the strip the tile area is set in from the page: a gap under the line, and the sides
+// so far in that the tiles' visible edge stands on the strip's inline inset. Without the strip (focus mode, phones) the
+// area runs edge to edge. jsdom has no layout: the CSS and the class sites are pinned here; oneline.spec.ts measures them.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -13,38 +13,62 @@ const strip = readFileSync(join(import.meta.dirname, 'Strip.tsx'), 'utf8');
 const rule = (sel: string) => new RegExp(`(?:^|\\})\\s*${sel.replace(/[.[\]()>*]/g, (c) => `\\${c}`)}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
 
 describe('the Board strip\'s room', () => {
-  it('air above the strip: its own box, 16 px, never part of the strip row', () => {
-    expect(rule('.stripAir')).toMatch(/block-size:\s*var\(--sp-4\)/);
-    expect(rule('.stripAir')).toMatch(/flex:\s*none/);
-    expect(rule('.stripRow')).not.toMatch(/padding-block|padding-top|padding:/);
+  it('8 px over the controls and 8 under them, the line in the lower 8', () => {
+    expect(rule('.stripRow')).toMatch(/padding-block:\s*var\(--sp-2\) calc\(var\(--sp-2\) - var\(--bw\)\)/);
+    expect(rule('.stripRow')).toMatch(/border-block-end:\s*var\(--bw\) solid/);
   });
 
-  it('under the strip the tile area is set in: 12 px under the line, 16 px at the bottom, the sides on the strip\'s inset', () => {
+  it('under the strip the tile area is set in: 4 px under the line, 16 px at the bottom, the sides on the strip\'s inset', () => {
     const r = rule('.tabsPanel.underStrip');
-    expect(r).toMatch(/padding-block:\s*var\(--sp-3\) var\(--sp-4\)/);
+    expect(r).toMatch(/padding-block:\s*var\(--sp-1\) var\(--sp-4\)/);
     // The area pads its tiles by PAD (one --sp-1): the page inset less that puts the tiles' edge on the strip's inset.
     expect(PAD).toBe(4);
     expect(r).toMatch(/padding-inline:\s*calc\(var\(--pad-page\) - var\(--sp-1\)\)/);
     expect(rule('.stripRow')).toMatch(/padding-inline:\s*var\(--pad-page\)/);
+    // One inset at every width: nothing moves the start of either.
+    expect(css).not.toMatch(/padding-inline-start:\s*calc\(var\(--pad-page\)/);
     // Without the class the area keeps the whole page (focus mode, phones).
     expect(rule('.tabsPanel')).not.toMatch(/padding/);
   });
 
-  it('the strip\'s controls end 8 px above its line, the tabs stand on it', () => {
-    // The kit bar lifts its own slots (Boards, New Board) and keeps the tabs on the line; the row's end tools take the same lift.
+  it('strip and tiles keep the scrollbar\'s room, as the top bar does, so their ends are one line', () => {
+    for (const sel of ['.stripRow', '.tabsPanel.endRoom']) expect(rule(sel), sel).toMatch(/scrollbar-gutter:\s*var\(--shell-scrollbar-room, stable\)/);
+    for (const sel of ['.stripRow', '.tabsPanel.underStrip']) expect(rule(sel), sel).toMatch(/overflow:\s*hidden/);
+  });
+
+  it('a Board in Scroll keeps that room in its view, so the panel around it keeps none: never twice', () => {
+    expect(view).toContain("board.mode === 'scroll' && scrollStyles.gutter");
+    expect(view).toContain("board.mode !== 'scroll' && s.endRoom");
+    expect(rule('.tabsPanel.underStrip')).not.toMatch(/scrollbar-gutter/);
+  });
+
+  it('where the shell is a phone\'s and the top bar keeps no such room, neither do strip and tiles', () => {
+    // The shell says it (shell/AppShell.gutter.test.ts has the two values); the Board asks for no window width of its own.
+    expect(css.match(/scrollbar-gutter:/g)).toHaveLength(2);
+    expect(css).not.toMatch(/@media \(width/);
+  });
+
+  it('the short note is as high as the controls beside it, with a mouse too', () => {
+    expect(rule('.noteShort > button')).toMatch(/min-block-size:\s*var\(--board-btn\)/);
+    expect(css).not.toMatch(/\.coarse \.noteShort/);
+  });
+
+  it('tabs and tools stand on one line: no part of the row has a lift of its own', () => {
     expect(strip).toMatch(/<Tabs[\s\S]*?\n\s+toolbarRow\n\s+\/>/);
-    expect(rule('.stripEnd')).toMatch(/padding-block-end:\s*var\(--sp-2\)/);
+    expect(rule('.stripEnd')).not.toMatch(/padding/);
     expect(rule('.stripEnd')).toMatch(/align-items:\s*center/);
   });
 
-  it('every control of the strip is toolbar size: one height, so one centre line', () => {
+  it('every control of the strip is toolbar size and framed: one height, so one centre line', () => {
     expect(strip).not.toMatch(/size="sm"/);
     expect(strip.match(/variant="primary" chip=\{false\} size="toolbar"/g)).toHaveLength(2);
+    const icons = strip.match(/<IconButton [^>]*size="toolbar"/g) ?? [];
+    expect(icons).toHaveLength(6); // Focus stands in it twice: with its key, and without it on Home (FocusPlain)
+    for (const x of icons) expect(x).toContain('variant="secondary"');
   });
 
-  it('both come and go with the strip, and the tile area keeps its one place in the tree', () => {
-    expect(view).toContain('{!(phone || focus) && <div className={s.stripAir} aria-hidden="true" />}');
-    expect(view).toContain('<div className={cx(s.tabsPanel, !(phone || focus) && s.underStrip)}>{area}</div>');
+  it('the inset comes and goes with the strip, and the tile area keeps its one place in the tree', () => {
+    expect(view).toContain("<div className={cx(s.tabsPanel, !(phone || focus) && s.underStrip, !(phone || focus) && board.mode !== 'scroll' && s.endRoom)}>{area}</div>");
     expect(view.match(/\{area\}/g)).toHaveLength(1);
   });
 });

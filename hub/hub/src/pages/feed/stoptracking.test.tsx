@@ -7,7 +7,7 @@ import { dropDecks } from './data';
 import { resetFixtureServer } from './fixtures';
 import page from './page';
 import { routes } from './routes';
-import { cardStands } from './testRig';
+import { cardStands, onScreen } from './testRig';
 
 const clean = () => { dropDecks(); resetFixtureServer(); };
 beforeEach(clean);
@@ -17,7 +17,7 @@ const SLOW = { timeout: 8000 };
 const BAND = 'This may have gone through';
 const press = async (name: string | RegExp) => { await screen.findByRole('button', { name }, SLOW); await cardStands(); await userEvent.click(screen.getByRole('button', { name })); };
 const answerAll = async () => {
-  await press(/^candle-shop/);
+  await press(/^my-cli/);
   await press('A page people can open');
   await press('No hurry');
 };
@@ -29,13 +29,14 @@ it('asked for in an earlier visit, never made: Stop tracking ends it, and the sa
   await answerAll();
   await screen.findByText(BAND, undefined, SLOW);
   await act(() => router.navigate({ href: '/feed' }));
-  await screen.findByRole('button', { name: 'Skip' }, SLOW);
+  await expect.poll(onScreen, SLOW).not.toBeNull();
   await act(() => router.navigate({ href: '/feed?begin=1' }));
   await screen.findByText(BAND, undefined, SLOW);
   await userEvent.click(screen.getByRole('button', { name: 'Stop tracking' }));
   await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Stop tracking anyway' }));
   await waitFor(() => expect(screen.queryByText(BAND)).toBeNull(), SLOW);
   expect(sent).toBe(1);
-  await answerAll();
+  // The first two answers stand; the last one asks again.
+  await press('No hurry');
   await waitFor(() => expect(sent).toBe(2), SLOW);
 }, 60000);

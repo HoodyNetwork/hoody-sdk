@@ -73,6 +73,7 @@ import computersExitIp from '../../pages/computers/parts/ExitIp.strings.en.json'
 import kitTilesTile from '../../kit/tiles/Tile.strings.en.json';
 import accountMyThemes from '../../pages/account/parts/myThemes.strings.en.json';
 import agentSignIn from '../../app/agentSignIn.strings.en.json';
+import botsPartsFiles from '../../pages/bots/parts/Files.strings.en.json';
 import botsPartsWorkAlone from '../../pages/bots/parts/WorkAlone.strings.en.json';
 import words from './termWords.json';
 
@@ -145,6 +146,7 @@ export const TERM_WORD_TABLES: Readonly<Record<string, Record<string, string>>> 
   'kit/states/strings.en.json': kitStates,
   'pages/computers/parts/ExitIp.strings.en.json': computersExitIp,
   'app/agentSignIn.strings.en.json': agentSignIn,
+  'pages/bots/parts/Files.strings.en.json': botsPartsFiles,
   'pages/bots/parts/WorkAlone.strings.en.json': botsPartsWorkAlone,
 };
 export const TERM_WORDS: Readonly<Record<string, Readonly<Record<string, string>>>> = words;

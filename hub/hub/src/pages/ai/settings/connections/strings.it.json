@@ -1,6 +1,6 @@
 {
   "title": "Account GitHub",
-  "subtitle": "Gli agenti clonano repository, fanno commit ed eseguono push con l'account in uso. I token restano su questo computer e non vengono mai mostrati.",
+  "subtitle": "Gli agenti clonano repository, fanno commit ed eseguono push con l'account in uso. L'Hub non mostra mai il suo token, ma gli agenti possono leggerne una copia salvata in un checkout.",
   "place": "Quali account",
   "place.realm": "Quest'area",
   "place.global": "Globale",

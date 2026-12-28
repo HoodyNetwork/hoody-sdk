@@ -1,11 +1,11 @@
 // The detail of one computer: header (name, state, server, project, realms, when it was created; primary action),
 // then the tabs Overview, Connect, Permissions, Ports & addresses, Desktop, Network, Run, Programs, Snapshots and Storage. The tab is kept in the URL
 // (an old ?tab=advanced opens Ports & addresses).
-import { Button, DetailPage, Icon, Tag, Link, LinkButton, OutcomeBanner, Row, StatusPill, Tooltip, When, usePageArrangement, useSearchParam, useStrings, type MenuEntry, useContainerNarrow } from '@kit';
+import { Button, DetailPage, Icon, Tag, Link, LinkButton, OutcomeBanner, Row, StateBody, StatusPill, Tooltip, When, usePageArrangement, useSearchParam, useStrings, type MenuEntry, useContainerNarrow } from '@kit';
 import { MachineMark } from './MachineMark';
 import { computerColor, hostEnv, routingNode, useCore } from '@core';
 import { useEffect } from 'react';
-import { type Caps, access, allowedOps, allows, bucket, createdOf, serverLabel } from '../logic';
+import { type Caps, access, allowedOps, allows, bucket, createdOf, serverLabel, withoutKit } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer, Project, Realm } from '../types';
 import { programUrl } from '../urls';
@@ -90,6 +90,7 @@ export function DetailView({
     if (tab === 'advanced') setTab('ports', { replace: true });
   }, [tab, setTab]);
   const b = bucket(c.status);
+  const noKit = withoutKit(c);
   const ops = allowedOps(c, caps);
   const primary = b === 'stopped' ? ops.find((o) => o === 'start') : b === 'paused' ? ops.find((o) => o === 'resume') : b === 'failed' ? ops.find((o) => o === 'restart') : undefined;
   // A start, stop or restart out or held (ops.ts run sends nothing then): every lifecycle control is off, with why,
@@ -257,14 +258,17 @@ export function DetailView({
         { block: 'computers.tab-ports', id: 'ports', label: t('tab.ports'), content: <Ports c={c} onOverlay={onOverlay} /> },
         { block: 'computers.tab-desktop', id: 'desktop', label: t('tab.desktop'), content: <Desktop key={c.id} c={c} own={own} canStart={canStart} onStart={() => primary && onAction(c, primary)} /> },
         { block: 'computers.tab-network', id: 'network', label: tn('network.tab'), content: <Network c={c} canWrite={caps === 'all' || caps.has('account')} /> },
-        { block: 'computers.tab-run', id: 'run', label: t('tab.run'), content: <Run key={c.id} c={c} canStart={canStart} onStart={() => primary && onAction(c, primary)} onCheck={onCheck} /> },
-        { block: 'computers.tab-programs', id: 'programs', label: t('tab.programs'), content: <Programs c={c} ops={programOps} /> },
+        { block: 'computers.tab-run', id: 'run', label: t('tab.run'), content: noKit ? <NoKit title={t('run.noKit')} body={t('run.noKit.body')} /> : <Run key={c.id} c={c} canStart={canStart} onStart={() => primary && onAction(c, primary)} onCheck={onCheck} /> },
+        { block: 'computers.tab-programs', id: 'programs', label: t('tab.programs'), content: noKit ? <NoKit title={t('prog.noKit')} body={t('prog.noKit.body')} /> : <Programs c={c} ops={programOps} /> },
         { block: 'computers.tab-backups', id: 'backups', label: t('tab.backups'), content: <SnapshotsTab key={c.id} computer={c} shownProjects={projects} canWrite={caps === 'all' || caps.has('account')} /> },
         { block: 'computers.tab-storage', id: 'storage', label: t('tab.storage'), content: <StorageHost c={c} canWrite={caps === 'all' || caps.has('account')} usageOn={usageOn} onStart={canStart ? () => primary && onAction(c, primary) : undefined} /> },
       ]}
     />
   );
 }
+
+/** Run and Programs on a computer made without the Hoody Kit: what both go through was never installed there. */
+const NoKit = ({ title, body }: { title: string; body: string }) => <StateBody state={{ kind: 'notHere', icon: 'info', title, body }} />;
 
 /** The Storage tab with what only this page knows: the computer's own disk (the Overview's usage read, same query,
  *  only while usage is on and the computer runs) and Start for a stopped computer. Files shows the tab without them.

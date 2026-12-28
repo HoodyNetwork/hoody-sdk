@@ -6,14 +6,15 @@
 //   - Restore and Delete ask first, naming the snapshot. The question is bound to the computer, the VM's own id and the
 //     snapshot that opened it: when any of them is no longer what the tab shows, it closes and nothing is sent.
 //   - A confirmed restore or delete reads the list once more first, and is sent only when that fresh list still holds
-//     the same snapshot (same label, same time; restorable, for a restore). A read that fails sends nothing.
+//     the same snapshot (same label, same time; restorable, for a restore). A read that fails, or has no connection, sends
+//     nothing, then or later.
 //   - Nothing is sent before the list has been read once: a take pressed during the first load would ride on a request
 //     sent before the press.
 //   - Every change is sent once and runs for as long as the VM program needs (minutes for a large disk). A lost answer
 //     is held under the VM's one change lock (snapshots.ts): the tab shows it with Check again, which only reads, and
 //     Stop tracking. A held restore is proved by no read. While any change of this VM is held, nothing else is sent.
 //   - In a Hub shown inside another page every change is off, with the reason.
-import { heldChanges, isFramed, refusal, useChangesVersion, useRunner, type HeldChange, type RunnerOutcome, type Target } from '@core';
+import { heldChanges, isFramed, readBeforeSend, refusal, useChangesVersion, useRunner, type HeldChange, type RunnerOutcome, type Target } from '@core';
 import {
   AnatomySection, Band, CodeBlock, ConfirmDialog, Drawer, Form, FormFooter, formatBinaryBytes, formatRelative, HeldBand, ItemList, SubSection,
   Outcome, TextField, useStrings, type AnyAction, type ItemProps, type MenuList, type SectionState,
@@ -21,7 +22,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useHost } from '../data';
 import type { VmReady } from '../logic';
-import { freshList, labelCheck, removeCheck, restoreCheck, vmReadDisagrees, snapBlock, snapErrKey, snapReasonKey, suggestLabel, type SnapChange, type Snapshot, type SnapshotTaken } from '../snap-logic';
+import { labelCheck, removeCheck, restoreCheck, vmReadDisagrees, snapBlock, snapErrKey, snapReasonKey, suggestLabel, type SnapChange, type Snapshot, type SnapshotTaken } from '../snap-logic';
 import {
   snapHeldBy, useRemoveSnapshot, useRestoreSnapshot, useSnapshots, useSnapshotsVm, useTakeSnapshot, VM_LOCK,
   type SnapVars, type TakeVars,
@@ -84,6 +85,8 @@ export function Snapshots({ vm }: { vm: VmReady }) {
 
   const [taking, setTaking] = useState(false);
   const [label, setLabel] = useState('');
+  /** The label the form opened with: only another one is the person's own, and asks before it goes. */
+  const [offered, setOffered] = useState('');
   const [askRestore, setAskRestore] = useState<Ask | null>(null);
   const [askRemove, setAskRemove] = useState<Ask | null>(null);
   // A confirmed restore or delete reading the list once more, and what stopped it before anything was sent.
@@ -156,8 +159,7 @@ export function Snapshots({ vm }: { vm: VmReady }) {
     // The list once more, fresh, right before the send: a take is sent only for a label that list lacks, and that
     // record is what lets a later read prove a take whose answer was lost.
     setPreTake(true);
-    const press = { at: Date.now(), had: list.dataUpdatedAt };
-    const fresh = freshList(await list.refetch().catch(() => null), press);
+    const fresh = (await readBeforeSend(list.refetch))?.data.items;
     // The tab was left while the list was read: nothing is sent, nothing is drawn.
     if (!mounted.current) return;
     setPreTake(false);
@@ -186,8 +188,7 @@ export function Snapshots({ vm }: { vm: VmReady }) {
     setStopped(null);
     setChecking({ change: 'restore', label: a.label });
     // The list once more, fresh: the snapshot must still be the one the question named.
-    const press = { at: Date.now(), had: list.dataUpdatedAt };
-    const fresh = freshList(await list.refetch().catch(() => null), press);
+    const fresh = (await readBeforeSend(list.refetch))?.data.items;
     // The tab was left while the list was read: nothing is sent, nothing is drawn.
     if (!mounted.current) return;
     setChecking(null);
@@ -208,8 +209,7 @@ export function Snapshots({ vm }: { vm: VmReady }) {
     setStopped(null);
     setChecking({ change: 'remove', label: a.label });
     // The list once more, fresh: a delete goes by label, and the label may name another snapshot by now.
-    const press = { at: Date.now(), had: list.dataUpdatedAt };
-    const fresh = freshList(await list.refetch().catch(() => null), press);
+    const fresh = (await readBeforeSend(list.refetch))?.data.items;
     // The tab was left while the list was read: nothing is sent, nothing is drawn.
     if (!mounted.current) return;
     setChecking(null);
@@ -257,7 +257,7 @@ export function Snapshots({ vm }: { vm: VmReady }) {
 
   const takeAction: AnyAction = {
     id: 'take', label: t('snap.take.open'), icon: 'plus', opens: 'dialog',
-    onPress: () => { setLabel(suggestLabel(new Date(), rows)); take.reset(); setTakeUnread(false); setTaking(true); },
+    onPress: () => { const first = suggestLabel(new Date(), rows); setLabel(first); setOffered(first); take.reset(); setTakeUnread(false); setTaking(true); },
     ...(takeOff ? { disabledReason: takeOff } : {}),
   };
   const showTake = block !== 'notStopped';
@@ -338,7 +338,8 @@ export function Snapshots({ vm }: { vm: VmReady }) {
         title={t('snap.take.title', { vm: name })}
         subtitle={t('snap.take.slow')}
         size="sm" height="fit"
-        dirty={false}
+        dirty={label.trim() !== '' && label !== offered}
+        {...(take.busy || preTake ? {} : { guardParams: ['tab'] })}
         footer={
           <FormFooter
             dirty

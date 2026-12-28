@@ -24,7 +24,7 @@ On atlas ▾             │  Given when you joined. It stays with your account,
                        │  https://api.hoody.com/auth/signup?ref=fresh-one ⇗  [copy]  [Retire…] ⓘ
                        │
                        │  New code
-Account                │  │ for example, my-shop
+Account                │  │ for example, my-cli
  Plans & Billing       │  Use 4 to 20 lowercase letters, digits and single hyphens.
 ▌Referrals             │  [Create]
  Keys and tokens       │

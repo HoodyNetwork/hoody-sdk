@@ -1,0 +1,46 @@
+/* The "New ..." line of a list: a row like the ones above it, never an option. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: var(--pop-row-h);
+  padding: var(--sp-1) var(--pop-row-x);
+  border: 0;
+  border-radius: var(--r-1);
+  background: transparent;
+  color: var(--hx-ink);
+  text-align: start;
+  cursor: pointer;
+  outline: none;
+}
+
+.row[data-hovered],
+.row[data-pressed] {
+  background: var(--pop-hover);
+}
+
+.row[data-focus-visible] {
+  box-shadow: var(--focus-ring);
+}
+
+.row[data-disabled] {
+  color: var(--hx-muted);
+  cursor: default;
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  font: var(--t-body-strong);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}

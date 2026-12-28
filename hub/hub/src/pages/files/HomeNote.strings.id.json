@@ -1,0 +1,11 @@
+{
+  "gone": "{{computer}} menyebut {{home}} sebagai folder home, tetapi folder itu tidak ada. Yang ditampilkan: {{folder}}.",
+  "refused": "{{computer}} menyebut {{home}} sebagai folder home, tetapi folder itu tidak bisa dibaca. Yang ditampilkan: {{folder}}.",
+  "last.gone": "{{last}}, tempat terakhir Anda, sudah tidak ada. Yang ditampilkan: {{folder}}.",
+  "last.refused": "{{last}}, tempat terakhir Anda, sedang tidak bisa dibaca. Yang ditampilkan: {{folder}}.",
+  "silent": "{{computer}} belum memberi tahu folder home-nya. Sementara ditampilkan: {{folder}}.",
+  "said": "Folder home {{computer}} adalah {{home}}.",
+  "open": "Buka folder home",
+  "top": "folder teratas",
+  "waits": "{{folder}} masih dibuka."
+}

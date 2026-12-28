@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Logs                                  [Use with your agent]   See what failed
+ 101 events failed in the last hour; 422 had a problem.
+ │ Everything ▾                                                        [More ▾]
+ │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
+                                                     [□ off] Live [Refresh] [⋯]
+ [› 21 kinds of problem]
+   Time     Result              From    What happened                     Took
+   ── Today ──                                                                █
+ ▌ 08:59:58 ● OK                Visits  GET 200 …/session/resize        115 ms░
+   08:59:56 ● Refused           Visits  GET 403 …/session                78 ms░
+   08:59:55 ● OK                Visits  DELETE 200 …/health              41 ms░
+   08:59:53 ● OK                Visits  PUT 200 Browser: changed /tab/1 484 ms░
+   08:59:52 ● OK                Visits  POST 200 Screen: sent /input    447 ms░
+   08:59:50 ● OK                Visits  GET 200 Files: opened …/ada     410 ms░
+   08:59:49 ● OK                Visits  GET 200 …/session/resize        373 ms░
+   08:59:47 ● OK                Visits  GET 200 …/session               336 ms░
+   08:59:46 ● Not found         Visits  DELETE 404 …/health             299 ms░
+   08:59:44 ● OK                Visits  PUT 200 Browser: changed /tab/1 262 ms░
+   08:59:43 ● OK                Visits  POST 200 Screen: sent /input    225 ms░
+   08:59:41 ● OK                Visits  GET 200 …/backup.tar.gz         188 ms░
+   08:59:40 ● OK                Visits  GET 200 …/session/resize        151 ms░
+ [Show older]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

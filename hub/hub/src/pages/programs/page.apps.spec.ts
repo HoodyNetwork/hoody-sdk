@@ -8,9 +8,9 @@ import { gotoHub } from '@app/e2e';
 const apps = {
   'filter.state': 'State',
   'filter.stopped': 'Stopped',
-  'launch.action': 'Launch an app',
+  'launch.action': 'Open an app',
   'launch.search': 'Search apps, programs and coding agents',
-  'launch.title': 'Launch an app',
+  'launch.title': 'Open an app',
   'tab.find': 'Find apps',
   'tab.open': 'Opened apps',
   search: 'Search opened apps', // the box's placeholder (its accessible name is the kit's "Search")

@@ -12,9 +12,8 @@
   "with": "Avec {{bots}}",
   "visitors": "{{bot}} ne peut pas être dans un Fil",
   "visitorsBody": "Les visiteurs sont activés pour lui, et ils partageraient une même conversation avec vous. Seul un Bot rien qu’à vous peut être dans un Fil.",
-  "notStarted": "Le Fil {{feed}} n’est pas encore démarré",
-  "notStartedBody": "C’est gratuit tant que vous n’appuyez pas sur «\u202fDémarrer\u202f». Sa page montre ce qu’il fera, et qui paie.",
-  "openFeed": "Ouvrir {{feed}}",
+  "toBot": "Revenir au Bot",
+  "toBotNamed": "Revenir à {{bot}}",
   "backTo": "Revenir à {{feed}}",
   "openPage": "Ouvrir le Fil"
 }

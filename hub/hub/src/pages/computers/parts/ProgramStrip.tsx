@@ -6,6 +6,7 @@ import { ActionMenu, Icon, QrButton, useStrings, type IconName, type MenuAction,
 import { useCallback, useRef, useState } from 'react';
 import { useBoardAddEntry } from '../../board/links';
 import { subjectOf } from '../data';
+import { boardSession } from '../links';
 import { PROGRAMS, SLUG, type ProgramLink } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer } from '../types';
@@ -26,7 +27,7 @@ function StripMenu({ computer: c, program: p, url }: { computer: Computer; progr
   const items: MenuAction[] = [
     { id: 'copy', label: t('copy.what', { what }), icon: 'copy', copy: url, onAction: () => undefined },
     ...(qr ? [{ id: 'qr', label: t('use.qr'), icon: 'qr' as const, onAction: qr }] : []),
-    ...boardAdd(subjectOf(c), { program: p }),
+    ...boardAdd(subjectOf(c), { program: p, session: boardSession(p) }),
   ];
   return (
     <div ref={at} className={`${s.useActions} ${s.stripActions}`} role="group" aria-label={t('use.actions', { what })}>

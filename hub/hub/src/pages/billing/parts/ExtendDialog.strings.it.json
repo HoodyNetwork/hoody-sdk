@@ -36,7 +36,7 @@
   "ext.freeTitle": "Niente da prolungare",
   "ext.free": "Un server gratuito non ha una data di fine e non c'è nulla da prolungare.",
   "ext.sliceTitle": "Si rinnova in abbonamento",
-  "ext.slice": "Qui si prolunga solo il noleggio di un server bare metal. I server a pagamento si rinnovano con il loro abbonamento.",
+  "ext.slice": "Qui si prolunga solo il noleggio di un server fisico. I server a pagamento si rinnovano con il loro abbonamento.",
   "ext.endedTitle": "Noleggio terminato",
   "ext.ended": "Questo noleggio è terminato e non può più essere prolungato.",
   "ext.noPriceTitle": "Prezzo della proroga non disponibile",

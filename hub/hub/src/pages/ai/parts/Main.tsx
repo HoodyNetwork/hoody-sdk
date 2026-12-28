@@ -2,6 +2,7 @@
 // a chat that cannot be read here: its title, computer · realm and folder (the open chat itself is
 // parts/Conversation.tsx). Read-only.
 import { Link, useContainerNarrow, useStrings } from '@kit';
+import type { ReactNode } from 'react';
 import { links } from '../links';
 import { NewChat } from '../new/NewChat';
 import { keyOf } from './chats.logic';
@@ -28,6 +29,8 @@ export interface ChatHeadProps {
   /** The chat's title and folder as the host read them on its own computer (null / '': not read). */
   title?: string | null;
   folder?: string;
+  /** Whose chat it is, with the way to it (ChatBot.tsx). */
+  owner?: ReactNode;
 }
 
 /** The computer name a handle carries (name.last4, core computerHandle): what the person named it, without the id letters. A
@@ -37,7 +40,7 @@ function nameOfHandle(handle: string): string {
   return dot >= 1 && handle.length - dot - 1 === 4 ? handle.slice(0, dot) : handle;
 }
 
-export function ChatHead({ sid, computer, realm, name: found, onTop = false, title, folder }: ChatHeadProps) {
+export function ChatHead({ sid, computer, realm, name: found, onTop = false, title, folder, owner }: ChatHeadProps) {
   const t = useStrings(strings);
   const c = useAiChats();
   const realmName = useRealmName();
@@ -60,6 +63,7 @@ export function ChatHead({ sid, computer, realm, name: found, onTop = false, tit
         {whereLine(t, name, realmName(realm))}
         {cwd ? ` · ${cwd}` : ''}
       </span>
+      {owner && <div className={s.chatOwner}>{owner}</div>}
     </header>
   );
 }

@@ -52,6 +52,8 @@ export interface Batch {
   readonly phase: BatchPhase;
   /** notSent: why nothing was sent. */
   readonly code?: string;
+  /** No dialog shows it any more, so the page says what came of it (Upload.tsx HeldUploads), until dismissed. */
+  readonly background?: true;
 }
 /** What a Check again found for one file, kept for the page until dismissed (this tab only). */
 export interface CheckNote { readonly key: string; readonly computer: string; readonly path: string; readonly found: 'uploaded' }
@@ -79,6 +81,32 @@ export function useBatches(computer: string | undefined): readonly Batch[] {
   useSyncExternalStore(subscribe, () => version);
   return computer ? [...batches.values()].filter((b) => b.computer === computer && !signedOut.has(b.id)) : [];
 }
+/** What the page still says of a batch that ended, line by line until each is dismissed: files this tab never sent, how many
+ *  were uploaded with no dialog over it, and the files the computer did not take. `later`: the computer's batches after it; a
+ *  file one of them put there is no news any more. */
+export interface BatchEnd { readonly left: number; readonly done: number; readonly refused: readonly Item[]; readonly taken: readonly Item[] }
+export function batchEnd(b: Batch, later: readonly Batch[]): BatchEnd {
+  if (b.phase === 'running') return { left: 0, done: 0, refused: [], taken: [] };
+  const since = new Set(later.flatMap((l) => l.items.filter((x) => x.state === 'done').map((x) => joinPath(l.folder, x.as))));
+  const not = (state: 'refused' | 'taken') => b.items.filter((x) => x.state === state && !since.has(joinPath(b.folder, x.as)));
+  return {
+    left: b.items.filter((x) => x.state === 'notSent' && x.code !== 'NOT_PICKED').length,
+    done: b.background ? b.items.filter((x) => x.state === 'done').length : 0,
+    refused: not('refused'), taken: not('taken'),
+  };
+}
+/** Each computer with an upload running here, or with a line about one that ended which nobody dismissed yet, by its name:
+ *  Transfers lists it for as long. */
+export function useComputersWithUploads(): ReadonlyMap<string, string> {
+  useSyncExternalStore(subscribe, () => version);
+  const all = [...batches.values()].filter((b) => !signedOut.has(b.id));
+  const says = (b: Batch, i: number): boolean => {
+    if (b.phase === 'running') return true;
+    const e = batchEnd(b, all.slice(i + 1).filter((l) => l.computer === b.computer));
+    return e.left + e.done + e.refused.length + e.taken.length > 0;
+  };
+  return new Map([...notes.map((n) => [n.computer, ''] as const), ...all.filter(says).map((b) => [b.computer, b.computerName] as const)]);
+}
 export function useBatch(id: string | undefined): Batch | undefined {
   return useSyncExternalStore(subscribe, () => (id ? shownBatch(id) : undefined));
 }
@@ -96,6 +124,13 @@ export function forgetItems(id: string, states: readonly ('notSent' | 'taken' | 
   batches.delete(id);
   files.delete(id);
   bump();
+}
+/** The batch goes on with no dialog over it (the person closed it, or the page went on), or its end was read on the page. */
+export function setBackground(id: string, on: boolean): void {
+  const b = batches.get(id);
+  if (!b || (b.background === true) === on) return;
+  const { background: _was, ...rest } = b;
+  put(on ? { ...rest, background: true } : rest);
 }
 /** Tests only. */
 export function resetUploads(): void { batches.clear(); files.clear(); notes.length = 0; runs.clear(); cancelledEarly.clear(); signedOut.clear(); bump(); }
@@ -316,7 +351,8 @@ export function useUpload() {
       if (!b || b.phase === 'running' || runs.has(id) || b.computer !== c.id) return b;
       const again = b.items.filter((x) => x.state === 'notSent' && x.code !== 'NOT_PICKED');
       if (!again.length) return b;
-      put({ ...b, items: b.items.map((x) => (again.includes(x) ? { ...x, state: 'queued' as const, code: undefined } : x)) });
+      // Continue stands on the page, not in the dialog.
+      put({ ...b, background: true, items: b.items.map((x) => (again.includes(x) ? { ...x, state: 'queued' as const, code: undefined } : x)) });
       const refuse = (code: string) => {
         const back = batches.get(id)!;
         put({ ...back, phase: 'paused', code, items: back.items.map((x) => (x.state === 'queued' ? { ...x, state: 'notSent' as const, code } : x)) });

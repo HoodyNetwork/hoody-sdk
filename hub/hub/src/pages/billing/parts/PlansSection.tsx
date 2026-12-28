@@ -3,10 +3,11 @@ import { useFreePlanStatus } from '@core';
 import { availabilityLinks } from '../links';
 // One account selection and a catalogue of paid servers. A review is always a separate step.
 import { Band, Button, Disclosure, EmptyState, ErrorState, Facts, Link, Icon, type PlanCardProps, Row, RowNote, SegmentedControl, Select, Skeleton, Stack, useContainerNarrow, useGo } from '@kit';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFreeServer, useMailPlans, usePaysForServer, usePlans, usePlansRegions, useServerKinds, useSubs, useUsage } from '../data';
 import {
   aiUsage,
+  atListPrice,
   cardTerm,
   cardTermLines,
   cents,
@@ -42,6 +43,7 @@ import { type PlanRegions, planRegions } from '../plans-regions';
 import type { RawSub } from '../types';
 import { Section, say, type T } from './Bits';
 import { Announced } from './Announced';
+import { CodeField } from './CodeField';
 import { BrowseMachines } from './BrowseMachines';
 import type { CompareChoice } from './CompareParts';
 import { gain, planFit } from './PlanFit';
@@ -83,6 +85,7 @@ function CompareOverRead({
   cell,
   regions,
   term,
+  listPrices,
   choices,
   next,
 }: {
@@ -90,6 +93,7 @@ function CompareOverRead({
   cell: BareFactsCell;
   regions: Readonly<Record<string, PlanRegions>>;
   term: number | null;
+  listPrices: boolean;
   choices: Readonly<Record<string, CompareChoice>>;
   next: readonly { label: string; value: string }[];
 }) {
@@ -97,7 +101,7 @@ function CompareOverRead({
   return (
     <Section id="compare" title={t('plans.cmp.title')} description={t('story.together')}>
       <Stack gap={3}>
-        <PlansCompare t={t} bare={bare} regions={regions} term={term} choices={choices} />
+        <PlansCompare t={t} bare={bare} regions={regions} term={term} listPrices={listPrices} choices={choices} />
         {next.length > 0 && <Disclosure title={t('fit.next')}><Facts items={next} columns={1} /></Disclosure>}
       </Stack>
     </Section>
@@ -117,7 +121,10 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
   const mailPlans = useMailPlans();
   // The email of an account with no server at all (GET /mail/plans); undefined while it is read or when the read failed.
   const noServerMail = mailPlans.data?.no_server;
-  const cmp = useMemo(() => (plans.data ? comparison(plans.data) : null), [plans.data]);
+  // The cards speak of an upgrade (a server picked, or one asked for that cannot upgrade now): normal prices, since an
+  // upgrade never uses a discount code. Its checkout reads the exact price for that server.
+  const upgradeView = !!target || asked !== null;
+  const cmp = useMemo(() => (plans.data ? comparison(upgradeView ? plans.data.map(atListPrice) : plans.data) : null), [plans.data, upgradeView]);
   // The catalogue's columns, for the column modes (the server's own plan is judged against the plans on sale).
   const cols = cmp?.plans ?? [];
   // The whole catalogue read, entries no column shows included: the server's own entry is judged against it.
@@ -135,6 +142,13 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
   );
   const regionReads = usePlansRegions(useMemo(() => sold.map((x) => x.plan), [sold]));
   const regionsNow = sold.map((x, i) => [x.column, planRegions(regionReads[i], refusedHere(regionReads[i]?.error))] as const);
+  // A version refused there is not this account's any more (a discount code used or over): the plans are read again, once
+  // per version refused.
+  const refusedPlans = sold.filter((_, i) => regionReads[i]?.error?.code === 'PLAN_NOT_AVAILABLE').map((x) => x.plan).join(' ');
+  const { refetch: refetchPlans } = plans;
+  useEffect(() => {
+    if (refusedPlans) void refetchPlans();
+  }, [refusedPlans, refetchPlans]);
   // One object per content: the table below is memoised on it.
   const regionsSig = JSON.stringify(regionsNow);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -172,14 +186,16 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
     const lowered = c.priceCents !== null && monthly < c.priceCents;
     // A plan that sells monthly only, beside plans whose term carries an offer: how it is paid under the price, and that
     // it is monthly only in the ribbon's place (a neutral band), so the row's offer zone has no hole.
-    const onlyMonthly = !lines.save && anyOffer && ct.only && ct.term.termMonths === 1;
+    // With a discount code the normal price is struck and the ribbon says the code's reduction, on every term.
+    const { sale } = c;
+    const onlyMonthly = !sale && !lines.save && anyOffer && ct.only && ct.term.termMonths === 1;
     return {
       amount: priceShort(monthly, keepCents),
       per,
-      ...(lowered && c.priceCents !== null ? { was: priceShort(c.priceCents, keepCents) } : {}),
+      ...(sale ? { was: priceShort(sale.listCentsPerMonth, keepCents) } : lowered && c.priceCents !== null ? { was: priceShort(c.priceCents, keepCents) } : {}),
       note: onlyMonthly ? t('term.billed', { count: 1, total: cents(ct.term.chargeCents) }) : say(t, lines.note),
       ...(onlyMonthly ? { band: say(t, lines.note) } : {}),
-      ...(lines.save ? { offer: { ...(lines.offer ? { label: say(t, lines.offer) } : {}), amount: say(t, lines.save) } } : {}),
+      ...(sale ? { offer: { label: t(sale.code ? 'sale.off' : 'term.off', { pct: sale.percentOff }) } } : lines.save ? { offer: { ...(lines.offer ? { label: say(t, lines.offer) } : {}), amount: say(t, lines.save) } } : {}),
     };
   };
 
@@ -246,14 +262,14 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
           aria-label={t('up.toPlanNamed', { server: serverName, plan: title })}
           // The whole id the person picked (subByWholeId resolves only that): an 8-character ending could name another server,
           // or, when the picked one leaves the list, the one that shares its ending.
-          onPress={() => go(links.checkout('upgrade', { sub: target.id, plan, exact: true }))}
+          onPress={() => go(links.checkout('upgrade', { sub: target.id, plan, exact: true, family: c.family }))}
         >
           {t('up.toPlanShort', { plan: title })}
         </Button>
       );
     return (
       // The checkout opens on the term this card shows (its own shortest when it does not sell the one picked above).
-      <Button literal variant={variant} size={size} iconEnd="arrow-right" fullWidth isDisabled={banned} disabledReason={t('mkt.suspended')} onPress={() => go(links.checkout('buy', { plan, exact: true, term: cardTerm(c, activeTerm)?.term.termMonths ?? null }))}>
+      <Button literal variant={variant} size={size} iconEnd="arrow-right" fullWidth isDisabled={banned} disabledReason={t('mkt.suspended')} onPress={() => go(links.checkout('buy', { plan, exact: true, family: c.family, sale: !!c.sale, term: cardTerm(c, activeTerm)?.term.termMonths ?? null }))}>
         {t('getNamed', { plan: title })}
       </Button>
     );
@@ -280,8 +296,6 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
   // a plan sells it, else the shortest one; a plan that does not sell it shows its own shortest term and says so.
   const union = termUnion(onSale);
   const activeTerm = pickTerm(union, term);
-  // The cards speak of an upgrade (a server picked, or one asked for that cannot upgrade now).
-  const upgradeView = !!target || blocked;
   // Whether some card of the row shows an offer ribbon for the active term (Buy only).
   const anyOffer = !upgradeView && onSale.some((c) => {
     const ct = cardTerm(c, activeTerm);
@@ -478,7 +492,7 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
     const regions = regionsBy[c.id];
     const ram = c.rows.find((r) => r.id === 'ram')?.gb;
     const typical = t(!ram ? 'story.any' : ram >= 16 ? 'story.max' : ram >= 8 ? 'story.mid' : 'story.entry');
-    const n = subs.isError ? 0 : serversOn(c, subs.data?.subs);
+    const n = subs.isError ? 0 : serversOn(c, subs.data?.subs, raw);
     const isPick = pickId === c.id;
     const linked = !!suggested && isPick;
     return {
@@ -567,6 +581,8 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
             ) : null}
             {market && <BandOverRead t={t} open={market.open} cell={bare} email={{ limits: mailPlans.data?.server_rental }} quiet />}
             {!freeFirst && freeRow}
+            {/* Only an answer that knows discount codes (every plan then says whether it has one). */}
+            {!banned && !upgradeView && onSale.some((c) => c.sale !== undefined) && <CodeField t={t} onUsable={() => void refetchPlans()} />}
             {/* With no server at all, in the same words as an offer's email line (said only once the read answered); a plan
                 with no mailbox says there is no email without a server. */}
             {noServerMail && <RowNote>{noServerMail.max_mailboxes === 0 ? t('plans.emailNoServerNone') : t('plans.emailNoServer', { value: emailValue(noServerMail, t) })}</RowNote>}
@@ -574,7 +590,7 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
           </Stack>
         </Section>
         <PlansMore t={t} />
-        <CompareOverRead t={t} cell={bare} regions={regionsBy} term={upgradeView ? null : activeTerm} choices={heads} next={next} />
+        <CompareOverRead t={t} cell={bare} regions={regionsBy} term={upgradeView ? null : activeTerm} listPrices={upgradeView} choices={heads} next={next} />
         <PlansLinks t={t} />
       </div>
     </>

@@ -15,11 +15,8 @@ const all = (o: Partial<Find> = {}): Find => ({ ...Object.fromEntries((['system'
 // A variable value's label names its row (kit EnvRows: "Variable 1 value").
 const valueLabel = new RegExp(`^${strings['opt.envValue.n'].replace('{{n}}', '\\d+')}$`);
 const jl: Starter = { id: 'jupyterlab', name: 'JupyterLab', description: '', opensIn: 'web', available: true, shares: false };
-/** Launch an app is a picker: a press on the row picks it, and the drawer's one primary opens the pick. */
-async function pickAndOpen(row: HTMLElement): Promise<void> {
-  await userEvent.click(row);
-  await userEvent.click(within(screen.getByRole('dialog', { name: strings['launch.title'] })).getByRole('button', { name: strings['pick.open'] }));
-}
+/** Open an app: one press on the row opens it (picking a row first is launch.pick.test.tsx's). */
+const openRow = (row: HTMLElement): Promise<void> => userEvent.click(row);
 
 describe('apps logic: where it opens and whether it is an app', () => {
   it('trusts the server kind, then known programs, then one-sided wording', () => {
@@ -169,7 +166,7 @@ describe('apps page', () => {
     await renderPage(page, { path: '/apps?launch=1', state: 'launch-pending' });
     const table = await screen.findByRole('table', { name: strings['tab.find'] });
     const row = await within(table).findByRole('row', { name: /htop/ });
-    await pickAndOpen(row);
+    await openRow(row);
     expect(await screen.findByText(strings['outcome.launch.title'].replace('{{name}}', 'htop'), {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
@@ -236,7 +233,7 @@ describe('apps page', () => {
     await renderPage(page, { path: '/apps?launch=1' });
     const table = await screen.findByRole('table', { name: strings['tab.find'] });
     const row = await within(table).findByRole('row', { name: /Shared folder/ });
-    await pickAndOpen(row);
+    await openRow(row);
     expect(await screen.findByText(/Before you open Shared folder/)).toBeInTheDocument();
   });
 
@@ -244,7 +241,7 @@ describe('apps page', () => {
     const { router } = await renderPage(page, { path: '/apps?launch=1' });
     const table = await screen.findByRole('table', { name: strings['tab.find'] });
     const row = await within(table).findByRole('row', { name: /htop/ });
-    await pickAndOpen(row);
+    await openRow(row);
     await waitFor(() => expect(router.state.location.search).not.toHaveProperty('launch'));
     const key = (router.state.location.search as Record<string, unknown>).appsel;
     expect(typeof key).toBe('string');
@@ -271,7 +268,7 @@ describe('Launch an app: what it is and where the search looks', () => {
     await renderPage(page, { path: '/apps?launch=1' });
     const drawer = await screen.findByRole('dialog', { name: strings['launch.title'] });
     // A subtitle that names the computer and promises no lifetime (a program may finish or fail on its own).
-    expect(within(drawer).getByText(/^Start a program on .+\.$/)).toBeInTheDocument();
+    expect(within(drawer).getByText(/^On .+\. Choose an app and it opens\.$/)).toBeInTheDocument();
     expect(within(drawer).queryByText(/until you stop it/)).toBeNull();
     expect(within(drawer).queryByRole('radiogroup', { name: strings['launch.mode'] })).toBeNull();
     await userEvent.click(within(drawer).getByRole('button', { name: strings['launch.github.action'] }));
@@ -382,7 +379,7 @@ describe('apps: secrets, bad names and live answers', () => {
   it('the same search candidate found by "jupy" and then "jupyter" is one app: the second Open is held', async () => {
     await renderPage(page, { path: '/apps?launch=1&launchq=jupy', state: 'launch-pending' });
     let table = await screen.findByRole('table', { name: strings['tab.find'] });
-    await pickAndOpen(await within(table).findByRole('row', { name: /jupyter\/base-notebook/ }));
+    await openRow(await within(table).findByRole('row', { name: /jupyter\/base-notebook/ }));
     await screen.findAllByText(strings['outcome.launch.title'].replace('{{name}}', 'jupyter/base-notebook'), {}, { timeout: 5000 });
     const before = ops.get().launches.length;
     // The Open closed Find; Launch an app opens it again for the second search.
@@ -393,7 +390,7 @@ describe('apps: secrets, bad names and live answers', () => {
     await userEvent.type(search, 'jupyter');
     // From FIND_MIN letters the results are their own grouped table (the ready-to-install table goes).
     table = await screen.findByRole('table', { name: strings['tab.find'] });
-    await pickAndOpen(await within(table).findByRole('row', { name: /jupyter\/base-notebook/ }));
+    await openRow(await within(table).findByRole('row', { name: /jupyter\/base-notebook/ }));
     expect((await screen.findAllByText(strings['note.held'])).length).toBeGreaterThan(0);
     expect(ops.get().launches.length).toBe(before);
   });

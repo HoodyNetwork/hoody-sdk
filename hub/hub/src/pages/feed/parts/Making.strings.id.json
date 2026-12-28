@@ -1,0 +1,7 @@
+{
+  "needs": "{{bot}} bisa ada di Feed setelah agen di komputer ini masuk ke akun Hoody Anda.",
+  "again": "Coba lagi",
+  "without": "Lanjut tanpa {{bot}}",
+  "making": "Membuat Feed Anda…",
+  "ownModel": "Feed punya modelnya sendiri, terpisah dari model {{bot}}."
+}

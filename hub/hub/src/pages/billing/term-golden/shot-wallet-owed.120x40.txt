@@ -23,18 +23,18 @@ On atlas ▾             │  │   $42.50                                  │ 
                        │
                        │  Your servers                                                          How to cancel a server
                        │  Auto-renew is free to turn on. With it on, a plan renews from your wallet, never your card.
-                       │  If it is off or the balance is too low, the server stops on the date shown.
-Account                │
-▌Plans & Billing       │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
- Referrals             │
- Keys and tokens       │    DE Bright Lynx                                          ✗ On hold                [Pay now]
- API                   │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
- Notifications      26 │
- Account               │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
-                       │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
- + Rent servers        │
- Guide                 │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
- Support             2 │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on
-                       │
-hub.example.test       │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯
+                       │  If it is off or the balance is too low, a paid plan's server stops one day after the paid
+Account                │  period ends.
+▌Plans & Billing       │
+ Referrals             │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
+ Keys and tokens       │
+ API                   │    DE Bright Lynx                                          ✗ On hold                [Pay now]
+ Notifications      26 │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+ Account               │
+                       │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
+ + Rent servers        │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
+ Guide                 │
+ Support             2 │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
+                       │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

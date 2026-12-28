@@ -26,6 +26,7 @@ function Probe() {
       <p data-testid="count">{d.computers.length}</p>
       <p data-testid="stands">{d.computers.map((c) => c.lifecycle).join(' ')}</p>
       <p data-testid="states">{d.computers.map((c) => c.state).join(' ')}</p>
+      <p data-testid="projects">{d.computers.map((c) => c.project ?? 'none').join(' ')}</p>
       <button onClick={() => d.retryComputers?.()}>retry</button>
     </div>
   );
@@ -75,6 +76,14 @@ describe('LiveShellData: is the computer list known', () => {
     ] } }))] });
     mount();
     await waitFor(() => expect(screen.getByTestId('states').textContent).toBe('running expired unknown'));
+  });
+
+  // The card at an address of a computer stands only where the address names this computer in its project (kit AddressCard).
+  it('each row names its project, or none where the list does not tell', async () => {
+    const { realm_ids } = rows[0]!;
+    bootFixtureCore({ rules: [reply(containersRoute, answers.ok({ data: { computers: [rows[0], { ...rows[1], realm_ids, project_id: undefined }] } }))] });
+    mount();
+    await waitFor(() => expect(screen.getByTestId('projects').textContent).toBe(`${rows[0]!.project_id} none`));
   });
 
   it('switchers suppress the paid host when an older API sends no display field', async () => {

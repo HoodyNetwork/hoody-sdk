@@ -1,0 +1,5 @@
+{
+  "title": "Nível de raciocínio",
+  "desc": "Quanto o modelo raciocina, ao lado do campo de mensagem de um chat: um que pode mudar, um definido, um bloqueado, um não lido, os ajudantes de um Bot e o ícone de um campo estreito. Os dados são de exemplo. Nada é enviado.",
+  "waits": "Responda primeiro ao pedido pendente. Uma mudança feita agora se perderia."
+}

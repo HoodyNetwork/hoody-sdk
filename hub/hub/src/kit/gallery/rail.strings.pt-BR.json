@@ -18,6 +18,8 @@
   "foot.gear": "Configurações da barra lateral",
   "foot.reset": "Redefinir largura",
   "resize": "Redimensionar barra lateral",
+  "grip.least": "Estreitar barra lateral",
+  "focus.leave": "Sair do modo foco",
   "main.title": "Layout com barra lateral",
   "main.subtitle": "A barra lateral esquerda compartilhada tem cabeçalho, destinos com uma lista de telas, uma lista com rolagem, rodapé e alça. A barra ocupa {{rail}} px de {{room}} px.",
   "fold.title": "Ações que se recolhem",

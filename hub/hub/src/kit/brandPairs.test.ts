@@ -511,6 +511,28 @@ const PLACES: Record<string, Place> = {
       css('pages/feed/feed.module.css', '.left', 'background', 'var(--hx-card)'),
     ],
   },
+  sideGridLit: {
+    name: 'the grid\'s H lit under the pointer beside the New schedule window',
+    mark: '--hx-mark-lit',
+    ground: '--hx-sidebar',
+    binds: [text('pages/schedules/parts/New.tsx', '<div className={s.ground}><HGrid avoid={words} /></div>'), css('standalone/HGrid.module.css', '.lit', 'fill', 'var(--hx-mark-lit)'), css('pages/schedules/parts/New.module.css', '.ground', 'background', 'var(--hx-sidebar)')],
+  },
+  sideGridMark: {
+    name: 'the grid\'s resting H beside the New schedule window (3% ink: a texture, as on the sign-in grid)',
+    mark: '--hx-ink',
+    ground: '--hx-sidebar',
+    binds: [css('standalone/HGrid.module.css', '.mark', 'fill', 'var(--hx-ink)'), css('pages/schedules/parts/New.module.css', '.ground', 'background', 'var(--hx-sidebar)')],
+  },
+  firstRun: {
+    name: 'the Hoody H that marks the first run in the New schedule window: dark on the Hoody yellow, whatever the highlight',
+    mark: '--hx-acc-ink',
+    ground: '--hx-brand-yellow',
+    binds: [
+      text('pages/schedules/parts/New.tsx', '<span className={s.dot} aria-hidden="true">{step.lit && <Mark />}</span>'),
+      css('pages/schedules/parts/New.module.css', '.dot svg', 'fill', 'var(--hx-acc-ink)'),
+      css('pages/schedules/parts/New.module.css', '.road li[data-lit] .dot', 'background', 'var(--hx-brand-yellow)'),
+    ],
+  },
   qr: {
     name: 'the Hub mark in a QR code (the code\'s own ink on its own white, in both themes)',
     mark: '#111111',
@@ -518,6 +540,9 @@ const PLACES: Record<string, Place> = {
     binds: [text('kit/qr/Qr.tsx', "const QR_LIGHT = '#ffffff';"), text('kit/qr/Qr.tsx', "const QR_DARK = '#111111';"), text('kit/qr/Qr.tsx', 'd={LOGO_PATH} fill={QR_DARK}')],
   },
 };
+
+/** Places checked here in every look, theme and highlight, and not by the shared judge, which also judges the themes people make. */
+const LOOKS_ONLY = ['sideGridLit', 'sideGridMark', 'firstRun'] as const satisfies readonly (keyof typeof PLACES)[];
 
 /** Every source file that draws a Hoody or Hub mark, and the places it draws. */
 const INVENTORY: Record<string, (keyof typeof PLACES)[]> = {
@@ -553,6 +578,7 @@ const INVENTORY: Record<string, (keyof typeof PLACES)[]> = {
   'pages/ai/new/NewChat.tsx': ['agentChip'],
   // Begin.tsx and Start.tsx of the Feed show the same mark through its Asker.
   'pages/feed/parts/FirstDraft.tsx': ['feedAsker'],
+  'pages/schedules/parts/New.tsx': ['sideGridLit', 'sideGridMark', 'firstRun'],
 };
 
 /** What makes a file a mark draw site: it renders the logo, the busy mark, the map pin, the grid, uses the
@@ -614,8 +640,9 @@ describe('logo colour pairs: every Hoody and Hub mark the Hub draws', () => {
   });
 
   it('the shared judge (kit/theme/rules.ts BRAND_PAIRS) holds every place drawn in theme colours with its mark, ground and washes', () => {
-    const themed = Object.entries(PLACES).filter(([, p]) => !(p.mark.startsWith('#') && p.ground.startsWith('#')));
-    expect(themed.length).toBe(Object.keys(PLACES).length - 1);
+    for (const k of LOOKS_ONLY) expect(Object.keys(BRAND_PAIRS), `${k} is held by the shared judge: take it off LOOKS_ONLY`).not.toContain(k);
+    const themed = Object.entries(PLACES).filter(([k, p]) => !LOOKS_ONLY.some((x) => x === k) && !(p.mark.startsWith('#') && p.ground.startsWith('#')));
+    expect(themed.length).toBe(Object.keys(PLACES).length - 1 - LOOKS_ONLY.length);
     const mine = Object.fromEntries(themed.map(([k, p]) => [k, { mark: p.mark, ground: p.ground, ...(p.washes ? { washes: [...p.washes] } : {}) }]));
     const theirs = Object.fromEntries(Object.entries(BRAND_PAIRS).map(([k, p]) => [k, { mark: p.mark, ground: p.ground, ...(p.washes ? { washes: [...p.washes] } : {}) }]));
     expect(theirs).toEqual(mine);

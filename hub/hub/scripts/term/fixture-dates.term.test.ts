@@ -60,8 +60,8 @@ const heldFirst = (file: string, fn: string, loads: string): void => {
   expect(body.indexOf(loads)).toBeGreaterThan(0);
 };
 
-test('runPageGoldens freezes the clock before it reads the page secrets (which load the fixtures)', () => {
-  heldFirst('goldens.ts', 'runPageGoldens', 'secretToolsFor(page)');
+test('drawPage freezes the clock before it reads the page secrets (which load the fixtures)', () => {
+  heldFirst('goldens.ts', 'drawPage', 'secretToolsFor(page)');
 });
 
 test('pageNeedles freezes the clock before it loads any fixture; a fixture loaded then is GOLDEN_NOW-relative', async () => {

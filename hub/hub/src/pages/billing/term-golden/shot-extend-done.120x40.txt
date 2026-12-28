@@ -26,15 +26,15 @@ On atlas ▾             │  │   $42.50                                  │ 
                        │
 Account                │  Your servers                                                          How to cancel a server
 ▌Plans & Billing       │  Auto-renew is free to turn on. With it on, a plan renews from your wallet, never your card.
- Referrals             │  If it is off or the balance is too low, the server stops on the date shown.
- Keys and tokens       │
- API                   │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
- Notifications      26 │
- Account               │    DE Bright Lynx                                          ✗ On hold                [Pay now]
-                       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
- + Rent servers        │                                                  ┌────────────────────────────────────── F6 ─┐
- Guide                 │    Plus · 3 vCPU · 6 GB                          │ ✓ Extended. Swift Otter is now  × Dismiss │
- Support             2 │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · │   rented until Dec 12, 2026,              │
-                       │                                                  │   and $35.00 was charged.                 │
-hub.example.test       │    SG Swift Otter                                └───────────────────────────────────────────┘
+ Referrals             │  If it is off or the balance is too low, a paid plan's server stops one day after the paid
+ Keys and tokens       │  period ends.
+ API                   │
+ Notifications      26 │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
+ Account               │
+                       │    DE Bright Lynx                                          ✗ On hold                [Pay now]
+ + Rent servers        │    Pro plan · Frankfurt, Germany · Unpaid since O┌────────────────────────────────────── F6 ─┐
+ Guide                 │                                                  │ ✓ Extended. Swift Otter is now  × Dismiss │
+ Support             2 │    Plus · 3 vCPU · 6 GB                          │   rented until Dec 12, 2026,              │
+                       │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · │   and $35.00 was charged.                 │
+hub.example.test       │                                                  └───────────────────────────────────────────┘
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

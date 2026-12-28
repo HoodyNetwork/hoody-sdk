@@ -1,4 +1,4 @@
-// Home draws the rows the Feed's manifest contributes: quietly under Needs you (QuietRows), and not as a framed card too.
+// Home draws the rows the Feed's manifest contributes: quietly under the Ask box (QuietRows), and not as a framed card too.
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { renderPage, screen } from './testing';
 import { ContributionsProvider, contributionsOf } from '../shell/contributions';
@@ -14,7 +14,7 @@ afterEach(() => { dropDecks(); resetFixtureServer(); });
 
 it('Home shows the row of a started Feed', async () => {
   await renderPage({ ...feed, load: () => Promise.resolve({ default: Rows }) }, { state: 'running', path: '/feed' });
-  expect(await screen.findByText('Candle shop: January is empty. Shall we start with refills?', undefined, { timeout: 5000 })).toBeVisible();
+  expect(await screen.findByRole('link', { name: /^Your Feed CLI launch has a question/ }, { timeout: 5000 })).toBeVisible();
 });
 
 it("the rows are not one of Home's framed cards as well", () => {

@@ -106,4 +106,52 @@ describe('an email change with the current address unread', () => {
     await send();
     expect(writes.length).toBe(1);
   });
+
+  it('while Send reads the profile, both fields are locked: the address that goes out is the one shown', async () => {
+    let answer: (() => void) | null = null;
+    const writes: Call[] = [];
+    boot();
+    signIn();
+    queryClient.clear();
+    locks.clear();
+    let slow = false;
+    onFetch((c: Call): Reply | Promise<Reply> => {
+      if (c.method !== 'GET') {
+        writes.push(c);
+        return { status: 502, body: {} };
+      }
+      if (!ME.test(c.url)) return { status: 404, body: {} };
+      return slow ? new Promise<Reply>((r) => { answer = () => r({ status: 200, body: good }); }) : { status: 200, body: good };
+    });
+    render(<EmailSheet open onClose={() => undefined} onSent={() => undefined} />, { wrapper: wrap });
+    await act(flush);
+    fill();
+    slow = true;
+    await send();
+    expect(answer).not.toBeNull();
+    expect(screen.getByLabelText(strings['e.new'])).toHaveAttribute('readonly');
+    expect(screen.getByLabelText(strings['e.password'])).toBeDisabled();
+    expect(writes).toEqual([]);
+    slow = false;
+    await act(async () => {
+      answer!();
+      await flush();
+    });
+    expect(writes.map((w) => (w.body as { new_email?: string } | undefined)?.new_email)).toEqual(['new@example.com']);
+  });
+
+  it('a read that failed gives both fields back, with the address as typed', async () => {
+    let up = true;
+    const writes = start(() => (up ? { status: 200, body: good } : { status: 502, body: {} }));
+    render(<EmailSheet open onClose={() => undefined} onSent={() => undefined} />, { wrapper: wrap });
+    await act(flush);
+    fill();
+    up = false;
+    await send();
+    expect(await screen.findByText(strings['e.eNoCurrent'])).toBeInTheDocument();
+    expect(screen.getByLabelText(strings['e.new'])).toHaveValue('new@example.com');
+    expect(screen.getByLabelText(strings['e.new'])).not.toHaveAttribute('readonly');
+    expect(screen.getByLabelText(strings['e.password'])).toBeEnabled();
+    expect(writes).toEqual([]);
+  });
 });

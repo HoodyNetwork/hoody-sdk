@@ -11,7 +11,7 @@ import type { Server } from './types';
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // The source computer's own server: a copy is offered only that one (logic.ts copyRoom).
 const servers: Server[] = [{ id: computers[0]!.server_id ?? 's1', name: 'paris-1', displayName: 'Swift Otter', place: 'Paris, France', cc: 'FR', cpu: 4, ram: 8, disk: 80, free: false, days: null, status: 'active', cap: null }];
-const server = (d: HTMLElement) => within(d).getByRole('radio', { name: /Paris.*4.*8 GB.*Swift Otter/, checked: true });
+const server = (d: HTMLElement) => within(d).getByRole('radio', { name: /Paris.*4.*8\u00a0GB.*Swift Otter/, checked: true });
 
 describe('Get a computer: a copy names its server as the new form does', () => {
   it('the picked server shows flag, name and place in both forms', async () => {

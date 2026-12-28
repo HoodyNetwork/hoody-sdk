@@ -2,7 +2,7 @@
 // viewport alone: the sidebar and the Ask dock take width too, and a pane narrower than its picker and table is
 // not usable.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { act, renderPage, screen, userEvent } from '@app/testing';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -46,7 +46,7 @@ const fromTo = () => screen.queryByRole('radiogroup', { name: strings['side.labe
 describe('files pane mode', () => {
   it('shows two panes while the page region has room for both, and one with From / To when it does not', async () => {
     mainWidth = 1400;
-    await renderPage(page, { path: '/files?a=atlas.00a1&b=atlas.00a1' }); // a link naming pane B opens two
+    await renderPage(page, { path: '/files?files=old&a=atlas.00a1&b=atlas.00a1' }); // a link naming pane B opens two
     expect(await screen.findByRole('region', { name: strings['pane.b'] })).toBeInTheDocument();
     expect(fromTo()).toBeNull();
     // A 1100 px window with the sidebar open, or the Ask dock: about 860 px of page region.
@@ -58,9 +58,30 @@ describe('files pane mode', () => {
     expect(screen.getByRole('region', { name: strings['pane.b'] })).toBeInTheDocument();
   });
 
+  for (const k of ['a', 'b'] as const) {
+    it(`a window made narrower under New folder keeps the dialog and the typed name (pane ${k.toUpperCase()}); From / To comes once it is closed`, async () => {
+      mainWidth = 1400;
+      const at = encodeURIComponent('/home/ada');
+      await renderPage(page, { path: `/files?files=old&a=atlas.00a1&ap=${at}&b=atlas.00a1&bp=${at}` });
+      const pane = await screen.findByRole('region', { name: strings[`pane.${k}`] }, { timeout: 30_000 });
+      await within(pane).findByRole('row', { name: /notes\.txt/ }, { timeout: 30_000 });
+      await userEvent.click(within(pane).getByRole('button', { name: strings['action.newFolder'] }));
+      const field = within(await screen.findByRole('dialog')).getByRole('textbox', { name: strings['name.label'] });
+      await userEvent.type(field, 'drafts');
+      resize(860);
+      // The same field, not a new one: nothing typed is lost.
+      expect(within(screen.getByRole('dialog')).getByRole('textbox', { name: strings['name.label'] })).toBe(field);
+      expect(field).toHaveValue('drafts');
+      await userEvent.clear(field);
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await waitFor(() => expect(fromTo()).not.toBeNull());
+    }, 60_000);
+  }
+
   it('keeps the panes toggle where two panes do not fit side by side: Two panes stays chosen and shows From / To', async () => {
     mainWidth = 860;
-    await renderPage(page, { path: '/files?a=atlas.00a1&b=atlas.00a1' });
+    await renderPage(page, { path: '/files?files=old&a=atlas.00a1&b=atlas.00a1' });
     expect(fromTo()).not.toBeNull();
     const two = await screen.findByRole('radio', { name: strings['view.two'] });
     expect(two).toHaveAttribute('aria-checked', 'true');
@@ -74,7 +95,7 @@ describe('files pane mode', () => {
     // Just above the two-pane width: the panes share 860 px, so each pane's 420 px allows 49-51 %, not 25-75 %.
     mainWidth = 940;
     slotWidth = 430;
-    await renderPage(page, { path: '/files?a=atlas.00a1&b=atlas.00a1' }); // a link naming pane B opens two
+    await renderPage(page, { path: '/files?files=old&a=atlas.00a1&b=atlas.00a1' }); // a link naming pane B opens two
     const split = await screen.findByRole('separator', { name: strings['split.label'] });
     expect(split).toHaveAttribute('aria-valuemin', '49');
     expect(split).toHaveAttribute('aria-valuemax', '51');

@@ -1,0 +1,24 @@
+/* The Files tab: where its parts stand. The look is the kit's. Kit tokens only; logical properties. */
+.tab {
+  container: bot-files / inline-size;
+  min-inline-size: 0;
+}
+
+.one,
+.parts,
+.lead,
+.rest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-section);
+  align-content: start;
+  min-inline-size: 0;
+}
+
+/* On a wide pane the folders and what was sent stand beside what was made, so they are in sight however long that list is. */
+@container bot-files (width >= 1200px) {
+  .parts {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}

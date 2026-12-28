@@ -70,7 +70,7 @@ export const allow: PageAllow = {
     'options/ShellRow.tsx overlay:board-options-panel': 8, // Dynamic or helper-composed text in this region is opaque to static counting.
     'parts/ProgramView.tsx overlay:board-pick-another': 14, // Scoped to this overlay by its literal overlayId.
     'parts/RestartDialog.tsx overlay:board-restart-terminal': 1, // Scoped to this overlay by its literal overlayId.
-    'view.tsx': 36, // Dynamic or helper-composed text in this region is opaque to static counting. 35 -> 36: a new conversation's box keeps its words through a function of its own.
+    'view.tsx': 37, // Dynamic or helper-composed text in this region is opaque to static counting. 35 -> 36: a new conversation's box keeps its words through a function of its own. 36 -> 37: "Send again", the button the kit hands to a stopped turn's own part (SignInTurn `again`), no other text
   },
   'layout.landmark': {
     'parts/Picker.tsx': 1,

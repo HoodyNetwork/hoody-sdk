@@ -58,7 +58,11 @@ describe('the whole tree', () => {
   // (a terminal draws its own command palette), and so is the panel beside a Bot's conversation (pane .inspector: Details
   // and the Feed, only drawn in a browser), which reaches out to the pane's own edges. A Bot's rows and its address (link .rows, .setup) pull into the gap under
   // their card's head, which a terminal keeps. A settings card's head band (.settingsSectionHead) fills its card's padding on
-  // the web; the terminal draws that head itself (Layouts.term, TermSection).
+  // the web; the terminal draws that head itself (Layouts.term, TermSection). The thinking level under the chosen model (ModelRows
+  // .level) pulls its button's plate into the row's own space above and below; a terminal button has no plate, so its line keeps a row.
+  // The example page's grip (gallery .railGrip) takes no room of its own on the web; a terminal draws no grip, so there an empty
+  // box stays above the example's slim line (the kit's own example page only, no page of the Hub).
+  // Home's open computer (stage .shelf, .peek: the drawings that stand on the card's edge) is the web's; a terminal never loads it.
   test('exactly these classes carry a clamped negative block margin', () => {
     const clamped = new Set<string>();
     for (const w of ['narrow', 'medium', 'wide'])
@@ -68,10 +72,12 @@ describe('the whole tree', () => {
       'kit/agent/Conversation.module.css#input',
       'kit/data/DataTable.module.css#cardBottom',
       'kit/forms/FormSection.module.css#docked',
+      'kit/gallery/gallery.module.css#railGrip',
       'kit/layouts/Layouts.module.css#settingsSectionBody',
       'kit/layouts/Layouts.module.css#settingsSectionHead',
       'kit/layouts/Layouts.module.css#settingsWide',
       'kit/layouts/anatomy/anatomy.module.css#part',
+      'kit/pickers/ModelRows.module.css#level',
       'kit/widgets/AgentHint.module.css#tabs',
       'pages/apps/launch/launch.module.css#fade',
       'pages/board/parts/board.module.css#formFoot',
@@ -79,6 +85,8 @@ describe('the whole tree', () => {
       'pages/bots/parts/link.module.css#rows',
       'pages/bots/parts/link.module.css#setup',
       'pages/bots/parts/pane.module.css#inspector',
+      'pages/home/stage/stage.module.css#peek',
+      'pages/home/stage/stage.module.css#shelf',
       'pages/scripts/new/Flow.module.css#lead',
       'shell/CommandPalette.module.css#guide',
       'standalone/FirstRun.module.css#labelAction',

@@ -1,10 +1,15 @@
 // Upload reviews the plan, follows the batch and keeps uncertain uploads available for a read-only check.
 import { Band, Button, Dialog, formatBytes, IconButton, ItemList, Outcome, RadioGroup, Row, RowNote, Spinner, Stack, TextButton, useIsPhone, useStrings } from '@kit';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { uploadBlocks, useCanChange, useFolder, useHeldOn, useUploadsOn, type FilesComputer, type HeldUpload } from './data';
 import { displayName, joinPath, partsOf } from './logic';
+import { useInFrame } from './places/frame';
+import { useWriteOff } from './places/off';
+import transferStrings from './Transfer.strings.en.json';
 import { MAX_UNKNOWN, planOf, sendName, type Choice, type PlanRow } from './upload';
-import { forgetItems, forgetNote, useBatch, useBatches, useCheckNotes, useUpload, type Batch, type Item } from './uploadRun';
+import { batchEnd, forgetItems, forgetNote, setBackground, useBatch, useBatches, useCheckNotes, useUpload, type Batch, type Item } from './uploadRun';
+import { ResultBand } from './reach/reach';
+import reachStrings from './reach/strings.en.json';
 import strings from './Upload.strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
@@ -103,11 +108,17 @@ function progressOf(b: Batch) {
 }
 
 /** The Upload dialog: the plan, then the batch it started. `taken`: the names the folder lists now. `folders`: how many folders
- *  were dropped with the files; they are not sent, and the plan says so. */
-export function UploadDialog({ c, folder, files, folders = 0, onClose }: { c: FilesComputer; folder: string; files: readonly File[]; folders?: number; onClose: () => void }) {
+ *  were dropped with the files; they are not sent, and the plan says so. `onOpenFolder`: goes to the folder the files went into,
+ *  given only when that is not the one shown (a drop on a folder's row). */
+export function UploadDialog({ c, folder, files, folders = 0, onOpenFolder, onClose }: { c: FilesComputer; folder: string; files: readonly File[]; folders?: number; onOpenFolder?: (() => void) | undefined; onClose: () => void }) {
   const t = useStrings(strings);
+  const tr = useStrings(reachStrings);
   const up = useUpload();
   const canChange = useCanChange();
+  // Beside the places list the dialog says which computer the files go to, whole path and all, and stops when nothing may go there.
+  const framed = useInFrame();
+  const tw = useStrings(transferStrings);
+  const off = useWriteOff(c)(folder);
   // The names the folder holds now (the folder shown, or the folder a drop on its row named): the plan waits for them.
   const listing = useFolder(c, folder, true);
   const entries = listing.isError ? undefined : listing.data?.entries;
@@ -132,19 +143,26 @@ export function UploadDialog({ c, folder, files, folders = 0, onClose }: { c: Fi
   };
   const live = useBatches(c.id).filter((b) => b.folder === folder).at(-1);
   const shown = batch ?? (starting ? live : undefined);
+  // This dialog gone while its batch still runs (closed, or the page went on): the page says how it ended.
+  const out = shown?.phase === 'running' ? shown.id : null;
+  const last = useRef(out);
+  useEffect(() => { last.current = out; }, [out]);
+  useEffect(() => () => { if (last.current !== null) setBackground(last.current, true); }, []);
 
   if (shown) {
     const running = shown.phase === 'running';
     const p = progressOf(shown);
+    // Closed once it ended, the person has read here what was not uploaded: the page's band does not say it again.
+    const close = () => { onClose(); if (!running) forgetItems(shown.id, ['refused', 'taken']); };
+    const leads = !running && onOpenFolder && shown.items.some((x) => x.state === 'done');
     return (
       <Dialog centered overlayId="files-upload-progress"
         isOpen
-        // Closed once it ended, the person has read here what was not uploaded: the page's band does not say it again.
-        onOpenChange={(open) => { if (!open) { onClose(); if (!running) forgetItems(shown.id, ['refused', 'taken']); } }}
+        onOpenChange={(open) => { if (!open) close(); }}
         title={t('title', { folder: where })}
         size="lg"
         cancelLabel={t('close')}
-        {...(running ? { primaryLabel: t('cancel'), primaryVariant: 'secondary' as const, primaryChip: false, onPrimary: () => up.cancel(shown.id) } : {})}
+        {...(running ? { primaryLabel: t('cancel'), primaryVariant: 'secondary' as const, primaryChip: false, onPrimary: () => up.cancel(shown.id) } : leads ? { primaryLabel: tr('browse'), primaryIcon: 'files' as const, onPrimary: () => { close(); onOpenFolder(); } } : {})}
       >
         <Stack>
           {running
@@ -164,7 +182,7 @@ export function UploadDialog({ c, folder, files, folders = 0, onClose }: { c: Fi
   }
 
   const onlyFolders = folders > 0 && !files.length;
-  const problem = listing.isError ? t('problem.unlisted') : onlyFolders ? t('bad.folders') : plan.problem ? t(`problem.${plan.problem}`) : null;
+  const problem = off ?? (listing.isError ? t('problem.unlisted') : onlyFolders ? t('bad.folders') : plan.problem ? t(`problem.${plan.problem}`) : null);
   return (
     <Dialog centered overlayId="files-upload"
       isOpen
@@ -178,6 +196,7 @@ export function UploadDialog({ c, folder, files, folders = 0, onClose }: { c: Fi
       busy={starting}
     >
       <Stack>
+        {framed ? <RowNote>{tw('where', { computer: c.name, path: displayName(folder) })}</RowNote> : null}
         <p>{t('summary', { count: files.length, bytes: formatBytes(plan.bytes) })}{bad ? ` ${t('bad.count', { count: bad })}` : ''}</p>
         {problem ? <Band tone="warn" size="table" /* noDetails: a limit of the plan, nothing was sent */>{problem}</Band> : null}
         {folders > 0 && !onlyFolders ? <RowNote>{t('bad.folders')}</RowNote> : null}
@@ -217,6 +236,7 @@ export function HeldUploads({ c }: { c: FilesComputer }) {
   const canChange = useCanChange();
   // While another change on the computer is out or may have gone through, Continue would be refused: it is off and says so.
   const waits = useHeldOn(c.id).length > 0 || held.some(uploadBlocks);
+  const offIn = useWriteOff(c);
   const lines: ReactNode[] = [];
   for (const b of mine) {
     if (b.phase === 'running') {
@@ -225,18 +245,23 @@ export function HeldUploads({ c }: { c: FilesComputer }) {
     }
   }
   for (const h of held) lines.push(<HeldUploadLine key={`held:${h.hold.id}`} c={c} held={h} />);
-  for (const b of mine) {
+  const ends = mine.map((b, i) => ({ b, end: batchEnd(b, mine.slice(i + 1)) }));
+  for (const { b, end: { left } } of ends) {
     // Files this tab did not send, with nothing held for them (the hold went): Continue sends them.
-    const left = b.items.filter((x) => x.state === 'notSent' && x.code !== 'NOT_PICKED').length;
-    if (b.phase === 'running' || !left || held.some((h) => h.meta?.batch === b.id)) continue;
-    lines.push(<Band key={`left:${b.id}`} tone="warn" size="table" /* noDetails: files this tab never sent; there is no rejection */ actions={canChange ? <TextButton isDisabled={waits} disabledReason={t('result.overlap', { computer: c.name })} onPress={() => void up.resume(c, b.id)}>{t('continue')}</TextButton> : undefined} onDismiss={() => forgetItems(b.id, ['notSent'])}>{t('held.paused', { count: left, folder: folderName(c, b.folder) })}</Band>);
+    if (!left || held.some((h) => h.meta?.batch === b.id)) continue;
+    lines.push(<Band key={`left:${b.id}`} tone="warn" size="table" /* noDetails: files this tab never sent; there is no rejection */ actions={canChange ? <TextButton isDisabled={waits || offIn(b.folder) !== null} disabledReason={offIn(b.folder) ?? t('result.overlap', { computer: c.name })} onPress={() => void up.resume(c, b.id)}>{t('continue')}</TextButton> : undefined} onDismiss={() => forgetItems(b.id, ['notSent'])}>{t('held.paused', { count: left, folder: folderName(c, b.folder) })}</Band>);
+  }
+  // What a batch that ended with no dialog over it uploaded, into which folder, with the way there (as the dialog's own end has).
+  for (const { b, end: { done } } of ends) {
+    if (!done) continue;
+    const words = [t('title', { folder: folderName(c, b.folder) }), t('result.done', { count: done })].join(': ');
+    lines.push(<ResultBand key={`done:${b.id}`} computer={c} path={b.folder} tone="ok" words={words} onDismiss={() => setBackground(b.id, false)} />);
   }
   // Files the computer did not take, for a person who closed the dialog while the upload ran; not one a later upload put there.
-  for (const [i, b] of mine.entries()) {
-    const since = new Set(mine.slice(i + 1).flatMap((l) => l.items.filter((x) => x.state === 'done').map((x) => joinPath(l.folder, x.as))));
+  for (const { b, end } of ends) {
     for (const why of ['refused', 'taken'] as const) {
-      const names = b.items.filter((x) => x.state === why && !since.has(joinPath(b.folder, x.as))).map((x) => displayName(joinPath(b.folder, x.as)));
-      if (b.phase === 'running' || !names.length) continue;
+      const names = end[why].map((x) => displayName(joinPath(b.folder, x.as)));
+      if (!names.length) continue;
       const more = names.length - NAMED;
       const said = [`${t(ROW_KEY[why])} (${names.slice(0, NAMED).join(', ')})`, more > 0 ? t('rows.more', { count: more }) : ''].join(' ').trim();
       lines.push(<Band key={`${why}:${b.id}`} tone="warn" size="table" onDismiss={() => forgetItems(b.id, [why])} /* noDetails: the row's own words, as in the dialog; the batch keeps no rejection */>{said}</Band>);
@@ -256,6 +281,7 @@ function HeldUploadLine({ c, held }: { c: FilesComputer; held: HeldUpload }) {
   const mine = useBatches(c.id);
   const canChange = useCanChange();
   const waits = useHeldOn(c.id).length > 0;
+  const off = useWriteOff(c)(held.meta?.folder ?? '/');
   // The Stop tracking question belongs to the hold it was opened on (this send, this version of its record): when
   // another tab's Check again or Continue moves the record under the open question, the question is dropped, never
   // answered for the newer state (AGENTS.md "Attempts bind to their target"). The person asks again on what shows now.
@@ -302,7 +328,7 @@ function HeldUploadLine({ c, held }: { c: FilesComputer; held: HeldUpload }) {
         /* noDetails: the batch's own words say what is where; there is no rejection object to show */
         actions={(
           <>
-            {canChange && leftHere && m.files.length < MAX_UNKNOWN ? <TextButton isDisabled={waits} disabledReason={t('result.overlap', { computer: c.name })} onPress={() => void up.resume(c, m.batch)}>{t('continue')}</TextButton> : null}
+            {canChange && leftHere && m.files.length < MAX_UNKNOWN ? <TextButton isDisabled={waits || off !== null} disabledReason={off ?? t('result.overlap', { computer: c.name })} onPress={() => void up.resume(c, m.batch)}>{t('continue')}</TextButton> : null}
             {m.files.length
               ? <TextButton onPress={() => setStopping(true)}>{t('stop')}</TextButton>
               /* Only files never sent: nothing may have gone through, so no warning is needed to stop remembering them. */

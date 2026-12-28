@@ -98,5 +98,6 @@
   "row.unread": "Conectado. {{computer}} não conseguiu informar quais modelos estão prontos.",
   "row.look": "Verificar de novo",
   "row.why.unread": "Este computador não informou se pode usar o {{name}}. Pressione para verificar de novo.",
-  "row.why.none": "O agente deste computador ainda não oferece o {{name}}."
+  "row.why.missing": "O programa do {{name}} ainda não está instalado neste computador.",
+  "row.why.none":"O agente deste computador ainda não oferece o {{name}}."
 }

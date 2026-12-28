@@ -121,8 +121,8 @@ beforeEach(() => {
 
 async function openDrawer() {
   const r = await renderPage(page, { state: 'many' });
-  await userEvent.click(await screen.findByRole('button', { name: 'New program' }));
-  const dlg = await screen.findByRole('dialog', { name: 'New program' });
+  await userEvent.click(await screen.findByRole('button', { name: 'Keep a program running' }));
+  const dlg = await screen.findByRole('dialog', { name: 'Keep a program running' });
   return { r, dlg };
 }
 async function fill(dlg: HTMLElement, o: { name?: string; command?: string }) {
@@ -279,7 +279,7 @@ describe('New program: the send holds every field', () => {
     expect(w.adds[0]?.body).not.toHaveProperty('sandbox');
     w.extra.push({ id: 21, name: 'my-app', status: 'stopped', states_known: true, hoody_kit: false, instances: [] });
     answer({ status: 200, body: { success: true, program: { id: 21, name: 'my-app', command: 'node server.js' } } });
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New program' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Keep a program running' })).toBeNull());
     expect(w.adds).toHaveLength(1);
   });
 

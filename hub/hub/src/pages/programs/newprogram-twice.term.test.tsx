@@ -32,14 +32,14 @@ test('two enters, one run', async () => {
   await s.keys.press('enter');
   await s.settle();
   expect(s.frame).toContain(np['np.mode']);
-  // How it runs: from Keep it to Run once (the choice sits before Name).
+  // How it runs: from Keep it to Run once (the choice sits after Name, Command and Run as).
   await tabTo(NAME);
-  for (let i = 0; i < 10 && focused() !== KEEP && focused() !== ONCE; i++) await s.keys.press('tab', { shift: true });
+  for (let i = 0; i < 10 && focused() !== KEEP && focused() !== ONCE; i++) await s.keys.press('tab');
   if (focused() === KEEP) await s.keys.press('down');
   if (focused() !== ONCE) await s.keys.press('right');
   expect(focused()).toBe(ONCE);
   await s.keys.press('space');
-  await tabTo(COMMAND);
+  await tabTo(COMMAND, true);
   await s.keys.type('sleep 30');
   const before = defaultAdds.length;
   // Both line ends in ONE chunk of input, as a terminal delivers a fast double press.

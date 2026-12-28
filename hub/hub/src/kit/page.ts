@@ -2,8 +2,9 @@
 // definePage({...}); the app discovers the manifests by glob, so no central list is ever edited.
 // Router, sidebar, command palette, Home widgets, Guide topics, the dev page filter and the shots
 // runner all read these fields.
-import type { ComponentType, FunctionComponent } from 'react';
+import type { ComponentType, FunctionComponent, ReactNode } from 'react';
 import type { IconName } from './icons';
+import type { PageArtName } from './layouts/PageArt';
 import type { StringKey, StringTable } from './strings';
 
 /** canvas: the page fills the content area edge to edge with no header row (Board; the shell drops
@@ -76,6 +77,18 @@ export interface PageQuestionsAside {
   load: () => Promise<{ default: FunctionComponent<QuestionsAsideProps>; Form: FunctionComponent<Omit<QuestionsAsideProps, 'onOpen'> & { onClose: () => void }> }>;
 }
 
+/** What the host of a tile view gives it. */
+export interface TileViewProps {
+  /** The contributing page's own key for the thing. */
+  target: string;
+  /** Called by a view one can choose in: what it shows now, in the words of `target`. */
+  onTarget?: (target: string) => void;
+  /** A button of the host's, at the end of the view's own first line. */
+  end?: ReactNode;
+  /** The place for the view's menu in the host's head, null until it is drawn. Left out, the menu stands in the view. */
+  menuAt?: HTMLElement | null;
+}
+
 /** A view of one of the page's things another page can show in a tile (a Bot on the Board). The
  * host page holds only the target string it was given (the contributing page's own key for the thing) and renders the
  * view by it; it never imports the page. */
@@ -84,15 +97,16 @@ export interface PageTileView<S extends StringTable> {
   id: string;
   /** What the view shows, e.g. "Bot". */
   title: Key<S>;
-  /** Lazy. Its default export renders the thing named by `target`, and says so itself when that thing is gone. A view one can
-   *  choose in tells its host by `onTarget` what it shows now, in the words of `target`. */
-  load: () => Promise<{ default: ComponentType<{ target: string; onTarget?: (target: string) => void }> }>;
+  /** Lazy. Its default export renders the thing named by `target`, and says so itself when that thing is gone. */
+  load: () => Promise<{ default: ComponentType<TileViewProps> }>;
 }
 
 /** A count a page reads for its left-menu item (the Board's programs). */
 export interface NavCount {
-  /** Shown when above 0 (99+ past 99). A page's reader may return more fields for its own use; the shell reads only this and `items`. */
+  /** Shown when above 0 (99+ past 99). A page's reader may return more fields for its own use; the shell reads only this, `lines` and `items`. */
   readonly total: number;
+  /** What is counted, in a few short lines already in words: they stand under the count's sentence (`tip`) in the item's tooltip. */
+  readonly lines?: readonly string[];
   /** The page's own named things a person may type the name of in Jump to (the Board's named Boards): the name as the
    *  person gave it and the Hub route that opens it (the page's path, or below it). The reader holds them already:
    *  listing them reads nothing. Left out or empty: none. */
@@ -128,6 +142,25 @@ export interface PageSearchHide {
   load: () => Promise<{ default: () => SearchHide | null }>;
 }
 
+/** One thing a page finds for the words typed in Jump to (an app of the computer shown): its name in a sentence that says
+ *  what the row does, and the Hub route it leads to. Going there changes nothing by itself. */
+export interface SearchFound {
+  readonly id: string;
+  readonly label: string;
+  readonly to: string;
+  /** Its own mark, else the page's. */
+  readonly icon?: IconName;
+  /** Where it is (the computer's name), under the label. */
+  readonly where?: string;
+}
+
+/** Where a page's finds come from. The shell loads it on its own (never the page) while text is typed in Jump to, and
+ *  adds nothing while it loads, if it fails or throws, and while it answers null. */
+export interface PageSearchFind {
+  /** Lazy. Its default export is a hook: a few finds for the typed text, best first, following the page's own context. */
+  load: () => Promise<{ default: (query: string) => readonly SearchFound[] | null }>;
+}
+
 /** The page's view does not draw the deep entry with this tail now (`hide` absent or null: it draws them all). */
 export function hidesTail(hide: SearchHide | null | undefined, tail: string): boolean {
   if (!hide) return false;
@@ -160,12 +193,17 @@ export interface PageManifest<S extends StringTable = StringTable> {
   description?: string;
   /** `webOnly`: the terminal's menu leaves the page out (it could only say where to open it); Jump to finds it there too.
    *  `tag`: string key of one short word right after the label in the menu ("BETA"), a part of the row's name; the page
-   *  draws the same word after its own title. */
-  nav?: { group: NavGroup; order: number; icon: IconName; label: Key<S>; tag?: Key<S>; webOnly?: true };
+   *  draws the same word after its own title. `tagTip`: what the word means, the row's tooltip and the page's own. */
+  nav?: { group: NavGroup; order: number; icon: IconName; label: Key<S>; tag?: Key<S>; tagTip?: Key<S>; webOnly?: true };
+  /** The drawn object before the page's title (kit/layouts/PageArt.tsx): the head shows it by itself. Left out: not drawn yet
+   *  (app/conformance.headart.test.ts lists those pages). */
+  art?: PageArtName;
   /** A count on the page's left-menu item (needs `nav`). */
   navCount?: PageNavCount<S>;
   /** The places of the deep search index its view leaves out in some states (a suspended account, no computer). */
   searchHide?: PageSearchHide;
+  /** Things of its own that Jump to finds by the typed words (the computer's apps). */
+  searchFind?: PageSearchFind;
   layout: PageLayout;
   /** The page's screens (the page path and the sub-paths below it), read with matchScreen. The anatomy rule
    *  (layout.screens) asks every manifest for them; a view parses no sub-path by hand. */
@@ -193,8 +231,9 @@ export interface PageManifest<S extends StringTable = StringTable> {
   questionsAside?: PageQuestionsAside;
   /** Search values that name the computers this page shows, for a page that can show another one than the chosen computer
    *  (Files' panes). While the address carries one, the page is about the computer they name, or about none that is sure:
-   *  two different ones, or a value that names no listed computer (a Bot). */
-  computerParams?: readonly string[];
+   *  two different ones, or a value that names no listed computer (a Bot). `id`: the value beside a handle that holds the
+   *  exact computer id; while the address has it, it alone names the computer (two computers may share a handle). */
+  computerParams?: readonly (string | { readonly handle: string; readonly id: string })[];
   tileViews?: readonly PageTileView<S>[];
   /** The whole page cannot be drawn in the terminal Hub: there the shell draws the kit Handoff block (the page's title,
    *  this reason, Open/Copy/QR for the same route on the web) instead of loading the view. The web ignores it. `reason`
@@ -218,6 +257,7 @@ export function definePage<const S extends StringTable>(manifest: PageManifest<S
   const named = [
     manifest.nav?.label,
     manifest.nav?.tag,
+    manifest.nav?.tagTip,
     ...(manifest.commands ?? []).map((c) => c.label),
     ...(manifest.widgets ?? []).map((w) => w.title),
     ...(manifest.guide ?? []).flatMap((g) => [g.title, g.body]),
@@ -238,6 +278,7 @@ export function definePage<const S extends StringTable>(manifest: PageManifest<S
     if (text(reason) === '' || (what !== undefined && text(what) === '')) throw new Error(`definePage(${manifest.id}): bad handoff (a reason key with text is required)`);
   }
   if (manifest.searchHide && typeof manifest.searchHide.load !== 'function') throw new Error(`definePage(${manifest.id}): bad searchHide`);
+  if (manifest.searchFind && typeof manifest.searchFind.load !== 'function') throw new Error(`definePage(${manifest.id}): bad searchFind`);
   if (manifest.questionsAside && typeof manifest.questionsAside.load !== 'function') throw new Error(`definePage(${manifest.id}): bad questionsAside`);
   return Object.freeze(manifest) as unknown as PageManifest;
 }

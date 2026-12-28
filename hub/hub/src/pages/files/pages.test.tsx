@@ -15,9 +15,9 @@ beforeEach(() => { resetFiles(); });
 describe('files: a realm with more than 100 computers', () => {
   it('a link to a computer on page 2 of the list opens its folder', async () => {
     await renderPage(page, { path: '/files?a=atlas.00a1&ap=%2Fsrv', state: 'pages' });
-    const a = await paneA();
-    expect(await within(a).findByText('app', {}, { timeout: 5000 })).toBeTruthy();
-    expect(within(a).queryByText(strings['pick.unknown'])).toBeNull();
+    // The pane is drawn anew beside the list of places once the computer is known.
+    expect(await screen.findByText('app', {}, { timeout: 5000 })).toBeTruthy();
+    expect(within(await paneA()).queryByText(strings['pick.unknown'])).toBeNull();
   });
 
   it('a link to a computer on no page, once every page is in: not found yet (never gone), the list is read in parts, Check again', async () => {

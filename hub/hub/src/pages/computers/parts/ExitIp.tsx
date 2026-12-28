@@ -17,11 +17,12 @@ import { EXIT_LOCK, DOCS_EXIT, DOCS_VPN, SCHEMES, isScheme, proxyLabel, viaOf, v
 export { EXIT_LOCK, SCHEMES, exitStateOf, proxyLabel, viaOf, looksLocal, validHost, validPort, formProblem, formReady, upstreamLine, setProved, clearProved, exitTable, useExitGlance } from './ExitIp.pure';
 export type { Scheme, ExitState, ExitForm, FormProblem, SetVars, ClearVars, ExitGlance } from './ExitIp.pure';
 import type { Scheme, ExitState, ExitForm, SetVars, ClearVars } from './ExitIp.pure';
-import { AnatomySection, Band, ChoiceCards, ComputerPicker, SR_ONLY, ConfirmDialog, Drawer, ComputerReads, FormFooter, HeldBand, Icon, Link, Outcome, Notice, PickerField, SecretInput, Select, Skeleton, Stack, Tag, TextField, Why, useComputerChoice, useStrings, useWipeOn, type OutcomeLike } from '@kit';
+import { AnatomySection, Band, Beside, ChoiceCards, ComputerPicker, SR_ONLY, ConfirmDialog, Drawer, ComputerReads, FormFooter, HeldBand, Icon, Link, Outcome, Notice, PickerField, SecretInput, Select, Skeleton, Stack, Tag, TextField, Why, useComputerChoice, useStrings, useWipeOn, type OutcomeLike } from '@kit';
 import { useEffect, useState, type ReactNode } from 'react';
 import { subjectOf, useComputers } from '../data';
 import { bucket, withoutKit } from '../logic';
 import type { Computer } from '../types';
+import { useNewComputer } from '../beside';
 import { proxyUrl } from './ConnectProxy';
 import type { NoInternetHandle } from './NoInternet.logic';
 import { useHeldChangeOf, useRunner } from './runner';
@@ -120,6 +121,7 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
   };
   const canOpen = canWrite && !locked && !!st && st.kind !== 'unknown';
   const viaTarget = others.find((x) => x.id === viaPick);
+  const adding = useNewComputer(setViaPick, true, (id) => others.some((x) => x.id === id));
   // Disable internet blocks outgoing connections only, with Internet access's own question; it sends nothing to the
   // exit, so the exit chosen stays set and applies again once internet access is allowed.
   const canBlock = !!noInternet && noInternet.state === 'off' && noInternet.canChange;
@@ -257,6 +259,7 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
         size="md" height="fit"
         dirty={fields}
         busy={set.busy || clear.busy}
+        {...(set.busy || clear.busy ? {} : { guardParams: ['sel', 'tab'] })}
         footer={
           <FormFooter
             dirty={ready}
@@ -302,12 +305,13 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
                   <Stack gap={2}>
                     {lastLogin ? <QuietNote>{t('exit.form.replaceLogin')}</QuietNote> : null}
                     {/* The kit's computer picker: each row shows its state, place (city · server) and flag. */}
-                    <PickerField label={t('exit.computer.label')} description={t('exit.computer.rules', { name: c.name, other: viaTarget?.name ?? t('exit.computer.that') })}>
+                    <PickerField label={t('exit.computer.label')} description={adding.waits ?? t('exit.computer.rules', { name: c.name, other: viaTarget?.name ?? t('exit.computer.that') })}>
                       <ComputerPicker
                         label={t('exit.computer.label')}
                         computers={others.map((x) => choiceOf({ ...x, city: x.server?.city, country: x.server?.country }))}
                         value={viaPick}
-                        onChange={setViaPick}
+                        onChange={(id) => { adding.drop(); setViaPick(id); }}
+                        add={adding.add}
                       />
                     </PickerField>
                     <QuietNote>
@@ -385,6 +389,7 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
           ) : null}
         </div>
       </Drawer>
+      <Beside panel={adding.panel} />
       <ConfirmDialog overlayId="computers-exit-ip-clear"
         isOpen={eligible && asking}
         onOpenChange={(o) => !o && setAsking(false)}

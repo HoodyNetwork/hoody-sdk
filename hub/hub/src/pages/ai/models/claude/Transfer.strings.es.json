@@ -6,7 +6,7 @@
   "login.subtitle": "El archivo se copia tal cual y solo su propietario puede leerlo. Verás qué cambia antes de que se escriba nada.",
   "login.subject": "la copia del inicio de sesión a {{to}}",
   "files.row": "Configuración en otras computadoras",
-  "files.help": "Copia la configuración, los agentes, los comandos y las habilidades de Claude a otra computadora de este reino. Los inicios de sesión y los chats nunca se copian.",
+  "files.help": "Copia la configuración, los agentes, los comandos y las habilidades de Claude a otra computadora de este reino. El archivo de inicio de sesión y los chats no se copian. Una clave escrita en un archivo de configuración, un hook o una habilidad también se copia.",
   "files.open": "Copiar configuración…",
   "files.title": "Copiar configuración de Claude",
   "files.subtitle": "Hasta 200 archivos y 8 MiB. Tú eliges qué archivos existentes se reemplazan.",

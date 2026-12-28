@@ -1,7 +1,5 @@
-// Tabs toolbarRow (the Board strip): a bar that shares its row with toolbar controls. The tabs stand on the
-// line, --sp-2 taller than the controls; each tab and the before/after slots keep --sp-2 under them, so the open tab's
-// label and the slots sit on the controls' line; a grey tab adds its lift less a border, so its label sits there too.
-// Off by default.
+// Tabs toolbarRow (the Board strip): a bar that shares its row with toolbar controls. Tabs, slots and controls are one
+// height on one line; the row draws the line under itself. Off by default.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render } from '@testing-library/react';
@@ -25,16 +23,20 @@ describe('Tabs toolbarRow', () => {
     expect(bar()).toBeNull();
   });
 
-  it('the strip is the controls height plus --sp-2; tabs and slots keep --sp-2 under them', () => {
-    const list = rule('.bar[data-toolbar-row] .list');
-    expect(list).toMatch(/height: calc\(var\(--tabs-h\) \+ var\(--sp-2\)\);/);
-    expect(list).toContain('padding-block-end: var(--sp-2);');
-    expect(rule('.bar[data-toolbar-row] .tabMenu,\n.bar[data-toolbar-row] .more,\n.bar[data-toolbar-row]:not([data-stacked]) .end')).toContain('padding-block-end: var(--sp-2);');
-    const line = rule('.bar[data-toolbar-row] .tab[data-selected]::after');
-    expect(line).toContain('inset-block-end: calc(-1 * var(--sp-2));');
-    expect(line).toContain('border-block-end: var(--bw-2) solid var(--hx-selected-bar);');
-    expect(rule('.tab[data-selected]')).toContain('var(--hx-selected-bar)');
-    // The plain bar keeps its own height.
+  it('the tabs are exactly as high as the controls, the underline is their lower edge, and the bar draws no line', () => {
+    expect(rule('.bar[data-toolbar-row]')).toContain('box-shadow: none;');
+    // Nothing else is drawn differently in such a row: no lift, no second underline. (The other three are forced colours', below.)
+    expect(css.match(/\n\.bar\[data-toolbar-row\]/g)).toHaveLength(1);
+    expect(css.match(/\.bar\[data-toolbar-row\]/g)).toHaveLength(4);
+    expect(rule('.tab[data-selected]')).toContain('box-shadow: inset 0 calc(-1 * var(--bw-2)) 0 var(--hx-selected-bar);');
     expect(rule('.list')).toMatch(/height: var\(--tabs-h\);/);
+  });
+
+  it('forced colours drop shadows: there the open tab\'s underline is a border, and the bar draws no line of its own', () => {
+    const forced = css.slice(css.indexOf('@media (forced-colors: active)'), css.indexOf('/* Touch: a tab'));
+    expect(forced).toMatch(/\.bar\[data-toolbar-row\] \.list \{\s*border-block-end: 0;/);
+    expect(forced).toMatch(/\.bar\[data-toolbar-row\] \.tab\[data-selected\] \{\s*border-block-end: var\(--bw-2\) solid canvastext;/);
+    // The outline of a focused open tab lies inside that border, not over it.
+    expect(forced).toMatch(/\.bar\[data-toolbar-row\] \.tab\[data-selected\] \{[^}]*outline-offset: calc\(-2 \* var\(--bw-2\)\);/);
   });
 });

@@ -155,7 +155,7 @@ const withEndpoint = (rev: string | null, readDelayMs?: number) => ({
 });
 
 // The gateway at the computer-binding contract (session protocol 3 + the four ask capabilities): the settings chat opens only on it.
-const versionBase = { session_protocol_version: 3, capabilities: [...['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding'].map((name) => ({ name, supported: true, available: true })), { name: 'provider_oauth_device', supported: true, available: true }, { name: 'jev_realm_settings', supported: true, available: true }, { name: 'acp_default', supported: true, available: true }] };
+const versionBase = { session_protocol_version: 3, capabilities: [...['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding'].map((name) => ({ name, supported: true, available: true })), { name: 'provider_oauth_device', supported: true, available: true }, { name: 'jev_realm_settings', supported: true, available: true }, { name: 'acp_default', supported: true, available: true }, { name: 'session_effort', supported: true, available: true }] };
 
 /** Google's program as a current agent lists it where nobody has used it yet: always there, not installed. */
 const googleRow = { name: 'antigravity', installed: false, install_state: 'missing_binary', logged_in: 'unknown', enabled: false, startable: false };
