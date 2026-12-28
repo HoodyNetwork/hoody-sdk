@@ -1,4 +1,4 @@
-> _**SDK skill · `pipe` namespace** · ~13,541 tokens · hoody-sdk v1.0.9_
+> _**SDK skill · `pipe` namespace** · ~13,635 tokens · hoody-sdk v1.0.10_
 
 # `pipe` — Zero-storage streaming HTTP transfers
 
@@ -99,6 +99,7 @@ An invalid value falls back to the page's default. Capture and picking a file al
 Open `getPageUrl('video', name)` (or `<kit>/api/v1/pipe/<name>?video`) in the browser first, then give the encoder's stream to `ps.send(name, stream)` and await its `done`.
 
 - WebM (VP8, VP9, AV1) and fragmented MP4 play while they arrive; an ordinary MP4 only once it has all arrived, at most 256 MB; MPEG-TS plays in VLC or mpv, not in the browser. With sound use `-c:a libvorbis`: Chromium does not play ffmpeg's default Opus sound while it streams.
+- A video file, live for several viewers: `ffmpeg -re -i film.mp4 -c:v libvpx -deadline realtime -cpu-used 8 -b:v 2M -c:a libvorbis -f webm -` in place of the screen (`-re` sends at playing speed), into `ps.send(name, stream, { live: true })`. Give the person the viewer link `<kit>/api/v1/pipe/<name>?video&live=1` under the computer's full address, never one with `localhost`.
 - The desktop of a person's own Linux machine is mostly display `:0`. When ffmpeg fails at once (a wrong display number), the empty transfer still counts as complete: read what ffmpeg says.
 - A media player (`mpv "<the same URL>"`) gets the raw stream; start it before the sender. For a browser and a player together use 2 receivers everywhere (workflow 2).
 - In a browser, `PipeMedia.shareScreen`, `shareWebcam` and `shareAudio({ microphone, systemAudio, n })` capture and send; viewers open `session.url`. They need a browser that can upload a stream (Chromium-based; `PipeMedia.isSupported()`), else they throw before asking for a camera. `session.done` rejects with `PipeTransferError` when it failed (nobody joined in 5 minutes, every viewer left, idle, network), and more than 16 MiB waiting to be sent ends it too. `session.pause()` holds until `session.resume()`. Watching a live camera or screen in Firefox works only without sound.

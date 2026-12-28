@@ -1,4 +1,4 @@
-> _**CLI skill · `pipe` namespace** · ~5,026 tokens · hoody-sdk v1.0.9_
+> _**CLI skill · `pipe` namespace** · ~5,124 tokens · hoody-sdk v1.0.10_
 
 # `pipe` — Zero-storage streaming HTTP transfers
 
@@ -118,6 +118,7 @@ ffmpeg -f x11grab -video_size 1280x800 -i :10 -c:v libvpx-vp9 -deadline realtime
 ```
 
 - WebM (VP8, VP9, AV1) and fragmented MP4 play while they arrive; an ordinary MP4 only once it has all arrived, at most 256 MB; MPEG-TS plays in VLC or mpv, not in the browser. With sound use `-c:a libvorbis`: Chromium does not play ffmpeg's default Opus sound while it streams.
+- A video file, live for several viewers: `ffmpeg -re -i film.mp4 -c:v libvpx -deadline realtime -cpu-used 8 -b:v 2M -c:a libvorbis -f webm -` in place of the screen (`-re` sends at playing speed), into `hoody --computer "$C" pipe send "$NAME" - --live`. Give the person the viewer link `<kit>/api/v1/pipe/<name>?video&live=1` under the computer's full address, never one with `localhost`.
 - The desktop of a person's own Linux machine is mostly display `:0`. When ffmpeg fails at once (a wrong display number), the empty transfer still counts as complete: read what ffmpeg says.
 - A media player (`mpv "<the same URL>"`) gets the raw stream; start it before the sender. For a browser and a player together use 2 receivers everywhere (workflow 2).
 

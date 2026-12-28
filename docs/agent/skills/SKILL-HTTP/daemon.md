@@ -1,4 +1,4 @@
-> _**HTTP skill · `daemon` namespace** · ~10,731 tokens · hoody-sdk v1.0.9_
+> _**HTTP skill · `daemon` namespace** · ~11,202 tokens · hoody-sdk v1.0.10_
 
 # `daemon` — supervised programs: start, restart, logs
 
@@ -39,7 +39,7 @@ These workflows are complete. "Quirks & gotchas" is only for sandbox rules, webh
 
 ### 1. Keep a program or web server running
 
-**Who can open it:** anyone who has the port's URL, with no password, unless an access rule says otherwise. If it is not meant for everyone with the link, do workflow 2 first.
+**Who can open it:** anyone who has the port's URL, with no password, unless an access rule says otherwise. **A page or an app that people use:** first read `SKILL-HTTP.md § User-hosted services`, "An app that people use": how it works, how it looks, and the login for the owner's page before the first start. If somebody else gets this URL and it is not meant for everyone with the link, do workflow 2 first.
 
 Serve only a folder that holds nothing but what visitors may see, never `~`, `/home/user`, `/` or a folder with keys or `.env` files. Otherwise make one with plain `mkdir /home/user/site`, copy the files in, and copy them again after each change. If `mkdir` says that the folder exists, take a new name in every line below.
 
@@ -72,24 +72,25 @@ curl -sS "$KIT/api/v1/daemon/programs/$ID/logs?type=stderr&lines=200" | jq -r .l
 
 ### 2. Put a password on the port first
 
-Access rules belong to the computer, not to the program: change them only on the person's explicit yes to this exposure and its scope. **From then on every `http` port of the computer asks for a password, and this one opens only the ports you list**: list all that these visitors need, e.g. `[3000,3001]`. Look first what else runs (`GET /api/v1/system/ports`): a site that must stay open to everybody needs a group of its own, `api` skill, workflow 2, step a. Terminal, files and the agent stay open to whoever has their address. The same group name would replace a group that is there: the block stops then, so take another name in every line. Rules by address or token: `api`.
+Access rules belong to the computer, not to the program: show first which other sites this closes, and wait for the yes. **From then on every `http` port of the computer asks for a password, and this one opens only the ports you list**: list all that these visitors need, e.g. `[3000,3001]`. Look first what else runs (`GET /api/v1/system/ports`): a site that must stay open to everybody needs a group of its own, `api` skill, workflow 2, step a. Terminal, files and the agent stay open to whoever has their address. The same group name would replace a group that is there: the block stops then, so take another name in every line. Rules by address or token: `api`.
 
 ```bash
 PERM="https://api.hoody.com/api/v1/computers/$C/proxy/permissions"; AUTH="Authorization: Bearer $TOKEN"
-PW=$(openssl rand -hex 16)
+PW=$(openssl rand -hex 16); L="$HOME/web-guests.login"      # the login goes into this file, which must be new
+(umask 077; set -C; echo "guest:$PW" > "$L") &&
 V=$(curl -sS "$PERM" -H "$AUTH" |
   jq -er '.data | if .groups["web-guests"] then error("web-guests is in use") else .file_version end') &&
 V=$(curl -sS -X PUT "$PERM/groups/web-guests/password" -H "$AUTH" -H "If-Match: file:v$V" -H 'Content-Type: application/json' \
   -d "{\"username\":\"guest\",\"password\":\"$PW\",\"salt\":\"$(openssl rand -hex 8)\"}" | jq -er .data.file_version) &&
 curl -sS --fail-with-body -o /dev/null -X PUT "$PERM/permissions/web-guests" -H "$AUTH" -H "If-Match: file:v$V" \
   -H 'Content-Type: application/json' -d '{"program":"http","access":[3000]}' &&
-echo "user guest, password $PW"
+echo "the login is in $L" || exit 1      # run this block as a script: it ends here when a step was refused
 URL="https://${P}-${C}-http-3000.${N}.computers.hoody.com"   # the old rules still count for about 10 to 20 seconds: wait for the 401
 for i in $(seq 30); do S=$(curl -s -o /dev/null -w '%{http_code}' "$URL"); [ "$S" = 401 ] && break; sleep 2; done
 echo "$S"
 ```
 
-- **Start the program only after you saw the 401** (workflow 1; its address check then needs the login: `curl -u "guest:$PW" …`). Until then the port is open.
+- **Start the program only after you saw the 401** (workflow 1; its address check then needs the login: `curl -u "guest:$PW" …`). Until then the port is open. The login goes into a private file, not into the chat: name the file.
 - A program that serves TLS itself (`https-8443`) needs the same rule for `https`.
 - `412`: someone changed the rules in between. Read the version again and repeat the call that failed.
 
@@ -120,10 +121,16 @@ curl -sS "$KIT/api/v1/daemon/programs/edit/$ID" -H 'Content-Type: application/js
 - Switch off and keep the definition: `POST $KIT/api/v1/daemon/programs/$ID/disable`; back on: `POST $KIT/api/v1/daemon/programs/$ID/enable`, then the start of workflow 1. A disabled program refuses to start.
 - Start at boot, on or off: `{"boot":true}` or `{"boot":false}` to the edit address above.
 - Limit its memory: `{"sandbox":{"process":{"max_memory":"512M"}}}` to the edit address above. It replaces the whole stored sandbox: read `GET $KIT/api/v1/daemon/programs/$ID/sandbox` first and send every restriction in `configured` again. Not for a program that runs as root or has a screen (workflow 6). More limits: "Sandbox" in Quirks.
-- **Remove for good**, only a program you made or the person named: `POST $KIT/api/v1/daemon/programs/remove/$ID`. It stops the program and deletes its definition with environment, sandbox and webhooks; the log files stay.
+- **"Take it offline", "pause", "turn off", "stop"** mean switch off, not delete, and at once: switch the public address off (`PATCH /api/v1/addresses/{id}` with `{"enabled":false}`; an alias: `PATCH /api/v1/proxy/aliases/{id}/state` with `{"enabled":false}`) and disable the program as above. The address, its name, the settings, the files, the data and a Bot stay. Say the words that switch it on again, and whether that has to wait (`api`, workflow 15: the number of changes).
+- **"Fix it", "Update it", "Deploy it":** find the cause or read the release notes, make a copy to go back to, test beside the live version where you can, then change it. If the new version doesn't answer, go back by yourself and say so. The proof is the thing that failed, tried again. Would something break or have to stop? Keep the old version running beside the new one, and say so.
+- **A big new part of something that is online** ends as a trial with a link: "Put it live" is the next wish. A small change ("We're closed on Sundays") is done at once; entries that are there stay, and you name those it touches. Going back to the last version of a site needs no yes when both versions stay.
+- **"Delete my app"** means its program, its public address, its data and its schedules. Show them as a list, the data with its size and what exists nowhere else (commits that aren't on GitHub, drafts), ask about a Bot that was made for it, and wait for the yes. The computer, other programs and everything on GitHub or in a cloud storage stay. Afterwards show that it is gone.
+- **Remove for good**, after the yes to that list: `POST $KIT/api/v1/daemon/programs/remove/$ID`. It stops the program and deletes its definition with environment, sandbox and webhooks; the log files stay.
 - **Never stop, change or delete a program with `hoody_kit` true**: these are the computer's own Hoody programs, terminal, files and this daemon's tools depend on them, and a Bot's daemon tool refuses it (`kit_protected`).
 
 ### 4. Run a command once and read its output
+
+**Never start a long job twice.** Look in the list below first whether it runs already, also when the answer to your start got lost.
 
 ```bash
 KIT="https://${P}-${C}-daemon-1.${N}.computers.hoody.com"
@@ -151,7 +158,6 @@ while :; do
   esac; sleep 60
 done      # then status and logs as above
 ```
-Was the answer to the start itself lost? Look for its `name` in the list before you start it again, or it runs twice.
 
 - It runs once, even when it fails (unless you set `autorestart`), until it ends or you stop it, also after your session ends; a restart of the computer or of the daemon ends it. To cap its time: `"ttl":600` (seconds, up to 10 s late).
 - **Read the exit code within 10 minutes of its end**: after that the id answers 404. The output stays on the computer: `/hoody/storage/hoody-daemon/logs/<temporary_id>/stdout.log` and `stderr.log`. For a long job let the command `echo` its result as well. **"Tell me when it is finished":** let the command send it, with single quotes inside the double ones: `sh -c "if python3 /home/user/job.py; then hoody notifications send --display-id 1 --summary 'job ok'; else hoody notifications send --display-id 1 --summary 'job failed'; exit 1; fi"` (without the `exit 1` a failed job would end with exit code 0); page `notifications` says how it reaches a phone.
@@ -224,11 +230,9 @@ Give it an unused `terminal_id` from 1 to 1600 (`"terminal_id":200` in the add b
 
 | Error | Meaning | What to do |
 |---|---|---|
-| `is already in use by ID` | The name is taken | Change that program if it is yours, else another name |
 | `Program with ID 7 is disabled` | It is switched off | `POST /api/v1/daemon/programs/{id}/enable` first |
 | `Port parameter required for port-range programs` | Start needs one port | Give a port of its range |
 | `required to stop port-range program instances` | Stop needs one port or all | Example 3 |
-| `port_param requires port_range` | A port switch without a range | Leave both out for an ordinary server |
 | `Timeout waiting for program to start` | Not running, or its ready port does not accept yet | Read the status and the stderr log; a slow program may still come up |
 | `program exited before accepting connections` | It ended before its ready port opened | Read the stderr log |
 | `saved but NOT applied`, `configuration was NOT applied` | Stored, but the program may be down or on the old settings | Read the status, fix the cause, send the change again |
@@ -266,12 +270,12 @@ curl -sS --fail-with-body -o /dev/null "$KIT/api/v1/daemon/programs/edit/$ID" -H
 
 ### 2. Reset the program list to the defaults, with a copy first
 
-**Only when the person asked for a reset.** It stops every program and deletes every one that was added or changed, with its environment, sandbox and webhooks. Only the copy brings them back, one `POST /api/v1/daemon/programs/add` each. The copy holds the environment values: keep it private. A success answer does not mean that every default program started: check the list.
+**It stops every program and deletes every one that was added or changed,** with its environment, sandbox and webhooks. Show the person that list and wait for the yes, also when they asked for a reset. Only the copy brings them back, one `POST /api/v1/daemon/programs/add` each. The copy holds the environment values: keep it private. A success answer does not mean that every default program started: check the list.
 
 ```bash
 B=/home/user/programs-backup-$(date +%s).json
 (umask 077; curl -sf "$KIT/api/v1/daemon/programs" > "$B") && jq -e '.programs | length' "$B" && echo "copy in $B"
-# The reset: only when the person asked for it and the line above printed the copy's name.
+# The reset: only after the yes to that list, and when the line above printed the copy's name.
 # curl -sS -X POST "$KIT/api/v1/daemon/programs/reset"
 ```
 

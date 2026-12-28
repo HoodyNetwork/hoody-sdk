@@ -1,4 +1,4 @@
-> _**routing manifest (full INDEX with routing-hints appendix, on-demand)** · ~5,077 tokens · hoody-sdk v1.0.9_
+> _**routing manifest (full INDEX with routing-hints appendix, on-demand)** · ~5,090 tokens · hoody-sdk v1.0.10_
 
 # Hoody — index
 
@@ -43,8 +43,9 @@ rules, domains, mail, billing** have no page of their own: they are on `api`. **
   needed to "expose" it. Access rules and the computer's own Hoody ports
   still apply. If the user asks "how do I reach my app on port N from the
   internet?", the answer is that URL, checked first (§ Give a checked link in `SKILL-HTTP.md`). To
-  protect it (password, IP, JWT) → `api` (`computers.proxy`); for a friendly name,
-  which protects nothing → `api` (`proxy.aliases`). Use `tunnel` for traffic
+  protect it (password, IP, JWT) → `api` (`computers.proxy`); for a short public address,
+  which protects nothing → `api` (`addresses`), and only where none can be made
+  `proxy.aliases`. Use `tunnel` for traffic
   between **their laptop** and the computer: EXPOSE a laptop HTTP service to
   the world through the computer, or PULL a laptop TCP service, such as a
   local database, onto the computer's loopback. Do not use it for something

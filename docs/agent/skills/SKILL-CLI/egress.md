@@ -1,4 +1,4 @@
-> _**CLI skill · `egress` namespace** · ~2,635 tokens · hoody-sdk v1.0.9_
+> _**CLI skill · `egress` namespace** · ~2,635 tokens · hoody-sdk v1.0.10_
 
 # `egress` — the computer's outbound HTTP proxy
 

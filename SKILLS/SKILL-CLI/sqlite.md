@@ -1,4 +1,4 @@
-> _**CLI skill · `sqlite` namespace** · ~5,210 tokens · hoody-sdk v1.0.9_
+> _**CLI skill · `sqlite` namespace** · ~5,290 tokens · hoody-sdk v1.0.10_
 
 # `sqlite` — SQLite HTTP API
 
@@ -18,7 +18,7 @@ Blobs → `files`, supervisors → `daemon`, notebooks → `notes`, control-plan
 
 ## Prerequisites
 
-- Absolute paths outside `/hoody/databases` are accepted on a standard computer, and the kit runs as root, so whoever has the kit URL can read and change every database on the computer, unless the computer's proxy rules ask for a credential. A database created here belongs to root: a program that runs as `user` cannot open it, so let that program create the file itself and name that file's full path here.
+- Absolute paths outside `/hoody/databases` are accepted on a standard computer, and the kit runs as root, so whoever has the kit URL can read and change every database on the computer, unless the computer's proxy rules ask for a credential. A login inside your app does not change that: before real people's data goes in, close the tools (`SKILL-CLI.md`, "How to gate", "Close the tools, open nothing wider").
 
 ## Capability URL
 
@@ -99,7 +99,7 @@ JSON is compared as a value (spacing and key order do not matter), but numbers a
 H=$(hoody kv history list config --db "$DB" --limit 10 -o json) || exit 1      # newest first
 jq -c '.operations[] | {n: .op_number, op: .operation.op, new: (.operation.raw_new_value // "" | @base64d)}' <<<"$H"
 HEAD=$(jq -r '.operations[0].op_number' <<<"$H"); TOKEN=$(jq -r '.preview_token // empty' <<<"$H")
-# Only when the person asked for it, and after a look at the list. Here the last 2 changes:
+# Only after the person's yes to what gets lost, from the list. Here the last 2 changes:
 # hoody kv rollback config --db "$DB" --steps 2 --expected-head "$HEAD" ${TOKEN:+--preview-token "$TOKEN"} && hoody kv get config --db "$DB"
 ```
 
@@ -114,7 +114,7 @@ T=$(date -d '2026-12-24 18:00 UTC' +%s)
 hoody kv get config --db "$DB" --at-timestamp "$T"                                          # one key at that time
 hoody kv table snapshots compare --db "$DB" --from "$T" --to "$(date +%s)"                  # what changed since
 PV=$(hoody kv table rollback --preview --db "$DB" --to-timestamp "$T" -o json) && echo "$PV"      # --keys a,b or --exclude-keys a,b for a part
-# Only when the person asked for it, with the same time and keys as the preview:
+# Only after the person's yes to that preview, with the same time and keys:
 # hoody kv table rollback --db "$DB" --to-timestamp "$T" --preview-token "$(jq -r .preview_token <<<"$PV")" -y
 ```
 
@@ -138,14 +138,14 @@ In the answer of the read, `results` holds `null` for a missing key, `{content_t
 hoody db maintenance run --db "$DB" --op vacuum_into --dest-path /hoody/databases/shop-backup.db -o json      # a copy; 409: that file exists already, take another name
 hoody db maintenance run --db "$DB" --op quick_check -o json      # result "ok": not damaged
 hoody db list --dir /hoody/databases      # which ones there are
-# Only when the person asked for it, back up first. Replaces ALL that is in the database with the copy:
-# hoody db maintenance run --db "$DB" --op restore --src-path /hoody/databases/shop-backup.db -o json
+# Back up first, say what came since the copy, and wait for the yes. Replaces ALL that is in the database with the copy:
+# hoody db maintenance run --db "$DB" --op restore --src-path /hoody/databases/shop-backup.db -y -o json
 # No undo:
 # hoody db delete --db "$DB" -y
 ```
 
-- **The delete has no undo.** It removes the file and its `-wal`, `-shm` and `-journal` files: only a database you made or the person named.
-- **A restore loses everything written since the copy was made.** Do not copy a file over a database in use instead: it is not read consistently.
+- **The delete has no undo.** It removes the file and its `-wal`, `-shm` and `-journal` files: show its name, size and age and wait for the yes, also for a database you made.
+- **A restore loses everything written since the copy was made.** "Go back to my last backup": name what came since then and would disappear, wait for the yes, and keep the present database as a copy under another name. Several backups: let the person choose. "Check my backup": restore it into a new database beside the live one and compare the two. Do not copy a file over a database in use instead: it is not read consistently.
 - Check with `quick_check` as above, not with a `PRAGMA` sent as SQL: on a database with a full-text index that one can report damage where there is none.
 
 ## Quirks & gotchas
@@ -192,7 +192,7 @@ hoody db list --dir /hoody/databases      # which ones there are
 | `hoody db history list` | read | Get query history | `sqlite.history.list` | `hoody db history list --db <db> --limit 100 --offset 0` |
 | `hoody db history stats` | read | Get history statistics | `sqlite.history.getStats` | `hoody db history stats --db <db> --timeout 30` |
 | `hoody db list` | read | List the databases in a directory | `sqlite.databases.list` | `hoody db list --dir /hoody/databases --timeout 30` |
-| `hoody db maintenance run` | write | Run a maintenance operation on a database | `sqlite.databases.runMaintenance` | `hoody db maintenance run --db /hoody/databases/app.db --timeout 30 --dest-path /hoody/databases/backup.db --op wal_checkpoint_truncate` |
+| `hoody db maintenance run` | write | Run a maintenance operation on a database | `sqlite.databases.runMaintenance` | `hoody db maintenance run --db /hoody/databases/app.db --timeout 30 --dest-path /hoody/databases/backup.db --op vacuum_into` |
 | `hoody db open` | action | Open the SQLite kit studio in your browser |  | `hoody db open` |
 | `hoody db readonly query` | read | Execute shareable SQL query | `sqlite.sql.queryReadOnly` | `hoody db readonly query --db <db> --sql 'SELECT 1' --timeout 30` |
 | `hoody db transactions run` | action | Execute SQL transaction | `sqlite.sql.runTransaction` | `hoody db transactions run --db /hoody/databases/app.db --create-db-if-missing --timeout 30 --transaction @transaction.json` |

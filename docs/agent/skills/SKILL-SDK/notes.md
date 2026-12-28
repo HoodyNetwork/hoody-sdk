@@ -1,4 +1,4 @@
-> _**SDK skill · `notes` namespace** · ~25,428 tokens · hoody-sdk v1.0.9_
+> _**SDK skill · `notes` namespace** · ~28,831 tokens · hoody-sdk v1.0.10_
 
 # `notes` — Collaborative notebooks, hierarchical nodes, documents, databases
 
@@ -19,8 +19,8 @@ SQL/KV → `sqlite`, computer fs → `files`, desktop notifs → `notifications`
 - **To add a note, create a page in a notebook you already have; do not create a notebook for it.** Your default notebook (the `notebookId` from `notes.whoami`) and every new notebook start with a `Home` section; in an older notebook it may have been renamed or deleted, so then use any section you can edit. The commands are in workflow 1.
 - **Answer with the command or call the request asks for.** `notes.whoami`, `notebooks.list` and `nodes.list` are lookups, not required first steps: run one only when an id is missing, when this page asks for it, or to see whether a create, update or delete with an unknown outcome went through (for example, a list before you retry a create).
 - `notebookId` on every notebook-scoped call (identity and notebook list/create take none), as the first argument. A request that names no notebook means your default notebook; its id is `data.notebookId` from `client.notes.whoami()`, so call that only when you do not already have the id. Without a Bearer token or export ticket, identity comes from the `?username=` / `?role=` query parameters on each request (default username `user`, default role `owner`). The first request for a username adds that user to the computer's single shared default notebook (`Hoody Notes`); every query-identity user joins that same notebook, so it is not private. A readonly default notebook takes no new usernames: they get role `none` (see Quirks).
-- `notebooks.delete` removes a whole notebook with all its pages, comments, files and members, for good: only the notebook the person named (workflow 7).
-- The HTTP API honours `X-Idempotency-Key` on node create, record create, document append, collaborator add, reactions and interactions. Notebook create, comment create and version create ignore it, so retrying those can create duplicates. Node create takes the key in its third argument, `nodes.create(nbId, body, { idempotencyKey: key })`; without one the SDK sends a fresh key per call, so its own retries are safe but a rerun of your code is not. Record create takes it in its fourth argument, the options: `records.create(nbId, dbId, body, { idempotencyKey: key })`. `document.append` takes it as `options.idempotencyKey`, but the SDK does not create one for you: pass a stable key of your own and reuse it when you repeat the same append (a call without a key adds the content again if you rerun it). Export `ticket` is HTML-export-only.
+- `notebooks.delete` removes a whole notebook with all its pages, comments, files and members, for good: show what is in it and wait for the yes (workflow 7).
+- The HTTP API honours `X-Idempotency-Key` on notebook create, node create, record create, document append, collaborator add, reactions and interactions. Comment create and version create ignore it, so retrying those can create duplicates. Node create takes the key in its third argument, `nodes.create(nbId, body, { idempotencyKey: key })`; without one the SDK sends a fresh key per call, so its own retries are safe but a rerun of your code is not. Record create takes it in its fourth argument, the options: `records.create(nbId, dbId, body, { idempotencyKey: key })`. `document.append` takes it as `options.idempotencyKey`, but the SDK does not create one for you: pass a stable key of your own and reuse it when you repeat the same append (a call without a key adds the content again if you rerun it). Export `ticket` is HTML-export-only.
 - **Writing a document needs editor-or-admin role on the node** — `document.set`/`document.update`/`document.append` reject viewers and read-only collaborators with `403`. Documents attach only to `page` and `record` nodes; `message`/`channel`/`database` nodes do not support documents.
 
 ## Capability URL
@@ -99,7 +99,7 @@ await client.notes.records.create(nbId, dbId, { name: 'Kim', fields: { f_city: {
 ```
 
 - Read: `client.notes.records.listAll(nbId, dbId)` walks all pages (`records.list` takes `page` and `count`, at most 100), or `client.notes.records.search(nbId, dbId, { q: 'Lyon' })`. Filter and sort: Example 6.
-- Change some values of one record: `client.notes.records.update(nbId, dbId, recordId, { fields: { f_age: { type: 'number', value: 42 } } })`. Remove it, for good: `client.notes.records.delete(nbId, dbId, recordId)`.
+- Change some values of one record: `client.notes.records.update(nbId, dbId, recordId, { fields: { f_age: { type: 'number', value: 42 } } })`. Remove it, after a yes (workflow 7): `client.notes.records.delete(nbId, dbId, recordId)`.
 
 ### 4. Bring back an older version of a page
 
@@ -131,7 +131,7 @@ The role is `viewer` (reads), `collaborator`, `editor` (writes) or `admin`. An i
 
 ### 7. Delete a page, a table or a notebook
 
-Deleting is for good and takes everything underneath with it. When the person names the node by its id, delete it without asking again; when they give only a description, a search result or "everything under", ask which ones. If the id could be the `Home` section of the default notebook, look first with `nodes.get`, and ask if it is or you cannot tell.
+Deleting takes everything underneath with it. A page, folder, database, record or file goes to the trash for 30 days: the answer says `trashed: true`, and until `expiresAt` `client.notes.trash.restore(nbId, nodeId)` brings it back. Its ID stays taken there: a new node with the same ID gets `409 node_in_trash`. Sections, channels, messages, database views and a whole notebook are deleted for good. A computer that was not restarted since the update still has an older Notes without a trash: everything is deleted for good there, and the answer has no `trashed`. Promise the trash only after `GET /api/v1/notes/capabilities` lists `trash` in `features`. Look first with `nodes.get`, say which node it is and what goes with it, and wait for the yes, also when the person gave its id. Several fit their description: ask which ones. Never the `Home` section of the default notebook by mistake: say so if it is that one or you cannot tell.
 
 ```typescript
 await client.notes.nodes.delete(nbId, pageId);
@@ -154,13 +154,13 @@ Several notebooks with that name: ask which one.
 - **Columns of a table.** To add or change a column with `nodes.update`, send the full `fields` map, each column whole. Notes merges the map by column id: a column you leave out stays, and one sent as `null` is removed. A computer with an older Notes deletes the columns you leave out and answers `null` with 400. Rename a page, a table or a section: `nodes.update(nbId, id, { attributes: { name } })`. `nodes.update` cannot move a node: a `parentId` you send is ignored, and the answer is a success all the same. Page with `page`/`count` on `records.list` (count max 100). `records.listIterator` and `records.listAll` walk those pages for you (they advance `page` and size pages with `count`).
 - **Sharing, comments and versions.** The steps to share are in workflow 5. Managing node collaborators needs admin permission. A collaborator who is not yet a member of that notebook is refused with `404 user_not_found`. Inviting users needs the notebook owner or an admin (anyone else gets `403 user_invite_no_access`), so a node admin without that notebook role asks one of them to invite the person first. `collaborators.add` on a page, database or other node answers `400 bad_request` (`This node type does not support collaborators.`). A `guest` added only to a channel still gets `403` there: add them to the section that holds the channel first. `comments.create` (top-level, anchored, or reply); `comments.update` / `comments.delete` / `comments.resolve` accept optional `expectedVersion` for optimistic concurrency (`comments.resolve` needs its 4th argument all the same: pass `{}` without a version). Re-anchoring a thread (`comments.setAnchor`) is off by default and answers `409` (`Comment re-anchor is disabled.`): leave the comment there. Deleting a comment deletes every reply under it, other people's too, so delete it and create it again on another block only when it has no replies or the person asks for it. `versions.restore` saves the document it replaces as a new version.
 - **Upload a file (TUS).** The `fileId` is an input, not something the upload returns. First create the file node yourself: `nodes.create` with `type: 'file'` (without an `id`, the kit gives the node a file id, which ends in `18`, the only shape the upload routes accept; an `id` you pass yourself must be 22 lowercase hex chars + `'18'`), `parentId` (a node where you have editor rights), and `attributes: { subtype: 'image'|'video'|'audio'|'pdf'|'other', name, originalName, mimeType, extension: '' or '.ext', size, version: <22 lowercase hex chars> + '03', status: 0 }`. Only that node's creator can upload to it. Then run the TUS calls on that id. Send `Tus-Resumable: 1.0.0` on every one of them (POST, PATCH, HEAD and DELETE). Once the request reaches TUS validation, a missing or empty header is refused with `412`, and any other value with `400` (`file_upload_invalid_request` where a body is returned). On `…/files/{fileId}/tus`: create the upload with `POST` and an `Upload-Length` equal to the file node's `size` in bytes (a different or deferred length is refused with `400 file_size_mismatch`), send chunks with `PATCH` plus `Upload-Offset` and `Content-Type: application/offset+octet-stream`, check the resume offset with `HEAD`, or cancel with `DELETE`. Download with `files.download`. `files.upload(notebookId, data, { parentId, name })` does the whole sequence: it creates the file node with a valid `…18` id, sends the bytes over TUS and resolves once the file is ready. If it rejects after the node exists, `files.resumeUpload(notebookId, fileId, data)` continues from the offset the server holds (the id comes from the `onFileId` option or `err.fileId`), and `files.uploads.cancel(notebookId, fileId, { tusResumable: '1.0.0' })` abandons the upload (the options argument is required). A result with `alreadyUploaded: true` means the file was already recorded: the final response was lost, or another caller finished it. The helpers reject with `code` `NOTES_UPLOAD_LENGTH_MISMATCH`, `NOTES_UPLOAD_SIZE_MISMATCH`, `NOTES_UPLOAD_NOT_READY` or `NOTES_UPLOAD_NOT_A_FILE`; server refusals surface as `ApiError` with the notes code. `files.download` takes `(notebookId, fileId)`, notebook id first.
-- **Use the real block `type` strings and the `attrs` key — a value the kit cannot repair stores silently but renders blank.** The valid block types are: `paragraph`, `heading1`/`heading2`/`heading3`, `blockquote`, `bulletList`, `listItem`, `orderedList`, `taskList`, `taskItem`, `codeBlock`, `horizontalRule`, `table`/`tableRow`/`tableHeader`/`tableCell`, `page`, `file`, `folder`, `tempFile`, `drawing`, `grid`, plus the editor-extension blocks `embed` and `database` (an embedded database view) and inline `mention`/`hardBreak`. There is NO `code`, `bullet_list_item`, or `quote` type, and block attributes live under `attrs` (NOT `props`); code language is `attrs.language`, a task's done-state is `attrs.checked`. `document.set` and `document.update` repair the unambiguous mistakes before validating: known type aliases (`code`, `quote`, `bullet_list_item`, `numbered_list_item`, `h1`, …) become the real type, with flat list items wrapped in a list, and `props` becomes `attrs` when the block has no `attrs`. Other write paths skip this repair, and it leaves anything ambiguous alone (an unknown type, a bare `list_item`). The block schema is loose (`type:z.string()`, `attrs:z.record`), so an unrepaired bad `type`/`props` is accepted with `200` and stored — the block is validated on the way in, but the ORIGINAL object is what gets written, so the junk key persists — the editor then has no renderer for it and the block shows blank. (A later full rewrite that omits the bad key reconciles it away.)
-- **Container blocks hold NO direct text — their text lives in a CHILD `paragraph` block.** This holds for `listItem`, `taskItem`, `blockquote`, `tableCell` and `tableHeader`. `document.set`/`document.update` move text found directly on a container block with no children into a new child paragraph, but text on a container block that already has children is left there and renders empty. The nesting is in Example 0.
+- **Use the real block `type` strings and the `attrs` key — the kit repairs what has one clear meaning and refuses the rest.** The valid block types are: `paragraph`, `heading1`/`heading2`/`heading3`, `blockquote`, `bulletList`, `listItem`, `orderedList`, `taskList`, `taskItem`, `codeBlock`, `horizontalRule`, `table`/`tableRow`/`tableHeader`/`tableCell`, `page`, `file`, `folder`, `tempFile`, `drawing`, `grid`, plus the editor-extension blocks `embed` and `database` (an embedded database view) and inline `mention`/`hardBreak`. There is NO `code`, `bullet_list_item`, or `quote` type, and block attributes live under `attrs` (NOT `props`); code language is `attrs.language`, a task's done-state is `attrs.checked`. `document.set` and `document.update` repair the unambiguous mistakes before validating: known type aliases (`code`, `quote`, `bullet_list_item`, `numbered_list_item`, `h1`, …) become the real type, with flat list items wrapped in a list, and `props` becomes `attrs` when the block has no `attrs`. The answer names what was changed in `repairs`, and in `unsure` a text, address or ticked task that was not found again: look at the result then. Anything without one clear meaning, such as an unknown type or a `parentId` that is not in the document, is refused with `400`: nothing is stored, and `problems` names each block and what to send instead. `document.append` checks the same way. An older Notes stored such a block with `200`, and it shows blank there. `client.notes.document.repair(nbId, nodeId, { dryRun: true })` looks at a stored page.
+- **Container blocks hold NO direct text — their text lives in a CHILD `paragraph` block.** This holds for `listItem`, `taskItem`, `blockquote`, `tableCell` and `tableHeader`. `document.set`/`document.update` move text found directly on a container block with no children into a new child paragraph, and text on a container that already has children is repaired or refused like any other mistake: read `repairs` or `problems` in the answer. The nesting is in Example 0.
 - **Prefer `document.append` for adding content; it does NOT create the node.** It creates a missing document, but answers `404` if the node is absent and `400` for node types that do not support documents (only `page`/`record` do). It rejects client-supplied `id`/`parentId`/`index` and reserved `attrs` keys (`id`,`parentId`,`index`,`type`,`__proto__`,`constructor`,`prototype`), accepts only `{type:'text'}` leaves (no inline `mention`/image), the `{text}` form does NOT split newlines (one literal block), and it caps at 100 blocks / 512 KiB per call. Appendable types: `paragraph`, `heading1-3`, `codeBlock`, `horizontalRule` (containers and `file` are rejected); `horizontalRule` only in the `blocks` form, since the `{text}` form takes `paragraph`, `heading1-3` and `codeBlock` only.
 - **`document.set` has no block/byte cap** (only the Fastify 10 MB body limit) and requires the node to exist, creating the document if it has none; the 100-block / 512 KiB caps are append-only.
 - **A page needs a parent and a `name`** (workflow 1). The parent is a section or another page you can edit. With no `parentId` the kit answers `400 parent_required`: add the parent rather than creating a notebook. A `403 forbidden` is a real permission refusal (your role on the parent does not allow the create). The label is `name`; there is no `title` attribute, and a page without `name` is refused with `400 validation_error`, its `details` naming `/attributes/name`.
 - **`nodes.create` checks `attributes` against the type's schema and answers `400 validation_error` when they do not fit.** `details` lists each failing field as a JSON Pointer `path` (such as `/attributes/name` or `/attributes/fields`) with a `message`, the message names the same fields, and nothing is written. The check runs after the permission check, so a parent you cannot edit gives `403` whatever the attributes hold. An unknown type or a `parentId` that does not exist gives `400`; no `parentId` for a node that needs one gives `400 parent_required`. A section is root-only (a `parentId` gives `400 section_must_be_root`). When you create a section without `attributes.collaborators`, the server adds you as `admin`; a section collaborator map you send yourself must be a map of user ids to roles, or the create is a `400 validation_error` naming `/attributes/collaborators` (this shape is checked before the permission check), and it must name you as `admin`, or the create is a `403`.
-- **`notebooks.create` always makes a new, separate notebook; it is not how you add a note.** It takes only `name` (plus optional `description`/`avatar`) and no parent: a notebook is top-level. It ignores `X-Idempotency-Key`, and names are not unique, so a retry or a second call with the same name makes a duplicate. Run `notebooks.list` first and reuse a notebook that has the name.
+- **`notebooks.create` always makes a new, separate notebook; it is not how you add a note.** It takes only `name` (plus optional `description`/`avatar`) and no parent: a notebook is top-level. Names are not unique, so a second call with the same name makes a second notebook. To repeat a create after a lost answer, send the same idempotency key again. Run `notebooks.list` first and reuse a notebook that has the name.
 - Authentication re-anchors identity to the `notebookId` in the URL, so one bearer token reaches any notebook the username has joined.
 - Cross-client convergence is **mutation-stream-driven** via the `mutations.sync` route + WS feed: each mutation type (`type: 'document.update'`, `type: 'node.create'`, etc.) is dispatched server-side to a SQL-backed lib function. The document PUT (full overwrite) is a last-writer-wins overwrite of the same store. The document PATCH re-applies its merge to the current document when a concurrent write lands first, so two PATCHes that send different blocks both survive; two that send the same block id are last-writer-wins for that block, and a document PUT racing a PATCH still overwrites whatever it omits.
 - `notes.whoami` with `?username=&role=` (HTTP only: `notes.whoami()` takes no such options) does NOT create a per-user notebook: the first request for a username adds that user to the computer's single shared default notebook (`Hoody Notes`, seeded with starting content) with the role from that request (default `owner`), and notebook routes then use that stored role (role `none` is refused `403 notebook_no_access` on notebook-scoped routes, while `notes.whoami` itself still answers with role `none`). Query identity does not authenticate usernames, so a separate notebook alone does not keep content private from callers who can reach the kit. When that default notebook is readonly, a username it does not hold yet is not added: `notes.whoami` answers with role `none` and the default notebook's routes answer `403 notebook_no_access`; a username that is already a member keeps its stored role and can still read and export. The `username` and `role` query parameters are read by the identity hook on every route except `/health` and `/capabilities` but are not listed in the generated Reference; `ticket` is listed for the document export. The spec also declares all three as query security schemes (`notesIdentityUsername`, `notesIdentityRole`, `notesExportTicket`). Priority Bearer → `ticket` → `?username=&role=`. Only a notes Bearer token (base64url JSON with `userId`, `notebookId`, `username`, `role`) is read: one that decodes to a JSON object but is malformed returns `401` with no fallback, while a JWT, an opaque token or another scheme is ignored and resolution continues with `ticket` or the query identity. An export `ticket` is accepted only on the HTML document export (`GET …/document?output=html`); on any other route behind the hook, a non-empty `ticket` sent without a valid notes Bearer token is a `400`. **Without a notes Bearer token, requests default to username `user` (NOT to a previously seen `?username=alex` query)** — re-pass `?username=<name>` on every unauthenticated call, or attach a valid notes Bearer identity. Username lowercased `/^[a-zA-Z0-9_-]+$/` 1–32. `role` ∈ `owner|admin|collaborator|guest|none`; `none` → `notebook_no_access`.
@@ -173,7 +173,7 @@ Several notebooks with that name: ask which one.
 - `records.search` matches `q` as a substring against the record name and each field's stored JSON (`{"type":…,"value":…}`), type and `value` key included. So `text` can match a text field whatever its value, and `type` or `value` matches any record with a field. Use `records.list` filters for an exact field match.
 - Text filter operators in `records.list?filters=`: `is_equal_to` / `is_not_equal_to` / `contains` / `does_not_contain` / `starts_with` / `ends_with` / `is_empty` / `is_not_empty`. The bare `is` and `not_contains` are not supported operators; use `is_equal_to` and `does_not_contain`. A field filter that passes the schema but cannot be applied (an operator the field type does not support, an unknown field id, a value of an unsuitable type) is silently ignored; if no filters remain, the list comes back unfiltered. Malformed JSON, a non-array `filters` value and an entry that fails the filter schema return `400`.
 - The generated `files.uploads.writeChunk` sends one TUS chunk, but its response envelope hides the `Upload-Offset` header the next chunk needs, so use `files.upload` / `files.resumeUpload`, which track the offset.
-- `nodes.listRecent` (recently changed pages) is for notebook owners and admins; any other member gets `403 forbidden`.
+- `nodes.listRecent` (recently changed pages) is for every member of the notebook, who gets the pages they can open; `since` (a date with a time) leaves out older changes. An older Notes answers members who are not owners or admins with `403 forbidden` and ignores `since`.
 
 ## Common errors
 
@@ -315,8 +315,8 @@ await client.notes.document.append(nbId, pageId, {
 bulleted list, in one full-document write. Use PUT (not append) when you need
 container blocks or precise ordering. Warning: `document.set` OVERWRITES the whole document
 and keeps no copy: on a page that already has content, save a version first (workflow 2).
-Use the block types and nesting of Example 0: a wrong type that the kit cannot map is stored
-silently and renders blank.
+Use the block types and nesting of Example 0: a type that the kit cannot map is refused
+with `400`, and `problems` says what to send instead.
 
 ```typescript
 import { randomBytes } from 'crypto';
@@ -355,7 +355,7 @@ const doc = await client.notes.document.get(nbId, pageId);
 const blocks = (doc.data!.content as any).blocks;
 ```
 
-**Step 2 — mutate locally + PUT back.** Select the target block by its id (`B2` / `b2` from example 2) and leave every other block as it is; matching on `type` would also rewrite the paragraphs inside the list items. `index` orders a block among the children of the same parent only, by plain code-unit string comparison. The editor treats it as a fractional index, so give the block a key that sorts before its first sibling and is still a valid key: before `a0` that is `Zz`. An invalid key such as `_a0` is not stored as sent: a full-document PUT re-keys a sibling group that holds one when every sibling has a non-empty string `index` (fresh `a0`, `a1`, … in the current order, so the siblings' `index` values may change; read them back after the PUT); a block with a missing or empty `index` that is the only child of its parent gets `a0`, but a group of several blocks in which one has a missing or empty `index` is left as sent and the PUT is refused with `400`, and a PATCH that sends a new invalid index is refused with `400`.
+**Step 2 — mutate locally + PUT back.** Select the target block by its id (`B2` / `b2` from example 2) and leave every other block as it is; matching on `type` would also rewrite the paragraphs inside the list items. `index` orders a block among the children of the same parent only, by plain code-unit string comparison. The editor treats it as a fractional index, so give the block a key that sorts before its first sibling and is still a valid key: before `a0` that is `Zz`. An invalid or missing key is not stored as sent: the kit gives the block a place, or a new key to all siblings, and says so in `repairs`. Leave `index` out to put a block at the end, and read the document back before you use its `index` values again.
 
 ```typescript
 blocks[b2].index = 'Zz';   // sorts before the first sibling, a0
@@ -535,21 +535,24 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 **Services** (the ones the notes and examples above call most come first):
 
 - `client.notes`: whoami
-- `client.notes.document`: append, createExportTicket, exportBlock, get, set, update
-- `client.notes.nodes`: create, delete, get, list, listAll, listChildren, listChildrenAll, listChildrenIterator, listIterator, listRecent, markOpened, markSeen, resolve, update
+- `client.notes.document`: append, createExportTicket, exportBlock, get, repair, set, update
+- `client.notes.nodes`: create, delete, get, getTree, list, listAll, listChildren, listChildrenAll, listChildrenIterator, listIterator, listLinks, listLinksAll, listLinksIterator, listRecent, markOpened, markSeen, move, resolve, search, searchAll, searchIterator, update
 - `client.notes.records`: create, delete, get, list, listAll, listIterator, search, update
 - `client.notes.notebooks`: create, delete, export, get, list, update, exportStream
 - `client.notes.versions`: create, delete, get, list, listAll, listIterator, restore
 - `client.notes.files`: download, list, listAll, listIterator, classify, upload, resumeUpload
 - `client.notes.collaborators`: add, list, remove, setRole
 - `client.notes.members`: invite, setRole
+- `client.notes.trash`: delete, empty, list, listAll, listIterator, restore
 - `client.notes.avatars`: download, upload
+- `client.notes.changes`: stream
 - `client.notes.comments`: create, delete, list, listAll, listAnchors, listAnchorsAll, listAnchorsIterator, listIterator, resolve, setAnchor, update
 - `client.notes.files.uploads`: cancel, create, getOffset, writeChunk
 - `client.notes.kit`: getCapabilities, getHealth
 - `client.notes.mutations`: sync
 - `client.notes.reactions`: add, list, remove
 - `client.notes.sockets`: connect, create
+- `client.notes.views`: close, get, list, report, show, stream
 
 **Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter with a row that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same wire location and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
 
@@ -566,7 +569,7 @@ client.notes.whoami()
 
 ---
 
-### `client.notes.document` (6) — Document content of a node
+### `client.notes.document` (7) — Document content of a node
 
 **Shared parameters of `client.notes.document`:**
 
@@ -582,7 +585,7 @@ client.notes.document.append(notebookId: string, nodeId: string, data: NotesDocu
 
 | Parameter | In | Description |
 |---|---|---|
-| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key (max 256 chars). Reusing the same key with an identical request body and node replays the original response; reusing it with a different body or node returns 409. |
+| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key (max 256 chars). Reusing the same key with an identical request body and node replays the original response; reusing it with a different body or node returns 409. Stored responses are kept for 7 days. |
 
 **Body:** `{ text*: string, type: "paragraph" | "heading1" | "heading2" | "heading3" | "codeBlock"="paragraph", attrs: object|null } | { blocks*: object[] }`
 
@@ -618,8 +621,8 @@ client.notes.document.exportBlock(notebookId: string, nodeId: string, blockId: s
 #### `get` — Read a notebook node's document. `output: 'md'` or `'html'` answers the rendered text; otherwise the document object.
 
 ```typescript
-client.notes.document.get(notebookId: string, nodeId: string, options: { blockIds?: string; lines?: string; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string; output: "md" | "html" })  // → Promise<ApiResponse<string>>
-client.notes.document.get(notebookId: string, nodeId: string, options?: { blockIds?: string; lines?: string; output?: "json" | "md" | "html"; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string })  // → Promise<NotesDocumentGetResponse>
+client.notes.document.get(notebookId: string, nodeId: string, options: { blockIds?: string; lines?: string; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string; output: "md" | "html" })  // → Promise<ApiResponse<string> & { etag?: string }>
+client.notes.document.get(notebookId: string, nodeId: string, options?: { blockIds?: string; lines?: string; output?: "json" | "md" | "html"; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string })  // → Promise<NotesDocumentGetResponse & { etag?: string }>
 ```
 
 | Parameter | In | Description |
@@ -629,6 +632,18 @@ client.notes.document.get(notebookId: string, nodeId: string, options?: { blockI
 
 **Returns:** see each form above  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document`
 **CLI:** `hoody notes document get --notebook-id <notebook-id> --node-id <node-id>`
+
+---
+
+#### `repair` — Repair a stored document
+
+```typescript
+client.notes.document.repair(notebookId: string, nodeId: string, data?: NotesDocumentRepairRequest, options?: { ifMatch?: string })
+```
+
+**Body:** `{ dryRun: bool }`
+
+**HTTP:** `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/repair`
 
 ---
 
@@ -658,7 +673,7 @@ client.notes.document.update(notebookId: string, nodeId: string, data: NotesDocu
 
 ---
 
-### `client.notes.nodes` (14) — Nodes: pages, folders and databases
+### `client.notes.nodes` (22) — Nodes: pages, folders and databases
 
 #### `create` — Create a node
 
@@ -668,7 +683,7 @@ client.notes.nodes.create(notebookId: string, data: NotesNodesCreateRequest, opt
 
 | Parameter | In | Description |
 |---|---|---|
-| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key (max 256 chars), such as a random UUID per node. Reusing the same key with an identical request body replays the original response instead of creating a second node; reusing it with a different body returns 409. Omitted: a fresh key is sent, the same on every retry. |
+| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key (max 256 chars), such as a random UUID per node. Reusing the same key with an identical request body replays the original response instead of creating a second node; reusing it with a different body returns 409. Stored responses are kept for 7 days. Omitted: a fresh key is sent, the same on every retry. |
 
 **Body:** `{ id: string, type*: string, parentId: string, attributes*: { [key: string]: any } }`
 
@@ -698,6 +713,20 @@ client.notes.nodes.get(notebookId: string, nodeId: string)
 
 **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}`
 **CLI:** `hoody notes nodes get --notebook-id <notebook-id> --node-id <node-id>`
+
+---
+
+#### `getTree` — List the tree of a notebook
+
+```typescript
+client.notes.nodes.getTree(notebookId: string, options?: { depth?: number; parentId?: string; limit?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `parentId` | query | List what is under this node instead of the whole notebook. |
+
+**HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/tree`
 
 ---
 
@@ -767,11 +796,50 @@ client.notes.nodes.listIterator(/* the arguments of list */)
 
 ---
 
+#### `listLinks` — List the links of a page
+
+```typescript
+client.notes.nodes.listLinks(notebookId: string, nodeId: string, options?: { direction?: "in" | "out"; limit?: number; cursor?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `direction` | query | `in`: who links here. `out`: what this page links to. |
+| `cursor` | query | The `nextCursor` of the previous answer. |
+
+**HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/links`
+
+---
+
+#### `listLinksAll` — List the links of a page (collect all pages)
+
+```typescript
+client.notes.nodes.listLinksAll(/* the arguments of listLinks */)
+```
+
+**Returns:** `Promise<Item<NotesNodesListLinksResponse>[]>` — every item of `data.items`, by cursor.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/links`
+
+---
+
+#### `listLinksIterator` — List the links of a page (async iterator)
+
+```typescript
+client.notes.nodes.listLinksIterator(/* the arguments of listLinks */)
+```
+
+**Returns:** `AsyncGenerator<Item<NotesNodesListLinksResponse>, void, unknown>` — one item of `data.items` per step, by cursor.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/links`
+
+---
+
 #### `listRecent` — List recently changed pages
 
 ```typescript
-client.notes.nodes.listRecent(notebookId: string, options?: { limit?: number })
+client.notes.nodes.listRecent(notebookId: string, options?: { limit?: number; since?: string })
 ```
+
+| Parameter | In | Description |
+|---|---|---|
+| `since` | query | Only pages whose `changedAt` is this time or later, for example `2026-12-27T09:00:00Z`. |
 
 **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/recent`
 
@@ -785,7 +853,7 @@ client.notes.nodes.markOpened(notebookId: string, nodeId: string, data: NotesNod
 
 | Parameter | In | Description |
 |---|---|---|
-| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without recording the open again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. |
+| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without recording the open again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. |
 
 **Body:** `{ openedAt: string }`
 
@@ -802,12 +870,30 @@ client.notes.nodes.markSeen(notebookId: string, nodeId: string, data: NotesNodes
 
 | Parameter | In | Description |
 |---|---|---|
-| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without recording the view again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. |
+| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without recording the view again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. |
 
 **Body:** `{ seenAt: string }`
 
 **HTTP:** `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/interactions/seen`
 **CLI:** `hoody notes nodes markseen --notebook-id <notebook-id> --node-id <node-id>`
+
+---
+
+#### `move` — Move a node
+
+```typescript
+client.notes.nodes.move(notebookId: string, nodeId: string, data: NotesNodesMoveRequest, options?: { idempotencyKey?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without moving the node again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. |
+
+**Body:** `{ parentId*: string, before: string, after: string, fromParentId: string, dryRun: bool }`
+
+- `fromParentId` — Move it only if it is still in this place; otherwise the answer is `409` with code `node_moved`.
+
+**HTTP:** `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/move`
 
 ---
 
@@ -819,6 +905,42 @@ client.notes.nodes.resolve(notebookId: string, alias: string)
 
 **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/alias/{alias}`
 **CLI:** `hoody notes nodes resolve --notebook-id <notebook-id> --alias <alias>`
+
+---
+
+#### `search` — Search a notebook
+
+```typescript
+client.notes.nodes.search(notebookId: string, options: { q: string; type?: "page" | "record" | "comment" | "database" | "folder" | "file" | "channel" | "section"; limit?: number; cursor?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `q` | query | What to look for. |
+| `type` | query | Only hits of this type. |
+| `cursor` | query | The `nextCursor` of the previous answer, with the same `q` and `type`. It is good until the server restarts; then the answer is `400 cursor_expired`: start the search again without it. The same goes for one longer than 8,000 characters. |
+
+**HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/search`
+
+---
+
+#### `searchAll` — Search a notebook (collect all pages)
+
+```typescript
+client.notes.nodes.searchAll(/* the arguments of search */)
+```
+
+**Returns:** `Promise<Item<NotesNodesSearchResponse>[]>` — every item of `data.items`, by cursor.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/search`
+
+---
+
+#### `searchIterator` — Search a notebook (async iterator)
+
+```typescript
+client.notes.nodes.searchIterator(/* the arguments of search */)
+```
+
+**Returns:** `AsyncGenerator<Item<NotesNodesSearchResponse>, void, unknown>` — one item of `data.items` per step, by cursor.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/search`
 
 ---
 
@@ -845,7 +967,7 @@ client.notes.records.create(notebookId: string, databaseId: string, data?: Notes
 
 | Parameter | In | Description |
 |---|---|---|
-| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response instead of creating a second record. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Omitted: a fresh key is sent, the same on every retry. |
+| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response instead of creating a second record. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. Omitted: a fresh key is sent, the same on every retry. |
 
 **Body:** `{ id: string, name: string="Untitled", avatar: string|null, fields: { [key: string]: object } }`
 
@@ -947,8 +1069,12 @@ client.notes.records.update(notebookId: string, databaseId: string, recordId: st
 #### `create` — Create a notebook
 
 ```typescript
-client.notes.notebooks.create(data: NotesNotebooksCreateRequest)
+client.notes.notebooks.create(data: NotesNotebooksCreateRequest, options?: { idempotencyKey?: string })
 ```
+
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per user. Repeating a request that succeeded with the same key, path and body returns the stored response instead of creating a second notebook. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. |
 
 **Body:** `{ name*: string, description: string|null, avatar: string|null }`
 
@@ -1193,7 +1319,7 @@ client.notes.collaborators.add(notebookId: string, nodeId: string, data: NotesCo
 
 | Parameter | In | Description |
 |---|---|---|
-| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without adding the collaborator again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Omitted: a fresh key is sent, the same on every retry. |
+| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without adding the collaborator again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. Omitted: a fresh key is sent, the same on every retry. |
 
 **Body:** `{ collaboratorId*: string, role*: "admin" | "editor" | "collaborator" | "viewer" }`
 
@@ -1265,6 +1391,88 @@ client.notes.members.setRole(notebookId: string, userId: string, data: NotesMemb
 
 ---
 
+### `client.notes.trash` (6) — trash
+
+#### `delete` — Delete a node in the trash for good
+
+```typescript
+client.notes.trash.delete(notebookId: string, nodeId: string, options?: { deletionId?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `deletionId` | query | Delete only this deletion for good, as listed. When the node was restored and deleted again since, the answer is `409` with code `trash_deleted_again`. |
+| `nodeId` | path | The id of the deleted node, as listed. |
+
+**HTTP:** `DELETE /api/v1/notes/notebooks/{notebookId}/trash/{nodeId}`
+
+---
+
+#### `empty` — Empty the trash
+
+```typescript
+client.notes.trash.empty(notebookId: string, data: NotesTrashEmptyRequest)
+```
+
+**Body:** `{ deletionIds*: string[] }`
+
+**HTTP:** `POST /api/v1/notes/notebooks/{notebookId}/trash/empty`
+
+---
+
+#### `list` — List the trash
+
+```typescript
+client.notes.trash.list(notebookId: string, options?: { limit?: number; cursor?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `cursor` | query | `nextCursor` of the page before. |
+
+**HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/trash`
+
+---
+
+#### `listAll` — List the trash (collect all pages)
+
+```typescript
+client.notes.trash.listAll(/* the arguments of list */)
+```
+
+**Returns:** `Promise<Item<NotesTrashListResponse>[]>` — every item of `data.items`, by cursor.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/trash`
+
+---
+
+#### `listIterator` — List the trash (async iterator)
+
+```typescript
+client.notes.trash.listIterator(/* the arguments of list */)
+```
+
+**Returns:** `AsyncGenerator<Item<NotesTrashListResponse>, void, unknown>` — one item of `data.items` per step, by cursor.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/trash`
+
+---
+
+#### `restore` — Restore a node from the trash
+
+```typescript
+client.notes.trash.restore(notebookId: string, nodeId: string, data?: NotesTrashRestoreRequest, options?: { idempotencyKey?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `nodeId` | path | The id of the deleted node, as listed. |
+| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response instead of a 404 for a node already restored. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. |
+
+**Body:** `{ parentId: string, deletionId: string }`
+
+- `deletionId` — Restore only this deletion, as listed. When the node was restored and deleted again since, the answer is `409` with code `trash_deleted_again`.
+
+**HTTP:** `POST /api/v1/notes/notebooks/{notebookId}/trash/{nodeId}/restore`
+
+---
+
 ### `client.notes.avatars` (2) — Avatar images
 
 #### `download` — Download an avatar image
@@ -1281,11 +1489,33 @@ client.notes.avatars.download(avatarId: string)
 #### `upload` — Upload an avatar image
 
 ```typescript
-client.notes.avatars.upload(data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { contentType?: 'image/jpeg' | 'image/png' | 'image/webp' })
+client.notes.avatars.upload(data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, options?: { idempotencyKey?: string; contentType?: 'image/jpeg' | 'image/png' | 'image/webp' })
 ```
+
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per user. Repeating a request that succeeded with the same key, path and body returns the stored response without storing the image again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. |
 
 **HTTP:** `POST /api/v1/notes/avatars`
 **CLI:** `hoody notes avatars upload`
+
+---
+
+### `client.notes.changes` (1) — changes
+
+#### `stream` — Follow the changes of a notebook live
+
+```typescript
+client.notes.changes.stream(notebookId: string, options?: { since_id?: string; kinds?: string; lastEventId?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `since_id` | query | Send what is new since this event id first. Without it the stream starts with the next change. The `Last-Event-ID` header, which a browser sends when it connects again, does the same; the later of the two counts |
+| `kinds` | query | Only these kinds, separated by commas: `node`, `document`, `comment`, `file`, `moved`, `deleted` |
+| `lastEventId` | header `Last-Event-ID` | The last event id received, as a browser sends it when it connects again. The same as `since_id`; the later of the two counts. |
+
+**Returns:** `Promise<IEventStream>`  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/changes/events`
 
 ---
 
@@ -1534,7 +1764,7 @@ client.notes.reactions.add(notebookId: string, nodeId: string, data: NotesReacti
 
 | Parameter | In | Description |
 |---|---|---|
-| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without adding the reaction again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Omitted: a fresh key is sent, the same on every retry. |
+| `idempotencyKey` | header `X-Idempotency-Key` | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without adding the reaction again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. Omitted: a fresh key is sent, the same on every retry. |
 
 **Body:** `{ reaction*: string }`
 
@@ -1584,4 +1814,93 @@ client.notes.sockets.create()
 ```
 
 **HTTP:** `POST /api/v1/notes/sockets`
+
+---
+
+### `client.notes.views` (6) — views
+
+**Shared parameters of `client.notes.views`:**
+
+| Parameter | In | Description |
+|---|---|---|
+| `viewId` | path | Id of the view: 16 to 64 letters, digits, `_` or `-`, random, made by the tab each time it loads |
+
+#### `close` — Take a view away
+
+```typescript
+client.notes.views.close(notebookId: string, viewId: string, options: { seq: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `seq` | query | The next number after the last report. With an equal or lower one nothing changes |
+
+**Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/notes/notebooks/{notebookId}/views/{viewId}`
+
+---
+
+#### `get` — Read one open view
+
+```typescript
+client.notes.views.get(notebookId: string, viewId: string, options?: { include?: "text"; waitMs?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `include` | query | `text` adds the selected text |
+| `waitMs` | query | With `include=text`: how many milliseconds to wait, at most 5000, while the text is `not-saved` or `changed` |
+
+**HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/views/{viewId}`
+
+---
+
+#### `list` — List what is open in Notes
+
+```typescript
+client.notes.views.list(notebookId: string, options?: { label?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `label` | query | Only views with this label |
+
+**HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/views`
+
+---
+
+#### `report` — Report what a tab shows
+
+```typescript
+client.notes.views.report(notebookId: string, viewId: string, data: NotesViewsReportRequest)
+```
+
+**Body:** `{ label*: string|null, nodeId*: string|null, hostNodeId*: string|null, selection*: object|null, revision*: string|null, saved*: bool, visible*: bool, focused*: bool, seq*: int }`
+
+**HTTP:** `PUT /api/v1/notes/notebooks/{notebookId}/views/{viewId}`
+
+---
+
+#### `show` — Open a page in a tab
+
+```typescript
+client.notes.views.show(notebookId: string, viewId: string, data: NotesViewsShowRequest)
+```
+
+**Body:** `{ nodeId*: string, blockId: string }`
+
+**HTTP:** `POST /api/v1/notes/notebooks/{notebookId}/views/{viewId}/show`
+
+---
+
+#### `stream` — Follow the open views live
+
+```typescript
+client.notes.views.stream(notebookId: string, options?: { label?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `label` | query | Only views with this label |
+
+**Returns:** `Promise<IEventStream>`  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/views/events`
 

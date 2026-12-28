@@ -1,4 +1,4 @@
-> _**CLI skill · `exec` namespace** · ~16,696 tokens · hoody-sdk v1.0.9_
+> _**CLI skill · `exec` namespace** · ~16,858 tokens · hoody-sdk v1.0.10_
 
 # `exec` — micro-services: any script or API as an instant HTTP endpoint
 
@@ -158,7 +158,7 @@ hoody --computer "$C" exec schedules history list --script-path backup-projects.
 
 ### 3. Give a script a public address
 
-Only on the person's explicit yes to this exposure and its scope; a yes to building the script, YOLO mode or a trust grant is not that yes. With the Hoody Agent's tools make an alias only through `hoody_exec_aliases`, and use `hoody_proxy_permissions_get` / `hoody_proxy_permissions_set` for access rules. Never give out the `exec-1` address: under the default policy it also opens the management API, which writes and runs scripts as root.
+Only on the person's yes to this script being public; a yes to building it is not that yes. With the Hoody Agent's tools make an alias only through `hoody_exec_aliases`, and use `hoody_proxy_permissions_get` / `hoody_proxy_permissions_set` for access rules. Never give out the `exec-1` address: under the default policy it also opens the management API, which writes and runs scripts as root.
 
 1. **Decide first who may use it: the alias is open as soon as it exists.** For programs that can send a header, the script's `// @token` is enough (workflow 1). For people with a browser, set a password on `exec` BEFORE you create the alias. That rule covers every script on this computer, their other links and webhooks, your own calls to this kit and a script's `hoody.exec.*` calls included, so tell the person. Read the rules (`file_version` is `0` when there are none) and take a group name that is not in them yet, because a write replaces the group of that name:
 
@@ -231,7 +231,7 @@ curl -sS -X POST "$(hoody --computer "$C" exec open --path /webhook --url)" -H '
 - `hoody exec magiccomments batch update` with neither `--dir` nor `--exec-id` edits the calling deployment's own tree (`default/1` through `exec-1`); a `--dir` resolves like a script path (under the calling deployment's tree first, then relative to the scripts root). It edits only `.ts` files unless you pass `--extension .js`.
 - `hoody exec magiccomments update` sets `// @schedule` (`comments.schedule`; an empty string removes it; `@monthly` and `@yearly` work too). A scheduled run without `// @schedule-timeout` uses `@timeout`, else 30 s. The update starts the schedule refresh and does not wait for it: confirm the registration with `hoody exec schedules list` and its `nextFire`.
 - A `@schedule` fire bypasses the script's `@token`, and a script that also declares `@websocket` is not registered (`hoody exec schedules history list` records it as `incompatible`). The `curl` kit's schedules take 6 fields (seconds first); the `cron` namespace takes 5, in the computer's own crontab.
-- **The built-in AI needs no provider, base URL or key of yours.** In scope: `ai`, `openai` (provider factory), `model` (the default model), `generateText`, `streamText`, `generateObject`; `// @ai false` turns them off. Default model: **`hoody-ai/hoody-free`**. `// @ai-key <custom-tag>` replaces the built-in key. `// @ai-model <provider/model>`, `// @ai-temperature 0.7` and `// @ai-max-tokens 2048` set the defaults of the `ai` helpers. What a model costs and what happens without wallet credit is decided by the AI service. A paid model spends the person's AI credit, on every call by anyone who has the address: use one only when they asked for it. A token limited to realms cannot read the AI balance (403 `REALM_TOKEN_ACCOUNT_MONEY`): treat the credit as unknown, keep the free default, and let the AI service decide when the user asked for a paid model.
+- **The built-in AI needs no provider, base URL or key of yours.** In scope: `ai`, `openai` (provider factory), `model` (the default model), `generateText`, `streamText`, `generateObject`; `// @ai false` turns them off. Default model: **`hoody-ai/hoody-free`**. `// @ai-key <custom-tag>` replaces the built-in key. `// @ai-model <provider/model>`, `// @ai-temperature 0.7` and `// @ai-max-tokens 2048` set the defaults of the `ai` helpers. What a model costs and what happens without wallet credit is decided by the AI service. A paid model spends the person's AI credit, on every call by anyone who has the address: use one only after their yes to the most it may cost. A token limited to realms cannot read the AI balance (403 `REALM_TOKEN_ACCOUNT_MONEY`): treat the credit as unknown, keep the free default, and let the AI service decide when the user asked for a paid model.
 - **How the built-in AI is called.** `ai` is a name in the script's own scope, not a global: `globalThis.ai` is undefined, a module the script imports does not see it (pass `ai` in), and `pre.js` / `post.js` get no AI helpers. Every helper returns a result object, never a bare string (workflow 1, note 1). `ai.generate` also takes `{ prompt, system, messages, model, temperature, maxTokens }`. `<script>.system.md` beside the script, else `_system.md` in the same directory, is the default `system` of `ai.generate` / `ai.stream` / `ai.object` (never read it yourself); an explicit `system` option replaces it, and the raw `generateText` / `streamText` / `generateObject` get none, so pass `system` to them yourself. `@ai-model` also picks the injected `model` that `generateText({ model, prompt })` takes.
 - **State between requests.** The script body runs again on every request, so its top-level `let` / `const` / `Map` start empty each time. `shared` is one object per deployment (`<hostname>/<execId>`), the same object for every script of that deployment, kept between requests in both modes. `// @mode worker` additionally keeps `globalThis` values between requests (one VM per deployment, shared by its worker scripts); the default serverless mode builds a fresh VM per request. Both are memory only: lost on restart, and dropped together when the kit evicts an idle deployment from its bounded cache (`--vm-cache-cap`, default 1000 deployments). Keep anything that must last in `bun:sqlite` (`Database` is predefined), the `sqlite` kit or the `files` kit.
 - **Reading or setting `shared` from outside a script.** `hoody exec store get` / `set` must name the deployment the script runs in. On a computer's normal `exec-1` address the hostname is `default` and the exec ID is `1`: `hoody exec store set --hostname default --exec-id 1 --path settings --value '{"theme":"dark"}'`, and scripts read it as `shared.settings`. A value stored under the computer's address, or under `default` without the exec ID, is accepted, but no script on that address reads it.
@@ -474,13 +474,13 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 
 ## Reference
 
-### `hoody exec` (68) — Script execution and templates
+### `hoody exec` (71) — Script execution and templates
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
 | `hoody exec cache clear` | destructive | Clear Cache | `exec.cache.clear` | `hoody exec cache clear --hostname default --clear-vm` |
 | `hoody exec health` | read | Health Check | `exec.kit.getHealth` | `hoody exec health` |
-| `hoody exec logs clear` | destructive | Clear Logs | `exec.logs.clear` | `hoody exec logs clear --file access/access.log --type all -y` |
+| `hoody exec logs clear` | destructive | Clear Logs | `exec.logs.clear` | `hoody exec logs clear --file access/access.log -y` |
 | `hoody exec logs get` | read | Read Log | `exec.logs.get` | `hoody exec logs get --file execution.log --lines 100 --tail` |
 | `hoody exec logs list` | read | List Logs | `exec.logs.list` | `hoody exec logs list --type all --limit 10` |
 | `hoody exec logs search` | read | Search Logs | `exec.logs.search` | `hoody exec logs search --query 'my search' --files access/access.log` |
@@ -519,9 +519,12 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 | `hoody exec schedules run` | action | Trigger Schedule | `exec.schedules.run` | `hoody exec schedules run --script-path tick.js --force` |
 | `hoody exec scripts delete` | destructive | Delete Script | `exec.scripts.delete` | `hoody exec scripts delete api/users.js --keep-copy --op-id 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
 | `hoody exec scripts dependencies validate` | read | Validate Dependencies | `exec.scripts.validateDependencies` | `hoody exec scripts dependencies validate --code <code>` |
+| `hoody exec scripts history list` | read | List the earlier versions of a script, newest first | `exec.scripts.listHistory` | `hoody exec scripts history list /home/user/file.txt --limit 20 --exec-id 1` |
+| `hoody exec scripts history read` | read | Read an earlier version of a script | `exec.scripts.readVersion` | `hoody exec scripts history read /home/user/file.txt <version> --exec-id 1` |
 | `hoody exec scripts list` | read | List scripts in the caller's scripts directory (one level; --recursive true descends) | `exec.scripts.list` | `hoody exec scripts list --dir api --metadata true` |
 | `hoody exec scripts move` | write | Move Script | `exec.scripts.move` | `hoody exec scripts move --exec-id 1 --from api/users.js --to <to> --companions move` |
 | `hoody exec scripts read` | read | Read Script | `exec.scripts.read` | `hoody exec scripts read api/users.js --exec-id 1` |
+| `hoody exec scripts restore` | write | Put an earlier version of a script back; the version it replaces is kept in the history | `exec.scripts.restore` | `hoody exec scripts restore /home/user/file.txt <version> --exec-id 1 --if-revision <if_revision> --op-id 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody exec scripts returntype validate` | read | Validate Return Type | `exec.scripts.validateReturnType` | `hoody exec scripts returntype validate --type-definition <type_definition> --value @value.json` |
 | `hoody exec scripts stats get` | read | Get Script Performance | `exec.scripts.getStats` | `hoody exec scripts stats get --script-path default/1/api/users.js` |
 | `hoody exec scripts stats list` | read | List tracked scripts with their request, error and latency counters | `exec.scripts.listStats` | `hoody exec scripts stats list --limit 100 --sort lastActivity` |

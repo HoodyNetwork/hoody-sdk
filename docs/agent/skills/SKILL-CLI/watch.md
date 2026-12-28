@@ -1,4 +1,4 @@
-> _**CLI skill · `watch` namespace** · ~2,528 tokens · hoody-sdk v1.0.9_
+> _**CLI skill · `watch` namespace** · ~2,523 tokens · hoody-sdk v1.0.10_
 
 # `watch` — Linux inotify file-change streams with replay history
 
@@ -68,7 +68,7 @@ One command walks all pages, up to 10,000 events; `has_more: true` means run it 
 
 ### 4. See, change, delete watchers
 
-Change a watcher in place: deleting it loses its history and cuts off its readers. **Delete only watchers you made or the person told you to**; others may be in use.
+Change a watcher in place: deleting it loses its history and cuts off its readers. **Delete one only after the person's yes**; it may be in use.
 
 ```bash
 hoody watch list -o json | jq -c '.items[] | {id, paths: .config.paths, seen: .stats.events_seen, readers: .stats.active_clients}'

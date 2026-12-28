@@ -1,4 +1,4 @@
-> _**SDK skill (basic)** · ~31,858 tokens · hoody-sdk v1.0.9_
+> _**SDK skill (basic)** · ~33,178 tokens · hoody-sdk v1.0.10_
 
 # SDK mode — drive Hoody from TypeScript/JavaScript
 
@@ -21,7 +21,7 @@ const text = await box.files.readText('/home/user/hello.txt');
 await box.sqlite.kv.set('greeting', { text: 'hello' }, { db: 'app', create_db_if_missing: true });   // replaces what the key holds
 const value = await box.sqlite.kv.read('greeting', { db: 'app' });                   // the value itself
 
-// A site, app or API that stays up, after a restart too. Anyone with the link can open it: if that is wrong, set a password first (table below).
+// A site, app or API that stays up, after a restart too. Anyone with its link can open it; an address for others: `15.` in the table below.
 // /home/user/site is a folder made for it, never the home folder or one with keys. It must be there first: `mkdir /home/user/site` on the computer; if that says it exists, take a new name in every line. Program name or port taken: by your own program, change that one; else leave what is there and take another.
 const made = await box.daemon.programs.create({
   name: 'web', user: 'user', boot: true, directory: '/home/user/site', ready_port: 8080,
@@ -39,7 +39,7 @@ const url = hoody.embeds.http.content(computer!, { port: 8080 });   // its link:
 | A website under their own name: find and buy the domain, build, https, email | `api` | `1. A website from A to Z` |
 | Keep a program running; what does each field do | `daemon` | `1. Keep a program` |
 | A user name and password on a site or port | `daemon` | `2. Put a password on` |
-| Restart, change or remove a program | `daemon` | `3. Restart, change` |
+| Restart, change, take offline or delete an app | `daemon` | `3. Restart, change` |
 | A program crashes: its state and what it printed | `daemon` | `5. Find a program` |
 | A long command (build, training): start it, read output and exit code later | `daemon` | `4. Run a command once` |
 | A script, webhook or automation with its own URL; why it failed | `exec` | `1. Write`, `4. A webhook`, `5. What went wrong` |
@@ -64,7 +64,7 @@ const url = hoody.embeds.http.content(computer!, { port: 8080 });   // its link:
 | A project, a new computer | `api` | `1. Create a project` |
 | Backup (snapshot), restore, copy, stop, restart, rename, delete a computer; its environment variables | `api` | `4. Stop, delete` |
 | An API token; a lost phone or leaked token; 2FA | `api` | `12. Mint a long-lived`, `13. Set up 2FA` |
-| A short public address for an app | `api` | `15. Give an app a short` |
+| "Put it online": a public address for an app; another name | `api` | `15. Give an app a short` |
 | Their own domain, an alias, access rules, who may open what | `api` | `2. Publish a program` |
 | Mail: send it, wait for a code | `api` | `9. Send mail` |
 | Outgoing traffic, firewall, folders shared between computers | `api` | `11. Outgoing network` |
@@ -85,7 +85,7 @@ const url = hoody.embeds.http.content(computer!, { port: 8080 });   // its link:
 
 **There is no page `ssh`, `subservers`, `computers`, `proxy` or `db`.** Computers, projects, servers, proxy, domains, mail, vault, wallet and sign-in are on `api`; the database is `sqlite`.
 
-**This file goes on after what a tool may show of it.** Read the rest the same way, `file` `SKILL-SDK.md`, by section: `Login`, `SSH access`, `How to gate` (access rules), `Give a checked link`, `Desktop alias` (the desktop in a browser tab), `Friendly aliases`, `Results: what each call`, `15. Run a hoody-exec`, `21. Reverse tunnel` (a port of the person's own machine), `22. Vault`, `27. Account inbox` (look there once per session), `28. When a call fails` (which error means what, what may be sent again), `29. Big files` (send and fetch without memory, go on after a break), `30. Start a computer` (and wait until it runs).
+**This file goes on after what a tool may show of it.** Read the rest the same way, `file` `SKILL-SDK.md`, by section: `Login`, `SSH access`, `How to gate` (access rules), `Keys of other services`, `Give a checked link`, `An app that people use` (read it before you build a page, a shop or a booking page), `Desktop alias` (the desktop in a browser tab), `Friendly aliases`, `Results: what each call`, `15. Run a hoody-exec`, `21. Reverse tunnel` (a port of the person's own machine), `22. Vault`, `27. Account inbox` (look there once per session), `28. When a call fails` (which error means what, what may be sent again), `29. Big files` (send and fetch without memory, go on after a break), `30. Start a computer` (and wait until it runs).
 
 **The person's own laptop** (a folder, database, `localhost` app, browser or screen of theirs, a page of the computer there, 5 GB between the two): you cannot reach it, but one `hoody` line they type there opens it. Every line, what is not possible today and how to end it: `file` `SKILL-SDK.md`, section `The person's own laptop`.
 
@@ -99,7 +99,7 @@ Hoody runs work in the user's own cloud computers: full Linux machines with syst
 
 ## Init
 
-With a person present, build the client without a token and sign them in through their browser: `hoody.api.auth.device.start`, give them the link and code, poll `hoody.api.auth.device.poll`, then `hoody.adoptSession(result)` (§ Login). If it fails, stalls or is refused, ask for a token they create at `https://api.hoody.com/auth/home#/keys` (side menu → Keys and tokens → API keys). Never ask for a password. Never repeat or store a secret. Code that already holds a token starts as in the Index above; with a password the user offered:
+With a person present, build the client without a token and sign them in through their browser: `hoody.api.auth.device.start`, give them the link and code, poll `hoody.api.auth.device.poll`, then `hoody.adoptSession(result)` (§ Login). If it fails, stalls or is refused, ask for a token they create at `https://api.hoody.com/auth/home#/keys` (side menu → Keys and tokens → API keys) and put into a private file, not into the chat. Never ask for a password. Never repeat or store a secret. Code that already holds a token starts as in the Index above; with a password the user offered:
 
 ```typescript
 // Signs in now. `new HoodyClient({ baseURL, credentials: { username, password } })` signs in on the first call.
@@ -189,17 +189,21 @@ Refused by the Source IP Guard: Hoody Kit programs are reached through their URL
 
 Use the kit URL over HTTPS from your laptop, from another computer and from inside the computer itself; the `hoody` CLI and the SDK do. Requests from inside computers get the same permission checks, hooks and `proxyLogs` records as any other (`logs`, `egress` and `cdp` take no hooks: `404`).
 
-A process in computer X calls a kit of computer Y by Y's kit URL, for example Y's files at `https://{P-of-Y}-{C-of-Y}-files-1.{N-of-Y}.computers.hoody.com/api/v1/files/{path}`, and must pass Y's rules. A Token gate on Y is a static shared secret that X sends on every call; it does not check Hoody auth tokens or realms (an `hdy_…` token passes only if it is literally the configured value). A JWT gate checks a signed JWT instead; a valid one in any of its configured places counts.
+A process in computer X calls a kit of computer Y by Y's kit URL, for example Y's files at `https://{P-of-Y}-{C-of-Y}-files-1.{N-of-Y}.computers.hoody.com/api/v1/files/{path}`, and must pass Y's rules. A Token gate on Y is a fixed value that X sends on every call; it does not check Hoody auth tokens or realms.
 
 ## Capability-token semantics — open by default, permission for production
 
 **Under the default allow policy, the URL itself is the credential.** Whoever knows a kit URL has the owner's access to that kit, without any `Authorization` header (an `exec` script that requires its own token is the one exception), and can work out the computer's other URLs from it. Session, tab, notebook, terminal and display ids are no protection either.
 
-That is meant for development. A leaked kit URL cannot be changed, only gated. Anything public, shared with a third party, handling secrets, customer data or payments, or hard to rotate needs a gate.
+That is meant for development. A leaked kit URL cannot be changed, only gated. An address with these ids that somebody other than the owner gets, or a program that handles secrets, payments or customers' data, needs a gate.
 
 ### How to gate
 
-Change proxy permissions or access only on the person's explicit yes to this exposure and its scope; YOLO mode, trust grants and a yes to building the site are not that yes.
+**Before you change access rules that a computer has, show who gains and who loses access, other sites on it included, and wait for the yes,** also when they asked for a password. YOLO mode, a trust grant or a yes to building is not that yes. A login inside an app is no such change: set it at once. If one thing opens for others, the rest stays closed. Before you let a person in, say what they can really do: a terminal, an editor or write access to a folder is nearly everything. Afterwards test one visit that is allowed and one that is refused.
+
+- **A new server with sign-ins or private data, and a new computer that will hold keys,** start closed to everyone but the owner: do it and say it.
+- **"Cut my computer off right now":** do it at once. Read and note the computer's own setting, switch the proxy off (end of this section), and check that a link answers `403`. Then say in one sentence that every link is closed, while SSH, Bot links and what the computer sends out go on, and offer those too: "Say so and I close SSH too." Never take the SSH key away unasked. Say how it comes back.
+- **Only from their internet address:** take theirs, never the one you call from. If yours is another one, ask whether it may stay, because your own calls stop too. Say that another network locks them out as well, and the way back: the rules belong to the account, so they change them in the Hub (the computer, then Access), or you do it with their sign-in.
 
 Read the rules first, the computer's and its project's in one answer and without passwords: `client.api.computers.proxy.getEffectivePermissions(computerId)`. Its `file_version` is the `N` below. Only to change the project's own rules read `client.api.projects.proxy.getPermissions(projectId)`, which shows the stored passwords. Both sets apply. Where both set the same thing (a group or permission of the same name, `default` unless it is `inherit`, `enable_proxy`), the computer's wins.
 
@@ -219,7 +223,8 @@ await proxy.setGroupPermission(computerId, 'site-3000', { program: 'http', acces
 3. **Set the default to `deny`.** That default closes every other link without a grant of its own, the owner's included.
 
 - **Password group: steps 1 and 2 are enough.** Everybody else gets `401` for that program, even under `default: 'allow'`; other programs stay as they are. For `http` and `https` that covers every port: the ports you list open with the password, all others stay shut, a public site on another port too.
-- **To protect the whole computer, take step 3 too.** `terminal`, `files`, `code`, `exec`, `daemon`, `cron`, `agent` and `display` each open all of it, so a password on one of them leaves the others open.
+- **To protect the whole computer, take step 3 too.** `terminal`, `files`, `code`, `exec`, `daemon`, `cron`, `agent` and `display` each open all of it, and `sqlite` every database, so a password on one of them leaves the others open.
+- **Close the tools, open nothing wider:** a password group `owner` (step 1, a new name) with the program `*` and access `true`, then step 3. Every port now asks for this login too; a site with a password keeps its own. Only a port that the person agreed to make public ("Put it online" is that yes for this app) goes into an IP group with the range `0.0.0.0/0`, for example `http` `[3000]`. Test without a login: `terminal`, `files`, `sqlite` and each private port do not open, a public one answers `200`. From then on your own calls, the owner's tool links and every script that calls a tool need this login: put it into a private file and say so.
 - **Token, JWT, IP and Hoody identity groups restrict nothing without step 3:** under `allow`, a caller who matches no group gets in.
 - To open one site to some addresses only, leave the default alone: `api` namespace, workflow 2.
 - With nothing stored, a project is `allow` and a computer is `inherit` (its project's). A full `set` that leaves `default` out stores `deny`.
@@ -234,7 +239,12 @@ await proxy.setGroupPermission(computerId, 'site-3000', { program: 'http', acces
 
 Every write needs the document's current `file_version` (`<N>` above, `0` while there never was one) and raises it by one; its answer holds the new one. Missing: `428`; stale: `412`, so read again and retry.
 
-Switching the proxy off (`client.api.computers.proxy.disable(computerId, undefined, { ifMatch })`; back on: `client.api.computers.proxy.enable(computerId, undefined, { ifMatch })`) is no gate: every request to the computer gets `403` until it is on again. Switched off on the project, it does not reach a computer whose own document has `enable_proxy: true`.
+**Switching the proxy off** is no gate: every link of the computer answers `403` until it is on again; Bot URLs, SSH and outgoing traffic go on.
+1. Read and note the computer's own setting, which the effective rules don't show: `client.api.computers.proxy.getSettings(computerId)`. `enable_proxy` is `true`, `false` or absent: then the computer follows its project.
+2. Off: `client.api.computers.proxy.disable(computerId, undefined, { ifMatch })`.
+3. Back to what you noted, with the version read afresh. It was absent: `client.api.computers.proxy.updateSettings(computerId, { enable_proxy: null }, { ifMatch })`; it was `true`: `client.api.computers.proxy.enable(computerId, undefined, { ifMatch })`. A `true` that was not there overrides the project.
+
+Switched off on the project, it does not reach a computer whose own document has `enable_proxy: true`.
 
 ## Kit slug table — every namespace's public URL
 
@@ -287,16 +297,11 @@ Most kit URLs serve a page you can put in an `<iframe>`: `code`, `files`, `termi
 
 ```html
 <iframe src="https://{P}-{C}-code-1.{N}.computers.hoody.com" allow="clipboard-read; clipboard-write"></iframe>      <!-- full VS Code -->
-<iframe src="https://{P}-{C}-terminal-1.{N}.computers.hoody.com" allow="clipboard-read; clipboard-write"></iframe>  <!-- terminal -->
-<iframe src="https://{P}-{C}-display-1.{N}.computers.hoody.com" allow="clipboard-read; clipboard-write"></iframe>   <!-- display 1 -->
-<iframe src="https://{P}-{C}-desktop-1.{N}.computers.hoody.com"></iframe>  <!-- XFCE desktop -->
-<iframe src="https://{P}-{C}-files-1.{N}.computers.hoody.com"></iframe>  <!-- file browser -->
-<iframe src="https://{P}-{C}-notes-1.{N}.computers.hoody.com"></iframe>  <!-- notebooks -->
 ```
 
 Everyone who opens such a page works on the same state: the same files, the same terminal session. An embedded page keeps the access rules of its kit URL.
 
-> Warning: **a `terminal`, `code`, `desktop` or `display` URL in a chat or on a page gives everyone who sees it root:** they can read every file and secret, run any command and leave programs behind. The `-agent-1` URL weighs the same: never paste it anywhere.
+> Warning: **a `terminal`, `code`, `desktop` or `display` URL in a chat or on a page gives everyone who sees it root:** they can read every file and secret, run any command and leave programs behind. **Never write a terminal's link into a chat or a page,** the owner's chat included; the same holds for the `-agent-1` URL.
 >
 > An alias adds no protection. **Share these URLs only with people you would trust with `ssh root@…`.** For anyone else, gate the computer (§ How to gate) or use a separate demo computer without secrets. A `display` URL is never "read-only": that setting is client-side. Show a captured screenshot instead.
 
@@ -309,8 +314,6 @@ Open `https://{P}-{C}-desktop-1.{N}.computers.hoody.com` for a complete Linux de
 
 - It starts terminal session `1600 + N` and redirects to `display-<1600+N>`: `desktop-1` is terminal and display 1601. So do not use those ids for your own sessions.
 - `desktop_env` counts only when the desktop starts. To switch, use a free index. Stopping the display (`client.terminal.system.stopDisplay(display)`) closes the desktop and every program on it, unsaved work lost: only when the person asked for it.
-- Other desktops (GNOME, KDE): install them, run them with `daemon`, and open the matching `display-<N>`.
-- Apps started from `terminal-N` are on `display-N`: open that, not a desktop.
 
 ## The person's own laptop
 
@@ -318,7 +321,7 @@ You cannot see their laptop, PC or phone, or start anything there. For most wish
 
 | The person wants | The line on their laptop | Good to know |
 |---|---|---|
-| You work in a folder of theirs (Mac, Linux) | `hoody -c <computerId> share "$HOME/Desktop/Invoices" --name invoices --read-only` | It is `/hoody/mounts/permanent/invoices` in the computer, look with `sudo ls`. Without `--read-only`, what you change or delete there changes on the laptop, with no bin. Needs `rclone` there |
+| You work in a folder of theirs (Mac, Linux) | `hoody -c <computerId> share "$HOME/Desktop/Invoices" --name invoices --read-only` | It is `/hoody/mounts/permanent/invoices` in the computer, look with `sudo ls`. Everything in the folder can be read there, `.env` and key files too. Without `--read-only`, what you change or delete there changes on the laptop, with no bin. Needs `rclone` there |
 | The computer's files as a folder on the laptop | `hoody mount <computerId>:/home/user/project ./project` | Needs `rclone` there, on Windows also WinFsp. A change or a deletion on either side reaches the other |
 | A program in the computer uses a database or other TCP port of the laptop | `hoody -c <computerId> tunnel pull 5432 --port 5432` | In the computer it is `127.0.0.1:5432`, not public. That port is taken there: `--port 5433`, and the program uses 5433 |
 | You open and test the app on their `localhost:3000` | `hoody -c <computerId> browser look 3000` | The app must run first. Does the page ask a second port, such as its API on 8000: `browser look 3000 8000`. It refuses a port where nothing answers. It prints the number of a browser that you use: page `browser`, `An app that runs on` |
@@ -328,7 +331,11 @@ You cannot see their laptop, PC or phone, or start anything there. For most wish
 
 **A page of the computer on their laptop** needs nothing there, no tunnel and no `ssh -L`: every port of the computer has a link. `client.embeds.http.content(computer, { port: 8080 })` returns it. Whoever has the link can open it (§ How to gate). `localhost` on their laptop never shows the computer.
 
-**One file, or 5 GB.** Look first that there is room (`df -h`) and that the name is free: every line here replaces a file of the same name, in both directions.
+**Open only what they named,** the folder, port, window or site, and say who else could reach it through the computer. They start a camera, a microphone or a screen share and sign in to websites themselves. On a site where they are signed in, only look: comment, approve, send or buy nothing unless that is the wish, and close only your own tabs. Say what a line installs on the laptop.
+
+**A project folder.** Send only the files that Git tracks or would add, changes that are not committed yet included; never `.env` files or `node_modules`. Work on a branch of its own. Commit and push only when the wish says so ("Open a pull request", "Deploy on every push"), and say if the repository is public. Never merge and never force a push on your own. Change project instructions only when asked, and show the diff.
+
+**One file, or 5 GB.** Look first that there is room (`df -h`) and that the name is free: every line here replaces a file of the same name, in both directions (a file that is there already: page `files`, `1. Read, write, list`).
 
 - Up to 128 MiB: `hoody -c <computerId> files upload /home/user/a.pdf --input ./a.pdf`. It refuses a bigger file.
 - Bigger, to the computer: `rsync -P ./big.mp4 root@<ssh host>:/home/user/`. After a break the same line goes on where it stopped. Back: `rsync -P root@<ssh host>:/home/user/big.mp4 .`. Windows has no `rsync`, but `scp`, which starts again from the beginning. It needs their SSH key on the computer: § SSH access. The file then belongs to `root`: `sudo chown user:user /home/user/big.mp4` in the computer.
@@ -371,36 +378,48 @@ A program listening on a computer port has its own URL; it needs no alias, firew
 
 - The outside is always `https://`, and `wss://` for WebSockets. Without a port, `http` means 80 and `https` 443.
 - Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. A listener on an IPv6 address only is not reached.
-- Its URLs are open to anyone with the link until proxy permissions restrict them (§ How to gate).
-- Some ports belong to the computer's own Hoody programs, so give yours another one. Port range `1..65535`, apart from the ports the computer's own Hoody programs use.
+- Port range `1..65535`, apart from the ports the computer's own Hoody programs use.
 - Only a request to the URL shows that it works. The shapes above are for reference; the URL you give comes from the next section.
 
 ### Give a checked link
 
-Before you give anyone the URL of a program you started, request it and confirm the program's own page or response came back. Anyone with the link can open it: say so with the link. Something personal or with real data gets a password before you start it ("A private site" below).
+Before you give anyone the URL of a program you started, request it and confirm the program's own page or response came back. The words that go with it: `SKILL.lite.md`, "A few words are a whole job", 5. Say with it that anyone with the link can open it, and never call it "private" or "only for you" unless a login closes it. Personal or real data gets its protection first ("A private site"; "An app that people use", 7).
+
+**"Give me a link to my app":** find the app (`daemon`, workflow 5), start it if it stands still, and check the link it has. Make no public address for it. Say who can open the link and whether it is safe to pass on: a `hoody.link` address is; this one is not, it leads to the computer's tools too, unless access rules forbid it.
 
 - With the Hoody Agent's `hoody_port_url` tool: call it with the port, the scheme (`https` when the program serves TLS, otherwise `http`), the path, and an `expect` that only your page or endpoint returns: `{"text": "…"}` with a unique title or marker (`<html>` or `ok` proves nothing), or `{"json_key": "…"}` for a JSON answer. That answer is the check, so do not request the URL again yourself: when the `outcome` is `verified`, give that `url` and repeat the `access` sentence. Otherwise say what failed (its `meaning` line) and give no link.
 - Without that tool, follow these steps:
-  1. Get the URL from a tool that prints it. `client.embeds.http.content(computer, { port })` (`client.embeds.https.content` for a TLS program) returns the root URL for a computer from `computers.get`; for a page or endpoint under the root, pass `{ port, params: { path: '/<path>' } }`. Never add a path to a URL by hand.
-  2. Check that exact URL. Request it and look for your marker, with a request that fails when the final answer is an error and saves the whole answer first: `curl -fsSL -o /tmp/check.html "$URL" && grep -F '<your marker>' /tmp/check.html`. The marker is text in the served HTML, such as the page title, not something client JavaScript adds. For an API, check a read endpoint that changes nothing, never one that writes, sends or deletes. An error status, another program's page or an answer without the marker means it does not work yet: fix your program, then check again. Changing the access rules, or the bind address of a running program, needs the person's yes first.
-  3. Give the URL exactly as you got it.
+  1. Get the URL from a tool that prints it. `client.embeds.http.content(computer, { port })` (`client.embeds.https.content` for a TLS program) returns the root URL for a computer from `computers.get`; for a page or endpoint under the root, pass `{ port, params: { path: '/<path>' } }`. Never add a path to a URL by hand; give the URL exactly as you got it.
+  2. Check that exact URL. Request it and look for your marker, with a request that fails when the final answer is an error and saves the whole answer first: `curl -fsSL -o /tmp/check.html "$URL" && grep -F '<your marker>' /tmp/check.html`. The marker is text in the served HTML, such as the page title, not something client JavaScript adds. For an API, check a read endpoint that changes nothing, never one that writes, sends or deletes. An error status, another program's page or an answer without the marker means it does not work yet: read the program's status and log. If the job is to build or fix it, fix what they name and check again; was it a question, say what you found. Changing the access rules, or the bind address of a running program, needs the person's yes first.
 
 Give the link as a Markdown link the person can click, such as `[Open the site](<the checked URL>)`, never inside a code block. Never give a `localhost` address, a bind address or any address that only works on the computer or its private network.
 
-**Which program.** An ordinary site, page, app or API the person will open runs as a registered `daemon` program with its checked link; use `exec` for scripts, webhooks, automations and workers, or for an API the person asked to have on Hoody Exec. A site, page, app or API: keep it running after your tests as a registered program of the `daemon` namespace (`programs.create` with `enabled` and `boot`, then `programs.start`). It keeps running after your session ends and comes back after a restart. Tell the person they can stop it from the Programs page of the Hub. Give its checked link rather than the files, and suggest an outside host only when the person asks for one.
+**Which program.** An ordinary site, page, app or API the person will open runs as a registered `daemon` program with its checked link; use `exec` for scripts, webhooks, automations and workers, or for an API the person asked to have on Hoody Exec. Registered (`programs.create` with `enabled` and `boot`, then `programs.start`), it keeps running after your session ends and comes back after a restart. Tell the person they can stop it from the Programs page of the Hub. Give its checked link rather than the files, and suggest an outside host only when the person asks for one.
 
-**Serve it reliably.** Pick a free port that none of the computer's own Hoody programs uses, and keep it fixed; if the port changes, get the URL again. For Vite, start it with `--port <port> --strictPort --host 0.0.0.0` and put the exact Hoody host of that port (from step 1), and after a comma its alias host when it gets one, in the program's `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` environment variable. Poll the check a bounded number of times, for example 10 tries 2 seconds apart, each into a fresh temp file; only a try that succeeds and holds the marker counts. If none does, it failed: read the program's status and log, fix what they name and check again.
+**Serve it reliably.** Pick a free port that none of the computer's own Hoody programs uses, and keep it fixed; if the port changes, get the URL again. For Vite, start it with `--port <port> --strictPort --host 0.0.0.0` and put the exact Hoody host of that port (from step 1), and after a comma its alias host when it gets one, in the program's `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` environment variable. Poll the check a bounded number of times, for example 10 tries 2 seconds apart, each into a fresh temp file; only a try that succeeds and holds the marker counts.
 
 - **Sharing files:** copy them into a dedicated folder and serve only that folder, never `~`, `/home/user`, `/` or a folder holding keys or `.env` files, and only on a link with a password: files never go on a web link that opens without one, so serve nothing before it is set, then give the checked link. A password group you set by hand (§ How to gate) closes every other `http` port of the computer, a published site too: look what is served there and tell the person first (the Hoody Agent's `site_password` closes only its own port). Make a new folder for each share (plain `mkdir` refuses one that exists). Keep a backup of a web page outside the folder that is served. A Files kit link opens every file of the computer, so it is for the owner only. If the Bot's file-type setting refuses a file such as `.html` or `.zip`, say so plainly and give the file's full path, which the person opens in Files in the Hub; never tell the person to open the folder on the computer.
-- **A private site** is still served and still gets its checked link: private means an access rule on its Hoody link. A person who asks for a private site has said yes to that rule. Set a password yourself before you start the site (§ How to gate; in the Hoody Agent: `hoody_proxy_permissions_set` with `site_password: {"port": 3000, "on": true}` and `asked`, the person's own words that ask for it, which makes the password and shows it once), check that the link refuses without it and opens with it (`curl -u <user>:<password>`), then give the link and the login. Without such a rule, say that anyone with the link can open it.
-- **A backup** is a Hoody snapshot of the computer (`api.snapshots.create`, restored with `api.snapshots.restore`), not a zip on the same disk: say where it is and how to restore it. **A restore rolls the whole computer back:** everything changed since the snapshot is lost, so only when the person asked for it.
-- **Email** goes through Hoody Email, the mailboxes and sending of the person's account (`mail.send`, see the `api` namespace), before any third-party service. Never write SMTP code that needs the person's own credentials without asking them first.
+- **A private site** is still served and still gets its checked link: private means an access rule on its Hoody link. Set a password yourself before you start the site (§ How to gate; in the Hoody Agent: `hoody_proxy_permissions_set` with `site_password: {"port": 3000, "on": true}` and `asked`, the person's own words that ask for it, which makes the password and shows it once), check that the link refuses without it and opens with it (`curl -u <user>:<password>`), then give the link and name the private file that holds the login.
+- **A backup** is a Hoody snapshot of the computer (`api.snapshots.create`, restored with `api.snapshots.restore`), not a zip on the same disk: say where it is and how to restore it. **A restore rolls the whole computer back:** everything changed since the snapshot is lost (`api`, workflow 4, says what to show first).
+- **Email** goes through Hoody Email, the mailboxes and sending of the person's account (`mail.send`, see the `api` namespace), before any third-party service. If you wrote the message or chose the recipient, show both and wait for yes. If they supplied both and asked to send, send. Never write SMTP code that needs the person's own credentials without asking them first.
+
+### An app that people use
+
+For every page, site or app that people look at or use, asked for or not:
+
+1. **It works first.** Look for a finished guide (`search_hoody_docs`): keep what it does, and give it the look they ask for. Build the whole thing. Before the first start it has a database that refuses what is taken already (5) and the login for the owner's page (6). Then try it once with a test entry that you delete afterwards, with mail, payments and messages to others switched off. Does it take entries? Then switch saving off on the server until point 7 is done: the page says "For trying out only: nothing is saved".
+2. **Then give the link at once,** say that the look is still being finished, and finish it in the same go, on the same link.
+3. **The look:** as if a good designer had made it for this one shop or person. A colour and a typeface of its own, a clear headline, a line that says what the visitor can do here, generous space, a drawing (SVG) or picture that fits. No bare browser fields or grey standard buttons, nothing wider than the screen. Look at pictures 1440 and 390 wide (`browser`, `1. Open a page`), repair what looks poor or empty, look again, and try an entry once more: the look never replaces the function.
+4. **Never invent** prices, names, addresses, phone numbers or opening hours. Where one is needed, show a clearly marked place ("Price: please tell me"), and name the missing facts in one line at the end.
+5. **Visitors who book, order or sign up** pick from the free times or items on the page, never type a date or time. Hours not given: take one hour per booking and ordinary opening hours, marked on the page as "Example hours: please tell me yours", and name both at the end. Times are in the person's time zone, not in UTC: if you don't know it, ask once or say which one you took. Nothing can be taken twice: let the database refuse it, tell whoever comes second kindly, and offer the next free one. The page always says whether a time is booked for sure (the usual) or still gets confirmed. With example hours, save a booking request and tell the visitor "We'll confirm your time." After sending, visitors see what they booked, but nothing about others. Limit how much and how often one can send.
+6. **The owner's page** (bookings, orders, received webhooks, a dashboard) shows all entries, the next one first, with every detail and photo. Protect it and its data with a login inside the app before the first start. A separate port alone does not close it. Check that a visitor can read neither. Give its link, the user name and the password once.
+7. **Real entries only with the tools closed.** The app's login guards only its own pages: from the link anyone can work out the tools' addresses and read the database there. So when the person says "Put it online" or wants to use the page for real, first do "Close the tools, open nothing wider" (§ How to gate) with its test. Only then switch saving on, try it once more, and hand it over. On a new computer do it and say it; if others or their programs use the tools, say who loses access and wait for the yes.
 
 ## Friendly aliases — `<alias>.{N}.computers.hoody.com`
 
 A **proxy alias** is a chosen hostname for one program of a computer, without the ids in the URL. Certificate and DNS come by themselves.
 
-**When to make one.** Until proxy permissions restrict the program, anyone with the alias URL can open it, but a web page meant for others, or one they want a short address for, needs no question. Say in the reply that anyone with the address can open the page. Never do it unasked for anything personal, internal or behind a login, nor for a test or a draft. One alias per page: reuse the one it has. The number per server is capped: when one is refused, give the checked port link and say why. **Ask first:** create any other alias or a share, or change proxy permissions or access, only on the person's explicit yes to this exposure and its scope, and set any restriction before you expose anything. YOLO mode, trust grants and a yes to building the site are not that yes. An alias to one of Hoody's own programs (`code`, `curl`, `exec`, …) always needs it.
+**When to make one.** For something that stays online, take a `hoody.link` address instead (`api`, `15. Give an app a short public address`). An alias is for a preview (set `expires_at`), for one of Hoody's own programs, for the person's own domain, or when the free addresses are used up: say so then. One alias per page: reuse the one it has. The number per server is capped: when one is refused, say why; visitors never get the port link in its place. An alias to one of Hoody's own programs (`code`, `curl`, `exec`, …) always needs a yes of its own, with any restriction set first.
 
 **An alias is not an access rule.** There is no gate on the alias alone: gate the computer (§ How to gate). It hides the `computerId`, but some programs show it to the visitor (a `desktop` alias redirects to the `display` URL with both ids), and disabling or expiring the alias leaves the computer's own URL open.
 
@@ -435,8 +454,8 @@ alias.data.url;  // the address; optional too: index, target_path, allow_path_ov
 The result is `https://<alias>.{N}.computers.hoody.com`: the answer's `url` field is the address to check and give.
 
 - To revoke a leaked alias: `proxy.aliases.disable(aliasId)`. Normally it is closed within seconds, but it still opens until its server has the change: check from outside, and if it must be shut at once, gate the program (§ How to gate). Who calls it: `proxyLogs`.
-- An **address** (`https://<name>.hoody.link/`, `addresses` in the `api` namespace) is another thing: it carries no server name and can move to a computer on another server, but it opens only a port of the user's own app or one exec script, never a Hoody program. The same proxy permissions gate it.
-- The person's own domain (such as `api.example.com`): create an alias on their explicit yes; they add a CNAME `api` to the alias hostname (never a port link). HTTPS comes by itself. Bought through Hoody: `domains point`.
+- An **address** on `hoody.link` carries no server name and can move to a computer on another server, but it opens only a port of the user's own app or one exec script, never a Hoody program. The same proxy permissions gate it.
+- The person's own domain (such as `api.example.com`): create an alias (their wish to have the app there is the explicit yes); they add a CNAME `api` to the alias hostname (never a port link). HTTPS comes by itself. Bought through Hoody: `domains point`.
 
 ---
 
@@ -461,7 +480,7 @@ Send a JWT or an auth token to the Hoody API as `Authorization: Bearer <token>` 
 3. **Poll.** `POST https://api.hoody.com/api/v1/auth/device/token` with `{"device_code":"…"}`, one request every `interval` seconds, until `expires_in` runs out. The waiting states are answers, not failures: HTTP 400 with the state in **`data.error`**, not a top-level `error`:
    - `authorization_pending`: keep polling.
    - `slow_down`: polled too soon; poll every 5 seconds from now on.
-   - `access_denied`: stop. The user refused.
+   - `access_denied`: stop. The user refused; or, if your start sent a `code_challenge`, the `code_verifier` is missing or wrong: check that first.
    - `expired_token`: stop; the code expired or was already redeemed. Offer a fresh link.
    - HTTP `429`: wait `Retry-After`, then continue. HTTP `404`: browser sign-in is not enabled on this deployment.
 4. **Signed in.** HTTP 200 returns `data.token` (send as `Authorization: Bearer`), `data.refreshToken`, `data.expires_in`. Keep both tokens for this session only: never repeat them in chat, print them a second time or write them to a file yourself. The code redeems once; if that response is lost, start a new sign-in.
@@ -496,7 +515,7 @@ This suits a program whose output the user sees while it runs. If your tool show
 
 ### Password login (fallback)
 
-If browser sign-in fails, stalls or is refused, ask for an auth token they create at `https://api.hoody.com/auth/home#/keys` (side menu → Keys and tokens → API keys). Never ask for a password; use one only if they offer it, or they run the login themselves. Never repeat or store a secret.
+If browser sign-in fails, stalls or is refused, have them create an auth token at `https://api.hoody.com/auth/home#/keys` (side menu → Keys and tokens → API keys) and put it into a private file or secret field that you can read, never into the chat. Never ask for a password; use one only if they offer it, or they run the login themselves. Never repeat or store a secret.
 
 - Send `email` (or `username`) and `password`. The answer has `data.token` (not `accessToken`), `data.refreshToken`, `data.expires_in`.
 - With 2FA it has `requires_2fa` and `temp_token` (5 minutes) instead: send that and the code to `POST /api/v1/users/auth/2fa/verify`.
@@ -511,19 +530,26 @@ Mint an `hdy_…` token only when the user asks for unattended automation, never
 
 An auth token reaches `/vault/*` only with BOTH `vault_access===true` AND the `resources.vault` permission, else `403`.
 
+## Keys of other services
+
+A key or password the person has elsewhere (GitHub, a payment provider, a model, an app's admin login):
+
+- **Never ask for it in the chat,** nor for a code or card details. Make the place first, a file only their user can read, a terminal or the service's own field, say exactly which one, and go on when they say "done". It stands outside every repository and outside every folder that is served.
+- **Never show a value,** not even to check it: name the key, and prove it with a call that needs it. If one appears in the chat anyway, use it only if they want that, and tell them to replace it.
+- **A password you make for them** goes into such a file: say where it is. Don't read that file out and don't delete it. The only exception: the login you made for the person's own app is told in the chat, once.
+- **Before text goes to a model, a ticket, a page or another machine,** take out keys, passwords, what visitors wrote and their addresses.
+- A file that signs somebody in, or holds a whole database, is as secret as a password: say so.
+- Ask for the smallest key that does the job, with an end date where the service has one.
+
 ## Token revocation
 
-- `client.api.auth.logoutAll` ends every session on every device, not only yours: only when the user asks for that. Auth tokens are not affected.
+- `client.api.auth.logoutAll` ends every session on every device, not only yours: only when the user asks for that. Only this one: `client.api.auth.sessions.revoke('current')`. Auth tokens are not affected.
 - `client.api.auth.tokens.delete`, disable and IP limits work from the next request on: whatever uses the token stops, and a deleted one cannot be brought back, so only for a token the user names. For a new secret, copy the token, then delete the old one.
 - `client.api.auth.refresh`: `client.api.auth.refresh({ refreshToken })`; the SDK sends the token in the body and as the bearer, as the API requires. After a 401 the client does this by itself. The old refresh token is spent: using it again later ends the session.
 
 ## Kit URLs as credentials
 
 Bearer by default, on every built-in kit, **including `agent`**. How to require a password, token, JWT, IP address or Hoody identity: § Proxy URLs, "How to gate". An `exec` script can also require its own token (`// @token`, or `// @remote-token` for remote operations).
-
-### Computer claim — optional portable credential
-
-`client.api.computers.createClaim(id)` gives a signed claim (`computer_claim: { kid, payload_b64, signature_hex }`) that a program **you** wrote can check offline against the API's Ed25519 public key (`GET /api/v1/meta/public-key`). No built-in kit asks for it or accepts it. `503 SIGNING_NOT_CONFIGURED`: this deployment has no signing key.
 
 ## Realms — project isolation
 
@@ -562,36 +588,30 @@ Only when the user asks for it. The QR code, key and backup codes are theirs: ha
 
 # Pre-installed tools — what every computer ships with
 
-Every Hoody computer starts as a **Debian/Ubuntu base** with a curated battery of dev tools already on `$PATH`. **Computers run real systemd as PID 1 with root inside the computer** — not a Docker-style minimal sandbox. That means `systemctl`, `journalctl`, `apt install <package> && systemctl enable --now <unit>`, `crontab -e`, drop-in unit overrides and socket activation work as on a normal distro. Computers share the host kernel, so computer root cannot load kernel modules. Two tiers of pre-installed software:
+Every Hoody computer starts as a **Debian/Ubuntu base** with dev tools on `$PATH`. **Computers run real systemd as PID 1 with root inside the computer** — not a Docker-style minimal sandbox. `systemctl`, `journalctl`, `apt install` and `crontab -e` work as on a normal distro. Computers share the host kernel, so computer root cannot load kernel modules. Two tiers of pre-installed software:
 
 1. **Default tier** — installed when the computer's resolved `hoody_kit` setting is true. Left out of `computers.create`, it is true; an auth token without the `computers.features.hoody_kit` permission then gets 403, so send it as false with such a token. A computer with `hoody_kit` false is not guaranteed to have these packages.
-2. **`dev_kit: true`** — the comprehensive coding setup (Node 26, Bun, Rust, Go, Nix, Docker, …). Pass it on `computers.create`; when omitted, `dev_kit` defaults to the resolved `hoody_kit` value. For a fast create, keep the defaults unless the user asks otherwise: no `computer_image`, and neither kit turned off. The standard pre-built stock holds the default image with both kits on, and a create that claims a matching pre-built computer can be ready in seconds. A create with no matching stock, for example one with `dev_kit: false` or a default create when the stock is used up, is built from scratch, which can take several minutes.
+2. **`dev_kit: true`** — the comprehensive coding setup (Node 26, Bun, Rust, Go, Nix, Docker, …). Pass it on `computers.create`; when omitted, `dev_kit` defaults to the resolved `hoody_kit` value. For a fast create, keep the defaults unless the user asks otherwise: no `computer_image`, and neither kit turned off. Such a computer is pre-built and can be ready in seconds. Another one, for example with `dev_kit: false` or a default create when the stock is used up, is built from scratch, which can take several minutes.
 
-Anything missing? Just `apt install`, `npm i -g`, `cargo install`, `go install`, `nix-env -i`, etc. — root is yours, the box is yours. The system Python is externally managed (PEP 668), so a bare `pip install` is refused: use a virtual environment for libraries and `pipx install` for Python CLIs. The `dev_kit` installer attempts to install `python3-venv` and `pipx`; if either is missing, run `sudo apt install python3-venv pipx`
+Anything missing? Just `apt install`, `npm i -g`, `cargo install`, `go install`, `nix-env -i`, etc. The system Python is externally managed (PEP 668), so a bare `pip install` is refused: use a virtual environment for libraries and `pipx install` for Python CLIs. The `dev_kit` installer attempts to install `python3-venv` and `pipx`; if either is missing, run `sudo apt install python3-venv pipx`
 
 ## `kvm: true` — run full VMs inside the computer
 
-Computers on **dedicated (bare-metal) servers** can enable `/dev/kvm` passthrough and run hardware-accelerated virtual machines (QEMU/KVM, libvirt, Firecracker, …) inside the computer. Pass `kvm: true` on `computers.create`, or toggle it later on a **stopped** computer (`computers.enableKvm` / `computers.disableKvm`). Defaults to off. **Never available on free-tier servers or paid subservers (slices)**: the API refuses with `403`. An auth token also needs the `computers.features.kvm` permission (otherwise `403`). `dev_kvm` is accepted as an input alias of `kvm` (`kvm` wins; if both are sent they must agree). Every computer response carries the current `kvm` boolean. A create with KVM requested can still come back `kvm: false` with a `kvm_note` (KVM was not enabled automatically, so the computer was created with KVM off): check both `kvm` and `kvm_note` in the answer, and if it is off, enable it with the toggle once the computer is stopped.
+Computers on **dedicated (bare-metal) servers** can enable `/dev/kvm` passthrough and run hardware-accelerated virtual machines (QEMU/KVM, libvirt, Firecracker, …) inside the computer. Pass `kvm: true` on `computers.create`, or toggle it later on a **stopped** computer (`computers.enableKvm` / `computers.disableKvm`). Defaults to off. **Never available on free-tier servers or paid subservers (slices)**: the API refuses with `403`. An auth token also needs the `computers.features.kvm` permission (otherwise `403`). A create with KVM requested can still come back `kvm: false` with a `kvm_note` (KVM was not enabled automatically, so the computer was created with KVM off): check both `kvm` and `kvm_note` in the answer, and if it is off, enable it with the toggle once the computer is stopped.
 
 ## `hoody` CLI is pre-installed inside every computer
 
-The `hoody` binary is on every computer's `$PATH` (`/usr/bin/hoody`) for root, the default `user` account and any account that holds `user`'s group — from a shell session, an `exec` script, a `daemon` program, a cron entry or an SSH session running as one of them. Other uids cannot run it: the binary lives under `/hoody`, which only root and that group can enter; give such a uid its own install of the CLI.
+The `hoody` binary is on every computer's `$PATH` (`/usr/bin/hoody`) for root, the default `user` account and any account that holds `user`'s group — from a shell session, an `exec` script, a `daemon` program, a cron entry or an SSH session running as one of them. Other uids cannot run it: give such a uid its own install of the CLI.
 
-Do not assume that a shell or program inside the computer has a default computer id. When a command needs one, pass `--computer <computerId>` or set `HOODY_COMPUTER=<computerId>`. The CLI checks `HOODY_COMPUTER`, then `HOODY_COMPUTER_ID`, then the older `HOODY_CONTAINER` and `HOODY_CONTAINER_ID`. Whether a terminal session or a `daemon` program receives these variables depends on its environment injection settings and on what environment is available to it; a cron job can set them in its crontab. Exception: with no sign-in and no computer named, a kit command (`hoody files …`) goes to the computer it runs on, for `root` and `user`, also from cron, within its URLs' access rules. Account commands, other computers, `--http`, event streams, `hoody shell`, `open` and `pipe` still need a sign-in. Once signed in, always name the computer. Hoody Agent shells can receive the computer bound to the agent session. `$HOODY_TOKEN` is not set in ordinary terminal, `exec`, `daemon` or cron processes: give that code a token through its own environment (a script's `.env`, the program's env) if it needs to call the API. Hoody Agent shells can be the exception: with the agent's Hoody integration on and a usable credential, the agent injects `HOODY_TOKEN` and the API base URL into its bash tool (for a realm session normally a minted realm token; some installs fall back to the account token, and a failed mint or a restricted login injects nothing). Login state is per-user under `~/.hoody/config.json`.
-
-This is the same binary as `hoody` outside the computer, so the CLI skill's examples work the same way inside a computer's shell, once that environment has the sign-in and the `--computer` target an example needs.
+Do not assume that a shell or program inside the computer has a default computer id. When a command needs one, pass `--computer <computerId>` or set `HOODY_COMPUTER=<computerId>`. The CLI checks `HOODY_COMPUTER`, then `HOODY_COMPUTER_ID`, then the older `HOODY_CONTAINER` and `HOODY_CONTAINER_ID`. A terminal session or a `daemon` program may or may not get these variables; a cron job can set them in its crontab. Exception: with no sign-in and no computer named, a kit command (`hoody files …`) goes to the computer it runs on, for `root` and `user`, also from cron, within its URLs' access rules. Account commands, other computers, `--http`, event streams, `hoody shell`, `open` and `pipe` still need a sign-in. Once signed in, always name the computer. Hoody Agent shells can receive the computer bound to the agent session. `$HOODY_TOKEN` is not set in ordinary terminal, `exec`, `daemon` or cron processes: give that code a token through its own environment (a script's `.env`, the program's env) if it needs to call the API. Hoody Agent shells can be the exception: with the agent's Hoody integration on and a usable credential, the agent injects `HOODY_TOKEN` and the API base URL into its bash tool. Login state is per-user under `~/.hoody/config.json`.
 
 ## Default user — `user` (uid 1000) with passwordless sudo
 
-Computers created with the Hoody Kit (`hoody_kit: true`) ship with a **non-root account named `user`** (uid 1000, gid 1000, member of `sudo`). Home is `/home/user`. **`/etc/sudoers.d/user` grants `user ALL=(ALL) NOPASSWD: ALL`** — passwordless `sudo` lets agents (and humans) escalate to root for any operation without prompting.
+Computers created with the Hoody Kit (`hoody_kit: true`) ship with a **non-root account named `user`** (uid 1000, gid 1000, member of `sudo`). Home is `/home/user`. **`/etc/sudoers.d/user` grants `user ALL=(ALL) NOPASSWD: ALL`**.
 
-The Hoody Agent runs as `user` and its shell follows this setting: with the drop-in in place the agent can sudo; once the drop-in is removed (or narrowed to some commands) the agent's shell gets exactly what `user` gets without a password.
+The Hoody Agent runs as `user`: its shell can do with sudo exactly what `user` can without a password.
 
-**Use `user` for everyday work, sudo when you actually need root.** Reasons:
-
-- Files created under `user` are owned by uid 1000 — friendlier when you copy/sync them out of the computer or back-stop with rsync.
-- Many apps (npm, pip in venvs, Bun, Go, Nix single-user, Docker rootless, browsers) write into `$HOME` and behave better when `$HOME` is a real user home, not `/root`. (The Rust toolchain is shared: it lives under `/usr/local/cargo` and `/usr/local/rustup`, not under `$HOME`.)
-- `journalctl --user`, `systemctl --user`, dbus user buses all hang off a regular user.
+**Use `user` for everyday work, sudo when you actually need root:** many apps expect a real home folder, not `/root`. (The Rust toolchain is shared: `/usr/local/cargo` and `/usr/local/rustup`.)
 
 The kit's `terminal` / `daemon` / `cron` namespaces let you pass `user: 'user'` (default in many surfaces is `root` — be explicit). Examples: `daemon.programs.create({ name: 'my-app', command: '…', user: 'user' })`, `terminal.sessions.create({ terminal_id: '100', user: 'user', shell: 'bash', cwd: '/home/user' }, { serviceIndex: 100 })` (the id and the `terminal-N` host must agree, else `400 TERMINAL_ID_MISMATCH`; the `terminal-0` host creates only ephemeral sessions). The generated `client.exec.run(path, ...)` does NOT take a `user` param — the script runs under whatever uid the kit was started as.
 
@@ -601,7 +621,7 @@ The kit's `terminal` / `daemon` / `cron` namespaces let you pass `user: 'user'` 
 sudo passwd user && sudo rm /etc/sudoers.d/user    # set a real password first (the account may have none), then remove the drop-in only if that worked
 ```
 
-Or replace the contents with a tighter policy (e.g. `user ALL=(ALL) NOPASSWD: /usr/bin/systemctl restart myapp` for one specific command). Edit via `sudo visudo -f /etc/sudoers.d/user` to validate syntax before commit. Reminder: a leaked kit URL is already a root-shell credential (§ Proxy URLs, Capability-token semantics); production exposure should ALSO have a gate (§ Proxy URLs, "How to gate") and ideally a non-root default user.
+Or allow single commands only (`user ALL=(ALL) NOPASSWD: /usr/bin/systemctl restart myapp`), edited with `sudo visudo -f /etc/sudoers.d/user`. A leaked kit URL is a root shell all the same: gate it too (§ Proxy URLs, "How to gate").
 
 ## Default tier — with `hoody_kit`
 
@@ -633,7 +653,7 @@ Or replace the contents with a tighter policy (e.g. `user ALL=(ALL) NOPASSWD: /u
 `python3` (system), `python3-dev`, `python3-pip`, `python3-setuptools`, plus dev bindings for cairo / GTK / dbus / cryptography / Pillow / paramiko / netifaces.
 
 ### System dev libs (headers, for compiling against)
-`libssl-dev`, `libffi-dev`, `libcairo2-dev`, `libgtk-3-dev`, `libglib2.0-dev`, `libpango1.0-dev`, `libncurses-dev`, X11 dev libs (`libx11-dev`, `libxrandr-dev`, `libxext-dev`, `libxtst-dev`, …), OpenGL (`libgl1-mesa-dev`), media codecs (`libjpeg`, `libpng`, `libwebp`, `libavcodec`, `libx264`, `libvpx`, `libaom`), GStreamer.
+OpenSSL, libffi, cairo, GTK 3, GLib, Pango, ncurses, X11, OpenGL, GStreamer and the usual picture and video codecs.
 
 ## `dev_kit: true` tier — comprehensive coding setup
 
@@ -653,7 +673,7 @@ Set the flag on `computers.create` to additionally provision:
 - **Go** (latest).
 
 ### Package managers
-- **Nix** (multi-user daemon install, falling back to single-user if that fails) — declarative installs without touching apt.
+- **Nix**.
 - **pkgx** — runs CLIs without installing them globally.
 
 ### Containers (Docker)
@@ -675,9 +695,9 @@ computer, where anyone who can open the computer can read them, and replaces the
 
 ## How to add more
 
-Use the package managers named under the title above (`apt-get install -y <package>`, `pipx install`, `npm i -g`, …). As `user` (passwordless sudo), prefix system-wide installs with `sudo`. `cargo install`, `go install` and `nix-env -iA` are there only if `dev_kit` is installed; `cargo install` writes into the caller's own `CARGO_HOME`, which must be writable.
+As `user`, prefix system-wide installs with `sudo`. `cargo install`, `go install` and `nix-env -iA` are there only if `dev_kit` is installed; `cargo install` writes into the caller's own `CARGO_HOME`, which must be writable.
 
-State is per-computer: `computers.copy` clones the disk including everything you installed and takes over the source's access rules unless told not to (the answer's `proxy_permissions_copy` says whether it did); `client.api.snapshots.create` saves a point-in-time you can later `client.api.snapshots.restore` to roll back to (a restore loses every change made since: only when the person asked for it). There is no global "shared layer" leak — each computer's filesystem is its own.
+State is per-computer: `computers.copy` clones the disk including everything you installed and takes over the source's access rules unless told not to (the answer's `proxy_permissions_copy` says whether it did); `client.api.snapshots.create` saves a state that `client.api.snapshots.restore` brings back (every change made since is lost: say which, and wait for the yes).
 
 ---
 
@@ -786,7 +806,7 @@ const all = await hoody.api.computers.listAll();          // array: all.map(c =>
 
 ### 1. Sign up
 
-Default for a person: they sign up at `https://api.hoody.com/auth/signup` in their own browser, and you sign them in through the browser (§3). Existing account: always browser sign-in first; if it fails, stalls or is refused, ask for a token they create at `https://api.hoody.com/auth/home#/keys` (side menu → Keys and tokens → API keys). Never ask for a password (use one only if offered). Never repeat or store a secret. `signup`, `api.auth.email.verify` and `login` below are for an offered password or the user's own code.
+Default for a person: they sign up at `https://api.hoody.com/auth/signup` in their own browser, and you sign them in through the browser (§3). Existing account: always browser sign-in first; if it fails, stalls or is refused, ask for a token they create at `https://api.hoody.com/auth/home#/keys` (side menu → Keys and tokens → API keys) and put into a private file, not into the chat. Never ask for a password (use one only if offered). Never repeat or store a secret. `signup`, `api.auth.email.verify` and `login` below are for an offered password or the user's own code.
 
 ```typescript
 // Password 12-128 chars, at most 72 UTF-8 bytes, at least 3 of 4 classes (upper/lower/digit/symbol).
@@ -840,6 +860,7 @@ const created = await hoody.api.auth.tokens.create({
   alias: 'Customer Acme Corp',
   permission_template: 'external_customer',
   realm_ids: ['507f1f77bcf86cd799439011'],
+  expires_at: new Date(Date.now() + 90 * 86_400_000).toISOString(), // 90 days; left out, it never ends
 });
 const customerToken = created.data!.token; // shown ONCE
 ```
@@ -882,11 +903,11 @@ const c = await hoody.api.computers.create(projectId, {
 const computerId = c.data.id;
 ```
 
-Once the computer is running, give the user the clickable URLs of its main kits (each opens its web UI at `/`). `getKitUrl` maps `notifications` to its `n` slug itself. The agent kit has no page: for the agent, point them to the Hub (`https://hub.hoody.com`), the agent's interface. Say with them that whoever has one of these links can use the computer (the terminal is a root shell) until access rules restrict it: they are for the owner only.
+Its tools have web pages at `/`; give a link only when the user asks for it. `getKitUrl` maps `notifications` to its `n` slug itself. The agent kit has no page: for the agent, point them to the Hub (`https://hub.hoody.com`), the agent's interface. Say with them that whoever has one of these links can use the computer until access rules restrict it. Leave the terminal's out (§ Embed kit UIs, the warning).
 
 ```typescript
 const computer = c.data;
-for (const kit of ['terminal', 'notifications', 'desktop', 'browser', 'files']) {
+for (const kit of ['notifications', 'desktop', 'browser', 'files']) {
   console.log(`${kit}: ${hoody.getKitUrl(kit, computer)}/`);
 }
 ```
@@ -929,7 +950,7 @@ const mate = hoody.getDesktopUrl(computer, { desktopEnv: 'mate', serviceIndex: 1
 await hoody.api.snapshots.create(computerId, {
   alias: 'pre-deploy', // stays until you delete it; with `expiry: 30` it is deleted after 30 days
 });
-// A restore loses every change made since the snapshot and ends every program, you too if you run there. Only when the user asked for it:
+// A restore loses every change made since the snapshot and ends every program, you too if you run there. Say what gets lost and wait for the yes:
 // await hoody.api.snapshots.restore(computerId, '<snapshot name>');
 ```
 
@@ -1133,13 +1154,17 @@ computer, where anyone with its links can read them, and replaces the config fil
 computer-scoped client (`withComputer`). Writes via the files kit (raw bytes),
 hardens perms (files `0600`, dirs `0700`, chown to the computer user).
 
+Before you copy, tell the person what goes along: their sign-ins, for Claude the whole `~/.claude.json` with any keys
+of its MCP servers, Gemini's `.env`, and keys written in a settings file, hook or skill. Run it with `dryRun: true`
+first, show them `planned`, and leave files out with `exclude`.
+
 ```typescript
 const box = await hoody.withComputer(computer);
 
-// Whole config dir minus history/cache (default scope):
+// Sign-in, config and skills: the files in the tool's list (listLocalConfigTools() shows it). Everything else stays behind:
 await box.agent.importLocalConfig('codex');
 
-// Just the auth/credential files:
+// Only the sign-in files. For Claude that includes the whole ~/.claude.json, with any keys of its MCP servers:
 await box.agent.importLocalConfig('claude', { only: 'credentials' });
 
 // Several at once; preview without writing:
@@ -1152,8 +1177,9 @@ await box.agent.importLocalConfig('opencode', { source: '/custom/opencode', incl
 box.agent.listLocalConfigTools();
 ```
 
-Categories: `credentials`, `config`, `skills` (default), plus `history`/`cache`
-(off by default). Narrow with `only` / `categories` or `exclude` globs. `include` globs
+Categories: `credentials`, `config`, `skills` (default), plus `history`/`cache`/`other`
+(off by default). `other` is every file the tool's list does not name, such as pasted text or backups of edited files;
+`skipped` names what stayed behind. Narrow with `only` / `categories` or `exclude` globs. `include` globs
 add matching files regardless of category; `exclude` takes precedence.
 Known tools: `codex`, `claude`, `opencode`, `gemini`. By default a symlink inside a directory
 being synced is skipped and reported (`followSymlinks: true` follows it; a symlinked root you
@@ -1242,7 +1268,8 @@ const commands = entries.map((e) => (e.type === 'managed' ? e.command : e.line))
 const created = await box.cron.entries.create('user', { schedule: '*/5 * * * *', command: '/home/user/bin/sync.sh' });
 const id = created.data.id;
 await box.cron.entries.update('user', id, { enabled: false });
-await box.cron.entries.delete('user', id);
+// for good, so only after the person's yes to this entry (an equal one that was there already has the same id):
+// await box.cron.entries.delete('user', id);
 ```
 
 Without the SDK, the cron kit's routes sit under `/api/v1/cron` on its kit URL

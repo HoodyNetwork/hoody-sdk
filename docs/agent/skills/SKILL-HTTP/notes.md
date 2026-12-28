@@ -1,4 +1,4 @@
-> _**HTTP skill · `notes` namespace** · ~19,310 tokens · hoody-sdk v1.0.9_
+> _**HTTP skill · `notes` namespace** · ~21,931 tokens · hoody-sdk v1.0.10_
 
 # `notes` — Collaborative notebooks, hierarchical nodes, documents, databases
 
@@ -19,8 +19,8 @@ SQL/KV → `sqlite`, computer fs → `files`, desktop notifs → `notifications`
 - **To add a note, create a page in a notebook you already have; do not create a notebook for it.** Your default notebook (the `notebookId` from `GET /api/v1/notes/me`) and every new notebook start with a `Home` section; in an older notebook it may have been renamed or deleted, so then use any section you can edit. The commands are in workflow 1.
 - **Answer with the command or call the request asks for.** `GET /api/v1/notes/me`, `GET /api/v1/notes/notebooks` and `GET /api/v1/notes/notebooks/{notebookId}/nodes` are lookups, not required first steps: run one only when an id is missing, when this page asks for it, or to see whether a create, update or delete with an unknown outcome went through (for example, a list before you retry a create).
 - `notebookId` on every notebook-scoped call (identity and notebook list/create take none). A request that names no notebook means your default notebook; its id is the `notebookId` from `GET /api/v1/notes/me`, so call that only when you do not already have the id. Without a Bearer token or export ticket, identity comes from the `?username=` / `?role=` query parameters on each request (default username `user`, default role `owner`). The first request for a username adds that user to the computer's single shared default notebook (`Hoody Notes`); every query-identity user joins that same notebook, so it is not private. A readonly default notebook takes no new usernames: they get role `none` (see Quirks).
-- `DELETE /api/v1/notes/notebooks/{notebookId}` removes a whole notebook with all its pages, comments, files and members, for good: only the notebook the person named (workflow 7).
-- Send an `X-Idempotency-Key` header to make retries safe on node create, record create, `POST …/document/append`, collaborator add, reactions and interactions. Notebook create, comment create and version create ignore the header, so retrying those can create duplicates. Export `ticket` is HTML-export-only.
+- `DELETE /api/v1/notes/notebooks/{notebookId}` removes a whole notebook with all its pages, comments, files and members, for good: show what is in it and wait for the yes (workflow 7).
+- Send an `X-Idempotency-Key` header to make retries safe on notebook create, node create, record create, `POST …/document/append`, collaborator add, reactions and interactions. Comment create and version create ignore the header, so retrying those can create duplicates. Export `ticket` is HTML-export-only.
 - **Writing a document needs editor-or-admin role on the node** — `PUT /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document`/`PATCH /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document`/`POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/append` reject viewers and read-only collaborators with `403`. Documents attach only to `page` and `record` nodes; `message`/`channel`/`database` nodes do not support documents.
 
 ## Capability URL
@@ -107,7 +107,7 @@ curl -sf -X POST "$NB/databases/$DBID/records" -H 'Content-Type: application/jso
 ```
 
 - Read: `GET $NB/databases/{databaseId}/records?page=1&count=100` (100 is the most per page), or `GET …/records/search?q=Lyon`. Filter and sort: Example 6.
-- Change some values of one record: `PATCH …/records/{recordId}` with `{"fields":{"f_age":{"type":"number","value":42}}}`. Remove it, for good: `DELETE …/records/{recordId}`.
+- Change some values of one record: `PATCH …/records/{recordId}` with `{"fields":{"f_age":{"type":"number","value":42}}}`. Remove it, after a yes (workflow 7): `DELETE …/records/{recordId}`.
 
 ### 4. Bring back an older version of a page
 
@@ -137,7 +137,7 @@ Download: `GET $NB/files/{fileId}` (ids: `GET $NB/files`). An upload takes three
 
 ### 7. Delete a page, a table or a notebook
 
-Deleting is for good and takes everything underneath with it. When the person names the node by its id, delete it without asking again; when they give only a description, a search result or "everything under", ask which ones. If the id could be the `Home` section of the default notebook, look first with `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}`, and ask if it is or you cannot tell.
+Deleting takes everything underneath with it. A page, folder, database, record or file goes to the trash for 30 days: the answer says `trashed: true`, and until `expiresAt` `POST $NB/trash/{nodeId}/restore` brings it back. Its ID stays taken there: a new node with the same ID gets `409 node_in_trash`. Sections, channels, messages, database views and a whole notebook are deleted for good. A computer that was not restarted since the update still has an older Notes without a trash: everything is deleted for good there, and the answer has no `trashed`. Promise the trash only after `GET /api/v1/notes/capabilities` lists `trash` in `features`. Look first with `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}`, say which node it is and what goes with it, and wait for the yes, also when the person gave its id. Several fit their description: ask which ones. Never the `Home` section of the default notebook by mistake: say so if it is that one or you cannot tell.
 
 ```bash
 curl -sf -X DELETE "$NB/nodes/${PAGE:?}"
@@ -159,13 +159,13 @@ Several notebooks with that name: ask which one.
 - **Columns of a table.** To add or change a column with `PATCH /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}`, send the full `fields` map, each column whole. Notes merges the map by column id: a column you leave out stays, and one sent as `null` is removed. A computer with an older Notes deletes the columns you leave out and answers `null` with 400. Rename a page, a table or a section: `PATCH …/nodes/{nodeId}` with `{"attributes":{"name":"<new name>"}}`. `PATCH /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}` cannot move a node: a `parentId` you send is ignored, and the answer is a success all the same. Page the records list with the `page`/`count` query parameters (count max 100).
 - **Sharing, comments and versions.** The steps to share are in workflow 5. Managing node collaborators needs admin permission. A collaborator who is not yet a member of that notebook is refused with `404 user_not_found`. Inviting users needs the notebook owner or an admin (anyone else gets `403 user_invite_no_access`), so a node admin without that notebook role asks one of them to invite the person first. `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/collaborators` on a page, database or other node answers `400 bad_request` (`This node type does not support collaborators.`). A `guest` added only to a channel still gets `403` there: add them to the section that holds the channel first. `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments` (top-level, anchored, or reply); `PATCH /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments/{commentId}` / `DELETE /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments/{commentId}` / `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments/{commentId}/resolve` accept optional `expectedVersion` for optimistic concurrency. Re-anchoring a thread (`POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments/{commentId}/reanchor`) is off by default and answers `409` (`Comment re-anchor is disabled.`): leave the comment there. Deleting a comment deletes every reply under it, other people's too, so delete it and create it again on another block only when it has no replies or the person asks for it. `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions/{versionId}/restore` saves the document it replaces as a new version.
 - **Upload a file (TUS).** The `fileId` is an input, not something the upload returns. First create the file node yourself: `POST /api/v1/notes/notebooks/{notebookId}/nodes` with `type: 'file'` (without an `id`, the kit gives the node a file id, which ends in `18`, the only shape the upload routes accept; an `id` you pass yourself must be 22 lowercase hex chars + `'18'`), `parentId` (a node where you have editor rights), and `attributes: { subtype: 'image'|'video'|'audio'|'pdf'|'other', name, originalName, mimeType, extension: '' or '.ext', size, version: <22 lowercase hex chars> + '03', status: 0 }`. Only that node's creator can upload to it. Then run the TUS calls on that id. Send `Tus-Resumable: 1.0.0` on every one of them (POST, PATCH, HEAD and DELETE). Once the request reaches TUS validation, a missing or empty header is refused with `412`, and any other value with `400` (`file_upload_invalid_request` where a body is returned). On `…/files/{fileId}/tus`: create the upload with `POST` and an `Upload-Length` equal to the file node's `size` in bytes (a different or deferred length is refused with `400 file_size_mismatch`), send chunks with `PATCH` plus `Upload-Offset` and `Content-Type: application/offset+octet-stream`, check the resume offset with `HEAD`, or cancel with `DELETE`. Download with `GET /api/v1/notes/notebooks/{notebookId}/files/{fileId}`. 
-- **Use the real block `type` strings and the `attrs` key — a value the kit cannot repair stores silently but renders blank.** The valid block types are: `paragraph`, `heading1`/`heading2`/`heading3`, `blockquote`, `bulletList`, `listItem`, `orderedList`, `taskList`, `taskItem`, `codeBlock`, `horizontalRule`, `table`/`tableRow`/`tableHeader`/`tableCell`, `page`, `file`, `folder`, `tempFile`, `drawing`, `grid`, plus the editor-extension blocks `embed` and `database` (an embedded database view) and inline `mention`/`hardBreak`. There is NO `code`, `bullet_list_item`, or `quote` type, and block attributes live under `attrs` (NOT `props`); code language is `attrs.language`, a task's done-state is `attrs.checked`. `PUT /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` and `PATCH /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` repair the unambiguous mistakes before validating: known type aliases (`code`, `quote`, `bullet_list_item`, `numbered_list_item`, `h1`, …) become the real type, with flat list items wrapped in a list, and `props` becomes `attrs` when the block has no `attrs`. Other write paths skip this repair, and it leaves anything ambiguous alone (an unknown type, a bare `list_item`). The block schema is loose (`type:z.string()`, `attrs:z.record`), so an unrepaired bad `type`/`props` is accepted with `200` and stored — the block is validated on the way in, but the ORIGINAL object is what gets written, so the junk key persists — the editor then has no renderer for it and the block shows blank. (A later full rewrite that omits the bad key reconciles it away.)
-- **Container blocks hold NO direct text — their text lives in a CHILD `paragraph` block.** This holds for `listItem`, `taskItem`, `blockquote`, `tableCell` and `tableHeader`. `PUT /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document`/`PATCH /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` move text found directly on a container block with no children into a new child paragraph, but text on a container block that already has children is left there and renders empty. The nesting is in Example 0.
+- **Use the real block `type` strings and the `attrs` key — the kit repairs what has one clear meaning and refuses the rest.** The valid block types are: `paragraph`, `heading1`/`heading2`/`heading3`, `blockquote`, `bulletList`, `listItem`, `orderedList`, `taskList`, `taskItem`, `codeBlock`, `horizontalRule`, `table`/`tableRow`/`tableHeader`/`tableCell`, `page`, `file`, `folder`, `tempFile`, `drawing`, `grid`, plus the editor-extension blocks `embed` and `database` (an embedded database view) and inline `mention`/`hardBreak`. There is NO `code`, `bullet_list_item`, or `quote` type, and block attributes live under `attrs` (NOT `props`); code language is `attrs.language`, a task's done-state is `attrs.checked`. `PUT /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` and `PATCH /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` repair the unambiguous mistakes before validating: known type aliases (`code`, `quote`, `bullet_list_item`, `numbered_list_item`, `h1`, …) become the real type, with flat list items wrapped in a list, and `props` becomes `attrs` when the block has no `attrs`. The answer names what was changed in `repairs`, and in `unsure` a text, address or ticked task that was not found again: look at the result then. Anything without one clear meaning, such as an unknown type or a `parentId` that is not in the document, is refused with `400`: nothing is stored, and `problems` names each block and what to send instead. `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/append` checks the same way. An older Notes stored such a block with `200`, and it shows blank there. `POST …/nodes/{nodeId}/document/repair` with `{"dryRun":true}` looks at a stored page.
+- **Container blocks hold NO direct text — their text lives in a CHILD `paragraph` block.** This holds for `listItem`, `taskItem`, `blockquote`, `tableCell` and `tableHeader`. `PUT /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document`/`PATCH /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` move text found directly on a container block with no children into a new child paragraph, and text on a container that already has children is repaired or refused like any other mistake: read `repairs` or `problems` in the answer. The nesting is in Example 0.
 - **Prefer `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/append` for adding content; it does NOT create the node.** It creates a missing document, but answers `404` if the node is absent and `400` for node types that do not support documents (only `page`/`record` do). It rejects client-supplied `id`/`parentId`/`index` and reserved `attrs` keys (`id`,`parentId`,`index`,`type`,`__proto__`,`constructor`,`prototype`), accepts only `{type:'text'}` leaves (no inline `mention`/image), the `{text}` form does NOT split newlines (one literal block), and it caps at 100 blocks / 512 KiB per call. Appendable types: `paragraph`, `heading1-3`, `codeBlock`, `horizontalRule` (containers and `file` are rejected); `horizontalRule` only in the `blocks` form, since the `{text}` form takes `paragraph`, `heading1-3` and `codeBlock` only.
 - **`PUT /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` has no block/byte cap** (only the Fastify 10 MB body limit) and requires the node to exist, creating the document if it has none; the 100-block / 512 KiB caps are append-only.
 - **A page needs a parent and a `name`** (workflow 1). The parent is a section or another page you can edit. With no `parentId` the kit answers `400 parent_required`: add the parent rather than creating a notebook. A `403 forbidden` is a real permission refusal (your role on the parent does not allow the create). The label is `name`; there is no `title` attribute, and a page without `name` is refused with `400 validation_error`, its `details` naming `/attributes/name`.
 - **`POST /api/v1/notes/notebooks/{notebookId}/nodes` checks `attributes` against the type's schema and answers `400 validation_error` when they do not fit.** `details` lists each failing field as a JSON Pointer `path` (such as `/attributes/name` or `/attributes/fields`) with a `message`, the message names the same fields, and nothing is written. The check runs after the permission check, so a parent you cannot edit gives `403` whatever the attributes hold. An unknown type or a `parentId` that does not exist gives `400`; no `parentId` for a node that needs one gives `400 parent_required`. A section is root-only (a `parentId` gives `400 section_must_be_root`). When you create a section without `attributes.collaborators`, the server adds you as `admin`; a section collaborator map you send yourself must be a map of user ids to roles, or the create is a `400 validation_error` naming `/attributes/collaborators` (this shape is checked before the permission check), and it must name you as `admin`, or the create is a `403`.
-- **`POST /api/v1/notes/notebooks` always makes a new, separate notebook; it is not how you add a note.** It takes only `name` (plus optional `description`/`avatar`) and no parent: a notebook is top-level. It ignores `X-Idempotency-Key`, and names are not unique, so a retry or a second call with the same name makes a duplicate. Run `GET /api/v1/notes/notebooks` first and reuse a notebook that has the name.
+- **`POST /api/v1/notes/notebooks` always makes a new, separate notebook; it is not how you add a note.** It takes only `name` (plus optional `description`/`avatar`) and no parent: a notebook is top-level. Names are not unique, so a second call with the same name makes a second notebook. To repeat a create after a lost answer, send the same idempotency key again. Run `GET /api/v1/notes/notebooks` first and reuse a notebook that has the name.
 - Authentication re-anchors identity to the `notebookId` in the URL, so one bearer token reaches any notebook the username has joined.
 - Cross-client convergence is **mutation-stream-driven** via the `POST /api/v1/notes/notebooks/{notebookId}/mutations` route + WS feed: each mutation type (`type: 'document.update'`, `type: 'node.create'`, etc.) is dispatched server-side to a SQL-backed lib function. The document PUT (full overwrite) is a last-writer-wins overwrite of the same store, unless you send `If-Match` with the `ETag` header of your `GET …/document`: then a document that somebody changed in between is refused with `412 version_conflict`, and you read it again. The document PATCH re-applies its merge to the current document when a concurrent write lands first, so two PATCHes that send different blocks both survive; two that send the same block id are last-writer-wins for that block, and a document PUT racing a PATCH still overwrites whatever it omits.
 - `GET /api/v1/notes/me` with `?username=&role=` does NOT create a per-user notebook: the first request for a username adds that user to the computer's single shared default notebook (`Hoody Notes`, seeded with starting content) with the role from that request (default `owner`), and notebook routes then use that stored role (role `none` is refused `403 notebook_no_access` on notebook-scoped routes, while `GET /api/v1/notes/me` itself still answers with role `none`). Query identity does not authenticate usernames, so a separate notebook alone does not keep content private from callers who can reach the kit. When that default notebook is readonly, a username it does not hold yet is not added: `GET /api/v1/notes/me` answers with role `none` and the default notebook's routes answer `403 notebook_no_access`; a username that is already a member keeps its stored role and can still read and export. The `username` and `role` query parameters are read by the identity hook on every route except `/health` and `/capabilities` but are not listed in the generated Reference; `ticket` is listed for the document export. The spec also declares all three as query security schemes (`notesIdentityUsername`, `notesIdentityRole`, `notesExportTicket`). Priority Bearer → `ticket` → `?username=&role=`. Only a notes Bearer token (base64url JSON with `userId`, `notebookId`, `username`, `role`) is read: one that decodes to a JSON object but is malformed returns `401` with no fallback, while a JWT, an opaque token or another scheme is ignored and resolution continues with `ticket` or the query identity. An export `ticket` is accepted only on the HTML document export (`GET …/document?output=html`); on any other route behind the hook, a non-empty `ticket` sent without a valid notes Bearer token is a `400`. **Without a notes Bearer token, requests default to username `user` (NOT to a previously seen `?username=alex` query)** — re-pass `?username=<name>` on every unauthenticated call, or attach a valid notes Bearer identity. Username lowercased `/^[a-zA-Z0-9_-]+$/` 1–32. `role` ∈ `owner|admin|collaborator|guest|none`; `none` → `notebook_no_access`.
@@ -177,7 +177,7 @@ Several notebooks with that name: ask which one.
 - **There is no search over page text; `GET /api/v1/notes/notebooks/{notebookId}/databases/{databaseId}/records/search` covers database records only.** To find a page by a word, list the pages and read each one as markdown: `GET …/nodes?type=page&limit=100&offset=0` (100 is the most per call; raise `offset` until you have `total` nodes), then `GET …/nodes/{nodeId}/document?output=md`. A page nobody has written yet answers an empty document, not an error.
 - `GET /api/v1/notes/notebooks/{notebookId}/databases/{databaseId}/records/search` matches `q` as a substring against the record name and each field's stored JSON (`{"type":…,"value":…}`), type and `value` key included. So `text` can match a text field whatever its value, and `type` or `value` matches any record with a field. Use `GET /api/v1/notes/notebooks/{notebookId}/databases/{databaseId}/records` filters for an exact field match.
 - Text filter operators in `GET /api/v1/notes/notebooks/{notebookId}/databases/{databaseId}/records?filters=`: `is_equal_to` / `is_not_equal_to` / `contains` / `does_not_contain` / `starts_with` / `ends_with` / `is_empty` / `is_not_empty`. The bare `is` and `not_contains` are not supported operators; use `is_equal_to` and `does_not_contain`. A field filter that passes the schema but cannot be applied (an operator the field type does not support, an unknown field id, a value of an unsuitable type) is silently ignored; if no filters remain, the list comes back unfiltered. Malformed JSON, a non-array `filters` value and an entry that fails the filter schema return `400`.
-- `GET /api/v1/notes/notebooks/{notebookId}/recent` (recently changed pages) is for notebook owners and admins; any other member gets `403 forbidden`.
+- `GET /api/v1/notes/notebooks/{notebookId}/recent` (recently changed pages) is for every member of the notebook, who gets the pages they can open; `since` (a date with a time) leaves out older changes. An older Notes answers members who are not owners or admins with `403 forbidden` and ignores `since`.
 
 ## Common errors
 
@@ -314,8 +314,8 @@ curl -sf -X POST "$KIT/api/v1/notes/notebooks/$NBID/nodes/$PAGE/document/append"
 bulleted list, in one full-document write. Use PUT (not append) when you need
 container blocks or precise ordering. Warning: `PUT /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` OVERWRITES the whole document
 and keeps no copy: on a page that already has content, save a version first (workflow 2).
-Use the block types and nesting of Example 0: a wrong type that the kit cannot map is stored
-silently and renders blank.
+Use the block types and nesting of Example 0: a type that the kit cannot map is refused
+with `400`, and `problems` says what to send instead.
 
 ```bash
 # $PAGE is still the page id from Example 1.
@@ -349,7 +349,7 @@ DOC=$(curl -sf "$KIT/api/v1/notes/notebooks/$NBID/nodes/$PAGE/document")
 echo "$DOC" | jq '.content.blocks | to_entries | map({k:.key,t:.value.type,i:.value.index})'
 ```
 
-**Step 2 — mutate locally + PUT back.** Select the target block by its id (`B2` / `b2` from example 2) and leave every other block as it is; matching on `type` would also rewrite the paragraphs inside the list items. `index` orders a block among the children of the same parent only, by plain code-unit string comparison. The editor treats it as a fractional index, so give the block a key that sorts before its first sibling and is still a valid key: before `a0` that is `Zz`. An invalid key such as `_a0` is not stored as sent: a full-document PUT re-keys a sibling group that holds one when every sibling has a non-empty string `index` (fresh `a0`, `a1`, … in the current order, so the siblings' `index` values may change; read them back after the PUT); a block with a missing or empty `index` that is the only child of its parent gets `a0`, but a group of several blocks in which one has a missing or empty `index` is left as sent and the PUT is refused with `400`, and a PATCH that sends a new invalid index is refused with `400`.
+**Step 2 — mutate locally + PUT back.** Select the target block by its id (`B2` / `b2` from example 2) and leave every other block as it is; matching on `type` would also rewrite the paragraphs inside the list items. `index` orders a block among the children of the same parent only, by plain code-unit string comparison. The editor treats it as a fractional index, so give the block a key that sorts before its first sibling and is still a valid key: before `a0` that is `Zz`. An invalid or missing key is not stored as sent: the kit gives the block a place, or a new key to all siblings, and says so in `repairs`. Leave `index` out to put a block at the end, and read the document back before you use its `index` values again.
 
 ```bash
 NEW=$(echo "$DOC" | jq --arg id "$B2" --arg t "Updated intro paragraph (now first)." '
@@ -521,7 +521,23 @@ curl -sf -X DELETE "$KIT/api/v1/notes/notebooks/$NBID" >/dev/null
 | Method | Summary | Params |
 |--------|---------|--------|
 | `GET /api/v1/notes/avatars/{avatarId}` | Download an avatar image |  |
-| `POST /api/v1/notes/avatars` | Upload an avatar image | `body*:image/jpeg,image/png,image/webp` |
+| `POST /api/v1/notes/avatars` | Upload an avatar image | `H:X-Idempotency-Key` `body*:image/jpeg,image/png,image/webp` |
+
+**Param notes:**
+
+- `X-Idempotency-Key` — Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per user. Repeating a request that succeeded with the same key, path and body returns the stored response without storing the image again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days.
+
+### `changes` (1) — changes
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `GET /api/v1/notes/notebooks/{notebookId}/changes/events` | Follow the changes of a notebook live | `?since_id` `?kinds` `H:Last-Event-ID` |
+
+**Param notes:**
+
+- `since_id` — Send what is new since this event id first. Without it the stream starts with the next change. The `Last-Event-ID` header, which a browser sends when it connects again, does the same; the later of the two counts
+- `kinds` — Only these kinds, separated by commas: `node`, `document`, `comment`, `file`, `moved`, `deleted`
+- `Last-Event-ID` — The last event id received, as a browser sends it when it connects again. The same as `since_id`; the later of the two counts.
 
 ### `collaborators` (4) — Collaborators on a node
 
@@ -534,7 +550,7 @@ curl -sf -X DELETE "$KIT/api/v1/notes/notebooks/$NBID" >/dev/null
 
 **Param notes:**
 
-- `X-Idempotency-Key` — Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without adding the collaborator again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409.
+- `X-Idempotency-Key` — Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without adding the collaborator again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days.
 
 **Body shapes:**
 
@@ -566,7 +582,7 @@ curl -sf -X DELETE "$KIT/api/v1/notes/notebooks/$NBID" >/dev/null
 - `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments/{commentId}/reanchor` body — `{ anchor*: object, expectedVersion: int }`
 - `PATCH /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments/{commentId}` body — `{ content*: string, expectedVersion: int }`
 
-### `document` (6) — Document content of a node
+### `document` (7) — Document content of a node
 
 | Method | Summary | Params |
 |--------|---------|--------|
@@ -574,13 +590,14 @@ curl -sf -X DELETE "$KIT/api/v1/notes/notebooks/$NBID" >/dev/null
 | `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/export-ticket` | Create secure HTML export ticket | `body*` |
 | `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/blocks/{blockId}/svg` | Export drawing block as SVG | `?bg` `?scale` |
 | `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` | Get document content | `?blockIds` `?lines` `?output` `?includeComments` `?ticket` `H:If-None-Match` |
+| `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/repair` | Repair a stored document | `H:If-Match` `body` |
 | `PUT /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` | Create or replace document | `H:If-Match` `body*` |
 | `PATCH /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` | Merge document content | `H:If-Match` `body*` |
 
 **Param notes:**
 
 - `If-Match` — Optional precondition (RFC 9110): write only if the document is still at one of these ETags, as returned in the `ETag` header of a document read or write (a quoted tag, or a comma-separated list of them), or `*` for "the document exists". Otherwise the write is refused with 412 `version_conflict` and nothing changes: read the document again and retry. Without it the write is unconditional: it merges into, or replaces, whatever is stored (last writer wins). An append that repeats an `X-Idempotency-Key` it already completed is answered from the stored response without checking `If-Match` again.
-- `X-Idempotency-Key` — Optional idempotency key (max 256 chars). Reusing the same key with an identical request body and node replays the original response; reusing it with a different body or node returns 409.
+- `X-Idempotency-Key` — Optional idempotency key (max 256 chars). Reusing the same key with an identical request body and node replays the original response; reusing it with a different body or node returns 409. Stored responses are kept for 7 days.
 - `output` — One of: `json`, `md`, `html`.
 - `includeComments` — One of: `none`, `appendix`.
 - `If-None-Match` — Optional (RFC 9110): ETags of copies the caller already holds, or `*`. When the document is still at one of them the JSON output answers 304 with no body. Ignored by the Markdown and HTML outputs.
@@ -589,6 +606,8 @@ curl -sf -X DELETE "$KIT/api/v1/notes/notebooks/$NBID" >/dev/null
 
 - `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/append` body — `{ text*: string, type: "paragraph" | "heading1" | "heading2" | "heading3" | "codeBlock"="paragraph", attrs: object|null } | { blocks*: object[] }`
 - `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/export-ticket` body — `{ output: "html"="html", includeComments: "none" | "appendix"="none", includeBackground: bool=true, themeMode: "light" | "dark"="dark", themeId: string|null, themeVariables: { [key: string]: string }, fileName: string }`
+- `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/repair` body — `{ dryRun: bool }`
+  - `dryRun` — Only answer what would be repaired; store nothing.
 - `PUT /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` body — `{ content*: { [key: string]: any } }`
 - `PATCH /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` body — `{ content*: { [key: string]: any } }`
 
@@ -644,26 +663,38 @@ curl -sf -X DELETE "$KIT/api/v1/notes/notebooks/$NBID" >/dev/null
 
 - `POST /api/v1/notes/notebooks/{notebookId}/mutations` body — `{ mutations*: object[] }`
 
-### `nodes` (10) — Nodes: pages, folders and databases
+### `nodes` (14) — Nodes: pages, folders and databases
 
 | Method | Summary | Params |
 |--------|---------|--------|
 | `POST /api/v1/notes/notebooks/{notebookId}/nodes` | Create a node | `H:X-Idempotency-Key` `body*` |
 | `DELETE /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}` | Delete a node |  |
 | `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}` | Get a node |  |
+| `GET /api/v1/notes/notebooks/{notebookId}/tree` | List the tree of a notebook | `?depth` `?parentId` `?limit` |
 | `GET /api/v1/notes/notebooks/{notebookId}/nodes` | List nodes | `?type` `?parentId` `?rootId` `?limit` `?offset` |
 | `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/children` | List child nodes | `?limit` `?offset` |
-| `GET /api/v1/notes/notebooks/{notebookId}/recent` | List recently changed pages | `?limit` |
+| `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/links` | List the links of a page | `?direction` `?limit` `?cursor` |
+| `GET /api/v1/notes/notebooks/{notebookId}/recent` | List recently changed pages | `?limit` `?since` |
 | `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/interactions/opened` | Mark node as opened | `H:X-Idempotency-Key` `body*` |
 | `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/interactions/seen` | Mark node as seen | `H:X-Idempotency-Key` `body*` |
+| `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/move` | Move a node | `H:X-Idempotency-Key` `body*` |
 | `GET /api/v1/notes/notebooks/{notebookId}/nodes/alias/{alias}` | Resolve page by alias |  |
+| `GET /api/v1/notes/notebooks/{notebookId}/search` | Search a notebook | `?q*` `?type` `?limit` `?cursor` |
 | `PATCH /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}` | Update a node | `body*` |
 
 **Param notes:**
 
-- `X-Idempotency-Key` — Optional idempotency key (max 256 chars), such as a random UUID per node. Reusing the same key with an identical request body replays the original response instead of creating a second node; reusing it with a different body returns 409. _(on `POST /api/v1/notes/notebooks/{notebookId}/nodes`)_
-- `X-Idempotency-Key` — Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without recording the open again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. _(on `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/interactions/opened`)_
-- `X-Idempotency-Key` — Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without recording the view again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. _(on `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/interactions/seen`)_
+- `X-Idempotency-Key` — Optional idempotency key (max 256 chars), such as a random UUID per node. Reusing the same key with an identical request body replays the original response instead of creating a second node; reusing it with a different body returns 409. Stored responses are kept for 7 days. _(on `POST /api/v1/notes/notebooks/{notebookId}/nodes`)_
+- `parentId` — List what is under this node instead of the whole notebook. _(on `GET /api/v1/notes/notebooks/{notebookId}/tree`)_
+- `direction` — `in`: who links here. `out`: what this page links to.
+- `cursor` — The `nextCursor` of the previous answer. _(on `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/links`)_
+- `since` — Only pages whose `changedAt` is this time or later, for example `2026-12-27T09:00:00Z`.
+- `X-Idempotency-Key` — Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without recording the open again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. _(on `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/interactions/opened`)_
+- `X-Idempotency-Key` — Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without recording the view again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. _(on `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/interactions/seen`)_
+- `X-Idempotency-Key` — Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without moving the node again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. _(on `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/move`)_
+- `q` — What to look for.
+- `type` — Only hits of this type. One of: `page`, `record`, `comment`, `database`, `folder`, `file`, `channel`, `section`. _(on `GET /api/v1/notes/notebooks/{notebookId}/search`)_
+- `cursor` — The `nextCursor` of the previous answer, with the same `q` and `type`. It is good until the server restarts; then the answer is `400 cursor_expired`: start the search again without it. The same goes for one longer than 8,000 characters. _(on `GET /api/v1/notes/notebooks/{notebookId}/search`)_
 
 **Body shapes:**
 
@@ -673,13 +704,19 @@ curl -sf -X DELETE "$KIT/api/v1/notes/notebooks/$NBID" >/dev/null
   - `attributes` — … Attributes that do not fit the type answer `400` with code `validation_error`, and `details` names each field.
 - `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/interactions/opened` body — `{ openedAt: string }`
 - `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/interactions/seen` body — `{ seenAt: string }`
+- `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/move` body — `{ parentId*: string, before: string, after: string, fromParentId: string, dryRun: bool }`
+  - `parentId` — The section, page or folder it goes into. The one it is in, to change only its position.
+  - `before` — In a section: the id of the node it goes in front of. Not together with `after`.
+  - `after` — In a section: the id of the node it goes behind.
+  - `fromParentId` — Move it only if it is still in this place; otherwise the answer is `409` with code `node_moved`.
+  - `dryRun` — Only check the move and say who could read it then. Nothing is changed.
 - `PATCH /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}` body — `{ attributes*: { [key: string]: any } }`
 
 ### `notebooks` (6) — Notebooks
 
 | Method | Summary | Params |
 |--------|---------|--------|
-| `POST /api/v1/notes/notebooks` | Create a notebook | `body*` |
+| `POST /api/v1/notes/notebooks` | Create a notebook | `H:X-Idempotency-Key` `body*` |
 | `DELETE /api/v1/notes/notebooks/{notebookId}` | Delete a notebook |  |
 | `GET /api/v1/notes/notebooks/{notebookId}/export` | Export notes as a ZIP | `?nodeId` `?format` `?attachments` `?comments` `?themeMode` `?dryRun` |
 | `GET /api/v1/notes/notebooks/{notebookId}` | Get notebook details |  |
@@ -688,6 +725,7 @@ curl -sf -X DELETE "$KIT/api/v1/notes/notebooks/$NBID" >/dev/null
 
 **Param notes:**
 
+- `X-Idempotency-Key` — Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per user. Repeating a request that succeeded with the same key, path and body returns the stored response instead of creating a second notebook. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days.
 - `format` — One of: `md`, `html`.
 - `comments` — One of: `none`, `appendix`.
 - `themeMode` — One of: `light`, `dark`.
@@ -713,7 +751,7 @@ curl -sf -X DELETE "$KIT/api/v1/notes/notebooks/$NBID" >/dev/null
 
 **Param notes:**
 
-- `X-Idempotency-Key` — Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without adding the reaction again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409.
+- `X-Idempotency-Key` — Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without adding the reaction again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days.
 
 **Body shapes:**
 
@@ -732,7 +770,7 @@ curl -sf -X DELETE "$KIT/api/v1/notes/notebooks/$NBID" >/dev/null
 
 **Param notes:**
 
-- `X-Idempotency-Key` — Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response instead of creating a second record. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409.
+- `X-Idempotency-Key` — Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response instead of creating a second record. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days.
 - `filters` — JSON-encoded array of filters. Each is a field filter { id, type: "field", fieldId, operator, value } or a group { id, type: "group", operator: "and" | "or", filters }. The fieldId `name` filters on the record name. A filter on a field the database does not have is ignored.
 - `sorts` — JSON-encoded array of sorts, applied in order. Each is { id, fieldId, direction: "asc" | "desc" }. The fieldId `name` sorts by the record name. A sort on a field the database does not have is ignored.
 - `q` — Text to find in the record name or in any field value (substring match; ASCII letters match in any case). A field value is matched as its JSON text, such as {"type":"string","value":"Q3"}, so a query can also match a field type name. Empty returns all records except those specified in `exclude`.
@@ -749,6 +787,29 @@ curl -sf -X DELETE "$KIT/api/v1/notes/notebooks/$NBID" >/dev/null
 | `GET /api/v1/notes/sockets/{socketId}` | Open a WebSocket connection |  |
 | `POST /api/v1/notes/sockets` | Initialize a WebSocket session |  |
 
+### `trash` (4) — trash
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `DELETE /api/v1/notes/notebooks/{notebookId}/trash/{nodeId}` | Delete a node in the trash for good | `?deletionId` |
+| `POST /api/v1/notes/notebooks/{notebookId}/trash/empty` | Empty the trash | `body*` |
+| `GET /api/v1/notes/notebooks/{notebookId}/trash` | List the trash | `?limit` `?cursor` |
+| `POST /api/v1/notes/notebooks/{notebookId}/trash/{nodeId}/restore` | Restore a node from the trash | `H:X-Idempotency-Key` `body` |
+
+**Param notes:**
+
+- `deletionId` — Delete only this deletion for good, as listed. When the node was restored and deleted again since, the answer is `409` with code `trash_deleted_again`.
+- `cursor` — `nextCursor` of the page before.
+- `X-Idempotency-Key` — Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response instead of a 404 for a node already restored. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days.
+
+**Body shapes:**
+
+- `POST /api/v1/notes/notebooks/{notebookId}/trash/empty` body — `{ deletionIds*: string[] }`
+  - `deletionIds` — `deletionId` of each entry, as listed.
+- `POST /api/v1/notes/notebooks/{notebookId}/trash/{nodeId}/restore` body — `{ parentId: string, deletionId: string }`
+  - `parentId` — Restore it here instead: a section, page or folder; for a file, a page or folder; for a record, a database.
+  - `deletionId` — Restore only this deletion, as listed. When the node was restored and deleted again since, the answer is `409` with code `trash_deleted_again`.
+
 ### `versions` (5) — Document version snapshots
 
 | Method | Summary | Params |
@@ -762,4 +823,38 @@ curl -sf -X DELETE "$KIT/api/v1/notes/notebooks/$NBID" >/dev/null
 **Param notes:**
 
 - `beforeRevision` — Only versions with a lower revision. Pass the lowest revision you already have to get the next page: unlike offset it stays correct while versions are added or deleted. Combines with offset (normally 0).
+
+### `views` (6) — views
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `DELETE /api/v1/notes/notebooks/{notebookId}/views/{viewId}` | Take a view away | `?seq*` |
+| `GET /api/v1/notes/notebooks/{notebookId}/views/{viewId}` | Read one open view | `?include` `?waitMs` |
+| `GET /api/v1/notes/notebooks/{notebookId}/views` | List what is open in Notes | `?label` |
+| `PUT /api/v1/notes/notebooks/{notebookId}/views/{viewId}` | Report what a tab shows | `body*` |
+| `POST /api/v1/notes/notebooks/{notebookId}/views/{viewId}/show` | Open a page in a tab | `body*` |
+| `GET /api/v1/notes/notebooks/{notebookId}/views/events` | Follow the open views live | `?label` |
+
+**Param notes:**
+
+- `seq` — The next number after the last report. With an equal or lower one nothing changes
+- `viewId` — Id of the view: 16 to 64 letters, digits, `_` or `-`, random, made by the tab each time it loads
+- `include` — `text` adds the selected text
+- `waitMs` — With `include=text`: how many milliseconds to wait, at most 5000, while the text is `not-saved` or `changed`
+- `label` — Only views with this label
+
+**Body shapes:**
+
+- `PUT /api/v1/notes/notebooks/{notebookId}/views/{viewId}` body — `{ label*: string|null, nodeId*: string|null, hostNodeId*: string|null, selection*: object|null, revision*: string|null, saved*: bool, visible*: bool, focused*: bool, seq*: int }`
+  - `nodeId` — The page, database, folder or other node shown; null when none is
+  - `hostNodeId` — The page around `nodeId`, when that is embedded in it or open in a dialog over it; null otherwise
+  - `selection` — What is selected in `nodeId`; null when nothing is
+  - `revision` — Revision of the document the tab shows; null when it has none
+  - `saved` — False while the tab holds changes the server has not confirmed
+  - `visible` — Whether the tab is on screen, not behind another one
+  - `focused` — Whether typing would go to the tab
+  - `seq` — Counts up with every report of the tab. A report with an equal or lower number changes nothing
+- `POST /api/v1/notes/notebooks/{notebookId}/views/{viewId}/show` body — `{ nodeId*: string, blockId: string }`
+  - `nodeId` — What to open: a page, section, folder, database, record, channel, message or file of this notebook
+  - `blockId` — A block of that page or record to scroll to. It is marked for a moment. When the document has no such block, the page opens as usual
 

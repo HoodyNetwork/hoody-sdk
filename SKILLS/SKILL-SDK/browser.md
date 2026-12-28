@@ -1,4 +1,4 @@
-> _**SDK skill · `browser` namespace** · ~42,612 tokens · hoody-sdk v1.0.9_
+> _**SDK skill · `browser` namespace** · ~43,131 tokens · hoody-sdk v1.0.10_
 
 # `browser` — Per-computer Chromium or Firefox instances, one per slot
 
@@ -57,6 +57,7 @@ try {
 
 Keep only the reads you need, or use `page.getHtml`, `page.getMarkdown` or `page.exportPdf`, each with `({ instanceGeneration: gen }, slot)`. `page.saveScreenshot` writes the file on the computer instead (see Quirks).
 
+- **A page you built: two pictures, phone and desktop.** Start with `viewport: '{"width":390,"height":844}'`, take the first, make it wide with `viewport.set` and `{ viewport: { width: 1440, height: 900 } }`, take the second. Look at both yourself: nothing cut off, nothing on top of something else, no scrolling sideways.
 - Leave the stop out to keep working in the same browser: it ends by itself after 1 h without use. Stopping loses its tabs, cookies and logins, so stop only a browser you started.
 - On a slot that already runs one, `instances.start` hands that browser back and applies none of your options. When `stealth` differs it answers 409 `INSTANCE_BACKEND_MISMATCH`, and an omitted one counts as on: on a browser started with `stealth: false` or `browser: 'firefox'`, repeat that option. For other options take another slot.
 - `page.navigate` opens a new tab each time, unless you name a `tabId` or add `onlyIfNotExists: true` (reuses a tab already on that URL). A `url` on `page.captureScreenshot`, `page.exportPdf` or `page.getMarkdown` replaces the page in the active tab.
@@ -133,7 +134,7 @@ For a website project or business research, **offer** the user a recorded browse
 1. Start it with a window on an empty slot, e.g. 2: `client.browser.instances.start({}, { serviceIndex: 2 })`. Add the identity the project needs: an egress proxy (`proxyServer`, `proxyUsername`, `proxyPassword`, `proxyBypass`), `userAgent`, `viewport`, `locale`, `geolocation`, extensions.
 2. Give the user `https://{P}-{C}-browser-2.{N}.computers.hoody.com/?view=display&start=false`, the live view. Whoever can open that host watches and controls the browser, its logins included: if that is too open, restrict it first (workflow 2, step 1). Keep `start=false`: without it the link starts a browser with default options on an empty slot, and only `instances.stop` and a new start bring yours. That loses what the person opened there: ask first. Without the whole query the link is a dashboard: the same view plus tabs, captures, history and logs.
 3. `instances.getDevtoolsUrls` gives a second link, a live DevTools inspector. It is full control of the browser: only for someone you would give the browser to.
-4. What the user or you open there goes into the slot's history (top-level navigations, best effort, kept 30 days) and survives the browser. Read it with `history.list` (`since`, `domain`, `limit`; Example 3). `history.clear` cannot be undone and has no domain filter: with `before` it deletes every older entry of the slot, without it ALL of the slot's history. Use it only when the user asked for it.
+4. What the user or you open there goes into the slot's history (top-level navigations, best effort, kept 30 days) and survives the browser. Read it with `history.list` (`since`, `domain`, `limit`; Example 3). `history.clear` cannot be undone and has no domain filter: with `before` it deletes every older entry of the slot, without it ALL of the slot's history. Say what goes and wait for the yes.
 5. After an idle stop (1 h without use) start it again with the same options before the user opens the link.
 6. The console and network logs end with the browser. To keep them, offer a scheduled script (workflow 8) that reads on from the last `nextCursor` and stores the entries in `sqlite` or `files`. What the page itself logs is only there when step 1 started it with `stealth: false` (workflow 3): decide it then, because a change later loses the logins.
 
@@ -208,6 +209,30 @@ The person runs `hoody browser look 3000` on their machine, where the app listen
 ### A browser window the person shares
 
 For a site that needs the person's own sign-in, ask them to run `hoody browser share` on their machine. A window opens there. They sign in, keep the sites open in that one window, press Enter and leave it running. The window is then a slot like every other one, on the first free number from 20 to 29: the names of the files in `~/.hoody/browser-share/` on the computer are the numbers in use. They see everything you do in it. Read Example 5 before your first call to it, and never stop the slot unless the person asks: that ends their share.
+
+### Save the sign-ins of a browser, load them again
+
+The file holds the cookies and what the sites stored: whoever has it is signed in as the person. Say that once. Keep it where only their account can read it, and never show a value, only how many cookies and sites there are.
+
+```typescript
+import { readFile, writeFile } from 'node:fs/promises';
+const url = 'https://{P}-{C}-browser-4.{N}.computers.hoody.com/api/v1/browser/storage-state?start=false';   // 4 is the slot
+const saved = await fetch(url);
+if (!saved.ok) throw new Error(`not saved: ${saved.status}`);
+const state = (await saved.json()) as { cookies: { domain: string }[] };
+await writeFile(file, JSON.stringify(state), { mode: 0o600, flag: 'wx' });   // file: a full path; one that exists is refused
+console.log({ cookies: state.cookies.length, sites: new Set(state.cookies.map((c) => c.domain)).size });
+// Load them into a browser that runs on this slot (it adds and overwrites, and clears nothing):
+const loaded = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: await readFile(file, 'utf8') });
+if (!loaded.ok) throw new Error(await loaded.text());
+```
+
+- Look at the open tabs before you load. If one of these sites is open there, say so and wait: loading would answer 409 `STORAGE_ORIGIN_IN_USE` and write nothing.
+- A site that keeps its sign-in in a database of the browser needs `&indexedDB=true` when you save. In Firefox only the cookies can be loaded.
+
+### Test a site like a new visitor
+
+For "Test my app like a new visitor" take an empty slot (workflow 1), so no sign-in is there. Stay on the site, sign in nowhere, send no form, change nothing. Then name each page you opened and what is broken on it, and say where the pictures are.
 
 ## Quirks & gotchas
 

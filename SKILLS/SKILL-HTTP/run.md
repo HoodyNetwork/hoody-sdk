@@ -1,4 +1,4 @@
-> _**HTTP skill · `run` namespace** · ~11,897 tokens · hoody-sdk v1.0.9_
+> _**HTTP skill · `run` namespace** · ~11,747 tokens · hoody-sdk v1.0.10_
 
 # `run` — open an app by its name, or get the command that starts it
 
@@ -31,7 +31,7 @@ Workflow 1 and 2 are complete; you need the rest of this page only for profiles,
 
 ### 1. Open an app in the browser
 
-**Anyone who has one of the addresses below can use the app and its terminal** under the default allow policy: give them only to the person.
+**Anyone who has one of the addresses below can use the app and its terminal** under the default allow policy: give them only to the person. An app without a window or a page has only a terminal: don't give its address, give the line `hoody -c <computerId> open terminal <number>` for the person's own computer.
 
 Hoody Run only names the command; the `terminal` kit starts it, on a screen that `display` shows.
 
@@ -198,7 +198,7 @@ curl -sf "$KIT/api/v1/run/search?app=jq&os=linux&arch=amd64&kind=cli&source=syst
 # → { "count": 1, "providers": ["system"] }
 ```
 
-**Tags** are accepted and passed to sources and recipe templates, but the kit does not use them to rank or filter candidates, so do not rely on them to narrow a search. Filtering by `kind: 'gui'` or `os: 'windows'` (Wine-runnable variants) is up to each source: system-path ignores both; nix ignores `kind`; npm and PyPI ignore `kind` and report every candidate as `kind: cli`; the starter catalogue keeps only the requested `gui` or `cli` kind; trusted-list and manifest entries are filtered on the fields they declare; and the starter catalogue, nix, pkgx, OCI, AppImage, npm and PyPI return no candidates at all for a Windows `os`. `arch` is applied only by the AppImage sources, which use it to pick a release asset; every other source, including system-path, ignores it, so it does not narrow their results.
+**Tags** are accepted and passed to sources and recipe templates, but the kit does not use them to rank or filter candidates, so do not rely on them to narrow a search. Which source filters by `kind`, `os` or `arch`: Quirks.
 
 ### 5. Preflight before resolving — check requirements + policy
 
@@ -293,7 +293,7 @@ curl -sf -X POST "$KIT/api/v1/run/batch" \
 
 **Goal:** the team often resolves "give me a JS runtime" with a fixed set of filters. Save it once as a recipe; teammates run it by name and only override approved fields.
 
-**Step 1 — create.** `allowed_overrides` is a whitelist; a recipe template field set under `overrides` that is outside it is rejected with `400 "recipe override not allowed: <field>"` on `POST /api/v1/run/recipes/{name}/run` — update the recipe to widen the allow-list.
+**Step 1 — create.** `allowed_overrides` is a whitelist (see the warning at the end).
 
 ```bash
 KIT="https://${P}-${C}-run-1.${N}.computers.hoody.com"

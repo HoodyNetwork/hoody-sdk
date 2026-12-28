@@ -1,4 +1,4 @@
-> _**SDK skill · `run` namespace** · ~13,084 tokens · hoody-sdk v1.0.9_
+> _**SDK skill · `run` namespace** · ~12,942 tokens · hoody-sdk v1.0.10_
 
 # `run` — open an app by its name, or get the command that starts it
 
@@ -32,7 +32,7 @@ Workflow 1 and 2 are complete; you need the rest of this page only for profiles,
 
 ### 1. Open an app in the browser
 
-**Anyone who has one of the addresses below can use the app and its terminal** under the default allow policy: give them only to the person.
+**Anyone who has one of the addresses below can use the app and its terminal** under the default allow policy: give them only to the person. An app without a window or a page has only a terminal: don't give its address, give the line `hoody -c <computerId> open terminal <number>` for the person's own computer.
 
 ```typescript
 const opened = await client.run.open({ app: 'gimp' });   // never throws for an outcome: read ok, code, message
@@ -44,7 +44,7 @@ const n = opened.handle;                                 // keep it: getStatus a
 console.log(n.opens_in === 'window'
   ? `https://${P}-${C}-display-${n.display}.${N}.computers.hoody.com/`
   : n.opens_in === 'web' && n.web ? `https://${P}-${C}-http-${n.web.port}.${N}.computers.hoody.com${n.web.path}`
-  : `https://${P}-${C}-terminal-${n.terminal_id}.${N}.computers.hoody.com/`);   // the address for the person
+  : `hoody -c ${C} open terminal ${n.terminal_id}`);   // for the person: an address, or this line for their own computer
 
 // Only when the person is done (unsaved work is lost): stops the app and closes its terminal
 // await client.run.close(opened.handle);
@@ -201,7 +201,7 @@ const providers = new Set(r.data.items.map((c) => c.provider));
 // providers = Set { 'system' }
 ```
 
-**Tags** are accepted and passed to sources and recipe templates, but the kit does not use them to rank or filter candidates, so do not rely on them to narrow a search. Filtering by `kind: 'gui'` or `os: 'windows'` (Wine-runnable variants) is up to each source: system-path ignores both; nix ignores `kind`; npm and PyPI ignore `kind` and report every candidate as `kind: cli`; the starter catalogue keeps only the requested `gui` or `cli` kind; trusted-list and manifest entries are filtered on the fields they declare; and the starter catalogue, nix, pkgx, OCI, AppImage, npm and PyPI return no candidates at all for a Windows `os`. `arch` is applied only by the AppImage sources, which use it to pick a release asset; every other source, including system-path, ignores it, so it does not narrow their results.
+**Tags** are accepted and passed to sources and recipe templates, but the kit does not use them to rank or filter candidates, so do not rely on them to narrow a search. Which source filters by `kind`, `os` or `arch`: Quirks.
 
 ### 5. Preflight before resolving — check requirements + policy
 
@@ -301,7 +301,7 @@ for (const it of batch.data.items ?? []) {
 
 **Goal:** the team often resolves "give me a JS runtime" with a fixed set of filters. Save it once as a recipe; teammates run it by name and only override approved fields.
 
-**Step 1 — create.** `allowed_overrides` is a whitelist; a recipe template field set under `overrides` that is outside it is rejected with `400 "recipe override not allowed: <field>"` on `recipes.resolve` — update the recipe to widen the allow-list.
+**Step 1 — create.** `allowed_overrides` is a whitelist (see the warning at the end).
 
 ```typescript
 await client.run.recipes.create({ // 409 RECIPE_ALREADY_EXISTS: somebody else's recipe, take another name everywhere below

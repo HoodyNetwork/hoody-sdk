@@ -1,4 +1,4 @@
-> _**SDK skill · `watch` namespace** · ~5,342 tokens · hoody-sdk v1.0.9_
+> _**SDK skill · `watch` namespace** · ~5,337 tokens · hoody-sdk v1.0.10_
 
 # `watch` — Linux inotify file-change streams with replay history
 
@@ -82,7 +82,7 @@ The iterator and `listAll` stop with an error after 1,000 pages (50 events each 
 
 ### 4. See, change, delete watchers
 
-Change a watcher in place: deleting it loses its history and cuts off its readers. **Delete only watchers you made or the person told you to**; others may be in use.
+Change a watcher in place: deleting it loses its history and cuts off its readers. **Delete one only after the person's yes**; it may be in use.
 
 ```typescript
 for await (const w of client.watch.watchers.listIterator({ limit: 200 })) console.log(w.id, w.config.paths, w.stats.active_clients);

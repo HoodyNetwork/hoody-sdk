@@ -1,4 +1,4 @@
-> _**HTTP skill · `code` namespace** · ~5,600 tokens · hoody-sdk v1.0.9_
+> _**HTTP skill · `code` namespace** · ~5,600 tokens · hoody-sdk v1.0.10_
 
 # `code` — VS Code in the browser, per computer
 

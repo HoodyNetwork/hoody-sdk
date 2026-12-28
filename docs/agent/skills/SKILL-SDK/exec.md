@@ -1,4 +1,4 @@
-> _**SDK skill · `exec` namespace** · ~32,268 tokens · hoody-sdk v1.0.9_
+> _**SDK skill · `exec` namespace** · ~32,308 tokens · hoody-sdk v1.0.10_
 
 # `exec` — micro-services: any script or API as an instant HTTP endpoint
 
@@ -170,7 +170,7 @@ console.log((await client.exec.schedules.listHistory({ scriptPath: 'backup-proje
 
 ### 3. Give a script a public address
 
-Only on the person's explicit yes to this exposure and its scope; a yes to building the script, YOLO mode or a trust grant is not that yes. With the Hoody Agent's tools make an alias only through `hoody_exec_aliases`, and use `hoody_proxy_permissions_get` / `hoody_proxy_permissions_set` for access rules. Never give out the `exec-1` address: under the default policy it also opens the management API, which writes and runs scripts as root.
+Only on the person's yes to this script being public; a yes to building it is not that yes. With the Hoody Agent's tools make an alias only through `hoody_exec_aliases`, and use `hoody_proxy_permissions_get` / `hoody_proxy_permissions_set` for access rules. Never give out the `exec-1` address: under the default policy it also opens the management API, which writes and runs scripts as root.
 
 1. **Decide first who may use it: the alias is open as soon as it exists.** For programs that can send a header, the script's `// @token` is enough (workflow 1). For people with a browser, set a password on `exec` BEFORE you create the alias. That rule covers every script on this computer, their other links and webhooks, your own calls to this kit and a script's `hoody.exec.*` calls included, so tell the person. Read the rules (`file_version` is `0` when there are none) and take a group name that is not in them yet, because a write replaces the group of that name:
 
@@ -251,7 +251,7 @@ console.log(reply.data);   // { ok: true }
 - `magicComments.updateMany` with neither `directory` nor `execId` edits the calling deployment's own tree (`default/1` through `exec-1`); a `directory` resolves like a script path (under the calling deployment's tree first, then relative to the scripts root). It edits only `.ts` files unless you pass `extension: '.js'`.
 - `magicComments.update` sets `// @schedule` (`comments.schedule`; an empty string removes it; `@monthly` and `@yearly` work too). A scheduled run without `// @schedule-timeout` uses `@timeout`, else 30 s. The update starts the schedule refresh and does not wait for it: confirm the registration with `schedules.list` and its `nextFire`.
 - A `@schedule` fire bypasses the script's `@token`, and a script that also declares `@websocket` is not registered (`schedules.listHistory` records it as `incompatible`). The `curl` kit's schedules take 6 fields (seconds first); the `cron` namespace takes 5, in the computer's own crontab.
-- **The built-in AI needs no provider, base URL or key of yours.** In scope: `ai`, `openai` (provider factory), `model` (the default model), `generateText`, `streamText`, `generateObject`; `// @ai false` turns them off. Default model: **`hoody-ai/hoody-free`**. `// @ai-key <custom-tag>` replaces the built-in key. `// @ai-model <provider/model>`, `// @ai-temperature 0.7` and `// @ai-max-tokens 2048` set the defaults of the `ai` helpers. What a model costs and what happens without wallet credit is decided by the AI service. A paid model spends the person's AI credit, on every call by anyone who has the address: use one only when they asked for it. A token limited to realms cannot read the AI balance (403 `REALM_TOKEN_ACCOUNT_MONEY`): treat the credit as unknown, keep the free default, and let the AI service decide when the user asked for a paid model.
+- **The built-in AI needs no provider, base URL or key of yours.** In scope: `ai`, `openai` (provider factory), `model` (the default model), `generateText`, `streamText`, `generateObject`; `// @ai false` turns them off. Default model: **`hoody-ai/hoody-free`**. `// @ai-key <custom-tag>` replaces the built-in key. `// @ai-model <provider/model>`, `// @ai-temperature 0.7` and `// @ai-max-tokens 2048` set the defaults of the `ai` helpers. What a model costs and what happens without wallet credit is decided by the AI service. A paid model spends the person's AI credit, on every call by anyone who has the address: use one only after their yes to the most it may cost. A token limited to realms cannot read the AI balance (403 `REALM_TOKEN_ACCOUNT_MONEY`): treat the credit as unknown, keep the free default, and let the AI service decide when the user asked for a paid model.
 - **How the built-in AI is called.** `ai` is a name in the script's own scope, not a global: `globalThis.ai` is undefined, a module the script imports does not see it (pass `ai` in), and `pre.js` / `post.js` get no AI helpers. Every helper returns a result object, never a bare string (workflow 1, note 1). `ai.generate` also takes `{ prompt, system, messages, model, temperature, maxTokens }`. `<script>.system.md` beside the script, else `_system.md` in the same directory, is the default `system` of `ai.generate` / `ai.stream` / `ai.object` (never read it yourself); an explicit `system` option replaces it, and the raw `generateText` / `streamText` / `generateObject` get none, so pass `system` to them yourself. `@ai-model` also picks the injected `model` that `generateText({ model, prompt })` takes.
 - **State between requests.** The script body runs again on every request, so its top-level `let` / `const` / `Map` start empty each time. `shared` is one object per deployment (`<hostname>/<execId>`), the same object for every script of that deployment, kept between requests in both modes. `// @mode worker` additionally keeps `globalThis` values between requests (one VM per deployment, shared by its worker scripts); the default serverless mode builds a fresh VM per request. Both are memory only: lost on restart, and dropped together when the kit evicts an idle deployment from its bounded cache (`--vm-cache-cap`, default 1000 deployments). Keep anything that must last in `bun:sqlite` (`Database` is predefined), the `sqlite` kit or the `files` kit.
 - **Reading or setting `shared` from outside a script.** `client.exec.store.get` / `set` must name the deployment the script runs in. On a computer's normal `exec-1` address the hostname is `default` and the exec ID is `1`: `client.exec.store.set({ hostname: 'default', execId: '1', path: 'settings', value: { theme: 'dark' } })`, and scripts read it as `shared.settings`. A value stored under the computer's address, or under `default` without the exec ID, is accepted, but no script on that address reads it.
@@ -674,6 +674,7 @@ client.exec.scripts.listHistory(options: { path: string; limit?: number; cursor?
 | `cursor` | query | The `next` value of the previous page. |
 
 **HTTP:** `GET /api/v1/exec/scripts/history`
+**CLI:** `hoody exec scripts history list <path>`
 
 ---
 
@@ -736,6 +737,7 @@ client.exec.scripts.readVersion(options: { path: string; version: string; execId
 | `version` | query | The version to read, from scripts/history or scripts/history/deleted. A version ID: `h-` (history) or `d-` (deleted copy), 1 to 12 lowercase letters or digits, `-`, then 8 hexadecimal digits, for example `h-mjuohs00-8d7c6b5a`. Use the ID the service returned. Unknown: 404 `VERSION_NOT_FOUND`. |
 
 **HTTP:** `GET /api/v1/exec/scripts/history/read`
+**CLI:** `hoody exec scripts history read <path> <version>`
 
 ---
 
@@ -755,6 +757,7 @@ client.exec.scripts.restore(data: ExecScriptsRestoreRequest, options?: { execId?
 **Body fields described under `getTree`:** `execId`, `exec_id`.
 
 **HTTP:** `POST /api/v1/exec/scripts/restore`
+**CLI:** `hoody exec scripts restore <path> <version> --if-revision <if-revision>`
 
 ---
 

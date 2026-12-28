@@ -1,4 +1,4 @@
-> _**HTTP skill · `sqlite` namespace** · ~9,578 tokens · hoody-sdk v1.0.9_
+> _**HTTP skill · `sqlite` namespace** · ~9,661 tokens · hoody-sdk v1.0.10_
 
 # `sqlite` — SQLite HTTP API
 
@@ -18,7 +18,7 @@ Blobs → `files`, supervisors → `daemon`, notebooks → `notes`, control-plan
 
 ## Prerequisites
 
-- Absolute paths outside `/hoody/databases` are accepted on a standard computer, and the kit runs as root, so whoever has the kit URL can read and change every database on the computer, unless the computer's proxy rules ask for a credential. A database created here belongs to root: a program that runs as `user` cannot open it, so let that program create the file itself and name that file's full path here.
+- Absolute paths outside `/hoody/databases` are accepted on a standard computer, and the kit runs as root, so whoever has the kit URL can read and change every database on the computer, unless the computer's proxy rules ask for a credential. A login inside your app does not change that: before real people's data goes in, close the tools (`SKILL-HTTP.md`, "How to gate", "Close the tools, open nothing wider").
 
 ## Capability URL
 
@@ -106,7 +106,7 @@ JSON is compared as a value (spacing and key order do not matter), but numbers a
 H=$(curl -sf "$KIT/kv/config/history?db=$DBQ&limit=10") || exit 1      # newest first
 jq -c '.operations[] | {n: .op_number, op: .operation.op, new: (.operation.raw_new_value // "" | @base64d)}' <<<"$H"
 HEAD=$(jq -r '.operations[0].op_number' <<<"$H"); TOKEN=$(jq -r '.preview_token // empty | @uri' <<<"$H")
-# Only when the person asked for it, and after a look at the list. Here the last 2 changes:
+# Only after the person's yes to what gets lost, from the list. Here the last 2 changes:
 # curl -sf -X POST "$KIT/kv/config/rollback?db=$DBQ&steps=2&expected_head=$HEAD${TOKEN:+&preview_token=$TOKEN}" && curl -sf "$KIT/kv/config?db=$DBQ"
 ```
 
@@ -121,7 +121,7 @@ T=$(date -d '2026-12-24 18:00 UTC' +%s)
 curl -sf "$KIT/kv/config?db=$DBQ&at_timestamp=$T"                                           # one key at that time
 curl -sf "$KIT/kv/diff?db=$DBQ&from=$T&to=$(date +%s)" | jq '.stats, .changes'              # what changed since
 PV=$(curl -sf -X POST "$KIT/kv/rollback?db=$DBQ&to_timestamp=$T&dry_run=true") && echo "$PV"      # body {"keys":[...]} or {"exclude_keys":[...]} for a part
-# Only when the person asked for it, with the same time and keys as the preview (the token goes into the body, confirm into the query):
+# Only after the person's yes to that preview, with the same time and keys (the token goes into the body, confirm into the query):
 # curl -sf -X POST "$KIT/kv/rollback?db=$DBQ&to_timestamp=$T&confirm=yes" -H 'Content-Type: application/json' --data "$(jq '{preview_token}' <<<"$PV")"
 ```
 
@@ -147,14 +147,14 @@ In the answer of the read, `results` holds `null` for a missing key, `{content_t
 curl -sS --fail-with-body -X POST "$KIT/maintenance?db=$DBQ" -H 'Content-Type: application/json' \
   -d '{"op":"vacuum_into","dest_path":"/hoody/databases/shop-backup.db"}'      # a copy; 409: that file exists already, take another name
 curl -sS --fail-with-body -X POST "$KIT/maintenance?db=$DBQ" -H 'Content-Type: application/json' -d '{"op":"quick_check"}'      # result "ok": not damaged
-# Only when the person asked for it, back up first. Replaces ALL that is in the database with the copy:
+# Back up first, say what came since the copy, and wait for the yes. Replaces ALL that is in the database with the copy:
 # curl -sS --fail-with-body -X POST "$KIT/maintenance?db=$DBQ" -H 'Content-Type: application/json' -d '{"op":"restore","src_path":"/hoody/databases/shop-backup.db"}'
 # No undo:
 # curl -sf -X DELETE "$KIT/db?db=$DBQ"
 ```
 
-- **The delete has no undo.** It removes the file and its `-wal`, `-shm` and `-journal` files: only a database you made or the person named.
-- **A restore loses everything written since the copy was made.** Do not copy a file over a database in use instead: it is not read consistently.
+- **The delete has no undo.** It removes the file and its `-wal`, `-shm` and `-journal` files: show its name, size and age and wait for the yes, also for a database you made.
+- **A restore loses everything written since the copy was made.** "Go back to my last backup": name what came since then and would disappear, wait for the yes, and keep the present database as a copy under another name. Several backups: let the person choose. "Check my backup": restore it into a new database beside the live one and compare the two. Do not copy a file over a database in use instead: it is not read consistently.
 - Check with `quick_check` as above, not with a `PRAGMA` sent as SQL: on a database with a full-text index that one can report damage where there is none.
 
 ## Quirks & gotchas

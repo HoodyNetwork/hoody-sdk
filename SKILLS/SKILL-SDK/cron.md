@@ -1,4 +1,4 @@
-> _**SDK skill · `cron` namespace** · ~7,775 tokens · hoody-sdk v1.0.9_
+> _**SDK skill · `cron` namespace** · ~8,201 tokens · hoody-sdk v1.0.10_
 
 # `cron` — managed crontab entries per system user
 
@@ -44,7 +44,7 @@ const { data: entry } = await client.cron.entries.create('user', {
 The answer has the entry's `id` and `next_runs`, the next three run times with their UTC offset: compare them with what the person asked for. `client.cron.entries.describeSchedule({ schedule })` previews them without saving.
 
 - **The schedule** is 5 fields or an `@` macro such as `@daily` or `@reboot` (no seconds field), in the computer's local time zone, which may not be the person's.
-- **07:30 in the person's zone**: on the computer, `date -d 'TZ="America/New_York" 2027-01-15 07:30' '+%H:%M %a'` prints it in the computer's zone (if the weekday differs, shift the schedule's weekdays too); ask for July too. When the hours differ, name both and let the command check, and it stays 07:30 all year. On a computer in UTC: schedule `30 11,12 * * 1-5`, command `[ "$(TZ=America/New_York date +%H)" != 07 ] || /bin/sh /home/user/job.sh`; `next_runs` shows both hours, only one does the work. Started at any other hour, this command does nothing and still ends with 0: for the test run (workflow 6) start only the part after `||`.
+- **07:30 in the person's zone, all year**: Example 1 has the lines that work out the schedule, with both hours when the clocks differ, and the check in front of the command. Is it another weekday in the computer's zone? Shift the schedule's weekdays too. Started at any other hour, this command does nothing and still ends with 0: for the test run (workflow 6) start only the part after `||`.
 - **Once, at a set time**: name the day and the month (`0 21 27 12 *`) and let the entry expire an hour later (in UTC); without an expiry it runs again every year. In 20 minutes: `date -d '+20 minutes' '+%-M %-H %-d %-m *'` on the computer prints the schedule.
 - **Never twice at once**: cron starts a run even while the last one is still going. Begin the command with `flock -n /home/user/job.lock /bin/sh /home/user/job.sh`: a run that finds the lock taken ends at once, with exit code 1.
 - **The command** is one line: put a whole program into a script file and start that. Write `%` as in a shell, not `\%` (the backslash would stay): it is escaped for cron for you.
@@ -52,6 +52,8 @@ The answer has the entry's `id` and `next_runs`, the next three run times with t
 - **It has no sign-in.** `hoody` works in it without one for the kits of the same computer, for jobs of `user` and `root`. So a job can tell the person itself: `hoody notifications send --display-id 1 --summary "$(find /home/user/photos -type f | wc -l) files"` (on their phone too, once they switched alerts on: `notifications`). Anything else (exit code mostly `77`) needs `hoody login`, run once as the job's user; from then on every `hoody` command in that user's jobs needs `--computer <id>`.
 
 Then start it once and look at what it did (workflow 6).
+
+**"… every night."** First look for a job that does this already (workflow 2): change that one, never make a second. Take the usual time in the person's time zone (three at night for a backup), and say when it runs next, in that time zone. **A backup:** Example 1, for a Postgres database, seven copies. Say that a copy on the same disk is lost with the computer. A job that needs to reach another computer gets a small key of its own (`api`, workflow 12). Checking a backup and going back to one: `sqlite`, workflow 8 (what it says about asking first holds for every database).
 
 ### 2. List, find an id by name
 
@@ -68,12 +70,13 @@ Names are not unique: with more than one id, look at the entries and pick the on
 
 ```typescript
 await client.cron.entries.update('user', id, { enabled: false }); // pause; true resumes
-await client.cron.entries.delete('user', id);                     // gone for good
+// Gone for good, so show the entry and wait for the yes:
+// await client.cron.entries.delete('user', id);
 ```
 
 `update` also takes `schedule`, `command`, `name`, `comment`, `expires_at`, and `clear_expiration: true` (keep it forever; it wins over `expires_at`).
 
-A field you do not send keeps its value. A pause has no end date: the entry stays off until somebody resumes it. Runs missed while an entry is paused are not made up. Delete only an entry you made or the person named; pause it when in doubt.
+A field you do not send keeps its value. A pause has no end date: the entry stays off until somebody resumes it. Runs missed while an entry is paused are not made up. Delete only after the person's yes; a pause can be undone.
 
 ### 4. Edit a whole crontab as text
 
@@ -102,10 +105,9 @@ A paused entry cannot be started (`409 ENTRY_DISABLED`). After a lost answer loo
 ## Quirks & gotchas
 
 - No `timer` run in the list although one was due? Such runs are recorded only while the entry's `run_reports` is `true`: not when paused or under a `SHELL=` that is not a POSIX shell. An `@reboot` job can run without being recorded, because cron may start it before this service is up: let the job write to a file and look there.
-- Under a `CRON_TZ=` or `TZ=` line in the crontab another zone may apply: `tz_override` is `true`, `next_runs` null.
-- Creating the same entry again returns the existing one and writes nothing. The same schedule and command with another name, comment, expiry or paused state is `409 ENTRY_EXISTS`, with the id in `details`: look at it, and update it if it is the one you mean.
+- A `CRON_TZ=` or `TZ=` line in the crontab does not move an entry when `cron_impl` is `vixie` (GET /info names it): every entry runs on the computer's clock, and the line is only handed to the command. Another cron may read the hours in the zone of `CRON_TZ=`. For such entries `tz_override` is `true` and `next_runs` null.
+- Creating the same entry again returns the existing one and writes nothing: an id from a create can be a job of the person. Look at it before you change it, and delete it only after their yes. The same schedule and command with another name, comment, expiry or paused state is `409 ENTRY_EXISTS`, with the id in `details`: look at it, and update it if it is the one you mean.
 - `command` is capped at 4096 bytes after trimming; `name` (120 bytes) and `comment` (500 bytes) are stored as sent. None may be empty or contain a line break.
-- Reading a list removes expired entries first, and so does writing a whole crontab (counted in `removed_expired`). Their runs stay in the run history.
 
 ## Common errors
 
@@ -119,9 +121,8 @@ Error bodies are `{ code, message, details }`; `details` says which field or lin
 - `400 INVALID_USER`: a user name has 1 to 32 letters, digits, `.`, `_` or `-` and does not start with `-`.
 - `400 INVALID_COMMAND`, `INVALID_NAME`, `INVALID_COMMENT`, `INVALID_PAGINATION`, `INVALID_JSON`, `INVALID_BODY` and `415 UNSUPPORTED_MEDIA_TYPE`: the message and `details` say what to correct.
 - `404 USER_NOT_FOUND`: no such system user on the computer. `404 ENTRY_NOT_FOUND`: no managed entry with that id for this user; it may have expired.
-- `413 PAYLOAD_TOO_LARGE`: a request over 256 KiB (the default) or a crontab over 10,000 lines.
 - `500 BACKEND_ERROR` (`Internal server error`): the computer's `crontab(1)` failed or took over 30 seconds. Read the crontab before you repeat a write.
-- `403` with the plain text `Forbidden`: refused by the Source IP Guard. Hoody Kit programs are reached through their URLs only.
+- `403` with the plain text `Forbidden`: Hoody Kit programs are reached through their URLs only.
 
 ## Related namespaces
 
@@ -131,22 +132,36 @@ Error bodies are `{ code, message, details }`; `details` says which field or lin
 
 The examples use an authenticated `client`.
 
-### 1. Nightly database backup that stops after a year
+### 1. Nightly database backup at three, seven copies
 
-Every day at 02:00 of the computer's local time. A failed dump leaves only a `.sql` file and never replaces a good `.sql.gz`. `user` must be able to open the database `mydb` without a password prompt.
+At 03:00 in the owner's time zone. A failed dump never replaces or removes a good copy. `user` must be able to open the database `mydb` without a password prompt. Every backup job has a folder of its own, and removes nothing but its own checked copies there. **Deleting old copies needs the person's yes:** until then `KEEP` stays empty and every copy stays. Ask for it when you report.
 
-```typescript
-const r = await client.cron.entries.create('user', {
-  schedule: '0 2 * * *',
-  command: '{ mkdir -p /home/user/backups && F=/home/user/backups/db-$(date +%F).sql && pg_dump mydb >"$F" && gzip -f "$F"; } 2>>/home/user/backup.log',
-  name: 'nightly-db-backup',
-  expires_at: new Date(Date.now() + 365 * 86_400_000).toISOString(),
-});
-const id = r.data!.id;
-console.log(r.data!.schedule_human, r.data!.next_runs);
+On the computer (`terminal`, workflow 1):
+
+```bash
+D=/home/user/backups/nightly-mydb      # a new folder for this job alone; exists already: take another name in every line
+mkdir -p /home/user/backups && mkdir "$D" && cat > "$D/backup.sh" <<'E' || exit 1
+KEEP=      # 7 after the person's yes: then only the newest seven copies of this job stay
+D=/home/user/backups/nightly-mydb; T=$(mktemp "$D/.new-XXXXXX") || exit 1      # a file of its own, until it is checked
+trap 'rm -f "$T" "$T.gz"' EXIT
+pg_dump mydb >"$T" && gzip "$T" && gzip -t "$T.gz" && mv "$T.gz" "$D/ok-$(date +%F-%H%M%S)-${T##*-}.sql.gz" || exit 1
+[ -z "$KEEP" ] || ls -1 "$D"/ok-*.sql.gz | sort | head -n "-$KEEP" | xargs -r rm --      # ok-: only copies checked above
+E
+/bin/sh "$D/backup.sh" && ls -l "$D"      # run it once now: is the new file there, and not tiny?
+at3() { date -d "TZ=\"Europe/Paris\" 2027-$1 03:00" "+$2"; }      # the owner's zone
+S="$(at3 01-15 %-M) $(for d in 01-15 07-15; do at3 $d %-H; done | sort -nu | paste -sd,) * * *"; echo "S='$S'"
 ```
 
-Then start it once (workflow 6): today's `.sql.gz` is there and `backup.log` is empty.
+The last line prints the schedule, such as `S='0 1,2 * * *'` on a computer in UTC. Put it in place of the first line below.
+
+```typescript
+const S = '<the printed schedule>';
+const r = await client.cron.entries.create('user', {
+  name: 'nightly-mydb', schedule: S,
+  command: '[ "$(TZ=Europe/Paris date +%H)" != 03 ] || /bin/sh /home/user/backups/nightly-mydb/backup.sh 2>>/home/user/backups/nightly-mydb/backup.log',
+});
+console.log(r.data!.id, r.data!.schedule_human, r.data!.next_runs);
+```
 
 ### 2. Pause every managed job of a user during maintenance, then resume
 
@@ -202,7 +217,7 @@ console.log(got.crontab.split('\n').length - next.split('\n').length, 'line(s) g
 
 Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCode: number; message: string; data: T }`: read the payload from `.data`. Signatures list only the operation's own parameters. Kit methods also take `_templateVars` — `{ projectId?, computerId?, serviceIndex?, serverName? }` (`server` is the older spelling of `serverName`, which wins when both are set), which retargets the call — as a positional argument these signatures omit, and the per-call transport options `signal`, `timeoutMs`, `retries`, `retryDelayMs`, `retryOnStatuses`, `rawResponse`, `responseType`, `authRetry`, `middlewareContext`, `headers` (extra request headers for this call; `Authorization`, `X-Hoody-Client-ID` and `X-Hoody-Client-Name` are set by the client and are refused with a `TypeError` before the call is sent: configure the token on the client, a kit credential as `kitAuth` on `withComputer()` or the client config (`middlewareContext.kitAuth` replaces the client's `kitAuth` for one call), and use another client for another identity), `cache` (ignored here: only an `api` GET is cached, never a GET to a kit host), `responseIsFinal` (`true`: never sent again once it may have reached the server), `keyedInProgressWait` (`false`: a 409 IDEMPOTENCY_REQUEST_IN_PROGRESS is the answer, not asked again), `redactBodyKeys` (body keys whose values an ApiError shows as [REDACTED]) and `maxResponseBytes` (a response body over this many bytes is refused with code RESPONSE_TOO_LARGE, and reading stops) (no `_realm`: that one is control-plane only). When the signature shows an options object (`options?: object` is one that takes the transport options only), the transport options go inside it and `_templateVars` is the argument right after it. When it does not, `_templateVars` is the next argument and the transport options an object after that — so pass `undefined` for the target you are not overriding: `method(…, undefined, { timeoutMs: 5000 })`. A signature that shows `_templateVars` itself keeps the argument order it displays. A `wsOptions` argument (WebSocket methods only) accepts just `reconnect`, `connectTimeoutMs` and `transport`; the other transport options (`timeoutMs`, `signal`, …) stay in the request options the signature shows, never in `wsOptions`.
 
-**Reading a method.** The signature gives each parameter's type and optionality (`name?:` is optional). Tables omit undescribed parameters unless a row adds wire spelling or requiredness information. `data` is the request body. Where a **Body:** line is shown, `field*` marks a required field. A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.cron.crontabs.get()` returns `Promise<CronCrontabsGetResponse>`. `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper whose Returns says `by page`, `by offset` or `by cursor` reads on from the page, offset or cursor you pass (without one: the first page, offset 0, or where `x` starts with no cursor), while `x` itself fetches one page. `xAll` collects every item; `xIterator` yields the same items one per step and fetches the next page on demand. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
+**Reading a method.** The signature gives each parameter's type and optionality (`name?:` is optional). Tables omit undescribed parameters unless a row adds wire spelling or requiredness information. `data` is the request body. Where a **Body:** line is shown, `field*` marks a required field. A method that shows no **Returns:** returns the response type named after it, the words after `client.` joined in PascalCase plus `Response`: `client.cron.crontabs.list()` returns `Promise<CronCrontabsListResponse>`. `Item<R>` in a pagination helper's Returns is shorthand on this page, not an exported type: the element type of the item array the helper reads from response `R`, at the path the same line names. A pagination helper whose Returns says `by page`, `by offset` or `by cursor` reads on from the page, offset or cursor you pass (without one: the first page, offset 0, or where `x` starts with no cursor), while `x` itself fetches one page. `xAll` collects every item; `xIterator` yields the same items one per step and fetches the next page on demand. A pagination helper written `xAll(/* the arguments of x */)` takes exactly the arguments of `x`, described under `x`.
 
 **Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter with a row that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same wire location and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
 
@@ -356,6 +371,7 @@ client.cron.entries.run(user: string, id: string, data: CronEntriesRunRequest, o
 | `data` | body | Shape: `RunEntryRequest` under Body schemas. |
 
 **HTTP:** `POST /api/v1/cron/users/{user}/entries/{id}/run`
+**CLI:** `hoody cron entries run <user> <id>`
 
 ---
 
@@ -386,7 +402,7 @@ client.cron.crontabs.get(user: string)
 |---|---|---|
 | `user` | path | System username |
 
-**HTTP:** `GET /api/v1/cron/users/{user}/crontab`
+**Returns:** `Promise<CronCrontabsGetResponse & { etag?: string }>`  |  **HTTP:** `GET /api/v1/cron/users/{user}/crontab`
 **CLI:** `hoody cron crontabs get <user>`
 
 ---

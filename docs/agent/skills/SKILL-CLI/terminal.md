@@ -1,4 +1,4 @@
-> _**CLI skill · `terminal` namespace** · ~9,937 tokens · hoody-sdk v1.0.9_
+> _**CLI skill · `terminal` namespace** · ~9,952 tokens · hoody-sdk v1.0.10_
 
 # `terminal` — Persistent multiplayer PTY sessions over HTTP and WebSocket
 
@@ -101,7 +101,7 @@ The person attaches in a terminal window of their own, any time, with `hoody --c
 - **Never with `--ephemeral`:** once such a terminal is idle with nobody attached, its program is killed, after 60 s, or 300 s when it holds results.
 - Every program its own number, and not 1: that is the terminal everybody shares who names none.
 - The folder must exist. To have it made, leave `hoody terminal sessions create` out and give `hoody terminal commands run` the `cwd` and `--cwd-auto-create true`; look first that the number is free, or the line is typed into somebody's terminal: `hoody --computer "$C" terminal sessions list -o json | jq -e 'all(.[]; .terminal_id != "21")'`.
-- A restart of the computer ends every terminal. `hoody terminal sessions delete` ends this one: only when the person is really done with it.
+- A restart of the computer ends every terminal, `hoody terminal sessions delete` this one. Say what ends with it and wait for the yes; only a terminal with nothing but your own test in it goes without.
 
 ### 7. Launch a GUI app
 

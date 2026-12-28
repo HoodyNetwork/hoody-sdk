@@ -1,4 +1,4 @@
-> _**SDK skill · `daemon` namespace** · ~12,635 tokens · hoody-sdk v1.0.9_
+> _**SDK skill · `daemon` namespace** · ~13,039 tokens · hoody-sdk v1.0.10_
 
 # `daemon` — supervised programs: start, restart, logs
 
@@ -39,7 +39,7 @@ These workflows are complete. "Quirks & gotchas" is only for sandbox rules, webh
 
 ### 1. Keep a program or web server running
 
-**Who can open it:** anyone who has the port's URL, with no password, unless an access rule says otherwise. If it is not meant for everyone with the link, do workflow 2 first.
+**Who can open it:** anyone who has the port's URL, with no password, unless an access rule says otherwise. **A page or an app that people use:** first read `SKILL-SDK.md § User-hosted services`, "An app that people use": how it works, how it looks, and the login for the owner's page before the first start. If somebody else gets this URL and it is not meant for everyone with the link, do workflow 2 first.
 
 Serve only a folder that holds nothing but what visitors may see, never `~`, `/home/user`, `/` or a folder with keys or `.env` files. Otherwise make one with plain `mkdir /home/user/site`, copy the files in, and copy them again after each change. If `mkdir` says that the folder exists, take a new name in every line below.
 
@@ -74,7 +74,7 @@ const lg = await client.daemon.programs.getLogs(id, { type: 'stderr', lines: 200
 
 ### 2. Put a password on the port first
 
-Access rules belong to the computer, not to the program: change them only on the person's explicit yes to this exposure and its scope. **From then on every `http` port of the computer asks for a password, and this one opens only the ports you list**: list all that these visitors need, e.g. `[3000,3001]`. Look first what else runs (`client.terminal.system.listPorts`): a site that must stay open to everybody needs a group of its own, `api` skill, workflow 2, step a. Terminal, files and the agent stay open to whoever has their address. The same group name would replace a group that is there: the block stops then, so take another name in every line. Rules by address or token: `api`.
+Access rules belong to the computer, not to the program: show first which other sites this closes, and wait for the yes. **From then on every `http` port of the computer asks for a password, and this one opens only the ports you list**: list all that these visitors need, e.g. `[3000,3001]`. Look first what else runs (`client.terminal.system.listPorts`): a site that must stay open to everybody needs a group of its own, `api` skill, workflow 2, step a. Terminal, files and the agent stay open to whoever has their address. The same group name would replace a group that is there: the block stops then, so take another name in every line. Rules by address or token: `api`.
 
 ```typescript
 import { randomBytes } from 'node:crypto';
@@ -89,7 +89,7 @@ await proxy.setGroupPermission(computerId, 'web-guests',
 // the old rules still count for about 10 to 20 seconds; then a request to the port's URL without the password answers 401
 ```
 
-- **Start the program only after you saw the 401** (workflow 1; its address check then needs the login). Until then the port is open.
+- **Start the program only after you saw the 401** (workflow 1; its address check then needs the login). Until then the port is open. The login goes into a private file, not into the chat: name the file.
 - A program that serves TLS itself (`https-8443`) needs the same rule for `https`.
 - `412`: someone changed the rules in between. Read the version again and repeat the call that failed.
 
@@ -116,10 +116,16 @@ await client.daemon.programs.update(id, { command: 'python3 -m http.server 3000 
 - Switch off and keep the definition: `client.daemon.programs.disable(id)`; back on: `client.daemon.programs.enable(id)`, then `client.daemon.programs.start(id, { if_not_running: true })`. A disabled program refuses to start.
 - Start at boot, on or off: `client.daemon.programs.update(id, { boot: true })` or `false`.
 - Limit its memory: `client.daemon.programs.update(id, { sandbox: { process: { max_memory: '512M' } } })`. It replaces the whole stored sandbox: read `client.daemon.programs.getSandbox(id)` first and send every restriction in `configured` again. Not for a program that runs as root or has a screen (workflow 6). More limits: "Sandbox" in Quirks.
-- **Remove for good**, only a program you made or the person named: `client.daemon.programs.delete(id)`. It stops the program and deletes its definition with environment, sandbox and webhooks; the log files stay.
+- **"Take it offline", "pause", "turn off", "stop"** mean switch off, not delete, and at once: switch the public address off (`client.api.addresses.disable`; an alias: `client.api.proxy.aliases.disable`) and disable the program as above. The address, its name, the settings, the files, the data and a Bot stay. Say the words that switch it on again, and whether that has to wait (`api`, workflow 15: the number of changes).
+- **"Fix it", "Update it", "Deploy it":** find the cause or read the release notes, make a copy to go back to, test beside the live version where you can, then change it. If the new version doesn't answer, go back by yourself and say so. The proof is the thing that failed, tried again. Would something break or have to stop? Keep the old version running beside the new one, and say so.
+- **A big new part of something that is online** ends as a trial with a link: "Put it live" is the next wish. A small change ("We're closed on Sundays") is done at once; entries that are there stay, and you name those it touches. Going back to the last version of a site needs no yes when both versions stay.
+- **"Delete my app"** means its program, its public address, its data and its schedules. Show them as a list, the data with its size and what exists nowhere else (commits that aren't on GitHub, drafts), ask about a Bot that was made for it, and wait for the yes. The computer, other programs and everything on GitHub or in a cloud storage stay. Afterwards show that it is gone.
+- **Remove for good**, after the yes to that list: `client.daemon.programs.delete(id)`. It stops the program and deletes its definition with environment, sandbox and webhooks; the log files stay.
 - **Never stop, change or delete a program with `hoody_kit` true**: these are the computer's own Hoody programs, terminal, files and this daemon's tools depend on them, and a Bot's daemon tool refuses it (`kit_protected`).
 
 ### 4. Run a command once and read its output
+
+**Never start a long job twice.** Look in the list below first whether it runs already, also when the answer to your start got lost.
 
 ```typescript
 const q = await client.daemon.ephemeralPrograms.start({
@@ -152,7 +158,6 @@ for (;;) {
   await new Promise((r) => setTimeout(r, 60_000));
 }      // then exit code and logs as above
 ```
-Was the answer to the start itself lost? Look for its `name` in the list before you start it again, or it runs twice.
 
 - It runs once, even when it fails (unless you set `autorestart`), until it ends or you stop it, also after your session ends; a restart of the computer or of the daemon ends it. To cap its time: `ttl: 600` (seconds, up to 10 s late).
 - **Read the exit code within 10 minutes of its end**: after that the id answers 404. The output stays on the computer: `/hoody/storage/hoody-daemon/logs/<temporary_id>/stdout.log` and `stderr.log`. For a long job let the command `echo` its result as well. **"Tell me when it is finished":** let the command send it, with single quotes inside the double ones: `sh -c "if python3 /home/user/job.py; then hoody notifications send --display-id 1 --summary 'job ok'; else hoody notifications send --display-id 1 --summary 'job failed'; exit 1; fi"` (without the `exit 1` a failed job would end with exit code 0); page `notifications` says how it reaches a phone.
@@ -226,11 +231,9 @@ Give it an unused `terminal_id` from 1 to 1600 (`terminal_id: 200` in `programs.
 
 | Error | Meaning | What to do |
 |---|---|---|
-| `is already in use by ID` | The name is taken | Change that program if it is yours, else another name |
 | `Program with ID 7 is disabled` | It is switched off | `programs.enable` first |
 | `Port parameter required for port-range programs` | Start needs one port | Give a port of its range |
 | `required to stop port-range program instances` | Stop needs one port or all | Example 3 |
-| `port_param requires port_range` | A port switch without a range | Leave both out for an ordinary server |
 | `Timeout waiting for program to start` | Not running, or its ready port does not accept yet | Read the status and the stderr log; a slow program may still come up |
 | `program exited before accepting connections` | It ended before its ready port opened | Read the stderr log |
 | `saved but NOT applied`, `configuration was NOT applied` | Stored, but the program may be down or on the old settings | Read the status, fix the cause, send the change again |
@@ -269,14 +272,14 @@ await client.daemon.programs.update(id, {
 
 ### 2. Reset the program list to the defaults, with a copy first
 
-**Only when the person asked for a reset.** It stops every program and deletes every one that was added or changed, with its environment, sandbox and webhooks. Only the copy brings them back, one `programs.create` each. The copy holds the environment values: keep it private. A success answer does not mean that every default program started: check the list.
+**It stops every program and deletes every one that was added or changed,** with its environment, sandbox and webhooks. Show the person that list and wait for the yes, also when they asked for a reset. Only the copy brings them back, one `programs.create` each. The copy holds the environment values: keep it private. A success answer does not mean that every default program started: check the list.
 
 ```typescript
 import { writeFile } from 'node:fs/promises';
 
 const backup = (await client.daemon.programs.list()).data!;
 await writeFile(`programs-backup-${Date.now()}.json`, JSON.stringify(backup), { mode: 0o600, flag: 'wx' });
-// The reset: only when the person asked for it and the copy above was written.
+// The reset: only after the yes to that list, and when the copy above was written.
 // await client.daemon.programs.reset();
 ```
 

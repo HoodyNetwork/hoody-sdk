@@ -1,4 +1,4 @@
-> _**HTTP skill · `watch` namespace** · ~3,657 tokens · hoody-sdk v1.0.9_
+> _**HTTP skill · `watch` namespace** · ~3,651 tokens · hoody-sdk v1.0.10_
 
 # `watch` — Linux inotify file-change streams with replay history
 
@@ -88,7 +88,7 @@ done
 
 ### 4. See, change, delete watchers
 
-Change a watcher in place: deleting it loses its history and cuts off its readers. **Delete only watchers you made or the person told you to**; others may be in use.
+Change a watcher in place: deleting it loses its history and cuts off its readers. **Delete one only after the person's yes**; it may be in use.
 
 ```bash
 curl -sf "$KIT/watchers?limit=200" | jq -c '.items[] | {id, paths: .config.paths, seen: .stats.events_seen, readers: .stats.active_clients}'

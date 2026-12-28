@@ -1,4 +1,4 @@
-> _**SDK skill · `sqlite` namespace** · ~14,046 tokens · hoody-sdk v1.0.9_
+> _**SDK skill · `sqlite` namespace** · ~14,134 tokens · hoody-sdk v1.0.10_
 
 # `sqlite` — SQLite HTTP API
 
@@ -18,7 +18,7 @@ Blobs → `files`, supervisors → `daemon`, notebooks → `notes`, control-plan
 
 ## Prerequisites
 
-- Absolute paths outside `/hoody/databases` are accepted on a standard computer, and the kit runs as root, so whoever has the kit URL can read and change every database on the computer, unless the computer's proxy rules ask for a credential. A database created here belongs to root: a program that runs as `user` cannot open it, so let that program create the file itself and name that file's full path here.
+- Absolute paths outside `/hoody/databases` are accepted on a standard computer, and the kit runs as root, so whoever has the kit URL can read and change every database on the computer, unless the computer's proxy rules ask for a credential. A login inside your app does not change that: before real people's data goes in, close the tools (`SKILL-SDK.md`, "How to gate", "Close the tools, open nothing wider").
 
 ## Capability URL
 
@@ -98,7 +98,7 @@ JSON is compared as a value (spacing and key order do not matter), but numbers a
 
 ```typescript
 const { data: h } = await client.sqlite.kv.listHistory('config', { db, limit: 10 });      // newest first; operation.raw_new_value is base64
-// Only when the person asked for it, and after a look at the list. Here the last 2 changes:
+// Only after the person's yes to what gets lost, from the list. Here the last 2 changes:
 // await client.sqlite.kv.rollback('config', { db, steps: 2, expected_head: h.operations[0]?.op_number, preview_token: h.preview_token ?? undefined });
 ```
 
@@ -113,7 +113,7 @@ const t = Math.floor(Date.parse('2026-12-24T18:00:00Z') / 1000);
 const { data: was } = await client.sqlite.kv.get('config', { db, at_timestamp: t });      // one key at that time
 const { data: diff } = await client.sqlite.kv.table.compareSnapshots({ db, from: t, to: Math.floor(Date.now() / 1000) });      // what changed since
 const { data: pv } = await client.sqlite.kv.table.rollback(undefined, { db, to_timestamp: t, dry_run: true });      // { keys: [...] } or { exclude_keys: [...] } for a part
-// Only when the person asked for it, with the same time and keys as the preview:
+// Only after the person's yes to that preview, with the same time and keys:
 // await client.sqlite.kv.table.rollback({ preview_token: pv.preview_token }, { db, to_timestamp: t, confirm: 'yes' });
 ```
 
@@ -139,14 +139,14 @@ In the answer of the read, `results` holds `null` for a missing key, `{content_t
 ```typescript
 await client.sqlite.databases.runMaintenance({ op: 'vacuum_into', dest_path: '/hoody/databases/shop-backup.db' }, { db });      // a copy; 409: that file exists already, take another name
 const check = await client.sqlite.databases.runMaintenance({ op: 'quick_check' }, { db });      // check.data.result 'ok': not damaged
-// Only when the person asked for it, back up first. Replaces ALL that is in the database with the copy:
+// Back up first, say what came since the copy, and wait for the yes. Replaces ALL that is in the database with the copy:
 // await client.sqlite.databases.runMaintenance({ op: 'restore', src_path: '/hoody/databases/shop-backup.db' }, { db });
 // No undo:
 // await client.sqlite.databases.delete({ db });
 ```
 
-- **The delete has no undo.** It removes the file and its `-wal`, `-shm` and `-journal` files: only a database you made or the person named.
-- **A restore loses everything written since the copy was made.** Do not copy a file over a database in use instead: it is not read consistently.
+- **The delete has no undo.** It removes the file and its `-wal`, `-shm` and `-journal` files: show its name, size and age and wait for the yes, also for a database you made.
+- **A restore loses everything written since the copy was made.** "Go back to my last backup": name what came since then and would disappear, wait for the yes, and keep the present database as a copy under another name. Several backups: let the person choose. "Check my backup": restore it into a new database beside the live one and compare the two. Do not copy a file over a database in use instead: it is not read consistently.
 - Check with `quick_check` as above, not with a `PRAGMA` sent as SQL: on a database with a full-text index that one can report damage where there is none.
 
 ## Quirks & gotchas
@@ -304,7 +304,7 @@ client.sqlite.kv.get(key: string, options: { db: string; table?: string; path?: 
 | `rebuild` | query | Directory mode only: clear the directory's cached file information (this directory only, not its subdirectories), then read the key. Ignored with at_timestamp. |
 | `ifNoneMatch` | header `If-None-Match` | Answers 304 while the key's current ETag matches. |
 
-**Returns:** `Promise<ApiResponse<ArrayBuffer> | SqliteKvGetResponse>` — the response Content-Type picks the branch, always under `.data`: JSON gives the parsed value, a binary type (or a non-text body sent as an attachment) an `ArrayBuffer`, and any other type, such as an HTML or plain-text body, a string, which the declared type does not list (narrow it before use)  |  **HTTP:** `GET /api/v1/sqlite/kv/{key}`
+**Returns:** `Promise<(ApiResponse<ArrayBuffer> | SqliteKvGetResponse) & { etag?: string }>` — the response Content-Type picks the branch, always under `.data`: JSON gives the parsed value, a binary type (or a non-text body sent as an attachment) an `ArrayBuffer`, and any other type, such as an HTML or plain-text body, a string, which the declared type does not list (narrow it before use)  |  **HTTP:** `GET /api/v1/sqlite/kv/{key}`
 **CLI:** `hoody kv get <key> --db <db>`
 
 ---

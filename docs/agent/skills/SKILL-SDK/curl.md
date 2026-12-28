@@ -1,4 +1,4 @@
-> _**SDK skill · `curl` namespace** · ~7,576 tokens · hoody-sdk v1.0.9_
+> _**SDK skill · `curl` namespace** · ~7,565 tokens · hoody-sdk v1.0.10_
 
 # `curl` — full HTTP client gateway + REST-as-GET-URL bridge
 
@@ -100,7 +100,7 @@ The same schedule created twice stays one: the second answer says `Schedule alre
 - **Defaults:** `mode` is `sync`. `response` is `transparent` (only the target's body) for `curl run`, `json` for the GET URL. Redirects are followed in the GET URL unless `follow_redirects=false`.
 - **Cron:** a seventh field (year) and `@hourly`, `@daily`, `@weekly`, `@monthly`, `@yearly` work; `@every 15m` does not. Every 15 minutes is `0 */15 * * * *`. The `cron` namespace uses the usual five fields instead.
 - **Schedules:** an update changes `cron`, `request` or `enabled`; what you do not send keeps its value, but `request` is replaced as a whole, so send all of its fields. One created paused has no `next_run` and does not run until enabled. Any other field is `400 INVALID_PARAMETER`.
-- **The computer itself is blocked as a target:** `localhost`, `127.*`, `0.0.0.0` and `169.254.*` answer `400 destination blocked`. For a program on this computer use its Hoody URL.
+- **The computer itself is blocked as a target:** `localhost`, loopback and link-local addresses answer `400 destination blocked`. For a program on this computer use its Hoody URL.
 - **Not possible:** client certificates, an own CA file, an outbound proxy (use `egress`), multipart uploads, a body from a file on the computer.
 - An `Authorization` entry among the headers wins over the bearer token, which is then not sent.
 - **`jobs.getResult` answers 200 for every stored answer**, whatever the target said: its status is in the header `X-Curl-Status`.
@@ -128,7 +128,7 @@ The same schedule created twice stays one: the second answer says `Schedule alre
 
 ### 1. One fixed request behind a short address
 
-**Goal:** an outside caller can open one address that starts, say, a build. **Whoever may use the alias can send any request from this computer**, because a POST with an own JSON body runs instead of the pinned query. So give access only to callers you would trust with that, make it only on the person's explicit yes, and set the password group (or an IP group and default `deny`, which closes every other link of the computer without a rule of its own) for `curl` first. Create the alias only after a call from outside was refused. Keep it pinned (`allow_path_override` off): an open alias also serves job results, session cookies and saved files.
+**Goal:** an outside caller can open one address that starts, say, a build. **Whoever may use the alias can send any request from this computer, not only the pinned one.** So give access only to callers you would trust with that, make it only on the person's explicit yes, and set the password group (or an IP group and default `deny`, which closes every other link of the computer without a rule of its own) for `curl` first. Create the alias only after a call from outside was refused. Keep it pinned (`allow_path_override` off): an open alias also serves job results, session cookies and saved files.
 
 `target_path` takes no `%`, space, quote, brace or `#`, so the JSON body goes in as URL-safe base64 (`eyJyZWYiOiJtYWluIn0` is `{"ref":"main"}`), and the target URL must have no `&` or `+` of its own. Pinned keys win over the visitor's; keys you do not pin pass from the visitor, so pin `data_base64` (it beats `data` and `json`) and a `header`.
 

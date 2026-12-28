@@ -1,4 +1,4 @@
-> _**SDK skill · `proxyLogs` namespace** · ~9,025 tokens · hoody-sdk v1.0.9_
+> _**SDK skill · `proxyLogs` namespace** · ~8,884 tokens · hoody-sdk v1.0.10_
 
 # `proxyLogs` — Per-computer request/response/event log query, stats, and SSE tail
 
@@ -63,23 +63,23 @@ Only the person's own website on port 3000: add `path: '-http-3000.'`. Only one 
 ## Quirks & gotchas
 
 - Kit slug `logs`; only `/`, `/_logs`, `/_logs/stream`, `/_logs/stats` reachable.
-- `projectId`/`computerId` on `proxyLogs.list` ignored — SNI auto-scopes.
-- On the stream the kit URL also determines the scope. Caller-supplied `projectId`/`computerId` cannot retarget it: the edge overwrites them with the URL's own values.
-- `traceId` is per log source: edge entries carry the edge's hex request ID, backend request/response pairs share their own UUID. Entries from the edge and the backend, or from different kits, never share one.
+- `projectId`/`computerId` on `proxyLogs.list` are ignored: the URL decides.
+- On the stream the kit URL also determines the scope. A `projectId` or `computerId` you send is ignored.
+- `traceId` is per log source: an entry of Hoody's proxy carries the proxy's hex request ID, and the `request`/`response` pair of a kit shares a UUID of its own. Entries from the proxy and from a kit, or from different kits, never share one.
 - `level` takes one or more of `debug`, `info`, `warn`, `error` as ONE comma-separated value on the kit URL (`level=warn,error`). A repeated `level` key, an empty item in a list (`warn,`) or an unknown level is refused with 400 `INVALID_QUERY_PARAMETER`. The SDK checks `level` before it sends: `level: ''`, `'warn,'` and an unknown name throw a `ValidationError` (omit `level` for no filter).
 - `serviceName` and `traceId` are applied by `GET /_logs` on the kit URL before `last`, `limit` and `offset`, so a page holds only matching entries and `total` counts only those (so do the other filters listed in the intro to Examples). `serviceName` also filters `GET /_logs/stream`. Public Bot calls are logged under `serviceName=bots`; a request to a port of your own (`http-3000`) has no `serviceName`: find it with `path` and the text `-http-3000.`
 - Every `proxyLogs.list` read returns `{entries,total,limit,offset}` in `.data`. `last=N` returns the newest N entries (N is at most 1000; a smaller `limit` caps it further only on a read with no `afterId`, time filter or body option, otherwise `last` alone sets the count), oldest first, in one response (`total` is the number returned, `offset` does not apply, and `last` wins over `afterId`); it returns fewer only when fewer matching entries are retained, or when a text search ended early (`incomplete: true`). Every entry carries its row `id`, so pass the last one as `afterId` to follow on. `afterId` always reads the full retained history: oldest first, `total` counts every entry after the cursor and `offset` pages through them.
 - A search by `path` or `botUrl` can end early: `incomplete: true` means that a short or empty page is not the end, and `total` is then only the most there can be. `listAll` and `listIterator` go on by themselves, except with `beforeId` or `last`: then they read one page, and throw when the search ended before it was full. With `list`, send its `continueId` as `beforeId` (as `afterId` on an `afterId` read without `last`), with the same filters and without `last` or `offset`. `dataOmitted: true` means that later entries came without their `data`: ask for a smaller page.
 - `includeRequestBody`/`includeResponseBody` default `false`.
-- The resume buffer holds at most 2,000 frames and 8 MiB, shared by every stream on the server, so a busy neighbour shortens your window (when a limit is passed, the server drops the oldest frame of the largest computer of the project holding the most frames, or the most bytes when the bytes limit is the one passed); past it you get `event: gap`.
-- A server restart ends the stream with no event; ids then resume at least 10,000 past the last value the server saved, which can trail the last id you saw, and the buffer starts empty, so a pre-restart `Last-Event-ID` gets `event: gap`. On `event: reset` drop your saved id and reconnect without it.
+- The resume buffer holds at most 2,000 frames and 8 MiB, sometimes less; past it you get `event: gap`.
+- A server restart ends the stream with no event and empties the buffer, so a pre-restart `Last-Event-ID` gets `event: gap`. On `event: reset` drop your saved id and reconnect without it.
 - `logs` strict-boolean; `"*"` does NOT grant.
 - `kind` = `request`/`response`/`event`.
 
 ## Common errors
 
 - 403 — the computer's proxy policy refuses logs to this caller: a default-deny policy with no group grant of `logs: true` that the caller meets, or a rule that refuses them (permission / blocked-path gate). Do not open the logs for yourself: tell the person.
-- 429 — per-scope rate limit on SNI reads (list, getStats, stream), 30 per minute by default and lower or higher on some deployments → `{error:"rate_limited"}` with `Retry-After: 2`; back off. A 429 `{error:"audit_quota_exceeded"}` with `Retry-After: 60` means the project's log-read audit share, or the global tenant audit ceiling, is used up: wait at least that long (the value is a hint, not a promise that capacity is back). A 503 `audit_write_blocked` or `audit_write_failed` means the read could not be audited; retry later.
+- 429 — rate limit on log reads (list, getStats, stream), counted per computer, 30 per minute by default → `{error:"rate_limited"}` with `Retry-After: 2`; back off. A 429 `{error:"audit_quota_exceeded"}` with `Retry-After: 60` means too many log reads for now: wait at least that long. 503 `audit_write_blocked` or `audit_write_failed`: retry later.
 - Anything under `/_logs/` other than the three reads above is not part of the kit surface (404).
 - The kit-URL log paths accept `GET` and `HEAD` for reads. `OPTIONS` is answered separately as a CORS preflight (200, no log data) while the computer's proxy permissions allow requests (with the proxy switched off or an invalid permission file it is refused like any other request); any other method gets `405` with `Allow: GET, HEAD`.
 - Desync if `event:` lines unparsed; reset on `reset`.

@@ -1,4 +1,4 @@
-> _**CLI skill · `daemon` namespace** · ~7,597 tokens · hoody-sdk v1.0.9_
+> _**CLI skill · `daemon` namespace** · ~8,065 tokens · hoody-sdk v1.0.10_
 
 # `daemon` — supervised programs: start, restart, logs
 
@@ -39,7 +39,7 @@ These workflows are complete. "Quirks & gotchas" is only for sandbox rules, webh
 
 ### 1. Keep a program or web server running
 
-**Who can open it:** anyone who has the port's URL, with no password, unless an access rule says otherwise. If it is not meant for everyone with the link, do workflow 2 first.
+**Who can open it:** anyone who has the port's URL, with no password, unless an access rule says otherwise. **A page or an app that people use:** first read `SKILL-CLI.md § User-hosted services`, "An app that people use": how it works, how it looks, and the login for the owner's page before the first start. If somebody else gets this URL and it is not meant for everyone with the link, do workflow 2 first.
 
 Serve only a folder that holds nothing but what visitors may see, never `~`, `/home/user`, `/` or a folder with keys or `.env` files. Otherwise make one with plain `mkdir /home/user/site`, copy the files in, and copy them again after each change. If `mkdir` says that the folder exists, take a new name in every line below.
 
@@ -71,22 +71,23 @@ hoody --computer "$C" daemon programs logs get "$ID" --type stderr --lines 200
 
 ### 2. Put a password on the port first
 
-Access rules belong to the computer, not to the program: change them only on the person's explicit yes to this exposure and its scope. **From then on every `http` port of the computer asks for a password, and this one opens only the ports you list**: list all that these visitors need, e.g. `[3000,3001]`. Look first what else runs (`hoody terminal system ports list`): a site that must stay open to everybody needs a group of its own, `api` skill, workflow 2, step a. Terminal, files and the agent stay open to whoever has their address. The same group name would replace a group that is there: the block stops then, so take another name in every line. Rules by address or token: `api`.
+Access rules belong to the computer, not to the program: show first which other sites this closes, and wait for the yes. **From then on every `http` port of the computer asks for a password, and this one opens only the ports you list**: list all that these visitors need, e.g. `[3000,3001]`. Look first what else runs (`hoody terminal system ports list`): a site that must stay open to everybody needs a group of its own, `api` skill, workflow 2, step a. Terminal, files and the agent stay open to whoever has their address. The same group name would replace a group that is there: the block stops then, so take another name in every line. Rules by address or token: `api`.
 
 ```bash
-PW=$(openssl rand -hex 16)
+PW=$(openssl rand -hex 16); L="$HOME/web-guests.login"      # the login goes into this file, which must be new
+(umask 077; set -C; echo "guest:$PW" > "$L") &&
 V=$(hoody --computer "$C" computers proxy permissions get -o json |
   jq -er 'if .groups["web-guests"] then error("web-guests is in use") else .file_version end') &&
 V=$(hoody --computer "$C" computers proxy groups password set web-guests --auth-username guest \
   --auth-password "$PW" --salt "$(openssl rand -hex 8)" --if-match "file:v$V" -o json | jq -er .file_version) &&
 hoody --computer "$C" computers proxy groups permissions set web-guests http --access '[3000]' --if-match "file:v$V" &&
-echo "user guest, password $PW"
+echo "the login is in $L" || exit 1      # run this block as a script: it ends here when a step was refused
 URL=$(hoody --computer "$C" open http 3000 --url)   # the old rules still count for about 10 to 20 seconds: wait for the 401
 for i in $(seq 30); do S=$(curl -s -o /dev/null -w '%{http_code}' "$URL"); [ "$S" = 401 ] && break; sleep 2; done
 echo "$S"
 ```
 
-- **Start the program only after you saw the 401** (workflow 1; its address check then needs the login: `curl -u "guest:$PW" …`). Until then the port is open.
+- **Start the program only after you saw the 401** (workflow 1; its address check then needs the login: `curl -u "guest:$PW" …`). Until then the port is open. The login goes into a private file, not into the chat: name the file.
 - A program that serves TLS itself (`https-8443`) needs the same rule for `https`.
 - `412`: someone changed the rules in between. Read the version again and repeat the call that failed.
 
@@ -115,10 +116,16 @@ hoody --computer "$C" daemon programs update "$ID" --env @- -o json <<<"$E" | jq
 - Switch off and keep the definition: `hoody --computer "$C" daemon programs disable "$ID"`; back on: `hoody --computer "$C" daemon programs enable "$ID" && hoody --computer "$C" daemon programs start "$ID" --if-not-running`. A disabled program refuses to start.
 - Start at boot, on or off: `hoody --computer "$C" daemon programs update "$ID" --boot` or `--no-boot`.
 - Limit its memory: `hoody --computer "$C" daemon programs update "$ID" --sandbox-process-max-memory 512M`. If the program already has restrictions, the CLI changes nothing and prints the switches that keep them, so you need not look them up: add those and send it again. `hoody --computer "$C" daemon programs sandbox get "$ID"` shows what is stored and in force. Not for a program that runs as root or has a screen (workflow 6). More limits: "Sandbox" in Quirks.
-- **Remove for good**, only a program you made or the person named: `hoody --computer "$C" daemon programs delete "$ID" -y`. It stops the program and deletes its definition with environment, sandbox and webhooks; the log files stay. `-y` only skips the CLI's question: use it on what you made here or what the person asked for.
+- **"Take it offline", "pause", "turn off", "stop"** mean switch off, not delete, and at once: switch the public address off (`hoody addresses disable`; an alias: `hoody proxy aliases disable`) and disable the program as above. The address, its name, the settings, the files, the data and a Bot stay. Say the words that switch it on again, and whether that has to wait (`api`, workflow 15: the number of changes).
+- **"Fix it", "Update it", "Deploy it":** find the cause or read the release notes, make a copy to go back to, test beside the live version where you can, then change it. If the new version doesn't answer, go back by yourself and say so. The proof is the thing that failed, tried again. Would something break or have to stop? Keep the old version running beside the new one, and say so.
+- **A big new part of something that is online** ends as a trial with a link: "Put it live" is the next wish. A small change ("We're closed on Sundays") is done at once; entries that are there stay, and you name those it touches. Going back to the last version of a site needs no yes when both versions stay.
+- **"Delete my app"** means its program, its public address, its data and its schedules. Show them as a list, the data with its size and what exists nowhere else (commits that aren't on GitHub, drafts), ask about a Bot that was made for it, and wait for the yes. The computer, other programs and everything on GitHub or in a cloud storage stay. Afterwards show that it is gone.
+- **Remove for good**, after the yes to that list: `hoody --computer "$C" daemon programs delete "$ID" -y`. It stops the program and deletes its definition with environment, sandbox and webhooks; the log files stay. `-y` only skips the CLI's question.
 - **Never stop, change or delete a program with `hoody_kit` true**: these are the computer's own Hoody programs, terminal, files and this daemon's tools depend on them, and a Bot's daemon tool refuses it (`kit_protected`).
 
 ### 4. Run a command once and read its output
+
+**Never start a long job twice.** Look in the list below first whether it runs already, also when the answer to your start got lost.
 
 ```bash
 QID=$(hoody --computer "$C" daemon ephemeralprograms start --name job --user user \
@@ -202,11 +209,9 @@ Give it an unused `terminal_id` from 1 to 1600 (`--terminal-id 200` on create): 
 
 | Error | Meaning | What to do |
 |---|---|---|
-| `is already in use by ID` | The name is taken | Change that program if it is yours, else another name |
 | `Program with ID 7 is disabled` | It is switched off | `hoody daemon programs enable` first |
 | `Port parameter required for port-range programs` | Start needs one port | Give a port of its range |
 | `required to stop port-range program instances` | Stop needs one port or all | Example 3 |
-| `port_param requires port_range` | A port switch without a range | Leave both out for an ordinary server |
 | `Timeout waiting for program to start` | Not running, or its ready port does not accept yet | Read the status and the stderr log; a slow program may still come up |
 | `program exited before accepting connections` | It ended before its ready port opened | Read the stderr log |
 | `saved but NOT applied`, `configuration was NOT applied` | Stored, but the program may be down or on the old settings | Read the status, fix the cause, send the change again |
@@ -243,12 +248,12 @@ hoody --computer "$C" daemon programs update "$ID" \
 
 ### 2. Reset the program list to the defaults, with a copy first
 
-**Only when the person asked for a reset.** It stops every program and deletes every one that was added or changed, with its environment, sandbox and webhooks. Only the copy brings them back, one `hoody daemon programs create` each. The copy holds the environment values: keep it private. A success answer does not mean that every default program started: check the list.
+**It stops every program and deletes every one that was added or changed,** with its environment, sandbox and webhooks. Show the person that list and wait for the yes, also when they asked for a reset. Only the copy brings them back, one `hoody daemon programs create` each. The copy holds the environment values: keep it private. A success answer does not mean that every default program started: check the list.
 
 ```bash
 B=/home/user/programs-backup-$(date +%s).json
 (umask 077; hoody --computer "$C" daemon programs list -o json > "$B") && jq -e '.programs | length' "$B" && echo "copy in $B"
-# The reset: only when the person asked for it and the line above printed the copy's name.
+# The reset: only after the yes to that list, and when the line above printed the copy's name.
 # hoody --computer "$C" daemon programs reset -y
 ```
 

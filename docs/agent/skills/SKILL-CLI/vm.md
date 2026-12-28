@@ -1,4 +1,4 @@
-> _**CLI skill · `vm` namespace** · ~6,006 tokens · hoody-sdk v1.0.9_
+> _**CLI skill · `vm` namespace** · ~6,054 tokens · hoody-sdk v1.0.10_
 
 # `vm` — virtual machines inside a computer: lifecycle, media, snapshots
 
@@ -19,7 +19,7 @@ Runs full virtual machines (QEMU with KVM) inside one computer: create one from 
 
 ## Prerequisites
 
-- A computer with the `hoody-vm` service, on a dedicated server, with `kvm: true`. The service never falls back to software emulation: with `kvm_present: false` in `hoody vm capabilities get` no VM starts (`KvmUnavailable`). KVM can only be switched on while the computer is stopped, and stopping it ends everything that runs on it, so ask the person first.
+- A computer with the `hoody-vm` service, on a dedicated server, with `kvm: true`. The service never falls back to software emulation: with `kvm_present: false` in `hoody vm capabilities get` no VM starts (`KvmUnavailable`). On a free server or a paid part of a server KVM can't be switched on. Say only that this computer can't run VMs, and don't offer to switch it on. KVM can only be switched on while the computer is stopped, and stopping it ends everything that runs on it, so ask the person first.
   From another machine, `C` being the computer's id: `hoody computers stop "$C" --timeout 60`, `hoody -c "$C" computers kvm enable`, `hoody computers start "$C"`.
 - Every `hoody vm` command acts on the computer named by the global `-c <computerId>`, else `HOODY_COMPUTER` / `HOODY_COMPUTER_ID`, else the computer saved in the CLI config. With no computer resolved the CLI refuses before sending anything.
 
@@ -73,7 +73,7 @@ stopped() { hoody vm stop "$VM" || return 1; until [ "$(hoody vm get "$VM" -o js
 started() { S=$(hoody vm start "$VM" -o json) && jq -e '.error == null' <<<"$S" >/dev/null || { jq .error <<<"$S"; return 1; }; }
 stopped && hoody vm snapshots create "$VM" --label "$LABEL" && started
 hoody vm snapshots list "$VM"
-# Later, only when the person wants the old state back: what the VM holds then is lost, so that state is kept first.
+# Later, back to it: say what the VM would lose and wait for the yes. The state it has then is kept first.
 # stopped && hoody vm snapshots create "$VM" --label "undo-$LABEL" && hoody vm snapshots restore "$VM" "$LABEL" -y && started
 ```
 
@@ -102,7 +102,7 @@ hoody vm snapshots list "$VM"
 ## Quirks & gotchas
 
 - `hoody vm update` needs a VM that is not running (409 `BadState` otherwise); changes take effect at the next start. `ports` and `cdroms` replace the whole list: read the VM first and send every entry to keep. The `host` port of a forward opens on every address of the computer, so whoever reaches the computer reaches that service in the guest. A web port is then also public at the computer's `http-<host port>` address, which a password on `vm` does not cover: put one on `http` too.
-- `hoody vm delete` removes the VM with its disk, all its snapshots and its `share/` folder, for good: delete only a VM you made yourself or one the person named.
+- `hoody vm delete` removes the VM with its disk, all its snapshots and its `share/` folder, for good: only after the person's yes, also for a VM you made.
 - `os` fills the fields you leave out (an explicit value wins): `windows-11` turns on `secure_boot` and `tpm`, `windows-server` turns on `tpm`, `linux` neither. Without `os` and `tpm`, the VM gets a TPM where the computer can give one. A `windows-*` preset also changes the default `bus` from `virtio` to `sata` when the computer has no virtio-win driver ISO (`capabilities.provisioning.virtio_win_iso` is `false`). `bus` and `secure_boot` cannot be changed after create.
 - `KvmUnavailable` covers both a missing `/dev/kvm` and one the service cannot open; `kvm_present` is false in both cases.
 - A `Failed` VM with no `error` carries only the prose `reason`: a refusal with no typed code, or a guest that reached `Running` and later exited.
@@ -143,7 +143,7 @@ hoody vm snapshots list "$VM"
 | `hoody vm console read` | read | Read a VM's serial console output | `vm.console.read` | `hoody vm console read my-resource` |
 | `hoody vm console write` | write | Write to a VM's serial console (bytes from --input or stdin) | `vm.console.write` | `hoody vm console write my-resource --input ./local-file` |
 | `hoody vm create` | write | Create a VM. Creation runs in the background (202): poll `hoody vm get <name>` for its progress | `vm.vms.create` | `hoody vm create --name my-resource --source-type blank --source-gib 10 --memory-mib 1024 --vcpus 2 --firmware uefi --bus virtio` |
-| `hoody vm delete` | destructive | Delete a VM | `vm.vms.delete` | `hoody vm delete my-resource -y` |
+| `hoody vm delete` | destructive | Delete a VM with its disk, all its snapshots and its share/ folder, for good | `vm.vms.delete` | `hoody vm delete my-resource -y` |
 | `hoody vm display get` | read | Show the browser address of a VM's screen and its display number. A VM without a display is refused with 409 DisplayNotConfigured | `vm.vms.getDisplay` | `hoody vm display get my-resource` |
 | `hoody vm events stream` | read | Follow one VM's events live (SSE). The first event is the VM's current state; nothing is replayed on reconnect | `vm.events.stream` | `hoody vm events stream my-resource` |
 | `hoody vm events stream` | read | Follow every VM's events live (SSE). There is no opening state: read `hoody vm list` for it | `vm.events.streamAll` | `hoody vm events stream` |

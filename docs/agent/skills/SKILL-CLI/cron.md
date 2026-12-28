@@ -1,4 +1,4 @@
-> _**CLI skill · `cron` namespace** · ~4,464 tokens · hoody-sdk v1.0.9_
+> _**CLI skill · `cron` namespace** · ~4,886 tokens · hoody-sdk v1.0.10_
 
 # `cron` — managed crontab entries per system user
 
@@ -42,7 +42,7 @@ hoody --computer "$C" cron entries create user --name nightly-job \
 The answer has the entry's `id` and `next_runs`, the next three run times with their UTC offset: compare them with what the person asked for.
 
 - **The schedule** is 5 fields or an `@` macro such as `@daily` or `@reboot` (no seconds field), in the computer's local time zone, which may not be the person's.
-- **07:30 in the person's zone**: on the computer, `date -d 'TZ="America/New_York" 2027-01-15 07:30' '+%H:%M %a'` prints it in the computer's zone (if the weekday differs, shift the schedule's weekdays too); ask for July too. When the hours differ, name both and let the command check, and it stays 07:30 all year. On a computer in UTC: schedule `30 11,12 * * 1-5`, command `[ "$(TZ=America/New_York date +%H)" != 07 ] || /bin/sh /home/user/job.sh`; `next_runs` shows both hours, only one does the work. Started at any other hour, this command does nothing and still ends with 0: for the test run (workflow 6) start only the part after `||`.
+- **07:30 in the person's zone, all year**: Example 1 has the lines that work out the schedule, with both hours when the clocks differ, and the check in front of the command. Is it another weekday in the computer's zone? Shift the schedule's weekdays too. Started at any other hour, this command does nothing and still ends with 0: for the test run (workflow 6) start only the part after `||`.
 - **Once, at a set time**: name the day and the month (`0 21 27 12 *`) and let the entry expire an hour later (in UTC); without an expiry it runs again every year. In 20 minutes: `date -d '+20 minutes' '+%-M %-H %-d %-m *'` on the computer prints the schedule.
 - **Never twice at once**: cron starts a run even while the last one is still going. Begin the command with `flock -n /home/user/job.lock /bin/sh /home/user/job.sh`: a run that finds the lock taken ends at once, with exit code 1.
 - **The command** is one line: put a whole program into a script file and start that. Write `%` as in a shell, not `\%` (the backslash would stay): it is escaped for cron for you.
@@ -50,6 +50,8 @@ The answer has the entry's `id` and `next_runs`, the next three run times with t
 - **It has no sign-in.** `hoody` works in it without one for the kits of the same computer, for jobs of `user` and `root`. So a job can tell the person itself: `hoody notifications send --display-id 1 --summary "$(find /home/user/photos -type f | wc -l) files"` (on their phone too, once they switched alerts on: `notifications`). Anything else (exit code mostly `77`) needs `hoody login`, run once as the job's user; from then on every `hoody` command in that user's jobs needs `--computer <id>`.
 
 Then start it once and look at what it did (workflow 6).
+
+**"… every night."** First look for a job that does this already (workflow 2): change that one, never make a second. Take the usual time in the person's time zone (three at night for a backup), and say when it runs next, in that time zone. **A backup:** Example 1, for a Postgres database, seven copies. Say that a copy on the same disk is lost with the computer. A job that needs to reach another computer gets a small key of its own (`api`, workflow 12). Checking a backup and going back to one: `sqlite`, workflow 8 (what it says about asking first holds for every database).
 
 ### 2. List, find an id by name
 
@@ -67,12 +69,11 @@ Names are not unique: with more than one id, look at the entries and pick the on
 hoody --computer "$C" cron entries update user <id> --schedule '*/5 * * * *'   # also --command, --name, --comment
 hoody --computer "$C" cron entries update user <id> --no-enabled               # pause; --enabled resumes
 hoody --computer "$C" cron entries update user <id> --expires-at 2027-06-30T00:00:00Z   # --clear-expiration: keep it forever
-hoody --computer "$C" cron entries delete user <id> -y                         # gone for good
+# Gone for good, so show the entry and wait for the yes (without `-y` the command asks too):
+# hoody --computer "$C" cron entries delete user <id> -y
 ```
 
-Without `-y`, `delete` asks first. `-y` only skips that question: use it on an entry you made or the person named.
-
-A field you do not send keeps its value. A pause has no end date: the entry stays off until somebody resumes it. Runs missed while an entry is paused are not made up. Delete only an entry you made or the person named; pause it when in doubt.
+A field you do not send keeps its value. A pause has no end date: the entry stays off until somebody resumes it. Runs missed while an entry is paused are not made up. Delete only after the person's yes; a pause can be undone.
 
 ### 4. Edit a whole crontab as text
 
@@ -90,25 +91,20 @@ Needed only for hand-written lines; use workflow 3 for managed entries. **`hoody
 **This run does the real job:** if it sends, orders, pays or deletes and the person did not ask for a run, ask first. Start it once, then look at the file it should have written, and at its time: `exit_code` 0 alone does not prove the job did anything (after a pipe it is the last command's).
 
 ```bash
-# There is no "run now" here: a second entry with the same command runs once, in two minutes, and deletes
-# itself after an hour. Run this on the computer: `date` must give its local time.
-ONCE=$(hoody --computer "$C" cron entries create user --name try-once \
-  --schedule "$(date -d '+2 minutes' '+%-M %-H %-d %-m *')" \
-  --expires-at "$(date -u -d '+1 hour' +%FT%TZ)" \
-  --command '/bin/sh /home/user/job.sh >>/home/user/job.log 2>&1' -o json | jq -er .id) || exit 1
-# three minutes later:
-hoody --computer "$C" cron runs list --user user --entry-id "$ONCE" -o json
+hoody --computer "$C" cron entries run user <id> -o json      # starts the real command as cron would, and does not wait for its end
+hoody --computer "$C" cron runs list --user user --entry-id <id> -o json
 ```
+
+A paused entry cannot be started (`409 ENTRY_DISABLED`). After a lost answer look at the runs before you start it again: without `--idempotency-key` every call runs the command once more (`409 RUN_IN_PROGRESS` while the first run is still going).
 
 - The answer is `{ runs: [{ started_at, status, exit_code, trigger }] }` (also `finished_at`, `duration_ms`; never the output; `status` is `running`, `finished`, also when it failed, or `lost`), newest first; `started_at` is RFC 3339. `trigger` is `timer` when cron started the run, `manual` for Run now. Only a `timer` run proves that cron fires the job. Hand-written lines have no runs. Kept are each entry's last 50 ended runs of the last 30 days; the entry's `last_run` is the latest.
 
 ## Quirks & gotchas
 
 - No `timer` run in the list although one was due? Such runs are recorded only while the entry's `run_reports` is `true`: not when paused or under a `SHELL=` that is not a POSIX shell. An `@reboot` job can run without being recorded, because cron may start it before this service is up: let the job write to a file and look there.
-- Under a `CRON_TZ=` or `TZ=` line in the crontab another zone may apply: `tz_override` is `true`, `next_runs` null.
-- Creating the same entry again returns the existing one and writes nothing. The same schedule and command with another name, comment, expiry or paused state is `409 ENTRY_EXISTS`, with the id in `details`: look at it, and update it if it is the one you mean.
+- A `CRON_TZ=` or `TZ=` line in the crontab does not move an entry when `cron_impl` is `vixie` (GET /info names it): every entry runs on the computer's clock, and the line is only handed to the command. Another cron may read the hours in the zone of `CRON_TZ=`. For such entries `tz_override` is `true` and `next_runs` null.
+- Creating the same entry again returns the existing one and writes nothing: an id from a create can be a job of the person. Look at it before you change it, and delete it only after their yes. The same schedule and command with another name, comment, expiry or paused state is `409 ENTRY_EXISTS`, with the id in `details`: look at it, and update it if it is the one you mean.
 - `command` is capped at 4096 bytes after trimming; `name` (120 bytes) and `comment` (500 bytes) are stored as sent. None may be empty or contain a line break.
-- Reading a list removes expired entries first, and so does writing a whole crontab (counted in `removed_expired`). Their runs stay in the run history.
 
 ## Common errors
 
@@ -122,9 +118,8 @@ Error bodies are `{ code, message, details }`; `details` says which field or lin
 - `400 INVALID_USER`: a user name has 1 to 32 letters, digits, `.`, `_` or `-` and does not start with `-`.
 - `400 INVALID_COMMAND`, `INVALID_NAME`, `INVALID_COMMENT`, `INVALID_PAGINATION`, `INVALID_JSON`, `INVALID_BODY` and `415 UNSUPPORTED_MEDIA_TYPE`: the message and `details` say what to correct.
 - `404 USER_NOT_FOUND`: no such system user on the computer. `404 ENTRY_NOT_FOUND`: no managed entry with that id for this user; it may have expired.
-- `413 PAYLOAD_TOO_LARGE`: a request over 256 KiB (the default) or a crontab over 10,000 lines.
 - `500 BACKEND_ERROR` (`Internal server error`): the computer's `crontab(1)` failed or took over 30 seconds. Read the crontab before you repeat a write.
-- `403` with the plain text `Forbidden`: refused by the Source IP Guard. Hoody Kit programs are reached through their URLs only.
+- `403` with the plain text `Forbidden`: Hoody Kit programs are reached through their URLs only.
 
 ## Related namespaces
 
@@ -134,20 +129,34 @@ Error bodies are `{ code, message, details }`; `details` says which field or lin
 
 Set `C` (the computer id, from `hoody computers list`) first, and run each example as a script.
 
-### 1. Nightly database backup that stops after a year
+### 1. Nightly database backup at three, seven copies
 
-Every day at 02:00 of the computer's local time. A failed dump leaves only a `.sql` file and never replaces a good `.sql.gz`. `user` must be able to open the database `mydb` without a password prompt.
+At 03:00 in the owner's time zone. A failed dump never replaces or removes a good copy. `user` must be able to open the database `mydb` without a password prompt. Every backup job has a folder of its own, and removes nothing but its own checked copies there. **Deleting old copies needs the person's yes:** until then `KEEP` stays empty and every copy stays. Ask for it when you report.
+
+On the computer (`terminal`, workflow 1):
 
 ```bash
-CMD='{ mkdir -p /home/user/backups && F=/home/user/backups/db-$(date +%F).sql && pg_dump mydb >"$F" && gzip -f "$F"; } 2>>/home/user/backup.log'
-OUT=$(hoody --computer "$C" cron entries create user \
-  --schedule '0 2 * * *' --command "$CMD" --name nightly-db-backup \
-  --expires-at "$(date -u -d '+1 year' +%FT%TZ)" -o json) || exit 1
-ID=$(jq -er '.id' <<<"$OUT") || exit 1
-jq '{id, schedule_human, next_runs}' <<<"$OUT"
+D=/home/user/backups/nightly-mydb      # a new folder for this job alone; exists already: take another name in every line
+mkdir -p /home/user/backups && mkdir "$D" && cat > "$D/backup.sh" <<'E' || exit 1
+KEEP=      # 7 after the person's yes: then only the newest seven copies of this job stay
+D=/home/user/backups/nightly-mydb; T=$(mktemp "$D/.new-XXXXXX") || exit 1      # a file of its own, until it is checked
+trap 'rm -f "$T" "$T.gz"' EXIT
+pg_dump mydb >"$T" && gzip "$T" && gzip -t "$T.gz" && mv "$T.gz" "$D/ok-$(date +%F-%H%M%S)-${T##*-}.sql.gz" || exit 1
+[ -z "$KEEP" ] || ls -1 "$D"/ok-*.sql.gz | sort | head -n "-$KEEP" | xargs -r rm --      # ok-: only copies checked above
+E
+/bin/sh "$D/backup.sh" && ls -l "$D"      # run it once now: is the new file there, and not tiny?
+at3() { date -d "TZ=\"Europe/Paris\" 2027-$1 03:00" "+$2"; }      # the owner's zone
+S="$(at3 01-15 %-M) $(for d in 01-15 07-15; do at3 $d %-H; done | sort -nu | paste -sd,) * * *"; echo "S='$S'"
 ```
 
-Then start it once (workflow 6): today's `.sql.gz` is there and `backup.log` is empty.
+The last line prints the schedule, such as `S='0 1,2 * * *'` on a computer in UTC. Put it in place of the first line below.
+
+```bash
+S='<the printed schedule>'
+hoody --computer "$C" cron entries create user --name nightly-mydb --schedule "$S" -o json \
+  --command '[ "$(TZ=Europe/Paris date +%H)" != 03 ] || /bin/sh /home/user/backups/nightly-mydb/backup.sh 2>>/home/user/backups/nightly-mydb/backup.log' |
+  jq '{id, schedule_human, next_runs}'
+```
 
 ### 2. Pause every managed job of a user during maintenance, then resume
 
@@ -178,7 +187,7 @@ hoody --computer "$C" cron crontabs get user -o json > "$SNAP" || exit 1
 ETAG=$(jq -er '.etag' "$SNAP") || exit 1
 jq -r .crontab "$SNAP" | diff - /home/user/crontab.txt    # what goes ("<") and what comes (">")
 # Only when every "<" line may go. This replaces every job of the user:
-# hoody --computer "$C" cron crontabs set user --crontab "$NEW" --if-match "$ETAG"
+# hoody --computer "$C" cron crontabs set user --crontab "$NEW" --if-match "$ETAG" -y
 ```
 
 ### 4. Remove one hand-written line
@@ -195,22 +204,23 @@ NEW=$(printf '%s\n' "$CUR" | TARGET='*/30 * * * * /old.sh' awk \
      if ($0 !~ /^[[:space:]]*($|#)/ || $0 ~ /^[[:space:]]*# hoody-cron(-disabled)?:/) prev = $0 } keep') || exit 1
 diff <(printf '%s\n' "$CUR") <(printf '%s\n' "$NEW")
 # Only when nothing but your line goes. This writes the whole crontab:
-# hoody --computer "$C" cron crontabs set user --crontab "$NEW" --if-match "$ETAG"
+# hoody --computer "$C" cron crontabs set user --crontab "$NEW" --if-match "$ETAG" -y
 ```
 
 ## Reference
 
-### `hoody cron` (12) — Cron scheduling
+### `hoody cron` (13) — Cron scheduling
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
 | `hoody cron crontabs get` | read | get crontab | `cron.crontabs.get` | `hoody cron crontabs get alice` |
 | `hoody cron crontabs list` | read | list all crontabs | `cron.crontabs.list` | `hoody cron crontabs list --page 1 --limit 10` |
-| `hoody cron crontabs set` | write | put crontab | `cron.crontabs.set` | `hoody cron crontabs set alice --crontab <crontab>` |
+| `hoody cron crontabs set` | write | Replace a user's whole crontab: every line and entry that is not in the new text is deleted (to add one: hoody cron entries create) | `cron.crontabs.set` | `hoody cron crontabs set alice --crontab <crontab> -y` |
 | `hoody cron entries create` | write | create entry | `cron.entries.create` | `hoody cron entries create alice --command 'ls -la' --comment Hello --enabled --schedule '0 * * * *'` |
 | `hoody cron entries delete` | destructive | delete entry | `cron.entries.delete` | `hoody cron entries delete alice 3fa85f64-5717-4562-b3fc-2c963f66afa6 -y` |
 | `hoody cron entries get` | read | get entry | `cron.entries.get` | `hoody cron entries get alice 3fa85f64-5717-4562-b3fc-2c963f66afa6` |
 | `hoody cron entries list` | read | list entries | `cron.entries.list` | `hoody cron entries list alice --page 1 --limit 10` |
+| `hoody cron entries run` | write | Start an entry now, as cron would, and print the ID of the run; it does not wait for the end | `cron.entries.run` | `hoody cron entries run alice 3fa85f64-5717-4562-b3fc-2c963f66afa6` |
 | `hoody cron entries update` | write | update entry | `cron.entries.update` | `hoody cron entries update alice 3fa85f64-5717-4562-b3fc-2c963f66afa6 --clear-expiration --command 'ls -la'` |
 | `hoody cron events stream` | read | Live-tail cron events over Server-Sent Events: entries created, updated or deleted, crontabs changed, jobs started and finished. Filter with `--user`, `--entry-id` and `--types`; resumes from `--since-id` on reconnect. | `cron.events.stream` | `hoody cron events stream --user alice --entry-id 3fa85f64-5717-4562-b3fc-2c963f66afa6` |
 | `hoody cron health` | read | health check | `cron.kit.getHealth` | `hoody cron health` |

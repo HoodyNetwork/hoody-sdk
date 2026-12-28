@@ -1,4 +1,4 @@
-> _**HTTP skill · `vm` namespace** · ~6,750 tokens · hoody-sdk v1.0.9_
+> _**HTTP skill · `vm` namespace** · ~6,787 tokens · hoody-sdk v1.0.10_
 
 # `vm` — virtual machines inside a computer: lifecycle, media, snapshots
 
@@ -19,7 +19,7 @@ Runs full virtual machines (QEMU with KVM) inside one computer: create one from 
 
 ## Prerequisites
 
-- A computer with the `hoody-vm` service, on a dedicated server, with `kvm: true`. The service never falls back to software emulation: with `kvm_present: false` in `GET /api/v1/vm/capabilities` no VM starts (`KvmUnavailable`). KVM can only be switched on while the computer is stopped, and stopping it ends everything that runs on it, so ask the person first.
+- A computer with the `hoody-vm` service, on a dedicated server, with `kvm: true`. The service never falls back to software emulation: with `kvm_present: false` in `GET /api/v1/vm/capabilities` no VM starts (`KvmUnavailable`). On a free server or a paid part of a server KVM can't be switched on. Say only that this computer can't run VMs, and don't offer to switch it on. KVM can only be switched on while the computer is stopped, and stopping it ends everything that runs on it, so ask the person first.
 
 ## Capability URL
 
@@ -71,7 +71,7 @@ curl -fsS -X POST "$API/vms/$VM/stop" || exit 1
 until [ "$(curl -fsS "$API/vms/$VM" | jq -r .state)" = Stopped ]; do sleep 2; done
 curl -fsS -X POST "$API/vms/$VM/snapshots" -H 'Content-Type: application/json' -d "{\"label\":\"$LABEL\"}" || exit 1
 curl -fsS -X POST "$API/vms/$VM/start" | jq -e '.error == null'
-# Later, only when the person wants the old state back: stop the VM as above, keep its present state as another snapshot, then
+# Later, back to it: say what the VM would lose and wait for the yes. Stop it as above, keep its present state as another snapshot, then
 # curl -fsS -X POST "$API/vms/$VM/snapshots/$LABEL/restore"
 ```
 
@@ -100,7 +100,7 @@ curl -fsS -X POST "$API/vms/$VM/start" | jq -e '.error == null'
 ## Quirks & gotchas
 
 - `PATCH /api/v1/vm/vms/{name}` needs a VM that is not running (409 `BadState` otherwise); changes take effect at the next start. `ports` and `cdroms` replace the whole list: read the VM first and send every entry to keep. The `host` port of a forward opens on every address of the computer, so whoever reaches the computer reaches that service in the guest. A web port is then also public at the computer's `http-<host port>` address, which a password on `vm` does not cover: put one on `http` too.
-- `DELETE /api/v1/vm/vms/{name}` removes the VM with its disk, all its snapshots and its `share/` folder, for good: delete only a VM you made yourself or one the person named.
+- `DELETE /api/v1/vm/vms/{name}` removes the VM with its disk, all its snapshots and its `share/` folder, for good: only after the person's yes, also for a VM you made.
 - `os` fills the fields you leave out (an explicit value wins): `windows-11` turns on `secure_boot` and `tpm`, `windows-server` turns on `tpm`, `linux` neither. Without `os` and `tpm`, the VM gets a TPM where the computer can give one. A `windows-*` preset also changes the default `bus` from `virtio` to `sata` when the computer has no virtio-win driver ISO (`capabilities.provisioning.virtio_win_iso` is `false`). `bus` and `secure_boot` cannot be changed after create.
 - `KvmUnavailable` covers both a missing `/dev/kvm` and one the service cannot open; `kvm_present` is false in both cases.
 - A `Failed` VM with no `error` carries only the prose `reason`: a refusal with no typed code, or a guest that reached `Running` and later exited.

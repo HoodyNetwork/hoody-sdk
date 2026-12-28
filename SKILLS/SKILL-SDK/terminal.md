@@ -1,4 +1,4 @@
-> _**SDK skill · `terminal` namespace** · ~19,893 tokens · hoody-sdk v1.0.9_
+> _**SDK skill · `terminal` namespace** · ~19,908 tokens · hoody-sdk v1.0.10_
 
 # `terminal` — Persistent multiplayer PTY sessions over HTTP and WebSocket
 
@@ -107,7 +107,7 @@ Come back any time with `sessions.connect` (workflow 4), several can at once, or
 - **Never with `ephemeral: true`:** once such a terminal is idle with nobody attached, its program is killed, after 60 s, or 300 s when it holds results.
 - Every program its own number, and not 1: that is the terminal everybody shares who names none.
 - The folder must exist. To have it made, leave `sessions.create` out and give `commands.run` the `cwd` and `cwd_auto_create: true` in the options; look first that the number is free, or the line is typed into somebody's terminal: no entry of `client.terminal.sessions.list()` has `terminal_id` `'21'`.
-- A restart of the computer ends every terminal. `sessions.delete` ends this one: only when the person is really done with it.
+- A restart of the computer ends every terminal, `sessions.delete` this one. Say what ends with it and wait for the yes; only a terminal with nothing but your own test in it goes without.
 
 ### 7. Launch a GUI app
 

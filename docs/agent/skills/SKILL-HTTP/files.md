@@ -1,4 +1,4 @@
-> _**HTTP skill · `files` namespace** · ~36,889 tokens · hoody-sdk v1.0.9_
+> _**HTTP skill · `files` namespace** · ~37,708 tokens · hoody-sdk v1.0.10_
 
 # `files` — computer filesystem over HTTP, with automatic Git-like change history
 
@@ -40,7 +40,7 @@ KIT="https://${P}-${C}-files-1.${N}.computers.hoody.com"
 
 ### 1. Read, write, list
 
-An upload **replaces** a file that is there, and creates missing parent folders.
+An upload **replaces** a file that is there, and creates missing parent folders. **Is one of that name there already, and not from you?** Compare: the same content, go on; another one, take a new name with the date, and say it. The same on the person's own machine, for settings files and downloads too.
 
 ```bash
 curl -sf "$KIT/api/v1/files/home/user/docs" | jq -r '.entries[].name'   # a folder: JSON listing
@@ -64,14 +64,14 @@ curl -sf "$KIT/api/v1/files/grep/home/user?pattern=TODO&ignore_case=true&glob=*.
 
 ### 3. Copy, move, make a folder, delete
 
-**There is no trash, and deleting a folder deletes everything under it: delete only what you made or what the person asked to delete.** (Deleted by mistake? Workflow 4 can bring back a text file that was written through `files`.) Copy refuses an existing destination (409 `DESTINATION_EXISTS`) unless overwrite is on; move always refuses it and has no overwrite. A failed step stops the rest.
+**There is no trash, and deleting a folder deletes everything under it: always show a list with size and age first and wait for the yes, also for what you built. Only your own test entries, temporary files and new files you made in this job that nobody uses yet go without asking, never a page that was there before.** (Deleted by mistake? Workflow 4 can bring back a text file that was written through `files`.) Copy refuses an existing destination (409 `DESTINATION_EXISTS`) unless overwrite is on; move always refuses it and has no overwrite. A failed step stops the rest.
 
 ```bash
 curl -sf -X POST "$KIT/api/v1/files/home/user/archive?mkdir=true"      # fine when it is there already
 curl -sf -X POST "$KIT/api/v1/files/copy/home/user/app.toml?copy_to=/etc/myapp/app.toml" &&
 curl -sf -X PATCH "$KIT/api/v1/files/chmod/etc/myapp/app.toml?chmod=600" &&
 curl -sf -X POST "$KIT/api/v1/files/move/home/user/app.toml?move_to=/home/user/archive/app.toml"
-# Only when the person wants the old destination gone: add &overwrite=true to the copy, or, before a move:
+# Only after the yes, because the old destination is gone then: add &overwrite=true to the copy, or, before a move:
 # curl -sf -X DELETE "$KIT/api/v1/files/home/user/archive/app.toml"      # 204
 ```
 
@@ -86,7 +86,7 @@ curl -sf "$KIT/api/v1/files$F?history=1" | jq '{has_more, next_after_id, revisio
 SEQ=3                                             # the last good one from that list
 curl -sf "$KIT/api/v1/files$F?revision=$SEQ" -o old && cat old      # or, for a moment: ?at=2026-12-24T20:00:00Z
 curl -sf "$KIT/api/v1/files$F?diff=1&from_seq=$SEQ"                 # what changed from there to now
-# Restoring replaces the current file: only when the person asked for it, and after a look at ./old
+# Restoring replaces the current file: show what that loses (the comparison above) and wait for the yes
 # curl -sf -X POST "$KIT/api/v1/files/copy$F?copy_to=$F.before-restore" && curl -sf -X PUT "$KIT/api/v1/files$F" --data-binary @old
 ```
 
@@ -141,7 +141,11 @@ MID=$(curl -sf -X POST "$KIT/api/v1/mounts" -H 'Content-Type: application/json' 
 # To end it: curl -sf -X DELETE "$KIT/api/v1/mounts/$MID" && curl -sf -X DELETE "$KIT/api/v1/backends/$BID"
 ```
 
-Each of the 49 types has its own create call with its own settings (s3, drive, dropbox, …). **Google Drive, Dropbox, OneDrive and Box** need a token, and nothing here opens a sign-in page: the person runs `rclone authorize "drive"` (or `"dropbox"`, `"onedrive"`, `"box"`) on a machine with a browser, signs in there, and gives you the JSON it prints. Send all of it, as one string, as `token`; it is a secret, so do not repeat it. OneDrive needs `drive_id` and `drive_type` too. Never ask for the password of such an account. **A mounted folder is open only to `files` and to root:** a program or terminal of `user` gets `Permission denied`, so copy what it needs to a normal folder with `files` first, or run it as root.
+Each of the 49 types has its own create call with its own settings (s3, drive, dropbox, …). **Google Drive, Dropbox, OneDrive and Box** need a token, and nothing here opens a sign-in page: the person runs `rclone authorize "drive"` (or `"dropbox"`, `"onedrive"`, `"box"`) on a machine with a browser, signs in there, and puts the JSON it prints into a private file that you name, never into the chat. Send all of it from that file, as one string, as `token`; it is a secret, so do not repeat it. OneDrive needs `drive_id` and `drive_type` too. Never ask for the password of such an account. **A mounted folder is open only to `files` and to root:** a program or terminal of `user` gets `Permission denied`, so copy what it needs to a normal folder with `files` first, or run it as root.
+
+### Notes for the next session
+
+"Write down where we are" means a file `NOTES.md` in the project's folder: the folder, what runs (programs, schedules, terminals), what was agreed and what comes next. If there is one already, read it and add to it; delete nothing in it. No passwords and no keys.
 
 ## Quirks & gotchas
 
@@ -159,8 +163,6 @@ Each of the 49 types has its own create call with its own settings (s3, drive, d
 - **An append takes the whole body before it touches the file**, so a body that broke off changes nothing; a failure in the write after that can still leave part of it.
 - **Extract writes to disk, it does not return the file.** Without a destination it makes a folder named after the archive beside it (`hello.zip` → `hello/`, `x.tar.gz` → `x/`). An entry keeps its path inside the archive: read it afterwards from `<dest>/<entry>`.
 - **A folder zip has limits:** local folders only (`501` for a backend), at most 1000000 files and 50 levels (`422 ARCHIVE_TOO_LARGE` before anything is sent). A file that could not be read is named in `__hoody-files_zip_errors__.txt` at the end of the zip, so look for that entry. Paths outside your access rules are left out. Where archive downloads are off, `GET /api/v1/files/<dir>?zip` answers `403 Archive download not allowed`.
-- `PATCH /api/v1/files/chmod/{path}` and `PATCH /api/v1/files/chown/{path}` are Unix-only. Ownership to root is refused (`400 Cannot change ownership to root (UID 0)`, `400 Cannot change group to root (GID 0)`).
-- `GET /api/v1/files/realpath/{path}` resolves symlinks, and answers `403` when the target lies outside the served root or your access rules.
 - **A mount path lies under the mount directory** (`/hoody/mounts/permanent` by default; `400 Mount path must be under the configured mount directory` otherwise). A relative one is taken from there; without one the folder is named after the mount id. A path that exists already is `409 Mount path already exists and is not a symlink`.
 - **The computer's files as a drive on the person's machine.** Windows *Map network drive* and macOS Finder *Connect to Server* open `https://{P}-{C}-files-1.{N}.computers.hoody.com/`. Deleting something in that drive deletes it on the computer. The built-in Windows and macOS clients keep no conflict copies, nor do mounts of other storage types: the last upload wins, so keep one writer per file.
 
@@ -696,7 +698,7 @@ Every `POST /api/v1/backends/<type>` body below: A field not listed here is not 
 | `PATCH /api/v1/files/chmod/{path}` | Change file permissions | `?chmod*` |
 | `PATCH /api/v1/files/chown/{path}` | Change file ownership | `?chown*` |
 | `POST /api/v1/files/copy/{path}` | Copy file or directory | `?copy_to*` `?overwrite` `?owner` |
-| `DELETE /api/v1/files/{path}` | Delete file or directory | `?backend` |
+| `DELETE /api/v1/files/{path}` | Delete file or directory | `?backend` `?expect_type` |
 | `HEAD /{path}` | Get file metadata | `?history` `?at` `?revision` `?diff` `?from_seq` `?from_ts` `?to_seq` `?to_ts` `?after_id` `?limit` |
 | `GET /api/v1/files/{path}` | List directory or download file | `?backend` `?hash` `?sha256` `?base64` `?preview` `?contents` `?stat` `?thumbnail` `?format` `?size` `?width` `?height` `?resize` `?quality` `?blur` `?grayscale` `?bg` `?q` `?grep` `?ignore_case` `?fixed_string` `?glob` `?context` `?max_count` `?max_matches` `?max_depth` `?max_filesize` `?timeout` `?no_ignore` `?hidden` `?max_results` `?max_files_scanned` `?sort` `?order` `?lines` `?history` `?at` `?revision` `?diff` `?from_seq` `?from_ts` `?to_seq` `?to_ts` `?after_id` `?limit` `?zip` `H:Range` `H:If-Range` |
 | `GET /api/v1/files/glob/{path}` | Find files by glob pattern | `?pattern*` `?max_results` `?max_depth` `?max_files_scanned` `?timeout` `?no_ignore` `?hidden` `?sort` `?order` |
@@ -713,7 +715,7 @@ Every `POST /api/v1/backends/<type>` body below: A field not listed here is not 
 | `CHECKAUTH /{path}` | Check authentication status |  |
 | `PATCH /{path}` | File operations | `H:X-Update-Range` `H:If-Match` `H:If-None-Match` `H:If-Unmodified-Since` `body:application/json,application/octet-stream` |
 | `PUT /{path}` | Upload file | `H:If-Match` `H:If-None-Match` `H:If-Unmodified-Since` `body*:application/octet-stream` |
-| `DELETE /{path}` | Delete file or directory |  |
+| `DELETE /{path}` | Delete file or directory | `?expect_type` |
 | `MKCOL /{path}` | Create directory |  |
 | `GET /{directory}?zip` | Download directory as ZIP | `?zip*` |
 | `GET /` | List the root directory | `?json` `?simple` `?sort` `?order` `?hash` `?sha256` `?base64` `?edit` `?view` `?download` `?content-type` `?history` `?at` `?revision` `?diff` `?from_seq` `?from_ts` `?to_seq` `?to_ts` `?after_id` `?limit` `?colorScheme` `?font` `?fontSize` `?embedderOrigin` `?chromeless` `?borderless` `?hideHeader` `?hideSidebar` `?hidePreview` `?hideFooter` `?embedBg` |
@@ -721,7 +723,7 @@ Every `POST /api/v1/backends/<type>` body below: A field not listed here is not 
 **Param notes:**
 
 - `path` — File path _(on `PUT /api/v1/files/append/{path}`, `PATCH /api/v1/files/{path}`)_
-- `owner` — Create-time owner (user[:group]/uid[:gid]) when this append creates a new file. Requires the deployment to have enabled chown and to permit the owner you name; refuses root. Absent → server default. _(on `PUT /api/v1/files/append/{path}`)_
+- `owner` — Create-time owner (user[:group]/uid[:gid]) when this append creates a new file. Requires the deployment to have enabled chown and to permit the owner you name; refuses root. A filesystem that gives every new file an owner of its own (a folder shared from another computer) keeps that one. Absent → server default. _(on `PUT /api/v1/files/append/{path}`)_
 - `X-Expected-Length` — The length of the whole body in bytes, for a body streamed without Content-Length. A body that ends before this many bytes, or runs past them, is refused with 400 and nothing is written or appended: the file stays as it was. Send it whenever the length is known: some HTTP/2 clients end a request's body normally when they are aborted, so without it a cut-off body can look complete. Over the upload size limit it is refused with 413 before the body is read.
 - `If-Match` — Write only if the file has this ETag (the one a download of it answers with; a weak ETag never matches), or with '*' only if a file exists at the path. Otherwise 412 and nothing is written or created. _(on `PUT /api/v1/files/append/{path}`, `PUT /{path}`)_
 - `If-None-Match` — '*' writes only if nothing exists at the path (create only); a tag writes only if the file does not have that ETag. Otherwise 412 and nothing is written. _(on `PUT /api/v1/files/append/{path}`, `PUT /{path}`)_
@@ -732,8 +734,9 @@ Every `POST /api/v1/backends/<type>` body below: A field not listed here is not 
 - `path` — Source file or directory path _(on `POST /api/v1/files/copy/{path}`, `POST /api/v1/files/move/{path}`)_
 - `copy_to` — Destination path to copy the file/directory to. The path is taken from the serve root: a destination without a leading '/' is also taken from the serve root, not from the source's folder. _(on `POST /api/v1/files/copy/{path}`)_
 - `overwrite` — Allow overwriting existing destination (default: false) _(on `POST /api/v1/files/copy/{path}`)_
-- `owner` — Create-time owner (user[:group]/uid[:gid]) for newly-created copies. Requires the deployment to have enabled chown and to permit the owner you name; refuses root. Overwritten existing files preserve their owner. Absent → server default. _(on `POST /api/v1/files/copy/{path}`)_
+- `owner` — Create-time owner (user[:group]/uid[:gid]) for newly-created copies. Requires the deployment to have enabled chown and to permit the owner you name; refuses root. Overwritten existing files preserve their owner. A filesystem that gives every new file an owner of its own (a folder shared from another computer) keeps that one. Absent → server default. _(on `POST /api/v1/files/copy/{path}`)_
 - `backend` — Backend ID for remote file deletion _(on `DELETE /api/v1/files/{path}`)_
+- `expect_type` — The type of entry you expect at the path, as `type` in a folder listing (GET /api/v1/files/{path}) gives it. When another type is there, the answer is 409 ENTRY_TYPE_MISMATCH and nothing is deleted. A symlink counts as `symlink`, whatever it points to, and only the link is deleted. The type is checked at the moment of the delete; it says nothing about the content, so another file under the same name is still a `file`. With `backend` only `file` and `dir` are accepted, because a storage shows nothing else, and a change made directly on the storage may be seen only some minutes later. Without this parameter, whatever is at the path is deleted. GET /api/v1/version lists `delete_expect_type` in `features` when the server accepts it. One of: `file`, `dir`, `symlink`, `fifo`, `socket`, `device`. _(on `DELETE /api/v1/files/{path}`)_
 - `history` — List all revisions of a file recorded in the journal. Returns JSON with revisions array, pagination via after_id, and head_matches_disk: true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. Mutually exclusive with at/revision/diff. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded.
 - `at` — Read file content at a point in time, as the journal recorded it. Accepts RFC3339 timestamp or Unix milliseconds. Mutually exclusive with history/revision/diff. Composable with ?lines, ?hash, ?base64. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded.
 - `revision` — Read file content by stable per-path sequence number. Mutually exclusive with history/at/diff. Composable with ?lines, ?hash, ?base64. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded.
@@ -761,7 +764,7 @@ Every `POST /api/v1/backends/<type>` body below: A field not listed here is not 
 - `blur` — With thumbnail: Gaussian blur radius
 - `grayscale` — With thumbnail: convert to grayscale
 - `bg` — With thumbnail: background color for transparent areas
-- `q` — Two roles. On a directory (without thumbnail): search the names and paths below it for this text, case-insensitive; at most 512 bytes of UTF-8, measured before and after lowercasing (longer is refused with 400, not truncated); only where the deployment enabled search (403 otherwise). With thumbnail: JPEG quality, 1-100 (default 85); only JPEG output uses it. _(on `GET /api/v1/files/{path}`)_
+- `q` — Two roles. On a directory (without thumbnail): search the names and paths below it for this text, case-insensitive (the folder's own path does not count as a match; a full path from the served root works too); at most 512 bytes of UTF-8, measured before and after lowercasing (longer is refused with 400, not truncated); only where the deployment enabled search (403 otherwise). One search returns at most 1000 matches and looks at no more than 50000 entries; `truncated` in the answer is true when it stopped there. With thumbnail: JPEG quality, 1-100 (default 85); only JPEG output uses it. _(on `GET /api/v1/files/{path}`)_
 - `grep` — Search file/directory contents for regex pattern (or literal if fixed_string=true). Only where the deployment enabled content search.
 - `ignore_case` — Case-insensitive grep matching _(on `GET /api/v1/files/{path}`)_
 - `fixed_string` — Treat grep pattern as literal string, not regex _(on `GET /api/v1/files/{path}`)_
@@ -810,11 +813,11 @@ Every `POST /api/v1/backends/<type>` body below: A field not listed here is not 
 - `move_to` — Move file/directory to destination path. The path is taken from the serve root: a destination without a leading '/' is also taken from the serve root, not from the source's folder. _(on `POST /api/v1/files/{path}`)_
 - `copy_to` — Copy file/directory to destination path. The path is taken from the serve root: a destination without a leading '/' is also taken from the serve root, not from the source's folder. A directory copy keeps symbolic links as links (see POST /api/v1/files/copy/{path}). _(on `POST /api/v1/files/{path}`)_
 - `overwrite` — Allow overwriting existing destination (for copy) _(on `POST /api/v1/files/{path}`)_
-- `owner` — Create-time owner for newly-created inodes as user[:group] or uid[:gid]. Requires the deployment to have enabled chown, and must resolve to one of the owners it permits; refuses root (uid/gid 0). Absent → the server default create owner. Applies to mkdir/extract/download_from/copy_to. _(on `POST /api/v1/files/{path}`)_
+- `owner` — Create-time owner for newly-created inodes as user[:group] or uid[:gid]. Requires the deployment to have enabled chown, and must resolve to one of the owners it permits; refuses root (uid/gid 0). A filesystem that gives every new file an owner of its own (a folder shared from another computer) keeps that one. Absent → the server default create owner. Applies to mkdir/extract/download_from/copy_to. _(on `POST /api/v1/files/{path}`)_
 - `move_to` — Destination path to move the file/directory to. The path is taken from the serve root: a destination without a leading '/' is also taken from the serve root, not from the source's folder. _(on `POST /api/v1/files/move/{path}`)_
-- `owner` — Create-time owner (user[:group]/uid[:gid]) for newly-created destination PARENT directories. Requires the deployment to have enabled chown and to permit the owner you name; refuses root. The moved inode itself preserves its existing owner. Absent → server default. _(on `POST /api/v1/files/move/{path}`)_
+- `owner` — Create-time owner (user[:group]/uid[:gid]) for newly-created destination PARENT directories. Requires the deployment to have enabled chown and to permit the owner you name; refuses root. The moved inode itself preserves its existing owner. A filesystem that gives every new folder an owner of its own (a folder shared from another computer) keeps that one. Absent → server default. _(on `POST /api/v1/files/move/{path}`)_
 - `path` — File or directory path to resolve _(on `GET /api/v1/files/realpath/{path}`)_
-- `q` — Search query (case-insensitive filename match). Maximum 512 BYTES of UTF-8 after form/percent decoding, measured both before and after Unicode lowercasing, because lowercasing can change a string's byte length in either direction. Longer queries are rejected with 400; they are not truncated. Note this is a byte limit, not a character limit, so it is deliberately not expressed as `maxLength`. _(on `GET /{directory}?q`)_
+- `q` — Search query, case-insensitive: finds an entry whose name, or whose path below the searched folder, contains it. A full path from the served root works too. The searched folder's own path does not count as a match. Maximum 512 BYTES of UTF-8 after form/percent decoding, measured both before and after Unicode lowercasing, because lowercasing can change a string's byte length in either direction. Longer queries are rejected with 400; they are not truncated. Note this is a byte limit, not a character limit, so it is deliberately not expressed as `maxLength`. _(on `GET /{directory}?q`)_
 - `json` — Return JSON format instead of HTML
 - `colorScheme` — Controls the colour scheme and favicon of the HTML page. The system value follows the device setting. The page defaults to a saved standalone choice, then the device setting. One of: `light`, `dark`, `system`.
 - `font` — HTML page only: monospace font of the editor and listing.
@@ -831,13 +834,13 @@ Every `POST /api/v1/backends/<type>` body below: A field not listed here is not 
 - `path` — File path to touch _(on `PUT /{path}?touch`)_
 - `touch` — Flag to indicate touch operation
 - `type` — Names a remote backend type (an Hoody backend name such as sftp, webdav, ftp or s3). The request is then not a local touch: it is a remote request, which takes the connection parameters of an SSH upload, PUT /{path}?type=ssh (server, user, pass and the others) and needs remote access and uploads enabled. It writes the request body to the remote path, replacing a file already there, so an empty body leaves an empty file.
-- `owner` — Create-time owner (user[:group]/uid[:gid]) for newly-created destination parent directories on a JSON-body move_to. Requires the deployment to have enabled chown and to permit the owner you name; cannot be root. The moved item keeps its own owner. Absent → server default. _(on `PATCH /api/v1/files/{path}`)_
+- `owner` — Create-time owner (user[:group]/uid[:gid]) for newly-created destination parent directories on a JSON-body move_to. Requires the deployment to have enabled chown and to permit the owner you name; cannot be root. The moved item keeps its own owner. A filesystem that gives every new folder an owner of its own (a folder shared from another computer) keeps that one. Absent → server default. _(on `PATCH /api/v1/files/{path}`)_
 - `chmod` — Set file permissions using octal mode value (e.g., ?chmod=755) _(on `PATCH /api/v1/files/{path}`)_
 - `chown` — Set file ownership (e.g., ?chown=user:group or ?chown=user) _(on `PATCH /api/v1/files/{path}`)_
 - `backend` — Backend ID for remote upload _(on `PUT /api/v1/files/{path}`)_
 - `append` — Append body to end of existing file (create if missing) instead of overwriting
 - `chmod` — Permission bits the local file ends with, in octal (`644`, `0600`, `0o755`, `000`), whatever the server's umask; the response gives them in `mode`, read back from the file. Where the filesystem keeps no permission bits of its own (a mount of a remote storage without them), the upload is answered 409 PERMISSIONS_NOT_APPLIED instead: nothing is changed when the bits asked for are narrower than the file's, and otherwise the body is written whole under the file's bits. Requires both upload and chmod to be enabled (403 otherwise). setuid, setgid and sticky bits are refused, as are values above 777. Refused with 400 together with `backend` or `append`, and when the path names something other than a regular file (a directory, a pipe, a device, a socket). Each of these refusals comes before the body is read: nothing is created or changed. _(on `PUT /api/v1/files/{path}`)_
-- `owner` — Create-time owner (user[:group]/uid[:gid]) for a newly-created file. Requires the deployment to have enabled chown and to permit the owner you name; refuses root. Overwrites/appends to an existing file preserve its owner. Absent → server default. _(on `PUT /api/v1/files/{path}`)_
+- `owner` — Create-time owner (user[:group]/uid[:gid]) for a newly-created file. Requires the deployment to have enabled chown and to permit the owner you name; refuses root. Overwrites/appends to an existing file preserve its owner. A filesystem that gives every new file an owner of its own (a folder shared from another computer) keeps that one. Absent → server default. _(on `PUT /api/v1/files/{path}`)_
 - `If-Match` — Local files only; with backend it is refused with 400. Write only if the file has this ETag (the one a download of it answers with; a weak ETag never matches), or with '*' only if a file exists at the path. Otherwise 412 and nothing is written or created. _(on `PUT /api/v1/files/{path}`)_
 - `If-None-Match` — Local files only; with backend it is refused with 400. '*' writes only if nothing exists at the path (create only); a tag writes only if the file does not have that ETag. Otherwise 412 and nothing is written. _(on `PUT /api/v1/files/{path}`)_
 - `If-Unmodified-Since` — Local files only; with backend it is refused with 400. Without If-Match, write only if the file has not changed since this HTTP date. Otherwise 412 and nothing is written. _(on `PUT /api/v1/files/{path}`)_
@@ -847,6 +850,7 @@ Every `POST /api/v1/backends/<type>` body below: A field not listed here is not 
 - `If-Unmodified-Since` — Writes of content (X-Update-Range) only. Without If-Match, write only if the file has not changed since this HTTP date. Otherwise 412 and nothing is written. _(on `PATCH /{path}`)_
 - `path` — Destination file path _(on `PUT /{path}`)_
 - `path` — Path to file or directory to delete _(on `DELETE /{path}`)_
+- `expect_type` — The type of entry you expect at the path, as `type` in a folder listing (GET /api/v1/files/{path}) gives it. When another type is there, the answer is 409 ENTRY_TYPE_MISMATCH and nothing is deleted. A symlink counts as `symlink`, whatever it points to, and only the link is deleted. The type is checked at the moment of the delete; it says nothing about the content, so another file under the same name is still a `file`. In a request that names a remote with `type` only `file` and `dir` are accepted, because a storage shows nothing else, and a change made directly on the storage may be seen only some minutes later. Without this parameter, whatever is at the path is deleted. GET /api/v1/version lists `delete_expect_type` in `features` when the server accepts it. One of: `file`, `dir`, `symlink`, `fifo`, `socket`, `device`. _(on `DELETE /{path}`)_
 - `zip` — Selects this operation: send zip with no value. It is part of the route, not an option. _(on `GET /{directory}?zip`)_
 - `simple` — Directory only: return the entry names one per line (directories end in /) as text/plain
 - `sort` — Sort by field. One of: `name`, `mtime`, `size`. _(on `GET /`)_

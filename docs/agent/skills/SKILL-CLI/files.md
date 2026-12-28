@@ -1,4 +1,4 @@
-> _**CLI skill · `files` namespace** · ~11,691 tokens · hoody-sdk v1.0.9_
+> _**CLI skill · `files` namespace** · ~11,980 tokens · hoody-sdk v1.0.10_
 
 # `files` — computer filesystem over HTTP, with automatic Git-like change history
 
@@ -37,7 +37,7 @@ Paths are absolute paths inside the computer. `hoody -c <computerId> files …` 
 
 ### 1. Read, write, list
 
-An upload **replaces** a file that is there, and creates missing parent folders.
+An upload **replaces** a file that is there, and creates missing parent folders. **Is one of that name there already, and not from you?** Compare: the same content, go on; another one, take a new name with the date, and say it. The same on the person's own machine, for settings files and downloads too.
 
 ```bash
 hoody files get /home/user/docs                                       # a folder: its entries
@@ -61,14 +61,14 @@ hoody files grep /home/user --pattern 'TODO' --ignore-case --glob '*.md' --conte
 
 ### 3. Copy, move, make a folder, delete
 
-**There is no trash, and deleting a folder deletes everything under it: delete only what you made or what the person asked to delete.** (Deleted by mistake? Workflow 4 can bring back a text file that was written through `files`.) Copy refuses an existing destination (409 `DESTINATION_EXISTS`) unless overwrite is on; move always refuses it and has no overwrite. A failed step stops the rest.
+**There is no trash, and deleting a folder deletes everything under it: always show a list with size and age first and wait for the yes, also for what you built. Only your own test entries, temporary files and new files you made in this job that nobody uses yet go without asking, never a page that was there before.** (Deleted by mistake? Workflow 4 can bring back a text file that was written through `files`.) Copy refuses an existing destination (409 `DESTINATION_EXISTS`) unless overwrite is on; move always refuses it and has no overwrite. A failed step stops the rest.
 
 ```bash
 hoody files mkdir /home/user/archive      # fine when it is there already
 hoody files copy /home/user/app.toml --copy-to /etc/myapp/app.toml &&
 hoody files chmod /etc/myapp/app.toml --chmod 600 &&
 hoody files move /home/user/app.toml --move-to /home/user/archive/app.toml
-# Only when the person wants the old destination gone: add --overwrite to copy (a switch, it takes no value),
+# Only after the yes, because the old destination is gone then: add --overwrite to copy (a switch, it takes no value),
 # or, before a move:
 # hoody files delete /home/user/archive/app.toml -y
 ```
@@ -85,7 +85,7 @@ hoody files get "$F" --history -o json | jq '{has_more, next_after_id, revisions
 SEQ=3                          # the last good one from that list
 hoody files get "$F" --revision "$SEQ" --out-file ./old && cat ./old      # or, for a moment: --at 2026-12-24T20:00:00Z
 hoody -o raw files get "$F" --diff --from-seq "$SEQ"                      # what changed from there to now
-# Restoring replaces the current file: only when the person asked for it, and after a look at ./old
+# Restoring replaces the current file: show what that loses (the comparison above) and wait for the yes
 # hoody files copy "$F" --copy-to "$F.before-restore" && hoody files upload "$F" --input ./old
 ```
 
@@ -137,11 +137,12 @@ ID=$(hoody daemon programs create --name "$NAME" --user user --boot --cwd "$DIR"
   --command "python3 -m http.server $PORT --bind 0.0.0.0 --directory $DIR" -o json | jq -er .program.id)
 hoody daemon programs start "$ID" --if-not-running --wait --timeout 20
 curl -fsS --retry 5 -u "guest:$PW" "$URL" | cmp - "$DIR/photos.zip"      # the exact link gives the exact file
-echo "Link: $URL   User: guest   Password: $PW   Program id, to end it: $ID"
+(umask 077; echo "user guest, password $PW" > "$DIR-login.txt")
+echo "Link: $URL   Login: $DIR-login.txt   Program id, to end it: $ID"
 )
 # End it: hoody daemon programs delete <that id> -y
 ```
-The other person needs no Hoody account. Send the password apart from the link. The access rule stays after the end; `SKILL-CLI.md § Proxy URLs` ("How to gate") has the rules in full.
+The other person needs no Hoody account. Name the login file in the chat, not the login. The access rule stays after the end; `SKILL-CLI.md § Proxy URLs` ("How to gate") has the rules in full.
 
 ### 7. A big file in parts
 
@@ -165,10 +166,14 @@ hoody files get /reports --backend-id "$BID"      # read it directly
 MID=$(hoody files mounts create --backend-id "$BID" --label my-sftp --mount-path /hoody/mounts/permanent/my-sftp -o json | jq -er '.data.id')      # or as a folder
 # To end it: hoody files mounts delete "$MID" && hoody files backends delete "$BID"
 ```
-- **A folder of the person's laptop inside the computer:** on the laptop `hoody -c <computerId> share ./photos --read-only`. It appears as `/hoody/mounts/permanent/photos` and works while that command runs and the laptop is online; `hoody share list` and `hoody share stop <name>` manage it. Without `--read-only` the computer can change the laptop's files. It needs rclone on the laptop, a Mac or Linux. For Windows and everything else between the two machines: section "The person's own laptop" of `SKILL-CLI.md`.
+- **A folder of the person's laptop inside the computer:** on the laptop `hoody -c <computerId> share ./photos --read-only`. It appears as `/hoody/mounts/permanent/photos` and works while that command runs and the laptop is online; `hoody share list` and `hoody share stop <name>` manage it. Everything in the folder can be read in the computer, `.env` and key files too. Without `--read-only` the computer can change the laptop's files. It needs rclone on the laptop, a Mac or Linux. For Windows and everything else between the two machines: section "The person's own laptop" of `SKILL-CLI.md`.
 - **The computer's files as a folder on the laptop:** `hoody mount <computerId> <localDir>` (Quirks).
 
-Each of the 49 types has its own create call with its own settings (s3, drive, dropbox, …). **Google Drive, Dropbox, OneDrive and Box** need a token, and nothing here opens a sign-in page: the person runs `rclone authorize "drive"` (or `"dropbox"`, `"onedrive"`, `"box"`) on a machine with a browser, signs in there, and gives you the JSON it prints. Send all of it, as one string, as `--backend-token`; it is a secret, so do not repeat it. OneDrive needs `drive_id` and `drive_type` too. Never ask for the password of such an account. **A mounted folder is open only to `files` and to root:** a program or terminal of `user` gets `Permission denied`, so copy what it needs to a normal folder with `files` first, or run it as root.
+Each of the 49 types has its own create call with its own settings (s3, drive, dropbox, …). **Google Drive, Dropbox, OneDrive and Box** need a token, and nothing here opens a sign-in page: the person runs `rclone authorize "drive"` (or `"dropbox"`, `"onedrive"`, `"box"`) on a machine with a browser, signs in there, and puts the JSON it prints into a private file that you name, never into the chat. Send all of it from that file, as one string, as `--backend-token`; it is a secret, so do not repeat it. OneDrive needs `drive_id` and `drive_type` too. Never ask for the password of such an account. **A mounted folder is open only to `files` and to root:** a program or terminal of `user` gets `Permission denied`, so copy what it needs to a normal folder with `files` first, or run it as root.
+
+### Notes for the next session
+
+"Write down where we are" means a file `NOTES.md` in the project's folder: the folder, what runs (programs, schedules, terminals), what was agreed and what comes next. If there is one already, read it and add to it; delete nothing in it. No passwords and no keys.
 
 ## Quirks & gotchas
 
@@ -180,14 +185,12 @@ Each of the 49 types has its own create call with its own settings (s3, drive, d
 - **An append takes the whole body before it touches the file**, so a body that broke off changes nothing; a failure in the write after that can still leave part of it.
 - **Extract writes to disk, it does not return the file.** Without a destination it makes a folder named after the archive beside it (`hello.zip` → `hello/`, `x.tar.gz` → `x/`). An entry keeps its path inside the archive: read it afterwards from `<dest>/<entry>`.
 - **A folder zip has limits:** local folders only (`501` for a backend), at most 1000000 files and 50 levels (`422 ARCHIVE_TOO_LARGE` before anything is sent). A file that could not be read is named in `__hoody-files_zip_errors__.txt` at the end of the zip, so look for that entry. Paths outside your access rules are left out. Where archive downloads are off, `GET /api/v1/files/<dir>?zip` answers `403 Archive download not allowed` and `hoody files zip` `404`.
-- `hoody files chmod` and `hoody files chown` are Unix-only. Ownership to root is refused (`400 Cannot change ownership to root (UID 0)`, `400 Cannot change group to root (GID 0)`).
-- `hoody files realpath` resolves symlinks, and answers `403` when the target lies outside the served root or your access rules.
 - **A mount path lies under the mount directory** (`/hoody/mounts/permanent` by default; `400 Mount path must be under the configured mount directory` otherwise). A relative one is taken from there; without one the folder is named after the mount id. A path that exists already is `409 Mount path already exists and is not a symlink`.
 - **The computer's files as a drive on the person's machine.** Windows *Map network drive* and macOS Finder *Connect to Server* open `https://{P}-{C}-files-1.{N}.computers.hoody.com/`. Deleting something in that drive deletes it on the computer. `hoody mount <computerId> <localDir>` (`--read-only`, `--background`, `--auth-token`, `--auth-password`, `--auth-ip`) does the same on every system; it needs rclone on the local machine. It uploads a changed file whole about 1 s after it was closed, and shows changes made elsewhere after about 5 s. If the file changed on the computer meanwhile, that version is kept beside it as `<name> (conflict <host> <time>).<ext>` with no error on either side: look for such files after two sides worked at once. The built-in Windows and macOS clients keep no conflict copies, nor do mounts of other storage types: the last upload wins, so keep one writer per file.
 - `hoody files get` prints text as it is, on a terminal and in a pipe; `-o json` prints it as one JSON string. For permissions, owner and symlink target use `files stat`; `hoody files exists <path>` prints only headers (size, type, time, ETag).
 - `hoody files chunks write <path> --input <file>` only appends, and only to a file that exists; prefer `hoody files append`, which creates a missing one and answers JSON.
 - **`hoody files move` has no overwrite option.** 409 `DESTINATION_EXISTS` moves nothing; an overwrite flag is rejected as unknown. Copy and move both create the destination's missing parent folders.
-- **Uploads a mount has not delivered yet:** `hoody files uploads list` lists them; `hoody files uploads files list`, `hoody files uploads download`, `hoody files uploads deliver`, `hoody files uploads stop` and `hoody files uploads delete` work on them (`403 REMOTE_DISABLED` where remote mounts are off). `deliver` replaces newer versions on the remote, and `delete` deletes the only copy: only when the person says so.
+- **Uploads a mount has not delivered yet:** `hoody files uploads list` lists them, but not files that are still on their way from a mounted folder: an empty list does not mean that everything was sent. `hoody files uploads files list`, `hoody files uploads download`, `hoody files uploads deliver`, `hoody files uploads stop` and `hoody files uploads delete` work on them (`403 REMOTE_DISABLED` where remote mounts are off). `deliver` replaces newer versions on the remote, and `delete` deletes the only copy: only when the person says so. For files left over from a folder shared with `hoody share`, use `download`: `deliver` can fail for a large one ("the upload process could not start"); the file then stays whole on the computer.
 
 ## Common errors
 
@@ -338,7 +341,7 @@ hoody files journal stats
 | `hoody files update` | write | Modify file properties or move/rename | `files.update` | `hoody files update /home/user/file.txt --move-to /new/dir/file.txt` |
 | `hoody files upload` | write | Upload or append file | `files.upload` | `hoody files upload /home/user/file.txt --append --input ./local-file` |
 | `hoody files uploads delete` | destructive | Delete every held file of a pending upload. They are the only copy of those changes; the backend is not touched | `files.uploads.delete` | `hoody files uploads delete 550e8400e29b41d4a716446655440000 -y` |
-| `hoody files uploads deliver` | write | Upload held files of a pending upload to a backend, overwriting newer versions there. Without --paths or --paths-b64, every complete file is delivered | `files.uploads.deliver` | `hoody files uploads deliver 550e8400e29b41d4a716446655440000 --paths photos/cat.jpg -y` |
+| `hoody files uploads deliver` | write | Upload held files of a pending upload to a backend, overwriting newer versions there. Without --paths or --paths-b64, every complete file is delivered. Sending runs on in the background, and while the storage cannot be reached it keeps trying for up to 24 hours: `hoody files uploads list` shows how it stands, and `hoody files uploads stop` ends it and keeps the unsent files | `files.uploads.deliver` | `hoody files uploads deliver 550e8400e29b41d4a716446655440000 --paths photos/cat.jpg -y` |
 | `hoody files uploads download` | read | Write the held copy of one file of a pending upload, byte for byte; save it with --out-file <path>. Name it with exactly one of --path or --path-b64, as listed | `files.uploads.download` | `hoody files uploads download 550e8400e29b41d4a716446655440000 --path photos/cat.jpg` |
 | `hoody files uploads files list` | read | List the files of a pending upload, one page at a time. When more follow, -o json shows next_cursor; pass it to --cursor | `files.uploads.listFiles` | `hoody files uploads files list 550e8400e29b41d4a716446655440000 --limit 1000` |
 | `hoody files uploads list` | read | List pending uploads: unsent upload data held after a crash or stop, or still uploading | `files.uploads.list` | `hoody files uploads list` |
