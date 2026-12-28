@@ -646,8 +646,9 @@ export class HoodyClient extends GeneratedHoodyClient {
   /**
    * Log this client's session out locally: the access token, refresh token,
    * stored credentials and `kitAuth` are dropped for this client and every
-   * client sharing its session. No session is revoked on the server; use
-   * `logoutAll()` for that. The events stream's session ends with it: its
+   * client sharing its session. No session is revoked on the server: call
+   * `api.auth.sessions.revoke('current')` first to end only this one, or use
+   * `logoutAll()` to end all of them. The events stream's session ends with it: its
    * socket closes and the buffers and cursors of the old session are dropped.
    * Other streams and sockets the caller opened stay open.
    */

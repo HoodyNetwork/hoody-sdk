@@ -506,6 +506,11 @@ export interface IRequestData {
    */
   answersJson?: boolean;
   /**
+   * Put the answer's ETag header in `etag`, beside `data`; an answer without the header has no `etag`.
+   * Set by the generated reads whose resource a later call can change with `ifMatch`.
+   */
+  answersEtag?: boolean;
+  /**
    * Opaque tag a HoodyClient generated service attaches to its own request.
    * The transport hands it to the finalizers and to nothing else: request
    * middleware does not see it, so a middleware cannot copy it onto another
@@ -2032,7 +2037,7 @@ export class HttpClient {
     // parser (json/text/arrayBuffer/blob): a GET with `rawResponse:true`
     // followed by the same GET without it would otherwise cross-pollute shapes.
     const cacheShape = isGet
-      ? (data.rawResponse === true ? 'R' : 'E') + ':' + (data.responseType || 'auto') + (data.losslessIntegers === true ? ':L' : '') + (data.bodyAsData === true ? ':B' : '')
+      ? (data.rawResponse === true ? 'R' : 'E') + ':' + (data.responseType || 'auto') + (data.losslessIntegers === true ? ':L' : '') + (data.bodyAsData === true ? ':B' : '') + (data.answersEtag === true ? ':T' : '')
       : '';
     // Opt-in. A default-on cache answered repeated state reads and state-
     // changing kit GETs from memory for five seconds.
@@ -2293,7 +2298,8 @@ export class HttpClient {
               parsedResult,
               response.status,
               response.statusText,
-              data.bodyAsData === true
+              data.bodyAsData === true,
+              data.answersEtag === true ? response.headers.get('etag') : null
             ) as T;
 
         const middlewareResponse = await this.applyResponseMiddleware<T>({
@@ -4880,7 +4886,8 @@ export class HttpClient {
     payload: unknown,
     statusCode: number,
     statusText: string,
-    bodyAsData = false
+    bodyAsData = false,
+    etag: string | null = null
   ): { statusCode: number; message: string; data: unknown; [field: string]: unknown } {
     const fallbackMessage = statusText || (statusCode >= 200 && statusCode < 300 ? 'OK' : 'Request completed');
 
@@ -4900,6 +4907,7 @@ export class HttpClient {
           statusCode: envelopeStatus as number,
           message: typeof message === 'string' ? message : fallbackMessage,
           data,
+          ...(etag ? { etag } : {}),
           ...siblings,
         };
       }
@@ -4909,6 +4917,7 @@ export class HttpClient {
       statusCode,
       message: fallbackMessage,
       data: payload ?? null,
+      ...(etag ? { etag } : {}),
     };
   }
 }

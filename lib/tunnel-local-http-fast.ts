@@ -790,6 +790,8 @@ class TargetPool {
             ps.socket.off("drain", onDrain);
             resolve();
           };
+          // Many frames can wait for the same socket, as many as the stream's window holds.
+          ps.socket.setMaxListeners(0);
           ps.socket.once("drain", onDrain);
           ps.socket.once("close", onClose);
         });

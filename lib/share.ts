@@ -7,14 +7,15 @@
  * and password → a tunnel kit binding (`expose()`) gives it a public HTTPS URL
  * → the files kit connects a WebDAV backend to that URL and mounts it
  * (SHARE_VFS_CONFIG). A local hop (lib/share-hop.ts) sits between the tunnel
- * and rclone: it rewrites WebDAV `Destination` so renames work, and counts
- * the requests stop waits for.
+ * and rclone: it rewrites WebDAV `Destination` so renames work, puts an upload
+ * in place only when it is whole, lets a DELETE wait until the computer has
+ * nothing left to send, and counts the requests stop waits for.
  *
  * The computer mount caches writes (`cache_mode: "writes"`): a write lands
  * in the computer and is uploaded here within seconds. While this machine is
  * away (or the tunnel is down), reads and writes in the computer fail at once
- * with an I/O error: with no listing cache every lookup needs this machine.
- * Writes accepted before that may still be uploading, so stop drains: it waits until the
+ * with an I/O error; nothing is answered from a cache. Writes accepted
+ * before that may still be uploading, so stop drains: it waits until the
  * mount reports nothing left to upload, then deletes the mount with
  * `?uploads=wait`, still serving, and the files kit answers once the mount
  * holds nothing more (`delivered`). A stop without that answer keeps the
@@ -43,7 +44,7 @@ import { basename, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
 import type { ProxyAuth, ProxyAuthPolicy } from './proxy-auth.js';
-import { type ShareHop, startShareHop } from './share-hop.js';
+import { SERVE_LISTING_MS, type ShareHop, type ShareHopDeletes, type ShareHopOptions, startShareHop } from './share-hop.js';
 import {
   type BoundedLineReader,
   RCLONE_SHARE_MIN_VERSION,
@@ -199,8 +200,8 @@ export interface ShareDeps {
   spawn(command: string, args: readonly string[], options: SpawnOptions): ChildProcess;
   requireVersion(rclonePath: string): Promise<RcloneVersion>;
   probe(port: number, user: string, pass: string): Promise<void>;
-  /** The local hop in front of rclone on `upstreamPort`. */
-  startHop(upstreamPort: number, now: () => number): Promise<ShareHop>;
+  /** The local hop in front of rclone on `upstreamPort`, which serves the folder `root`. */
+  startHop(upstreamPort: number, now: () => number, root: string, deletes?: ShareHopDeletes, say?: ShareHopOptions['say']): Promise<ShareHop>;
   sleep(ms: number, signal?: AbortSignal): Promise<void>;
   now(): number;
   /**
@@ -378,7 +379,10 @@ export function rcloneServeArgs(localPath: string, readOnly: boolean, platform: 
     // Uncached on this side, and no listing cache: a file created here is seen
     // by the computer's next lookup, never shadowed by a stale "not found".
     '--vfs-cache-mode', 'off',
-    '--dir-cache-time', '0s',
+    '--dir-cache-time', `${SERVE_LISTING_MS}ms`,
+    // On macOS and Windows rclone would find `a.txt` when asked for `A.txt`. A rename that only changes the case then
+    // deletes its own source: x/net/webdav removes what it finds at the new name first.
+    '--vfs-case-insensitive=false',
     ...(readOnly ? ['--read-only'] : []),
   ];
 }
@@ -389,7 +393,14 @@ export function rcloneServeArgs(localPath: string, readOnly: boolean, platform: 
  * journal records it:
  *   - `writes`: in-place edits work; a write is uploaded within seconds,
  *     and stop drains what is not uploaded yet (`uploads.state`);
- *   - `dir_cache_time: 0`: no stale "does not exist" view of the folder;
+ *   - `dir_cache_time: 0`: what is created or changed here is seen there at the
+ *     next look. Not 1, although rclone then no longer fetches the whole folder
+ *     again for every single file it looks at: it puts the new length of a file
+ *     into the entry it has, the kernel goes on with the old one for up to a
+ *     second, and a program that reads a file just saved longer can get it cut
+ *     off without an error. With 0 it nearly always makes a new entry, and that
+ *     read fails; not while two programs look at the folder at the same moment,
+ *     or one keeps a new file open there;
  *   - `timeout`/`contimeout` (s) and `low_level_retries`: while this machine
  *     is away, reads and writes fail in seconds instead of hanging.
  */
@@ -542,6 +553,8 @@ export interface UploadsView {
   dirty: number | null;
   /** Files still open in the computer; null when not known. */
   openHandles: number | null;
+  /** Files kept unsent after a crash or a restart of the computer, which `dirty` leaves out; null when not known. */
+  kept?: number | null;
 }
 
 const UNKNOWN_UPLOADS: UploadsView = { state: 'unknown', dirty: null, openHandles: null };
@@ -561,6 +574,13 @@ export function parseUploads(v: unknown): UploadsView {
   return { state: 'unknown', dirty, openHandles };
 }
 
+/** Whether the computer is sending files it had kept, to any folder. Not known counts as no. */
+async function deliveryRunning(kit: ShareKit, signal: AbortSignal): Promise<boolean> {
+  const res = await kit.request('GET', '/api/v1/pending-uploads', undefined, { signal, timeoutMs: 5000 }).catch(() => null);
+  const items = res && okStatus(res) ? (res.body as { data?: unknown } | null)?.data : null;
+  return Array.isArray(items) && items.some((i) => (i as { state?: unknown } | null)?.state === 'delivering');
+}
+
 async function readUploads(kit: ShareKit, mountId: string): Promise<UploadsView> {
   let res: ShareKitResponse;
   try {
@@ -570,7 +590,24 @@ async function readUploads(kit: ShareKit, mountId: string): Promise<UploadsView>
   }
   if (res.status === 404) return { state: 'gone', dirty: null, openHandles: null };
   if (!okStatus(res)) return UNKNOWN_UPLOADS;
-  return parseUploads((res.body as Record<string, unknown> | null)?.uploads);
+  const body = res.body as Record<string, unknown> | null;
+  const kept = countOrNull((body?.pending_uploads as Record<string, unknown> | null | undefined)?.count);
+  return { ...parseUploads(body?.uploads), kept };
+}
+
+const downloadHeld = (computerId: string): string => `\`hoody files uploads download <ID> --path <path in the shared folder> --out-file <file> -c ${computerId}\` saves one on this machine`;
+
+/**
+ * Said wherever `--force` is named, and before it: how to save what was not sent. While the folder is mounted the files
+ * are in it and not in the list; after a restart of the computer, or once the mount is removed, it is the other way round.
+ */
+export function beforeForceText(name: string, computerId = '<computer>', mountPath?: string | null): string {
+  return (
+    `Files that were not sent are still in the computer. While the folder is mounted there, they are in ${mountPath ?? 'the shared folder there'}: copy them, as root, to another folder of the computer. ` +
+    `After a restart of the computer, or once the folder is no longer mounted, \`hoody files uploads list -c ${computerId}\` shows them, and ${downloadHeld(computerId)}; ` +
+    'if it says they are still uploading, stop that upload first. An empty list alone does not mean that nothing is left. ' +
+    `\`hoody share stop ${name} --force\` deletes files that were not sent, for good.`
+  );
 }
 
 /** What a busy or unknown mount holds, for a stop without an owner. */
@@ -819,15 +856,18 @@ const defaultDeps: ShareDeps = {
   spawn: (command, args, options) => spawnChild(command, args, options),
   requireVersion: (rclonePath) => requireRcloneVersion(rclonePath, RCLONE_SHARE_MIN_VERSION),
   probe: (port, user, pass) => probeWebdavAuth(port, user, pass),
-  startHop: (upstreamPort, now) => startShareHop(upstreamPort, { now }),
+  startHop: (upstreamPort, now, root, deletes, say) => startShareHop(upstreamPort, { now, root, ...(deletes ? { deletes } : {}), ...(say ? { say } : {}) }),
   sleep: abortableSleep,
   now: () => Date.now(),
 };
 
 /** The files kit's errors for a restored mount. */
 export const BACKEND_UNAVAILABLE = 'backend unavailable';
-export const OWN_SETTINGS_NOT_STARTED =
-  'the mount has settings of its own and was not started after the restart; update it to start it';
+/** The beginning of it: what follows, the advice to a person, has changed between versions of the kit. */
+export const OWN_SETTINGS_NOT_STARTED = 'the mount has settings of its own and was not started after the restart';
+
+/** While the folder does not work in the computer, the repair is tried this often. */
+const REPAIR_AGAIN_MS = 5000;
 
 /** Bind answers for a computer port that is still bound (`BIND_ERR: <code> — …`). */
 const PORT_HELD = /\b(PORT_IN_USE|ALREADY_BOUND)\b/;
@@ -871,6 +911,10 @@ class ShareOwner {
   /** During a stop: keep the tunnel (reconnecting if it drops) while the computer drains. */
   private serveWhileStopping = false;
   private forced = false;
+  /** Files open in the computer, as `filesToCome` last saw it. */
+  private openThere: number | null = null;
+  /** Files the computer kept after a crash, as `filesToCome` last saw it. */
+  private keptThere = 0;
   /** `hoody share stop --force`: the mount's DELETE discards what the computer has not sent. */
   private discard = false;
   private tunnel: ShareTunnel | null = null;
@@ -882,6 +926,10 @@ class ShareOwner {
   private readonly waiters: ChannelConnection[] = [];
   private repairTimer: ReturnType<typeof setTimeout> | null = null;
   private lastReport = '';
+  /** The folder may not work in the computer: the tunnel dropped, or the mount is in error, and it was not seen active since. */
+  private mountAway = false;
+  /** That the kit restarted was said for this outage. */
+  private restartTold = false;
   private crashed = false;
   private resolveDone!: (r: ShareStopResult) => void;
   readonly done: Promise<ShareStopResult>;
@@ -946,6 +994,30 @@ class ShareOwner {
 
   private backendBody(): Record<string, unknown> {
     return { url: this.j.publicUrl, user: this.ctx.user, pass: this.ctx.pass, vendor: 'other' };
+  }
+
+  /**
+   * How many files the computer still has to send, the ones on their way included; null when it cannot say. A file it
+   * kept after a crash counts too: its upload may be the one that broke off here, and the clean-up behind it is then
+   * no deletion, although the mount itself holds nothing any more. Not counted: files written past the mount, through
+   * the backend's own file API.
+   */
+  private async filesToCome(): Promise<number | null> {
+    this.openThere = null;
+    this.keptThere = 0;
+    if (!this.j.mountId) return null;
+    const view = await readUploads(this.ctx.opts.kit, this.j.mountId);
+    if ((view.state !== 'idle' && view.state !== 'busy') || view.dirty === null || typeof view.kept !== 'number') return null;
+    this.openThere = view.openHandles;
+    this.keptThere = view.kept;
+    return view.dirty + view.kept;
+  }
+
+  /** What to do about files the computer kept after a crash, when it does not send them by itself. */
+  private keptText(): { files: number; how: string } | null {
+    if (this.keptThere === 0) return null;
+    const run = (what: string): string => `\`hoody files uploads ${what} -c ${this.j.target.computerId}\``;
+    return { files: this.keptThere, how: `${run('list')} shows them with their ID, ${downloadHeld(this.j.target.computerId)}, and ${run('delete <ID>')} deletes them for good.` };
   }
 
   async run(): Promise<ShareHandle> {
@@ -1039,7 +1111,11 @@ class ShareOwner {
     this.stderr = reader;
     check();
     // The tunnel and the probe both go through the hop, so the probe checks the path the computer uses.
-    const hop = await deps.startHop(port, deps.now);
+    const say = (level: 'info' | 'warn', message: string): void => this.emit(level, message);
+    const deletes = this.j.readOnly
+      ? undefined
+      : { dirty: () => this.filesToCome(), open: () => this.openThere, kept: () => this.keptText(), say };
+    const hop = await deps.startHop(port, deps.now, this.j.localPath, deletes, say);
     if (this.gen !== g || this.state !== 'starting') {
       // The stop ran while the hop was starting, and did not see it.
       await hop.close().catch(() => undefined);
@@ -1286,6 +1362,7 @@ class ShareOwner {
   }
 
   private beginReconnect(): void {
+    this.mountAway = true;
     this.setState('reconnecting');
     this.emit('warn', 'the tunnel dropped; reconnecting (reads and writes in the computer fail with an I/O error until it is back)');
     void this.reconnectLoop('serving');
@@ -1338,6 +1415,8 @@ class ShareOwner {
         this.watchTunnel(tunnel);
         if (mode === 'serving') this.setState('serving');
         this.emit('info', resumed ? 'the tunnel is back (session resumed)' : 'the tunnel is back');
+        // It may have dropped because the computer restarted: then the mount has to be started again too.
+        if (mode === 'serving') this.scheduleRepair(0);
         return;
       }
       if (PORT_HELD.test(error)) heldSince ??= deps.now();
@@ -1356,17 +1435,20 @@ class ShareOwner {
     }
   }
 
-  private scheduleRepair(): void {
+  private scheduleRepair(firstMs = this.ctx.timings.repairPollMs): void {
     const { timings } = this.ctx;
+    if (this.repairTimer) clearTimeout(this.repairTimer);
     const tick = async () => {
       this.repairTimer = null;
       if (this.state !== 'serving' && this.state !== 'reconnecting') return;
       if (this.state === 'serving') await this.track(this.repairOnce()).catch(() => undefined);
       if (this.state === 'serving' || this.state === 'reconnecting') {
-        this.repairTimer = setTimeout(() => void tick(), timings.repairPollMs);
+        // Started anew meanwhile, because the tunnel came back.
+        if (this.repairTimer) return;
+        this.repairTimer = setTimeout(() => void tick(), this.mountAway ? Math.min(REPAIR_AGAIN_MS, timings.repairPollMs) : timings.repairPollMs);
       }
     };
-    this.repairTimer = setTimeout(() => void tick(), timings.repairPollMs);
+    this.repairTimer = setTimeout(() => void tick(), firstMs);
   }
 
   private vfsMatches(v: unknown): boolean {
@@ -1376,9 +1458,11 @@ class ShareOwner {
   /**
    * One restart check. After a files-kit or computer restart the mount comes
    * back as a placeholder with one of two errors, and only those two are
-   * repaired: `backend unavailable` (re-post the same backend, then PATCH) and
-   * the own-settings error (PATCH with the recorded vfs_config). Anything
-   * else is reported and left alone; nothing is deleted as a repair.
+   * repaired: `backend unavailable` and the own-settings error, which the kit
+   * gives whether or not the backend is connected. So both times the same
+   * backend is posted again (one that is connected keeps its id), then the
+   * mount gets a PATCH with the recorded vfs_config. Anything else is reported
+   * and left alone; nothing is deleted as a repair.
    */
   async repairOnce(): Promise<void> {
     const { opts, deps, timings } = this.ctx;
@@ -1393,6 +1477,7 @@ class ShareOwner {
     }
     if (!live()) return;
     if (res.status === 404) {
+      this.mountAway = true;
       this.report(`the computer mount ${this.j.mountPath} was removed by someone else; stop this share with Ctrl+C`);
       return;
     }
@@ -1400,27 +1485,27 @@ class ShareOwner {
     const mount = (res.body ?? {}) as Record<string, unknown>;
     if (mount.status !== 'error') {
       this.lastReport = '';
+      if (mount.status === 'active') this.mountWorks();
       return;
     }
-    if (mount.error === BACKEND_UNAVAILABLE) {
-      this.emit('info', 'the files kit restarted; connecting the share again');
-      let posted: ShareKitResponse;
-      try {
-        posted = await opts.kit.request('POST', '/api/v1/backends/webdav', this.backendBody());
-      } catch (err) {
-        this.report(`reconnecting the share's backend got no answer: ${(err as Error).message}`);
-        return;
-      }
-      if (!live()) return;
-      if (!okStatus(posted) || dataOf(posted.body).id !== this.j.backendId) {
-        this.report(`reconnecting the share's backend failed: ${describeKitAnswer(posted)}`);
-        return;
-      }
-    } else if (mount.error !== OWN_SETTINGS_NOT_STARTED) {
+    this.mountAway = true;
+    if (mount.error !== BACKEND_UNAVAILABLE && !String(mount.error ?? '').startsWith(OWN_SETTINGS_NOT_STARTED)) {
       this.report(`the computer mount reports an error: ${String(mount.error ?? mount.status_message ?? 'unknown')}`);
       return;
-    } else {
-      this.emit('info', 'the files kit restarted; starting the share\'s mount again');
+    }
+    if (!this.restartTold) this.emit('info', 'the computer or its files kit restarted; connecting the folder again');
+    this.restartTold = true;
+    let posted: ShareKitResponse;
+    try {
+      posted = await opts.kit.request('POST', '/api/v1/backends/webdav', this.backendBody());
+    } catch (err) {
+      this.report(`reconnecting the share's backend got no answer: ${(err as Error).message}`);
+      return;
+    }
+    if (!live()) return;
+    if (!okStatus(posted) || dataOf(posted.body).id !== this.j.backendId) {
+      this.report(`reconnecting the share's backend failed: ${describeKitAnswer(posted)}`);
+      return;
     }
     let patched: ShareKitResponse;
     try {
@@ -1446,7 +1531,9 @@ class ShareOwner {
       const m = got && okStatus(got) ? ((got.body ?? {}) as Record<string, unknown>) : null;
       if (m && m.status === 'active' && m.mount_path === this.j.mountPath && this.vfsMatches(m.vfs_config)) {
         this.lastReport = '';
+        this.mountWorks();
         this.emit('info', 'the share works again');
+        this.tellHeld(m);
         return;
       }
       if (deps.now() >= deadline) {
@@ -1459,6 +1546,19 @@ class ShareOwner {
         return;
       }
     }
+  }
+
+  /** What was on its way when the computer restarted is not sent by itself afterwards, and "works again" would hide that. */
+  private tellHeld(mount: Record<string, unknown>): void {
+    const n = countOrNull((mount.pending_uploads as Record<string, unknown> | null | undefined)?.count);
+    if (!n) return;
+    const id = this.j.target.computerId;
+    this.emit('warn', `${filesText(n)} ${n === 1 ? 'is' : 'are'} still waiting on the computer and will not be sent by ${n === 1 ? 'itself' : 'themselves'}: \`hoody files uploads list -c ${id}\` shows the ID, and ${downloadHeld(id)}`);
+  }
+
+  private mountWorks(): void {
+    this.mountAway = false;
+    this.restartTold = false;
   }
 
   private onChildClosed(code: number | null, signal: NodeJS.Signals | null): void {
@@ -1481,7 +1581,8 @@ class ShareOwner {
       conn.send({
         type: 'result',
         ok: true,
-        state: this.state,
+        // `serving` only while the folder works in the computer, not already when the tunnel is back.
+        state: this.state === 'serving' && this.mountAway ? 'reconnecting' : this.state,
         name: this.j.name,
         computerId: this.j.target.computerId,
         mountPath: this.j.mountPath ?? null,
@@ -1614,6 +1715,8 @@ class ShareOwner {
     if (this.forced) this.timers.abort();
     if (this.repairTimer) clearTimeout(this.repairTimer);
     this.emit('info', `stopping: ${this.stopReason.split('\n')[0]}`);
+    const deletes = this.childGone ? null : this.hop?.deletesText();
+    if (deletes) this.emit('info', deletes);
     const leftovers: string[] = [];
     this.j.stage = 'stopping';
     await this.save().catch(() => undefined);
@@ -1666,7 +1769,7 @@ class ShareOwner {
           // What the computer still holds stays there with its mount:
           // deleting it now would drop writes this machine has not got.
           const held = view.state === 'idle' ? 'writes the computer has not confirmed it sent' : pendingText(view);
-          this.emit('warn', `stopping with ${held}; they stay in the computer (\`hoody share stop ${this.j.name} --force\` discards them)`);
+          this.emit('warn', `stopping with ${held}; they stay in the computer. ${beforeForceText(this.j.name, this.j.target.computerId, this.j.mountPath)}`);
           leftovers.push(`${where} is kept: it holds ${held}`);
           backendKept = 'kept for the mount';
           drained = false;
@@ -1692,8 +1795,18 @@ class ShareOwner {
           else this.j.undelivered = true;
           await this.save().catch(() => undefined);
         }
+        if (removal.outcome === 'delivered' && (await deliveryRunning(opts.kit, this.timers.signal))) {
+          // The kit does not say which folder it goes to.
+          drained = false;
+          this.emit('warn', `\`hoody files uploads deliver\` is still sending files from the computer. If they go to this folder, they do not all arrive any more. What was not sent stays in the computer: \`hoody files uploads list -c ${this.j.target.computerId}\` shows the ID, and \`hoody files uploads stop <ID> -c ${this.j.target.computerId}\` ends that delivery`);
+        }
         if (removal.outcome === 'delivered') {
           await this.settleHop();
+          // Nothing is on its way any more, so what was deleted in the computer goes here too.
+          // A second Ctrl+C does not wait for that either.
+          const { signal } = this.timers;
+          const forced = new Promise<void>((r) => (signal.aborted ? r() : signal.addEventListener('abort', () => r(), { once: true })));
+          await Promise.race([this.hop?.finishDeletes(), forced]);
         } else if (removal.outcome === 'gone') {
           this.emit('warn', `${where} was already gone, so the computer never confirmed it had sent everything here`);
         } else if (removal.outcome === 'discarded' && removal.discarded !== null) {
@@ -2116,8 +2229,8 @@ async function cleanupWithoutOwner(
     const what = undelivered.join('; ');
     if (!opts.force) {
       throw new UndeliveredWritesError(
-        `share "${opts.name}" is not running, and ${what}. They cannot be delivered, and stopping discards them: ` +
-          `run \`hoody share stop ${opts.name} --force\` to discard them`,
+        `share "${opts.name}" is not running, and ${what}. ` +
+          beforeForceText(opts.name, computerId, journals.find((j) => j.mountId && j.mountPath)?.mountPath),
       );
     }
     emit('warn', `discarding what never reached this machine: ${what}`);

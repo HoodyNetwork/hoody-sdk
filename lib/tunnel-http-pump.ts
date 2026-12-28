@@ -568,6 +568,8 @@ function forwardUpgradeToLocal(
           };
           const onDrain = () => { cleanup(); resolve(); };
           const onClose = () => { cleanup(); resolve(); };
+          // Many frames can wait for the same socket, as many as the stream's window holds.
+          socket.setMaxListeners(0);
           socket.once('drain', onDrain);
           socket.once('close', onClose);
           socket.once('error', onClose);
@@ -864,6 +866,8 @@ export function handleTcpStream(
             };
             const onDrain = () => { cleanup(); resolve(); };
             const onClose = () => { cleanup(); resolve(); };
+            // Many frames can wait for the same socket, as many as the stream's window holds.
+            s.setMaxListeners(0);
             s.once('drain', onDrain);
             s.once('close', onClose);
             s.once('error', onClose);
