@@ -158,8 +158,8 @@ export abstract class FilesServiceBase {
     if (misplaced.length > 0) {
       throw new ValidationError(
         misplaced.join(', ') + ': request option' + (misplaced.length > 1 ? 's' : '') + ' passed as URL template variables '
-        + '(projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: '
-        + '(..., undefined, { ' + misplaced.join(', ') + ' })',
+        + '(projectId, computerId, serviceIndex, serverName). Pass { ' + misplaced.join(', ') + ' } in the options argument of the method instead: '
+        + 'it stands directly after these variables, or before them when the method has options of its own.',
         misplaced[0],
       );
     }
@@ -1993,10 +1993,10 @@ export abstract class FilesServiceBase {
   /**
    * Delete file or directory
    *
-   * Delete a file or directory from the server or remote backend
+   * Delete a file or directory from the server or remote backend. A directory is deleted with everything in it. To delete only what you expect to be there, name its type in `expect_type`: when something else has taken its place, nothing is deleted.
    */
-  async delete(path: string, options?: { backend?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<unknown>> {
-   const { backend, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async delete(path: string, options?: { backend?: string; expect_type?: "file" | "dir" | "symlink" | "fifo" | "socket" | "device"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<unknown>> {
+   const { backend, expect_type, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'files.delete');
    // Validate required parameter: path
    if (path === undefined || path === null) {
@@ -2012,11 +2012,20 @@ export abstract class FilesServiceBase {
    // Runtime constraint validation for backend
    if (backend !== undefined && backend !== null) {
    }
+   // Runtime constraint validation for expect_type
+   if (expect_type !== undefined && expect_type !== null) {
+     if (!['file', 'dir', 'symlink', 'fifo', 'socket', 'device'].includes(expect_type)) {
+       throw new ValidationError('expect_type must be one of: file, dir, symlink, fifo, socket, device', 'expect_type');
+     }
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
     if (backend !== undefined) {
       requestData.query['backend'] = backend;
+    }
+    if (expect_type !== undefined) {
+      requestData.query['expect_type'] = expect_type;
     }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
@@ -2128,7 +2137,7 @@ export abstract class FilesServiceBase {
   /**
    * Search directory
    *
-   * Search for files matching query. Returns HTML by default, or JSON when using ?json. With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
+   * Search for files matching query. Returns HTML by default, or JSON when using ?json. One search returns at most 10000 matches, looks at no more than 100000 entries and goes at most 50 folders deep; `truncated` in the JSON is true when it stopped at one of these limits, so there may be more matches (search a smaller folder, or for a longer text). With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
    */
   async search(directory: string, options: { q: string; json?: boolean | ""; colorScheme?: "light" | "dark" | "system"; font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono"; fontSize?: number; embedderOrigin?: string; chromeless?: boolean; borderless?: boolean; hideHeader?: boolean; hideSidebar?: boolean; hidePreview?: boolean; hideFooter?: boolean; embedBg?: "transparent"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<FilesSearchResponse> {
    const { q, json, colorScheme, font, fontSize, embedderOrigin, chromeless, borderless, hideHeader, hideSidebar, hidePreview, hideFooter, embedBg, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -3107,7 +3116,7 @@ export abstract class FilesServiceBase {
    *
    * Get directory listing in JSON format or download a file. Supports optional backend parameter for remote files. With per-account path rules, a listing, ?q, ?grep, ?glob and ?zip hold only what the account may read, and a path that leads through a symlink to one the account may not access is refused with 403. Content search is also an operation of its own, GET /api/v1/files/grep/{path}?pattern=, which runs the same search as ?grep here. The SDK searches contents through it, as `client.files.grep(path, { pattern })`: its `client.files.get` takes neither `grep` nor the parameters that go with it, such as `ignore_case`.
    */
-  protected async __getFile(path: string, options?: { backend?: string; hash?: boolean | ""; sha256?: boolean | ""; base64?: boolean | ""; preview?: boolean | ""; contents?: boolean | ""; stat?: boolean | ""; thumbnail?: string; format?: "jpeg" | "png" | "webp" | "gif" | "bmp"; size?: string; width?: number; height?: number; resize?: "fit" | "fill" | "cover" | "exact"; quality?: "low" | "medium" | "high"; blur?: number; grayscale?: boolean | ""; bg?: string; q?: string; grep?: string; ignore_case?: boolean; fixed_string?: boolean; glob?: string; context?: number; max_count?: number; max_matches?: number; max_depth?: number; max_filesize?: number; timeout?: number; no_ignore?: boolean; hidden?: boolean; max_results?: number; max_files_scanned?: number; sort?: "mtime" | "name" | "size"; order?: "asc" | "desc"; lines?: string; history?: boolean | ""; at?: string; revision?: number; diff?: boolean | ""; from_seq?: number; from_ts?: string; to_seq?: number; to_ts?: string; after_id?: number; limit?: number; zip?: boolean | ""; range?: string; ifRange?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<ArrayBuffer> | GetFileResponse> {
+  protected async __getFile(path: string, options?: { backend?: string; hash?: boolean | ""; sha256?: boolean | ""; base64?: boolean | ""; preview?: boolean | ""; contents?: boolean | ""; stat?: boolean | ""; thumbnail?: string; format?: "jpeg" | "png" | "webp" | "gif" | "bmp"; size?: string; width?: number; height?: number; resize?: "fit" | "fill" | "cover" | "exact"; quality?: "low" | "medium" | "high"; blur?: number; grayscale?: boolean | ""; bg?: string; q?: string; grep?: string; ignore_case?: boolean; fixed_string?: boolean; glob?: string; context?: number; max_count?: number; max_matches?: number; max_depth?: number; max_filesize?: number; timeout?: number; no_ignore?: boolean; hidden?: boolean; max_results?: number; max_files_scanned?: number; sort?: "mtime" | "name" | "size"; order?: "asc" | "desc"; lines?: string; history?: boolean | ""; at?: string; revision?: number; diff?: boolean | ""; from_seq?: number; from_ts?: string; to_seq?: number; to_ts?: string; after_id?: number; limit?: number; zip?: boolean | ""; range?: string; ifRange?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<(ApiResponse<ArrayBuffer> | GetFileResponse) & { etag?: string }> {
    const { backend, hash, sha256, base64, preview, contents, stat, thumbnail, format, size, width, height, resize, quality, blur, grayscale, bg, q, grep, ignore_case, fixed_string, glob, context, max_count, max_matches, max_depth, max_filesize, timeout, no_ignore, hidden, max_results, max_files_scanned, sort, order, lines, history, at, revision, diff, from_seq, from_ts, to_seq, to_ts, after_id, limit, zip, range, ifRange, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, (this._facadeLabel ?? 'files.get'), [['Range', 'range'], ['IfRange', 'ifRange']]);
@@ -3784,9 +3793,10 @@ export abstract class FilesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    requestData.answersEtag = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
-    return this.http.get<ApiResponse<ArrayBuffer> | GetFileResponse>(requestUrl, requestData);
+    return this.http.get<(ApiResponse<ArrayBuffer> | GetFileResponse) & { etag?: string }>(requestUrl, requestData);
     
   }
 

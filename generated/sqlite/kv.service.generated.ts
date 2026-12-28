@@ -136,8 +136,8 @@ export abstract class KvServiceBase {
     if (misplaced.length > 0) {
       throw new ValidationError(
         misplaced.join(', ') + ': request option' + (misplaced.length > 1 ? 's' : '') + ' passed as URL template variables '
-        + '(projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: '
-        + '(..., undefined, { ' + misplaced.join(', ') + ' })',
+        + '(projectId, computerId, serviceIndex, serverName). Pass { ' + misplaced.join(', ') + ' } in the options argument of the method instead: '
+        + 'it stands directly after these variables, or before them when the method has options of its own.',
         misplaced[0],
       );
     }
@@ -1284,7 +1284,7 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
    *
    * Retrieve a value from the KV store with optional JSON path extraction and time-travel support. Without at_timestamp the body is the stored value itself, sent with its stored Content-Type (JSON when path is set). With a non-zero at_timestamp the body is always a JSON envelope carrying the value as it was at that time, and the X-Created-At, X-Updated-At and X-Expire-At headers are not sent.
    */
-  async get(key: string, options: { db: string; table?: string; path?: string; at_timestamp?: number; rebuild?: boolean; timeout?: number; ifNoneMatch?: string; queryHistory?: string; /** @deprecated Use queryHistory. */ history?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<ArrayBuffer> | SqliteKvGetResponse> {
+  async get(key: string, options: { db: string; table?: string; path?: string; at_timestamp?: number; rebuild?: boolean; timeout?: number; ifNoneMatch?: string; queryHistory?: string; /** @deprecated Use queryHistory. */ history?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<(ApiResponse<ArrayBuffer> | SqliteKvGetResponse) & { etag?: string }> {
    // Earlier option names that still work: each is read as its current key (one deprecation warning per process).
    options = adoptDeprecatedOptions(options, 'sqlite.kv.get', [['history', 'queryHistory']]);
    const { db, table, path, at_timestamp, rebuild, timeout, ifNoneMatch, queryHistory, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1446,9 +1446,10 @@ Resume with `Last-Event-ID` (the last `id:` received; wins over `since`). Withou
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    requestData.answersEtag = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
-    return this.http.get<ApiResponse<ArrayBuffer> | SqliteKvGetResponse>(requestUrl, requestData);
+    return this.http.get<(ApiResponse<ArrayBuffer> | SqliteKvGetResponse) & { etag?: string }>(requestUrl, requestData);
     
   }
 

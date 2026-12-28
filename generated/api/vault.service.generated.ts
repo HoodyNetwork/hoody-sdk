@@ -339,7 +339,7 @@ export abstract class VaultServiceBase {
   /**
    * List vault keys
    *
-   * List the keys in your encrypted vault with metadata (key names, sizes, timestamps), in key order, one page at a time: up to `limit` keys (1000 at most) and about 4 MiB of key names and metadata per page. When `next_cursor` is not null, pass it as `cursor` to get the next page. Values are not included in this response - use GET /api/v1/vault/keys/{key} to retrieve individual values. Auth tokens need both vault_access: true and the resources.vault permission.
+   * List the keys in your vault with metadata (key names, sizes, timestamps), in key order, one page at a time: up to `limit` keys (1000 at most) and about 4 MiB of key names and metadata per page. When `next_cursor` is not null, pass it as `cursor` to get the next page. Values are not included in this response - use GET /api/v1/vault/keys/{key} to retrieve individual values. Auth tokens need both vault_access: true and the resources.vault permission.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async list(options?: { realm_id?: string; limit?: number; cursor?: string; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiVaultListResponse> {
@@ -702,10 +702,10 @@ export abstract class VaultServiceBase {
   /**
    * Get vault key
    *
-   * Retrieve a specific key-value pair from your encrypted vault by key name. A key that does not exist answers 404; send `if_missing=empty` to get a 200 answer with `value: null` and no ETag header instead. Auth tokens need both vault_access: true and the resources.vault permission.
+   * Retrieve a specific key-value pair from your vault by key name. A key that does not exist answers 404; send `if_missing=empty` to get a 200 answer with `value: null` and no ETag header instead. Auth tokens need both vault_access: true and the resources.vault permission.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
-  async get(key: string, options?: { realm_id?: string; if_missing?: "empty"; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiVaultGetResponse> {
+  async get(key: string, options?: { realm_id?: string; if_missing?: "empty"; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiVaultGetResponse & { etag?: string }> {
    const { realm_id, if_missing, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Validate required parameter: key
    if (key === undefined || key === null) {
@@ -817,7 +817,8 @@ export abstract class VaultServiceBase {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
-    return this.http.get<ApiVaultGetResponse>(requestUrl, requestData);
+    requestData.answersEtag = true;
+    return this.http.get<ApiVaultGetResponse & { etag?: string }>(requestUrl, requestData);
     
   }
 
@@ -825,7 +826,7 @@ export abstract class VaultServiceBase {
   /**
    * Set vault key
    *
-   * Create or update a key-value pair in your personal encrypted vault. Values can be any UTF-8 string (JSON, encrypted data, plain text). The API does NOT validate content - encryption is highly recommended for sensitive data. On an update, omitting `metadata` keeps the key's stored metadata, `metadata: null` clears it, and an object replaces it. PUT and PATCH behave the same. To save without overwriting a change made since you read the key, send its ETag in `If-Match` (or `If-None-Match: *` to create only): if the stored key no longer matches that ETag (or already exists), the answer is 412 PRECONDITION_FAILED and nothing is saved. Auth tokens need both vault_access: true and the resources.vault permission.
+   * Create or update a key-value pair in your personal vault. Values can be any UTF-8 string (JSON, encrypted data, plain text). The API stores the value as you send it and does not encrypt it: encrypt secrets, passwords and API keys on your side first, for example with `encrypt()` of the SDK (`hoody-sdk/vault-crypto`). On an update, omitting `metadata` keeps the key's stored metadata, `metadata: null` clears it, and an object replaces it. PUT and PATCH behave the same. To save without overwriting a change made since you read the key, send its ETag in `If-Match` (or `If-None-Match: *` to create only): if the stored key no longer matches that ETag (or already exists), the answer is 412 PRECONDITION_FAILED and nothing is saved. Auth tokens need both vault_access: true and the resources.vault permission.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async set(key: string, data: ApiVaultSetRequest, options?: { realm_id?: string; ifMatch?: string; ifNoneMatch?: "*"; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiVaultSetResponse> {
@@ -964,7 +965,7 @@ export abstract class VaultServiceBase {
   /**
    * Delete vault key
    *
-   * Permanently delete a key-value pair from your encrypted vault. This action cannot be undone. Auth tokens need both vault_access: true and the resources.vault permission.
+   * Permanently delete a key-value pair from your vault. This action cannot be undone. Auth tokens need both vault_access: true and the resources.vault permission.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async delete(key: string, options?: { realm_id?: string; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiVaultDeleteResponse> {
@@ -1078,7 +1079,7 @@ export abstract class VaultServiceBase {
   /**
    * Clear the vault of the current realm
    *
-   * DANGER: Permanently delete all keys and values in the effective realm of your encrypted vault (the realm of the realm host, token or `realm_id`; the account-level partition when none is selected). Other realms keep theirs. This action cannot be undone. Auth tokens need both vault_access: true and the resources.vault permission.
+   * DANGER: Permanently delete all keys and values in the effective realm of your vault (the realm of the realm host, token or `realm_id`; the account-level partition when none is selected). Other realms keep theirs. This action cannot be undone. Auth tokens need both vault_access: true and the resources.vault permission.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async clear(options?: { realm_id?: string; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiVaultClearResponse> {

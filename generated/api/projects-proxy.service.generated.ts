@@ -9,7 +9,7 @@
 
 import { HttpClient } from '../http-client.js';
 import { ValidationError } from '../errors.js';
-import type { ApiResponse, ApiProjectsProxyGetUsageResponse, ApiValidationError, ApiProjectsProxyGetPermissionsResponse, ApiProjectsProxySetPermissionsRequest, ApiProjectsProxySetPermissionsResponse, ApiProjectsProxyDeletePermissionsResponse, ApiProjectsProxySetDefaultRequest, ApiProjectsProxySetDefaultResponse, ApiProjectsProxyDeleteGroupResponse, ApiProjectsProxySetJwtGroupRequest, ApiProjectsProxySetJwtGroupResponse, ApiProjectsProxySetPasswordGroupRequest, ApiProjectsProxySetPasswordGroupResponse, ApiProjectsProxySetIpGroupRequest, ApiProjectsProxySetIpGroupResponse, ApiProjectsProxySetTokenGroupRequest, ApiProjectsProxySetTokenGroupResponse, ApiProjectsProxySetGroupPermissionRequest, ApiProjectsProxySetGroupPermissionResponse, ApiProjectsProxyClearGroupPermissionsResponse, ApiProjectsProxyDeleteGroupPermissionResponse } from '../types.js';
+import type { ApiResponse, ApiProjectsProxyGetUsageResponse, ApiValidationError, ApiProjectsProxyGetPermissionsResponse, ApiProjectsProxySetPermissionsRequest, ApiProjectsProxySetPermissionsResponse, ApiProjectsProxyDeletePermissionsResponse, ApiProjectsProxyChangePermissionsRequest, ApiProjectsProxyChangePermissionsResponse, ApiProjectsProxySetDefaultRequest, ApiProjectsProxySetDefaultResponse, ApiProjectsProxyDeleteGroupResponse, ApiProjectsProxySetJwtGroupRequest, ApiProjectsProxySetJwtGroupResponse, ApiProjectsProxySetPasswordGroupRequest, ApiProjectsProxySetPasswordGroupResponse, ApiProjectsProxySetIpGroupRequest, ApiProjectsProxySetIpGroupResponse, ApiProjectsProxySetTokenGroupRequest, ApiProjectsProxySetTokenGroupResponse, ApiProjectsProxySetGroupPermissionRequest, ApiProjectsProxySetGroupPermissionResponse, ApiProjectsProxyClearGroupPermissionsResponse, ApiProjectsProxyDeleteGroupPermissionResponse } from '../types.js';
 import type { UpdateProjectProxyStateRequest, UpdateProjectProxyStateResponse } from '../types.internal.js';
 import type { FacadeWithout } from '../facade-types.js';
 import { facadeRefuse, facadeOptions } from '../facade-types.js';
@@ -401,7 +401,7 @@ export abstract class ProjectsProxyServiceBase {
    * Retrieve the complete proxy access control configuration for a project, including authentication groups, program permissions, and default policy.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
-  async getPermissions(id: string, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiProjectsProxyGetPermissionsResponse> {
+  async getPermissions(id: string, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiProjectsProxyGetPermissionsResponse & { etag?: string }> {
    const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Validate required parameter: id
    if (id === undefined || id === null) {
@@ -487,7 +487,8 @@ export abstract class ProjectsProxyServiceBase {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
-    return this.http.get<ApiProjectsProxyGetPermissionsResponse>(requestUrl, requestData);
+    requestData.answersEtag = true;
+    return this.http.get<ApiProjectsProxyGetPermissionsResponse & { etag?: string }>(requestUrl, requestData);
     
   }
 
@@ -714,6 +715,123 @@ export abstract class ProjectsProxyServiceBase {
     }
     requestData.answersJson = true;
     return this.http.delete<ApiProjectsProxyDeletePermissionsResponse>(requestUrl, requestData);
+    
+  }
+
+
+  /**
+   * Change several project groups in one write
+   *
+   * Add, replace and remove groups with all their programs and set the default, as one new version of the project's document: all of it is saved or nothing. Other groups, their credentials and enable_proxy stay and are never sent. Requires If-Match: file:v<N> (428 when absent, 412 when stale: read the document again and think the whole change through). Each computer of the project also has its own rules: GET /computers/{id}/proxy/permissions/effective says what applies there and when.
+   * @param options._realm - Realm host-scope override (subdomain routing only)
+   */
+  async changePermissions(id: string, data: ApiProjectsProxyChangePermissionsRequest, options: { ifMatch: string; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiProjectsProxyChangePermissionsResponse> {
+   const { ifMatch, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Validate required parameter: id
+   if (id === undefined || id === null) {
+     throw new ValidationError('id is required', 'id');
+   }
+   // Path parameter id reaches the URL through String(): refuse any other type than its own.
+   if (typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) {
+     throw new ValidationError('api.projects.proxy.changePermissions(id): expected string, got ' + (id === null ? 'null' : Array.isArray(id) ? 'array' : typeof id === 'number' ? 'number ' + id : typeof id), 'id');
+   }
+   // Runtime constraint validation for id
+   if (id !== undefined && id !== null) {
+     if (typeof id === 'string' && !new RegExp('^[0-9a-f]{24}$').test(id)) {
+       throw new ValidationError('id must match pattern: ^[0-9a-f]{24}$', 'id');
+     }
+   }
+   // Validate required parameter: data
+   if (data === undefined || data === null) {
+     throw new ValidationError('data is required', 'data');
+   }
+   // Validate required parameter: ifMatch
+   if (ifMatch === undefined || ifMatch === null) {
+     throw new ValidationError('ifMatch is required', 'ifMatch');
+   }
+   // Runtime constraint validation for ifMatch
+   if (ifMatch !== undefined && ifMatch !== null) {
+   }
+
+    // Build URL with realm support (host scope + optional operation override)
+    let requestUrl = this.buildRealmUrl(`/api/v1/projects/{id}/proxy/permissions/groups`, _realm, {
+      optional: true,
+      baseDomain: 'api.hoody.com',
+      subdomainPattern: '{realm}.api.hoody.com',
+      parameterName: 'realm_id',
+    });
+    // Replace path parameters
+    requestUrl = requestUrl.replace('{' + 'id' + '}', () => {
+      const v = String(id);
+      let d = v;
+      try { d = decodeURIComponent(v); } catch { /* malformed escape cannot decode to a dot segment */ }
+      // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+      if (v === '') {
+        throw new ValidationError('id must not be empty', 'id');
+      }
+      if (v === '.' || v === '..' || d === '.' || d === '..') {
+        throw new ValidationError('id must not be a "." or ".." path segment', 'id');
+      }
+      return encodeURIComponent(v);
+    });
+    const requestData: any = {};
+    requestData.body = data;
+    // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+    // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+    if (typeof data === 'string') requestData.jsonStringBody = true;
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (ifMatch !== undefined) {
+      requestData.headers['if-match'] = String(ifMatch);
+    }
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== undefined) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache !== undefined) {
+      requestData.cache = cache;
+    }
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
+    }
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    return this.http.patch<ApiProjectsProxyChangePermissionsResponse>(requestUrl, requestData);
     
   }
 

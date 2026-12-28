@@ -8,7 +8,7 @@
  */
 
 import { HttpClient } from '../http-client.js';
-import { ValidationError } from '../errors.js';
+import { ValidationError, refuseRetiredOptions } from '../errors.js';
 import { findRequestServiceIndex, serviceIndexConflict } from '../../lib/service-index-params.js';
 import type {
   ApiResponse,
@@ -144,8 +144,8 @@ export abstract class NotebooksServiceBase {
     if (misplaced.length > 0) {
       throw new ValidationError(
         misplaced.join(', ') + ': request option' + (misplaced.length > 1 ? 's' : '') + ' passed as URL template variables '
-        + '(projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: '
-        + '(..., undefined, { ' + misplaced.join(', ') + ' })',
+        + '(projectId, computerId, serviceIndex, serverName). Pass { ' + misplaced.join(', ') + ' } in the options argument of the method instead: '
+        + 'it stands directly after these variables, or before them when the method has options of its own.',
         misplaced[0],
       );
     }
@@ -392,11 +392,20 @@ export abstract class NotebooksServiceBase {
    *
    * Creates a new notebook with the given name, description, and avatar. Send the body as `application/json`, at most 10 MiB: a larger body is refused with 413, and a content type the server cannot parse with 415.
    */
-  async create(data: NotesNotebooksCreateRequest, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<NotesNotebooksCreateResponse> {
-   this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'notes.notebooks.create');
+  async create(data: NotesNotebooksCreateRequest, options?: { idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<NotesNotebooksCreateResponse> {
+   const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'notes.notebooks.create', [['XIdempotencyKey', 'idempotencyKey']]);
+   this._refuseTemplateVarsIn(options, 'options', 'notes.notebooks.create');
    // Validate required parameter: data
    if (data === undefined || data === null) {
      throw new ValidationError('data is required', 'data');
+   }
+   // Runtime constraint validation for idempotencyKey
+   if (idempotencyKey !== undefined && idempotencyKey !== null) {
+     if (typeof idempotencyKey === 'string' && idempotencyKey.length > 256) {
+       throw new ValidationError('idempotencyKey must be at most 256 characters', 'idempotencyKey');
+     }
    }
     const requestData: any = {};
     requestData.body = data;
@@ -408,49 +417,58 @@ export abstract class NotebooksServiceBase {
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (idempotencyKey !== undefined && idempotencyKey !== null) {
+      requestData.headers['X-Idempotency-Key'] = String(idempotencyKey);
+    }
+    // The server deduplicates on this header: a request that sends a key is retry-safe.
+    requestData.declaredIdempotencyKeyHeader = 'X-Idempotency-Key';
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
-    this._mergeCallHeaders(requestData, requestOptions?.headers);
-    if (requestOptions?.signal) {
-      requestData.signal = requestOptions.signal;
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
     }
-    if (requestOptions?.timeoutMs !== undefined) {
-      requestData.timeoutMs = requestOptions.timeoutMs;
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
     }
-    if (requestOptions?.retries !== undefined) {
-      requestData.retries = requestOptions.retries;
+    if (retries !== undefined) {
+      requestData.retries = retries;
     }
-    if (requestOptions?.retryDelayMs !== undefined) {
-      requestData.retryDelayMs = requestOptions.retryDelayMs;
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
     }
-    if (requestOptions?.retryOnStatuses !== undefined) {
-      requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
     }
-    if (requestOptions?.middlewareContext !== undefined) {
-      requestData.middlewareContext = requestOptions.middlewareContext;
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
     }
-    if (requestOptions?.authRetry !== undefined) {
-      requestData.authRetry = requestOptions.authRetry;
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
     }
-    if (requestOptions?.cache !== undefined) {
-      requestData.cache = requestOptions.cache;
+    if (cache !== undefined) {
+      requestData.cache = cache;
     }
-    if (requestOptions?.rawResponse !== undefined) {
-      requestData.rawResponse = requestOptions.rawResponse;
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
     }
-    if (requestOptions?.responseType !== undefined) {
-      requestData.responseType = requestOptions.responseType;
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
     }
-    if (requestOptions?.responseIsFinal === true) {
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
       requestData.responseIsFinal = true;
     }
-    if (requestOptions?.keyedInProgressWait !== undefined) {
-      requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
     }
-    if (requestOptions?.redactBodyKeys !== undefined) {
-      requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
     }
-    if (requestOptions?.maxResponseBytes !== undefined) {
-      requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.

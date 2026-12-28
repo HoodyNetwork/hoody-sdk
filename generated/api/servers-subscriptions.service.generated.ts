@@ -639,7 +639,7 @@ export abstract class ServersSubscriptionsServiceBase {
   /**
    * Buy a paid subserver (charges immediately)
    *
-   * Charges the first billing term (one month unless `term_months` names a longer term of the plan) from your wallet and starts delivering the subserver. Returns 202 with the operation to poll. Quote first and pass max_charge_cents; a retried request with the same idempotency_key returns the original operation without charging again. With `region` the subserver is placed in that region or the purchase is refused (409, nothing charged); without it Hoody chooses the region. A prepaid term is not refunded if you cancel: the subserver runs until paid_through.
+   * Charges the first billing term (one month unless `term_months` names a longer term of the plan) from your wallet and starts delivering the subserver. Returns 202 with the operation to poll. Quote first and pass max_charge_cents; a retried request with the same idempotency_key returns the original operation without charging again. With `region` the subserver is placed in that region or the purchase is refused (409, nothing charged); without it Hoody chooses the region. A prepaid term is not refunded if you cancel: the subserver runs until paid_through and one more day.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async buy(data: ApiServersSubscriptionsBuyRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiServersSubscriptionsBuyResponse> {
@@ -1938,7 +1938,7 @@ export abstract class ServersSubscriptionsServiceBase {
   /**
    * Choose the billing term of the next renewal
    *
-   * Sets the term (in calendar months) the next renewal bills, for example 12 to renew yearly or 1 to go back to monthly. Nothing is charged now and the subserver is not restarted: the current period runs to paid_through, then renews on the chosen term at its price then. Sending the current term cancels a scheduled switch. Monthly is always accepted; a longer term only while the plan sells it (409 BILLING_TERM_NOT_AVAILABLE). Active subscriptions only. Quote first with action=switch to see the renewal charge.
+   * Sets the term (in calendar months) the next renewal bills, for example 12 to renew yearly or 1 to go back to monthly. Nothing is charged now and the subserver is not restarted: the current period runs to paid_through, then renews on the chosen term at its price then. If the period has already ended (hold_stop_at is set) and auto-renew is on, the renewal is charged on the chosen term within about a minute, once the wallet covers it. If the wallet covers only one month, it renews for one month and the chosen term is dropped. Sending the current term cancels a scheduled switch. Monthly is always accepted; a longer term only while the plan sells it (409 BILLING_TERM_NOT_AVAILABLE). Active subscriptions only, and not while an upgrade to another plan is unfinished (409 SUBSERVER_DORMANT: try again when it is done, the price can be another one then). Quote first with action=switch to see the renewal charge.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async setBillingTerm(id: string, data: ApiServersSubscriptionsSetBillingTermRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiServersSubscriptionsSetBillingTermResponse> {
@@ -2040,7 +2040,7 @@ export abstract class ServersSubscriptionsServiceBase {
   /**
    * Cancel a paid subserver subscription
    *
-   * Turns auto-renew off. The subserver keeps running until paid_through, then goes on hold. No refund.
+   * Turns auto-renew off. The subserver keeps running until paid_through and one more day, then goes on hold. No refund.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async cancel(id: string, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiServersSubscriptionsCancelResponse> {
@@ -2134,7 +2134,7 @@ export abstract class ServersSubscriptionsServiceBase {
   /**
    * Turn auto-renew on or off
    *
-   * Turn auto-renew on or off
+   * On: the wallet is charged at the end of each paid period. Off: the computers are stopped one day after the current period ends. This call itself charges nothing. If the period has already ended and hold_stop_at is set, turning it on renews the subscription: the renewal is charged within about a minute if the wallet covers it.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   protected async __setSubserverSubscriptionAutoRenew(id: string, data: SetSubserverSubscriptionAutoRenewRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<SetSubserverSubscriptionAutoRenewResponse> {

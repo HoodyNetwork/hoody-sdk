@@ -140,8 +140,8 @@ export abstract class FeedsMapServiceBase {
     if (misplaced.length > 0) {
       throw new ValidationError(
         misplaced.join(', ') + ': request option' + (misplaced.length > 1 ? 's' : '') + ' passed as URL template variables '
-        + '(projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: '
-        + '(..., undefined, { ' + misplaced.join(', ') + ' })',
+        + '(projectId, computerId, serviceIndex, serverName). Pass { ' + misplaced.join(', ') + ' } in the options argument of the method instead: '
+        + 'it stands directly after these variables, or before them when the method has options of its own.',
         misplaced[0],
       );
     }
@@ -557,9 +557,9 @@ export abstract class FeedsMapServiceBase {
 
 
   /**
-   * Take back an answer given for you.
+   * Take back an answer given for you, or something told directly.
    *
-   * Undoes one answer that was given for you: the place is open again, and its question comes as a card. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+   * Undoes one answer that was given for you: the place is open again, and its question comes as a card. With a place from told_directly of the Feed it takes back what you told the Bot with POST /api/v1/agent/feeds/{feed}/direction/tell, however long ago: the place leaves the map, and the Bot hears that it does not hold any more. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
    */
   async reopen(feed: string, place: string, options?: { agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentFeedsMapReopenResponse> {
    const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

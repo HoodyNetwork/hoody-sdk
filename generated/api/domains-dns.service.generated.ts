@@ -357,7 +357,7 @@ export abstract class DomainsDnsServiceBase {
    *
    * Every DNS record of the domain: yours, and the ones Hoody keeps for pointing the domain at a computer or for mail (`managed_by`), which cannot be changed here. The list is complete (no paging) and comes with `zone_version` and `etag` read at the same moment; send that etag as If-Match when you change records. Record names are relative to the domain (`@` is the domain itself). `ttl` is the TTL the record is served with: its own where the domain's `dns.ttl_editable` is true, else the one TTL its DNS serves (null when that is not known). The records Hoody keeps for `point` (`managed_by: "point"`) are listed with your own nameservers too: Hoody does not serve them then, and they are the records to create at your DNS provider. An auth token needs domains.read.
    */
-  async list(domain: string, options?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiDomainsDnsListResponse> {
+  async list(domain: string, options?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiDomainsDnsListResponse & { etag?: string }> {
    const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Validate required parameter: domain
    if (domain === undefined || domain === null) {
@@ -440,7 +440,8 @@ export abstract class DomainsDnsServiceBase {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
-    return this.http.get<ApiDomainsDnsListResponse>(requestUrl, requestData);
+    requestData.answersEtag = true;
+    return this.http.get<ApiDomainsDnsListResponse & { etag?: string }>(requestUrl, requestData);
     
   }
 
@@ -672,7 +673,7 @@ export abstract class DomainsDnsServiceBase {
    *
    * One DNS record of the domain, with `etag`: the etag of the record set (zone:v<N>) it was read at, to send as If-Match when you change the record. The ETag header carries it too. An auth token needs domains.read.
    */
-  async get(domain: string, recordId: string, options?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiDomainsDnsGetResponse> {
+  async get(domain: string, recordId: string, options?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiDomainsDnsGetResponse & { etag?: string }> {
    const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Validate required parameter: domain
    if (domain === undefined || domain === null) {
@@ -782,7 +783,8 @@ export abstract class DomainsDnsServiceBase {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
-    return this.http.get<ApiDomainsDnsGetResponse>(requestUrl, requestData);
+    requestData.answersEtag = true;
+    return this.http.get<ApiDomainsDnsGetResponse & { etag?: string }>(requestUrl, requestData);
     
   }
 

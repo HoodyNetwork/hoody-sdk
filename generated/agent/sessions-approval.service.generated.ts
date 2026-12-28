@@ -142,8 +142,8 @@ export abstract class SessionsApprovalServiceBase {
     if (misplaced.length > 0) {
       throw new ValidationError(
         misplaced.join(', ') + ': request option' + (misplaced.length > 1 ? 's' : '') + ' passed as URL template variables '
-        + '(projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: '
-        + '(..., undefined, { ' + misplaced.join(', ') + ' })',
+        + '(projectId, computerId, serviceIndex, serverName). Pass { ' + misplaced.join(', ') + ' } in the options argument of the method instead: '
+        + 'it stands directly after these variables, or before them when the method has options of its own.',
         misplaced[0],
       );
     }
@@ -325,7 +325,7 @@ export abstract class SessionsApprovalServiceBase {
    *
    * Returns the session's effective approval policy (mode default|always, the monotonic lock, the revision), the waiver posture (yolo, auto_write, auto_dir_access, backend_auto_approving), the session permission rules, and the approver lease state. The event.permission_rules frames pushed on the stream are snapshots of the SAME rule set: each one states what the rules are at that moment, and each follows a successful durable write (a write whose commit fails rolls back and broadcasts nothing), so a client converges on the frame's contents rather than on having asked for a change. The response ETag is the revision ("<revision>"); send it as If-Match on PUT. Works for a live or persisted session. Cache-Control: no-store.
    */
-  async get(id: string, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentSessionsApprovalGetResponse> {
+  async get(id: string, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentSessionsApprovalGetResponse & { etag?: string }> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'agent.sessions.approval.get', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
@@ -434,9 +434,10 @@ export abstract class SessionsApprovalServiceBase {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
+    requestData.answersEtag = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
-    return this.http.get<AgentSessionsApprovalGetResponse>(requestUrl, requestData);
+    return this.http.get<AgentSessionsApprovalGetResponse & { etag?: string }>(requestUrl, requestData);
     
   }
 

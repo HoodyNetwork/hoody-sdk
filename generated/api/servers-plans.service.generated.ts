@@ -333,7 +333,7 @@ export abstract class ServersPlansServiceBase {
   /**
    * List subserver plans available to you
    *
-   * Paid subserver plans you can buy: the public ones plus plans offered only to signed-in users. Texts are translated per field with an English fallback. An auth token needs the financial.server_rental.view_marketplace permission.
+   * Paid subserver plans you can buy: the public ones plus plans offered only to signed-in users. With a discount code in your account a plan shows its reduced price (`sale`). Texts are translated per field with an English fallback. An auth token needs the financial.server_rental.view_marketplace permission.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async list(options?: { locale?: string; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiServersPlansListResponse> {

@@ -135,8 +135,8 @@ export abstract class CrontabsServiceBase {
     if (misplaced.length > 0) {
       throw new ValidationError(
         misplaced.join(', ') + ': request option' + (misplaced.length > 1 ? 's' : '') + ' passed as URL template variables '
-        + '(projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: '
-        + '(..., undefined, { ' + misplaced.join(', ') + ' })',
+        + '(projectId, computerId, serviceIndex, serverName). Pass { ' + misplaced.join(', ') + ' } in the options argument of the method instead: '
+        + 'it stands directly after these variables, or before them when the method has options of its own.',
         misplaced[0],
       );
     }
@@ -682,7 +682,7 @@ export abstract class CrontabsServiceBase {
    *
    * Returns the user's crontab text and its ETag.
    */
-  async get(user: string, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<CronCrontabsGetResponse> {
+  async get(user: string, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<CronCrontabsGetResponse & { etag?: string }> {
    this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'cron.crontabs.get');
    // Validate required parameter: user
    if (user === undefined || user === null) {
@@ -760,9 +760,10 @@ export abstract class CrontabsServiceBase {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
     requestData.answersJson = true;
+    requestData.answersEtag = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
-    return this.http.get<CronCrontabsGetResponse>(requestUrl, requestData);
+    return this.http.get<CronCrontabsGetResponse & { etag?: string }>(requestUrl, requestData);
     
   }
 

@@ -14,6 +14,8 @@ import type {
   ApiResponse,
   NotesNodesListRecentResponse,
   NotesApiError,
+  NotesNodesSearchResponse,
+  NotesNodesGetTreeResponse,
   NotesNodesListResponse,
   NotesNodesCreateRequest,
   NotesNodesCreateResponse,
@@ -22,7 +24,10 @@ import type {
   NotesNodesUpdateRequest,
   NotesNodesUpdateResponse,
   NotesNodesDeleteResponse,
+  NotesNodesMoveRequest,
+  NotesNodesMoveResponse,
   NotesNodesListChildrenResponse,
+  NotesNodesListLinksResponse,
   NotesNodesMarkSeenRequest,
   NotesNodesMarkSeenResponse,
   NotesNodesMarkOpenedRequest,
@@ -151,8 +156,8 @@ export abstract class NodesServiceBase {
     if (misplaced.length > 0) {
       throw new ValidationError(
         misplaced.join(', ') + ': request option' + (misplaced.length > 1 ? 's' : '') + ' passed as URL template variables '
-        + '(projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: '
-        + '(..., undefined, { ' + misplaced.join(', ') + ' })',
+        + '(projectId, computerId, serviceIndex, serverName). Pass { ' + misplaced.join(', ') + ' } in the options argument of the method instead: '
+        + 'it stands directly after these variables, or before them when the method has options of its own.',
         misplaced[0],
       );
     }
@@ -332,10 +337,10 @@ export abstract class NodesServiceBase {
   /**
    * List recently changed pages
    *
-   * Returns the pages of the notebook whose title or text changed most recently, newest first, with where a new page can be added. Only notebook owners and admins can call it; anyone else gets 403 `forbidden`. At most two run at once: another call gets 503 `notes_busy` with `Retry-After` at once, without waiting. The answer can be `partial` on a notebook with a lot of recent activity.
+   * Returns the pages of the notebook whose title or text changed most recently, newest first, with where a new page can be added. Every member can call it and gets the pages they can open. With `since`, only pages changed from then on. At most two run at once: another call gets 503 `notes_busy` with `Retry-After` at once, without waiting. The answer can be `partial` on a notebook with a lot of recent activity.
    */
-  async listRecent(notebookId: string, options?: { limit?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<NotesNodesListRecentResponse> {
-   const { limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async listRecent(notebookId: string, options?: { limit?: number; since?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<NotesNodesListRecentResponse> {
+   const { limit, since, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'notes.nodes.listRecent');
    // Validate required parameter: notebookId
    if (notebookId === undefined || notebookId === null) {
@@ -362,9 +367,15 @@ export abstract class NodesServiceBase {
      if (limit < 1) {
        throw new ValidationError('limit must be >= 1', 'limit');
      }
-     if (limit > 20) {
-       throw new ValidationError('limit must be <= 20', 'limit');
+     if (limit > 100) {
+       throw new ValidationError('limit must be <= 100', 'limit');
      }
+     }
+   }
+   // Runtime constraint validation for since
+   if (since !== undefined && since !== null) {
+     if (typeof since === 'string' && !new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$').test(since)) {
+       throw new ValidationError('since must match pattern: ^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$', 'since');
      }
    }
     const requestData: any = {};
@@ -372,6 +383,9 @@ export abstract class NodesServiceBase {
     requestData.query = {};
     if (limit !== undefined) {
       requestData.query['limit'] = limit;
+    }
+    if (since !== undefined) {
+      requestData.query['since'] = since;
     }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
@@ -442,6 +456,550 @@ export abstract class NodesServiceBase {
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<NotesNodesListRecentResponse>(requestUrl, requestData);
+    
+  }
+
+
+  /**
+   * Search a notebook
+   *
+   * Finds pages, table entries, comments, and the names of tables, folders, files, channels and sections. Every word of `q` must occur, in any order, also inside longer words. Words in double quotes must stand together. Upper and lower case and accents make no difference; every other character is taken as it is. Hits in the name come first, then the last changed. Only what the caller can open is found. Chat messages are not searched. Following `nextCursor` to the end gives every hit once, as long as nothing changes meanwhile. An entry that is edited, moved, or opened to the caller after the first call can be missing or come twice. The order holds within one answer; when an answer is `partial`, a later one can hold better hits.
+   */
+  async search(notebookId: string, options: { q: string; type?: "page" | "record" | "comment" | "database" | "folder" | "file" | "channel" | "section"; limit?: number; cursor?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<NotesNodesSearchResponse> {
+   const { q, type, limit, cursor, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   this._refuseTemplateVarsIn(options, 'options', 'notes.nodes.search');
+   // Validate required parameter: notebookId
+   if (notebookId === undefined || notebookId === null) {
+     throw new ValidationError('notebookId is required', 'notebookId');
+   }
+   // Path parameter notebookId reaches the URL through String(): refuse any other type than its own.
+   if (typeof notebookId !== 'string' && (typeof notebookId !== 'number' || !Number.isFinite(notebookId))) {
+     throw new ValidationError('notes.nodes.search(notebookId): expected string, got ' + (notebookId === null ? 'null' : Array.isArray(notebookId) ? 'array' : typeof notebookId === 'number' ? 'number ' + notebookId : typeof notebookId), 'notebookId');
+   }
+   // Runtime constraint validation for notebookId
+   if (notebookId !== undefined && notebookId !== null) {
+   }
+   // Validate required parameter: q
+   if (q === undefined || q === null) {
+     throw new ValidationError('q is required', 'q');
+   }
+   // Runtime constraint validation for q
+   if (q !== undefined && q !== null) {
+     if (typeof q === 'string' && q.length < 1) {
+       throw new ValidationError('q must be at least 1 characters', 'q');
+     }
+     if (typeof q === 'string' && q.length > 200) {
+       throw new ValidationError('q must be at most 200 characters', 'q');
+     }
+   }
+   // Runtime constraint validation for type
+   if (type !== undefined && type !== null) {
+     if (!['page', 'record', 'comment', 'database', 'folder', 'file', 'channel', 'section'].includes(type)) {
+       throw new ValidationError('type must be one of: page, record, comment, database, folder, file, channel, section', 'type');
+     }
+   }
+   // Runtime constraint validation for limit
+   if (limit !== undefined && limit !== null) {
+     // An integer written as a string ('42', an id read back from a response or a CLI argument)
+     // is the same value on the wire: it is checked as the integer it names.
+     const __named: unknown = typeof limit === 'string' && /^-?\d+$/.test(limit) ? Number(limit) : limit;
+     // Checked under the parameter's own name, shadowed by the number for this block.
+     {
+     const limit: unknown = __named;
+     if (typeof limit !== 'number' || !Number.isFinite(limit) || !Number.isInteger(limit)) {
+       throw new ValidationError('limit must be an integer', 'limit');
+     }
+     if (limit < 1) {
+       throw new ValidationError('limit must be >= 1', 'limit');
+     }
+     if (limit > 50) {
+       throw new ValidationError('limit must be <= 50', 'limit');
+     }
+     }
+   }
+   // Runtime constraint validation for cursor
+   if (cursor !== undefined && cursor !== null) {
+   }
+    const requestData: any = {};
+    // Build query params, filtering out undefined values (allows proxy auto-population)
+    requestData.query = {};
+    if (q !== undefined) {
+      requestData.query['q'] = q;
+    }
+    if (type !== undefined) {
+      requestData.query['type'] = type;
+    }
+    if (limit !== undefined) {
+      requestData.query['limit'] = limit;
+    }
+    if (cursor !== undefined) {
+      requestData.query['cursor'] = cursor;
+    }
+
+    // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+    // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+    // the query or the body, picks the host.
+    let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/search`, _templateVars || {}, requestData.query, { 'notebookId': notebookId });
+    // Replace path parameters
+    requestUrl = requestUrl.replace('{' + 'notebookId' + '}', () => {
+      const v = String(notebookId);
+      let d = v;
+      try { d = decodeURIComponent(v); } catch { /* malformed escape cannot decode to a dot segment */ }
+      // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+      if (v === '') {
+        throw new ValidationError('notebookId must not be empty', 'notebookId');
+      }
+      if (v === '.' || v === '..' || d === '.' || d === '..') {
+        throw new ValidationError('notebookId must not be a "." or ".." path segment', 'notebookId');
+      }
+      return encodeURIComponent(v);
+    });
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== undefined) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache !== undefined) {
+      requestData.cache = cache;
+    }
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
+    }
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    // Another party's body: `data` is that body, never unwrapped as an envelope.
+    requestData.bodyAsData = true;
+    return this.http.get<NotesNodesSearchResponse>(requestUrl, requestData);
+    
+  }
+
+  /**
+   * Async iterator helper for paginated operation search.
+   * Advances option `cursor` (cursor); starts where the caller's arguments say.
+   */
+  async *searchIterator(
+    ...args: Parameters<NodesServiceBase['search']>
+  ): AsyncGenerator<(NonNullable<NotesNodesSearchResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends { items?: infer T1 } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown), void, unknown> {
+    this._refuseTemplateVarsIn(args[1], 'options', 'notes.nodes.searchIterator');
+    const paginationType = 'cursor';
+    const advanceMode = 'cursor' as 'page' | 'offset' | 'cursor' | 'single';
+    const itemsPath = 'data.items';
+    const itemsFallbackPath: string | null = null;
+    const totalPath: string | null = null;
+    const nextCursorPath: string | null = 'data.nextCursor';
+    const hasMorePath: string | null = null;
+    const advanceSlot = { kind: 'options', index: 1, key: 'cursor' } as { kind: 'options' | 'body'; index: number; key: string } | null;
+    const limitSlot = { kind: 'options', index: 1, key: 'limit' } as { kind: 'options' | 'body'; index: number; key: string } | null;
+    const defaultLimit = 20 as number | null;
+    const maxPages = 1000;
+
+    const requestArgs = [...args] as unknown[];
+    const readSlot = (slot: { index: number; key: string }): unknown => {
+      const holder = requestArgs[slot.index];
+      return holder && typeof holder === 'object' && !Array.isArray(holder)
+        ? (holder as Record<string, unknown>)[slot.key]
+        : undefined;
+    };
+    const writeSlot = (slot: { index: number; key: string }, value: unknown): void => {
+      const holder = requestArgs[slot.index];
+      const copy: Record<string, unknown> = {};
+      if (holder && typeof holder === 'object' && !Array.isArray(holder)) {
+        const seen = new Set<string>();
+        for (let level: object | null = holder; level !== null && level !== Object.prototype; level = Object.getPrototypeOf(level)) {
+          for (const key of Object.getOwnPropertyNames(level)) {
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const value = (holder as Record<string, unknown>)[key];
+            if (value === undefined) continue;
+            if (typeof value === 'function' && Object.getOwnPropertyDescriptor(level, key)?.enumerable !== true) continue;
+            copy[key] = value;
+          }
+        }
+      }
+      if (value === undefined) delete copy[slot.key];
+      else copy[slot.key] = value;
+      requestArgs[slot.index] = copy;
+    };
+    const asCount = (value: unknown): number | undefined => {
+      if (typeof value === 'number' && Number.isFinite(value)) return value;
+      if (typeof value === 'string' && /^\d+$/.test(value.trim())) return Number(value.trim());
+      return undefined;
+    };
+
+    // Start where the caller asked: their page / offset / cursor, else the first page.
+    const initialAdvance = advanceSlot === null ? undefined : readSlot(advanceSlot);
+    let position = advanceMode === 'page'
+      ? (asCount(initialAdvance) ?? 1)
+      : (asCount(initialAdvance) ?? 0);
+    // A cursor is an opaque string OR a number (for example `after_id` / `next_after_id`); it is sent
+    // back exactly as the caller or the server gave it, so its type always matches the parameter.
+    const isCursor = (value: unknown): value is string | number =>
+      (typeof value === 'string' && value.length > 0) || (typeof value === 'number' && Number.isFinite(value));
+    let cursor: string | number | undefined = advanceMode === 'cursor' && isCursor(initialAdvance)
+      ? initialAdvance
+      : undefined;
+    if (limitSlot !== null && defaultLimit !== null && readSlot(limitSlot) === undefined) {
+      writeSlot(limitSlot, defaultLimit);
+    }
+    const startPosition = position;
+    const startCursor = cursor;
+    let firstPageLength: number | undefined;
+    // The page size the server reports it served (for example pagination.limit, after the server's own clamp), read
+    // from the first page. Only a page walk needs it: it is the size of the pages before the start.
+    const sizePaths = limitSlot === null || advanceMode !== 'page'
+      ? []
+      : ['', 'meta.', 'pagination.', 'data.', 'data.meta.', 'data.pagination.'].map((prefix) => prefix + limitSlot.key);
+    let reportedSize: number | undefined;
+    let fetchedCount = 0;
+    // Where a server echoes the position it served, two equal echoes mean it ignored the move.
+    const echoPaths = advanceSlot === null || advanceMode === 'cursor'
+      ? []
+      : ['', 'meta.', 'pagination.', 'data.', 'data.meta.', 'data.pagination.'].map((prefix) => prefix + advanceSlot.key);
+    let previousEcho: number | undefined;
+    let previousIdentities: string | undefined;
+    // A total can shrink mid-walk (rows already read deleted); rows beyond the LARGEST one seen are the evidence.
+    let largestTotal: number | undefined;
+    // Only a walk from the very first row can hold `total` to an exact count.
+    const fromFirstRow = advanceMode === 'cursor' ? startCursor === undefined : advanceMode === 'page' ? startPosition <= 1 : startPosition === 0;
+
+    for (let pageCount = 1; ; pageCount += 1) {
+      if (pageCount > maxPages) {
+        throw new Error(`searchIterator: stopped after ${maxPages} pages without reaching the end of the collection (paginationType ${paginationType}); narrow the request or page manually.`);
+      }
+      // Honour a caller AbortSignal between pages; it may sit in any trailing argument.
+      for (const maybeOpts of requestArgs) {
+        const sig = (maybeOpts as { signal?: AbortSignal } | null | undefined)?.signal;
+        if (sig && sig.aborted) {
+          const reason = (sig as { reason?: unknown }).reason;
+          throw reason instanceof Error
+            ? reason
+            : new Error('Paginator aborted before fetching next page.');
+        }
+      }
+
+      if (advanceSlot !== null) {
+        writeSlot(advanceSlot, advanceMode === 'cursor' ? cursor : position);
+      }
+
+      const response = await this.search(...(requestArgs as Parameters<NodesServiceBase['search']>));
+      let items = this.getPathValue(response, itemsPath);
+      if (!Array.isArray(items) && itemsFallbackPath !== null) {
+        const fallback = this.getPathValue(response, itemsFallbackPath);
+        if (Array.isArray(fallback)) items = fallback;
+      }
+      if (items !== undefined && items !== null && !Array.isArray(items)) {
+        throw new Error(`searchIterator: the response field "${itemsPath}" is not a list, so this response is not a page of items.`);
+      }
+      const pageItems = (Array.isArray(items) ? items : []) as (NonNullable<NotesNodesSearchResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends { items?: infer T1 } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[];
+
+      const total = totalPath === null ? undefined : this.getPathValue(response, totalPath);
+      if (advanceMode === 'single' && typeof total === 'number' && Number.isFinite(total) && pageItems.length < total) {
+        throw new Error(`searchIterator: the response holds ${pageItems.length} of ${total} items and the operation has no page, offset or cursor parameter to fetch the rest.`);
+      }
+
+      const totalCount = typeof total === 'number' && Number.isFinite(total) ? total : undefined;
+      if (totalCount !== undefined) largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
+
+      if (pageItems.length === 0) {
+        // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+        // window (by access, or by a status) may return none of them together with a cursor past the window.
+        // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+        if (advanceMode === 'cursor' && nextCursorPath !== null) {
+          const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+          const emptyNext = this.getPathValue(response, nextCursorPath);
+          const moved = isCursor(emptyNext) && emptyNext !== cursor;
+          if (emptyHasMore === true && !moved) {
+            throw new Error(`searchIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+          }
+          if (moved && emptyHasMore !== false) {
+            cursor = emptyNext as string | number;
+            continue;
+          }
+        }
+        // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
+        // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
+        // (a list may count the rows of a join), so there an empty page simply ends the walk.
+        if (advanceMode === 'cursor' && fromFirstRow && totalCount !== undefined && fetchedCount < totalCount) {
+          throw new Error(`searchIterator: the server returned an empty page but reports ${totalCount} items and only ${fetchedCount} have been returned.`);
+        }
+        return;
+      }
+
+      // Non-progress. A server that reports the position it served and reports the same one twice
+      // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
+      // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+      // collection may repeat ids across a second key (notification ids can repeat across displays),
+      // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
+      // legitimately be equal, and fall back to `total` and the page cap.
+      let echo: number | undefined;
+      for (const echoPath of echoPaths) {
+        echo = asCount(this.getPathValue(response, echoPath));
+        if (echo !== undefined) break;
+      }
+      if (echo !== undefined && previousEcho !== undefined && echo === previousEcho) {
+        throw new Error(`searchIterator: the server answered ${advanceSlot!.key} ${echo} twice, so it does not honour ${advanceSlot!.key}; stopping instead of returning duplicates.`);
+      }
+      previousEcho = echo;
+      const ids = pageItems.map((item) => (item !== null && typeof item === 'object' ? (item as { id?: unknown }).id : undefined));
+      const identities = advanceMode !== 'single' && ids.length >= 2
+        && ids.every((id) => typeof id === 'string' || typeof id === 'number')
+        && new Set(ids).size === ids.length
+        ? JSON.stringify(pageItems)
+        : undefined;
+      if (echo === undefined && identities !== undefined && identities === previousIdentities) {
+        throw new Error(`searchIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? 'the page parameter' : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
+      }
+      previousIdentities = identities;
+
+      fetchedCount += pageItems.length;
+      if (advanceMode !== 'single' && fromFirstRow && largestTotal !== undefined && fetchedCount > largestTotal) {
+        throw new Error(`searchIterator: the server has returned ${fetchedCount} rows but has reported at most ${largestTotal}, so it is not advancing through the collection.`);
+      }
+      if (firstPageLength === undefined) {
+        firstPageLength = pageItems.length;
+        for (const sizePath of sizePaths) {
+          const size = asCount(this.getPathValue(response, sizePath));
+          if (size !== undefined && size > 0) {
+            reportedSize = size;
+            break;
+          }
+        }
+      }
+      for (const item of pageItems) {
+        yield item;
+      }
+
+      if (advanceMode === 'single') return;
+
+      const hasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+      const nextCursor = nextCursorPath === null ? undefined : this.getPathValue(response, nextCursorPath);
+      let hasNext: boolean;
+      if (typeof hasMore === 'boolean') {
+        hasNext = hasMore;
+      } else if (advanceMode === 'cursor') {
+        hasNext = isCursor(nextCursor);
+        // From the first page, `total` counts exactly what this walk should yield.
+        if (!hasNext && startCursor === undefined && typeof total === 'number' && Number.isFinite(total) && fetchedCount < total) {
+          throw new Error(`searchIterator: the response carries no cursor at "${nextCursorPath}" but reports ${total} items and only ${fetchedCount} have been returned.`);
+        }
+      } else if (typeof total === 'number' && Number.isFinite(total)) {
+        // Items before the caller's starting point count toward `total` too, at the size of the pages
+        // the server served. A size it reports is that size. Without one, the first page served is the
+        // only evidence, and it is a LOWER bound: every page before it was full, and it is at most full.
+        // A short one is ambiguous (the last page at the requested size, or a page the server clamped;
+        // `(start - 1) * requested + length === total` does not tell them apart), so it is never read as
+        // the end: the walk goes on until the rows collected reach `total` or an empty page ends it.
+        const servedSize = reportedSize ?? firstPageLength ?? 0;
+        const skipped = advanceMode === 'page'
+          ? (startPosition - 1) * servedSize
+          : startPosition;
+        hasNext = skipped + fetchedCount < total;
+      } else {
+        hasNext = true;
+      }
+      if (!hasNext) return;
+
+      if (advanceMode === 'cursor') {
+        if (!isCursor(nextCursor) || nextCursor === cursor) {
+          throw new Error(`searchIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+        }
+        cursor = nextCursor;
+      } else {
+        position += advanceMode === 'page' ? 1 : pageItems.length;
+      }
+    }
+  }
+
+  /**
+   * Fetch every item across all pages for operation search, as one array.
+   * Use searchIterator to read page by page.
+   */
+  async searchAll(
+    ...args: Parameters<NodesServiceBase['search']>
+  ): Promise<(NonNullable<NotesNodesSearchResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends { items?: infer T1 } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]> {
+    this._refuseTemplateVarsIn(args[1], 'options', 'notes.nodes.searchAll');
+    const items: (NonNullable<NotesNodesSearchResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends { items?: infer T1 } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[] = [];
+    for await (const item of this.searchIterator(...args)) {
+      items.push(item);
+    }
+    return items;
+  }
+
+  /**
+   * List the tree of a notebook
+   *
+   * Returns sections, pages, folders, tables, files and channels as one list in the order of the sidebar, each followed by what is under it. Only what the caller can open is listed. Table entries and messages are not: use the records and node lists for them.
+   */
+  async getTree(notebookId: string, options?: { depth?: number; parentId?: string; limit?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<NotesNodesGetTreeResponse> {
+   const { depth, parentId, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   this._refuseTemplateVarsIn(options, 'options', 'notes.nodes.getTree');
+   // Validate required parameter: notebookId
+   if (notebookId === undefined || notebookId === null) {
+     throw new ValidationError('notebookId is required', 'notebookId');
+   }
+   // Path parameter notebookId reaches the URL through String(): refuse any other type than its own.
+   if (typeof notebookId !== 'string' && (typeof notebookId !== 'number' || !Number.isFinite(notebookId))) {
+     throw new ValidationError('notes.nodes.getTree(notebookId): expected string, got ' + (notebookId === null ? 'null' : Array.isArray(notebookId) ? 'array' : typeof notebookId === 'number' ? 'number ' + notebookId : typeof notebookId), 'notebookId');
+   }
+   // Runtime constraint validation for notebookId
+   if (notebookId !== undefined && notebookId !== null) {
+   }
+   // Runtime constraint validation for depth
+   if (depth !== undefined && depth !== null) {
+     // An integer written as a string ('42', an id read back from a response or a CLI argument)
+     // is the same value on the wire: it is checked as the integer it names.
+     const __named: unknown = typeof depth === 'string' && /^-?\d+$/.test(depth) ? Number(depth) : depth;
+     // Checked under the parameter's own name, shadowed by the number for this block.
+     {
+     const depth: unknown = __named;
+     if (typeof depth !== 'number' || !Number.isFinite(depth) || !Number.isInteger(depth)) {
+       throw new ValidationError('depth must be an integer', 'depth');
+     }
+     if (depth < 1) {
+       throw new ValidationError('depth must be >= 1', 'depth');
+     }
+     if (depth > 20) {
+       throw new ValidationError('depth must be <= 20', 'depth');
+     }
+     }
+   }
+   // Runtime constraint validation for parentId
+   if (parentId !== undefined && parentId !== null) {
+   }
+   // Runtime constraint validation for limit
+   if (limit !== undefined && limit !== null) {
+     // An integer written as a string ('42', an id read back from a response or a CLI argument)
+     // is the same value on the wire: it is checked as the integer it names.
+     const __named: unknown = typeof limit === 'string' && /^-?\d+$/.test(limit) ? Number(limit) : limit;
+     // Checked under the parameter's own name, shadowed by the number for this block.
+     {
+     const limit: unknown = __named;
+     if (typeof limit !== 'number' || !Number.isFinite(limit) || !Number.isInteger(limit)) {
+       throw new ValidationError('limit must be an integer', 'limit');
+     }
+     if (limit < 1) {
+       throw new ValidationError('limit must be >= 1', 'limit');
+     }
+     if (limit > 2000) {
+       throw new ValidationError('limit must be <= 2000', 'limit');
+     }
+     }
+   }
+    const requestData: any = {};
+    // Build query params, filtering out undefined values (allows proxy auto-population)
+    requestData.query = {};
+    if (depth !== undefined) {
+      requestData.query['depth'] = depth;
+    }
+    if (parentId !== undefined) {
+      requestData.query['parentId'] = parentId;
+    }
+    if (limit !== undefined) {
+      requestData.query['limit'] = limit;
+    }
+
+    // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+    // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+    // the query or the body, picks the host.
+    let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/tree`, _templateVars || {}, requestData.query, { 'notebookId': notebookId });
+    // Replace path parameters
+    requestUrl = requestUrl.replace('{' + 'notebookId' + '}', () => {
+      const v = String(notebookId);
+      let d = v;
+      try { d = decodeURIComponent(v); } catch { /* malformed escape cannot decode to a dot segment */ }
+      // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+      if (v === '') {
+        throw new ValidationError('notebookId must not be empty', 'notebookId');
+      }
+      if (v === '.' || v === '..' || d === '.' || d === '..') {
+        throw new ValidationError('notebookId must not be a "." or ".." path segment', 'notebookId');
+      }
+      return encodeURIComponent(v);
+    });
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== undefined) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache !== undefined) {
+      requestData.cache = cache;
+    }
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
+    }
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    // Another party's body: `data` is that body, never unwrapped as an envelope.
+    requestData.bodyAsData = true;
+    return this.http.get<NotesNodesGetTreeResponse>(requestUrl, requestData);
     
   }
 
@@ -1326,7 +1884,7 @@ export abstract class NodesServiceBase {
   /**
    * Delete a node
    *
-   * Permanently deletes a node and its associated data (documents, files, reactions).
+   * Deletes a node with everything below it. A page, folder, database, record or file goes to the trash and can be restored for 30 days (`POST /notebooks/{notebookId}/trash/{nodeId}/restore`). A section, channel, message or database view is deleted for good, with everything in it, and so is a file whose upload is not finished. The answer says in `trashed` which of the two happened.
    */
   async delete(notebookId: string, nodeId: string, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<NotesNodesDeleteResponse> {
    this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'notes.nodes.delete');
@@ -1433,6 +1991,146 @@ export abstract class NodesServiceBase {
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.delete<NotesNodesDeleteResponse>(requestUrl, requestData);
+    
+  }
+
+
+  /**
+   * Move a node
+   *
+   * Puts a page, folder or database into a section, page or folder, or a file into a page or folder, with everything below it. All ids stay the same. It needs the right to change the node and to add one at the new place; into another section or channel, or out of a channel, also the right to delete it where it is. A folder or page that holds a channel with threads stays in its section, and does not go into or out of another channel there: `409` with code `threads_stay`. Who can read it follows from the new place: `gainedReaders` and `lostReaders` name the members for whom that changes. Send `dryRun` to learn this without moving it. In a section, `before` or `after` gives the position; without them it goes to the end, or stays where it is when it is in that section already. Pages and folders keep no order of their own. To undo a move, send `previous` of its answer, and as `fromParentId` the place it was moved to.
+   */
+  async move(notebookId: string, nodeId: string, data: NotesNodesMoveRequest, options?: { idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<NotesNodesMoveResponse> {
+   const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'notes.nodes.move', [['XIdempotencyKey', 'idempotencyKey']]);
+   this._refuseTemplateVarsIn(options, 'options', 'notes.nodes.move');
+   // Validate required parameter: notebookId
+   if (notebookId === undefined || notebookId === null) {
+     throw new ValidationError('notebookId is required', 'notebookId');
+   }
+   // Path parameter notebookId reaches the URL through String(): refuse any other type than its own.
+   if (typeof notebookId !== 'string' && (typeof notebookId !== 'number' || !Number.isFinite(notebookId))) {
+     throw new ValidationError('notes.nodes.move(notebookId): expected string, got ' + (notebookId === null ? 'null' : Array.isArray(notebookId) ? 'array' : typeof notebookId === 'number' ? 'number ' + notebookId : typeof notebookId), 'notebookId');
+   }
+   // Runtime constraint validation for notebookId
+   if (notebookId !== undefined && notebookId !== null) {
+   }
+   // Validate required parameter: nodeId
+   if (nodeId === undefined || nodeId === null) {
+     throw new ValidationError('nodeId is required', 'nodeId');
+   }
+   // Path parameter nodeId reaches the URL through String(): refuse any other type than its own.
+   if (typeof nodeId !== 'string' && (typeof nodeId !== 'number' || !Number.isFinite(nodeId))) {
+     throw new ValidationError('notes.nodes.move(nodeId): expected string, got ' + (nodeId === null ? 'null' : Array.isArray(nodeId) ? 'array' : typeof nodeId === 'number' ? 'number ' + nodeId : typeof nodeId), 'nodeId');
+   }
+   // Runtime constraint validation for nodeId
+   if (nodeId !== undefined && nodeId !== null) {
+   }
+   // Validate required parameter: data
+   if (data === undefined || data === null) {
+     throw new ValidationError('data is required', 'data');
+   }
+   // Runtime constraint validation for idempotencyKey
+   if (idempotencyKey !== undefined && idempotencyKey !== null) {
+     if (typeof idempotencyKey === 'string' && idempotencyKey.length > 256) {
+       throw new ValidationError('idempotencyKey must be at most 256 characters', 'idempotencyKey');
+     }
+   }
+    const requestData: any = {};
+    requestData.body = data;
+    // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+    // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+    if (typeof data === 'string') requestData.jsonStringBody = true;
+
+    // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+    // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+    // the query or the body, picks the host.
+    let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/move`, _templateVars || {}, requestData.query, { 'notebookId': notebookId, 'nodeId': nodeId }, requestData.body);
+    // Replace path parameters
+    requestUrl = requestUrl.replace('{' + 'notebookId' + '}', () => {
+      const v = String(notebookId);
+      let d = v;
+      try { d = decodeURIComponent(v); } catch { /* malformed escape cannot decode to a dot segment */ }
+      // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+      if (v === '') {
+        throw new ValidationError('notebookId must not be empty', 'notebookId');
+      }
+      if (v === '.' || v === '..' || d === '.' || d === '..') {
+        throw new ValidationError('notebookId must not be a "." or ".." path segment', 'notebookId');
+      }
+      return encodeURIComponent(v);
+    });
+    requestUrl = requestUrl.replace('{' + 'nodeId' + '}', () => {
+      const v = String(nodeId);
+      let d = v;
+      try { d = decodeURIComponent(v); } catch { /* malformed escape cannot decode to a dot segment */ }
+      // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+      if (v === '') {
+        throw new ValidationError('nodeId must not be empty', 'nodeId');
+      }
+      if (v === '.' || v === '..' || d === '.' || d === '..') {
+        throw new ValidationError('nodeId must not be a "." or ".." path segment', 'nodeId');
+      }
+      return encodeURIComponent(v);
+    });
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (idempotencyKey !== undefined && idempotencyKey !== null) {
+      requestData.headers['X-Idempotency-Key'] = String(idempotencyKey);
+    }
+    // The server deduplicates on this header: a request that sends a key is retry-safe.
+    requestData.declaredIdempotencyKeyHeader = 'X-Idempotency-Key';
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== undefined) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache !== undefined) {
+      requestData.cache = cache;
+    }
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
+    }
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    // Another party's body: `data` is that body, never unwrapped as an envelope.
+    requestData.bodyAsData = true;
+    return this.http.post<NotesNodesMoveResponse>(requestUrl, requestData);
     
   }
 
@@ -1845,6 +2543,416 @@ export abstract class NodesServiceBase {
     this._refuseTemplateVarsIn(args[2], 'options', 'notes.nodes.listChildrenAll');
     const items: (NonNullable<NotesNodesListChildrenResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends { nodes?: infer T1 } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[] = [];
     for await (const item of this.listChildrenIterator(...args)) {
+      items.push(item);
+    }
+    return items;
+  }
+
+  /**
+   * List the links of a page
+   *
+   * Lists the pages that link to a node (`direction=in`), or what a page links to (`direction=out`). Each is listed once, the last changed first. Links go by id, so they stay when a page is renamed. Only what the caller can open is listed.
+   */
+  async listLinks(notebookId: string, nodeId: string, options?: { direction?: "in" | "out"; limit?: number; cursor?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<NotesNodesListLinksResponse> {
+   const { direction, limit, cursor, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   this._refuseTemplateVarsIn(options, 'options', 'notes.nodes.listLinks');
+   // Validate required parameter: notebookId
+   if (notebookId === undefined || notebookId === null) {
+     throw new ValidationError('notebookId is required', 'notebookId');
+   }
+   // Path parameter notebookId reaches the URL through String(): refuse any other type than its own.
+   if (typeof notebookId !== 'string' && (typeof notebookId !== 'number' || !Number.isFinite(notebookId))) {
+     throw new ValidationError('notes.nodes.listLinks(notebookId): expected string, got ' + (notebookId === null ? 'null' : Array.isArray(notebookId) ? 'array' : typeof notebookId === 'number' ? 'number ' + notebookId : typeof notebookId), 'notebookId');
+   }
+   // Runtime constraint validation for notebookId
+   if (notebookId !== undefined && notebookId !== null) {
+   }
+   // Validate required parameter: nodeId
+   if (nodeId === undefined || nodeId === null) {
+     throw new ValidationError('nodeId is required', 'nodeId');
+   }
+   // Path parameter nodeId reaches the URL through String(): refuse any other type than its own.
+   if (typeof nodeId !== 'string' && (typeof nodeId !== 'number' || !Number.isFinite(nodeId))) {
+     throw new ValidationError('notes.nodes.listLinks(nodeId): expected string, got ' + (nodeId === null ? 'null' : Array.isArray(nodeId) ? 'array' : typeof nodeId === 'number' ? 'number ' + nodeId : typeof nodeId), 'nodeId');
+   }
+   // Runtime constraint validation for nodeId
+   if (nodeId !== undefined && nodeId !== null) {
+   }
+   // Runtime constraint validation for direction
+   if (direction !== undefined && direction !== null) {
+     if (!['in', 'out'].includes(direction)) {
+       throw new ValidationError('direction must be one of: in, out', 'direction');
+     }
+   }
+   // Runtime constraint validation for limit
+   if (limit !== undefined && limit !== null) {
+     // An integer written as a string ('42', an id read back from a response or a CLI argument)
+     // is the same value on the wire: it is checked as the integer it names.
+     const __named: unknown = typeof limit === 'string' && /^-?\d+$/.test(limit) ? Number(limit) : limit;
+     // Checked under the parameter's own name, shadowed by the number for this block.
+     {
+     const limit: unknown = __named;
+     if (typeof limit !== 'number' || !Number.isFinite(limit) || !Number.isInteger(limit)) {
+       throw new ValidationError('limit must be an integer', 'limit');
+     }
+     if (limit < 1) {
+       throw new ValidationError('limit must be >= 1', 'limit');
+     }
+     if (limit > 50) {
+       throw new ValidationError('limit must be <= 50', 'limit');
+     }
+     }
+   }
+   // Runtime constraint validation for cursor
+   if (cursor !== undefined && cursor !== null) {
+     if (typeof cursor === 'string' && cursor.length > 500) {
+       throw new ValidationError('cursor must be at most 500 characters', 'cursor');
+     }
+   }
+    const requestData: any = {};
+    // Build query params, filtering out undefined values (allows proxy auto-population)
+    requestData.query = {};
+    if (direction !== undefined) {
+      requestData.query['direction'] = direction;
+    }
+    if (limit !== undefined) {
+      requestData.query['limit'] = limit;
+    }
+    if (cursor !== undefined) {
+      requestData.query['cursor'] = cursor;
+    }
+
+    // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+    // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+    // the query or the body, picks the host.
+    let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/links`, _templateVars || {}, requestData.query, { 'notebookId': notebookId, 'nodeId': nodeId });
+    // Replace path parameters
+    requestUrl = requestUrl.replace('{' + 'notebookId' + '}', () => {
+      const v = String(notebookId);
+      let d = v;
+      try { d = decodeURIComponent(v); } catch { /* malformed escape cannot decode to a dot segment */ }
+      // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+      if (v === '') {
+        throw new ValidationError('notebookId must not be empty', 'notebookId');
+      }
+      if (v === '.' || v === '..' || d === '.' || d === '..') {
+        throw new ValidationError('notebookId must not be a "." or ".." path segment', 'notebookId');
+      }
+      return encodeURIComponent(v);
+    });
+    requestUrl = requestUrl.replace('{' + 'nodeId' + '}', () => {
+      const v = String(nodeId);
+      let d = v;
+      try { d = decodeURIComponent(v); } catch { /* malformed escape cannot decode to a dot segment */ }
+      // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+      if (v === '') {
+        throw new ValidationError('nodeId must not be empty', 'nodeId');
+      }
+      if (v === '.' || v === '..' || d === '.' || d === '..') {
+        throw new ValidationError('nodeId must not be a "." or ".." path segment', 'nodeId');
+      }
+      return encodeURIComponent(v);
+    });
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== undefined) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache !== undefined) {
+      requestData.cache = cache;
+    }
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
+    }
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    // Another party's body: `data` is that body, never unwrapped as an envelope.
+    requestData.bodyAsData = true;
+    return this.http.get<NotesNodesListLinksResponse>(requestUrl, requestData);
+    
+  }
+
+  /**
+   * Async iterator helper for paginated operation listLinks.
+   * Advances option `cursor` (cursor); starts where the caller's arguments say.
+   */
+  async *listLinksIterator(
+    ...args: Parameters<NodesServiceBase['listLinks']>
+  ): AsyncGenerator<(NonNullable<NotesNodesListLinksResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends { items?: infer T1 } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown), void, unknown> {
+    this._refuseTemplateVarsIn(args[2], 'options', 'notes.nodes.listLinksIterator');
+    const paginationType = 'cursor';
+    const advanceMode = 'cursor' as 'page' | 'offset' | 'cursor' | 'single';
+    const itemsPath = 'data.items';
+    const itemsFallbackPath: string | null = null;
+    const totalPath: string | null = null;
+    const nextCursorPath: string | null = 'data.nextCursor';
+    const hasMorePath: string | null = null;
+    const advanceSlot = { kind: 'options', index: 2, key: 'cursor' } as { kind: 'options' | 'body'; index: number; key: string } | null;
+    const limitSlot = { kind: 'options', index: 2, key: 'limit' } as { kind: 'options' | 'body'; index: number; key: string } | null;
+    const defaultLimit = 20 as number | null;
+    const maxPages = 1000;
+
+    const requestArgs = [...args] as unknown[];
+    const readSlot = (slot: { index: number; key: string }): unknown => {
+      const holder = requestArgs[slot.index];
+      return holder && typeof holder === 'object' && !Array.isArray(holder)
+        ? (holder as Record<string, unknown>)[slot.key]
+        : undefined;
+    };
+    const writeSlot = (slot: { index: number; key: string }, value: unknown): void => {
+      const holder = requestArgs[slot.index];
+      const copy: Record<string, unknown> = {};
+      if (holder && typeof holder === 'object' && !Array.isArray(holder)) {
+        const seen = new Set<string>();
+        for (let level: object | null = holder; level !== null && level !== Object.prototype; level = Object.getPrototypeOf(level)) {
+          for (const key of Object.getOwnPropertyNames(level)) {
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const value = (holder as Record<string, unknown>)[key];
+            if (value === undefined) continue;
+            if (typeof value === 'function' && Object.getOwnPropertyDescriptor(level, key)?.enumerable !== true) continue;
+            copy[key] = value;
+          }
+        }
+      }
+      if (value === undefined) delete copy[slot.key];
+      else copy[slot.key] = value;
+      requestArgs[slot.index] = copy;
+    };
+    const asCount = (value: unknown): number | undefined => {
+      if (typeof value === 'number' && Number.isFinite(value)) return value;
+      if (typeof value === 'string' && /^\d+$/.test(value.trim())) return Number(value.trim());
+      return undefined;
+    };
+
+    // Start where the caller asked: their page / offset / cursor, else the first page.
+    const initialAdvance = advanceSlot === null ? undefined : readSlot(advanceSlot);
+    let position = advanceMode === 'page'
+      ? (asCount(initialAdvance) ?? 1)
+      : (asCount(initialAdvance) ?? 0);
+    // A cursor is an opaque string OR a number (for example `after_id` / `next_after_id`); it is sent
+    // back exactly as the caller or the server gave it, so its type always matches the parameter.
+    const isCursor = (value: unknown): value is string | number =>
+      (typeof value === 'string' && value.length > 0) || (typeof value === 'number' && Number.isFinite(value));
+    let cursor: string | number | undefined = advanceMode === 'cursor' && isCursor(initialAdvance)
+      ? initialAdvance
+      : undefined;
+    if (limitSlot !== null && defaultLimit !== null && readSlot(limitSlot) === undefined) {
+      writeSlot(limitSlot, defaultLimit);
+    }
+    const startPosition = position;
+    const startCursor = cursor;
+    let firstPageLength: number | undefined;
+    // The page size the server reports it served (for example pagination.limit, after the server's own clamp), read
+    // from the first page. Only a page walk needs it: it is the size of the pages before the start.
+    const sizePaths = limitSlot === null || advanceMode !== 'page'
+      ? []
+      : ['', 'meta.', 'pagination.', 'data.', 'data.meta.', 'data.pagination.'].map((prefix) => prefix + limitSlot.key);
+    let reportedSize: number | undefined;
+    let fetchedCount = 0;
+    // Where a server echoes the position it served, two equal echoes mean it ignored the move.
+    const echoPaths = advanceSlot === null || advanceMode === 'cursor'
+      ? []
+      : ['', 'meta.', 'pagination.', 'data.', 'data.meta.', 'data.pagination.'].map((prefix) => prefix + advanceSlot.key);
+    let previousEcho: number | undefined;
+    let previousIdentities: string | undefined;
+    // A total can shrink mid-walk (rows already read deleted); rows beyond the LARGEST one seen are the evidence.
+    let largestTotal: number | undefined;
+    // Only a walk from the very first row can hold `total` to an exact count.
+    const fromFirstRow = advanceMode === 'cursor' ? startCursor === undefined : advanceMode === 'page' ? startPosition <= 1 : startPosition === 0;
+
+    for (let pageCount = 1; ; pageCount += 1) {
+      if (pageCount > maxPages) {
+        throw new Error(`listLinksIterator: stopped after ${maxPages} pages without reaching the end of the collection (paginationType ${paginationType}); narrow the request or page manually.`);
+      }
+      // Honour a caller AbortSignal between pages; it may sit in any trailing argument.
+      for (const maybeOpts of requestArgs) {
+        const sig = (maybeOpts as { signal?: AbortSignal } | null | undefined)?.signal;
+        if (sig && sig.aborted) {
+          const reason = (sig as { reason?: unknown }).reason;
+          throw reason instanceof Error
+            ? reason
+            : new Error('Paginator aborted before fetching next page.');
+        }
+      }
+
+      if (advanceSlot !== null) {
+        writeSlot(advanceSlot, advanceMode === 'cursor' ? cursor : position);
+      }
+
+      const response = await this.listLinks(...(requestArgs as Parameters<NodesServiceBase['listLinks']>));
+      let items = this.getPathValue(response, itemsPath);
+      if (!Array.isArray(items) && itemsFallbackPath !== null) {
+        const fallback = this.getPathValue(response, itemsFallbackPath);
+        if (Array.isArray(fallback)) items = fallback;
+      }
+      if (items !== undefined && items !== null && !Array.isArray(items)) {
+        throw new Error(`listLinksIterator: the response field "${itemsPath}" is not a list, so this response is not a page of items.`);
+      }
+      const pageItems = (Array.isArray(items) ? items : []) as (NonNullable<NotesNodesListLinksResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends { items?: infer T1 } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[];
+
+      const total = totalPath === null ? undefined : this.getPathValue(response, totalPath);
+      if (advanceMode === 'single' && typeof total === 'number' && Number.isFinite(total) && pageItems.length < total) {
+        throw new Error(`listLinksIterator: the response holds ${pageItems.length} of ${total} items and the operation has no page, offset or cursor parameter to fetch the rest.`);
+      }
+
+      const totalCount = typeof total === 'number' && Number.isFinite(total) ? total : undefined;
+      if (totalCount !== undefined) largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
+
+      if (pageItems.length === 0) {
+        // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+        // window (by access, or by a status) may return none of them together with a cursor past the window.
+        // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+        if (advanceMode === 'cursor' && nextCursorPath !== null) {
+          const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+          const emptyNext = this.getPathValue(response, nextCursorPath);
+          const moved = isCursor(emptyNext) && emptyNext !== cursor;
+          if (emptyHasMore === true && !moved) {
+            throw new Error(`listLinksIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+          }
+          if (moved && emptyHasMore !== false) {
+            cursor = emptyNext as string | number;
+            continue;
+          }
+        }
+        // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
+        // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
+        // (a list may count the rows of a join), so there an empty page simply ends the walk.
+        if (advanceMode === 'cursor' && fromFirstRow && totalCount !== undefined && fetchedCount < totalCount) {
+          throw new Error(`listLinksIterator: the server returned an empty page but reports ${totalCount} items and only ${fetchedCount} have been returned.`);
+        }
+        return;
+      }
+
+      // Non-progress. A server that reports the position it served and reports the same one twice
+      // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
+      // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+      // collection may repeat ids across a second key (notification ids can repeat across displays),
+      // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
+      // legitimately be equal, and fall back to `total` and the page cap.
+      let echo: number | undefined;
+      for (const echoPath of echoPaths) {
+        echo = asCount(this.getPathValue(response, echoPath));
+        if (echo !== undefined) break;
+      }
+      if (echo !== undefined && previousEcho !== undefined && echo === previousEcho) {
+        throw new Error(`listLinksIterator: the server answered ${advanceSlot!.key} ${echo} twice, so it does not honour ${advanceSlot!.key}; stopping instead of returning duplicates.`);
+      }
+      previousEcho = echo;
+      const ids = pageItems.map((item) => (item !== null && typeof item === 'object' ? (item as { id?: unknown }).id : undefined));
+      const identities = advanceMode !== 'single' && ids.length >= 2
+        && ids.every((id) => typeof id === 'string' || typeof id === 'number')
+        && new Set(ids).size === ids.length
+        ? JSON.stringify(pageItems)
+        : undefined;
+      if (echo === undefined && identities !== undefined && identities === previousIdentities) {
+        throw new Error(`listLinksIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? 'the page parameter' : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
+      }
+      previousIdentities = identities;
+
+      fetchedCount += pageItems.length;
+      if (advanceMode !== 'single' && fromFirstRow && largestTotal !== undefined && fetchedCount > largestTotal) {
+        throw new Error(`listLinksIterator: the server has returned ${fetchedCount} rows but has reported at most ${largestTotal}, so it is not advancing through the collection.`);
+      }
+      if (firstPageLength === undefined) {
+        firstPageLength = pageItems.length;
+        for (const sizePath of sizePaths) {
+          const size = asCount(this.getPathValue(response, sizePath));
+          if (size !== undefined && size > 0) {
+            reportedSize = size;
+            break;
+          }
+        }
+      }
+      for (const item of pageItems) {
+        yield item;
+      }
+
+      if (advanceMode === 'single') return;
+
+      const hasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+      const nextCursor = nextCursorPath === null ? undefined : this.getPathValue(response, nextCursorPath);
+      let hasNext: boolean;
+      if (typeof hasMore === 'boolean') {
+        hasNext = hasMore;
+      } else if (advanceMode === 'cursor') {
+        hasNext = isCursor(nextCursor);
+        // From the first page, `total` counts exactly what this walk should yield.
+        if (!hasNext && startCursor === undefined && typeof total === 'number' && Number.isFinite(total) && fetchedCount < total) {
+          throw new Error(`listLinksIterator: the response carries no cursor at "${nextCursorPath}" but reports ${total} items and only ${fetchedCount} have been returned.`);
+        }
+      } else if (typeof total === 'number' && Number.isFinite(total)) {
+        // Items before the caller's starting point count toward `total` too, at the size of the pages
+        // the server served. A size it reports is that size. Without one, the first page served is the
+        // only evidence, and it is a LOWER bound: every page before it was full, and it is at most full.
+        // A short one is ambiguous (the last page at the requested size, or a page the server clamped;
+        // `(start - 1) * requested + length === total` does not tell them apart), so it is never read as
+        // the end: the walk goes on until the rows collected reach `total` or an empty page ends it.
+        const servedSize = reportedSize ?? firstPageLength ?? 0;
+        const skipped = advanceMode === 'page'
+          ? (startPosition - 1) * servedSize
+          : startPosition;
+        hasNext = skipped + fetchedCount < total;
+      } else {
+        hasNext = true;
+      }
+      if (!hasNext) return;
+
+      if (advanceMode === 'cursor') {
+        if (!isCursor(nextCursor) || nextCursor === cursor) {
+          throw new Error(`listLinksIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+        }
+        cursor = nextCursor;
+      } else {
+        position += advanceMode === 'page' ? 1 : pageItems.length;
+      }
+    }
+  }
+
+  /**
+   * Fetch every item across all pages for operation listLinks, as one array.
+   * Use listLinksIterator to read page by page.
+   */
+  async listLinksAll(
+    ...args: Parameters<NodesServiceBase['listLinks']>
+  ): Promise<(NonNullable<NotesNodesListLinksResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends { items?: infer T1 } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]> {
+    this._refuseTemplateVarsIn(args[2], 'options', 'notes.nodes.listLinksAll');
+    const items: (NonNullable<NotesNodesListLinksResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends { items?: infer T1 } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[] = [];
+    for await (const item of this.listLinksIterator(...args)) {
       items.push(item);
     }
     return items;

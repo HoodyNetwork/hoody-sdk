@@ -1263,7 +1263,7 @@ export abstract class ComputersServiceBase {
    * Get a computer by ID. A project member (a collaborator at any permission level) reads a reduced view: identity, status, server and summary flags only. It never carries the SSH public key, the comment, volumes, environment fields, runtime information, proxy domains or proxy permission documents; runtime and include_proxy_domains are ignored for a member and include_proxy_permissions answers 403. A member gets no ETag.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
-  async get(id: string, options?: { runtime?: string; include_proxy_domains?: boolean; include_proxy_permissions?: boolean; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiComputersGetResponse> {
+  async get(id: string, options?: { runtime?: string; include_proxy_domains?: boolean; include_proxy_permissions?: boolean; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiComputersGetResponse & { etag?: string }> {
    const { runtime, include_proxy_domains, include_proxy_permissions, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Validate required parameter: id
    if (id === undefined || id === null) {
@@ -1369,7 +1369,8 @@ export abstract class ComputersServiceBase {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
-    return this.http.get<ApiComputersGetResponse>(requestUrl, requestData);
+    requestData.answersEtag = true;
+    return this.http.get<ApiComputersGetResponse & { etag?: string }>(requestUrl, requestData);
     
   }
 
